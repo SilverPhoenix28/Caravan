@@ -255,6 +255,7 @@ Details and causes in NOTES.md, "Phase 8".
 | Audio on Core Audio | opens the device; listening check to do |
 | `ragexe.app`: bundled MoltenVK and libraries, fontconfig setup, ad-hoc signing; data folder = the app's folder | done (`--target ragexe_app`) |
 | ThreadSanitizer (login, enter map): world model loader race on arm64 | fixed (acquire load, `RODECOMP_PORT` only) |
+| HiDPI: UI at its size on Retina (client pixels = window points); no doubled system cursor; double clicks and taps at character select | done (Linux and macOS, checked by hand on macOS) |
 | Play at length, longer TSan sessions | to do |
 | Matching build proof for the `Source/` edits | to do (needs Windows / MSVC) |
 

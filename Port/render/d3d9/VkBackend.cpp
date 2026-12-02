@@ -1111,9 +1111,12 @@ void VkBackend::Present(GpuImage* backBuffer) {
     blit.srcOffsets[1] = {static_cast<std::int32_t>(backBuffer->width), static_cast<std::int32_t>(backBuffer->height), 1};
     blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
     blit.dstOffsets[1] = {static_cast<std::int32_t>(extent.width), static_cast<std::int32_t>(extent.height), 1};
-    const bool scaled = extent.width != backBuffer->width || extent.height != backBuffer->height;
+    // HiDPI windows are an exact multiple of the back buffer (2x on Retina):
+    // nearest keeps the UI's pixel text sharp; other scales are filtered.
+    const bool wholeScale = extent.width % backBuffer->width == 0 && extent.height % backBuffer->height == 0 &&
+                            extent.width / backBuffer->width == extent.height / backBuffer->height;
     vkCmdBlitImage(commands, backBuffer->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, swapImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit,
-                   scaled ? VK_FILTER_LINEAR : VK_FILTER_NEAREST);
+                   wholeScale ? VK_FILTER_NEAREST : VK_FILTER_LINEAR);
     VkImageMemoryBarrier toPresent = toTransfer;
     toPresent.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
     toPresent.dstAccessMask = 0;

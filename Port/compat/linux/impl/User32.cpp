@@ -13,9 +13,11 @@
 // WM_ACTIVATE on focus changes and WM_CLOSE when the window is closed.
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <deque>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <string>
@@ -38,6 +40,7 @@ struct WindowObject {
   std::string className;
   std::string title;
   DWORD style = 0;
+  UINT classStyle = 0;  // WNDCLASS style (CS_DBLCLKS)
   HWND parent = nullptr;
   DWORD thread = 0;
   // Client area in screen coordinates.
@@ -80,7 +83,24 @@ BYTE g_keys[256];  // bit 7: down, bit 0: toggled
 POINT g_mouse{};   // last mouse position, client coordinates of the main window
 HWND g_capture = nullptr;
 HWND g_focus = nullptr;
-int g_cursorCount = 0;
+int g_cursorCount = 0;  // ShowCursor's display counter
+int g_arrowCursor;      // LoadCursorA's handle for every system cursor
+HCURSOR g_cursor = reinterpret_cast<HCURSOR>(&g_arrowCursor);  // the class cursor (IDC_ARROW)
+
+// Windows shows the system cursor only while the display counter is >= 0 and
+// a cursor is set; the client hides it both ways (SetCursor(nullptr) on
+// WM_SETCURSOR when windowed, ShowCursor(FALSE) when fullscreen) and draws
+// its own.
+void ApplyCursor() {
+  if (!g_sdlReady) {
+    return;
+  }
+  if (g_cursorCount >= 0 && g_cursor != nullptr) {
+    SDL_ShowCursor();
+  } else {
+    SDL_HideCursor();
+  }
+}
 std::string& ClipboardText() {
   static auto& value = *new std::string;
   return value;
@@ -162,6 +182,24 @@ void Post(DWORD thread, HWND window, UINT message, WPARAM wParam, LPARAM lParam)
   Queues()[thread].messages.push_back(msg);
 }
 
+// Client pixels per SDL window point. The client lays its UI out in pixels
+// and is not DPI-aware, so by default one client pixel is one point, as
+// Windows does for such programs: a 1024x768 client fills a 1024x768-point
+// window and its back buffer is scaled to the Retina/HiDPI swapchain at
+// present. RODECOMP_HIDPI=1 maps client pixels to physical pixels instead
+// (sharper, but the UI is drawn at 1/density of its size).
+bool NativePixels() {
+  static const bool value = [] {
+    const char* setting = std::getenv("RODECOMP_HIDPI");
+    return setting != nullptr && setting[0] == '1';
+  }();
+  return value;
+}
+
+float ClientScale(SDL_Window* window) {
+  return window != nullptr && NativePixels() ? SDL_GetWindowPixelDensity(window) : 1.0f;
+}
+
 // Client-area origin of a window in screen coordinates, kept current from SDL.
 void RefreshRect(WindowObject* window) {
   if (window->sdl == nullptr) {
@@ -169,7 +207,11 @@ void RefreshRect(WindowObject* window) {
   }
   int x = 0, y = 0, w = 0, h = 0;
   SDL_GetWindowPosition(window->sdl, &x, &y);
-  SDL_GetWindowSizeInPixels(window->sdl, &w, &h);
+  if (NativePixels()) {
+    SDL_GetWindowSizeInPixels(window->sdl, &w, &h);
+  } else {
+    SDL_GetWindowSize(window->sdl, &w, &h);
+  }
   window->rect = RECT{x, y, x + w, y + h};
 }
 
@@ -282,8 +324,28 @@ void SetKey(int vk, bool down) {
 
 // Client coordinates (pixels) from SDL window coordinates (points).
 POINT ToClient(SDL_Window* window, float x, float y) {
-  const float density = window != nullptr ? SDL_GetWindowPixelDensity(window) : 1.0f;
+  const float density = ClientScale(window);
   return POINT{static_cast<LONG>(x * density), static_cast<LONG>(y * density)};
+}
+
+// The client samples the mouse buttons once per frame (CMouse::Update) after
+// draining every queued message, so a press and its release delivered in the
+// same drain would leave no trace: a trackpad tap is a few milliseconds
+// long. A release is held back until the client has run a frame since the
+// press; the events after it wait in SDL's queue, so the order is kept.
+std::vector<SDL_Event>& HeldEvents() {
+  static auto& value = *new std::vector<SDL_Event>;
+  return value;
+}
+bool g_pressedThisFrame[3] = {};  // left, right, middle; g_mutex held
+
+int ButtonIndex(Uint8 button) {
+  switch (button) {
+    case SDL_BUTTON_LEFT: return 0;
+    case SDL_BUTTON_RIGHT: return 1;
+    case SDL_BUTTON_MIDDLE: return 2;
+    default: return -1;
+  }
 }
 
 // Turns one SDL event into messages on the GUI thread's queue. g_mutex held.
@@ -359,6 +421,8 @@ void Translate(const SDL_Event& event) {
       WindowObject* window = FromSdlId(event.motion.windowID);
       if (window == nullptr) break;
       g_mouse = ToClient(window->sdl, event.motion.x, event.motion.y);
+      // Windows sends WM_SETCURSOR before each mouse message over a window.
+      Post(thread, ToHwnd(window), WM_SETCURSOR, reinterpret_cast<WPARAM>(ToHwnd(window)), MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
       Post(thread, ToHwnd(window), WM_MOUSEMOVE, MouseKeyFlags(), MAKELPARAM(g_mouse.x, g_mouse.y));
       break;
     }
@@ -368,7 +432,12 @@ void Translate(const SDL_Event& event) {
       if (window == nullptr) break;
       g_mouse = ToClient(window->sdl, event.button.x, event.button.y);
       const bool down = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
-      const bool twice = down && event.button.clicks >= 2 && event.button.clicks % 2 == 0;
+      if (down && ButtonIndex(event.button.button) >= 0) {
+        g_pressedThisFrame[ButtonIndex(event.button.button)] = true;
+      }
+      // Windows sends WM_*BUTTONDBLCLK only to classes with CS_DBLCLKS; the
+      // client's has none and counts two WM_*BUTTONDOWN itself.
+      const bool twice = down && (window->classStyle & CS_DBLCLKS) != 0 && event.button.clicks >= 2 && event.button.clicks % 2 == 0;
       UINT message = 0;
       switch (event.button.button) {
         case SDL_BUTTON_LEFT:
@@ -409,13 +478,38 @@ void Translate(const SDL_Event& event) {
   }
 }
 
+bool MustWaitForFrame(const SDL_Event& event) {
+  if (event.type != SDL_EVENT_MOUSE_BUTTON_UP) {
+    return false;
+  }
+  const int index = ButtonIndex(event.button.button);
+  return index >= 0 && g_pressedThisFrame[index];
+}
+
 void PumpSdl() {
   if (!g_sdlReady) {
     return;
   }
+  {
+    std::lock_guard lock(g_mutex);
+    std::vector<SDL_Event>& held = HeldEvents();
+    std::size_t replayed = 0;
+    while (replayed < held.size() && !MustWaitForFrame(held[replayed])) {
+      Translate(held[replayed]);
+      ++replayed;
+    }
+    held.erase(held.begin(), held.begin() + static_cast<std::ptrdiff_t>(replayed));
+    if (!held.empty()) {
+      return;
+    }
+  }
   SDL_Event event;
   while (SDL_PollEvent(&event)) {
     std::lock_guard lock(g_mutex);
+    if (MustWaitForFrame(event)) {
+      HeldEvents().push_back(event);
+      return;
+    }
     Translate(event);
   }
 }
@@ -492,6 +586,7 @@ HWND CreateWindowExA(DWORD, LPCSTR className, LPCSTR windowName, DWORD style, in
       PORT_LOG_DEBUG("CreateWindowExA: class '%s' is not registered, the window does nothing", className != nullptr ? className : "");
     } else {
       window->procedure = found->second.lpfnWndProc;
+      window->classStyle = found->second.style;
     }
     window->className = className != nullptr ? className : "";
     window->title = windowName != nullptr ? windowName : "";
@@ -600,7 +695,7 @@ BOOL MoveWindow(HWND hwnd, int x, int y, int width, int height, BOOL) {
   }
   window->rect = RECT{x, y, x + width, y + height};
   if (window->sdl != nullptr) {
-    const float density = SDL_GetWindowPixelDensity(window->sdl);
+    const float density = ClientScale(window->sdl);
     SDL_SetWindowSize(window->sdl, static_cast<int>(width / density), static_cast<int>(height / density));
     SDL_SetWindowPosition(window->sdl, x, y);
     RefreshRect(window);
@@ -855,6 +950,10 @@ BOOL PeekMessageA(LPMSG message, HWND hwnd, UINT filterMin, UINT filterMax, UINT
       return TRUE;
     }
   }
+  if (thread == g_guiThread && hwnd == nullptr && filterMin == 0 && filterMax == 0) {
+    // The client's loop drained the queue and goes on to its frame.
+    std::fill(std::begin(g_pressedThisFrame), std::end(g_pressedThisFrame), false);
+  }
   if (queue.quit && (filterMin == 0 || (WM_QUIT >= filterMin && WM_QUIT <= filterMax))) {
     *message = MSG{};
     message->message = WM_QUIT;
@@ -986,8 +1085,9 @@ int GetSystemMetrics(int index) {
     int width = 1920, height = 1080;
     if (g_sdlReady) {
       if (const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay())) {
-        width = static_cast<int>(mode->w * mode->pixel_density);
-        height = static_cast<int>(mode->h * mode->pixel_density);
+        const float density = NativePixels() ? mode->pixel_density : 1.0f;
+        width = static_cast<int>(mode->w * density);
+        height = static_cast<int>(mode->h * density);
       }
     }
     return index == SM_CXSCREEN ? width : height;
@@ -1074,28 +1174,24 @@ BOOL SetCursorPos(int x, int y) {
   }
   g_mouse = POINT{x - main->rect.left, y - main->rect.top};
   if (main->sdl != nullptr) {
-    const float density = SDL_GetWindowPixelDensity(main->sdl);
+    const float density = ClientScale(main->sdl);
     SDL_WarpMouseInWindow(main->sdl, static_cast<float>(g_mouse.x) / density, static_cast<float>(g_mouse.y) / density);
   }
   return TRUE;
 }
 
 HCURSOR SetCursor(HCURSOR cursor) {
-  static HCURSOR current = nullptr;
-  const HCURSOR previous = current;
-  current = cursor;
+  const HCURSOR previous = g_cursor;
+  if (cursor != previous) {
+    g_cursor = cursor;
+    ApplyCursor();
+  }
   return previous;
 }
 
 int ShowCursor(BOOL show) {
   g_cursorCount += show ? 1 : -1;
-  if (g_sdlReady) {
-    if (g_cursorCount >= 0) {
-      SDL_ShowCursor();
-    } else {
-      SDL_HideCursor();
-    }
-  }
+  ApplyCursor();
   return g_cursorCount;
 }
 
@@ -1110,7 +1206,7 @@ BOOL ClipCursor(const RECT* rect) {
     return TRUE;
   }
   // ClipCursor takes screen coordinates; SDL wants window coordinates (points).
-  const float density = SDL_GetWindowPixelDensity(main->sdl);
+  const float density = ClientScale(main->sdl);
   const SDL_Rect area{static_cast<int>((rect->left - main->rect.left) / density), static_cast<int>((rect->top - main->rect.top) / density),
                       static_cast<int>((rect->right - rect->left) / density), static_cast<int>((rect->bottom - rect->top) / density)};
   SDL_SetWindowMouseRect(main->sdl, &area);
@@ -1118,9 +1214,8 @@ BOOL ClipCursor(const RECT* rect) {
 }
 
 HCURSOR LoadCursorA(HINSTANCE, LPCSTR) {
-  // The client draws its own cursor; system cursors only need to be distinct handles.
-  static int arrow;
-  return reinterpret_cast<HCURSOR>(&arrow);
+  // The client draws its own cursor; the system one is SDL's default arrow.
+  return reinterpret_cast<HCURSOR>(&g_arrowCursor);
 }
 
 HICON LoadIconA(HINSTANCE, LPCSTR) {
