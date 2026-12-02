@@ -1,6 +1,7 @@
-// The settings files of the rodecomp-plugins (plugins/<Name>.toml in the RO
-// folder), read so that one RO folder configures the Windows client with
-// plugins and Caravan alike. Free of client headers (Port/tests/FeaturesTest.cpp).
+// The settings files of the rodecomp-plugins (plugins/<Name>.toml), in the
+// form Caravan builds into the client (Port/cmake/CaravanFeatures.cmake), so a
+// plugin's file can be reused as it is. Free of client headers
+// (Port/tests/FeaturesTest.cpp).
 //
 // Only the part the plugins write is understood: [settings.<Name>] sections
 // holding `default = ...` and, once the user changed it, `value = ...`, each a
