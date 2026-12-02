@@ -670,3 +670,13 @@ pointer as a 4-byte `int`. On x64 every field was read 4 bytes early: no
 damage numbers and no hit animation for normal attacks (skills use
 `ActorSkillInfo` and were fine). `ActorHitInfo::padding_0000` is now
 `void*` (same layout on x86; matching build unchanged).
+
+### Linux: MSVC printf size prefixes (2026-12-02)
+
+The client formats 64-bit values with MSVC's `%I64d` (HP / SP / AP bars:
+`UIBarGraph.cpp` "%3I64d  /  %3I64d"; also zeny grouping, reform errors).
+glibc does not know `I64`, so the bars showed format text instead of numbers.
+`compat/msvc/MsvcCrt.h` now rewrites `I64` -> `ll`, `I32` -> nothing and
+`I` -> `z` (TranslateFormat) in the `_vsnprintf_s` / `vsprintf_s` /
+`_vsnprintf` family. Plain `sprintf` calls still go to glibc; the only one
+with `%I64d` is the crash report.

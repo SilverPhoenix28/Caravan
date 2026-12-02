@@ -70,12 +70,55 @@ inline errno_t CopyString(Char* dest, std::size_t size, const Char* source, std:
   return 0;
 }
 
+// MSVC printf size prefixes glibc does not know: I64 (64-bit), I32 (32-bit)
+// and I (pointer-sized). glibc reads "I" as a flag (locale digits) and the
+// "64" after it as a field width, so "%I64d" printed the value padded and a
+// literal "d" (HP / SP shown as "3164%d"-like text). Returns `format` itself
+// when there is nothing to rewrite, else a rewritten copy in `storage`.
+inline const char* TranslateFormat(const char* format, std::string& storage) {
+  if (std::strchr(format, 'I') == nullptr) {
+    return format;
+  }
+  storage.clear();
+  bool changed = false;
+  for (const char* cursor = format; *cursor != 0;) {
+    if (*cursor != '%') {
+      storage += *cursor++;
+      continue;
+    }
+    storage += *cursor++;
+    if (*cursor == '%') {
+      storage += *cursor++;
+      continue;
+    }
+    // Flags, width (also *), precision.
+    while (*cursor != 0 && std::strchr("-+ #0123456789.*", *cursor) != nullptr) {
+      storage += *cursor++;
+    }
+    if (*cursor == 'I') {
+      changed = true;
+      if (cursor[1] == '6' && cursor[2] == '4') {
+        storage += "ll";
+        cursor += 3;
+      } else if (cursor[1] == '3' && cursor[2] == '2') {
+        cursor += 3;
+      } else {
+        storage += 'z';
+        cursor += 1;
+      }
+    }
+  }
+  return changed ? storage.c_str() : format;
+}
+
 // MSVC _vsnprintf_s: writes at most min(count, size - 1) characters, always
 // terminates, returns -1 on truncation.
 inline int FormatTruncating(char* dest, std::size_t size, std::size_t count, const char* format, std::va_list args) {
   if (dest == nullptr || size == 0 || format == nullptr) {
     return -1;
   }
+  std::string translated;
+  format = TranslateFormat(format, translated);
   std::size_t limit = size;
   if (count != _TRUNCATE && count + 1 < limit) {
     limit = count + 1;
@@ -202,6 +245,8 @@ inline int _snprintf_s(char (&dest)[N], std::size_t count, const char* format, .
 }
 // _snprintf / _vsnprintf: like snprintf, but -1 when the output did not fit.
 inline int _vsnprintf(char* dest, std::size_t count, const char* format, std::va_list args) {
+  std::string translated;
+  format = rodecomp_port_crt::TranslateFormat(format, translated);
   const int written = std::vsnprintf(dest, count, format, args);
   return written >= 0 && static_cast<std::size_t>(written) < count ? written : -1;
 }
