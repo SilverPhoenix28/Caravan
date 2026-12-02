@@ -1,6 +1,6 @@
 # Working on the port (guide for agents and people)
 
-This file is for work inside `Port/`: the 64-bit Windows / Linux build of the
+This file is for work inside `Port/`: the 64-bit Windows / Linux build (macOS on Apple Silicon is phase 8) of the
 decompiled client with a Vulkan renderer. The repository's root `AGENTS.md`
 covers the decompilation itself (the `td` workflow, peer review, matching
 code); read it before you edit anything under `Source/`.
@@ -129,5 +129,80 @@ this (NOTES.md), hence the clean rebuild.
    (screenshots via the variables above) or ask the user to.
 4. Update STATUS.md (item state) and NOTES.md (what you found, why the fix is
    right). A fix without its explanation will be rediscovered the hard way.
-5. Commit only when asked. Keep commits focused, describe what and why, and
-   state the matching-build proof when `Source/` changed.
+5. Commit only when asked, following "Commits and pull requests" below.
+
+## Commits and pull requests
+
+### Branches
+
+- `main` is always buildable on Windows and Linux. Do not push to it
+  directly; work on a branch and open a pull request.
+- Branch names: `port/<phase>-<topic>`, e.g. `port/p7-audio`,
+  `port/p8-moltenvk-fans`, `port/fix-hp-bar-format`. One topic per branch.
+
+### Commit messages
+
+```
+Port (<area>[, <platform>]): <what changed, imperative, <= 72 chars>
+
+<Why: the symptom or the goal, and the cause when it is a fix.>
+<How: the approach, and anything a reviewer could find surprising.>
+<Where it is documented: NOTES.md section, STATUS.md item.>
+
+Checked: <builds run (windows-msvc, linux-gcc, ...), tests, in-game check>
+Matching build: unchanged (clean build_exe.py + compare_exe.py)   <- only if Source/ or ThirdParty/ changed
+```
+
+- **Subject**: `Port (<area>): ...`. Areas: `render`, `granny`, `audio`,
+  `net`, `compat`, `linux`, `macos`, `windows`, `build`, `ci`, `tools`,
+  `docs`, `source` (edits under `Source/` for the port). Add the platform when
+  the change only affects one: `Port (compat, Linux): ...`.
+  Examples from history: `Port (Linux): translate MSVC printf size prefixes`,
+  `Port docs: milestones, upcoming work, contributor guide`.
+- Imperative mood ("fix", "add", "translate"), no trailing period. The body
+  wraps at 72 columns and explains *why*; the diff already shows *what*.
+- One logical change per commit. A fix and the refactor it needed are two
+  commits; a fix and its NOTES.md entry are one.
+- Never mix decompilation work (`Decompile fn_...` commits, the `td`
+  workflow) with port work in the same commit.
+- AI agents add their trailers (e.g. `Co-Authored-By:`) after a blank line at
+  the end. Never put credentials, tokens, private server addresses or
+  personal email addresses in a commit.
+- Do not commit generated or local files: build output, `__pycache__`,
+  `rodecomp-registry.txt`, screenshots, logs, game data.
+
+### Pull requests
+
+Title: the same pattern as the commit subject. Description:
+
+```markdown
+## What
+<one paragraph: the change and the problem it solves>
+
+## Why / cause
+<for fixes: the root cause; link the NOTES.md section>
+
+## How it was checked
+- [ ] windows-msvc build + ctest
+- [ ] linux-gcc build + ctest (linux-clang / macos-clang when touched)
+- [ ] in game: <what was tested: map, actions; screenshots if visual>
+- [ ] Vulkan validation (when render/ changed)
+- [ ] matching build unchanged (when Source/ or ThirdParty/ changed): paste compare_exe.py output
+
+## Docs
+- [ ] STATUS.md updated (item state)
+- [ ] NOTES.md updated (findings, decisions)
+
+## Not done / follow-ups
+<anything left open, with the STATUS.md item it belongs to>
+```
+
+Rules for merging:
+
+- CI (`.github/workflows/port.yml`) green on every platform job.
+- Any `Source/` or `ThirdParty/` change carries the compare_exe.py output
+  showing `MATCHING BUILD UNCHANGED`; without it the PR does not merge.
+- Squash-merge single-topic PRs; keep separate commits when they are separate
+  logical steps. The merge commit subject follows the commit pattern.
+- A PR touching the hard rules above (security stubs, server redirect, new
+  third-party code or its licence) needs the maintainer's explicit review.

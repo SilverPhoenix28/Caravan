@@ -16,7 +16,8 @@ damage numbers, skills, UI, the 2D sprites and the 3D world (ground, RSM
 models, effects, water) on Vulkan, and Granny `.gr2` models (WoE flags,
 emperium, guardians) through the port's own loader. Windows is the main
 test platform; Linux runs in a WSLg window against a Windows-hosted rAthena.
-There is no sound yet (phase 7, next).
+There is no sound yet (phase 7, next). macOS on Apple Silicon is planned as
+phase 8 (MoltenVK; see STATUS.md).
 See [`STATUS.md`](STATUS.md) for milestones and what is next,
 [`NOTES.md`](NOTES.md) for the survey, design decisions and what each phase
 found, and [`AGENTS.md`](AGENTS.md) for contributors (people and agents).

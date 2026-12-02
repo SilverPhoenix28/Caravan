@@ -11,7 +11,8 @@
 | 5 | Network: log in to rAthena, character select, enter a map | done (Windows; Linux under WSLg) |
 | 6 | Vulkan 3D: world, models, effects; Granny `.gr2` models | done (Windows; Linux builds and runs) |
 | 7 | Audio, IME, settings, setup tool | **next** |
-| 8 | Polish, packaging, releases | later |
+| 8 | macOS on Apple Silicon (arm64, Vulkan on MoltenVK) | planned |
+| 9 | Polish, packaging, releases (Windows, Linux, macOS) | later |
 
 Recent milestones (2026-12-02):
 
@@ -40,8 +41,58 @@ Phase 7, in this order:
    `rodecomp-registry.txt`; a port version of `Setup.exe` (resolution, sound,
    graphics) or an in-client equivalent.
 
-Then phase 8: the backlog below (alt-tab mode restore, mipmaps, screenshots,
-validation), packaging for Windows and Linux, release builds in CI.
+Phase 8, macOS on Apple Silicon (arm64). The 64-bit work is done, and the
+Linux shim layer is POSIX code, so most of the port carries over. What is
+specific to macOS (survey of 2026-12-02):
+
+1. **Toolchain and CI**: a `macos-clang` preset (Apple Clang, Ninja,
+   `arm64`, deployment target 13+), a macOS job on `macos-14` runners. The
+   client builds with Clang already (`linux-clang`); Clang reads the CP949
+   literal copies (sources.cmake), as on Linux.
+2. **Vulkan on MoltenVK**: link the Vulkan loader with MoltenVK (Vulkan SDK
+   for macOS, or Homebrew `molten-vk`); enable
+   `VK_KHR_portability_enumeration` / `VK_KHR_portability_subset`. The
+   portability subset has **no triangle fans**: the backend maps
+   `D3DPT_TRIANGLEFAN` to `VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN`
+   (`render/d3d9/D3D9Device.cpp`), so convert fans to triangle lists on the
+   CPU when the device reports `triangleFans = false`. Check the other subset
+   limits too (point size, separate stencil masks, image view formats). SDL3
+   creates the `CAMetalLayer` surface.
+3. **x86 intrinsics in `Source/`**: SSE2 in nine files (`_mm_loadu_si128` /
+   `_mm_xor_si128` / `_mm_storeu_si128` in the GRF and message-table
+   ciphers, `_mm_sqrt_ss` / `_mm_set_ss` / `_mm_cvtss_f32` in the math and UI
+   code). Provide them on arm64 through a compat header on NEON (sse2neon,
+   MIT, or SIMDe) found first on the include path, so `Source/` does not
+   change. `ThirdParty` (xxhash, zlib) already has arm64 paths.
+4. **Win32 shims on Darwin**: reuse `compat/linux/impl` with the
+   differences behind `__APPLE__`:
+   - path interposition (`HostPathInterpose.c`): Mach-O uses two-level
+     namespaces, so `dlsym(RTLD_NEXT)` interposition of libc does not reach
+     calls from other images; use `__DATA,__interpose` or wrap at compile time
+     (macros in the compat headers, as for `gethostbyname`);
+   - the curl stand-in export: `-exported_symbol _curl_*` instead of
+     `--export-dynamic-symbol`;
+   - no `/proc` (`DataFolder.cpp`, `Kernel32Files.cpp`): use
+     `_NSGetExecutablePath`; time, threads and sockets are POSIX already;
+   - fonts: FreeType plus fontconfig from Homebrew, or CoreText for font
+     lookup (`GdiText.cpp`); a Korean font is needed (Apple SD Gothic Neo
+     ships with macOS).
+5. **arm64 behaviour the x86 client may rely on**: a weaker memory model than
+   x86 (data races between the client's threads, e.g. the resource loader,
+   can show up only on ARM: run ThreadSanitizer); `char` is signed on Apple
+   arm64 as on x86 (no change); unaligned loads are fine.
+6. **App bundle**: `ragexe.app` with MoltenVK and the dylibs embedded,
+   ad-hoc signing for local runs; Developer ID signing and notarisation for
+   releases (phase 9).
+7. **Audio, IME**: miniaudio (phase 7) supports Core Audio; SDL3 text
+   editing events cover the macOS input methods.
+
+Done when: the client builds on an Apple Silicon Mac, logs in to rAthena
+(`--server`), and plays like on Linux, with Vulkan validation clean under
+MoltenVK.
+
+Then phase 9: the backlog below (alt-tab mode restore, mipmaps, screenshots,
+validation), packaging for Windows, Linux and macOS, release builds in CI.
 
 ## Phase 1: skeleton (done)
 
