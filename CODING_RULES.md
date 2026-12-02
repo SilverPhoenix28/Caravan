@@ -3,6 +3,10 @@
 These apply to `Source/`, the decompiled client from rodecomp (Ragnarok Online Ragexe 2026-02-19, x86,
 built with MSVC v142 19.29.30159). Caravan's own code under `Port/` follows `AGENTS.md` instead.
 
+Caravan changes `Source/` only where the client is wrong for 64-bit or for other platforms, and every such
+change must leave the matching x86 build byte-identical (`AGENTS.md`, hard rules 1 and 2). These rules keep
+the decompiled code, its annotations and its layout intact while that happens.
+
 ## 1. No comments in the code
 
 Code carries no explanatory comments: none inside functions, none above them, no file headers, no
@@ -12,10 +16,9 @@ exact bare `// INLINED` markers, `// FOLDED:` markers on linker-folded functions
 protector stubs (section 2), and field-offset markers (`/* XXXX */`). Use only string literals evidenced in the
 original executable.
 
-Put explanations in submission notes rather than adding source comments or creating documentation by default.
-Preserve existing provenance except `OFFSET` annotations attached to inline-only functions, which must be removed.
-If the submission gate rejects otherwise permitted provenance, report the policy conflict rather than stripping it
-or disabling the gate. This document does not change the server's accepted syntax.
+Put explanations in the commit message and pull request description, and lasting findings in
+`docs/NOTES.md`, rather than in source comments. Preserve existing provenance except `OFFSET` annotations attached
+to inline-only functions, which must be removed.
 
 ## 2. Stable IDs identify implementations and data
 
@@ -30,9 +33,9 @@ void Player::Update(float dt) {
 ```
 
 - `// OFFSET: 0x...` is mandatory on every standalone `// FUNCTION:` line, on the line directly above it, with the
-  address of the original function (eight uppercase hex digits). Never type an address from memory or a decompiler
-  listing that disagrees with the symbol database. An `OFFSET` line always has its `FUNCTION` line right below it,
-  and no blank line separates the annotations from the definition. The submission gate checks this.
+  address of the original function (eight uppercase hex digits). Never change an existing address, and never type
+  one from memory: it must be the function's address in the original executable. An `OFFSET` line always has its
+  `FUNCTION` line right below it, and no blank line separates the annotations from the definition.
 - Several IDs stack on one definition only for template instances: each `FUNCTION` line keeps its own `OFFSET`
   line above it. Two non-template functions with identical bytes are two source functions: often one only calls
   the other, which the compiler inlined; when both exist as real functions but the original has one body, the
@@ -45,8 +48,9 @@ void Player::Update(float dt) {
   // FUNCTION: fn_13996
   template <class T, class D> void CUIListBoxEx<T, D>::Slot15(int width, int height) {
   ```
-- `FUNCTION`/`GLOBAL`/`STRING`/`VTABLE` annotations contain IDs, never addresses; the symbol database stays
-  authoritative. Preserve existing `// STATIC: 0x...` provenance for data. Inline-only functions must not carry
+- `FUNCTION`/`GLOBAL`/`STRING`/`VTABLE` annotations contain IDs, never addresses. The IDs record which original
+  function or data each definition is: keep them, and do not invent new ones. Code that has no original
+  counterpart belongs in `Port/`, not in `Source/`. Preserve existing `// STATIC: 0x...` provenance for data. Inline-only functions must not carry
   `OFFSET` provenance.
 - Use the existing ID of the actual original function. Do not annotate an ordinary destructor with a
   scalar-deleting destructor's ID, or stack a thunk's ID onto its target.
@@ -57,7 +61,7 @@ void Player::Update(float dt) {
 - Shared types, prototypes and data declarations belong in the appropriate existing header. File-local
   helpers and private types may remain in their `.cpp`; do not introduce a second declaration convention.
 
-Variables with static storage use the stable annotation returned by the symbol database:
+Variables with static storage carry their existing stable annotation:
 
 ```cpp
 // GLOBAL: gl_00045
@@ -80,9 +84,9 @@ int g_resourceReuseDelay;
   their scope, guard/initialization behavior and stable identity.
 - Shared headers contain plain `extern` declarations. Do not repeat `GLOBAL`, `STRING` or `VTABLE`
   on those declarations. A `.cpp` includes the owner header instead of declaring a second extern.
-  Move permitted `STATIC` provenance with the definition; do not erase it to bypass a gate.
-- The definition must exist on main or in the same payload. A name in the symbol database,
-  another declaration, a pending batch or a similarly named local does not allocate storage.
+  Move permitted `STATIC` provenance with the definition; do not erase it.
+- The definition must exist on main or in the same change. Another declaration or a similarly
+  named local does not allocate storage.
 - Distinguish declarations from definitions: `extern int value;` is a declaration;
   `extern int value = 1;` defines storage. Imported SDK/DLL data is not project-owned storage.
 - Mutable pointers, arrays/tables, class-static definitions and local statics need stable IDs.
@@ -97,11 +101,9 @@ int g_resourceReuseDelay;
 - A partial class view does not reproduce the complete object's initialization or lifetime.
   Do not silently replace an original nontrivial constructor/destructor with a trivial global.
 
-The opt-in `globalRules` gate checks main plus the proposed payload in ordinary verification,
-maintenance verification and again at merge. It checks changed declarations/annotations and
-deletion of definitions still required by existing externs. It is a source-level guard, not a
-complete C++ linker or proof that an address/initializer is correct. Unchanged legacy findings
-remain audit findings; do not create speculative definitions or IDs to suppress them.
+No tool checks these rules; review does. A link error over a global is fixed at its owner, never
+by a speculative definition or a new ID. Known gaps in existing code are left as they are unless
+the change needs them fixed.
 
 ### `// INLINED` for functions that exist only inlined
 
@@ -117,10 +119,10 @@ static void BuildFullKeyName(const char* keyname, char* buffer) {
 - `// INLINED` has no colon, address, range, stable ID, enclosing-function name, or other suffix.
 - An inline-only function's annotation block contains only the bare marker: no `// OFFSET:`, `// FUNCTION:`,
   or other provenance comments. Remove other annotations when classifying a function as inline-only; preserve
-  supporting addresses and enclosing function IDs in review/submission notes, not source comments.
+  supporting addresses and enclosing function IDs in the commit message, not source comments.
   This overrides general provenance-preservation rules.
 - Do not invent a standalone ID or mark a source-only helper inline without original evidence.
-- Inlined code is checked through its callers, not submitted as an invented standalone original.
+- Inlined code is part of its callers; do not turn it into an invented standalone original.
 
 ### `// FOLDED:` for functions the linker folded into another
 
@@ -137,9 +139,9 @@ bool ResourceName::operator<(const ResourceName& other) const {
 
 - Use it when callers of the second function call the shared address in the original (e.g. `ResourceMgr::Find`
   calls `0xAECEE0` with a `ResourceName`, while `fn_18148` is annotated on `myGPack::PakName::operator<`).
-- The server compiles the definition and compares it with the code at the ID's address: folding needs
-  identical code, so anything short of a match is refused.
-- A folded definition has no score or task of its own: the ID's status stays with its `FUNCTION`.
+- The definition must compile to the same code as the function at the ID's address: folding needs
+  identical code.
+- A folded definition is not a separate original function: the ID belongs to its `FUNCTION` definition.
 - Not for a helper whose code the compiler inlined into callers (that is `// INLINED`), nor for template
   instances (stack `FUNCTION` lines).
 
@@ -260,7 +262,11 @@ Never use `/utf-8`, and never save sources as CP949/EUC-KR.
 
 ## 7. Platform and build scope
 
-- This target is Windows x86. Keep code in its assigned existing translation unit and subsystem headers.
+- The matching target is Windows x86. Keep code in its existing translation unit and subsystem headers.
+- Caravan also compiles `Source/` for x64, Linux and macOS. Handle platform differences in `Port/`
+  (compatibility layer, stubs, per-unit linkage files), not with platform branches in `Source/`. The one
+  established exception keeps x86 layout assertions to the x86 build:
+  `#if defined(_WIN32) && !defined(_WIN64)` around `static_assert(offsetof(...))` and `sizeof` checks.
 - Preserve fixed Win32, DirectDraw, Direct3D, Lua and codec boundary ABIs where evidenced; apply the
   calling-convention rule below. Preserve ownership, field widths and failure behavior.
 - The matching build compiles units through `data/compile.json` and `scripts/exe/build_exe.py`; Caravan builds
@@ -288,18 +294,18 @@ Never use `/utf-8`, and never save sources as CP949/EUC-KR.
   ```
 
 - When changing an existing convention, update declarations, definitions and function-pointer
-  types consistently, and check affected callers in the same submission. Do not strip required
+  types consistently, and check affected callers in the same change. Do not strip required
   boundary conventions or change only a header while leaving a conflicting definition.
 
 ## 8. Reconstruct source, not instructions
 
-- Prefer the original programmer's types and algorithms over instruction-shaped C++. Byte identity is a bonus,
-  never a reason for cryptic code. Use compiler intrinsics only with clear evidence that the original source
+- Prefer the original programmer's types and algorithms over instruction-shaped C++. Matching the
+  original bytes is never a reason for cryptic code. Use compiler intrinsics only with clear evidence that the original source
   used them; an optimized SIMD instruction alone is not evidence. Scalar data is not `__m128i`.
 - Do not use `#pragma optimize` (including `#pragma optimize("y", off)`) to alter compiler optimization or frame-pointer settings.
   Use the configured project compiler settings; byte matching does not justify source-level optimization overrides.
 - Do not steer inlining from source: no `#pragma inline_depth`, `#pragma inline_recursion`, `[[msvc::noinline_calls]]`,
-  `[[msvc::forceinline_calls]]` or `[[msvc::flatten]]`. Write the plain call; a lower score is accepted.
+  `[[msvc::forceinline_calls]]` or `[[msvc::flatten]]`. Write the plain call.
 - Call virtual functions through the declared virtual (`this->effect->GetDuration()`), never through a function
   pointer read from the vtable by offset, even when the original loads the target into a register first.
 - Explicit template instantiations and declarations that only steer linkage or inlining
