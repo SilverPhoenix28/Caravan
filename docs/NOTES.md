@@ -1049,9 +1049,9 @@ TranslateText, AllowMultipleInstances).
 - **Custom paths.** English data sets (ROenglishRE) keep their tables in
   `SystemEN\`, but the client loads hard-coded names (`System\iteminfo_true.lub`,
   `system\mapInfo_true.lub`, ...); on Windows the CustomPaths plugin
-  redirects them. `CARAVAN_CUSTOM_PATHS` reads that plugin's own
-  `plugins/CustomPaths.toml` (`[settings.<Name>]` `value`), so one RO folder
-  serves both. Where the plugin hooks five loaders by the name each gets,
+  redirects them. `CARAVAN_CUSTOM_PATHS` uses that plugin's own
+  CustomPaths.toml format (`[settings.<Name>]` `value`), built into the
+  client (see "Plugin settings built in" below). Where the plugin hooks five loaders by the name each gets,
   Caravan redirects at three places every one of them ends in, by suffix of
   the path opened (whole components, case and `/` `\` ignored, the text
   before kept, an extension-less name matching its `.lub` and `.lua`):
@@ -1067,9 +1067,9 @@ TranslateText, AllowMultipleInstances).
   `<langtype>12</langtype>` that is `service_brazil`, absent from KR data, so
   every `GetTable*ValueForC` call of `CSession` raised a Lua error box (40 per
   login). The ServiceFixes plugin (patches 0001-0003) is followed:
-  `CARAVAN_SERVICE_FIXES` reads `plugins/ServiceFixes.toml`
-  (`features/PluginSettings`: `value` over `default`; without the file the
-  plugin's defaults, all on) and hooks the switch head of
+  `CARAVAN_SERVICE_FIXES` takes a built-in ServiceFixes.toml
+  (`features/PluginSettings`: `value` over `default`; a setting left out is
+  on; see "Plugin settings built in" below) and hooks the switch head of
   `LoadExternalSettings` (Korea), `DecodeMessageRot` (text as is) and
   `SetServiceFlags` (store for every service). Checked with the user's folder
   (only KoreanExternalSettings on): 0 boxes instead of 40, login and map as
@@ -1088,6 +1088,22 @@ TranslateText, AllowMultipleInstances).
   earlier file does not stay in the cache. Checked: no DATA.INI in the
   folder, built-in `0=extra.grf, 1=data.grf` (with a CP949 comment line)
   loads both and logs in.
+- **Plugin settings built in, not read at run time.** CustomPaths and
+  ServiceFixes first read `plugins/<Name>.toml` from the RO folder, like the
+  Windows plugins, so one folder served both clients. That failed quietly:
+  a folder whose `plugins/` was removed (the Windows DLLs are no use on a
+  Mac) loaded the Korean `System/iteminfo_true.lub` again, drawn garbled in
+  langtype 12's Latin charset, with only a log warning to show for it. Both
+  TOMLs are now built in like DATA.INI (`caravan_embed_file` in
+  `cmake/CaravanFeatures.cmake`): `CARAVAN_CUSTOM_PATHS_FILE` /
+  `CARAVAN_SERVICE_FIXES_FILE` (wizard: `--custom-paths-file`,
+  `--service-fixes-file` or its question, which offers the `--data` folder's
+  file), and when empty the defaults in `features/defaults/` (every table
+  from `SystemEN`; Korean ExternalSettings only, as the user's set had it).
+  The RO folder's `plugins/` is never read. A plugin's own TOML works as is
+  (same parser). Checked on macOS: a copy of the RO folder without `plugins/`
+  logs the `SystemEN` redirects and the service fixes from the built-in
+  files; a plain build (both off) still builds; 8/8 tests.
 - **Skip EULA.** WinMain sets `g_loginStartMode` to `LOGIN_STATE_LICENSE`
   (Taiwan, Malaysia, Singapore, Indonesia primary, Brazil), the account step,
   or `LOGIN_STATE_WARNING` (Korea and the rest); `CLoginMode::Initialize`

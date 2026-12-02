@@ -1,0 +1,75 @@
+# Caravan's default CustomPaths settings, built into the client when
+# CARAVAN_CUSTOM_PATHS is on and CARAVAN_CUSTOM_PATHS_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the CustomPaths plugin's
+# plugins/CustomPaths.toml: [settings.<Name>] with a `value`; a setting left
+# out keeps the client's file. These point the client at an English data
+# set's SystemEN folder (ROenglishRE layout), relative to the RO folder.
+
+[settings.ItemInfo]
+value = 'SystemEN\itemInfo.lua'
+
+[settings.AchievementList]
+value = 'SystemEN\achievements.lub'
+
+[settings.MonsterSizeEffect]
+value = 'SystemEN\monster_size_effect.lub'
+
+[settings.TownInfo]
+value = 'SystemEN\Towninfo.lub'
+
+[settings.PetEvolution]
+value = 'SystemEN\PetEvolution.lub'
+
+[settings.Tipbox]
+value = 'SystemEN\tipbox.lub'
+
+[settings.CheckAttendance]
+value = 'SystemEN\CheckAttendance.lub'
+
+[settings.PrivateAirplane]
+value = 'SystemEN\PrivateAirplane.lub'
+
+[settings.MapInfo]
+value = 'SystemEN\mapInfo.lub'
+
+[settings.OngoingQuestInfoList]
+value = 'SystemEN\OngoingQuests'
+
+[settings.RecommendedQuestInfoList]
+value = 'SystemEN\RecommendedQuests'
+
+[settings.Spopup]
+value = 'SystemEN\spopup.lub'
+
+[settings.ChangeMaterial]
+value = 'SystemEN\ChangeMaterial.lub'
+
+[settings.QuestClassificationInfo]
+value = 'SystemEN\QuestClassificationInfo.lub'
+
+[settings.RuneDesc]
+value = 'SystemEN\Rune\desc.lub'
+
+[settings.RuneSetDesc]
+value = 'SystemEN\Rune\set_desc.lub'
+
+[settings.ItemDecom]
+value = 'SystemEN\Rune\itemDecom.lub'
+
+[settings.RuneInfo]
+value = 'SystemEN\Rune\info.lub'
+
+[settings.RuneSetInfo]
+value = 'SystemEN\Rune\set_info.lub'
+
+[settings.RuneSystemTable]
+value = 'SystemEN\Rune\System_table.lub'
+
+[settings.RuneSystemId]
+value = 'SystemEN\Rune\systemid.lub'
+
+[settings.RuneSystemInfo]
+value = 'SystemEN\Rune\systemInfo'
+
+[settings.RuneSetReward]
+value = 'SystemEN\Rune\set_reward.lub'

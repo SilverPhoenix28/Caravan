@@ -1,0 +1,17 @@
+# Caravan's default ServiceFixes settings, built into the client when
+# CARAVAN_SERVICE_FIXES is on and CARAVAN_SERVICE_FIXES_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the ServiceFixes
+# plugin's plugins/ServiceFixes.toml; a setting left out is on.
+
+# Load Lua Files\service_korea\ExternalSettings_* whatever the langtype, so
+# a Korean data set gives no GetTable*ValueForC errors with langtype 12.
+[settings.KoreanExternalSettings]
+value = true
+
+# Off: message strings are decoded as the client's service expects.
+[settings.NoMessageRot]
+value = false
+
+# Off: service flags are stored only for the services that store them.
+[settings.ServiceFlags]
+value = false

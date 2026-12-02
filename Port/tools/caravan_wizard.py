@@ -26,7 +26,7 @@ import shlex
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -76,16 +76,17 @@ CAPABILITIES = [
         "custom-paths",
         "CARAVAN_CUSTOM_PATHS",
         "Custom paths",
-        "Loads your own files in place of the client's, as named in the RO folder's plugins/CustomPaths.toml "
-        "(the CustomPaths plugin's settings): e.g. SystemEN\\itemInfo.lua for English item names, "
-        "SystemEN\\mapInfo.lub for map names, quest lists, rune tables, clientinfo.xml, licence, login BGM.",
+        "Loads your own files in place of the client's, as named in a CustomPaths.toml (the CustomPaths "
+        "plugin's settings) built into the client: e.g. SystemEN\\itemInfo.lua for English item names, "
+        "SystemEN\\mapInfo.lub for map names, quest lists, rune tables, clientinfo.xml, licence, login BGM. "
+        "Caravan's default points every table at SystemEN.",
     ),
     Capability(
         "service-fixes",
         "CARAVAN_SERVICE_FIXES",
         "Service fixes",
-        "Makes a non-Korean langtype (e.g. 12 in clientinfo.xml) behave like the Korean client, as the RO folder's "
-        "plugins/ServiceFixes.toml says (the ServiceFixes plugin's settings; without it all three are on): load "
+        "Makes a non-Korean langtype (e.g. 12 in clientinfo.xml) behave like the Korean client, as a "
+        "ServiceFixes.toml built into the client says (the ServiceFixes plugin's settings): load "
         "the Korean ExternalSettings (no 'GetTableIntValueForC: attempt to call a nil value' errors when only "
         "service_korea exists), no message-string decoding, service flags always stored.",
     ),
@@ -112,6 +113,31 @@ CAPABILITIES = [
         "allow it.",
     ),
 ]
+
+@dataclass(frozen=True)
+class BuiltInFile:
+    capability: str  # Capability.key it belongs to
+    variable: str  # CMake cache variable
+    flag: str  # command-line flag
+    name: str  # the file as the RO folder has it
+    question: str
+
+
+# Settings files that can be built into the client, so it does not depend on
+# the RO folder having them (a missing plugins/ folder silently brought back
+# the Korean item names).
+BUILT_IN_FILES = [
+    BuiltInFile("data-ini", "CARAVAN_DATA_INI_FILE", "--data-ini-file", "DATA.INI",
+                "A DATA.INI can be built into the client: its archive list is then used and the client folder "
+                "needs no DATA.INI. Empty: the client reads the DATA.INI of its folder."),
+    BuiltInFile("custom-paths", "CARAVAN_CUSTOM_PATHS_FILE", "--custom-paths-file", "plugins/CustomPaths.toml",
+                "The CustomPaths.toml to build into the client (the RO folder's plugins/ is never read). "
+                "Empty: Caravan's default, Port/features/defaults/CustomPaths.toml (SystemEN tables)."),
+    BuiltInFile("service-fixes", "CARAVAN_SERVICE_FIXES_FILE", "--service-fixes-file", "plugins/ServiceFixes.toml",
+                "The ServiceFixes.toml to build into the client (the RO folder's plugins/ is never read). "
+                "Empty: Caravan's default, Port/features/defaults/ServiceFixes.toml (Korean ExternalSettings only)."),
+]
+
 
 PRESETS = {
     "Darwin": ["macos-clang"],
@@ -199,13 +225,14 @@ class Plan:
     build_dir: Path
     run_tests: bool
     data_dir: Path | None
-    data_ini_file: Path | None = None  # built into the client (Multiple GRFs)
+    built_in: dict[str, Path] = field(default_factory=dict)  # CMake variable -> file built into the client
 
     def cmake_definitions(self) -> list[str]:
         on = {capability.option for capability in self.enabled}
         definitions = [f"-D{capability.option}={'ON' if capability.option in on else 'OFF'}" for capability in CAPABILITIES]
         # Always passed, so a cached file of an earlier run does not linger.
-        definitions.append(f"-DCARAVAN_DATA_INI_FILE={self.data_ini_file or ''}")
+        for entry in BUILT_IN_FILES:
+            definitions.append(f"-D{entry.variable}={self.built_in.get(entry.variable, '')}")
         return definitions
 
     def commands(self) -> list[list[str]]:
@@ -256,7 +283,8 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
         print()
 
     preselected = parse_capabilities(args.enable) if args.enable else []
-    data_ini_file = checked_data_ini_file(args.data_ini_file)
+    built_in = built_in_from_flags(args)
+    data_dir = Path(args.data).expanduser() if args.data else None
     enabled: list[Capability] = []
     print("Capabilities:")
     for index, capability in enumerate(CAPABILITIES, 1):
@@ -264,13 +292,15 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
         print(wrap(capability.description))
         if ask_yes_no("     Build it in?", capability in preselected or args.all):
             enabled.append(capability)
-            if capability.key == "data-ini" and data_ini_file is None:
-                data_ini_file = ask_data_ini_file()
+            for entry in BUILT_IN_FILES:
+                if entry.capability == capability.key and entry.variable not in built_in:
+                    path = ask_built_in_file(entry, data_dir)
+                    if path is not None:
+                        built_in[entry.variable] = path
     print()
 
     build_dir = Path(args.build_dir) if args.build_dir else default_build_dir(preset)
     run_tests = args.tests or ask_yes_no("Build and run the tests too?", False)
-    data_dir = Path(args.data).expanduser() if args.data else None
     if data_dir is None and system_name() == "Darwin":
         while True:
             answer = ask("Copy ragexe.app into your RO data folder? Folder (empty: no)", "")
@@ -281,24 +311,33 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
                 data_dir = candidate
                 break
             print(f"  {candidate} is not a folder.")
-    return Plan(preset, enabled, build_dir, run_tests, data_dir, data_ini_file)
+    return Plan(preset, enabled, build_dir, run_tests, data_dir, built_in)
 
 
-def checked_data_ini_file(text: str | None) -> Path | None:
-    if not text:
-        return None
-    path = Path(text).expanduser().resolve()
-    if not path.is_file():
-        raise SystemExit(f"{path} is not a file (--data-ini-file)")
-    return path
+def flag_attribute(entry: BuiltInFile) -> str:
+    return entry.flag.lstrip("-").replace("-", "_")
 
 
-def ask_data_ini_file() -> Path | None:
-    print(wrap("A DATA.INI can be built into the client: its archive list is then used and the client folder "
-               "needs no DATA.INI. Empty: the client reads the DATA.INI of its folder."))
+def built_in_from_flags(args: argparse.Namespace) -> dict[str, Path]:
+    result: dict[str, Path] = {}
+    for entry in BUILT_IN_FILES:
+        text = getattr(args, flag_attribute(entry))
+        if not text:
+            continue
+        path = Path(text).expanduser().resolve()
+        if not path.is_file():
+            raise SystemExit(f"{path} is not a file ({entry.flag})")
+        result[entry.variable] = path
+    return result
+
+
+def ask_built_in_file(entry: BuiltInFile, data_dir: Path | None) -> Path | None:
+    print(wrap(entry.question))
+    # Offer the RO folder's own file when the wizard knows the folder.
+    default = data_dir / entry.name if data_dir is not None and (data_dir / entry.name).is_file() else None
     while True:
-        answer = ask("     DATA.INI to build in (empty: none)", "")
-        if not answer:
+        answer = ask(f"     {Path(entry.name).name} to build in (empty: none)", str(default) if default else "")
+        if not answer or answer.lower() in ("n", "no", "none"):
             return None
         path = Path(answer).expanduser().resolve()
         if path.is_file():
@@ -309,14 +348,15 @@ def ask_data_ini_file() -> Path | None:
 def print_plan(plan: Plan) -> None:
     print("Plan")
     print("----")
-    print(f"  Preset:       {plan.preset}")
-    print(f"  Build folder: {plan.build_dir}")
+    print(f"  Preset:            {plan.preset}")
+    print(f"  Build folder:      {plan.build_dir}")
     names = ", ".join(capability.title for capability in plan.enabled) or "none (the client's own behaviour)"
-    print(f"  Capabilities: {names}")
-    if plan.data_ini_file is not None:
-        print(f"  DATA.INI:     {plan.data_ini_file} (built in)")
+    print(f"  Capabilities:      {names}")
+    for entry in BUILT_IN_FILES:
+        if entry.variable in plan.built_in:
+            print(f"  {Path(entry.name).name + ':':19}{plan.built_in[entry.variable]} (built in)")
     if plan.data_dir is not None:
-        print(f"  Install into: {plan.data_dir}")
+        print(f"  Install into:      {plan.data_dir}")
     print("  Commands:")
     for command in plan.commands():
         print("    " + " ".join(shlex.quote(part) for part in command))
@@ -376,8 +416,10 @@ def main() -> int:
     parser.add_argument("--build-dir", help="build folder (default: build/port/caravan-<preset>)")
     parser.add_argument("--tests", action="store_true", help="also build and run the tests")
     parser.add_argument("--data", help="macOS: copy ragexe.app into this RO data folder")
-    parser.add_argument("--data-ini-file", help="a DATA.INI to build into the client (turns on Multiple GRFs; "
-                                                "the client folder then needs no DATA.INI)")
+    for entry in BUILT_IN_FILES:
+        title = next(c.title for c in CAPABILITIES if c.key == entry.capability)
+        parser.add_argument(entry.flag, help=f"a {Path(entry.name).name} to build into the client (turns on {title}; "
+                                             f"the RO folder then needs no {entry.name})")
     parser.add_argument("--yes", "-y", action="store_true", help="no questions: use the flags and defaults, then build")
     parser.add_argument("--dry-run", action="store_true", help="show the plan and the commands, run nothing")
     parser.add_argument("--list", action="store_true", help="list the capabilities and exit")
@@ -401,11 +443,12 @@ def main() -> int:
             preset = args.preset or presets[0]
             enabled = [] if args.none else (list(CAPABILITIES) if args.all else parse_capabilities(args.enable or ""))
             build_dir = Path(args.build_dir) if args.build_dir else default_build_dir(preset)
-            data_ini_file = checked_data_ini_file(args.data_ini_file)
-            if data_ini_file is not None and not any(c.key == "data-ini" for c in enabled):
-                enabled.append(next(c for c in CAPABILITIES if c.key == "data-ini"))
+            built_in = built_in_from_flags(args)
+            for entry in BUILT_IN_FILES:
+                if entry.variable in built_in and not any(c.key == entry.capability for c in enabled):
+                    enabled.append(next(c for c in CAPABILITIES if c.key == entry.capability))
             plan = Plan(preset, enabled, build_dir, args.tests, Path(args.data).expanduser() if args.data else None,
-                        data_ini_file)
+                        built_in)
         else:
             plan = interactive_plan(args, presets)
         print_plan(plan)

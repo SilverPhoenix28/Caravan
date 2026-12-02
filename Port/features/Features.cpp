@@ -35,6 +35,12 @@
 #if defined(CARAVAN_DATA_INI_EMBEDDED)
 #include "CaravanDataIni.h"
 #endif
+#if defined(CARAVAN_CUSTOM_PATHS_EMBEDDED)
+#include "CaravanCustomPaths.h"
+#endif
+#if defined(CARAVAN_SERVICE_FIXES_EMBEDDED)
+#include "CaravanServiceFixes.h"
+#endif
 
 // Defined in ServiceConfiguration.cpp without a header declaration.
 extern bool g_clientInfoLoaded;
@@ -363,9 +369,13 @@ const ServiceFixesState& ServiceFixes() {
       return result;
     }
     std::string text;
-    const char* file = ReadWholeFile("plugins/ServiceFixes.toml", text) ? "plugins/ServiceFixes.toml"
-                       : ReadWholeFile("ServiceFixes.toml", text)       ? "ServiceFixes.toml"
-                                                                        : nullptr;
+    const char* file = nullptr;
+#if defined(CARAVAN_SERVICE_FIXES_EMBEDDED)
+    // Built in at compile time (CARAVAN_SERVICE_FIXES_FILE, or the default in
+    // Port/features/defaults): the RO folder's plugins/ is never read.
+    text.assign(kCaravanEmbeddedServiceFixes, sizeof(kCaravanEmbeddedServiceFixes) - 1);
+    file = kCaravanEmbeddedServiceFixesSource;
+#endif
     const std::vector<caravan::PluginSetting> settings =
         file != nullptr ? caravan::ParsePluginSettings(text) : std::vector<caravan::PluginSetting>();
     // Without the file: the plugin's defaults, all on.
@@ -396,19 +406,17 @@ CustomPathsState& CustomPaths() {
     if (!kCustomPaths) {
       return result;
     }
-    const char* const kFiles[] = {"plugins/CustomPaths.toml", "CustomPaths.toml"};
     std::string text;
-    const char* file = nullptr;
-    for (const char* candidate : kFiles) {
-      if (ReadWholeFile(candidate, text)) {
-        file = candidate;
-        break;
-      }
-    }
-    if (file == nullptr) {
-      PORT_LOG_WARN("Custom paths: no plugins/CustomPaths.toml in the RO folder, the client's files are used");
-      return result;
-    }
+#if defined(CARAVAN_CUSTOM_PATHS_EMBEDDED)
+    // Built in at compile time (CARAVAN_CUSTOM_PATHS_FILE, or the default in
+    // Port/features/defaults): the RO folder's plugins/ is never read, so a
+    // missing plugins/ folder cannot bring the Korean tables back.
+    text.assign(kCaravanEmbeddedCustomPaths, sizeof(kCaravanEmbeddedCustomPaths) - 1);
+    const char* file = kCaravanEmbeddedCustomPathsSource;
+    PORT_LOG_INFO("Custom paths: the settings built into the client (from %s)", file);
+#else
+    const char* file = "none";
+#endif
     for (const caravan::CustomPathSetting& setting : caravan::ParseCustomPathsToml(text)) {
       if (setting.name == "Licence") {
         result->licence = setting.value;
