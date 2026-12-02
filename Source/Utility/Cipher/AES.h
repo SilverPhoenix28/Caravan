@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <exception>
 
+#include "Utility/Cipher/CipherException.h"
+
 class CAES {
 public:
   enum { DEFAULT_BLOCK_SIZE = 16 };
@@ -26,11 +28,11 @@ public:
   // INLINED
   void Encrypt(const char* in, char* result, std::size_t n) {
     if (!this->m_bKeyInit) {
-      throw std::exception(sm_szErrorMsg1);
+      throw CipherException(sm_szErrorMsg1);
     }
 
     if (n == 0 || n % this->m_blockSize != 0) {
-      throw std::exception(sm_szErrorMsg2);
+      throw CipherException(sm_szErrorMsg2);
     }
 
     int i;

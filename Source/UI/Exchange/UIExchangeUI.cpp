@@ -201,7 +201,7 @@ void CUIExchangeUI::Conclude() {
 
   if (this->logCheckBox->checked) {
     std::string text = FormatOwnedString(LookupMessage(MSI_SCREENSHOT_FOR_EXCHANGE_CHARNAME), this->partnerName.c_str());
-    g_modeMgr.currentMode->SendMsg(MM_SCREENSHOT, reinterpret_cast<int>(text.c_str()), 0, 0, 0);
+    g_modeMgr.currentMode->SendMsg(MM_SCREENSHOT, reinterpret_cast<std::intptr_t>(text.c_str()), 0, 0, 0);
   }
 
   mode->SendMsg(MM_EXEC_EXCHANGE_ITEM, 0, 0, 0, 0);

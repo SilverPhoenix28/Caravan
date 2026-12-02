@@ -2153,7 +2153,7 @@ std::string UIChatHisBox::RenderNavigationLinks(const char* text, std::string& s
 
 // OFFSET: 0x00894090
 // FUNCTION: fn_11508
-void UIChatHisBox::RewrapLinkLines(std::vector<std::string>& wrapped, int mode) {
+void UIChatHisBox::RewrapLinkLines(std::vector<std::string>& wrapped, std::intptr_t mode) {
   const std::string open = "<";
   const std::string close = ">";
   std::string remaining = "";
@@ -2231,7 +2231,7 @@ void UIChatHisBox::RewrapLinkLines(std::vector<std::string>& wrapped, int mode) 
 
 // OFFSET: 0x0089DC30
 // FUNCTION: fn_11598
-void UIChatHisBox::AddItemLinkLine(const char* text, std::uint32_t& color, int mode) {
+void UIChatHisBox::AddItemLinkLine(const char* text, std::uint32_t& color, std::intptr_t mode) {
   if (!_mbsstr(reinterpret_cast<const unsigned char*>(text), reinterpret_cast<const unsigned char*>(g_itemLinkTagBegin.c_str())) ||
       !_mbsstr(reinterpret_cast<const unsigned char*>(text), reinterpret_cast<const unsigned char*>(g_itemLinkTagEnd.c_str()))) {
     this->UIListBox::AddLine(text);
@@ -2255,7 +2255,7 @@ void UIChatHisBox::AddItemLinkLine(const char* text, std::uint32_t& color, int m
 
 // OFFSET: 0x0089E0F0
 // FUNCTION: fn_11599
-void UIChatHisBox::AddNavigationLinkLine(const char* text, std::uint32_t& color, int mode) {
+void UIChatHisBox::AddNavigationLinkLine(const char* text, std::uint32_t& color, std::intptr_t mode) {
   if (!GetNavigationLinkParser()->HasLink(text)) {
     this->UIListBox::AddLine(text);
     return;

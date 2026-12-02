@@ -59,7 +59,7 @@ protected:
   /* 00C5 */ unsigned char m_underline;
   /* 00C8 */ int m_height;
   /* 00CC */ int m_family;
-  /* 00D0 */ int m_value;
+  /* 00D0 */ std::intptr_t m_value;
   /* 00D4 */ std::string m_text;
   /* 00EC */ std::vector<std::string> m_lines;
 };

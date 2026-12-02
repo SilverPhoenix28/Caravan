@@ -42,7 +42,7 @@ void CRendererDX7::DrawAlphaQueues() {
     RenderCommand* command = entry.primitive;
     this->device->SetRenderState(D3DRENDERSTATE_ALPHAREF, WritesDepth(*command) ? 1 : 240);
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<int>(this->device));
+    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
   };
 
   if (this->twoPass == 1) {
@@ -67,14 +67,14 @@ void CRendererDX7::DrawAlphaQueues() {
     for (auto it = this->queue_01A4.begin(); it != this->queue_01A4.end(); ++it) {
       RenderCommand* command = it->primitive;
       this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-      command->Draw(reinterpret_cast<int>(this->device));
+      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
     }
   } else {
     const auto drawDepthWriting = [this](const DepthPrimitive& entry) {
       RenderCommand* command = entry.primitive;
       this->device->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, WritesDepth(*command));
       this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-      command->Draw(reinterpret_cast<int>(this->device));
+      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
     };
 
     this->device->SetTextureStageState(0, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);

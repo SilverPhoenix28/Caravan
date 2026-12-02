@@ -103,14 +103,14 @@ public:
   int GetSkillScopeType() override;
   int GetSkillAttackMotion() override;
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_NW_BASIC_GRENADE : public CSkillAction {
 public:
   int GetSkillAttackMotion() override;
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
   int GetSkillScopeType() override;
 };
 
@@ -120,7 +120,7 @@ public:
   int GetSkillAttackMotion() override;
   bool KeepSkillAttackMotion(int argument) override;
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_NW_GRENADES_DROPPING : public CSkillAction {
@@ -183,7 +183,7 @@ public:
   int GetSkillAttackMotion() override;
   bool KeepSkillAttackMotion(int argument) override;
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
   void OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex) override;
   int GetSkillScopeType() override;
 };
@@ -457,7 +457,7 @@ void CSkillAction_NW_WILD_FIRE::OnSkillCast(int level, CGameActor* source) {
 
 // OFFSET: 0x00790070
 // FUNCTION: fn_08698
-void CSkillAction_NW_WILD_FIRE::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_NW_WILD_FIRE::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   {
     EffectLists* effects = g_effectMgr;
     CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
@@ -496,7 +496,7 @@ void CSkillAction_NW_BASIC_GRENADE::OnSkillCast(int level, CGameActor* source) {
 
 // OFFSET: 0x007902D0
 // FUNCTION: fn_08702
-void CSkillAction_NW_BASIC_GRENADE::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_NW_BASIC_GRENADE::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   {
     EffectLists* effects = g_effectMgr;
     CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
@@ -541,7 +541,7 @@ void CSkillAction_NW_HASTY_FIRE_IN_THE_HOLE::OnSkillCast(int level, CGameActor* 
 
 // OFFSET: 0x00790550
 // FUNCTION: fn_08707
-void CSkillAction_NW_HASTY_FIRE_IN_THE_HOLE::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_NW_HASTY_FIRE_IN_THE_HOLE::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   for (int index = 0; index < 3; ++index) {
     EffectLists* effectLists = g_effectMgr;
     CEffect* effect = SpawnAt(
@@ -809,7 +809,7 @@ void CSkillAction_NW_MIDNIGHT_FALLEN::OnSkillCast(int level, CGameActor* source)
 
 // OFFSET: 0x00791D60
 // FUNCTION: fn_08735
-void CSkillAction_NW_MIDNIGHT_FALLEN::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_NW_MIDNIGHT_FALLEN::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   int delay = 0;
   for (int angle = 45; angle < 405; angle += 120) {
     const float radians = static_cast<float>(angle) / 180.0f * 3.141592f;

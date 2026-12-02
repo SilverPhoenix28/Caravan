@@ -1250,8 +1250,10 @@ private:
    std::vector<wchar_t> wstr_; 
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(BasicExcel) == 0x5A8);
 static_assert(sizeof(BasicExcelCell) == 0x28);
+#endif
 
 } // Namespace end
 #endif

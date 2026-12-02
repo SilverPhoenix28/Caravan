@@ -478,9 +478,9 @@ void UIAchScrollBar::Paint() {
 // INLINED
 static unsigned LastLine(const UIAchTV* viewer, int first) {
   if (viewer->lineHeight - viewer->bottomMargin == 0) {
-    return std::min(static_cast<unsigned>(viewer->geometry.height + first), viewer->lines.size());
+    return std::min<std::size_t>(static_cast<unsigned>(viewer->geometry.height + first), viewer->lines.size());
   }
-  return std::min(static_cast<unsigned>(viewer->geometry.height / viewer->lineHeight - viewer->bottomMargin + first), viewer->lines.size());
+  return std::min<std::size_t>(static_cast<unsigned>(viewer->geometry.height / viewer->lineHeight - viewer->bottomMargin + first), viewer->lines.size());
 }
 
 // OFFSET: 0x007B6DB0

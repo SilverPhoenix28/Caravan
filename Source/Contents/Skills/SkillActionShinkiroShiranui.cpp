@@ -38,7 +38,7 @@ public:
   int GetSkillCastMotion() override;
   int GetSkillAttackMotion() override;
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int level, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int level, std::intptr_t argument3) override;
 };
 
 class CSkillAction_SS_RAIDENPOU : public CSkillAction {
@@ -114,7 +114,7 @@ static CEffect* SpawnAt(EffectLists* effects, int id, const vector3d& position) 
 
 // OFFSET: 0x007950C0
 // FUNCTION: fn_08785
-void CSkillAction_SS_REIKETSUHOU::OnGroundSkillEffect(vector3d position, int level, int argument3) {
+void CSkillAction_SS_REIKETSUHOU::OnGroundSkillEffect(vector3d position, int level, std::intptr_t argument3) {
   EffectLists* effects = g_effectMgr;
   SpawnAt(effects, CEZ2STREffectMgr::GetInstance()->EffectId("reiketsuhou_bottom"), position);
 
@@ -440,7 +440,7 @@ public:
 
 class CSkillAction_SS_TOKEDASU : public CSkillAction {
 public:
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_SS_AKUMUKESU : public CSkillAction {
@@ -460,7 +460,7 @@ public:
 
 class CSkillAction_SS_KAGEGARI : public CSkillAction {
 public:
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_SS_KAGENOMAI : public CSkillAction {
@@ -492,7 +492,7 @@ class CSkillAction_SS_FUUMAKOUCHIKU : public CSkillAction {
 public:
   int GetSkillAttackMotion() override;
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_SS_FUUMASHOUAKU_HIT : public CSkillAction {
@@ -504,7 +504,7 @@ class CSkillAction_SS_KUNAIWAIKYOKU : public CSkillAction {
 public:
   int GetSkillAttackMotion() override;
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_SS_KUNAIKAITEN : public CSkillAction {
@@ -638,7 +638,7 @@ void CSkillObjectAction_SS_KUNAITRAP::OnSkillObjectRemove(CRenderObject* object)
 
 // OFFSET: 0x00793450
 // FUNCTION: fn_08748
-void CSkillAction_SS_TOKEDASU::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_SS_TOKEDASU::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   CGameActor* shadow = reinterpret_cast<CGameActor*>(argument3);
   EffectLists* effects = g_effectMgr;
   {
@@ -708,7 +708,7 @@ void CSkillAction_SS_SHINKIROU::OnSkillCast(int level, CGameActor* source) {
 
 // OFFSET: 0x00793920
 // FUNCTION: fn_08756
-void CSkillAction_SS_KAGEGARI::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_SS_KAGEGARI::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   EffectLists* effects = g_effectMgr;
   CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
   const std::string name = "kagegari";
@@ -797,7 +797,7 @@ void CSkillAction_SS_FUUMAKOUCHIKU::OnSkillCast(int level, CGameActor* source) {
 
 // OFFSET: 0x00794210
 // FUNCTION: fn_08768
-void CSkillAction_SS_FUUMAKOUCHIKU::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_SS_FUUMAKOUCHIKU::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   EffectLists* effects = g_effectMgr;
   CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
   const std::string name = "new_fuumakouchiku";
@@ -831,7 +831,7 @@ void CSkillAction_SS_KUNAIWAIKYOKU::OnSkillCast(int level, CGameActor* source) {
 
 // OFFSET: 0x00794540
 // FUNCTION: fn_08772
-void CSkillAction_SS_KUNAIWAIKYOKU::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_SS_KUNAIWAIKYOKU::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   CGameActor* shadow = reinterpret_cast<CGameActor*>(argument3);
   if (shadow) {
     const float angle = ScreenAngle(&shadow->render.position.x, &position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);

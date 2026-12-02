@@ -1113,69 +1113,69 @@ void UIWindowMgr::SendFlagEffect(int hotkey) {
   switch (hotkey) {
   case HK_FLAG_1 + 200:
     if (g_serviceType == ServiceKorea || g_serviceType == ServiceIndonesia) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_FLAG"), 0, 0, 0);
     } else if (g_serviceType == ServiceBrazil) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_BR_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_BR_FLAG"), 0, 0, 0);
     } else if (g_serviceType == ServiceRussia || g_serviceType == ServiceEu) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_FLAG8"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_FLAG8"), 0, 0, 0);
     } else if (g_serviceType == ServiceIndia) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_INDIA_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_INDIA_FLAG"), 0, 0, 0);
     }
     break;
   case HK_FLAG_2 + 200:
     if (g_serviceType == ServiceKorea || g_serviceType == ServiceIndonesia) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_INDONESIA_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_INDONESIA_FLAG"), 0, 0, 0);
     } else if (g_serviceType == ServiceRussia || g_serviceType == ServiceEu) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_FLAG9"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_FLAG9"), 0, 0, 0);
     }
     break;
   case HK_FLAG_3 + 200:
     if (g_serviceType == ServiceKorea || g_serviceType == ServicePhilippine) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_PH_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_PH_FLAG"), 0, 0, 0);
     } else if (g_serviceType == ServiceRussia || g_serviceType == ServiceEu) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_FLAG"), 0, 0, 0);
     }
     break;
   case HK_FLAG_4 + 200:
     if (g_serviceType == ServiceKorea || g_serviceType == ServiceMalaysia) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_MY_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_MY_FLAG"), 0, 0, 0);
     } else if (g_serviceType == ServiceRussia || g_serviceType == ServiceEu) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_INDONESIA_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_INDONESIA_FLAG"), 0, 0, 0);
     }
     break;
   case HK_FLAG_5 + 200:
     if (g_serviceType == ServiceKorea || g_serviceType == ServiceMalaysia) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SI_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SI_FLAG"), 0, 0, 0);
     } else if (g_serviceType == ServiceRussia || g_serviceType == ServiceEu) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_PH_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_PH_FLAG"), 0, 0, 0);
     }
     break;
   case HK_FLAG_6 + 200:
     if (g_serviceType == ServiceKorea) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_BR_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_BR_FLAG"), 0, 0, 0);
     } else if (g_serviceType == ServiceRussia || g_serviceType == ServiceEu) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_MY_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_MY_FLAG"), 0, 0, 0);
     }
     break;
   case HK_FLAG_7 + 200:
     if (g_serviceType == ServiceKorea || g_serviceType == ServiceTaiwan) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_INDIA_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_INDIA_FLAG"), 0, 0, 0);
     } else if (g_serviceType == ServiceRussia || g_serviceType == ServiceEu) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SI_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SI_FLAG"), 0, 0, 0);
     }
     break;
   case HK_FLAG_8 + 200:
     if (g_serviceType == ServiceKorea) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_FLAG8"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_FLAG8"), 0, 0, 0);
     } else if (g_serviceType == ServiceRussia || g_serviceType == ServiceEu) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_BR_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_BR_FLAG"), 0, 0, 0);
     }
     break;
   case HK_FLAG_9 + 200:
     if (g_serviceType == ServiceKorea) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_FLAG9"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_FLAG9"), 0, 0, 0);
     } else if (g_serviceType == ServiceRussia || g_serviceType == ServiceEu) {
-      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_INDIA_FLAG"), 0, 0, 0);
+      mode->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_INDIA_FLAG"), 0, 0, 0);
     }
     break;
   }

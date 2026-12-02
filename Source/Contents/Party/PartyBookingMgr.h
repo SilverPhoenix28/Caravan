@@ -15,7 +15,9 @@ struct PartyBookingMapInfo {
   /* 0018 */ int id;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(PartyBookingMapInfo) == 0x1C);
+#endif
 
 struct PartyBookingEntry {
   /* 0000 */ std::string time;
@@ -33,7 +35,9 @@ struct PartyBookingEntry {
   PartyBookingEntry& operator=(PartyBookingEntry&& other) = default;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(PartyBookingEntry) == 0x94);
+#endif
 
 class PartyBookingMgr {
 public:
@@ -66,11 +70,13 @@ public:
   /* 0040 */ int m_filterJob;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(offsetof(PartyBookingMgr, m_regionNames) == 0x08);
 static_assert(offsetof(PartyBookingMgr, m_maps) == 0x14);
 static_assert(offsetof(PartyBookingMgr, m_entries) == 0x1C);
 static_assert(offsetof(PartyBookingMgr, m_pending) == 0x24);
 static_assert(offsetof(PartyBookingMgr, m_lastPage) == 0x2C);
 static_assert(offsetof(PartyBookingMgr, m_filterJob) == 0x40);
+#endif
 
 #endif

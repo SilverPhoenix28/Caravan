@@ -51,7 +51,7 @@ public:
   virtual void End();
   virtual void Update();
   virtual void OnUpdateEx(int value);
-  virtual int SendMsg(int event, int argument1, int argument2, int argument3, int argument4);
+  virtual std::intptr_t SendMsg(int event, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4);
   virtual void OnChangeState(int value);
 
   CMode();

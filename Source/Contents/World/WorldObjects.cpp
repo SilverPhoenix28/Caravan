@@ -311,7 +311,7 @@ void CGameMode::SpawnArrowEffectToPosition(const vector3d* source, const vector3
 
   if (effect) {
     this->scene->objects.push_back(effect);
-    effect->SendMsg(nullptr, AM_SETPOS2, reinterpret_cast<int>(source), reinterpret_cast<int>(target), reinterpret_cast<int>(&speed), 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS2, reinterpret_cast<std::intptr_t>(source), reinterpret_cast<std::intptr_t>(target), reinterpret_cast<std::intptr_t>(&speed), 0, 0, 0);
   }
 }
 
@@ -439,7 +439,7 @@ __declspec(safebuffers) bool CGameMode::LaunchTargetEffect(int effectId, CGameAc
   CRagEffect* effect = source->LaunchEffect(effectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
   if (effect) {
     vector3d position = target->render.position;
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
     if (argument != -1) {
       effect->SendMsg(nullptr, AM_SETCOUNT, 0, argument, 0, 0, 0, 0);
     }
@@ -626,7 +626,7 @@ CMsgEffect* CGameMode::SpawnCashEmotion(const vector3d* position, int packId, in
     }
 
     effect->SendMsg(nullptr, AM_SETMASTERGID, duration, 1, 0, 0, 0, 0);
-    effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<int>(position), reinterpret_cast<int>(&names), data->actionIndex, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<std::intptr_t>(position), reinterpret_cast<std::intptr_t>(&names), data->actionIndex, 0, 0, 0);
   }
 
   return effect;
@@ -986,7 +986,7 @@ CMsgEffect* CGameMode::SpawnDamageMsgEffect(const vector3d* position, std::uint3
   if (effect) {
     this->scene->objects.push_back(effect);
     effect->SendMsg(nullptr, AM_SETMASTERGID, accountId, 13, 0, 0, 0, 0);
-    effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<int>(position), reinterpret_cast<int>(&names), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<std::intptr_t>(position), reinterpret_cast<std::intptr_t>(&names), 0, 0, 0, 0);
     effect->render.color = color;
     effect->render.useGroundLighting = 0;
   }
@@ -1446,7 +1446,7 @@ CMsgEffect* CGameMode::SpawnMsgEffect(int effectId, const vector3d* position, st
     this->scene->objects.push_back(effect);
     effect->SendMsg(nullptr, AM_SETMASTERGID, accountId, type, 0, 0, 0, 0);
     effect->m_visible = visible;
-    effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<int>(position), reinterpret_cast<int>(&names), animation, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<std::intptr_t>(position), reinterpret_cast<std::intptr_t>(&names), animation, 0, 0, 0);
   }
 
   return effect;

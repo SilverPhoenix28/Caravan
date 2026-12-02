@@ -67,7 +67,7 @@ public:
   }
   virtual void OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   }
-  virtual void OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+  virtual void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   }
   virtual bool UseGroundSkillLastFrame() {
     return false;
@@ -230,7 +230,7 @@ public:
   bool OnTargetSkillCast(int skillId, CGameActor* source, CGameActor* target, int delay);
   bool OnGroundSkillCast(int skillId, int castDelay, CGameActor* target, short column, short row);
   bool OnEfstEnd(int efstId, int value1, int value2, int value3, CRenderObject* actor);
-  bool OnGroundSkillEffect(int skillId, int column, int row, int level, int actor);
+  bool OnGroundSkillEffect(int skillId, int column, int row, int level, std::intptr_t actor);
   bool OnSkillHit(int skillId, CGameActor* source, CGameActor* target, CRenderObject* targetSkill);
   bool OnEfstUpdate(int efstId, int value, int statusValue2, int statusValue3, CRenderObject* actor);
   bool OnSkillObjectRemove(int skillId, CRenderObject* object);

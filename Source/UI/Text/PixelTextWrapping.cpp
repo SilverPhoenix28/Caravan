@@ -10,7 +10,7 @@
 
 // OFFSET: 0x008932D0
 // FUNCTION: fn_11504
-void UIWindow::WrapLinkText(int kind, std::vector<std::string>* lines, const std::string& text) {
+void UIWindow::WrapLinkText(std::intptr_t kind, std::vector<std::string>* lines, const std::string& text) {
   const int width = this->geometry.width;
   if (*reinterpret_cast<int*>(kind) != LINK_WRAP_WITH_BREAKS) {
     const int inner = width - 16;

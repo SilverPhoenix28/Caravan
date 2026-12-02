@@ -521,7 +521,7 @@ static void AddDelayItem(CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayIn
 // OFFSET: 0x00A781C0
 // FUNCTION: fn_16889
 void CUISkillDelayInfo::SetSkill(void* skill) {
-  int skillId = reinterpret_cast<int>(skill);
+  int skillId = reinterpret_cast<std::intptr_t>(skill);
   this->skillId = skillId;
   this->delayList->ClearData();
 

@@ -428,7 +428,7 @@ void CUIEditCtrlEx::HandleKeyDown(int key, std::intptr_t lparam) {
 int CUIEditCtrlEx::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
   switch (message) {
   case UM_SCROLLVERT:
-    this->scrollPosition = std::clamp(this->scrollPosition + a, 0, this->scrollMaximum);
+    this->scrollPosition = std::clamp(this->scrollPosition + static_cast<int>(a), 0, this->scrollMaximum);
     this->scrollBar->SetPosition(this->scrollPosition);
     this->scrollEnabled = this->scrollMaximum > 0;
     return 0;

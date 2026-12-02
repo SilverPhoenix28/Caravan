@@ -8,19 +8,23 @@ struct vector3d {
   /* 0004 */ float y;
   /* 0008 */ float z;
 
+#if !defined(RODECOMP_PORT)
   vector3d& operator=(const vector3d& rhs);
+#endif
   vector3d& operator+=(const vector3d& rhs);
   vector3d& operator-=(const vector3d& rhs);
   vector3d& operator*=(const float& f);
   vector3d operator*(const float& f);
 };
 
+#if !defined(RODECOMP_PORT)
 inline vector3d& vector3d::operator=(const vector3d& rhs) {
   x = rhs.x;
   y = rhs.y;
   z = rhs.z;
   return *this;
 }
+#endif
 
 inline vector3d& vector3d::operator+=(const vector3d& rhs) {
   x += rhs.x;

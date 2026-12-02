@@ -528,7 +528,7 @@ int UIMiniMapWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1
     button->Move(this->MapToWindowX(static_cast<float>(argument3), 6), this->MapToWindowY(static_cast<float>(argument4), 6));
     this->AddChild(button);
     this->questButtons.insert(std::make_pair(id, button));
-    this->questMarks.insert({id, MiniMapMark{argument3, argument4}});
+    this->questMarks.insert({id, MiniMapMark{static_cast<int>(argument3), static_cast<int>(argument4)}});
     this->Invalidate();
     return 0;
   }

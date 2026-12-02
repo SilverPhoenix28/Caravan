@@ -87,7 +87,9 @@ CPakFile* PakFileDeleter::Destroy(unsigned int flags) {
   return self;
 }
 
+#if !defined(RODECOMP_PORT)
 template __declspec(noinline) std::pair<std::set<PakUsedBlock>::iterator, bool> std::set<PakUsedBlock>::_Mybase::insert<false, 0>(PakUsedBlock&&);
+#endif
 
 
 namespace myGPack {

@@ -1,0 +1,672 @@
+# Port notes
+
+Findings and decisions. Every claim here was checked against the code at
+`41343cfaa` (main, 2026-12-01) unless it says otherwise.
+
+## Survey (before phase 1)
+
+### Live renderer: DX9 (Direct3D9Ex)
+
+`RenderSystemHolder::Initialize` (`Source/Render/DeviceContext/DCSurface.cpp`)
+instantiates the backend. `PreferredBackend()` (`DCSurface.h`) falls back to
+`RENDER_BACKEND_DX9` unless the Lua global `RenderSystemDefault` or the
+`RENDERSYSTEM` option (`ServiceOptions.cpp`) pick DX7. The exe imports
+`Direct3DCreate9Ex`. **DX9 is the reference backend for the Vulkan port.**
+
+Fixed-function state actually used (grep of `Source/`):
+
+- Texture-stage ops: `MODULATE`, `SELECTARG1`, `SELECTARG2`, `DISABLE`, `ADD`,
+  `BLENDTEXTUREALPHA`, `MODULATEALPHA_ADDCOLOR`, `MODULATE2X`, `BLENDDIFFUSEALPHA`,
+  `ADDSIGNED`. Args `TEXTURE`, `DIFFUSE`, `CURRENT`, with `COMPLEMENT` and
+  `ALPHAREPLICATE`. (428 `SetTextureStageState` calls; the per-site list goes
+  into `render/vulkan/STATE_COVERAGE.md` in phase 4.)
+- Render states: alpha test (`ALPHAREF`/`ALPHAFUNC`, mostly `GREATEREQUAL`),
+  blend (`ONE`, `SRCALPHA`, `INVSRCALPHA`, `BLENDOPALPHA`), Z enable/write/func,
+  cull, ambient, fog (`LINEAR` only, vertex or table, `RANGEFOGENABLE`).
+- Formats: A8R8G8B8, X8R8G8B8, R5G6B5, A1R5G5B5, X1R5G5B5, A4R4G4B4, D24S8,
+  INDEX16. No DXT.
+- FVF: XYZRHW, DIFFUSE, SPECULAR, TEX1, TEX2. 2 lights, 6 `SetTransform`.
+- Draws: mostly `DrawPrimitive`; `DrawPrimitiveUP` / `DrawIndexedPrimitiveUP` (3 each).
+
+### External APIs (from the import table of Ragexe 2026-02-19)
+
+| Library | Use | Port plan |
+|---|---|---|
+| Mss32 (Miles) | 47 `AIL_*`, incl. 3D samples/providers/listener, ADPCM/ASI | miniaudio; the binding is a `GetProcAddress` table in `Resource/Audio/MilesRuntime.h` |
+| binkw32 | 12 `Bink*` | stub, optional FFmpeg |
+| D3DX9_43 | `LoadSurfaceFromMemory/FromSurface`, `FilterTexture`, `SaveSurfaceToFileA`, `MatrixPerspectiveFovLH` | small port implementations |
+| granny2 | 46 `Granny*` (`.gr2` models) | stub first (see below) |
+| ijl15 | Intel JPEG `ijlInit/Read/Write/Free` | stb_image / libjpeg-turbo |
+| libcurl (dynamic) | `curl_easy_*`, `curl_formadd`, `curl_slist_*` (`Network/Http/CURLMgr.cpp`) | real libcurl |
+| BaseSDK / IAPSDK (Stove) | launcher login, cash shop | stubs |
+| USER32 (65), GDI32 (22), gdiplus (10), IMM32 (9), ADVAPI32 (registry 5 + Crypt*), bcrypt (7), WS2_32 (16), IPHLPAPI, WINMM, ole32/oleaut32, SHELL32, SHLWAPI | | compat shims, SDL3, FreeType, JSON config |
+| t2embed, IMESCHLP, dbghelp, psapi (dynamic) | embedded fonts, IME, crash dumps | stubs / port code |
+
+`PakCrypto.cpp` uses `CryptDeriveKey`/`CryptDecrypt` (encrypted GRF entries) and
+`Utility/AES.cpp` uses bcrypt AES: both need a portable crypto implementation.
+
+The KR `data.grf` starts with the magic `Event Horizon`, not `Master of Magic`:
+a newer, encrypted container that `Source/Archive` must handle. The port reads
+it through the decompiled code, so this matters only for external tools.
+
+### Granny2
+
+Used for: WoE guild flags (`model\3dmob\guildflag90_1.gr2`, loaded at startup,
+`GRANNY_ACTOR_GUILD_FLAG`), any job whose name in the job table ends in `.gr2`
+(`CGameMode::NewActor`), with `JT_ZOMBIE_DRAGON` / `JT_HUGELING` as "large
+monsters", and an apparently dead 3D-player path (`CGrannyPc`, never
+constructed). Stubbing it hides those models; everything else is unaffected.
+
+The port has its own Granny runtime since phase 6, in `Port/media/granny`
+(library `port_granny`, no client headers) plus two glue files compiled with
+the client: `GrannyApi.cpp` (the 46 imported functions and 2 data exports)
+and `GrannyClientStructs.cpp` (the structures the client reads directly, in
+its layout; separate because the client header declares the API
+`__declspec(dllimport)`).
+
+- Files: format version 6, 32-bit little endian, exporter SDK 2.1.0.5. Six
+  sections, most compressed with **Oodle0** (`Oodle0.cpp`). Pointers are
+  resolved through the fixup tables, not patched (64-bit host). Objects are
+  read by member name through the type trees inside each file (`Gr2File`).
+- Textures use encoding 3, a **wavelet codec** with its own arithmetic coder
+  (`WaveletTexture.cpp`); images of 256 pixels or fewer are raw RGBA.
+- Animation: Granny 2.1 B-spline curves (degree 0 / 2, one knot per control),
+  controls on a model clock with loop counts, blended into a local pose;
+  world = local x parent, composite = inverse world x world (row vectors);
+  skinning deforms position and normal into PNT332.
+- Source: written from granny-ro-js (MIT, github.com/stitchuuuu/granny-ro-js),
+  credited in the file headers. Its README says it consulted a leaked Granny
+  SDK source "as an asm-cite oracle for edge cases"; the user accepted that
+  (2026-12-02). No RAD code or binaries are in the port.
+- Checks (the downloaded package could not be run as an oracle here): all 21
+  Ragnarok `.gr2` files decompress to their exact sizes and parse; all 17
+  textures decode to clean images; rest-pose composites are identity within
+  1e-5 for the bind-pose models; every animation track binds to a bone. In
+  game: Prontera guild flags, emperium, guardians and treasure box render
+  textured and animated.
+- The guild flags do not move, as in the original: `GetAnimation` skips loading
+  for model index 1 (`job != JT_SWORDMAN`), which is the flag's index.
+- `port_gr2_probe` dumps files (`--summary`, `--textures DIR`);
+  `port_grf_probe` can save entries (`RODECOMP_PROBE_OUT`).
+
+### MSVC-isms
+
+`__declspec(noinline)` ×1973, `__forceinline` ×695, `__declspec(safebuffers)` ×78,
+`__declspec(dllimport)` ×122, `__stdcall` ×315, `__try/__except` (Launcher,
+NThread), `_mbs*` ×70, ATL `CComPtr` / `CA2W` (12 files), `#pragma pack` in 110
+files, 297 forced-include linkage preludes in `Source/Linkage/` (the port build
+must force-include them as well).
+
+### x64 blockers
+
+- **462 `reinterpret_cast<int>(pointer)` in 68 files.** Ill-formed on x64 (the
+  target type is narrower than a pointer). Fix: `std::intptr_t` and widening the
+  receiving parameters/fields. On x86 MSVC `intptr_t` is `int`, so the matching
+  build should be unaffected; this must be proven per file with `td check`.
+  `UIWindow::SendMsg` already takes `std::intptr_t`.
+- **Lua bytecode**: the shipped `.lub` files are Lua 5.1 bytecode with
+  `sizeof(size_t) == 4` (header `1b 4c 75 61 51 00 01 04 04 04 08 00`). A 64-bit
+  Lua rejects them, so the port needs its own patched `lundump.c` (ThirdParty/
+  stays untouched).
+- 591 layout `static_assert`s are guarded by `_WIN32 && !_WIN64`; packet structs
+  need explicit x64 size tests.
+
+### Planned exclusions / replacements
+
+Excluded, replaced under `Port/`: `Render/DX7/*`, `Render/DX9/*`,
+`Render/Device/{Direct3DErrors,DisplayMode,RenderAdapter}.cpp`, `Client/Browser/*`,
+`Client/Stove/*`, `Security/{NProtectGameGuardMgr,ProcessSecurity,ThemidaMgr,FileSignatureVerifier}.cpp`,
+`Recovered/nProtect`, `Client/Application/{Launcher,ApplicationWindow,ApplicationMessages,UnhandledExceptionHandler}.cpp`.
+
+Kept: `Security/ReassemblyPacketMgr` and `Security/SecondPwdRandom` (packet
+reassembly and second password, not anti-cheat).
+
+Preferred technique: shim at the API level where the surface is small (registry,
+GDI text, IMM, Winsock, `LoadLibraryA`/`GetProcAddress` table), and shadow
+`Render/DX9/RenderSystemDX9.h` / `Render/DX7/RenderSystemDX7.h` with port
+headers on an include path ahead of `Source/`, so `DCSurface.cpp` creates
+`CRenderSystemVK` without edits.
+
+## Phase 1 decisions
+
+- **Build entry**: root `CMakeLists.txt` only adds `Port/`; `Port/` also
+  configures on its own. The matching build does not use CMake.
+- **Dependencies** come from `FetchContent` with release tarballs pinned by
+  SHA-256 (reproducible, no git clones). `RODECOMP_PORT_SYSTEM_DEPS=ON` tries
+  `find_package` first (distro / vcpkg packaging). volk is compiled from
+  `volk.c` into `port::volk`, so no Vulkan SDK is needed to build.
+- **Loader**: SDL opens the Vulkan loader and volk is initialised from
+  `SDL_Vulkan_GetVkGetInstanceProcAddr`, so both use the same loader.
+- **API version**: instance created as 1.3 when the loader supports it, else
+  1.2; device baseline 1.2. Dynamic rendering / synchronization2 / extended
+  dynamic state are enabled from 1.3 core or their extensions and exposed as
+  `DeviceFeatures` for phase 4.
+- **Render pass**: phase 1 clears through a classic `VkRenderPass`, which works
+  on every 1.2 driver and on MoltenVK. Whether CRendererVK uses dynamic rendering
+  with a render-pass fallback is decided in phase 4.
+- **Swapchain format**: `B8G8R8A8_UNORM` (else `R8G8B8A8_UNORM`), never an SRGB
+  format: D3D9 fixed function blends in gamma space, and an SRGB target would
+  change every blend.
+- **Present modes**: FIFO default. MAILBOX ↔ IMMEDIATE fall back to each other,
+  then to FIFO.
+- **Synchronisation**: 2 frames in flight with fences; the acquire semaphore is
+  per frame, the render-finished semaphore per swapchain image (it may only be
+  reused once that image is acquired again). The frame fence is reset only after
+  a successful acquire, so an out-of-date acquire cannot deadlock.
+- **Validation**: the debug messenger counts errors; `ragexe` exits with 1 and
+  the headless test fails if any were reported. CI runs Linux under
+  lavapipe + `vulkan-validationlayers`.
+- **Windows subsystem**: console for now (logs visible); GUI subsystem with
+  packaging in phase 8.
+
+## Matching build check (phase 1)
+
+Phase 1 adds files only (`Port/`, `CMakeLists.txt`, `CMakePresets.json`,
+`.github/workflows/port.yml`) and touches nothing under `Source/`, `data/`,
+`scripts/`, `ThirdParty/` or `Recovered/`.
+`scripts/exe/build_exe.py` (MSVC 14.29.30133 from VS 2026, SDK 10.0.19041) was
+run before the change, then again after it from scratch (`build/exe` deleted,
+`RODECOMP_OBJECT_CACHE=off`, 977/977 units recompiled):
+
+| Section | Baseline vs. rebuild |
+|---|---|
+| `.text` | identical |
+| `.data` | identical |
+| `.reloc` | identical |
+| `.rdata` | 22 bytes differ: 16 = PDB GUID (CodeView record), 6 = link timestamps in the debug directory |
+
+So the code and data are byte-identical; the file hash differs only by link
+metadata (the build is not `/Brepro`). Note for future checks: building into a
+*different* `--out` directory changes the PDB path stored in `.rdata`, which
+moves the data after it and changes ~12k `.text` bytes. Always compare builds
+made into the same output directory, section by section.
+
+`td check` was **not** run: `td` is not set up on this machine.
+
+## Phase 2: compile everything
+
+Result: 908 of 976 units compile on MSVC 14.52 x64, GCC 15.2 and Clang 21.1
+with no errors and no warnings in port code (STATUS.md).
+
+### How the matching build is proven unchanged
+
+There is no `td` setup on this machine, so `td check` was not run. Instead:
+full clean rebuild of `build/exe` with `scripts/exe/build_exe.py`
+(`rm -rf build/exe`, `RODECOMP_OBJECT_CACHE=off`, all 977 units), then a
+section-by-section comparison with the baseline exe saved before any change.
+Accepted only if `.text`, `.data`, `.reloc` are identical and `.rdata` differs
+only inside the debug directory (PDB GUID + timestamps, 22 bytes).
+
+**Only full rebuilds count.** `build_exe.py` records each unit's header
+dependencies from MSVC's `/showIncludes`, whose prefix is localized ("Observação:
+incluindo arquivo:" here). On this machine 973 of 977 units record no header at
+all, so an incremental build ignores header edits and relinks stale objects.
+Setting `VSLANG=1033` did not change that. Worth reporting upstream; until then,
+use full rebuilds on non-English Windows.
+
+Also: always build into the same `--out` directory. The PDB path is stored in
+`.rdata`, so a different directory shifts data and makes ~12k `.text` bytes
+differ for no real reason.
+
+**Lesson:** "equivalent" rewrites must be proven, never assumed. `size > 0` ->
+`size != nullptr` on a pointer changed the binary (the compiler deletes the
+`!= nullptr` test because the pointer was dereferenced just before, but keeps the
+relational one).
+
+### Source/ edits (150 files, +752 / -609, one new header)
+
+All proven by the full rebuild above. Three kinds:
+
+1. **No code generated.**
+   - 38 runs of x86 layout checks (`static_assert`, `typedef char X[cond ? 1 : -1]`)
+     in 16 files wrapped in the repository's own `#if defined(_WIN32) && !defined(_WIN64)`.
+   - `UIProbabilityTable.cpp`: declaration of an explicit specialization before
+     its first use (MSVC tolerated the late specialization).
+
+2. **Same type / same code on x86 MSVC.** `std::intptr_t` is `int` there.
+   - `reinterpret_cast<int>(` -> `reinterpret_cast<std::intptr_t>(` (462 casts,
+     68 files); `CMode::SendMsg` arguments and return type; `Render(int argument)`
+     and its helpers; `OnGroundSkillEffect` third argument (38 places);
+     `CEffect::SetResource`; the link-wrap mode chain (`WrapLinkText` & co.).
+   - `std::min/max/clamp` with mixed `unsigned`/`size_t`: explicit `<std::size_t>`
+     or `<std::intptr_t>`; `GetWorksheet(std::size_t{0})`; casts where an
+     `intptr_t` message argument is stored into an `int`.
+   - Talk-box request: `*reinterpret_cast<const char* const*>(request + 4)`
+     instead of `reinterpret_cast<const char*>(request[4])`.
+   - ConcRT checksum: explicit low 32 bits of `AllocationBase`.
+   - `alignas(8) const` instead of `const alignas(8)`; `10000000LL` instead of
+     `10000000i64`; property reads `m_title` / `m_itemIdText` written as the
+     getter calls `Title()` / `ItemIdText()`; `static_cast<std::uint32_t>` in a
+     braced initializer (`UIGuildWnd.cpp`).
+   - `CipherException` (new header `Utility/Cipher/CipherException.h`): an alias
+     of `std::exception` on MSVC, `std::runtime_error` elsewhere (only MSVC's
+     `std::exception` has a `const char*` constructor). 22 `throw` sites.
+
+3. **`RODECOMP_PORT` guards (21)**, keeping the original text for the matching build:
+   - MSVC STL internals reproduced only for byte-matching: explicit instantiations
+     / specializations naming `std::set::_Mybase`, `std::_Ref_fn`,
+     `std::_Func_impl_no_alloc`, `_Find_last`, `std::_List_unchecked_const_iterator`,
+     a `std::for_each` overload, the `unordered_map` internals in
+     `MessageTable.cpp`, `std::allocator::deallocate` in `ColoredText.cpp`.
+     The standard library provides the same behaviour.
+   - `std::array::_Elems` (4 sites): `.data()` in the port.
+   - `vector3d::operator=` (a member-wise copy): left implicit in the port, so the
+     type is trivially copyable and can sit in `EffectPrimitiveSlot`'s anonymous
+     struct (MSVC-only leniency otherwise).
+   - `__declspec(property)` declarations (MSVC only; uses call the getters).
+   - `File/ResourcePath.cpp`: `size != nullptr` for the original `size > 0`.
+   - `World.h`: `LoadDeferredModels` returns `std::uint32_t` (Windows' DWORD) on
+     non-Windows, where `unsigned long` is 64-bit.
+   - `GroupedInteger.h`: an extra `long long` overload (distinct from `std::int64_t`
+     on LP64 Linux).
+   - `UISwapEquipmentWnd.cpp`: the port passes `.c_str()` to a varargs format
+     where the original passes the `std::string` object (undefined behaviour that
+     MSVC tolerates; every neighbouring call uses `.c_str()`).
+   - `Script/NLuaState.cpp`: its own `void* g_entryQueueMgr` (a separate global,
+     `gl_24849`, that happens to share the name of `CEntryQueueMgr* g_entryQueueMgr`)
+     is file-local in the port. MSVC mangles variable types, Itanium does not.
+
+### Port-side layer (no Source/ edits)
+
+- **Linkage preludes** (`Source/Linkage/<unit>.h`) are not force-included: they
+  name MSVC 14.29 STL internals. Phase 3 needs a small port linkage TU for the
+  few explicit instantiations they also provide (`CUIListBoxEx<...>::OnCreate`).
+- **`Port/compat/PortPrelude.h`** (forced into C++ units): `<chrono>`, `<cmath>`,
+  `<list>`, `<utility>` that MSVC 14.29 headers leaked; `_Xtime_get_ticks` redirect.
+- **`Port/compat/msvc/`** (GCC/Clang only):
+  - `MsvcExtensions.h`: `__declspec(...)`, `__forceinline` -> `inline __attribute__((used))`
+    (standalone functions defined `__forceinline` in one .cpp and called from
+    others need an emitted copy), calling conventions, `__int64` = `std::int64_t`
+    (`long` on LP64), `__try/__except/__finally` (documented limitation: an early
+    `return` inside `__try` skips the `__finally` block; only Launcher's process scan).
+  - `MsvcCrt.h`: `*_s` functions with MSVC semantics, `_stricmp`, `_itoa`, 32-bit
+    time functions, `_byteswap_*`, CRT internals the decompiled code calls
+    (`__stdio_common_vsscanf`, `_vsnprintf_s_l`, `std::_Random_device`, ...).
+- **`Port/compat/linux/`** (non-Windows include path): `windows.h` and the other
+  SDK headers the units include. LP64-safe types (DWORD is 32-bit). Constants
+  generated from mingw-w64 by `Port/tools/win32_constants` (exact values, 335).
+  Function declarations only; implementations are phase 3 (link census).
+  `<Windows.h>` (capital W) is generated into the build tree.
+  Winsock: BSD sockets plus Winsock-signature `send`/`recv` overloads.
+- **Shadow headers** (`Port/render/shadow`, searched before `Source/`):
+  `Render/DX9/RendererDX9.h` and `RenderSystemDX9.h` alias `CRendererDX9` /
+  `CRenderSystemDX9` to the Vulkan classes (declarations in
+  `Port/render/vulkan/RendererVK.h`, `RenderSystemVK.h`).
+- **Excluded additionally**: `Render/Device/RenderAdapter.cpp` (defines
+  `CRenderSystemDX9::Initialize`).
+
+### Encoding
+
+- MSVC: `/source-charset:utf-8 /execution-charset:.949`, as in the matching build.
+- GCC: `-finput-charset=UTF-8 -fexec-charset=CP949`.
+- Clang / clang-cl (no CP949 execution charset): the 224 units with Korean text
+  compile from copies made by `Port/cmake/cp949_literals.py`, which rewrites
+  narrow literals as CP949 octal escapes (comments and `L""`/`u8""` untouched).
+  No header contains Korean literals.
+- Verified: all 3,268 distinct Korean narrow literals in `Source/` produce
+  byte-identical bytes with MSVC 14.29 `.949`, GCC `-fexec-charset=CP949` and
+  Clang on the converted copy. Unit test: `Port/tests/cp949_literals_test.py`.
+- `wchar_t` stays 32-bit on Linux (UTF-32); OS-boundary conversions go through
+  the port's `MultiByteToWideChar` / `WideCharToMultiByte` (phase 3).
+
+### Win32 surface
+
+About 570 Win32 / D3D / CRT identifiers are used by the included units (mingw
+names: winuser 148, wingdi 60, winbase 32, ...). The Linux headers declare only
+those. The link census (`LINK_CENSUS.md`) lists the 213 functions phase 3 must
+implement.
+
+## Phase 3: link and boot
+
+### Survey
+
+- **Entry**: `WinMain` (`Client/Application/Launcher.cpp`) stays the entry
+  point. The port's `main()` (Port/app) builds a command line (it contains `1rag1`,
+  the switch the original patcher passes) and calls it. `InitApp` registers a
+  window class and creates the window with `CreateWindowExA`; frames run in
+  `g_modeMgr.Run`, which pumps messages through `PumpApplicationMessages`
+  (`PeekMessageA` / `DispatchMessageA` -> `WindowProc`).
+- **Windows**: the Win32 surface is the real one (user32, gdi32, imm32, advapi32,
+  bcrypt, ws2_32, winmm, ...). The client's own window is a native window, and
+  the Vulkan surface is created from its `HWND`.
+- **Linux**: the shims in `Port/compat/linux/win32` implement the functions of the
+  link census. The windowing ones are a bridge onto SDL3: `CreateWindowExA` makes
+  an SDL window, `PeekMessageA` turns SDL events into `MSG`s for the client's
+  `WindowProc`, and the Vulkan surface comes from SDL.
+- **Anti-cheat / protector**: no Themida or GameGuard code in the port (user
+  decision, 2026-12-01). `CNProtectGameGuardMgr`, `CThemidaMgr` and the GameGuard
+  file-hash manager `CGGHashMgr` (with `GGHash.cpp`, `FileSignatureVerifier.cpp`)
+  are replaced by inert stubs in `Port/stubs`. `CThemidaMgr::IsProtected()` is an
+  inline check that gates GRF decryption and the login digest; it is compiled out
+  in the port (returns true) with a `RODECOMP_PORT` guard in `ThemidaMgr.h`.
+  The launcher's own-process scan (`CheckClientProcessNT/9x`, psapi/toolhelp)
+  is skipped in the port with a guard in `WinMain`.
+- **Startup reads the registry**: `ReadSetup()` loops (running `Setup.exe`)
+  until `HKLM\Software\Gravity Soft\RenewSetup` and `...\Ragnarok` exist. The
+  Linux registry shim is a small file-backed store in which keys under
+  `Software\Gravity Soft` always exist; missing values fall back to the client's
+  defaults.
+- **Crypto**: `PakCrypto.cpp` derives an RC4 key from an MD5 hash (CryptoAPI,
+  `PROV_RSA_FULL`, `CALG_MD5` -> `CALG_RC4`); `Utility/AES.cpp` uses bcrypt AES
+  (ECB / CBC / CFB). Linux gets portable MD5 / RC4 / AES implementations behind
+  the same API; a Windows test compares them with the real CryptoAPI / bcrypt.
+- **Files**: the client uses Windows paths (`data\...`, mixed case) through
+  `CreateFileA`, `fopen`, `_access`, `_mkdir`, ... On Linux, paths are
+  translated (`\` -> `/`, case-insensitive lookup) by the shims; CRT calls are
+  redirected with the linker's `--wrap`.
+- **Lua 5.1 bytecode** has a 4-byte `size_t`: the port replaces
+  `ThirdParty/lua/src/lundump.c` by a patched copy (`Port/thirdparty/lua`).
+- **Excluded in addition**: `Utility/Hash/GGHashMgr.cpp`, `Utility/Hash/GGHash.cpp`,
+  `Security/FileSignatureVerifier.cpp`, `ThirdParty/lua/src/lundump.c`.
+
+### Findings while booting on Windows (2026-12-01)
+
+Each of these stopped the client; all are fixed in the port without changing
+the matching build (full clean rebuild: `.text`/`.data`/`.reloc` identical).
+
+1. **Settings registry.** The official 32-bit client keeps its settings under
+   `WOW6432Node`; the 64-bit port saw no keys and `ReadSetup()` looped forever
+   waiting for `Setup.exe`. The port now keeps the client's keys
+   (`HKLM|HKCU\Software\Gravity*`) in its own file-backed store
+   (`compat/registry`, `rodecomp-registry.txt` in the data folder); every such
+   key exists, missing values fall back to the client's defaults. Windows
+   reaches it by defining the import pointers `__imp_RegOpenKeyExA` & co.
+   (`compat/windows/RegistryImports.cpp`); other keys still use the real registry.
+2. **Scripts loaded before `main()`.** Several managers load `System/*.lub` from
+   global constructors. The data folder switch (`--data`, `RODECOMP_DATA_DIR`)
+   therefore runs in an initializer that precedes the client's
+   (`app/DataFolder.cpp`: `#pragma init_seg(lib)` / `init_priority(101)`).
+3. **libcurl.** `CCURLMgr` refuses to start without `libcurl.dll`, and its
+   destructor then calls an uninitialised pointer (original bug). The port
+   answers `LoadLibraryA("libcurl.dll")` with its own executable, which exports
+   inert `curl_*` functions (`stubs/CurlStub.cpp`, `compat/windows/ModuleImports.cpp`):
+   web posts fail with `CURLE_FAILED_INIT`, which the client handles.
+4. **Heap corruption in the rune system** (original bug). `L_SetRuneSetReward`
+   writes `values[7]` of `std::int64_t values[7]`. On x86 the 8 bytes land on
+   `received` and heap padding; on x64 they hit the next heap block's header.
+   Port-only fix: 7 bytes of slack after `RuneSetReward::received`
+   (`RODECOMP_PORT` guard in `RuneSystem.h`), so the write stays in the object.
+   Found with ASan (`-DRODECOMP_PORT_ASAN=ON`) and `cdb -hd` + heap dumps.
+5. **Themida thread check.** Besides `IsProtected()`, GRF decryption checks
+   `CThemidaMgr::IsProtectedThread()`; both are compiled out in the port.
+6. **Random numbers differ between standard libraries.** The GRF header keys
+   come from `std::mt19937(9999)` + `std::uniform_int_distribution`, and the
+   PIN keypad is `std::shuffle`d with a server seed. MSVC 14.29 maps engine
+   output with `_Rng_from_urng`; newer MSVC and libstdc++ use Lemire's method,
+   so encrypted GRF entries failed to decrypt. `compat/msvc/Msvc1429Random.h`
+   reimplements the 14.29 algorithms (x86 widths); the prelude routes the
+   client's `std::uniform_int_distribution` (macro) and `std::shuffle` (more
+   constrained overload) to it. Test values come from the real 14.29 x86 STL;
+   the PIN permutations equal rAthena's `pincode_decrypt`.
+7. **Message boxes** are logged (`compat/windows/DialogImports.cpp`); with
+   `--frames N` they are not shown, so unattended runs never block.
+
+Known original bug left as is: `CSession::InitMapTypeInfoTable` reads one byte
+past `MapInfoTable.scp` (harmless read, reported by ASan).
+
+Debugging tools added: `port_grf_probe` (opens a GRF through the client's
+archive code), `RODECOMP_HEAP_CHECK=1` (Windows heap validation at Lua loads and
+message boxes), the ASan build option.
+
+### Linux Win32 layer (2026-12-01)
+
+`compat/linux/impl/` implements the 204 Win32 / MSVC CRT functions the client
+links against, on POSIX and SDL3. It is an OBJECT library linked into `ragexe`.
+
+| File | Covers |
+|---|---|
+| `Kernel32Files.cpp` | files, directories, `FindFirstFileA`, file mappings, `_wfopen`, `_splitpath` |
+| `Kernel32Sync.cpp` | handles, threads, `_beginthreadex`, mutexes, semaphores, events, critical sections, waits |
+| `Kernel32System.cpp` | memory (`Virtual*`, `Global*`), time, system info, modules, processes |
+| `Text.cpp` | code pages (CP949 via iconv, cached 64K tables), DBCS helpers, `_mbs*`, `lstr*`, `wsprintfA` |
+| `HostPath.cpp`, `HostPathInterpose.c` | Windows paths -> host paths; libc interposers for the CRT |
+| `User32.cpp` | windows, per-thread message queues, SDL event -> `WM_*` translation, input, cursor, clipboard, `MessageBoxA` |
+| `Gdi32.cpp` | GDI objects, IMM and GDI+ stand-ins (text drawing comes with FreeType later) |
+| `Advapi32.cpp` | registry -> `compat/registry`; CryptoAPI and BCrypt on `compat/crypto` |
+| `Misc.cpp` | winmm timers, Winsock helpers, `ws2_32.dll` lookups, shell, OLE `BSTR`, `GetAdaptersInfo` |
+
+Paths: `HostPath()` converts ANSI (CP949) to UTF-8, `\` to `/`, drops trailing
+spaces and dots of each name like Windows does, and matches existing names
+case-insensitively. The client's own CRT calls (`std::fopen`, `_access`,
+`_mkdir`, `std::ofstream`, Lua's `fopen`) reach it because the executable
+defines `fopen`, `fopen64`, `access`, `mkdir`, `rmdir`, `unlink`, `remove`,
+`rename`, `chmod` itself and forwards to libc (`dlsym(RTLD_NEXT)`). Absolute
+POSIX paths pass through unchanged. Paths handed back to the client
+(`GetModuleFileNameA`, `GetCurrentDirectoryA`) use backslashes.
+
+Crypto: `compat/crypto` (MD5, RC4, AES ECB/CBC/CFB-8 with BCrypt's padding and
+error rules). `port_crypto_test` checks it on Windows against the real
+CryptoAPI and BCrypt (460+ random cases, the client's exact calls).
+
+### Findings while booting on Linux (2026-12-01)
+
+1. **`"data.grf "`.** The client opens its archive with a trailing space, which
+   Windows ignores; Linux created an empty second file and `CGPak::Open`
+   crashed reading it. `HostPath()` now drops trailing spaces and dots.
+2. **Backslash paths.** `CSession::Init` splits `GetModuleFileNameA` on `\`.
+3. **GCC optimises on undefined behaviour MSVC leaves alone.** The client
+   compiles with `-fno-delete-null-pointer-checks` (`CMapPropertyMgr::Clear`
+   tests `this != nullptr` and is called before the manager exists),
+   `-fno-strict-aliasing`, `-fwrapv`, and on GCC
+   `-fno-aggressive-loop-optimizations`: the rune overrun above
+   (`values[7]`) let GCC drop the loop's exit test, so the loop ran on, read
+   Lua stack slot 0 ("ErrData ... itemID:0") and wrote `values[8]`.
+4. **Static destruction order.** `PakRegistry`'s destructor unmaps its GRF view
+   after `main()`; the shims' tables were already destroyed. Their
+   process-wide state is now allocated once and never destroyed.
+5. **`ws2_32.dll`.** `InitializeConnections` takes `send` / `recv` from
+   `GetProcAddress(LoadLibraryA("ws2_32.dll"))`; the port answers with
+   Winsock-signature wrappers (`MSG_NOSIGNAL` on send). Winsock's `select`
+   ignores its first argument (the client passes 0), so `select` is redirected
+   to a version that computes it.
+6. **Clang and `__forceinline` constructors.** `CMiniPartyWndSortArea`'s
+   constructor is `__forceinline`, defined in `MiniPartyPlacement.cpp` and
+   called from `MiniPartyManager.cpp`. Clang emits only the base-object
+   constructor (C2) of an inline `used` constructor; the caller needs the
+   complete-object one (C1). `client/linkage/MiniPartyPlacement.cpp` replaces
+   the unit: it includes the original and, on Clang, defines C1 as an alias of
+   C2 (identical without virtual bases).
+
+### x64 packet layout audit (2026-12-01)
+
+No packet or file structure changes size on x64 (Windows LLP64 or Linux LP64).
+Checked: every `#pragma pack(1)` block and every struct whose name marks a wire
+or file format (`PACKET_*`, `*Packet`, `*Record`, `*Header`, `*_sub`, ...) for
+pointer-sized types, `long`, `size_t`, `time_t`, `wchar_t` and containers. All
+hits are in-memory structures. `ActorNameCacheHeader::count` is a `size_t`
+written at offset 0 with records from offset 4: on x64 the first record
+overwrites its upper half, and `Load` reads it as a 4-byte `int`, so the saved
+cache stays the same. The remaining `long` uses are locals or in-memory fields
+used consistently (`%lx` with `unsigned long`, zlib's `uLongf`).
+
+## Phase 4: Vulkan 2D
+
+### Decision: Direct3D 9 on Vulkan
+
+The client's Direct3D 9 backend (`Source/Render/DX9`, ~2,800 lines: render
+queues, texture modes, surfaces, screenshots) only calls about 40 methods of
+`IDirect3DDevice9Ex` / `IDirect3DTexture9` / `IDirect3DSurface9` and 5 D3DX
+helpers. Instead of re-implementing that backend as `CRenderSystemVK`, the
+port implements exactly those interfaces on Vulkan (`render/d3d9`) and
+compiles the original DX9 units unchanged, so the client's own queue and
+state logic runs. Chosen with the user (2026-12-01). Nothing loads
+`d3d9.dll` or D3DX; `Direct3DCreate9Ex` and the D3DX functions are the port's.
+
+- `render/d3d9/D3D9Objects.h`, `D3D9Device.cpp`, `D3D9Resources.cpp`,
+  `D3D9Direct3D.cpp`: `IDirect3D9Ex`, `IDirect3DDevice9Ex`, textures and
+  surfaces. Windows derives from the SDK's interfaces; Linux uses
+  `compat/linux/d3d9.h`, which declares the same interfaces in the same order.
+  Unused methods log `PORT_TODO` once and return `D3DERR_INVALIDCALL`.
+- `render/d3d9/VkBackend.*`: the Vulkan side (instance, device, swapchain, a
+  device-memory suballocator, per-frame scratch buffers, render passes,
+  pipelines, samplers, present). No Direct3D knowledge.
+- `render/d3d9/shaders/`: one fixed-function vertex + fragment shader pair.
+  SPIR-V is generated by `compile_shaders.py` (glslangValidator) and checked in
+  (`FixedFunctionSpirv.h`), so builds need no shader compiler; target
+  `port_shaders` regenerates it.
+- `render/d3d9/D3DX.cpp`: `D3DXLoadSurfaceFromMemory/FromSurface` (point and
+  bilinear), `D3DXMatrixPerspectiveFovLH`, `D3DXSaveSurfaceToFileA` (stb),
+  `D3DXFilterTexture` (no-op, see mipmaps below).
+- `Render/DX7` stays excluded; `render/shadow/Render/DX7/RenderSystemDX7.h`
+  maps `CRenderSystemDX7` to `CRenderSystemDX9`. `render/RenderSupport.cpp`
+  keeps the few backend-neutral functions the originals put in DX7 units
+  (`CRenderer::BlendColor`, `DecodeSprite`, `DrawBackBufferText`, ...).
+
+### How the emulation works
+
+- **Fixed function.** All client draws are pretransformed (`D3DFVF_XYZRHW` +
+  diffuse + specular + 1-2 texture coordinates; the client projects on the CPU),
+  so there is no transform or lighting stage. The vertex shader maps D3D9 pixel
+  centres (integers) to Vulkan's (+0.5) and uses `w = 1 / rhw` for perspective
+  correct interpolation. The fragment shader implements the two texture stages
+  (`D3DTOP_*` with `D3DTA_*` arguments, COMPLEMENT / ALPHAREPLICATE), the
+  specular add, vertex fog (pretransformed vertices carry the fog factor in
+  the specular alpha) and the alpha test on 8-bit alpha. Unbound stages read
+  white, as in Direct3D 9. Blend, depth, cull and colour-write state are part
+  of the pipeline key; pipelines are created on first use and cached.
+- **Ordering.** Everything is recorded into one command buffer per frame, in
+  call order. Render passes start lazily and end before any transfer, so
+  uploads, blits and readbacks happen exactly where the client issued them.
+  Barriers are coarse (all commands to all commands): correct first.
+- **Surfaces.** Every surface keeps its pixels in system memory in its D3D
+  format; `LockRect` and `GetDC` expose that memory. Textures upload to a
+  BGRA8 `VkImage` when next drawn after a change. Render targets (back buffer,
+  render-target textures) live on the GPU and are read back when locked.
+  `GetDC` gives GDI a DIB section in the surface's own format (A1R5G5B5 for
+  the client's UI windows) and copies it back on `ReleaseDC`.
+- **Mipmaps.** The device reports no `D3DCAPS2_CANAUTOGENMIPMAP`, and only
+  level 0 of a texture reaches the GPU (CPU levels exist for `GetLevelCount`).
+- **Fullscreen** (`Windowed = FALSE`) switches the display mode to the back
+  buffer's size, like Direct3D 9's exclusive mode, and restores it on reset or
+  release: `ChangeDisplaySettingsEx(CDS_FULLSCREEN)` on Windows (undone by
+  Windows if the process ends), SDL exclusive fullscreen on Linux (Wayland
+  scales instead). Chosen with the user over borderless scaling.
+- **Present** blits the back buffer to the swapchain image (scaled if the
+  window size differs). Without a surface (SDL dummy driver,
+  `RODECOMP_HEADLESS=1`) frames are rendered and not presented.
+- Validation (`RODECOMP_VK_VALIDATION=1`, lavapipe): 0 errors, 0 warnings for
+  the start-up screens.
+
+### Linux text
+
+`compat/linux/impl/GdiText.cpp` draws GDI text with FreeType into the DC's DIB
+like GDI: fonts resolved through fontconfig (face name, weight, italic, and the
+LOGFONT character set as a language: 굴림 / HANGUL_CHARSET finds an installed
+Korean font), GDI sizing (negative height = em, positive = cell height from the
+OS/2 Windows metrics), monochrome glyphs for `NONANTIALIASED_QUALITY`, TA_*
+alignment, OPAQUE / TRANSPARENT backgrounds, a per-language fallback face, and
+GDI's habit of writing zero into unused / alpha bits. `EnumFontFamiliesExA`
+enumerates fontconfig's families honestly (the client then falls back to
+creating its font without a face name). `AddFontResourceExA` and GDI+
+`PrivateFontCollection::AddFontFile` register files with fontconfig and read
+the family name with FreeType. Linux builds need `libfreetype-dev` and
+`libfontconfig-dev`, and a Korean font to show Korean text (e.g. `fonts-nanum`).
+
+### Debug aids
+
+- `RODECOMP_SCREENSHOT=<file.png>` with `RODECOMP_SCREENSHOT_FRAME=<n>`
+  (default 60) writes the back buffer of frame n.
+- `RODECOMP_INPUT_SCRIPT="200:click X Y;260:key 13;300:text abc"` posts input
+  at given frames (`render/d3d9/DebugInput.cpp`). `click` moves the real cursor
+  on Windows, because the client reads it with `GetCursorPos`.
+
+## Phase 5: network (rAthena)
+
+### The port never contacts official servers
+
+The Korean client does not take its account server from clientinfo.xml: it
+builds `kro-acc1.ragnarok.co.kr:6900` (and agency addresses) itself
+(`Contents/Configuration/ServiceConfiguration.cpp`, `Client/Mode/LoginMode.cpp`).
+Before a guard existed, a scripted login on 2026-12-01 connected there and
+sent the Korean SSO login packet (empty account and token, the PC's MAC
+address and local IP). Since then every name lookup of the official domains
+(`ragnarok.co.kr`, `gravity.co.kr`, `onstove.com`, `gate8.com`) resolves to the
+configured private server instead (`net/ServerRedirect`; `--server HOST` /
+`RODECOMP_SERVER`, default 127.0.0.1). Windows overrides the client's
+`gethostbyname` import (`compat/windows/NetworkImports.cpp`; `dumpbin /imports`
+no longer lists it), Linux redirects it in `compat/linux/winsock2.h`. Ports
+stay those of the client's strings (6900, rAthena's default). The redirect is
+logged once per name.
+
+### Logging in to rAthena
+
+- The local test server is the Windows rAthena next to the repository
+  (`../rathena`, PACKETVER 20260219, `PACKET_OBFUSCATION` disabled, test
+  account `tester` / `tester`); `scripts/rathena` has the Docker equivalent.
+- Packet obfuscation needs nothing: `Security/ReassemblyPacketMgr` XORs packet
+  ids with a key whose three state words start at 0 and are reset to 0 by
+  every `Notify(1/2)`. (The original's key setup is in Themida-virtualized code
+  the decompilation does not reproduce.) The client sends plain ids.
+- The Korean login is SSO: the account and the token come from the launcher's
+  command line, `1rag1 -t:<token> <account> <sex> <server>` (Launcher.cpp), and
+  the login window is skipped. rAthena takes the token as the password, so
+  `ragexe --data <RO> -t:tester tester M Local` logs in.
+- Verified on Windows (2026-12-01): login server accepts the SSO login, the
+  server list shows, the char server sends the character list (character
+  select screen with sprite and stats), and the map server logs the character
+  in; the client shows Prontera with its UI. Linux builds the same path; a
+  Linux run needs a server it can reach (WSL's 127.0.0.1 is not the Windows
+  host's).
+
+### Findings while playing on Windows (2026-12-01)
+
+1. **Walking crashed (pointer truncation).** Phase 2 turned
+   `reinterpret_cast<int>(pointer)` into `reinterpret_cast<std::intptr_t>`, but
+   36 call sites still stored the result in a `const int` before passing it to
+   an actor's `SendMsg` (move routes, chat text, skill entries, damage
+   messages, ...). On x64 that drops the upper half of stack and heap
+   addresses; `ZC_NOTIFY_PLAYERMOVE` crashed in `CPlayer::SendMsg` (AM_MOVE).
+   Those variables are `std::intptr_t` now (the same type as `int` on x86, so
+   the matching build is unaffected). Two look-alikes are intentional:
+   `UISkillDelayInfo::SetSkill` carries a skill id in a `void*`, and
+   `ThreadSafeBuffer::GetBuffer` truncates a pseudo-handle.
+2. **The rest of the pointer truncations (x64 audit).** An audit build
+   (`-DRODECOMP_PORT_X64_AUDIT=ON`, MSVC C4244 / C4267) lists every 64 -> 32 bit
+   narrowing in the client; filtered to pointer casts it found five more real
+   ones, all widened to `std::intptr_t`: `CLoginMode::ShowLoginError` (login
+   error text, used as a `%s` argument), `CGameMode::ShowFormattedNotice`
+   (notice text, `%s`), `CRenderObject::SendValueMessage` (attack target
+   position), `CSkillActionMgr::OnGroundSkillEffect` (actor pointer, forwarded
+   to an `intptr_t` parameter) and `UITextButton::m_value` (tree-node pointers
+   sent back to the parent). Pointers passed to parameters that ignore them
+   (`ResourceMgr::LoadAliases`, `ReplayFileList::Open`, `CPc::DrawBody`,
+   `SpawnDamageDigits`, `PlayGroundSkillEffect`, `AddSpriteCellOverlay`,
+   `RenderLod`, `ResetCurrent`, the settings callbacks) and thread
+   pseudo-handles used as keys are left as they are.
+   Matching build after these `Source/` edits (2026-12-02): full clean
+   rebuild, `.text` / `.data` / `.reloc` identical, `.rdata` only debug
+   metadata.
+
+## Phase 6: Vulkan 3D
+
+### Black blocks: render passes without barriers (2026-12-02)
+
+In game, black rectangles covered the world and also pieces of the UI, and
+they piled up over a few seconds. With the clear color forced to magenta the
+blocks turned magenta, so nothing was drawn there, even though the UI draws
+without a depth test. With the depth test off, or with no depth writes for
+blended draws (the actor sprites), the world blocks went away. Ruled out:
+the depth clear (applied every frame), the cull winding, the alpha test, and
+memory overlap in the suballocator (checked with an overlap tracker).
+
+Cause: the render passes declare no subpass dependencies, and `Transition`
+emitted a barrier only when the layout changed. The client's frame is split
+into many passes (each texture upload ends one), so consecutive passes wrote
+the same color and depth images without synchronization. On the RX 9070 XT
+(RDNA4, compressed color and depth) whole tiles were lost: depth tiles came
+out as garbage, color tiles fell back to the clear color. `Transition` now
+always emits its barrier, also between passes on the same images. The
+"black lightmapped ground" seen in phase 5 was the same bug.
+
+Ground culling: `D3DCULL_CW` with `VK_FRONT_FACE_CLOCKWISE` is right; flipping
+the front face as an experiment made most of the ground disappear.
+
+### Normal-attack damage not shown (2026-12-02)
+
+`ReceiveActorAction` builds an `ACTSTRUCT` (it has a virtual destructor, so a
+vtable pointer comes first) and sends its address with `AM_ACTION`; the
+receiver reads it as `ActorHitInfo`, whose first member stood for that
+pointer as a 4-byte `int`. On x64 every field was read 4 bytes early: no
+damage numbers and no hit animation for normal attacks (skills use
+`ActorSkillInfo` and were fine). `ActorHitInfo::padding_0000` is now
+`void*` (same layout on x86; matching build unchanged).

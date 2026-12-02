@@ -40,7 +40,11 @@ void* PakRegistry::ReadLooseResource(const char* filename, std::uint32_t* size) 
     LARGE_INTEGER fileSize;
     GetFileSizeEx(file, &fileSize);
     *size = fileSize.LowPart;
+#if defined(RODECOMP_PORT)
+    if (size != nullptr) {
+#else
     if (size > 0) {
+#endif
       void* data = VirtualAlloc(nullptr, *size, MEM_COMMIT, PAGE_READWRITE);
       if (data) {
         ReadFile(file, data, *size, &read, nullptr);

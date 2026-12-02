@@ -341,7 +341,7 @@ public:
   void End() override;
   void Update() override;
   void OnUpdateEx(int value) override;
-  int SendMsg(int event, int argument1, int argument2, int argument3, int argument4) override;
+  std::intptr_t SendMsg(int event, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   void OnChangeState(int value) override;
 
   void SubD8D4F0(int);
@@ -377,7 +377,7 @@ public:
   void ReceiveNotifyZoneServer2(const NotifyZoneServer2Packet* packet);
   void Zc_Accept_Enter3(const AcceptEnterPositionPacket* packet);
   void Zc_Accept_Enter2(const AcceptEnterPositionPacket* packet);
-  void ShowLoginError(int code, int argument);
+  void ShowLoginError(int code, std::intptr_t argument);
   void ReceiveAcceptLogin(const AcceptLoginPacket* packet, int version);
   void PollNetworkStatus();
 };

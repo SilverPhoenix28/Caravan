@@ -39,6 +39,7 @@ public:
   bool VerifyFile(const char* fileName, bool verifyFileName);
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 typedef char FileSignatureFooterLayoutCheck[(sizeof(FileSignatureFooter) == 0x10) ? 1 : -1];
 typedef char FileSignatureFooter_fileNameSizeLayoutCheck[(offsetof(FileSignatureFooter, fileNameSize) == 0x04) ? 1 : -1];
 typedef char FileSignatureFooter_signatureSizeLayoutCheck[(offsetof(FileSignatureFooter, signatureSize) == 0x08) ? 1 : -1];
@@ -59,5 +60,6 @@ typedef char FileSignatureVerifier_fileNameSizeLayoutCheck[(offsetof(FileSignatu
 typedef char FileSignatureVerifier_secondaryKeyLayoutCheck[(offsetof(FileSignatureVerifier, secondaryKey) == 0x3C) ? 1 : -1];
 typedef char FileSignatureVerifier_secondaryHashLayoutCheck[(offsetof(FileSignatureVerifier, secondaryHash) == 0x40) ? 1 : -1];
 typedef char FileSignatureVerifier_errorLayoutCheck[(offsetof(FileSignatureVerifier, error) == 0x44) ? 1 : -1];
+#endif
 
 #endif

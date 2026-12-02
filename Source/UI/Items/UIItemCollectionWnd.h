@@ -31,7 +31,9 @@ public:
     return this->m_item.itemId;
   }
 
+#if !defined(RODECOMP_PORT)
   __declspec(property(get = ItemIdText)) std::string& m_itemIdText;
+#endif
 
   /* 00B4 */ unsigned char padding_00B4[0x4];
   /* 00B8 */ ITEM_INFO m_item;

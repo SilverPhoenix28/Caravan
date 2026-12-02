@@ -4900,6 +4900,7 @@ bool CCommonObject::LoadCsv(const char* name, std::function<std::vector<std::str
 }
 
 using MessageMap = std::unordered_map<int, std::string, MessageIdHash>;
+#if !defined(RODECOMP_PORT)
 using MessageBucket = MessageMap::_Unchecked_iterator;
 
 // OFFSET: 0x00B00360
@@ -4939,6 +4940,7 @@ MessageMap::_Mybase::emplace<int&, const char*&>(int& id, const char*& text) {
 
   return {this->_List._Make_iter(this->_Insert_new_node_before(hash, target._Insert_before, node._Release())), true};
 }
+#endif
 
 // INLINED
 void InsertMessage(int id, const char* text) {

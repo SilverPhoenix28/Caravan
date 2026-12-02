@@ -315,5 +315,5 @@ void CView::Render() {
 
   this->spatial.ClearVisibility();
 
-  this->scene->ground->RenderLod(reinterpret_cast<int>(matrix));
+  this->scene->ground->RenderLod(reinterpret_cast<std::intptr_t>(matrix));
 }

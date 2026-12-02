@@ -125,7 +125,7 @@ int UIMakeTargetListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
         case JT_DRAGON_KNIGHT: {
           {
             ITEM_INFO materials[3];
-            g_modeMgr.GetGameMode()->SendMsg(MM_REQ_MAKING_ITEM, this->itemIds[this->m_list->selected], reinterpret_cast<int>(materials), 0, 0);
+            g_modeMgr.GetGameMode()->SendMsg(MM_REQ_MAKING_ITEM, this->itemIds[this->m_list->selected], reinterpret_cast<std::intptr_t>(materials), 0, 0);
           }
           g_windowMgr.CloseWindow(WID_MAKETARGETLISTWND);
           break;
@@ -144,7 +144,7 @@ int UIMakeTargetListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
     }
     case ID_CANCEL: {
       ITEM_INFO materials[3];
-      g_modeMgr.GetGameMode()->SendMsg(MM_REQ_MAKING_ITEM, 0, reinterpret_cast<int>(materials), 0, 0);
+      g_modeMgr.GetGameMode()->SendMsg(MM_REQ_MAKING_ITEM, 0, reinterpret_cast<std::intptr_t>(materials), 0, 0);
       g_windowMgr.CloseWindow(WID_MAKETARGETLISTWND);
       break;
     }

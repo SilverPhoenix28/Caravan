@@ -1,0 +1,30 @@
+# Port tests. GPU tests exit with 77 (reported as "skipped") when no Vulkan
+# driver is available; CI installs lavapipe on Linux so they really run there.
+
+function(port_add_test name)
+  add_executable(${name} ${ARGN})
+  target_link_libraries(${name} PRIVATE port::vulkan rodecomp_port_options)
+  set_target_properties(${name} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
+  add_test(NAME ${name} COMMAND ${name})
+  set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+endfunction()
+
+port_add_test(port_swapchain_selection_test SwapchainSelectionTest.cpp TestMain.h)
+port_add_test(port_vulkan_headless_clear_test VulkanHeadlessClearTest.cpp TestMain.h)
+set_tests_properties(port_vulkan_headless_clear_test PROPERTIES LABELS gpu)
+port_add_test(port_registry_test RegistryTest.cpp TestMain.h)
+target_link_libraries(port_registry_test PRIVATE port::compat)
+set_tests_properties(port_registry_test PROPERTIES WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
+port_add_test(port_msvc1429_random_test Msvc1429RandomTest.cpp TestMain.h)
+target_include_directories(port_msvc1429_random_test PRIVATE "${rodecomp_port_SOURCE_DIR}/compat")
+port_add_test(port_crypto_test CryptoTest.cpp TestMain.h)
+target_link_libraries(port_crypto_test PRIVATE port::compat)
+if(WIN32)
+  target_link_libraries(port_crypto_test PRIVATE bcrypt advapi32)
+endif()
+
+# The CP949 literal converter used for Clang builds.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+  add_test(NAME port_cp949_literals_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/cp949_literals_test.py")
+endif()

@@ -105,7 +105,7 @@ int UIIllustWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1,
   switch (message) {
     case UM_COMMAND:
       if (argument1 == ID_CLOSE) {
-        g_modeMgr.GetGameMode()->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<int>(""), ILLUSTRATION_CLEAR, 1, 0);
+        g_modeMgr.GetGameMode()->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<std::intptr_t>(""), ILLUSTRATION_CLEAR, 1, 0);
         g_windowMgr.ReleaseCapture();
       }
       return 0;
@@ -164,7 +164,7 @@ int UIMultiIllustWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argum
   switch (message) {
     case UM_COMMAND:
       if (argument1 == ID_CLOSE) {
-        g_modeMgr.GetGameMode()->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<int>(""), ILLUSTRATION_CLEAR, 0, 0);
+        g_modeMgr.GetGameMode()->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<std::intptr_t>(""), ILLUSTRATION_CLEAR, 0, 0);
         g_windowMgr.ReleaseCapture();
       }
       return 0;

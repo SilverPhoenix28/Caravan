@@ -1,4 +1,5 @@
 #include "Utility/Cipher/Rijndael.h"
+#include "Utility/Cipher/CipherException.h"
 
 #include <cstring>
 #include <exception>
@@ -399,15 +400,15 @@ CRijndael::~CRijndael() = default;
 // FUNCTION: fn_04409
 void CRijndael::MakeKey(const char* key, const char* chain, int keyLength, int blockSize) {
   if (!key) {
-    throw std::exception(s_errorEmptyKey);
+    throw CipherException(s_errorEmptyKey);
   }
 
   if (!(16 == keyLength || 24 == keyLength || 32 == keyLength)) {
-    throw std::exception(s_errorKeyLength);
+    throw CipherException(s_errorKeyLength);
   }
 
   if (!(16 == blockSize || 24 == blockSize || 32 == blockSize)) {
-    throw std::exception(s_errorBlockLength);
+    throw CipherException(s_errorBlockLength);
   }
 
   this->m_keylength = keyLength;
@@ -509,7 +510,7 @@ void CRijndael::MakeKey(const char* key, const char* chain, int keyLength, int b
 // FUNCTION: fn_04407
 void CRijndael::DefDecryptBlock(const char* in, char* result) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   int* Ker = this->m_Ke[0];
@@ -581,7 +582,7 @@ void CRijndael::DefDecryptBlock(const char* in, char* result) {
 // FUNCTION: fn_04406
 void CRijndael::DefEncryptBlock(const char* in, char* result) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   int* Ker = this->m_Kd[0];
@@ -653,7 +654,7 @@ void CRijndael::DefEncryptBlock(const char* in, char* result) {
 // FUNCTION: fn_04408
 __declspec(noinline) void CRijndael::DecryptBlock(const char* in, char* result) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   if (this->m_blockSize == DEFAULT_BLOCK_SIZE) {
@@ -702,7 +703,7 @@ __declspec(noinline) void CRijndael::DecryptBlock(const char* in, char* result) 
 // FUNCTION: fn_04405
 void CRijndael::EncryptBlock(const char* in, char* result) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   if (this->m_blockSize == DEFAULT_BLOCK_SIZE) {
@@ -751,7 +752,7 @@ void CRijndael::EncryptBlock(const char* in, char* result) {
 // FUNCTION: fn_04410
 void CRijndael::Xor(unsigned char* destination, const unsigned char* source) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   for (int i = 0; i < this->m_blockSize; ++i) {

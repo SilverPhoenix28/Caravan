@@ -40,7 +40,9 @@ public:
   std::string GetWeaponEffectResourceName(int type, int job, int sex, int weapon, int weaponItem, int effect, int costume);
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(EquipmentResourceMgr) == 0x2C);
+#endif
 
 extern EquipmentResourceMgr* g_equipmentResourceMgr;
 extern const char* g_equipmentResourceExtensions[2];

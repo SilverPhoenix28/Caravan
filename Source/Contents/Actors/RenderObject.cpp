@@ -110,7 +110,7 @@ public:
   explicit CGrannyCorpse3d(const char* name);
   ~CGrannyCorpse3d() override;
   bool OnProcess() override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
 
   /* 0010 */ vector3d position;
   /* 001C */ C3dGrannyModelRes* model;
@@ -1110,7 +1110,7 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
     vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_DETECTING, EffectLifetime(EF_DETECTING) + 10, 0);
     if (this->statusEffects[0] != 0) {
-      const std::int64_t address = reinterpret_cast<int>(&position);
+      const std::int64_t address = reinterpret_cast<std::intptr_t>(&position);
       this->statusEffects[0]->SendMsg(nullptr, AM_REQ_ATTACK, address, 0, 0, 0, 0, 0);
     }
     return;
@@ -1252,7 +1252,7 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
     CRagEffect* effect = this->LaunchEffect(EF_COLDTHROW, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     if (effect != nullptr) {
       vector3d position{x, height, z};
-      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
     }
     return;
   }
@@ -2750,7 +2750,7 @@ void CCharacterNpc::SetSprJob(int) {
 
 // OFFSET: 0x005A13E0
 // FUNCTION: fn_03052
-void CCharacterNpc::Render(int) {
+void CCharacterNpc::Render(std::intptr_t) {
   if (this->render.visible == 0 || this->render.enabled == 0) {
     return;
   }
@@ -3878,7 +3878,7 @@ __declspec(safebuffers) void CGameActor::ProcessHitMessage(CGameObject*, const A
       message.monsterValue = 1;
       message.skillTarget = 0;
 
-      const std::int64_t address = reinterpret_cast<int>(&message);
+      const std::int64_t address = reinterpret_cast<std::intptr_t>(&message);
       if (hitCount == 1) {
         target->SendMsg(this, AM_WILL_BE_ATTACKED, address, 0, 0, 0, 0, 0);
       } else {
@@ -3961,7 +3961,7 @@ void C3dGrannyGameActor::ProcessMotion() {
 
 // OFFSET: 0x00CC5EE0
 // FUNCTION: fn_21183
-void CGrannyCorpse3d::Render(int argument) {
+void CGrannyCorpse3d::Render(std::intptr_t argument) {
   const matrix& view = *reinterpret_cast<const matrix*>(argument);
   std::uint16_t* indices = nullptr;
   CTexture* texture = nullptr;
@@ -4103,7 +4103,7 @@ int ReturnZero() {
 
 // OFFSET: 0x00CC5D80
 // FUNCTION: fn_21182
-void C3dGrannyGameActor::Render(int argument) {
+void C3dGrannyGameActor::Render(std::intptr_t argument) {
   this->litPositions.clear();
   this->clock = GrannyGetSystemSeconds();
   const float elapsed = GrannyGetSecondsElapsed(&this->lastClock, &this->clock) * 2.0f;
@@ -4137,7 +4137,7 @@ void C3dGrannyGameActor::Render(int argument) {
 
 // OFFSET: 0x00CC7180
 // FUNCTION: fn_21186
-void C3dGrannyGameActor::RenderLit(int argument, const GrannyActorLight& light) {
+void C3dGrannyGameActor::RenderLit(std::intptr_t argument, const GrannyActorLight& light) {
   const matrix& view = *reinterpret_cast<const matrix*>(argument);
   CTexture* texture = nullptr;
   std::uint16_t* indices = nullptr;
@@ -4272,7 +4272,7 @@ CTexture* C3dGrannyGameActor::UpdateEmblemTexture() {
 
 // OFFSET: 0x00CC68F0
 // FUNCTION: fn_21185
-void C3dGrannyGameActor::RenderShadowed(int argument) {
+void C3dGrannyGameActor::RenderShadowed(std::intptr_t argument) {
   const matrix& view = *reinterpret_cast<const matrix*>(argument);
   CTexture* texture = nullptr;
   std::uint16_t* indices = nullptr;
@@ -4436,7 +4436,7 @@ void CGameActor::SetCharm(int type, int count) {
 
     vector3d position{static_cast<float>(count), 0.0f, 0.0f};
     if (effect != nullptr) {
-      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
     }
   }
 }
@@ -5388,7 +5388,7 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
   vector3d targetPos;
   if (target != nullptr) {
     if (known) {
-      this->SendValueMessage(reinterpret_cast<int>(&target->render.position), this->GetEffectCounter(skillId));
+      this->SendValueMessage(reinterpret_cast<std::intptr_t>(&target->render.position), this->GetEffectCounter(skillId));
     }
 
     targetPos = target->render.position;
@@ -5421,7 +5421,7 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
   }
 
   ActorDamageMessage message;
-  const int address = reinterpret_cast<int>(&message);
+  const std::intptr_t address = reinterpret_cast<std::intptr_t>(&message);
   if (type == DMG_SPLASH) {
     if (skillId == SC_STARTMARK || skillId == NPC_FATALMENACE) {
       this->SetAnimationSpeed(static_cast<float>(attackSpeed) / 432.0f * g_effectIconRadius);
@@ -5611,7 +5611,7 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
   CRagEffect* launched = this->LaunchEffect(hitEffect, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
   if (launched != nullptr) {
     launched->SendMsg(nullptr, AM_SETCOUNT, 0, hitCount, 0, 0, 0, 0);
-    launched->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&targetPos), 0, 0, 0, 0);
+    launched->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&targetPos), 0, 0, 0, 0);
   }
 
   int effect = !(skillId >= TK_RUN && skillId <= SL_SKA) && skillId < TK_MISSION ? 0 : -1;
@@ -5860,7 +5860,7 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
     CRagEffect* follow = this->LaunchEffect(EF_CHEMICAL2DASH, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     if (follow != nullptr) {
       vector3d position = target->render.position;
-      follow->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+      follow->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
     }
     break;
   }
@@ -5898,7 +5898,7 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
       CRagEffect* follow = this->LaunchEffect(EF_FIREBALL4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       if (follow != nullptr) {
         vector3d position = target->render.position;
-        follow->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+        follow->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
       }
     }
     break;

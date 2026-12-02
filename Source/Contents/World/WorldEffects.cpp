@@ -26,7 +26,7 @@ void CWorld::LoadMapEffects() {
       g_effectMgr->Spawn(0, record->id, record->position, 0, -1, 0, 0);
     } else {
       CEffectMaker* effect = new CEffectMaker;
-      const int address = reinterpret_cast<int>(record);
+      const std::intptr_t address = reinterpret_cast<std::intptr_t>(record);
       effect->SendMsg(nullptr, AM_SETPOS, address, 0, 0, 0, 0, 0);
       this->objects.push_back(effect);
     }
@@ -37,7 +37,7 @@ void CWorld::LoadMapEffects() {
   if (g_soundConfiguration.mode != SOUND_MODE_DISABLED) {
     for (WorldSoundRecord* record : resource->sounds) {
       CSoundMaker* sound = new CSoundMaker;
-      const int address = reinterpret_cast<int>(record);
+      const std::intptr_t address = reinterpret_cast<std::intptr_t>(record);
       sound->SendMsg(nullptr, AM_SETPOS, address, 0, 0, 0, 0, 0);
       this->objects.push_back(sound);
     }

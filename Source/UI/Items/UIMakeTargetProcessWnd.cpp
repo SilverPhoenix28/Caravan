@@ -163,7 +163,7 @@ void UIMakeTargetProcessWnd::Paint() {
 void UIMakeTargetProcessWnd::OnLBtnDown(int x, int y) {
   ITEM_INFO item = this->GetItemAt(x, y);
   if (item.identity[1] > 0) {
-    g_modeMgr.currentMode->SendMsg(MM_BEGIN_DRAG_FROM_METALPROCESSWND, reinterpret_cast<int>(item.itemId.c_str()), 0, 0, 0);
+    g_modeMgr.currentMode->SendMsg(MM_BEGIN_DRAG_FROM_METALPROCESSWND, reinterpret_cast<std::intptr_t>(item.itemId.c_str()), 0, 0, 0);
   } else {
     this->UIFrameWnd::OnLBtnDown(x, y);
   }
@@ -215,12 +215,12 @@ int UIMakeTargetProcessWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
 
     switch (response) {
     case ID_OK:
-      g_modeMgr.GetGameMode()->SendMsg(MM_REQ_MAKING_ITEM, this->makeType, reinterpret_cast<int>(this->materials), 0, 0);
+      g_modeMgr.GetGameMode()->SendMsg(MM_REQ_MAKING_ITEM, this->makeType, reinterpret_cast<std::intptr_t>(this->materials), 0, 0);
       g_windowMgr.CloseWindow(WID_MAKETARGETPROCESSWND);
       return 0;
 
     case ID_CANCEL: {
-      g_modeMgr.GetGameMode()->SendMsg(MM_REQ_MAKING_ITEM, 0, reinterpret_cast<int>(this->materials), 0, 0);
+      g_modeMgr.GetGameMode()->SendMsg(MM_REQ_MAKING_ITEM, 0, reinterpret_cast<std::intptr_t>(this->materials), 0, 0);
       bool restored = false;
       for (int index = 0; index < 3; ++index) {
         if (this->materials[index].identity[1] > 0) {

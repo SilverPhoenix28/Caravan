@@ -367,11 +367,11 @@ const signed char CAES::sm_rcon[30] = {1,  2,  4,   8,  16,  32,   64, -128, 27,
 // FUNCTION: fn_18390
 CAES::CAES(int keyLength, int blockSize) : m_bKeyInit(false) {
   if (keyLength != 16 && keyLength != 24 && keyLength != 32) {
-    throw std::exception("Incorrect key length");
+    throw CipherException("Incorrect key length");
   }
 
   if (blockSize != 16 && blockSize != 24 && blockSize != 32) {
-    throw std::exception("Incorrect block length");
+    throw CipherException("Incorrect block length");
   }
 
   this->m_keylength = keyLength;
@@ -492,11 +492,11 @@ void DecryptAES(const char* input, char* output, unsigned int length) {
 // FUNCTION: fn_46754
 void CAES::Decrypt(const char* in, char* result, std::size_t n, int iMode) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   if (n == 0 || n % this->m_blockSize != 0) {
-    throw std::exception(sm_szErrorMsg2);
+    throw CipherException(sm_szErrorMsg2);
   }
 
   int i;
@@ -531,7 +531,7 @@ void CAES::Decrypt(const char* in, char* result, std::size_t n, int iMode) {
 // FUNCTION: fn_18394
 void CAES::DecryptBlock(const char* in, char* result) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   if (DEFAULT_BLOCK_SIZE == this->m_blockSize) {
@@ -580,7 +580,7 @@ void CAES::DecryptBlock(const char* in, char* result) {
 // FUNCTION: fn_18395
 void CAES::DefDecryptBlock(const char* in, char* result) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   int* Ker = this->m_Kd[0];
@@ -644,7 +644,7 @@ void CAES::DefDecryptBlock(const char* in, char* result) {
 // FUNCTION: fn_18396
 void CAES::DefEncryptBlock(const char* in, char* result) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   int* Ker = this->m_Ke[0];
@@ -708,7 +708,7 @@ void CAES::DefEncryptBlock(const char* in, char* result) {
 // FUNCTION: fn_18397
 void CAES::EncryptBlock(const char* in, char* result) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   if (DEFAULT_BLOCK_SIZE == this->m_blockSize) {
@@ -757,15 +757,15 @@ void CAES::EncryptBlock(const char* in, char* result) {
 // FUNCTION: fn_46755
 void CAES::MakeKey(const char* key, const char* chain, int keylength, int blockSize) {
   if (key == nullptr) {
-    throw std::exception("Empty key");
+    throw CipherException("Empty key");
   }
 
   if (keylength != 16 && keylength != 24 && keylength != 32) {
-    throw std::exception("Incorrect key length");
+    throw CipherException("Incorrect key length");
   }
 
   if (blockSize != 16 && blockSize != 24 && blockSize != 32) {
-    throw std::exception("Incorrect block length");
+    throw CipherException("Incorrect block length");
   }
 
   this->m_keylength = keylength;
@@ -865,7 +865,7 @@ void CAES::MakeKey(const char* key, const char* chain, int keylength, int blockS
 // FUNCTION: fn_18398
 void CAES::Xor(unsigned char* destination, const unsigned char* source) {
   if (!this->m_bKeyInit) {
-    throw std::exception(sm_szErrorMsg1);
+    throw CipherException(sm_szErrorMsg1);
   }
 
   for (int i = 0; i < this->m_blockSize; ++i) {

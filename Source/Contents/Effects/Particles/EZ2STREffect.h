@@ -26,7 +26,7 @@ public:
   void SetRepeat(int argument) override;
   void SetDelay(int argument) override;
   void SetAngle(float argument) override;
-  void SetResource(int argument) override;
+  void SetResource(std::intptr_t argument) override;
   void SetFlags(int argument) override;
   void SetScale(float argument) override;
   void SetAlpha(float argument) override;

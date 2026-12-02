@@ -156,7 +156,7 @@ void FuncDrawWNDChar::Draw(bool option) {
       int offsetY = static_cast<int>(static_cast<float>(offset.y) * scale);
       UIWindow* window = this->m_window;
       window->AddSpriteCellOverlay(
-        this->m_x + offsetX, this->m_y + offsetY, reinterpret_cast<int>(act), reinterpret_cast<int>(sprite), image, &cell, scale,
+        this->m_x + offsetX, this->m_y + offsetY, reinterpret_cast<std::intptr_t>(act), reinterpret_cast<std::intptr_t>(sprite), image, &cell, scale,
         static_cast<float>(cell.rotation), window->Color(), palette, 1.0f
       );
     } else {

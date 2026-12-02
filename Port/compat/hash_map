@@ -1,0 +1,18 @@
+// Port shim for MSVC's pre-standard <hash_map> (stdext::hash_map), which was
+// removed from MSVC's STL after 14.29 and never existed in libstdc++.
+//
+// Used by Utility/Async/NRecycleObjectPoolMgr.h (a string -> pool lookup
+// table). The code only calls find()/end(), so nothing depends on iteration
+// order and std::unordered_map is a drop-in replacement.
+#pragma once
+
+#include <functional>
+#include <unordered_map>
+
+namespace stdext {
+
+template <class Key, class Value, class Hash = std::hash<Key>, class Equal = std::equal_to<Key>,
+          class Allocator = std::allocator<std::pair<const Key, Value>>>
+using hash_map = std::unordered_map<Key, Value, Hash, Equal, Allocator>;
+
+}  // namespace stdext

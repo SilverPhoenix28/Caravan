@@ -1673,7 +1673,7 @@ int UIMessengerGroupWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
       if (this->selected != -1) {
         const MessengerMember& target = this->MemberAtIndex(this->selected);
         if (target.valid) {
-          g_modeMgr.currentMode->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<int>(target.name.c_str()), 0, 0, 0);
+          g_modeMgr.currentMode->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<std::intptr_t>(target.name.c_str()), 0, 0, 0);
         }
       }
       break;
@@ -1693,7 +1693,7 @@ int UIMessengerGroupWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
     case MENUID_WRITE_RODEX: {
       const MessengerMember& target = this->MemberAtIndex(this->selected);
       if (target.valid) {
-        g_modeMgr.currentMode->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<int>(target.name.c_str()), 0, 0, 0);
+        g_modeMgr.currentMode->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<std::intptr_t>(target.name.c_str()), 0, 0, 0);
       }
       break;
     }
@@ -1788,7 +1788,7 @@ int UIMessengerGroupWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
             }
           } else if (!(member.name == g_session.DecodePlayerName())) {
             if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_EXPEL), 2, false, false, 0, "메시지", 0x118, 0x78, 0) == ID_YES) {
-              g_modeMgr.currentMode->SendMsg(MM_REQ_EXPEL_GROUP_MEMBER, reinterpret_cast<int>(member.name.c_str()), 0, 0, 0);
+              g_modeMgr.currentMode->SendMsg(MM_REQ_EXPEL_GROUP_MEMBER, reinterpret_cast<std::intptr_t>(member.name.c_str()), 0, 0, 0);
             }
           }
         }

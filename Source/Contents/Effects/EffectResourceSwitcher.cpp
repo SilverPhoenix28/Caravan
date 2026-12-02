@@ -250,7 +250,7 @@ void EffectResourceSwitcher::SetDelay(int argument) {
 
 // OFFSET: 0x005A2540
 // FUNCTION: fn_03114
-void CEffect::SetResource(int) {
+void CEffect::SetResource(std::intptr_t) {
 }
 
 // OFFSET: 0x006FFA20

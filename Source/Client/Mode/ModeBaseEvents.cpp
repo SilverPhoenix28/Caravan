@@ -11,7 +11,7 @@
 
 // OFFSET: 0x00AD7500
 // FUNCTION: fn_17849
-int CMode::SendMsg(int event, int argument1, int, int, int) {
+std::intptr_t CMode::SendMsg(int event, std::intptr_t argument1, std::intptr_t, std::intptr_t, std::intptr_t) {
   switch (event) {
   case MM_QUIT:
     g_accountLinkedUserDataMgr->Save();

@@ -1197,7 +1197,7 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
         RodexMailMap::iterator mail = g_rodexMailStore->m_mails0.find(argument2);
         if (mail != g_rodexMailStore->m_mails0.end() && (mail->second.type & MAIL_TYPE_NPC) == 0 && mail->second.sender.size() != 0) {
           if (g_navigationLinkParser->RemoveLineBreakTag(mail->second.title).first != true) {
-            mode->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<int>(mail->second.sender.c_str()), 0, 0, 0);
+            mode->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<std::intptr_t>(mail->second.sender.c_str()), 0, 0, 0);
           }
         }
       }

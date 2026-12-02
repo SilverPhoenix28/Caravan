@@ -1053,7 +1053,7 @@ bool CGameMode::IsOverWeight(bool notify) {
 __declspec(noinline) void CGameMode::CompleteGuildMemberStatusLookup(std::uint32_t id, const std::string& text) {
   auto it = this->guildMemberStatusCache.find(id);
   if (it != this->guildMemberStatusCache.end()) {
-    this->SendMsg(MM_GUILD_MEMBER_STATUS_CHANGE, reinterpret_cast<int>(text.c_str()), it->second, 0, 0);
+    this->SendMsg(MM_GUILD_MEMBER_STATUS_CHANGE, reinterpret_cast<std::intptr_t>(text.c_str()), it->second, 0, 0);
     this->guildMemberStatusCache.erase(it);
   }
 }
@@ -1554,7 +1554,7 @@ int ConfirmGameModeAction96();
 
 // OFFSET: 0x00CF10B0
 // FUNCTION: fn_45487
-int CGameMode::SendMsg(int event, int argument1, int argument2, int argument3, int argument4) {
+std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
   switch (event) {
     case MM_QUAKE:
       if (g_serviceOptions.Get(TT_QUAKE_ON_OFF)) {
@@ -1650,7 +1650,7 @@ int CGameMode::SendMsg(int event, int argument1, int argument2, int argument3, i
         }
         std::strcat(text, " !!  ");
         std::strcat(text, LookupMessage(MSI_LOVE_SKILL));
-        const int address = reinterpret_cast<int>(text);
+        const std::intptr_t address = reinterpret_cast<std::intptr_t>(text);
         actor->SendMsg(nullptr, AM_CHAT, address, 0, 0, 0, 0, 0);
         return 0;
       }
@@ -1662,7 +1662,7 @@ int CGameMode::SendMsg(int event, int argument1, int argument2, int argument3, i
         }
         std::strcat(text, " !!  ");
         std::strcat(text, skillName);
-        const int address = reinterpret_cast<int>(text);
+        const std::intptr_t address = reinterpret_cast<std::intptr_t>(text);
         actor->SendMsg(nullptr, AM_CHAT, address, 0, 0, 0, 0, 0);
         return 0;
       }
@@ -1672,7 +1672,7 @@ int CGameMode::SendMsg(int event, int argument1, int argument2, int argument3, i
       }
       std::strcpy(skillName, CSkillInfo::DisplayName(*g_session.m_hotkeyScript, argument1));
       std::strcat(skillName, " !!");
-      const int address = reinterpret_cast<int>(skillName);
+      const std::intptr_t address = reinterpret_cast<std::intptr_t>(skillName);
       actor->SendMsg(nullptr, AM_CHAT, address, 0, 0, 0, 0, 0);
       return 0;
     }
@@ -1853,7 +1853,7 @@ int CGameMode::SendMsg(int event, int argument1, int argument2, int argument3, i
       g_windowMgr.CloseWindow(WID_BARTERITEMPURCHASEWND);
       g_windowMgr.CloseWindow(WID_EXPANDEDBARTERMARKETWND);
       g_windowMgr.CloseWindow(WID_EXPANDEDBARTERITEMPURCHASEWND);
-      this->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<int>(""), ILLUSTRATION_CLEAR, 0, 0);
+      this->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<std::intptr_t>(""), ILLUSTRATION_CLEAR, 0, 0);
       return 0;
     case MM_RELEASE_QUEST_SH:
       this->isOnQuest = 0;
@@ -2151,7 +2151,7 @@ int CGameMode::SendMsg(int event, int argument1, int argument2, int argument3, i
           return 0;
         case MENUID_INVITE_IN_PARTY: {
           const std::string name = this->ActorName(this->menuTargetAid);
-          this->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<int>(name.c_str()), 0, 0, 0);
+          this->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<std::intptr_t>(name.c_str()), 0, 0, 0);
           return 0;
         }
         case MENUID_INVITE_IN_BABY:
@@ -2320,7 +2320,7 @@ int CGameMode::SendMsg(int event, int argument1, int argument2, int argument3, i
         }
         case MENUID_WRITE_RODEX: {
           const std::string name = this->ActorName(this->menuTargetAid);
-          this->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<int>(name.c_str()), 0, 0, 0);
+          this->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<std::intptr_t>(name.c_str()), 0, 0, 0);
           return 0;
         }
         case MENUID_KICK_STORE_ASSISTANT: {
@@ -3094,7 +3094,7 @@ int CGameMode::SendMsg(int event, int argument1, int argument2, int argument3, i
       return 0;
     }
     case MM_QUERYRSWNAME:
-      return reinterpret_cast<int>(this->mapName);
+      return reinterpret_cast<std::intptr_t>(this->mapName);
     case MM_CONTACTNPC: {
       if (this->scene->player != nullptr) {
         this->scene->player->SendMsg(nullptr, AM_FREEZE, 0, 0, 0, 0, 0, 0);
@@ -3816,7 +3816,7 @@ int CGameMode::SendMsg(int event, int argument1, int argument2, int argument3, i
         return 0;
       }
       char* text = packet.contents;
-      _snprintf_s(text, sizeof(packet.contents), _TRUNCATE, "%s", reinterpret_cast<const char*>(request[4]));
+      _snprintf_s(text, sizeof(packet.contents), _TRUNCATE, "%s", *reinterpret_cast<const char* const*>(request + 4));
       if (g_forbiddenWords.Contains(text)) {
         g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_NO_SEND_BECAUSE_INSULT)), 0xFF, 0, 0, 0);
@@ -4888,7 +4888,7 @@ int CGameMode::SendMsg(int event, int argument1, int argument2, int argument3, i
       ReplayFileList::Instance().SetReplay(&Replay::Instance());
       int windowIds[0x100];
       const int windowCount = g_windowMgr.GetRenderedWindowIds(windowIds);
-      const int result = ReplayFileList::Instance().Open(REPLAY_FILE_WRITE, windowCount, reinterpret_cast<int>(windowIds));
+      const int result = ReplayFileList::Instance().Open(REPLAY_FILE_WRITE, windowCount, reinterpret_cast<std::intptr_t>(windowIds));
       if (result == REPLAY_OPEN_SUCCESS) {
         Replay::Instance().SetState(REPLAY_STATE_IDLE);
         return 0;
@@ -5475,7 +5475,7 @@ std::uint64_t CGameMode::LaunchDummyEffect(const vector3d* position, int effectI
   if (lifeFrames > 0) {
     CDummyEffectLauncher* launcher = new CDummyEffectLauncher;
     if (launcher != nullptr) {
-      const int address = reinterpret_cast<int>(position);
+      const std::intptr_t address = reinterpret_cast<std::intptr_t>(position);
       launcher->SendMsg(nullptr, AM_SETPOS, address, effectId, lifeFrames, value, 0, 0);
       this->scene->objects.push_back(launcher);
       return launcher->identity;
@@ -10176,13 +10176,13 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
   }
   case TT_LEVEL:
     for (int count = 32; count != 0; --count) {
-      this->SendMsg(MM_ITEM_CREATE, reinterpret_cast<int>("LEVEL"), 0, 0, 0);
+      this->SendMsg(MM_ITEM_CREATE, reinterpret_cast<std::intptr_t>("LEVEL"), 0, 0, 0);
     }
     break;
   case TT_SP:
     for (int count = 5; count != 0; --count) {
-      this->SendMsg(MM_ITEM_CREATE, reinterpret_cast<int>("SPPOINT"), 0, 0, 0);
-      this->SendMsg(MM_ITEM_CREATE, reinterpret_cast<int>("JOBLEVEL"), 0, 0, 0);
+      this->SendMsg(MM_ITEM_CREATE, reinterpret_cast<std::intptr_t>("SPPOINT"), 0, 0, 0);
+      this->SendMsg(MM_ITEM_CREATE, reinterpret_cast<std::intptr_t>("JOBLEVEL"), 0, 0, 0);
     }
     break;
   case TT_RANDOM_LOADING_SCREEN_ON_OFF: {
@@ -10344,46 +10344,46 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
     this->SendMsg(MM_DISCONNECT_ALL_CHARACTER, 0, 0, 0, 0);
     break;
   case TT_REQ_BREAK_GUILD:
-    this->SendMsg(MM_REQ_DISORGANIZE_GUILD, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_REQ_DISORGANIZE_GUILD, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_REQ_MAKE_GUILD:
-    this->SendMsg(MM_REQ_MAKE_GUILD, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_REQ_MAKE_GUILD, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_REQ_MAKE_GROUP:
-    this->SendMsg(MM_MAKE_GROUP, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_MAKE_GROUP, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_SEEK_PARTY:
-    this->SendMsg(MM_OPEN_SEEKPARTY_MEMBER, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_OPEN_SEEKPARTY_MEMBER, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_REQ_RECRUIT:
-    this->SendMsg(MM_OPEN_SEEKPARTY_LIST, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_OPEN_SEEKPARTY_LIST, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_REQ_ITEM_CREATE:
-    this->SendMsg(MM_ITEM_CREATE, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_ITEM_CREATE, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_REQ_MOVETO_MAP:
-    this->SendMsg(MM_MOVETO_MAP, reinterpret_cast<int>(parts[0].c_str()), std::atoi(parts[1].c_str()), std::atoi(parts[2].c_str()), 0);
+    this->SendMsg(MM_MOVETO_MAP, reinterpret_cast<std::intptr_t>(parts[0].c_str()), std::atoi(parts[1].c_str()), std::atoi(parts[2].c_str()), 0);
     break;
   case TT_REMOVE:
-    this->SendMsg(MM_REMOVE_TO_AID, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_REMOVE_TO_AID, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_SHIFT:
-    this->SendMsg(MM_SHIFT_TO_GID, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_SHIFT_TO_GID, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_RECALL_AID:
-    this->SendMsg(MM_RECALL_AID, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_RECALL_AID, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_RECALL_GID:
-    this->SendMsg(MM_RECALL_GID, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_RECALL_GID, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_CHECK_ID:
-    this->SendMsg(MM_CHECK_ID, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_CHECK_ID, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_RC_ID:
-    this->SendMsg(MM_RC_ID, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_RC_ID, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_BILLING_INFO:
-    this->SendMsg(MM_BILLING_INFO, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_BILLING_INFO, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_REQ_PK: {
     std::string value(parts[0].c_str());
@@ -10395,7 +10395,7 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
     break;
   }
   case TT_REQ_EXPEL_GROUP_MEMBER:
-    this->SendMsg(MM_REQ_EXPEL_GROUP_MEMBER, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_REQ_EXPEL_GROUP_MEMBER, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_REQ_EXCHANGE_ITEM: {
     const std::uint32_t id = this->nameCard.FindId(parts[0].c_str());
@@ -10410,202 +10410,202 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
     }
     break;
   case TT_REQ_EMOTION_SURPRISE:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SURPRISE"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SURPRISE"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_QUESTION:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_QUESTION"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_QUESTION"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_DELIGHT:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_DELIGHT"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_DELIGHT"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_THROB:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_THROB"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_THROB"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SWEAT:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SWEAT"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SWEAT"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_AHA:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_AHA"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_AHA"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_FRET:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_FRET"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_FRET"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_ANGER:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_ANGER"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_ANGER"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_MONEY:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_MONEY"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_MONEY"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_THINK:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_THINK"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_THINK"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SCISSOR:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SCISSOR"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SCISSOR"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_ROCK:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_ROCK"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_ROCK"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_WRAP:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_WRAP"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_WRAP"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_BIGTHROB:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_BIGTHROB"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_BIGTHROB"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_THANKS:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_THANKS"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_THANKS"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_KEK:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_KEK"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_KEK"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SORRY:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SORRY"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SORRY"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SMILE:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SMILE"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SMILE"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_PROFUSELY_SWEAT:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_PROFUSELY_SWEAT"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_PROFUSELY_SWEAT"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SCRATCH:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SCRATCH"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SCRATCH"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_BEST:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_BEST"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_BEST"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_STARE_ABOUT:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_STARE_ABOUT"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_STARE_ABOUT"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_HUK:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_HUK"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_HUK"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_O:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_O"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_O"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_X:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_X"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_X"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_HELP:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_HELP"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_HELP"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_GO:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_GO"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_GO"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_CRY:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_CRY"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_CRY"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_KIK:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_KIK"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_KIK"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_CHUP:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_CHUP"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_CHUP"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_CHUPCHUP:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_CHUPCHUP"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_CHUPCHUP"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_HNG:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_HNG"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_HNG"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_OK:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_OK"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_OK"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_STARE:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_STARE"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_STARE"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_HUNGRY:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_HUNGRY"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_HUNGRY"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_COOL:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_COOL"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_COOL"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_MERONG:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_MERONG"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_MERONG"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SHY:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SHY"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SHY"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_GOODBOY:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_GOODBOY"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_GOODBOY"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SPTIME:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SPTIME"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SPTIME"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SEXY:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SEXY"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SEXY"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_COMEON:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_COMEON"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_COMEON"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SLEEPY:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SLEEPY"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SLEEPY"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_CONGRATULATION:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_CONGRATULATION"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_CONGRATULATION"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_HPTIME:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_HPTIME"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_HPTIME"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SPARK:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SPARK"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SPARK"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_CONFUSE:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_CONFUSE"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_CONFUSE"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_OHNO:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_OHNO"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_OHNO"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_HUM:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_HUM"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_HUM"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_BLABLA:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_BLABLA"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_BLABLA"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_OTL:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_OTL"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_OTL"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_LUV:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_LUV"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_LUV"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_MOBILE:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_MOBILE"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_MOBILE"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_MAIL:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_MAIL"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_MAIL"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_ANTENNA0:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_ANTENNA0"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_ANTENNA0"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_ANTENNA1:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_ANTENNA1"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_ANTENNA1"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_ANTENNA2:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_ANTENNA2"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_ANTENNA2"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_ANTENNA3:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_ANTENNA3"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_ANTENNA3"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_HUM2:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_HUM2"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_HUM2"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_ABS:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_ABS"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_ABS"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_OOPS:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_OOPS"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_OOPS"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_SPIT:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_SPIT"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_SPIT"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_ENE:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_ENE"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_ENE"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_PANIC:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_PANIC"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_PANIC"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_WHISP:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_WHISP"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_WHISP"), 0, 0, 0);
     break;
   case TT_REQ_EMOTION_DICE:
-    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<int>("ET_DICE1"), 0, 0, 0);
+    this->SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>("ET_DICE1"), 0, 0, 0);
     break;
   case TT_SHOW_EMOTIONLIST: {
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_NEW_EMOTION_LIST)), 0xFFFF64, 0, 0, 0);
@@ -10682,10 +10682,10 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
     break;
   }
   case TT_REQ_INVITE_PARTY:
-    this->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_REQ_INVITE_GUILD:
-    this->SendMsg(MM_REQ_JOIN_GUILD2, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_REQ_JOIN_GUILD2, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_REQ_OPEN_EQUIPEDITEM_ONOFF:
     this->SendMsg(MM_OPEN_EQUIPEDITEM_CHANGE, g_session.m_allowEquipView == 0, 0, 0, 0);
@@ -10850,7 +10850,7 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
     g_windowMgr.RefreshGameSettings();
     break;
   case TT_PRISON_USER:
-    this->SendMsg(MM_PRISON_USER, reinterpret_cast<int>(parts[0].c_str()), 0, 0, 0);
+    this->SendMsg(MM_PRISON_USER, reinterpret_cast<std::intptr_t>(parts[0].c_str()), 0, 0, 0);
     break;
   case TT_OPEN_ACCOUNT_LIMITED_TOOL:
     this->SendMsg(MM_OPEN_ACCOUNT_LIMITED_TOOL, 0, 0, 0, 0);
@@ -11877,7 +11877,7 @@ int CGameMode::HandleActorPick(ActorPickInfo* pick, int result) {
 
       this->SendMsg(MM_SETLOCKONMOUSE, 1, 0, 0, 0);
       this->isAutoMoveClickOn = 0;
-      const int skillUse = reinterpret_cast<int>(&this->skillUseType);
+      const std::intptr_t skillUse = reinterpret_cast<std::intptr_t>(&this->skillUseType);
       if (!HIBYTE(GetAsyncKeyState(VK_CONTROL)) && forceOption == 0) {
         this->scene->player->SendMsg(nullptr, AM_PROCEEDTOUCHSKILL, pick->accountId, skillUse, 1, 0, 0, 0);
         this->forcedAttack = 0;
@@ -11889,7 +11889,7 @@ int CGameMode::HandleActorPick(ActorPickInfo* pick, int result) {
     }
     default:
       if (this->skillUseType == SUT_TO_SKILL) {
-        const long long skillUse = static_cast<long long>(reinterpret_cast<int>(this)) + offsetof(CGameMode, skillUseType);
+        const long long skillUse = static_cast<long long>(reinterpret_cast<std::intptr_t>(this)) + offsetof(CGameMode, skillUseType);
         this->scene->player->SendMsg(nullptr, AM_PROCEEDTOUCHSKILL, pick->accountId, skillUse, 0, 0, 0, 0);
       }
       return result;

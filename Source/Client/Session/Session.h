@@ -128,8 +128,10 @@ struct MapObjectLightEntry {
   /* 0004 */ bool enabled;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(MapObjectLightEntry) == 8);
 static_assert(offsetof(MapObjectLightEntry, enabled) == 4);
+#endif
 
 struct SessionRecord6178Entry {
   /* 0000 */ std::string text;
@@ -194,8 +196,10 @@ struct SearchStoreResult {
   /* 0060 */ ITEM_INFO item;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(SearchStoreResult) == 0x158);
 static_assert(offsetof(SearchStoreResult, item) == 0x60);
+#endif
 
 struct SubChatWndInfo {
   /* 0000 */ std::string name;
@@ -222,7 +226,9 @@ struct SessionTraits {
   /* 0008 */ int bonus[6];
   /* 0020 */ std::int64_t points[6];
 };
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(SessionTraits) == 0x50);
+#endif
 
 enum AdminSubMode : int {
   ADMIN_SUBMODE_MONSTER_ACTION_VALIDATION = 1,

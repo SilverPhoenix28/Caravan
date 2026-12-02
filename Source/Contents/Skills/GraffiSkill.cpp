@@ -104,7 +104,7 @@ bool CGraffiSkill::OnProcess() {
 
 // OFFSET: 0x00E4FD70
 // FUNCTION: fn_24291
-void CGraffiSkill::Render(int argument) {
+void CGraffiSkill::Render(std::intptr_t argument) {
   const int cellX = this->m_cellX;
   const int cellY = this->m_cellY;
   CGameMode* mode = g_modeMgr.GetGameMode();

@@ -1,0 +1,98 @@
+# CI for the portable build under Port/ (Windows x64 + Linux x86_64, Vulkan).
+# The matching x86 build is not built here: it needs the pinned MSVC v142
+# toolchain and is verified by `td` / scripts/exe/build_exe.py.
+name: port
+
+on:
+  push:
+    paths:
+      - "Port/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - ".github/workflows/port.yml"
+  pull_request:
+    paths:
+      - "Port/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - ".github/workflows/port.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: port-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: linux (${{ matrix.preset }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [linux-gcc, linux-clang]
+    env:
+      # Headless GPU tests and the smoke run use lavapipe (Mesa's CPU Vulkan
+      # driver) with the Khronos validation layer; any validation error fails.
+      RODECOMP_VK_VALIDATION: "1"
+      RODECOMP_TEST_REQUIRE_GPU: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies, lavapipe and validation layers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build clang \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+            libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+            libegl-dev libdbus-1-dev libudev-dev libdrm-dev libgbm-dev \
+            libpulse-dev libasound2-dev \
+            libfreetype-dev libfontconfig-dev \
+            mesa-vulkan-drivers vulkan-validationlayers xvfb xauth
+          # Only lavapipe, so no hardware driver probe adds noise to the log.
+          lvp="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)"
+          echo "VK_DRIVER_FILES=$lvp" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Unit and headless GPU tests
+        run: ctest --preset ${{ matrix.preset }}
+
+      - name: Window smoke test (Xvfb + lavapipe)
+        env:
+          SDL_VIDEODRIVER: x11
+        run: |
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            build/port/${{ matrix.preset }}/bin/port_vkclear --frames 120 --vsync immediate
+
+  windows:
+    name: windows (${{ matrix.preset }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [windows-msvc, windows-clang-cl]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      # Hosted Windows runners have no Vulkan driver: the GPU test reports
+      # "skipped" there and runs for real on Linux (lavapipe).
+      - name: Unit tests
+        run: ctest --preset ${{ matrix.preset }}

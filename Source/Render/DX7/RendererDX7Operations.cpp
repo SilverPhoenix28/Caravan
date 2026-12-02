@@ -143,7 +143,7 @@ void CRendererDX7::DrawTopmostQueue() {
   for (auto it = this->queue_021C.begin(); it != this->queue_021C.end(); ++it) {
     RenderCommand* command = it->primitive;
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<int>(this->device));
+    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
   }
 }
 
@@ -156,7 +156,7 @@ void CRendererDX7::DrawBlendedQueue() {
       this->SetTextureMode(command->textureMode);
       this->device->SetRenderState(D3DRENDERSTATE_SRCBLEND, command->sourceBlend);
       this->device->SetRenderState(D3DRENDERSTATE_DESTBLEND, command->destinationBlend);
-      command->Draw(reinterpret_cast<int>(this->device));
+      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
     }
   }
 
@@ -206,7 +206,7 @@ void CRendererDX7::FlushRenderList() {
         if (command->vertexCount > 0) {
           this->BindTexture(static_cast<CTextureDX7*>(command->texture));
           this->BindLightmap(static_cast<CTextureDX7*>(command->lightmap));
-          command->DrawLightmapped(reinterpret_cast<int>(this->device));
+          command->DrawLightmapped(reinterpret_cast<std::intptr_t>(this->device));
         }
       }
 
@@ -226,7 +226,7 @@ void CRendererDX7::FlushRenderList() {
       for (auto it = this->queue_0174.begin(); it != this->queue_0174.end(); ++it) {
         RenderCommand* command = *it;
         this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-        command->Draw(reinterpret_cast<int>(this->device));
+        command->Draw(reinterpret_cast<std::intptr_t>(this->device));
       }
 
       this->device->SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, TRUE);
@@ -294,7 +294,7 @@ void CRendererDX7::FlushRenderList() {
   for (auto it = this->queue_01C8.begin(); it != this->queue_01C8.end(); ++it) {
     RenderCommand* command = it->primitive;
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<int>(this->device));
+    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
   }
 
   this->device->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
@@ -311,7 +311,7 @@ void CRendererDX7::FlushRenderList() {
     for (auto it = this->queue_0228.begin(); it != this->queue_0228.end(); ++it) {
       RenderCommand* command = it->primitive;
       this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-      command->Draw(reinterpret_cast<int>(this->device));
+      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
     }
 
     this->device->SetRenderState(D3DRENDERSTATE_ALPHAREF, reference);
@@ -324,7 +324,7 @@ void CRendererDX7::FlushRenderList() {
   for (auto it = this->queue_01D4.begin(); it != this->queue_01D4.end(); ++it) {
     RenderCommand* command = it->primitive;
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<int>(this->device));
+    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
   }
 
   this->device->SetTextureStageState(0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
@@ -335,7 +335,7 @@ void CRendererDX7::FlushRenderList() {
       this->SetTextureMode(command->textureMode);
       this->device->SetRenderState(D3DRENDERSTATE_SRCBLEND, command->sourceBlend);
       this->device->SetRenderState(D3DRENDERSTATE_DESTBLEND, command->destinationBlend);
-      command->Draw(reinterpret_cast<int>(this->device));
+      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
     }
   }
 
@@ -349,7 +349,7 @@ void CRendererDX7::FlushRenderList() {
   for (auto it = this->queue_01E0.begin(); it != this->queue_01E0.end(); ++it) {
     RenderCommand* command = it->primitive;
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<int>(this->device));
+    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
   }
 
   this->device->SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -358,7 +358,7 @@ void CRendererDX7::FlushRenderList() {
   for (auto it = this->queue_0198.begin(); it != this->queue_0198.end(); ++it) {
     RenderCommand* command = it->primitive;
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<int>(this->device));
+    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
   }
 
   for (auto it = this->queue_0234.begin(); it != this->queue_0234.end(); ++it) {
@@ -374,7 +374,7 @@ void CRendererDX7::FlushRenderList() {
         this->device->SetRenderState(D3DRENDERSTATE_DESTBLEND, command->destinationBlend);
       }
 
-      command->Draw(reinterpret_cast<int>(this->device));
+      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
     }
   }
 

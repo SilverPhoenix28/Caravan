@@ -642,7 +642,7 @@ void CGameMode::ReceiveGroundSkillExtended(const unsigned char* record) {
     }
     CGraffiSkill* skill = new CGraffiSkill;
     skill->SendMsg(nullptr, AM_SETMASTERGID, packet.aid, 0, 0, 0, 0, 0);
-    const int address = reinterpret_cast<int>(packet.text);
+    const std::intptr_t address = reinterpret_cast<std::intptr_t>(packet.text);
     const int x = packet.x;
     const int y = packet.y;
     skill->SendMsg(nullptr, AM_SET_SKILL, address, x, y, 0, 0, 0);
@@ -692,7 +692,7 @@ void CGameMode::ReceiveGroundSkillExtended(const unsigned char* record) {
     }
   }
   skill->sourceActorId = packet.owner;
-  const int address = reinterpret_cast<int>(&data);
+  const std::intptr_t address = reinterpret_cast<std::intptr_t>(&data);
   skill->SendMsg(nullptr, AM_SKILLSTANDENTRY, address, 0, 0, 0, 0, 0);
 }
 
@@ -733,7 +733,7 @@ void CGameMode::SpawnGroundSkill(std::uint32_t aid, std::uint32_t owner, int val
       }
     }
     skill->sourceActorId = owner;
-    const int address = reinterpret_cast<int>(&data);
+    const std::intptr_t address = reinterpret_cast<std::intptr_t>(&data);
     skill->SendMsg(nullptr, AM_SKILLSTANDENTRY, address, 0, 0, 0, 0, 0);
   } else {
     this->SpawnMirrorActor(aid, owner, x, y);
@@ -1569,7 +1569,7 @@ void CGameMode::ReceiveActorMessage32(const unsigned char* packet) {
     message.text.resize(60);
   }
 
-  actor->SendMsg(nullptr, AM_MAKE_CHAT_TITLE, reinterpret_cast<int>(&message), 0, 0, 0, 0, 0);
+  actor->SendMsg(nullptr, AM_MAKE_CHAT_TITLE, reinterpret_cast<std::intptr_t>(&message), 0, 0, 0, 0, 0);
 }
 
 // OFFSET: 0x00D3F3E0
@@ -2953,7 +2953,7 @@ void CGameMode::Zc_Skill_Entry(unsigned char* record) {
   }
 
   skill->sourceActorId = packet.owner;
-  const int address = reinterpret_cast<int>(&data);
+  const std::intptr_t address = reinterpret_cast<std::intptr_t>(&data);
   skill->SendMsg(nullptr, AM_SKILLSTANDENTRY, address, 0, 0, 0, 0, 0);
 }
 
@@ -2988,7 +2988,7 @@ void CGameMode::Zc_Skill_Entry2(unsigned char* record) {
     this->scene->objects.push_back(skill);
     this->scene->skills.push_back(skill);
     skill->SendMsg(nullptr, AM_SETMASTERGID, packet.aid, 0, 0, 0, 0, 0);
-    const int address = reinterpret_cast<int>(packet.text);
+    const std::intptr_t address = reinterpret_cast<std::intptr_t>(packet.text);
     const int x = packet.x;
     const int y = packet.y;
     skill->SendMsg(nullptr, AM_SET_SKILL, address, x, y, 0, 0, 0);
@@ -3016,7 +3016,7 @@ void CGameMode::Zc_Skill_Entry2(unsigned char* record) {
     this->scene->skills.push_back(skill);
   }
 
-  const int address = reinterpret_cast<int>(&data);
+  const std::intptr_t address = reinterpret_cast<std::intptr_t>(&data);
   skill->SendMsg(nullptr, AM_SKILLSTANDENTRY, address, 0, 0, 0, 0, 0);
 }
 
@@ -3032,7 +3032,7 @@ void CGameMode::ReceiveGroundSkill8(const unsigned char* record) {
     this->scene->objects.push_back(skill);
     this->scene->skills.push_back(skill);
     skill->SendMsg(nullptr, AM_SETMASTERGID, packet.aid, 0, 0, 0, 0, 0);
-    const int address = reinterpret_cast<int>(packet.text);
+    const std::intptr_t address = reinterpret_cast<std::intptr_t>(packet.text);
     const int x = packet.x;
     const int y = packet.y;
     skill->SendMsg(nullptr, AM_SET_SKILL, address, x, y, 0, 0, 0);
@@ -3074,7 +3074,7 @@ void CGameMode::ReceiveGroundSkill8(const unsigned char* record) {
     }
   }
   skill->sourceActorId = packet.owner;
-  const int address = reinterpret_cast<int>(&data);
+  const std::intptr_t address = reinterpret_cast<std::intptr_t>(&data);
   skill->SendMsg(nullptr, AM_SKILLSTANDENTRY, address, 0, 0, 0, 0, 0);
 }
 
@@ -3090,7 +3090,7 @@ void CGameMode::ReceiveGroundSkill32(const unsigned char* record) {
     this->scene->objects.push_back(skill);
     this->scene->skills.push_back(skill);
     skill->SendMsg(nullptr, AM_SETMASTERGID, packet.aid, 0, 0, 0, 0, 0);
-    const int address = reinterpret_cast<int>(packet.text);
+    const std::intptr_t address = reinterpret_cast<std::intptr_t>(packet.text);
     const int x = packet.x;
     const int y = packet.y;
     skill->SendMsg(nullptr, AM_SET_SKILL, address, x, y, 0, 0, 0);
@@ -3134,7 +3134,7 @@ void CGameMode::ReceiveGroundSkill32(const unsigned char* record) {
     }
   }
   skill->sourceActorId = packet.owner;
-  const int address = reinterpret_cast<int>(&data);
+  const std::intptr_t address = reinterpret_cast<std::intptr_t>(&data);
   skill->SendMsg(nullptr, AM_SKILLSTANDENTRY, address, 0, 0, 0, 0, 0);
 }
 

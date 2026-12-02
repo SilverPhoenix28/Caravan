@@ -118,7 +118,7 @@ struct MinimapMarker {
 class CGameMode : public CMode {
 public:
   CGameMode();
-  int SendMsg(int event, int argument1, int argument2, int argument3, int argument4) override;
+  std::intptr_t SendMsg(int event, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   void ReceiveStorageClose(const AchievementStatePacket* packet);
   void ReceiveBuyingStoreResult(const BuyingStoreResultPacket* packet);
   void ReceiveAchievementList(int count, int score, short achievementLevel, int completed, int total, const AchievementRecordPacket* packets);
@@ -842,7 +842,7 @@ public:
   void ReceiveRodexMailReturn(const unsigned char* packet);
   void ReceiveActorStatusValuePacket(const unsigned char* packet);
   void ReceivePartyMemberEffect(const unsigned char* packet);
-  void ShowFormattedNotice(unsigned short messageId, std::uint32_t color, int argument);
+  void ShowFormattedNotice(unsigned short messageId, std::uint32_t color, std::intptr_t argument);
   void ReceiveCaptchaUploadRequest(const std::uint32_t* sessionId, int result);
   void ReceiveExtraInventoryResult(const unsigned char* packet);
   void ReceiveWindow348Result(unsigned char result, std::int16_t index);

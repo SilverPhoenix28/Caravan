@@ -85,7 +85,7 @@ void UISwapEquipmentWnd::DragAndDrop(int x, int y, std::intptr_t value) {
       break;
     default:
       if (equipped == 1) {
-        mode->SendMsg(MM_SWAP_EQUIPMENT_BY_INDEX, reinterpret_cast<int>(&item), 0, 0, 0);
+        mode->SendMsg(MM_SWAP_EQUIPMENT_BY_INDEX, reinterpret_cast<std::intptr_t>(&item), 0, 0, 0);
       } else if (item.identity[2] != 0 && item.identified != 0 && item.identity[3] == 0) {
         mode->SendMsg(MM_WEAR_SWAP_EQUIP, drag->id, item.identity[2], 0, 0);
       }
@@ -434,7 +434,7 @@ void UISwapEquipmentWnd::OnLBtnDblClk(int x, int y) {
     const EquipSlots slots = g_session.GetEquipSlots(item.identity[3]);
     CMode* mode = g_modeMgr.currentMode;
     if (GetAsyncKeyState(VK_CONTROL)) {
-      mode->SendMsg(MM_SWAP_EQUIPMENT_BY_INDEX, reinterpret_cast<int>(&item), 0, 0, 0);
+      mode->SendMsg(MM_SWAP_EQUIPMENT_BY_INDEX, reinterpret_cast<std::intptr_t>(&item), 0, 0, 0);
     } else if (this->equipmentPage == 2) {
       mode->SendMsg(MM_TAKE_OFF_SWAP_EQUIP, std::get<0>(slots), 1, 0, 0);
     } else {
@@ -498,7 +498,11 @@ void UISwapEquipmentWnd::OnMouseHover(int x, int y) {
           text = item.DisplayName(0);
         }
       } else if (item.optionCount != 0) {
+#if defined(RODECOMP_PORT)
+        text = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_EA5), item.DisplayName(0).c_str()));
+#else
         text = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_EA5), item.DisplayName(0)));
+#endif
       } else {
         text = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_EA2), item.DisplayName(0).c_str(), item.quantity));
       }

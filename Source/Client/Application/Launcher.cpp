@@ -1394,6 +1394,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
 
   g_session.InitClientData();
 
+#if !defined(RODECOMP_PORT)
   if (!(IsLegacyWindows() ? CheckClientProcess9x() : CheckClientProcessNT())) {
     const std::array<char, 0x3B> messageSource =
         OBFUSCATE_SOURCE_ARRAY_CHAR("정상적인 라그나로크 클라이언트를 실행시켜 주시기 바랍니다.", 0x5DAD2D25D9259B93ULL);
@@ -1401,11 +1402,12 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
     MessageBoxA(nullptr, message.Text(), nullptr, MB_OK);
     return 0;
   }
+#endif
 
   ResourceMgr& resources = ResourceMgr::Instance();
   const std::array<char, 17> resourceNamesSource = OBFUSCATE_SOURCE_ARRAY_CHAR("resNameTable.txt", 0x1F1D51274373C1FDULL);
   EncryptedName<sizeof(resourceNamesSource), 0x1F1D51274373C1FDULL>& resourceNames = OBFUSCATE_DECRYPT_NAME(0x1F1D51274373C1FDULL, resourceNamesSource);
-  resources.LoadAliases(reinterpret_cast<int>(resourceNames.Text()));
+  resources.LoadAliases(reinterpret_cast<std::intptr_t>(resourceNames.Text()));
 
   if (!InitApp(instance, showCommand)) {
     return 1;

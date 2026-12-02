@@ -189,7 +189,7 @@ void CGameObject::SendMsg(CGameObject*, std::int64_t, std::int64_t, std::int64_t
 
 // OFFSET: 0x00CB20A0
 // FUNCTION: fn_21101
-void CGameObject::Render(int) {
+void CGameObject::Render(std::intptr_t) {
 }
 
 // OFFSET: 0x00CABF10
@@ -300,7 +300,7 @@ int CGameObject::Get8Dir(float angle) {
 
 // OFFSET: 0x00CB20B0
 // FUNCTION: fn_21102
-void CRenderObject::Render(int argument) {
+void CRenderObject::Render(std::intptr_t argument) {
   if (this->render.visible != 0) {
     this->DrawShadow(argument, this->render.scale);
     this->DrawSprite(argument, false, 0.0f);
@@ -310,7 +310,7 @@ void CRenderObject::Render(int argument) {
 
 // OFFSET: 0x00CB20F0
 // FUNCTION: fn_21103
-void CRenderObject::DrawSprite(int argument, bool seasonal, float offset) {
+void CRenderObject::DrawSprite(std::intptr_t argument, bool seasonal, float offset) {
   const float* matrix = reinterpret_cast<const float*>(argument);
   CActRes* action = this->render.action;
   CSprRes* sprite = this->render.sprite;
@@ -810,7 +810,7 @@ static float PulsedScale(CRenderObject* object, float scale) {
 
 // OFFSET: 0x00CB35F0
 // FUNCTION: fn_21105
-void CRenderObject::DrawShadow(int argument, float scale) {
+void CRenderObject::DrawShadow(std::intptr_t argument, float scale) {
   if (this->render.spriteJob == JT_MOB_TOMB || this->render.shadowVisible == 0 || this->render.shadowScale == 0.0f || scale == 0.0f) {
     return;
   }
@@ -984,7 +984,7 @@ void CRenderObject::SetActionSpeed(float speed) {
 
 // OFFSET: 0x00CB3FF0
 // FUNCTION: fn_21109
-void CRenderObject::SendValueMessage(int value, CGameObject* target) {
+void CRenderObject::SendValueMessage(std::intptr_t value, CGameObject* target) {
   if (target) {
     target->SendMsg(nullptr, AM_REQ_ATTACK, value, 0, 0, 0, 0, 0);
   }
@@ -1346,7 +1346,7 @@ void CGameActor::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
         (g_session.HasActiveSkillEffect(EFST_ILLUSION) != 0 || g_session.HasActiveSkillEffect(EFST_PYREXIA) != 0)) {
       damage = std::rand() % 22001 + 10000;
     }
-    this->SpawnDamageDigits(reinterpret_cast<int>(sender), damage, static_cast<std::uint32_t>(c), static_cast<int>(d));
+    this->SpawnDamageDigits(reinterpret_cast<std::intptr_t>(sender), damage, static_cast<std::uint32_t>(c), static_cast<int>(d));
     break;
   }
   case AM_MVP: {
@@ -1904,7 +1904,7 @@ void CGameActor::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
             if (effect != nullptr) {
               effect->SendMsg(nullptr, AM_SETCOUNT, 0, 1, 0, 0, 0, 0);
               if ((skillEffect == 216 || skillEffect == 217) && attacker != nullptr) {
-                effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&attacker->render.position), 0, 0, 0, 0);
+                effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&attacker->render.position), 0, 0, 0, 0);
               }
             }
           }
@@ -2039,7 +2039,7 @@ void CGameActor::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
     this->ProcessSkillMessage(sender, reinterpret_cast<const ActorSkillInfo*>(static_cast<std::intptr_t>(b)), static_cast<int>(c), static_cast<int>(d));
     break;
   case AM_GROUNDSKILL:
-    this->PlayGroundSkillEffect(reinterpret_cast<int>(sender), reinterpret_cast<const int*>(static_cast<std::intptr_t>(b)), static_cast<int>(c), static_cast<int>(d));
+    this->PlayGroundSkillEffect(reinterpret_cast<std::intptr_t>(sender), reinterpret_cast<const int*>(static_cast<std::intptr_t>(b)), static_cast<int>(c), static_cast<int>(d));
     break;
   case AM_ACTION:
     this->ProcessHitMessage(sender, reinterpret_cast<const ActorHitInfo*>(static_cast<std::intptr_t>(b)), static_cast<int>(c), static_cast<int>(d));
@@ -3039,7 +3039,7 @@ void CGameActor::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
         CRagEffect* effect = this->LaunchEffect(EF_CHOOKGI_N, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
         vector3d scale{2.0f, 0.0f, 0.0f};
         if (effect) {
-          effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&scale), 0, 0, 0, 0);
+          effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&scale), 0, 0, 0, 0);
         }
       }
       break;
@@ -3257,31 +3257,31 @@ void CGameActor::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
       }
       break;
     case EFST_MER_FLEE: {
-      const int text = reinterpret_cast<int>("FLEE UP!");
+      const std::intptr_t text = reinterpret_cast<std::intptr_t>("FLEE UP!");
       this->SendMsg(nullptr, AM_CHAT, text, 0, 0, 0, 0, 0);
       this->LaunchEffect(EF_AGIUP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       break;
     }
     case EFST_MER_ATK: {
-      const int text = reinterpret_cast<int>("ATK UP!");
+      const std::intptr_t text = reinterpret_cast<std::intptr_t>("ATK UP!");
       this->SendMsg(nullptr, AM_CHAT, text, 0, 0, 0, 0, 0);
       this->LaunchEffect(EF_AGIUP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       break;
     }
     case EFST_MER_HIT: {
-      const int text = reinterpret_cast<int>("DEX UP!");
+      const std::intptr_t text = reinterpret_cast<std::intptr_t>("DEX UP!");
       this->SendMsg(nullptr, AM_CHAT, text, 0, 0, 0, 0, 0);
       this->LaunchEffect(EF_AGIUP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       break;
     }
     case EFST_MER_HP: {
-      const int text = reinterpret_cast<int>("HP UP!");
+      const std::intptr_t text = reinterpret_cast<std::intptr_t>("HP UP!");
       this->SendMsg(nullptr, AM_CHAT, text, 0, 0, 0, 0, 0);
       this->LaunchEffect(EF_AGIUP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       break;
     }
     case EFST_MER_SP: {
-      const int text = reinterpret_cast<int>("SP UP!");
+      const std::intptr_t text = reinterpret_cast<std::intptr_t>("SP UP!");
       this->SendMsg(nullptr, AM_CHAT, text, 0, 0, 0, 0, 0);
       this->LaunchEffect(EF_AGIUP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       break;

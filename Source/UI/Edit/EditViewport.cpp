@@ -18,8 +18,8 @@ void UIEditCtrl::Synchronize() {
   bool clamped = false;
 
   if (static_cast<std::uint32_t>(this->cursor) > this->text.size() || static_cast<std::uint32_t>(this->anchor) > this->text.size()) {
-    this->anchor = static_cast<int>(std::min(static_cast<std::uint32_t>(this->anchor), this->text.size()));
-    this->cursor = static_cast<int>(std::min(static_cast<std::uint32_t>(this->cursor), this->text.size()));
+    this->anchor = static_cast<int>(std::min<std::size_t>(static_cast<std::uint32_t>(this->anchor), this->text.size()));
+    this->cursor = static_cast<int>(std::min<std::size_t>(static_cast<std::uint32_t>(this->cursor), this->text.size()));
     g_serverLanguage->Select(this->anchor, this->cursor);
     clamped = true;
   }

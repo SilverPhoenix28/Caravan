@@ -243,6 +243,7 @@ std::vector<unsigned char> SerializeItems(const std::list<ITEM_INFO>& items);
 
 extern int g_replayAnimationScaling;
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(ReplayCachedPacket) == 0x10);
 static_assert(offsetof(ReplayCachedPacket, bytes) == 0x4);
 static_assert(sizeof(ReplayOptions) == 0x1E);
@@ -265,5 +266,6 @@ static_assert(offsetof(Replay, fileMode) == 0x1D8);
 static_assert(offsetof(Replay, file) == 0x1DC);
 static_assert(offsetof(Replay, cipherIndex) == 0x1E8);
 static_assert(offsetof(Replay, playbackState) == 0x1F8);
+#endif
 
 #endif

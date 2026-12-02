@@ -11430,7 +11430,7 @@ void CRagEffect::EarthSpike(char type) {
   float red = 1.0f;
   float green = 0.24f;
   float blue = 0.2f;
-  mode->SendMsg(MM_SETQUAKEINFO, reinterpret_cast<int>(&red), reinterpret_cast<int>(&green), reinterpret_cast<int>(&blue), 0);
+  mode->SendMsg(MM_SETQUAKEINFO, reinterpret_cast<std::intptr_t>(&red), reinterpret_cast<std::intptr_t>(&green), reinterpret_cast<std::intptr_t>(&blue), 0);
 
   this->state.lastPrim = this->LaunchEffectPrim(PP_3DQUADHORN, vector3d{0.0f, 0.0f, 0.0f});
   this->state.lastPrim->state.duration = 240;
@@ -14916,7 +14916,7 @@ static __forceinline void SetAniClipCorners(RenderVertex* vertices, const EZeffe
 
 // OFFSET: 0x00C37D10
 // FUNCTION: fn_20097
-void CRagEffect::Render(int argument) {
+void CRagEffect::Render(std::intptr_t argument) {
   const matrix& view = *reinterpret_cast<const matrix*>(argument);
   if (!g_session.IsEffectRenderEnabled() || !this->PartyEffectVisible()) {
     return;

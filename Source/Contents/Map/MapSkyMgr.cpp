@@ -28,7 +28,9 @@ CWeatherEffect g_weatherEffect;
 float g_depthAverageHalf = 0.5f;
 
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(std::vector<std::string>) == 12);
+#endif
 
 // OFFSET: 0x005B8D50
 // FUNCTION: fn_03431

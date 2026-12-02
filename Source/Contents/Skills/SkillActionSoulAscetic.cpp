@@ -73,7 +73,7 @@ public:
 class CSkillAction_SOA_TALISMAN_OF_BLACK_TORTOISE : public CSkillAction {
 public:
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
   int GetSkillScopeType() override;
 };
 
@@ -371,7 +371,7 @@ void CSkillAction_SOA_TALISMAN_OF_BLACK_TORTOISE::OnSkillCast(int level, CGameAc
 
 // OFFSET: 0x0079C920
 // FUNCTION: fn_08898
-void CSkillAction_SOA_TALISMAN_OF_BLACK_TORTOISE::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_SOA_TALISMAN_OF_BLACK_TORTOISE::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   {
     EffectLists* effects = g_effectMgr;
     CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();

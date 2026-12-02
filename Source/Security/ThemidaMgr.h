@@ -73,6 +73,9 @@ public:
 
   // INLINED
   static bool IsProtected() {
+#if defined(RODECOMP_PORT)
+    return true;
+#else
     if (s_themidaKeyA.Decode() != ThemidaKeyMagic) {
       return false;
     }
@@ -83,11 +86,16 @@ public:
     }
 
     return ResumeThread(thread) == 0;
+#endif
   }
 
   // INLINED
   static bool IsProtectedThread() {
+#if defined(RODECOMP_PORT)
+    return true;
+#else
     return s_threadIds.find(GetCurrentThreadId()) != s_threadIds.end();
+#endif
   }
 
   /* 0004 */ bool m_valid;

@@ -88,6 +88,7 @@ private:
   /* 0188 */ CFile m_file;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(GroundWaterParameters) == 24);
 static_assert(sizeof(GroundWater) == 36);
 static_assert(offsetof(GroundWater, texture) == 0x20);
@@ -97,6 +98,7 @@ static_assert(sizeof(GroundTileRecord) == 40);
 static_assert(offsetof(GroundTileRecord, texture) == 0x20);
 static_assert(offsetof(GroundTileRecord, color) == 0x24);
 static_assert(sizeof(GroundLegacyLightmap) == 40);
+#endif
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CGndRes) == 0x01B4);

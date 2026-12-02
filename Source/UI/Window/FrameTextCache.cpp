@@ -14,6 +14,7 @@ bool FrameTextKey::operator==(const FrameTextKey& other) const {
   return this->text == other.text && this->word1 == other.word1 && this->word0 == other.word0;
 }
 
+#if !defined(RODECOMP_PORT)
 // OFFSET: 0x008C5FE0
 // FUNCTION: fn_11906
 template <> template <> std::_Hash_find_last_result<FrameTextCache::_Nodeptr>
@@ -36,3 +37,4 @@ FrameTextCache::_Mybase::_Find_last<FrameTextKey>(const FrameTextKey& key, const
     where = where->_Prev;
   }
 }
+#endif

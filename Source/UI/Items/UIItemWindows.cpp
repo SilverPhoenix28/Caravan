@@ -1202,7 +1202,7 @@ int UIItemDropCntWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, st
     this->geometry.state = static_cast<std::uint32_t>(a);
     if (a == ITEM_DROP_COUNT_CASH_SHOP) {
       char text[24];
-      std::sprintf(text, "%d", b);
+      std::sprintf(text, "%d", static_cast<int>(b));
       this->m_edit->SetText(text);
     }
     if (this->geometry.state == ITEM_DROP_COUNT_CASH_SHOP) {
@@ -2889,11 +2889,11 @@ bool UIMerchantShopMakeWnd::HasSelection() const {
 // FUNCTION: fn_13304
 void UIMerchantShopMakeWnd::SendShopRequest() {
   if (this->mode == MERCHANT_SHOP_BUYING) {
-    g_modeMgr.GetGameMode()->SendMsg(MM_OPEN_BUYING_STORE_EXTENDED, reinterpret_cast<int>(this->titleEdit->Text()), std::atoi(this->zenyLimitEdit->Text()), 0, 0);
+    g_modeMgr.GetGameMode()->SendMsg(MM_OPEN_BUYING_STORE_EXTENDED, reinterpret_cast<std::intptr_t>(this->titleEdit->Text()), std::atoi(this->zenyLimitEdit->Text()), 0, 0);
     return;
   }
 
-  g_modeMgr.GetGameMode()->SendMsg(MM_OFFLINE_STORE_CREATE, reinterpret_cast<int>(this->titleEdit->Text()), 0, 0, 0);
+  g_modeMgr.GetGameMode()->SendMsg(MM_OFFLINE_STORE_CREATE, reinterpret_cast<std::intptr_t>(this->titleEdit->Text()), 0, 0, 0);
 }
 
 // OFFSET: 0x00974820
@@ -4163,7 +4163,7 @@ void UISkillListWnd::UpdateRowButtons() {
 const char* FormatThreadText(const char* format, ...) {
   // GLOBAL: gl_25164
   static std::map<int, ThreadFormatBuffer> buffers;
-  char* buffer = buffers[reinterpret_cast<int>(GetCurrentThread())].text;
+  char* buffer = buffers[reinterpret_cast<std::intptr_t>(GetCurrentThread())].text;
   va_list arguments;
   va_start(arguments, format);
   _vsnprintf(buffer, 0x800, format, arguments);
@@ -5856,7 +5856,7 @@ int UIMerchantItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intpt
     char text[80];
     std::sprintf(text, "Total : %s Zeny", FormatGroupedInteger(sum, grouped, 64));
     this->total->SetTextAutoWidth(text);
-    this->visibleRows = std::max(this->items.size(), 4u);
+    this->visibleRows = std::max<std::size_t>(this->items.size(), 4u);
     this->Resize(this->geometry.width, this->visibleRows * 32 + this->nonItemHeight);
     for (int i = 0; i < 2; ++i) {
       this->buttons[i]->Move(this->buttons[i]->geometry.x, this->geometry.height - 24);
@@ -5972,7 +5972,7 @@ int UIMerchantItemShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
       }
     }
 
-    this->visibleRows = std::max(this->items.size(), 4u);
+    this->visibleRows = std::max<std::size_t>(this->items.size(), 4u);
     this->Resize(this->geometry.width, this->visibleRows * 32 + this->nonItemHeight);
     this->Invalidate();
     return 0;
@@ -7667,7 +7667,7 @@ int UIItemStoreSubWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
     return 0;
   case UM_SETCOUNTINFO: {
     char text[64];
-    std::sprintf(text, "%d/%d", a, b);
+    std::sprintf(text, "%d/%d", static_cast<int>(a), static_cast<int>(b));
     this->footerText = text;
     this->Invalidate();
     return 0;
@@ -10320,7 +10320,7 @@ int UIItemStoreFindWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, 
     return 0;
   case UM_SETCOUNTINFO: {
     char text[64];
-    std::sprintf(text, "%d/%d", a, b);
+    std::sprintf(text, "%d/%d", static_cast<int>(a), static_cast<int>(b));
     this->statusText.assign(text, std::strlen(text));
     this->Invalidate();
     return 0;

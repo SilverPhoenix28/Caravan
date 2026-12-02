@@ -44,7 +44,9 @@ namespace GPakEx {
     std::uint8_t& operator[](unsigned int index) { return this->m_bytes[index]; }
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(SecureByteBuffer) == 12);
+#endif
 
   class SecureWordBuffer {
   public:
@@ -68,7 +70,9 @@ namespace GPakEx {
     std::uint32_t operator[](unsigned int index) const { return this->m_words[index]; }
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(SecureWordBuffer) == 12);
+#endif
 
   template <class T, unsigned int N> class FixedSecureBlock {
   public:
@@ -100,7 +104,9 @@ namespace GPakEx {
     virtual unsigned int AdvancedProcessBlocks(const std::uint8_t* inBlocks, const std::uint8_t* xorBlocks, std::uint8_t* outBlocks, unsigned int length, unsigned int flags) const;
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(BlockCipher) == 4);
+#endif
 
   template <CipherDir DIR, class BASE> class BlockCipherFinal : public BASE {
   public:
@@ -127,7 +133,9 @@ namespace GPakEx {
     void SetKeyWithIV(std::span<const std::uint8_t> key, std::span<const std::uint8_t> iv);
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(CipherModeBase) == 0x20);
+#endif
 
   class CBC_Encryption : public CipherModeBase {
   public:
@@ -135,7 +143,9 @@ namespace GPakEx {
     void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) override;
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(CBC_Encryption) == 0x20);
+#endif
 
   class CBC_Decryption : public CipherModeBase {
   public:
@@ -147,7 +157,9 @@ namespace GPakEx {
     void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) override;
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(CBC_Decryption) == 0x2C);
+#endif
 
   class CFB_Decryption : public CipherModeBase {
   public:
@@ -159,7 +171,9 @@ namespace GPakEx {
     void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) override;
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(CFB_Decryption) == 0x2C);
+#endif
 
   class OFB_Base : public CipherModeBase {
   public:
@@ -168,7 +182,9 @@ namespace GPakEx {
     void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) override;
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(OFB_Base) == 0x20);
+#endif
 
   template <class CIPHER, CipherDir DIR, class BLOCKCIPHER, class MODE> class CipherModeFinal : public MODE {
   public:
@@ -220,7 +236,9 @@ namespace GPakEx {
     };
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(GOST::Base) == 0x24);
+#endif
 
   class IDEA {
   public:
@@ -243,7 +261,9 @@ namespace GPakEx {
     };
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(IDEA::Base) == 0xD4);
+#endif
 
   class RC6 {
   public:
@@ -270,7 +290,9 @@ namespace GPakEx {
     };
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(RC6::Base) == 0x10);
+#endif
 
   class RC5 {
   public:
@@ -297,7 +319,9 @@ namespace GPakEx {
     };
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(RC5::Base) == 0x10);
+#endif
 
   class TEA {
   public:
@@ -322,7 +346,9 @@ namespace GPakEx {
     };
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(TEA::Base) == 0x14);
+#endif
 
   class XTEA {
   public:
@@ -347,7 +373,9 @@ namespace GPakEx {
     };
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(XTEA::Base) == 0x14);
+#endif
 
   class ThreeWay {
   public:
@@ -378,7 +406,9 @@ namespace GPakEx {
     };
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(ThreeWay::Base) == 0x10);
+#endif
 
 }
 

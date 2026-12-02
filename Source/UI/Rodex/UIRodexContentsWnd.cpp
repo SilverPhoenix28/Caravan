@@ -359,7 +359,7 @@ int UIRodexContentsWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
     }
     case ID_SEND_MAIL:
       if (this->m_hasLineBreak != 1) {
-        g_modeMgr.GetGameMode()->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<int>(this->m_title.c_str()), 0, 0, 0);
+        g_modeMgr.GetGameMode()->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<std::intptr_t>(this->m_title.c_str()), 0, 0, 0);
       }
       break;
     case ID_REPORT_RODEX: {

@@ -59,6 +59,7 @@ public:
   }
 };
 
+#if !defined(RODECOMP_PORT)
 // OFFSET: 0x005BB190
 // FUNCTION: fn_03454
 template <>
@@ -72,6 +73,7 @@ __declspec(noinline) WhisperNameAppender std::for_each(std::set<std::string>::co
 
   return function;
 }
+#endif
 
 // INLINED
 void CWhisperBlockMgr::Export(Json::Value& values) const {
@@ -130,18 +132,34 @@ void CAccountLinkedUserDataMgr::CompleteLoad(
     Json::Reader reader;
     if (reader.parse(response, root, true)) {
       constexpr std::array<std::uint8_t, 5> typeSourceArray = OBFUSCATE_SOURCE("Type", 0xC52FB5FBB94FF917ULL);
+#if defined(RODECOMP_PORT)
+      const std::uint8_t (&typeSource)[5] = *reinterpret_cast<const std::uint8_t (*)[5]>(typeSourceArray.data());
+#else
       const std::uint8_t (&typeSource)[5] = typeSourceArray._Elems;
+#endif
       const int type = root[(OBFUSCATE_DECRYPT(0xC52FB5FBB94FF917ULL, typeSource))].asInt();
       if (type == ACCOUNT_DATA_LOAD_WITH_PAYLOAD || type == ACCOUNT_DATA_LOAD_UNKNOWN_2) {
         if (type == ACCOUNT_DATA_LOAD_WITH_PAYLOAD) {
           constexpr std::array<std::uint8_t, 5> whisperSourceArray = OBFUSCATE_SOURCE("data", 0x93E7A3A1F587CDC5ULL);
+#if defined(RODECOMP_PORT)
+          const std::uint8_t (&whisperSource)[5] = *reinterpret_cast<const std::uint8_t (*)[5]>(whisperSourceArray.data());
+#else
           const std::uint8_t (&whisperSource)[5] = whisperSourceArray._Elems;
+#endif
           LoadWhisperBlockList(root[(OBFUSCATE_DECRYPT(0x93E7A3A1F587CDC5ULL, whisperSource))]);
           constexpr std::array<std::uint8_t, 5> emotionSourceArray = OBFUSCATE_SOURCE("data", 0x2FF3C5036D070127ULL);
+#if defined(RODECOMP_PORT)
+          const std::uint8_t (&emotionSource)[5] = *reinterpret_cast<const std::uint8_t (*)[5]>(emotionSourceArray.data());
+#else
           const std::uint8_t (&emotionSource)[5] = emotionSourceArray._Elems;
+#endif
           this->LoadEmotionHotkeys(root[(OBFUSCATE_DECRYPT(0x2FF3C5036D070127ULL, emotionSource))]);
           constexpr std::array<std::uint8_t, 5> hotkeySourceArray = OBFUSCATE_SOURCE("data", 0x17359BF953C367B3ULL);
+#if defined(RODECOMP_PORT)
+          const std::uint8_t (&hotkeySource)[5] = *reinterpret_cast<const std::uint8_t (*)[5]>(hotkeySourceArray.data());
+#else
           const std::uint8_t (&hotkeySource)[5] = hotkeySourceArray._Elems;
+#endif
           this->LoadUserHotkeysV2(root[(OBFUSCATE_DECRYPT(0x17359BF953C367B3ULL, hotkeySource))]);
         }
         g_whisperBlockMgr->m_tracking = true;

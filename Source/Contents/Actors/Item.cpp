@@ -133,7 +133,7 @@ bool CItem::OnProcess() {
 
 // OFFSET: 0x00D8B6D0
 // FUNCTION: fn_22251
-void CItem::Render(int argument) {
+void CItem::Render(std::intptr_t argument) {
   if (this->render.visible) {
     this->DrawShadow(argument, this->render.scale * 0.4f);
     this->DrawSprite(argument, false, 0.0f);

@@ -139,7 +139,9 @@ struct ColoredTextSegment {
   std::vector<unsigned char> text;
 };
 
+#if !defined(RODECOMP_PORT)
 template __declspec(noinline) void std::allocator<ColoredTextSegment>::deallocate(ColoredTextSegment* const, const std::size_t);
+#endif
 
 // OFFSET: 0x00A850E0
 // FUNCTION: fn_45733

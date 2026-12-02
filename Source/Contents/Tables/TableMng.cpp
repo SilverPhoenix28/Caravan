@@ -92,7 +92,7 @@ bool CTableMng::ReadEntryQueueXls(void* excelPtr) {
     return false;
   }
 
-  BasicExcelWorksheet* sheet = excel->GetWorksheet(0u);
+  BasicExcelWorksheet* sheet = excel->GetWorksheet(std::size_t{0});
   if (sheet == nullptr) {
     return false;
   }
@@ -361,12 +361,12 @@ bool CTableMng::WriteEntryQueueXls() {
   BasicExcel* excel = new BasicExcel();
   if (excel != nullptr) {
     if (excel->Load("Data\\Table\\EntryQueue.xls")) {
-      BasicExcelWorksheet* sheet = excel->GetWorksheet(0u);
+      BasicExcelWorksheet* sheet = excel->GetWorksheet(std::size_t{0});
       if (sheet != nullptr) {
         BasicExcel* excel2 = new BasicExcel();
         if (excel2 != nullptr) {
           excel2->New(1);
-          BasicExcelWorksheet* sheet2 = excel2->GetWorksheet(0u);
+          BasicExcelWorksheet* sheet2 = excel2->GetWorksheet(std::size_t{0});
           if (sheet2 != nullptr) {
             int cols = sheet->GetTotalCols();
             for (int row = 0; row < 3; ++row) {

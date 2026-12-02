@@ -73,6 +73,9 @@ public:
 struct RuneSetReward {
   /* 0000 */ std::int64_t values[7];
   /* 0038 */ bool received;
+#if defined(RODECOMP_PORT)
+  std::uint8_t portRewardOverrun[7];
+#endif
 };
 #pragma pack(pop)
 

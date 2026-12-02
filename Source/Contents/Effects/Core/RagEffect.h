@@ -472,7 +472,7 @@ struct CRagEffect : CRenderObject {
   void FreezingCircle(char kind);
   void TorchDust(char kind);
 
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
   std::uint32_t GetStateFlags() override;
   virtual bool OnProcess2();
   virtual bool OnProcess3();

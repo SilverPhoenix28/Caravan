@@ -267,11 +267,13 @@ static inline void SortPackIds(CCashEmotionMgr* mgr, std::vector<int>& ids, bool
   std::sort(ids.begin(), ids.end(), CashEmotionPackOrder{mgr, ascending});
 }
 
+#if !defined(RODECOMP_PORT)
 // OFFSET: 0x00592820
 // FUNCTION: fn_02860
 template <> template <> constexpr decltype(auto) std::_Ref_fn<CashEmotionPackOrder>::operator()<int&, int&>(int& left, int& right) {
   return this->_Fn(left, right);
 }
+#endif
 
 // OFFSET: 0x00596430
 // FUNCTION: fn_02915

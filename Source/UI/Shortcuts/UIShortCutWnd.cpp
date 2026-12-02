@@ -409,7 +409,7 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
           level = (std::min)(static_cast<int>(slot->value), skill.level);
         }
 
-        mode->SendMsg(MM_USING_SKILL, reinterpret_cast<int>(&skill), level, 0, 0);
+        mode->SendMsg(MM_USING_SKILL, reinterpret_cast<std::intptr_t>(&skill), level, 0, 0);
       }
 
       return 0;
@@ -758,7 +758,7 @@ void UIRoMapWnd::OnLBtnUp(int x, int y) {
         menu->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(name->c_str()), 0, 0, 0);
       }
 
-      const int height = static_cast<int>((std::min)(160u, this->fieldNames.size() * 16));
+      const int height = static_cast<int>((std::min<std::size_t>)(160u, this->fieldNames.size() * 16));
       menu->SendMsg(nullptr, UM_SETCURITEM, 0, 0, 0, 0);
       menu->Resize(width, height);
       menu->SendMsg(nullptr, UM_SET_CALLER_WID, WID_ROMAPWND, 0, 0, 0);

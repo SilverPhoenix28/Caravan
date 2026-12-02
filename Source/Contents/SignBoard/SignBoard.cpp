@@ -334,7 +334,7 @@ bool CIcon::OnProcess() {
 
 // OFFSET: 0x00821FC0
 // FUNCTION: fn_10271
-void C3DCooRendering::Render(int argument) {
+void C3DCooRendering::Render(std::intptr_t argument) {
   float x;
   float y;
   float reciprocalDepth;
@@ -346,7 +346,7 @@ void C3DCooRendering::Render(int argument) {
 
 // OFFSET: 0x00822040
 // FUNCTION: fn_10272
-void CIcon::Render(int argument) {
+void CIcon::Render(std::intptr_t argument) {
   this->DrawSprite(argument, false, 0.0f);
 }
 

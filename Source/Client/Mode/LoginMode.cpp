@@ -1845,7 +1845,7 @@ char g_loginFailCount;
 
 // OFFSET: 0x00D91790
 // FUNCTION: fn_22289
-void CLoginMode::ShowLoginError(int code, int argument) {
+void CLoginMode::ShowLoginError(int code, std::intptr_t argument) {
   std::string message("");
   if (code != REFUSE_WARNING) {
     GetRagConnection().Close();
@@ -2332,7 +2332,7 @@ void CLoginMode::PollNetworkStatus() {
     case ID_AC_REFUSE_LOGIN: {
       RefuseLoginPacket* packet = reinterpret_cast<RefuseLoginPacket*>(g_gameModePacketBuffer);
       packet->blockDate[19] = '\0';
-      this->ShowLoginError(packet->result, reinterpret_cast<int>(packet->blockDate));
+      this->ShowLoginError(packet->result, reinterpret_cast<std::intptr_t>(packet->blockDate));
       break;
     }
     case ID_HC_ACCEPT_ENTER:
@@ -2560,7 +2560,7 @@ void CLoginMode::PollNetworkStatus() {
     case ID_AC_REFUSE_LOGIN_SSO: {
       LoginErrorCodePacket* packet = reinterpret_cast<LoginErrorCodePacket*>(g_gameModePacketBuffer);
       packet->text[19] = '\0';
-      this->ShowLoginError(packet->code, reinterpret_cast<int>(packet->text));
+      this->ShowLoginError(packet->code, reinterpret_cast<std::intptr_t>(packet->text));
       break;
     }
     case ID_HC_ACCEPT_ENTER2:
@@ -2716,7 +2716,7 @@ void CLoginMode::PollNetworkStatus() {
         GetRagConnection().Close();
       }
       this->remainingLoginSeconds = packet->remaining;
-      this->ShowLoginError(packet->code, reinterpret_cast<int>(""));
+      this->ShowLoginError(packet->code, reinterpret_cast<std::intptr_t>(""));
       break;
     }
     case ID_AC_REQ_MOBILE_OTP:
@@ -2778,7 +2778,7 @@ void CLoginMode::PollNetworkStatus() {
     case ID_AC_REFUSE_LOGIN_EX: {
       const LoginErrorCodePacket* packet = reinterpret_cast<const LoginErrorCodePacket*>(g_gameModePacketBuffer);
       const std::string text(packet->text, sizeof(packet->text));
-      this->ShowLoginError(packet->code, reinterpret_cast<int>(text.c_str()));
+      this->ShowLoginError(packet->code, reinterpret_cast<std::intptr_t>(text.c_str()));
       break;
     }
     case ID_HC_NOTIFY_ZONESVR_DOMAIN:
@@ -2858,7 +2858,7 @@ void CLoginMode::PollNetworkStatus() {
 
 // OFFSET: 0x00D9B990
 // FUNCTION: fn_22313
-int CLoginMode::SendMsg(int event, int argument1, int argument2, int argument3, int argument4) {
+std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
   (void)argument4;
 
   switch (event) {
@@ -2892,7 +2892,7 @@ int CLoginMode::SendMsg(int event, int argument1, int argument2, int argument3, 
   case MM_QUERYCHARICTORINFO:
     for (int i = 0; i < this->characterCount; ++i) {
       if (this->characters[i].slot == argument1) {
-        return reinterpret_cast<int>(&this->characters[i]);
+        return reinterpret_cast<std::intptr_t>(&this->characters[i]);
       }
     }
     return 0;
@@ -2944,7 +2944,7 @@ int CLoginMode::SendMsg(int event, int argument1, int argument2, int argument3, 
     if (this->characterCount == 0) {
       return 0;
     }
-    return reinterpret_cast<int>(&this->characters[this->characterCount - 1]);
+    return reinterpret_cast<std::intptr_t>(&this->characters[this->characterCount - 1]);
   case LMM_SEND_LOGIN_AUTH_CODE: {
     struct PacketAD0 {
       /* 0000 */ std::int16_t id;
@@ -2964,18 +2964,18 @@ int CLoginMode::SendMsg(int event, int argument1, int argument2, int argument3, 
   case LMM_SET_STATE_GET_EMAIL_ADDRESS:
     this->pendingCursorType = argument1;
   case LMM_GET_EMAIL_ADDRESS:
-    return reinterpret_cast<int>(this->billingInfo);
+    return reinterpret_cast<std::intptr_t>(this->billingInfo);
   case LMM_SET_EMAIL_ADDRESS:
     g_windowMgr.InvalidateAll();
     strcpy(this->billingInfo, reinterpret_cast<const char*>(argument1));
     return 0;
   case LMM_GET_MAKING_CHAR_NAME:
-    return reinterpret_cast<int>(&this->makingCharNameFirstByte);
+    return reinterpret_cast<std::intptr_t>(&this->makingCharNameFirstByte);
   case LMM_SET_MAKING_CHAR_NAME:
     strcpy(reinterpret_cast<char*>(&this->makingCharNameFirstByte), reinterpret_cast<const char*>(argument1));
     return 0;
   case LMM_GET_CHAR_PARAM:
-    return reinterpret_cast<int>(this->charParams);
+    return reinterpret_cast<std::intptr_t>(this->charParams);
   case LMM_SET_CHAR_PARAM: {
     const int* values = reinterpret_cast<const int*>(argument1);
     this->charParams[0] = values[0];

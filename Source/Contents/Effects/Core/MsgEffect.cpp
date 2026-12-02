@@ -1614,7 +1614,7 @@ bool CSummonActorEffect::OnProcess() {
 
 // OFFSET: 0x00E50340
 // FUNCTION: fn_24293
-void CMsgEffect::Render(int argument) {
+void CMsgEffect::Render(std::intptr_t argument) {
   switch (this->m_type) {
     case MET_MISS:
     case MET_NUMBER:

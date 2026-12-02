@@ -2618,7 +2618,7 @@ void GameSettingsUI::CUIGroupFullscreen::OnCreate(int width, int height) {
   this->m_onButton = new CUIRadioButton();
   this->m_onButton->SetSize(12, 12);
   this->m_onButton->Move(150, 12);
-  this->m_onButton->SetOnSelect([this](CUIRadioButton* button) { OnFullscreenOptionChanged(reinterpret_cast<int>(button)); });
+  this->m_onButton->SetOnSelect([this](CUIRadioButton* button) { OnFullscreenOptionChanged(reinterpret_cast<std::intptr_t>(button)); });
   {
     auto* const onButton = this->m_onButton;
     onButton->disabled = 0;
@@ -2647,7 +2647,7 @@ void GameSettingsUI::CUIGroupFullscreen::OnCreate(int width, int height) {
   this->m_offButton = new CUIRadioButton();
   this->m_offButton->SetSize(12, 12);
   this->m_offButton->Move(270, 12);
-  this->m_offButton->SetOnSelect([this](CUIRadioButton* button) { OnFullscreenOptionChanged(reinterpret_cast<int>(button)); });
+  this->m_offButton->SetOnSelect([this](CUIRadioButton* button) { OnFullscreenOptionChanged(reinterpret_cast<std::intptr_t>(button)); });
   {
     auto* const offButton = this->m_offButton;
     offButton->disabled = 0;
@@ -3233,7 +3233,7 @@ void GameSettingsUI::CUIGroupTrilinear::OnCreate(int width, int height) {
   this->m_onButton = new CUIRadioButton();
   this->m_onButton->SetSize(12, 12);
   this->m_onButton->Move(150, 12);
-  this->m_onButton->SetOnSelect([this](CUIRadioButton* button) { OnTrilinearOptionChanged(reinterpret_cast<int>(button)); });
+  this->m_onButton->SetOnSelect([this](CUIRadioButton* button) { OnTrilinearOptionChanged(reinterpret_cast<std::intptr_t>(button)); });
   {
     auto* const onButton = this->m_onButton;
     onButton->disabled = 0;
@@ -3262,7 +3262,7 @@ void GameSettingsUI::CUIGroupTrilinear::OnCreate(int width, int height) {
   this->m_offButton = new CUIRadioButton();
   this->m_offButton->SetSize(12, 12);
   this->m_offButton->Move(270, 12);
-  this->m_offButton->SetOnSelect([this](CUIRadioButton* button) { OnTrilinearOptionChanged(reinterpret_cast<int>(button)); });
+  this->m_offButton->SetOnSelect([this](CUIRadioButton* button) { OnTrilinearOptionChanged(reinterpret_cast<std::intptr_t>(button)); });
   {
     auto* const offButton = this->m_offButton;
     offButton->disabled = 0;

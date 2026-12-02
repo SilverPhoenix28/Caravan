@@ -364,13 +364,13 @@ void UIRoMapWnd::DrawDungeonLinks() {
       CTexture* const lineTexture = g_texMgr.Default();
       std::uint32_t color;
       if (isSelected) {
-        const alignas(8) ScreenPoint end{endX, endY};
-        const alignas(8) ScreenPoint start{startX, startY};
+        alignas(8) const ScreenPoint end{endX, endY};
+        alignas(8) const ScreenPoint start{startX, startY};
         DrawScreenLine(start, end, 1, lineTexture, (selectColor & 0xFFFFFF) - 0x1000000);
         color = 0xFFFFFFFF;
       } else {
-        const alignas(8) ScreenPoint end{endX, endY};
-        const alignas(8) ScreenPoint start{startX, startY};
+        alignas(8) const ScreenPoint end{endX, endY};
+        alignas(8) const ScreenPoint start{startX, startY};
         DrawScreenLine(start, end, 1, lineTexture, lineColor);
         color = rectColor;
       }

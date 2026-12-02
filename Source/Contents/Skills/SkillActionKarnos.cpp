@@ -115,7 +115,7 @@ public:
   int GetSkillCastMotion() override;
   int GetSkillAttackMotion() override;
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_KR_EARTH_DRILL : public CSkillAction_Earthing {
@@ -127,7 +127,7 @@ public:
 class CSkillAction_KR_EARTH_STAMP : public CSkillAction_Earthing {
 public:
   int GetSkillAttackMotion() override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_KR_GROUND_BLOOM : public CSkillAction {
@@ -161,12 +161,12 @@ public:
 
 class CSkillAction_KR_THUNDERING_ORB : public CSkillAction_ThunderingBasic {
 public:
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_KR_THUNDERING_ORB_S : public CSkillAction_ThunderingExpand {
 public:
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_KR_ICE_SPLASH : public CSkillAction_Icing {
@@ -237,7 +237,7 @@ public:
   int GetSkillCastMotion() override;
   int GetSkillAttackMotion() override;
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int level, int argument5) override;
+  void OnGroundSkillEffect(vector3d position, int level, std::intptr_t argument5) override;
 };
 
 class CSkillAction_KR_WIND_VEIL : public CSkillAction_DamageWereRaptorForm {
@@ -312,7 +312,7 @@ void CSkillAction_KR_CLAW_WAVE::OnSkillCast(int level, CGameActor* source) {
 
 // OFFSET: 0x005B0CD0
 // FUNCTION: fn_03347
-void CSkillAction_KR_CLAW_WAVE::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_KR_CLAW_WAVE::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   EffectLists* effects = g_effectMgr;
   CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
   const std::string name = OBFUSCATE_TEXT_NAMED("claw_wave", 0x17359BF953C367B3ULL, effectName);
@@ -348,7 +348,7 @@ int CSkillAction_KR_EARTH_STAMP::GetSkillAttackMotion() {
 
 // OFFSET: 0x005B1250
 // FUNCTION: fn_03351
-void CSkillAction_KR_EARTH_STAMP::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_KR_EARTH_STAMP::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   {
     EffectLists* effects = g_effectMgr;
     CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
@@ -380,7 +380,7 @@ void CSkillAction_KR_GROUND_BLOOM::OnSkillDamage(CGameActor* source, CGameActor*
   }
 
   if (CRagEffect* effect = target->LaunchEffect(EF_HIT1, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&target->render.position), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
   }
 }
 
@@ -480,7 +480,7 @@ void CSkillAction_KR_THUNDERING_FOCUS_S::OnSkillEffect(int level, CGameActor* so
 
 // OFFSET: 0x005B2A90
 // FUNCTION: fn_03361
-void CSkillAction_KR_THUNDERING_ORB::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_KR_THUNDERING_ORB::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   CGameActor* const target = reinterpret_cast<CGameActor*>(argument3);
   if (!target) {
     return;
@@ -504,7 +504,7 @@ void CSkillAction_KR_THUNDERING_ORB::OnGroundSkillEffect(vector3d position, int 
 
 // OFFSET: 0x005B2E80
 // FUNCTION: fn_03362
-void CSkillAction_KR_THUNDERING_ORB_S::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_KR_THUNDERING_ORB_S::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   CGameActor* const target = reinterpret_cast<CGameActor*>(argument3);
   if (!target) {
     return;
@@ -779,7 +779,7 @@ void CSkillAction_KR_TYPHOON_WING::OnSkillCast(int level, CGameActor* source) {
 
 // OFFSET: 0x005B52A0
 // FUNCTION: fn_03390
-void CSkillAction_KR_TYPHOON_WING::OnGroundSkillEffect(vector3d position, int level, int argument5) {
+void CSkillAction_KR_TYPHOON_WING::OnGroundSkillEffect(vector3d position, int level, std::intptr_t argument5) {
   const int effectId = CEZ2STREffectMgr::GetInstance()->EffectId(
     level < 6 ? std::string(OBFUSCATE_TEXT("typhoon_wing_5x5", 0x4F1791FB1503C713ULL))
               : std::string(OBFUSCATE_TEXT("typhoon_wing_7x7", 0xA1A55B4D1597EDD3ULL))

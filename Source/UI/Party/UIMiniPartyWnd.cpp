@@ -285,7 +285,7 @@ int UIMiniPartyInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
       if (this->m_owner->m_cell != -1) {
         if (this->m_owner->GetMember().valid) {
           CMode* mode = g_modeMgr.currentMode;
-          mode->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<int>(this->m_owner->GetMember().name.c_str()), 0, 0, 0);
+          mode->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<std::intptr_t>(this->m_owner->GetMember().name.c_str()), 0, 0, 0);
         }
       }
       break;
@@ -306,7 +306,7 @@ int UIMiniPartyInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
     case MENUID_WRITE_RODEX:
       if (this->m_owner->GetMember().valid) {
         CMode* mode = g_modeMgr.currentMode;
-        mode->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<int>(this->m_owner->GetMember().name.c_str()), 0, 0, 0);
+        mode->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<std::intptr_t>(this->m_owner->GetMember().name.c_str()), 0, 0, 0);
       }
       break;
     case MENUID_CLOSE_MINIPARTY:
@@ -373,7 +373,7 @@ int UIMiniPartyInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
           if (!(this->m_owner->GetMember().name == g_session.DecodePlayerName())) {
             if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_EXPEL), 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
               CMode* mode = g_modeMgr.currentMode;
-              mode->SendMsg(MM_REQ_EXPEL_GROUP_MEMBER, reinterpret_cast<int>(this->m_owner->GetMember().name.c_str()), 0, 0, 0);
+              mode->SendMsg(MM_REQ_EXPEL_GROUP_MEMBER, reinterpret_cast<std::intptr_t>(this->m_owner->GetMember().name.c_str()), 0, 0, 0);
             }
           }
         }

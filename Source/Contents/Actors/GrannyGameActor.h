@@ -37,9 +37,9 @@ public:
   void Unused6860(int value);
   void Unused7950(int value);
   void SetSprAct(int job, int value, int unused) override;
-  void Render(int argument) override;
-  void RenderLit(int argument, const GrannyActorLight& light);
-  void RenderShadowed(int argument);
+  void Render(std::intptr_t argument) override;
+  void RenderLit(std::intptr_t argument, const GrannyActorLight& light);
+  void RenderShadowed(std::intptr_t argument);
   CTexture* UpdateEmblemTexture();
   void MakeCorpse() override;
   bool OnProcess() override;

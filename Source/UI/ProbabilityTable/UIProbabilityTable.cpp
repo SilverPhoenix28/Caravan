@@ -224,6 +224,9 @@ void CUIItem::OnCreate(int width, int height) {
 
 }
 
+template <>
+void CUIListBoxEx<ProbabilityTable::CUIItem, ProbabilityTable::CItemData>::SelectItem(CUIListItem* item);
+
 // OFFSET: 0x00A4C090
 // FUNCTION: fn_16122
 template <>

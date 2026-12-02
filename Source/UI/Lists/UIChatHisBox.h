@@ -29,11 +29,11 @@ public:
   void Clear() override;
   virtual void AddText(const char* text, std::uint32_t color, const char* style);
   void AddTextWrapped(const char* text, std::uint32_t color, const char* style);
-  void AddItemLinkLine(const char* text, std::uint32_t& color, int mode);
-  void AddNavigationLinkLine(const char* text, std::uint32_t& color, int mode);
+  void AddItemLinkLine(const char* text, std::uint32_t& color, std::intptr_t mode);
+  void AddNavigationLinkLine(const char* text, std::uint32_t& color, std::intptr_t mode);
   std::string RenderItemLinks(const char* lineText, std::string& source);
   std::string RenderNavigationLinks(const char* text, std::string& source);
-  void RewrapLinkLines(std::vector<std::string>& wrapped, int mode);
+  void RewrapLinkLines(std::vector<std::string>& wrapped, std::intptr_t mode);
   __declspec(noinline) const char* HistoryText(unsigned int index);
   int SaveChatLog(const char* path);
   __declspec(noinline) void PlaceNaviLinks(int line);

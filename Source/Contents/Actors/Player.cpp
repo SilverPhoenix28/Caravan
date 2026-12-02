@@ -2185,7 +2185,7 @@ void CPc::RenderOverlaySprite(const float* matrix, int) {
     }
 
     int effectId;
-    this->SendMsg(nullptr, AM_IS_HAVE_EFFECT, reinterpret_cast<int>(&effectId), 0, 0, 0, 0, 0);
+    this->SendMsg(nullptr, AM_IS_HAVE_EFFECT, reinterpret_cast<std::intptr_t>(&effectId), 0, 0, 0, 0, 0);
     this->DrawQuad(quad, palette, 0x101, 0.0f, 0.0f, 0);
   }
 
@@ -2321,7 +2321,7 @@ bool CPc::OnProcess() {
 
 // OFFSET: 0x00DAC580
 // FUNCTION: fn_22595
-void CPc::Render(int argument) {
+void CPc::Render(std::intptr_t argument) {
   bool hasEffect = false;
   if (IsChaseWalking(this->stateFlags)) {
     this->UpdateFootprints(1);
@@ -2896,7 +2896,7 @@ bool CPlayer::OnProcess() {
     request.serverTime = g_session.GetServerTime();
     request.destinationX = this->destCellX;
     request.destinationY = this->destCellZ;
-    const long long address = reinterpret_cast<int>(&request);
+    const long long address = reinterpret_cast<std::intptr_t>(&request);
     this->SendMsg(nullptr, AM_MOVE, address, 0, 0, 0, 0, 0);
   }
 
@@ -3560,7 +3560,7 @@ void CPlayer::ReapplySkillEffects() {
       CRagEffect* effect = this->LaunchEffect(EF_CHOOKGI_N, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       vector3d scale{2.0f, 0.0f, 0.0f};
       if (effect) {
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&scale), 0, 0, 0, 0);
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&scale), 0, 0, 0, 0);
       }
       break;
     }
@@ -3928,9 +3928,9 @@ void CPlayer::SendMsg(
       if (g_pathFinder.FindPath(timeGetTime(), column, row, subColumn, subRow, this->gSkillDx, this->gSkillDy, 150, route, 15) == true) {
         metadata = route.EndMetadata();
       }
-      mode->SendMsg(MM_USE_SKILL_TOGROUND, reinterpret_cast<int>(&request), metadata, 0, 0);
+      mode->SendMsg(MM_USE_SKILL_TOGROUND, reinterpret_cast<std::intptr_t>(&request), metadata, 0, 0);
     } else {
-      mode->SendMsg(MM_USE_SKILL_TOGROUND, reinterpret_cast<int>(&request), 0, 0, 0);
+      mode->SendMsg(MM_USE_SKILL_TOGROUND, reinterpret_cast<std::intptr_t>(&request), 0, 0, 0);
     }
     break;
   }
@@ -4652,7 +4652,7 @@ void CPc::SetState(int state, int resetPosition) {
 
 // OFFSET: 0x00DAC400
 // FUNCTION: fn_22594
-void CGrannyPc::Render(int argument) {
+void CGrannyPc::Render(std::intptr_t argument) {
   if (!this->model) {
     return;
   }
@@ -4698,7 +4698,7 @@ void CGrannyPc::Render(int argument) {
 
 // OFFSET: 0x00DADA40
 // FUNCTION: fn_22600
-void CGrannyPc::RenderShadow(int argument, vector3d lightDirection, bool cached) {
+void CGrannyPc::RenderShadow(std::intptr_t argument, vector3d lightDirection, bool cached) {
   CGameMode* mode = g_modeMgr.GetGameMode();
   const float sine = ClientSine(static_cast<int>(this->angle) + 90);
   const float cosine = ClientCosine(static_cast<int>(this->angle) + 90);

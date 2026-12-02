@@ -1,0 +1,6 @@
+// Linux stand-in for MSVC's internal <xhash> (included by Archive/GPak.cpp);
+// the standard hash containers it provides live in these headers.
+#pragma once
+
+#include <unordered_map>
+#include <unordered_set>

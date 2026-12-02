@@ -13,7 +13,7 @@ public:
   void SendMsg(
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
 
   /* 0138 */ std::string file;
   /* 0150 */ float volume;

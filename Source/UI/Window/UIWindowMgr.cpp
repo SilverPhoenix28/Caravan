@@ -1742,7 +1742,7 @@ void UIWindowMgr::SendEmotionHotkey(int index) {
     if (offset != -1) {
       g_windowMgr.chatInputText = text + offset;
     }
-    g_modeMgr.currentMode->SendMsg(MM_PROCESS_TALK_TYPE, talkType, reinterpret_cast<int>(parts), 0, 0);
+    g_modeMgr.currentMode->SendMsg(MM_PROCESS_TALK_TYPE, talkType, reinterpret_cast<std::intptr_t>(parts), 0, 0);
   }
 }
 

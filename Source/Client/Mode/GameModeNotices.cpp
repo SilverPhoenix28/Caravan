@@ -1252,7 +1252,7 @@ void CGameMode::ReceiveMillenniumShield(const unsigned char* data) {
   CRagEffect* effect = static_cast<EffectActor*>(actor)->LaunchEffect(EF_CHOOKGI, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
   if (effect) {
     vector3d position{static_cast<float>(packet->value), 0.0f, 0.0f};
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
   }
 }
 
@@ -2610,7 +2610,7 @@ void CGameMode::ReceivePartyMemberEffect(const unsigned char* data) {
 
 // OFFSET: 0x00D73960
 // FUNCTION: fn_22141
-void CGameMode::ShowFormattedNotice(unsigned short messageId, std::uint32_t color, int argument) {
+void CGameMode::ShowFormattedNotice(unsigned short messageId, std::uint32_t color, std::intptr_t argument) {
   std::string text = FormatOwnedString(LookupMessage(messageId), argument);
   if (!text.empty()) {
     if (2962 == messageId) {
@@ -4300,7 +4300,7 @@ void CGameMode::ReceiveNotifyGroundSkill(const unsigned char* packet) {
       mode->CellCenter(*reinterpret_cast<const std::int16_t*>(packet + 0xA), *reinterpret_cast<const std::int16_t*>(packet + 0xC), x, z);
       const float y = mode->scene->terrain->Height(x, z);
       vector3d position = {x, y, z};
-      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
       g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
       g_soundMgr->PlayWave("effect\\invisibility.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
       break;
@@ -4317,7 +4317,7 @@ void CGameMode::ReceiveNotifyGroundSkill(const unsigned char* packet) {
       mode->CellCenter(*reinterpret_cast<const std::int16_t*>(packet + 0xA), *reinterpret_cast<const std::int16_t*>(packet + 0xC), x, z);
       const float y = mode->scene->terrain->Height(x, z);
       vector3d position = {x, y, z};
-      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
       break;
     }
     case SC_CHAOSPANIC:
@@ -4354,7 +4354,7 @@ void CGameMode::ReceiveNotifyGroundSkill(const unsigned char* packet) {
     default:
       CSkillActionMgr::GetInstance()->OnGroundSkillEffect(*reinterpret_cast<const std::uint16_t*>(packet + 2), *reinterpret_cast<const std::int16_t*>(packet + 0xA),
                                                    *reinterpret_cast<const std::int16_t*>(packet + 0xC), *reinterpret_cast<const std::int16_t*>(packet + 8),
-                                                   reinterpret_cast<int>(actor));
+                                                   reinterpret_cast<std::intptr_t>(actor));
       break;
     }
 }
@@ -4621,7 +4621,7 @@ void CGameMode::ReceiveItemDropEntry(const unsigned char* data) {
     this->scene->items.emplace_back(item);
   }
 
-  const std::int64_t entryAddress = reinterpret_cast<int>(&entry);
+  const std::int64_t entryAddress = reinterpret_cast<std::intptr_t>(&entry);
   item->SendMsg(nullptr, AM_INITSTANDENTRY, entryAddress, 0, 0, 0, 0, 0);
 }
 #pragma pack(push, 1)
@@ -7767,7 +7767,7 @@ void CGameMode::ProcessWhisper(int shortcutId, std::string name, std::string tex
         reply.append(g_session.autoReplyText.c_str());
         const char* replyText = reply.c_str();
         g_windowMgr.chatInputText.assign(replyText, std::strlen(replyText));
-        g_modeMgr.currentMode->SendMsg(MM_WHISPERMSG, reinterpret_cast<int>(name.c_str()), 0, 0, 0);
+        g_modeMgr.currentMode->SendMsg(MM_WHISPERMSG, reinterpret_cast<std::intptr_t>(name.c_str()), 0, 0, 0);
       }
     }
 
@@ -7871,7 +7871,7 @@ void CGameMode::ProcessWhisper(int shortcutId, std::string name, std::string tex
       std::string reply(LookupMessage(MSI_AUTO_MSG2));
       reply +=g_session.autoReplyText.c_str();
       g_windowMgr.SetChatInputText(reply.c_str());
-      g_modeMgr.currentMode->SendMsg(MM_WHISPERMSG, reinterpret_cast<int>(name.c_str()), 0, 0, 0);
+      g_modeMgr.currentMode->SendMsg(MM_WHISPERMSG, reinterpret_cast<std::intptr_t>(name.c_str()), 0, 0, 0);
     }
   }
 }

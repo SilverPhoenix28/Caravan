@@ -218,7 +218,7 @@ public:
 class CSkillAction_AT_GLACIER_NOVA : public CSkillAction_Icing {
 public:
   int GetSkillAttackMotion() override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_AT_GLACIER_SHARD : public CSkillAction_Icing {
@@ -341,7 +341,7 @@ public:
 
 class CSkillAction_AT_TERRA_WAVE : public CSkillAction_Earthing {
 public:
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
 };
 
 class CSkillAction_AT_SOLID_STOMP : public CSkillAction_Earthing {
@@ -544,7 +544,7 @@ void CSkillAction_Earthing::OnSkillDamage(CGameActor* source, CGameActor* target
   }
 
   if (CRagEffect* effect = target->LaunchEffect(EF_HIT1, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&target->render.position), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
   }
 }
 
@@ -839,7 +839,7 @@ void CSkillAction_AT_QUILL_SPEAR::OnSkillEffect(int level, CGameActor* source, C
     );
     effect->SetAngle(angle);
     if (CRagEffect* ragEffect = source->LaunchEffect(EF_QUILL_SPEAR_LINE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&target->render.position), 0, 0, 0, 0);
+      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
     }
   }
 }
@@ -858,7 +858,7 @@ void CSkillAction_AT_QUILL_SPEAR_S::OnSkillEffect(int level, CGameActor* source,
     );
     effect->SetAngle(angle);
     if (CRagEffect* ragEffect = source->LaunchEffect(EF_QUILL_SPEAR_LINE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&target->render.position), 0, 0, 0, 0);
+      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
     }
   }
 }
@@ -929,7 +929,7 @@ void CSkillAction_AT_GRAVITY_HOLE::OnSkillCast(int level, CGameActor* source) {
 void CSkillAction_AT_GRAVITY_HOLE::OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex) {
   if (target) {
     if (CRagEffect* effect = target->LaunchEffect(EF_HIT1, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&target->render.position), 0, 0, 0, 0);
+      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
     }
   }
 }
@@ -1022,7 +1022,7 @@ int CSkillAction_AT_GLACIER_NOVA::GetSkillAttackMotion() {
 
 // OFFSET: 0x005A8FD0
 // FUNCTION: fn_03225
-void CSkillAction_AT_GLACIER_NOVA::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_AT_GLACIER_NOVA::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   EffectLists* effects = g_effectMgr;
   CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
   const std::string name = OBFUSCATE_TEXT("glacier_nova", 0x2D394DBD0F332733ULL);
@@ -1393,7 +1393,7 @@ void CSkillAction_AT_TERRA_HARVEST::OnSkillEffect(int level, CGameActor* source,
 
 // OFFSET: 0x005AD630
 // FUNCTION: fn_03268
-void CSkillAction_AT_TERRA_WAVE::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_AT_TERRA_WAVE::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   {
     EffectLists* effects = g_effectMgr;
     CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
@@ -1551,7 +1551,7 @@ void CSkillAction_AT_SAVAGE_LUNGE::OnSkillEffect(int level, CGameActor* source, 
   }
 
   if (CRagEffect* effect = source->LaunchEffect(EF_CRUEL_BITE_LINE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&target->render.position), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
   }
   EffectLists* effects = g_effectMgr;
   effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("savage_lunge", 0xE50B2935073DD3E9ULL)), target->render.position, 0, -1, 0, 0);
@@ -1634,7 +1634,7 @@ void __stdcall OnSkillEffect(int a, int b, int c) {
 
 // OFFSET: 0x005AF0C0
 // FUNCTION: fn_03294
-void __stdcall OnGroundSkillEffect(vector3d a, int b, int c) {
+void __stdcall OnGroundSkillEffect(vector3d a, int b, std::intptr_t c) {
 }
 
 // OFFSET: 0x005AF0D0

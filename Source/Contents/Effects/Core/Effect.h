@@ -48,7 +48,7 @@ public:
   virtual void SetAngle(float argument);
   virtual void SetPitch(float argument);
   virtual void SetYaw(float argument);
-  virtual void SetResource(int argument);
+  virtual void SetResource(std::intptr_t argument);
   virtual void SetFlags(int argument);
   virtual void SetScale(float argument);
   virtual void SetAlpha(float argument);

@@ -47,7 +47,9 @@ struct AchievementInfo {
   /* 0068 */ std::string iconName;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(AchievementInfo) == 0x80);
+#endif
 
 class CAchievementMgr {
 public:
@@ -98,7 +100,9 @@ public:
   static int L_SetAchieveIDByTab(lua_State* state);
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CAchievementMgr) == 0x1C);
+#endif
 
 extern CAchievementMgr* g_achievementMgr;
 

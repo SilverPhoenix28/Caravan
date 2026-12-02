@@ -5648,7 +5648,7 @@ void CEZ2STRScreenEffect::SetDelay(int argument) {
 
 // OFFSET: 0x00B666A0
 // FUNCTION: fn_19057
-void CEZ2STRScreenEffect::SetResource(int argument) {
+void CEZ2STRScreenEffect::SetResource(std::intptr_t argument) {
   this->name = reinterpret_cast<const char*>(argument);
   FreeParticle(this->particle);
   this->Open();

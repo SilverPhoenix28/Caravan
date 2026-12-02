@@ -6,8 +6,12 @@ extern "C" {
 }
 #include <utility>
 
+#if defined(RODECOMP_PORT)
+static void* g_entryQueueMgr = nullptr;
+#else
 // GLOBAL: gl_24849
 void* g_entryQueueMgr = nullptr;
+#endif
 
 struct TreeSubNode {
   TreeSubNode* left;

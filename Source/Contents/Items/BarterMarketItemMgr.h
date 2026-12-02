@@ -32,7 +32,9 @@ struct BarterMarketItem {
   ITEM_INFO ToItemInfo() const;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(BarterMarketItem) == 0x48);
+#endif
 
 class CBarterMarketItemMgr {
 public:
@@ -76,7 +78,9 @@ private:
   void RestoreStockQuantity(const BarterMarketItem& item);
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CBarterMarketItemMgr) == 0x20);
+#endif
 
 struct BarterChunk16 {
   /* 0000 */ int field_0 = 0;
@@ -118,7 +122,9 @@ struct BarterMarketEntry {
   ITEM_INFO ToItemInfo() const;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(BarterMarketEntry) == 0x4C);
+#endif
 
 class CExpandedBarterMarketItemMgr {
 public:
@@ -160,7 +166,9 @@ private:
   void RecalculateTotal();
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CExpandedBarterMarketItemMgr) == 0x40);
+#endif
 
 extern CBarterMarketItemMgr* g_barterMarketItemMgr;
 extern CExpandedBarterMarketItemMgr* g_expandedBarterMarketItemMgr;

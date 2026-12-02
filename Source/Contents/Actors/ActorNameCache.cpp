@@ -18,9 +18,11 @@ struct ActorNameStringRecord {
 };
 #pragma pack(pop)
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(ActorNameCacheHeader) == 4);
 static_assert(sizeof(ActorNameCardRecord) == 8);
 static_assert(sizeof(ActorNameStringRecord) == 4);
+#endif
 
 // OFFSET: 0x005BFA60
 // FUNCTION: fn_03499

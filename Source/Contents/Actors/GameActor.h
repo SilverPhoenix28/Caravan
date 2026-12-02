@@ -24,7 +24,7 @@ enum {
 class UIWindow;
 
 struct ActorHitInfo {
-  /* 0000 */ int padding_0000;
+  /* 0000 */ void* padding_0000;
   /* 0004 */ int damage;
   /* 0008 */ int extraDamage;
   /* 000C */ int type;

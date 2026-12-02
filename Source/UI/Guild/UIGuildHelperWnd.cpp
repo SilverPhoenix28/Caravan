@@ -182,9 +182,9 @@ int UICreateGuildWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a1, s
                _mbsstr(reinterpret_cast<const unsigned char*>(this->m_nameEdit->Text()), reinterpret_cast<const unsigned char*>(s_itemLinkClosing.c_str()))) {
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_NOT_USING_TAG_TO_NAME)), 0xFF, 0, 0, 0);
     } else if (this->m_mode == 0) {
-      mode->SendMsg(MM_REQ_MAKE_GUILD, reinterpret_cast<int>(name.c_str()), 0, 0, 0);
+      mode->SendMsg(MM_REQ_MAKE_GUILD, reinterpret_cast<std::intptr_t>(name.c_str()), 0, 0, 0);
     } else {
-      mode->SendMsg(MM_REQ_DISORGANIZE_GUILD, reinterpret_cast<int>(name.c_str()), 0, 0, 0);
+      mode->SendMsg(MM_REQ_DISORGANIZE_GUILD, reinterpret_cast<std::intptr_t>(name.c_str()), 0, 0, 0);
       g_windowMgr.CloseWindow(WID_CREATEGUILDWND_MODE_1);
     }
     break;
@@ -210,7 +210,7 @@ int UIGuildBanReasonDescWnd::SendMsg(UIWindow* sender, int message, std::intptr_
     case ID_OK: {
       g_windowMgr.CloseWindow(WID_GUILDBANREASONDESCWND);
       CMode* mode = g_modeMgr.currentMode;
-      mode->SendMsg(MM_REQ_BAN_GUILD, reinterpret_cast<int>(&this->m_target), reinterpret_cast<int>(this->m_reasonEdit->Text()), 0, 0);
+      mode->SendMsg(MM_REQ_BAN_GUILD, reinterpret_cast<std::intptr_t>(&this->m_target), reinterpret_cast<std::intptr_t>(this->m_reasonEdit->Text()), 0, 0);
       break;
     }
     case ID_CANCEL:

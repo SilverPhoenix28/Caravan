@@ -76,7 +76,7 @@ __declspec(noinline) Concurrency::details::Resource::Resource(int mode) {
 __declspec(noinline) void Concurrency::details::Resource::sub_E88720() {
   ScopedTimerLock guard(this->lock);
 
-  const unsigned int base = reinterpret_cast<unsigned int>(this->regionInfo.AllocationBase);
+  const unsigned int base = static_cast<unsigned int>(reinterpret_cast<std::uintptr_t>(this->regionInfo.AllocationBase));
   if (this->mode != 0) {
     if (this->initialized == 0 || this->allocation == nullptr) {
       return;

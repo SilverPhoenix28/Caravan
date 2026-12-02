@@ -55,11 +55,13 @@ struct UseSkillLevelAppender {
 
 }
 
+#if !defined(RODECOMP_PORT)
 // OFFSET: 0x005E7AE0
 // FUNCTION: fn_03940
 template <> bool std::_Func_impl_no_alloc<UseSkillLevelAppender, bool, const CSkillInfo&>::_Do_call(const CSkillInfo& skill) {
   return this->_Callee(skill);
 }
+#endif
 
 // INLINED
 inline void CCharacterLinkedUserDataMgr::SaveUseSkillLevel(Json::Value& data) {

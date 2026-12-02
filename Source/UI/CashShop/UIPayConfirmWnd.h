@@ -21,7 +21,9 @@ public:
     return this->caption;
   }
 
+#if !defined(RODECOMP_PORT)
   __declspec(property(get = Title)) std::string& m_title;
+#endif
 
   /* 0120 */ const CBitmapRes* m_image;
 };

@@ -368,7 +368,7 @@ bool CHalluPC2::OnProcess() {
 
 // OFFSET: 0x00DA4100
 // FUNCTION: fn_22410
-void CCorpse::Render(int argument) {
+void CCorpse::Render(std::intptr_t argument) {
   if (this->render.visible) {
     this->DrawShadow(argument, this->render.scale);
     this->DrawSprite(argument, false, this->spriteOffset);
@@ -377,7 +377,7 @@ void CCorpse::Render(int argument) {
 
 // OFFSET: 0x00DA44B0
 // FUNCTION: fn_22415
-void CHalluPlant::Render(int argument) {
+void CHalluPlant::Render(std::intptr_t argument) {
   this->DrawSprite(argument, true, 0.0f);
 }
 
@@ -514,7 +514,7 @@ void CPc::SetMadogearType(int value) {
 
 // OFFSET: 0x00DA4150
 // FUNCTION: fn_22411
-void CGndRiser::Render(int) {
+void CGndRiser::Render(std::intptr_t) {
 }
 
 // OFFSET: 0x00DA30B0
@@ -545,7 +545,7 @@ bool CGndRiser::OnProcess() {
 
 // OFFSET: 0x00DA4960
 // FUNCTION: fn_22417
-void CSoundMaker::Render(int) {
+void CSoundMaker::Render(std::intptr_t) {
 }
 
 // OFFSET: 0x00DA4970
@@ -1022,7 +1022,7 @@ bool CCorpse::OnProcess() {
 
 // OFFSET: 0x00DA4160
 // FUNCTION: fn_22412
-void CHalluNPC::Render(int argument) {
+void CHalluNPC::Render(std::intptr_t argument) {
   const float* matrix = reinterpret_cast<const float*>(argument);
   if (IsCloaking(this->stateFlags) || IsInvisible(this->stateFlags) || IsHiding(this->stateFlags)) {
     return;
@@ -1065,7 +1065,7 @@ void CHalluNPC::Render(int argument) {
 
 // OFFSET: 0x00DA44D0
 // FUNCTION: fn_22416
-void CNpc::Render(int argument) {
+void CNpc::Render(std::intptr_t argument) {
   const float* matrix = reinterpret_cast<const float*>(argument);
   switch (this->GetEffectiveJob(-1)) {
     case JT_HIDDEN_NPC: {
@@ -1515,7 +1515,7 @@ bool CNpc::OnProcess() {
 
 // OFFSET: 0x00DA3FD0
 // FUNCTION: fn_22409
-void CBlurPC::Render(int argument) {
+void CBlurPC::Render(std::intptr_t argument) {
   const float* matrix = reinterpret_cast<const float*>(argument);
   if (IsCloaking(this->stateFlags) || IsInvisible(this->stateFlags) || IsHiding(this->stateFlags)) {
     return;
@@ -1556,7 +1556,7 @@ void CBlurPC::Render(int argument) {
 
 // OFFSET: 0x00DA42C0
 // FUNCTION: fn_22413
-void CHalluPC2::Render(int argument) {
+void CHalluPC2::Render(std::intptr_t argument) {
   const float* matrix = reinterpret_cast<const float*>(argument);
   if (IsCloaking(this->stateFlags) || IsInvisible(this->stateFlags) || IsHiding(this->stateFlags)) {
     return;
@@ -1580,7 +1580,7 @@ void CHalluPC2::Render(int argument) {
 
 // OFFSET: 0x00DA4340
 // FUNCTION: fn_22414
-void CHalluPC::Render(int argument) {
+void CHalluPC::Render(std::intptr_t argument) {
   const float* matrix = reinterpret_cast<const float*>(argument);
   CWorld* scene = g_modeMgr.GetGameMode()->scene;
   if (scene) {

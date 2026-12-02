@@ -523,7 +523,7 @@ int UIRuneSetList::SendMsg(UIWindow*, int message, std::intptr_t argument1, std:
   switch (message) {
   case UM_REFRESH:
     if (argument1 > 0 && this->total != argument1) {
-      this->SetRange(std::max(argument1 - this->visible, 0), this->visible, argument1);
+      this->SetRange(std::max<std::intptr_t>(argument1 - this->visible, 0), this->visible, argument1);
       this->SetPosition(0);
     }
     this->Invalidate();

@@ -1130,7 +1130,7 @@ int UIGuildLeaveReasonDescWnd::SendMsg(UIWindow* sender, int message, std::intpt
   switch (a1) {
   case ID_OK: {
     CMode* gameMode = g_modeMgr.currentMode;
-    gameMode->SendMsg(MM_REQ_LEAVE_GUILD, reinterpret_cast<int>(this->m_reasonEdit->Text()), 0, 0, 0);
+    gameMode->SendMsg(MM_REQ_LEAVE_GUILD, reinterpret_cast<std::intptr_t>(this->m_reasonEdit->Text()), 0, 0, 0);
     g_windowMgr.CloseWindow(WID_GUILDLEAVEREASONDESCWND);
     break;
   }
@@ -2084,7 +2084,7 @@ int UIGuildNoticeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a1, s
       }
       if (g_guildInfo.isMaster) {
         CMode* gameMode = g_modeMgr.currentMode;
-        gameMode->SendMsg(MM_GUILD_NOTICE, g_guildInfo.m_guildId, reinterpret_cast<int>(this->m_titleEdit->Text()), reinterpret_cast<int>(body.c_str()), 0);
+        gameMode->SendMsg(MM_GUILD_NOTICE, g_guildInfo.m_guildId, reinterpret_cast<std::intptr_t>(this->m_titleEdit->Text()), reinterpret_cast<std::intptr_t>(body.c_str()), 0);
       }
       this->InvalidateChildren();
       break;
@@ -2811,7 +2811,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
           std::uint32_t guildId;
           int accountId;
           int characterId;
-        } request = {g_guildInfo.m_guildId, target.accountId, target.characterId};
+        } request = {static_cast<std::uint32_t>(g_guildInfo.m_guildId), target.accountId, target.characterId};
         g_windowMgr.EnsureWindow(WID_GUILDBANREASONDESCWND)->SendMsg(nullptr, UM_SETINFO, reinterpret_cast<std::intptr_t>(&request), 0, 0, 0);
       }
       break;
@@ -2831,7 +2831,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
     }
     case MENUID_INVITE_IN_PARTY: {
       if (this->GetMember(this->m_hoverRow, target)) {
-        g_modeMgr.currentMode->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<int>(target.name.c_str()), 0, 0, 0);
+        g_modeMgr.currentMode->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<std::intptr_t>(target.name.c_str()), 0, 0, 0);
       }
       break;
     }
@@ -2850,7 +2850,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
     }
     case MENUID_WRITE_RODEX: {
       if (this->GetMember(this->m_hoverRow, target) == true) {
-        g_modeMgr.GetGameMode()->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<int>(target.name.c_str()), 0, 0, 0);
+        g_modeMgr.GetGameMode()->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<std::intptr_t>(target.name.c_str()), 0, 0, 0);
       }
       break;
     }

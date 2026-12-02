@@ -289,7 +289,7 @@ int UIItemRepairWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std
       if (selected >= 0) {
         for (std::list<UIItemRepairEntry>::iterator it = this->entries.begin(); it != this->entries.end(); ++it) {
           if (it->index == this->indices[selected]) {
-            g_modeMgr.currentMode->SendMsg(MM_REPAIRITEM_SELECT_FROM_LIST, reinterpret_cast<int>(&*it), 0, 0, 0);
+            g_modeMgr.currentMode->SendMsg(MM_REPAIRITEM_SELECT_FROM_LIST, reinterpret_cast<std::intptr_t>(&*it), 0, 0, 0);
             break;
           }
         }

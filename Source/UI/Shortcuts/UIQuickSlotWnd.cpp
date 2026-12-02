@@ -220,7 +220,7 @@ int UIQuickSlotWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
 
     CSkillInfo skill = g_session.LookupSkill(entry.id);
     if (skill.level != 0 && skill.available != 0) {
-      g_modeMgr.currentMode->SendMsg(MM_USING_SKILL, reinterpret_cast<int>(&skill), entry.count, 0, 0);
+      g_modeMgr.currentMode->SendMsg(MM_USING_SKILL, reinterpret_cast<std::intptr_t>(&skill), entry.count, 0, 0);
     }
     return 0;
   }

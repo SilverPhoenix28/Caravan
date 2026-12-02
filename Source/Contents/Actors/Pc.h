@@ -37,7 +37,7 @@ public:
   void SendMsg(
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
   void UpdateFootprints(int kind);
 
   bool ProcessState() override;
@@ -167,7 +167,7 @@ public:
   void SendMsg(
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
 
   /* 04F8 */ float motionY;
   /* 04FC */ int destCellZ;
@@ -183,7 +183,7 @@ public:
   void SendMsg(
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
 
   /* 04F8 */ float motionY;
   /* 04FC */ int destCellZ;
@@ -201,7 +201,7 @@ public:
   void SendMsg(
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
 
   /* 04F8 */ float motionY;
   /* 04FC */ int destCellZ;
@@ -275,7 +275,7 @@ public:
   void SendMsg(
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
   void SetAction(unsigned animation, int motion, int repeat) override;
   void ProcessMotion() override;
   bool ProcessState() override;
@@ -303,7 +303,7 @@ public:
   granny_world_pose* UpdateAnimation(C3dGrannyModelRes* model);
   void RenderModel(const matrix& view, const GrannyPcLight& light, C3dGrannyModelRes* model, int layer, C3dGrannyModelRes* animation);
   void RenderCached(const matrix& view, int layer, C3dGrannyModelRes* model);
-  void RenderShadow(int argument, vector3d lightDirection, bool cached);
+  void RenderShadow(std::intptr_t argument, vector3d lightDirection, bool cached);
 
   /* 0410 */ std::string imfName;
   /* 0428 */ int honor;

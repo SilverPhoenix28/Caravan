@@ -892,7 +892,7 @@ int UITalkboxTrapInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
       request.target.cellY = this->target.cellY;
       request.target.skillLevel = this->target.skillLevel;
       request.text = this->edit->Text();
-      g_modeMgr.GetGameMode()->SendMsg(MM_USE_SKILL_TOGROUND_WITH_TALKBOX, reinterpret_cast<int>(&request), 0, 0, 0);
+      g_modeMgr.GetGameMode()->SendMsg(MM_USE_SKILL_TOGROUND_WITH_TALKBOX, reinterpret_cast<std::intptr_t>(&request), 0, 0, 0);
     }
       [[fallthrough]];
     case ID_CANCEL:
@@ -1494,7 +1494,7 @@ void UIPayConfirmWnd::Configure(const std::string& text, int itemId) {
 // OFFSET: 0x008B9940
 // FUNCTION: fn_11772
 void UIPayConfirmWnd::Paint() {
-  this->DrawTitleBar(true, this->m_title.c_str(), 0);
+  this->DrawTitleBar(true, this->Title().c_str(), 0);
   this->DrawPanelBackground(17, 0, "");
   this->DrawButtonBar(2, 0, 1);
 
@@ -3326,10 +3326,10 @@ int UILoginWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
         g_modeMgr.currentMode->SendMsg(LMM_SET_STATE_GET_EMAIL_ADDRESS, LOGIN_STATE_CONNECT_AGENCY, 0, 0, 0);
         StringFormat(g_launchAccountPassword, 24, static_cast<std::size_t>(-1), "%s", this->idEdit->Text());
         CMode* passwordMode = g_modeMgr.currentMode;
-        passwordMode->SendMsg(LMM_PASSWORD, reinterpret_cast<int>(this->passwordEdit->Text()), 0, 0, 0);
+        passwordMode->SendMsg(LMM_PASSWORD, reinterpret_cast<std::intptr_t>(this->passwordEdit->Text()), 0, 0, 0);
         CMode* idMode = g_modeMgr.currentMode;
-        idMode->SendMsg(LMM_ID, reinterpret_cast<int>(this->idEdit->Text()), 0, 0, 0);
-        g_modeMgr.currentMode->SendMsg(LMM_SET_LOGIN_EXTRA, reinterpret_cast<int>(this->loginExtra), 0, 0, 0);
+        idMode->SendMsg(LMM_ID, reinterpret_cast<std::intptr_t>(this->idEdit->Text()), 0, 0, 0);
+        g_modeMgr.currentMode->SendMsg(LMM_SET_LOGIN_EXTRA, reinterpret_cast<std::intptr_t>(this->loginExtra), 0, 0, 0);
         g_windowMgr.CloseWindow(WID_LOGINWND);
         this->SaveLogin();
       } else if (this->idEdit->Length() < 4) {
@@ -3438,7 +3438,7 @@ int UILoginOTPWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
       soundMgr->PlayWave(soundName.Text(), 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
       if (this->authCodeEdit->Length() == 8) {
         CMode* mode = g_modeMgr.currentMode;
-        mode->SendMsg(LMM_SET_AUTH_CODE, reinterpret_cast<int>(this->authCodeEdit->Text()), 0, 0, 0);
+        mode->SendMsg(LMM_SET_AUTH_CODE, reinterpret_cast<std::intptr_t>(this->authCodeEdit->Text()), 0, 0, 0);
         g_modeMgr.currentMode->SendMsg(LMM_SEND_LOGIN_AUTH_CODE, 0, 0, 0, 0);
         g_windowMgr.CloseWindow(WID_LOGINOTPWND);
       } else {
@@ -3664,7 +3664,7 @@ int UIHomunInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std:
           g_windowMgr.Confirm(LookupMessage(MSI_CANNOT_USE_NAME), 0, true, false, 0, "메시지", 280, 120, 0);
           edit = this->nameEdit;
         } else {
-          g_modeMgr.GetGameMode()->SendMsg(MM_MER_RENAME, reinterpret_cast<int>(this->nameEdit->Text()), 0, 0, 0);
+          g_modeMgr.GetGameMode()->SendMsg(MM_MER_RENAME, reinterpret_cast<std::intptr_t>(this->nameEdit->Text()), 0, 0, 0);
           std::sprintf(name, this->nameEdit->Text());
           this->Invalidate();
           return 0;
@@ -3878,7 +3878,7 @@ int UIPetInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::i
           this->nameEdit->SetText(g_session.petName);
           this->nameEdit->Invalidate();
         } else {
-          g_modeMgr.GetGameMode()->SendMsg(MM_PET_RENAME, reinterpret_cast<int>(this->nameEdit->Text()), 0, 0, 0);
+          g_modeMgr.GetGameMode()->SendMsg(MM_PET_RENAME, reinterpret_cast<std::intptr_t>(this->nameEdit->Text()), 0, 0, 0);
           std::sprintf(g_session.petName, this->nameEdit->Text());
           this->Invalidate();
         }
@@ -4296,7 +4296,7 @@ int UIMakeCharWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
       }
 
       CMode* mode = g_modeMgr.currentMode;
-      mode->SendMsg(LMM_SET_MAKING_CHAR_NAME, reinterpret_cast<int>(this->m_nameEdit->Text()), 0, 0, 0);
+      mode->SendMsg(LMM_SET_MAKING_CHAR_NAME, reinterpret_cast<std::intptr_t>(this->m_nameEdit->Text()), 0, 0, 0);
       {
         int values[8];
         values[0] = this->m_info.stats[0];
@@ -4307,7 +4307,7 @@ int UIMakeCharWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
         values[5] = this->m_info.stats[5];
         values[6] = this->m_info.headPalette;
         values[7] = this->m_info.head;
-        mode->SendMsg(LMM_SET_CHAR_PARAM, reinterpret_cast<int>(values), 0, 0, 0);
+        mode->SendMsg(LMM_SET_CHAR_PARAM, reinterpret_cast<std::intptr_t>(values), 0, 0, 0);
       }
       break;
     }

@@ -24,7 +24,7 @@ void CEmotionPurchaseExpireSchedule::Process(const std::uint64_t& now) {
   if (earliest != 0x7FFFFFFF) {
     int current = g_cashEmotionMgr->GetServerTime();
     if (current < earliest) {
-      this->interval = (static_cast<std::int64_t>(earliest) * 10000000i64 - static_cast<std::int64_t>(current) * 10000000i64) / 10000i64;
+      this->interval = (static_cast<std::int64_t>(earliest) * 10000000LL - static_cast<std::int64_t>(current) * 10000000LL) / 10000LL;
       return;
     }
   }
@@ -70,7 +70,7 @@ void CEmotionSaleExpireSchedule::Process(const std::uint64_t& now) {
   if (nextTime != 0x7FFFFFFF) {
     int current = g_cashEmotionMgr->GetServerTime();
     if (current < nextTime) {
-      this->interval = (static_cast<std::int64_t>(nextTime) * 10000000i64 - static_cast<std::int64_t>(current) * 10000000i64) / 10000i64;
+      this->interval = (static_cast<std::int64_t>(nextTime) * 10000000LL - static_cast<std::int64_t>(current) * 10000000LL) / 10000LL;
       return;
     }
   }

@@ -261,7 +261,9 @@ void UIRebirthWnd::Paint() {
 // OFFSET: 0x0092DE20
 // FUNCTION: fn_12674
 void UIRoMapWnd::Paint() {
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(offsetof(UIRoMapWnd, m_kafraBounds) == 0x218);
+#endif
   this->ClearSurface(0xFFFF00FF);
   this->DrawMapNames();
   this->DrawRecordBorders();

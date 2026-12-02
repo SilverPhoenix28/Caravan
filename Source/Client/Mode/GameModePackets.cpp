@@ -981,7 +981,7 @@ void CGameMode::ReceiveDevotionList(const unsigned char* packet) {
       if (actor != nullptr) {
         CRagEffect* effect = actor->LaunchEffect(EF_LINELINK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
         if (effect != nullptr) {
-          effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+          effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
         }
       }
     } else {
@@ -4767,7 +4767,7 @@ void CGameMode::ShowSpecialPopup(int popupId) {
 
   PopupData* popup = g_specialPopupMgr->GetPopup(popupId);
   if (!popup) {
-    this->SendMsg(MM_SOCKETERROR, reinterpret_cast<int>(FormatOwnedString("No GetPopupData : %d ", popupId).c_str()), 0xFFFF00FF, 0, 0);
+    this->SendMsg(MM_SOCKETERROR, reinterpret_cast<std::intptr_t>(FormatOwnedString("No GetPopupData : %d ", popupId).c_str()), 0xFFFF00FF, 0, 0);
     return;
   }
 
@@ -4801,7 +4801,7 @@ void CGameMode::ShowSpecialPopup(int popupId) {
 static void SetSpiritCount(CRagEffect* effect, short value) {
   vector3d count{static_cast<float>(value), 0.0f, 0.0f};
   if (effect) {
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&count), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&count), 0, 0, 0, 0);
   }
 }
 
@@ -5000,7 +5000,7 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
     case EF_CHOOKGI2:
     case EF_CHOOKGI3: {
       vector3d value{static_cast<float>(count), 0.0f, 0.0f};
-      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&value), 0, 0, 0, 0);
+      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&value), 0, 0, 0, 0);
       break;
     }
     }
@@ -7578,7 +7578,7 @@ __declspec(noinline) void CGameMode::ReceiveActorColorChat(const unsigned char* 
   CRenderObject* actor = this->scene->GetGameActorByAID(p->gid);
   if (actor != nullptr) {
     const int color = p->color;
-    actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<int>(text), color, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<std::intptr_t>(text), color, 0, 0, 0, 0);
   }
 
   if (g_session.m_whisperRecord != 0) {
@@ -7871,7 +7871,7 @@ void CGameMode::ReceiveItemFallEntry(const unsigned char* packet) {
     this->scene->items.push_back(item);
   }
 
-  const int entryAddress = reinterpret_cast<int>(&entry);
+  const std::intptr_t entryAddress = reinterpret_cast<std::intptr_t>(&entry);
   item->SendMsg(nullptr, AM_INITSTANDENTRY, entryAddress, 0, 0, 0, 0, 0);
 }
 
@@ -11368,7 +11368,7 @@ void CGameMode::ReceiveActorChat(const unsigned char* data) {
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text.data()), 0xFFFFFF, 1, 0, 0);
     }
     if (CRenderObject* actor = this->scene->GetGameActorByAID(p->gid)) {
-      actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<int>(text.data()), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<std::intptr_t>(text.data()), 0, 0, 0, 0, 0);
     }
   }
   if (g_session.m_whisperRecord != 0) {
@@ -11409,12 +11409,12 @@ void CGameMode::ReceivePartyChat(const unsigned char* data) {
 
   if (p->aid == g_session.m_aid) {
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text.data()), 0xC8FF, 3, 0, 0);
-    this->scene->player->SendMsg(nullptr, AM_CHAT, reinterpret_cast<int>(text.data()), 0, 0, 0, 0, 0);
+    this->scene->player->SendMsg(nullptr, AM_CHAT, reinterpret_cast<std::intptr_t>(text.data()), 0, 0, 0, 0, 0);
   } else {
     g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text.data()), 0xC8C8FF, 3, 0, 0);
     if (CRenderObject* actor = this->scene->GetGameActorByAID(p->aid)) {
-      actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<int>(text.data()), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<std::intptr_t>(text.data()), 0, 0, 0, 0, 0);
     }
   }
   if (g_session.m_whisperRecord != 0) {
@@ -11688,14 +11688,14 @@ void CGameMode::ReceiveActorAction(
       const int job = static_cast<CGameActor*>(actor)->GetEffectiveJob(-1);
       g_session.GetMonsterTalkText(job, 0, 0, text, sourceAid);
       if (std::strcmp(text, "") != 0) {
-        actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<int>(text), 0, 0, 0, 0, 0);
+        actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<std::intptr_t>(text), 0, 0, 0, 0, 0);
         if (!g_serviceOptions.Get(TT_NOTALKMSG_ON_OFF) && !g_serviceOptions.Get(TT_NOTALKMSG2_ON_OFF)) {
           g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFAFAFA, 0, 0, 0);
         }
       }
     }
   }
-  actor->SendMsg(nullptr, AM_ACTION, reinterpret_cast<int>(&act), 0, 0, 0, 0, 0);
+  actor->SendMsg(nullptr, AM_ACTION, reinterpret_cast<std::intptr_t>(&act), 0, 0, 0, 0, 0);
 }
 
 #pragma pack(push, 1)
@@ -12397,7 +12397,9 @@ struct GuildStorageLogItem {
   /* 00F8 */ unsigned char logFlags;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(GuildStorageLogItem) == 0x100);
+#endif
 
 // OFFSET: 0x00D3A1E0
 // FUNCTION: fn_21776
@@ -12612,7 +12614,7 @@ void LaunchSkillCastEffect(CGameMode* mode, CGameActor* source, CGameActor* targ
   case NC_FLAMELAUNCHER:
     if (CRagEffect* ragEffect = source->LaunchEffect(EF_FIRETHROW, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
       vector3d position = target->render.position;
-      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
     }
     return;
   default:
@@ -13445,7 +13447,7 @@ void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x
 
       CPc* pc = new CPc;
       actor = pc;
-      pc->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      pc->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
       pc->objectType = NPC_PET_TYPE;
       pc->LaunchEffect(EF_GRAYBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       this->scene->objects.push_back(pc);
@@ -13471,7 +13473,7 @@ void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x
   data.y = y;
   data.visible = 1;
   CSkill* skill = new CSkill(0);
-  skill->SendMsg(nullptr, AM_SKILLSTANDENTRY, reinterpret_cast<int>(&data), 0, 0, 0, 0, 0);
+  skill->SendMsg(nullptr, AM_SKILLSTANDENTRY, reinterpret_cast<std::intptr_t>(&data), 0, 0, 0, 0, 0);
   this->scene->objects.push_back(skill);
   this->scene->skills.push_back(skill);
 }
@@ -13636,7 +13638,7 @@ void CGameMode::ReceiveBroadcast(const unsigned char* packet) {
     g_windowMgr.SendNotice(UIM_PUSH_INTO_CHATROOM, reinterpret_cast<std::intptr_t>(text.empty() ? nullptr : &text[0]), 0x7800, 0, 0, 0);
   } else {
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text.empty() ? nullptr : &text[0]), 0xFF00, 1, 0, 0);
-    this->scene->player->SendMsg(nullptr, AM_CHAT, reinterpret_cast<int>((text.empty() ? nullptr : &text[0])), 0, 0, 0, 0, 0);
+    this->scene->player->SendMsg(nullptr, AM_CHAT, reinterpret_cast<std::intptr_t>((text.empty() ? nullptr : &text[0])), 0, 0, 0, 0, 0);
   }
 
   if (g_session.m_whisperRecord != 0) {
@@ -14399,7 +14401,7 @@ void CGameMode::ReceiveActorMoveEntryLegacy(const unsigned char* data) {
         member->second.y = entry.dstY;
       }
     }
-    actor->SendMsg(nullptr, AM_MOVEENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_MOVEENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
   } else {
     CGameActor* created;
     if (packet->objectType == PC_TYPE) {
@@ -14423,7 +14425,7 @@ void CGameMode::ReceiveActorMoveEntryLegacy(const unsigned char* data) {
       entry.appearanceVariant = 0;
     }
     g_championMonsterMgr->ApplyEffects(entry.job, actor, entry.aid);
-    actor->SendMsg(nullptr, AM_INITMOVEENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_INITMOVEENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
   }
 
   std::int64_t bossFlag = 0;
@@ -14535,7 +14537,7 @@ void CGameMode::SpawnMovingActor(
         member->second.y = entry.dstY;
       }
     }
-    actor->SendMsg(nullptr, AM_MOVEENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_MOVEENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
   } else {
     CGameActor* created;
     if (objectType == PC_TYPE) {
@@ -14558,7 +14560,7 @@ void CGameMode::SpawnMovingActor(
     } else if (!((objectType == NPC_TYPE || objectType == NPC_EVT_TYPE || objectType == NPC_DISGUISED_TYPE) && g_session.IsPlayerJob(job) == 1)) {
       entry.appearanceVariant = 0;
     }
-    actor->SendMsg(nullptr, AM_INITMOVEENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_INITMOVEENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
   }
   g_championMonsterMgr->ApplyEffects(entry.job, actor, entry.aid);
 
@@ -14943,7 +14945,7 @@ void CGameMode::ReceiveActorMoveEntryNamed(const unsigned char* data) {
   if (actor) {
     actor->characterLevel = packet->level;
     actor->render.font = packet->font;
-    actor->SendMsg(nullptr, AM_MOVEENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_MOVEENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     if (packet->objectType == NPC_PET_TYPE) {
       if (g_session.petGid == packet->aid) {
         g_session.petAccessory = entry.accessory;
@@ -15002,7 +15004,7 @@ void CGameMode::ReceiveActorMoveEntryNamed(const unsigned char* data) {
     actor->objectType = packet->objectType;
     this->scene->objects.push_back(actor);
     this->scene->actors.push_back(actor);
-    actor->SendMsg(nullptr, AM_INITMOVEENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_INITMOVEENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     actor->render.font = packet->font;
     actor->characterLevel = packet->level;
     if (g_session.GetSiegeMode() && packet->objectType == NPC_PET_TYPE && actor->sceneNameWindow == nullptr) {
@@ -15091,7 +15093,7 @@ void CGameMode::ReceiveActorMoveEntryOld0(const unsigned char* data) {
 
   CGameActor* actor = this->scene->GetGameActorByAID(packet->aid);
   if (actor) {
-    actor->SendMsg(nullptr, AM_MOVEENTRY, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_MOVEENTRY, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     const int actorJob = actor->GetEffectiveJob(-1);
     if ((actorJob > JT_WARPNPC && actorJob < JT_MON_BEGIN) || (actorJob > JT_MON_BEGIN && actorJob < JT_MONSTER_LAST) ||
         static_cast<unsigned int>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
@@ -15142,7 +15144,7 @@ void CGameMode::ReceiveActorMoveEntryOld0(const unsigned char* data) {
     }
     this->scene->objects.push_back(actor);
     this->scene->actors.push_back(actor);
-    actor->SendMsg(nullptr, AM_INITMOVEENTRY, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_INITMOVEENTRY, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     const int actorJob = actor->GetEffectiveJob(-1);
     if ((actorJob > JT_WARPNPC && actorJob < JT_MON_BEGIN) || (actorJob > JT_MON_BEGIN && actorJob < JT_MONSTER_LAST) ||
         static_cast<unsigned int>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
@@ -15398,9 +15400,9 @@ void CGameMode::ReceiveActorStandEntryLegacy(const unsigned char* data) {
   CGameActor* actor = this->scene->GetGameActorByAID(entry.aid);
   if (actor) {
     if (packet->objectType == PC_TYPE) {
-      actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     } else {
-      actor->SendMsg(nullptr, AM_STANDENTRY, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_STANDENTRY, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     }
   } else {
     if (packet->objectType == PC_TYPE) {
@@ -15419,10 +15421,10 @@ void CGameMode::ReceiveActorStandEntryLegacy(const unsigned char* data) {
       if (this->partyPosList.find(packet->aid) != this->partyPosList.end() || this->guildPosList.find(packet->aid) != this->guildPosList.end()) {
         actor->SetGroupMemberVisible(1);
       }
-      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<int>(&entry), 2, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 2, 0, 0, 0, 0);
     } else {
       entry.appearanceVariant = 0;
-      actor->SendMsg(nullptr, AM_INITSTANDENTRY, reinterpret_cast<int>(&entry), 1, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_INITSTANDENTRY, reinterpret_cast<std::intptr_t>(&entry), 1, 0, 0, 0, 0);
     }
     g_championMonsterMgr->ApplyEffects(entry.job, actor, entry.aid);
   }
@@ -15698,7 +15700,7 @@ void CGameMode::ReceiveActorStandEntryOld(const unsigned char* data) {
         actor->SetActionName(g_session.GetPetAccActName(entry.accessory));
       }
     }
-    actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr &&
         (g_session.IsPlayerJobId(actor->GetEffectiveJob(-1)) || g_session.IsGuardianJob(actor->GetEffectiveJob(-1)))) {
       this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
@@ -15732,7 +15734,7 @@ void CGameMode::ReceiveActorStandEntryOld(const unsigned char* data) {
     }
     this->scene->objects.push_back(actor);
     this->scene->actors.push_back(actor);
-    actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<int>(&entry), 2, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 2, 0, 0, 0, 0);
     if (isPc && !IsAdminAccount(packet->aid) && !IsInvisible(packet->effectState)) {
       actor->LaunchEffect(EF_ENTRY2, ZeroVector3d(), 0.0f);
     }
@@ -15822,7 +15824,7 @@ void CGameMode::ReceiveActorStandEntryOld2(const unsigned char* data) {
         actor->SetActionName(g_session.GetPetAccActName(entry.accessory));
       }
     }
-    actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     actor->characterLevel = packet->level;
     if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr &&
         (g_session.IsPlayerJobId(actor->GetEffectiveJob(-1)) || g_session.IsGuardianJob(actor->GetEffectiveJob(-1)))) {
@@ -15857,7 +15859,7 @@ void CGameMode::ReceiveActorStandEntryOld2(const unsigned char* data) {
     }
     this->scene->objects.push_back(actor);
     this->scene->actors.push_back(actor);
-    actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<int>(&entry), 2, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 2, 0, 0, 0, 0);
     actor->characterLevel = packet->level;
     if (isPc && !IsAdminAccount(packet->aid) && !IsInvisible(packet->effectState)) {
       actor->LaunchEffect(EF_ENTRY2, ZeroVector3d(), 0.0f);
@@ -15951,7 +15953,7 @@ void CGameMode::ReceiveActorStandEntryOld3(const unsigned char* data) {
         actor->SetActionName(g_session.GetPetAccActName(entry.accessory));
       }
     }
-    actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr &&
         (g_session.IsPlayerJobId(actor->GetEffectiveJob(-1)) || g_session.IsGuardianJob(actor->GetEffectiveJob(-1)))) {
       this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
@@ -15985,7 +15987,7 @@ void CGameMode::ReceiveActorStandEntryOld3(const unsigned char* data) {
     }
     this->scene->objects.push_back(actor);
     this->scene->actors.push_back(actor);
-    actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<int>(&entry), 2, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 2, 0, 0, 0, 0);
     actor->characterLevel = packet->level;
     if (isPc) {
       actor->render.font = packet->font;
@@ -16088,7 +16090,7 @@ void CGameMode::ReceiveActorStandEntryOld0(const unsigned char* data) {
         actor->SetActionName(g_session.GetPetAccActName(entry.accessory));
       }
     }
-    actor->SendMsg(nullptr, AM_STANDENTRY, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_STANDENTRY, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
   } else {
     int isPc = 0;
     const short job = packet->job;
@@ -16118,7 +16120,7 @@ void CGameMode::ReceiveActorStandEntryOld0(const unsigned char* data) {
     }
     this->scene->objects.push_back(actor);
     this->scene->actors.push_back(actor);
-    actor->SendMsg(nullptr, AM_INITSTANDENTRY, reinterpret_cast<int>(&entry), 2, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_INITSTANDENTRY, reinterpret_cast<std::intptr_t>(&entry), 2, 0, 0, 0, 0);
     const int actorJob = actor->GetEffectiveJob(-1);
     if ((actorJob >= JT_WARPNPC && actorJob < JT_MON_BEGIN) || (actorJob > JT_MON_BEGIN && actorJob < JT_MONSTER_LAST) ||
         static_cast<unsigned int>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
@@ -16322,7 +16324,7 @@ void CGameMode::ReceiveActorStateEntryOld(const unsigned char* data) {
         actor->SetActionName(g_session.GetPetAccActName(entry.accessory));
       }
     }
-    actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
       if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
         if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
@@ -16360,7 +16362,7 @@ void CGameMode::ReceiveActorStateEntryOld(const unsigned char* data) {
     this->scene->objects.push_back(actor);
     this->scene->actors.push_back(actor);
     if (actor) {
-      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
       if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
         if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
           if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
@@ -16434,9 +16436,9 @@ void CGameMode::SpawnStandingActor(
   CGameActor* actor = this->scene->GetGameActorByAID(aid);
   if (actor) {
     if (objectType == PC_TYPE) {
-      actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     } else {
-      actor->SendMsg(nullptr, AM_STANDENTRY, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_STANDENTRY, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     }
   } else {
     CGameActor* created;
@@ -16457,12 +16459,12 @@ void CGameMode::SpawnStandingActor(
       if (this->partyPosList.find(aid) != this->partyPosList.end() || this->guildPosList.find(aid) != this->guildPosList.end()) {
         actor->SetGroupMemberVisible(1);
       }
-      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<int>(&entry), 2, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 2, 0, 0, 0, 0);
     } else {
       if (!((objectType == NPC_TYPE || objectType == NPC_EVT_TYPE || objectType == NPC_MOB_TYPE) && g_session.IsPlayerJob(job) == 1)) {
         entry.appearanceVariant = 0;
       }
-      actor->SendMsg(nullptr, AM_INITSTANDENTRY, reinterpret_cast<int>(&entry), 1, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_INITSTANDENTRY, reinterpret_cast<std::intptr_t>(&entry), 1, 0, 0, 0, 0);
     }
     g_championMonsterMgr->ApplyEffects(entry.job, actor, entry.aid);
   }
@@ -16711,9 +16713,9 @@ void CGameMode::SpawnStateActor(
   CGameActor* actor = this->scene->GetGameActorByAID(aid);
   if (actor) {
     if (objectType == PC_TYPE) {
-      actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     } else {
-      actor->SendMsg(nullptr, AM_STANDENTRY, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_STANDENTRY, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     }
   } else {
     CGameActor* created;
@@ -16734,14 +16736,14 @@ void CGameMode::SpawnStateActor(
       if (this->partyPosList.find(aid) != this->partyPosList.end() || this->guildPosList.find(aid) != this->guildPosList.end()) {
         actor->SetGroupMemberVisible(1);
       }
-      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     } else {
       if ((objectType == NPC_TYPE || objectType == NPC_EVT_TYPE || objectType == NPC_DISGUISED_TYPE) && g_session.IsPlayerJob(job) == 1) {
         entry.bodyCostume = job;
       } else {
         entry.appearanceVariant = 0;
       }
-      actor->SendMsg(nullptr, AM_INITSTANDENTRY, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_INITSTANDENTRY, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     }
     g_championMonsterMgr->ApplyEffects(entry.job, actor, entry.aid);
   }
@@ -17200,9 +17202,9 @@ void CGameMode::ReceiveActorStateEntryLegacy(const unsigned char* data) {
   CGameActor* actor = this->scene->GetGameActorByAID(entry.aid);
   if (actor) {
     if (packet->objectType == PC_TYPE) {
-      actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     } else {
-      actor->SendMsg(nullptr, AM_STANDENTRY, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_STANDENTRY, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     }
   } else {
     if (packet->objectType == PC_TYPE) {
@@ -17221,10 +17223,10 @@ void CGameMode::ReceiveActorStateEntryLegacy(const unsigned char* data) {
       if (this->partyPosList.find(packet->aid) != this->partyPosList.end() || this->guildPosList.find(packet->aid) != this->guildPosList.end()) {
         actor->SetGroupMemberVisible(1);
       }
-      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     } else {
       entry.appearanceVariant = 0;
-      actor->SendMsg(nullptr, AM_INITSTANDENTRY, reinterpret_cast<int>(&entry), 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_INITSTANDENTRY, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     }
     g_championMonsterMgr->ApplyEffects(entry.job, actor, entry.aid);
   }
@@ -17673,7 +17675,7 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     CRagEffect* ragEffect = actor->LaunchEffect(EF_BLOODDRAIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     if (ragEffect) {
       vector3d position = actor->render.position;
-      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
     }
     return;
   }
@@ -18559,7 +18561,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       if (CRenderObject* skill = this->scene->GetSkillByAID(targetAid)) {
         static_cast<EffectActor*>(skill)->LaunchEffect(EF_SPRINGTRAP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
         if (source->statusEffects[0] != 0) {
-          const int address = reinterpret_cast<int>(&skill->render.position);
+          const std::intptr_t address = reinterpret_cast<std::intptr_t>(&skill->render.position);
           source->statusEffects[0]->SendMsg(nullptr, AM_REQ_ATTACK, address, 0, 0, 0, 0, 0);
         }
       }
@@ -23652,7 +23654,7 @@ void CGameMode::ProcessIncomingPackets() {
       CRenderObject *actor = this->scene->GetGameActorByAID(aid);
       g_session.SyncServerTime(path.tick);
       if (actor) {
-        const int pathAddress = reinterpret_cast<int>(&path);
+        const std::intptr_t pathAddress = reinterpret_cast<std::intptr_t>(&path);
         actor->SendMsg(nullptr, AM_MOVE, pathAddress, 0, 0, 0, 0, 0);
       }
       break;
@@ -23663,7 +23665,7 @@ void CGameMode::ProcessIncomingPackets() {
       path.tick = packet->moveStartTime;
       DecodeSrcDst(packet->moveData, &path.srcX, &path.srcY, &path.dstX, &path.dstY, &path.subX, &path.subY);
       g_session.SyncServerTime(path.tick);
-      const int pathAddress = reinterpret_cast<int>(&path);
+      const std::intptr_t pathAddress = reinterpret_cast<std::intptr_t>(&path);
       this->scene->player->SendMsg(nullptr, AM_MOVE, pathAddress, 0, 0, 0, 0, 0);
       break;
     }
@@ -23925,7 +23927,7 @@ void CGameMode::ProcessIncomingPackets() {
         this->scene->items.push_back(item);
       }
 
-      const int entryAddress = reinterpret_cast<int>(&entry);
+      const std::intptr_t entryAddress = reinterpret_cast<std::intptr_t>(&entry);
       item->SendMsg(nullptr, AM_INITSTANDENTRY, entryAddress, 0, 0, 0, 0, 0);
       break;
     }
@@ -24226,7 +24228,7 @@ void CGameMode::ProcessIncomingPackets() {
         this->scene->items.push_back(item);
       }
 
-      const int entryAddress = reinterpret_cast<int>(&entry);
+      const std::intptr_t entryAddress = reinterpret_cast<std::intptr_t>(&entry);
       item->SendMsg(nullptr, AM_INITSTANDENTRY, entryAddress, 0, 0, 0, 0, 0);
       break;
     }
@@ -24252,7 +24254,7 @@ void CGameMode::ProcessIncomingPackets() {
         this->scene->items.push_back(item);
       }
 
-      const int entryAddress = reinterpret_cast<int>(&entry);
+      const std::intptr_t entryAddress = reinterpret_cast<std::intptr_t>(&entry);
       item->SendMsg(nullptr, AM_INITSTANDENTRY, entryAddress, 0, 0, 0, 0, 0);
       break;
     }
@@ -25684,7 +25686,7 @@ void CGameMode::ProcessIncomingPackets() {
         actor = this->scene->GetGameActorByAID(aid);
       }
       if (actor) {
-        const int stateAddress = reinterpret_cast<int>(state);
+        const std::intptr_t stateAddress = reinterpret_cast<std::intptr_t>(state);
         actor->SendMsg(nullptr, AM_ATTR_STATE_CHANGE, stateAddress, 0, 0, 0, 0, 0);
       }
       break;
@@ -25714,7 +25716,7 @@ void CGameMode::ProcessIncomingPackets() {
         actor = this->scene->GetGameActorByAID(packet->aid);
       }
       if (actor) {
-        const int stateAddress = reinterpret_cast<int>(state);
+        const std::intptr_t stateAddress = reinterpret_cast<std::intptr_t>(state);
         actor->SendMsg(nullptr, AM_ATTR_STATE_CHANGE, stateAddress, 0, 0, 0, 0, 0);
       }
       break;
@@ -25770,11 +25772,11 @@ void CGameMode::ProcessIncomingPackets() {
       act.attackMT = 432;
       act.attackedMT = 288;
       if (packet->sourceAid == g_session.m_aid) {
-        this->scene->player->SendMsg(nullptr, AM_ACTION, reinterpret_cast<int>(&act), 0, 0, 0, 0, 0);
+        this->scene->player->SendMsg(nullptr, AM_ACTION, reinterpret_cast<std::intptr_t>(&act), 0, 0, 0, 0, 0);
       } else {
         CGameActor *actor = this->scene->GetGameActorByAID(packet->sourceAid);
         if (actor) {
-          actor->SendMsg(nullptr, AM_ACTION, reinterpret_cast<int>(&act), 0, 0, 0, 0, 0);
+          actor->SendMsg(nullptr, AM_ACTION, reinterpret_cast<std::intptr_t>(&act), 0, 0, 0, 0, 0);
         }
       }
       break;
@@ -26053,7 +26055,7 @@ void CGameMode::ProcessIncomingPackets() {
       strncpy(title, packet->storeName, 80);
       title[80] = 0;
       if (CRenderObject *actor = this->scene->GetGameActorByAID(packet->makerAid)) {
-        const int titleAddress = reinterpret_cast<int>(title);
+        const std::intptr_t titleAddress = reinterpret_cast<std::intptr_t>(title);
         actor->SendMsg(nullptr, AM_MAKE_SHOP_TITLE, titleAddress, 0, 0, 0, 0, 0);
       }
       break;
@@ -26194,7 +26196,7 @@ void CGameMode::ProcessIncomingPackets() {
       if (index == 0xFF) {
         index = ILLUSTRATION_CLEAR;
       }
-      this->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<int>(name), index, 0, 0);
+      this->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<std::intptr_t>(name), index, 0, 0);
       break;
     }
     case ID_ZC_SHOW_IMAGE2: {
@@ -26206,7 +26208,7 @@ void CGameMode::ProcessIncomingPackets() {
       if (position == 255) {
         position = ILLUSTRATION_CLEAR;
       }
-      this->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<int>(name), position, 0, 0);
+      this->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<std::intptr_t>(name), position, 0, 0);
       break;
     }
     case ID_ZC_AUTORUN_SKILL: {
@@ -26221,7 +26223,7 @@ void CGameMode::ProcessIncomingPackets() {
       skill.range = packet->skillRange;
       skill.apCost = skill.UseApAmount(packet->skillLv);
       g_session.m_skillBundle.UpdatePending(skill);
-      this->SendMsg(MM_USING_SKILL, reinterpret_cast<int>(&skill), skill.level, 1, -1);
+      this->SendMsg(MM_USING_SKILL, reinterpret_cast<std::intptr_t>(&skill), skill.level, 1, -1);
       break;
     }
     case ID_ZC_RESURRECTION: {
@@ -26430,7 +26432,7 @@ void CGameMode::ProcessIncomingPackets() {
       g_guildInfo.SetMemberOnline(packet->aid, online);
       std::string name = LookupPlayerName(packet->gid);
       if (name.size()) {
-        this->SendMsg(MM_GUILD_MEMBER_STATUS_CHANGE, reinterpret_cast<int>(name.c_str()), online, 0, 0);
+        this->SendMsg(MM_GUILD_MEMBER_STATUS_CHANGE, reinterpret_cast<std::intptr_t>(name.c_str()), online, 0, 0);
       }
       if (online == 0) {
         this->SendMsg(MM_DELETEGUILDPOS, packet->aid, 0, 0, 0);
@@ -26445,7 +26447,7 @@ void CGameMode::ProcessIncomingPackets() {
           packet->classId, packet->level);
       std::string name = LookupPlayerName(packet->gid);
       if (name.size()) {
-        this->SendMsg(MM_GUILD_MEMBER_STATUS_CHANGE, reinterpret_cast<int>(name.c_str()), packet->status, 0, 0);
+        this->SendMsg(MM_GUILD_MEMBER_STATUS_CHANGE, reinterpret_cast<std::intptr_t>(name.c_str()), packet->status, 0, 0);
       }
       if (packet->status == 0) {
         this->SendMsg(MM_DELETEGUILDPOS, packet->aid, 0, 0, 0);
@@ -26753,7 +26755,7 @@ void CGameMode::ProcessIncomingPackets() {
     case ID_ZC_TALKBOX_CHATCONTENTS: {
       const auto* packet = reinterpret_cast<const PACKET_ZC_TALKBOX_CHATCONTENTS*>(g_gameModePacketBuffer);
       if (CRenderObject *skill = this->scene->GetSkillByAID(packet->aid)) {
-        const int textAddress = reinterpret_cast<int>(packet->text);
+        const std::intptr_t textAddress = reinterpret_cast<std::intptr_t>(packet->text);
         skill->SendMsg(nullptr, AM_CHAT, textAddress, 0, 0, 0, 0, 0);
       }
       break;
@@ -27111,7 +27113,7 @@ void CGameMode::ProcessIncomingPackets() {
       if (packet->length - 27 > 0) {
         CGraffiSkill *skill = new CGraffiSkill;
         skill->SendMsg(nullptr, AM_SETMASTERGID, packet->aid, 0, 0, 0, 0, 0);
-        const int address = reinterpret_cast<int>(packet->text);
+        const std::intptr_t address = reinterpret_cast<std::intptr_t>(packet->text);
         const int x = static_cast<std::int16_t>(packet->x);
         const int y = static_cast<std::int16_t>(packet->y);
         skill->SendMsg(nullptr, AM_SET_SKILL, address, x, y, 0, 0, 0);
@@ -27341,7 +27343,7 @@ void CGameMode::ProcessIncomingPackets() {
     }
     case ID_ZC_NPROTECTGAMEGUARDCSAUTH: {
       const auto* packet = reinterpret_cast<const PacketLengthHeader*>(g_gameModePacketBuffer);
-      g_nProtectGameGuardMgr->ProcessAuth(reinterpret_cast<int>(reinterpret_cast<const unsigned char*>(packet + 1)),
+      g_nProtectGameGuardMgr->ProcessAuth(reinterpret_cast<std::intptr_t>(reinterpret_cast<const unsigned char*>(packet + 1)),
                                           static_cast<std::uint16_t>(packet->length) - 4);
       break;
     }
@@ -27786,7 +27788,7 @@ void CGameMode::ProcessIncomingPackets() {
       g_entryQueueMgr->OnNotify(reinterpret_cast<const EntryQueueNotice *>(g_gameModePacketBuffer));
       break;
     case ID_ZC_ENTRY_QUEUE_INIT:
-      g_entryQueueMgr->ResetCurrent(reinterpret_cast<int>(g_gameModePacketBuffer));
+      g_entryQueueMgr->ResetCurrent(reinterpret_cast<std::intptr_t>(g_gameModePacketBuffer));
       break;
     case ID_ZC_NAVIGATION_ACTIVE:
       ReceiveNavigation(g_gameModePacketBuffer);
@@ -28276,7 +28278,7 @@ void CGameMode::ProcessIncomingPackets() {
     case ID_ZC_MSG_VALUE_STRING: {
       const auto* packet = reinterpret_cast<const PACKET_ZC_MSG_VALUE_STRING*>(g_gameModePacketBuffer);
       this->ShowFormattedNotice(packet->msgId,
-                                packet->value, reinterpret_cast<int>(packet->text));
+                                packet->value, reinterpret_cast<std::intptr_t>(packet->text));
       break;
     }
     case ID_ZC_LATEST_RODEX_LIST:

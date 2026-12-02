@@ -195,7 +195,7 @@ void CSkill::ReleaseModel() {
 
 // OFFSET: 0x00E503F0
 // FUNCTION: fn_24294
-void CSkill::Render(int argument) {
+void CSkill::Render(std::intptr_t argument) {
   if (this->render.enabled) {
     float x;
     float y;
@@ -442,7 +442,7 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
       damageMessage.skillId = skillId;
       damageMessage.skillTarget = 0;
 
-      const int address = reinterpret_cast<int>(&damageMessage);
+      const std::intptr_t address = reinterpret_cast<std::intptr_t>(&damageMessage);
       int total = damage;
       target->SendMsg(this, AM_WILL_BE_ATTACKED, address, total, 0, 0, 0, 0);
       for (int index = 0; index < hitCount - 1;) {

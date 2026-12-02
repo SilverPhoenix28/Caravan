@@ -59,7 +59,7 @@ void SpriteLayerRenderer::Render(const float* matrix, int blendMode, char blendV
   if (this->pc->HasAppearanceOverride()) {
     const int layer = this->DrawBodyOutline(0);
     this->pc->DrawBody(
-      reinterpret_cast<int>(matrix), layer, &this->position.x, this->x, this->y, this->distanceScale, this->scale, this->rhw
+      reinterpret_cast<std::intptr_t>(matrix), layer, &this->position.x, this->x, this->y, this->distanceScale, this->scale, this->rhw
     );
     return;
   }
@@ -577,7 +577,7 @@ void SpriteLayerRenderer::DrawLayer(
     quad.image = resolved.image;
     const std::uint32_t* palette = this->GetPalette(layer, resources.sprite, resources.action);
     int effect = 0xA6;
-    pcRef->SendMsg(nullptr, AM_IS_HAVE_EFFECT, reinterpret_cast<int>(&effect), 0, 0, 0, 0, 0);
+    pcRef->SendMsg(nullptr, AM_IS_HAVE_EFFECT, reinterpret_cast<std::intptr_t>(&effect), 0, 0, 0, 0, 0);
 
     int blend = this->GetLayerBlend(layer, quad.color);
 

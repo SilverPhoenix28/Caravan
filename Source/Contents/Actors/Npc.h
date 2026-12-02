@@ -17,7 +17,7 @@ public:
   void SendMsg(
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
   void SetState(int state, int unused) override;
   void RegisterPos() override;
   void UnRegisterPos() override;
@@ -58,7 +58,7 @@ public:
   void SendMsg(
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
   void SetSprJob(int value) override;
 
   /* 0440 */ CCharacterRender* characterRender;
@@ -72,7 +72,7 @@ public:
   void SendMsg(
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
 
   /* 0440 */ float hallucinationOffset;
   /* 0444 */ int fadeStep;
@@ -90,7 +90,7 @@ public:
   void SendMsg(
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
 
   /* 0440 */ std::uint32_t processCount;
   /* 0444 */ int padding_0444;

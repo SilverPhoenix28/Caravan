@@ -429,7 +429,7 @@ int UIRodexComposeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
         mail.title = this->m_titleEdit->Text();
         mail.body = body;
         mail.zeny = static_cast<int>(zeny);
-        g_modeMgr.GetGameMode()->SendMsg(MM_SEND_MAIL, reinterpret_cast<int>(&mail), 0, 0, 0);
+        g_modeMgr.GetGameMode()->SendMsg(MM_SEND_MAIL, reinterpret_cast<std::intptr_t>(&mail), 0, 0, 0);
         return 0;
       }
 

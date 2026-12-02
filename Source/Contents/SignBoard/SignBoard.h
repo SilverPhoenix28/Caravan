@@ -48,7 +48,7 @@ public:
   ~CIcon() override;
   bool OnProcess() override;
   void SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
   void SetRenderInfo(const float* bounds, float x, float y) override;
   void Load(const std::string& name);
 };
@@ -58,7 +58,7 @@ public:
   C3DCooRendering();
   ~C3DCooRendering() override;
   bool OnProcess() override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
   void Create();
   void SetOverrideColor();
   void SetBoard(const std::string& text, const std::string& color);

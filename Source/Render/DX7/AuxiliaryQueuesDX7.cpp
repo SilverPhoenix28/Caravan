@@ -38,7 +38,7 @@ void CRendererDX7::DrawAuxiliaryQueue() {
     if (command->vertexCount > 0) {
       this->BindTexture(static_cast<CTextureDX7*>(command->texture));
       this->BindLightmap(static_cast<CTextureDX7*>(command->lightmap));
-      command->DrawAuxiliary(reinterpret_cast<int>(this->device));
+      command->DrawAuxiliary(reinterpret_cast<std::intptr_t>(this->device));
     }
   }
 

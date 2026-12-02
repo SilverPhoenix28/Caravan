@@ -2771,7 +2771,7 @@ void CSession::HiFriends(char* text) {
 
   for (auto it = this->m_friends.begin(); it != this->m_friends.end(); ++it) {
     g_windowMgr.chatInputText = greeting.c_str();
-    g_modeMgr.currentMode->SendMsg(MM_WHISPERMSG, reinterpret_cast<int>(it->name.c_str()), 0, 0, 0);
+    g_modeMgr.currentMode->SendMsg(MM_WHISPERMSG, reinterpret_cast<std::intptr_t>(it->name.c_str()), 0, 0, 0);
     if (++g_pendingWhisperCount > 40) {
       g_pendingWhisperCount = 40;
     }

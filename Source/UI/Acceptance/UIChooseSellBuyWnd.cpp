@@ -1171,16 +1171,16 @@ int UINpcTextEditDialogWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
   }
 
   if (!this->edit->LinkedText().empty()) {
-    mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<int>(this->edit->Text()), reinterpret_cast<int>(this->edit->LinkedText().c_str()), 0);
+    mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<std::intptr_t>(this->edit->Text()), reinterpret_cast<std::intptr_t>(this->edit->LinkedText().c_str()), 0);
   } else if (this->m_tagCtrl && !this->m_tagCtrl->linkedText.empty()) {
     NavigationLinkParser* linkParser = g_navigationLinkParser;
     if (linkParser->HasUnownedItemLink(std::string(this->m_tagCtrl->linkedText.c_str())) == true) {
       this->edit->SetText("");
       return 0;
     }
-    mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<int>(this->edit->Text()), reinterpret_cast<int>(this->m_tagCtrl->linkedText.c_str()), 0);
+    mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<std::intptr_t>(this->edit->Text()), reinterpret_cast<std::intptr_t>(this->m_tagCtrl->linkedText.c_str()), 0);
   } else {
-    mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<int>(this->edit->Text()), 0, 0);
+    mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<std::intptr_t>(this->edit->Text()), 0, 0);
   }
 
   g_windowMgr.CloseWindow(WID_NPCTEXTEDITDIALOGWND);
@@ -1233,7 +1233,7 @@ int UIPartyInvitationToWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
     name = this->m_edit->Text();
     this->m_edit->SelectAll();
     if (std::strlen(name.c_str()) != 0) {
-      g_modeMgr.GetGameMode()->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<int>(name.c_str()), 0, 0, 0);
+      g_modeMgr.GetGameMode()->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<std::intptr_t>(name.c_str()), 0, 0, 0);
     } else {
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_PLEASE_PUT_CHARACTER_NAME_IN)), 0xFF, 0, 0, 0);
     }
@@ -1361,7 +1361,7 @@ int UIPasswordWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
   case UM_COMMAND:
     if (a == ID_OK) {
       CMode* mode = g_modeMgr.currentMode;
-      mode->SendMsg(MM_REQ_ENTER_ROOM, this->roomId, reinterpret_cast<int>(this->m_edit->Text()), 0, 0);
+      mode->SendMsg(MM_REQ_ENTER_ROOM, this->roomId, reinterpret_cast<std::intptr_t>(this->m_edit->Text()), 0, 0);
       g_windowMgr.CloseWindow(WID_PASSWORDWND);
     }
     return 0;
@@ -2366,7 +2366,7 @@ void UIEquipWnd::DragAndDrop(int x, int y, std::intptr_t value) {
       break;
     default:
       if (fromStorage == true) {
-        mode->SendMsg(MM_SWAP_EQUIPMENT_BY_INDEX, reinterpret_cast<int>(&item), 0, 0, 0);
+        mode->SendMsg(MM_SWAP_EQUIPMENT_BY_INDEX, reinterpret_cast<std::intptr_t>(&item), 0, 0, 0);
       } else if (item.identified && item.identity[2] != 0 && item.identity[3] == 0) {
         mode->SendMsg(MM_WEAR_EQUIP, drag->id, item.identity[2], 0, 0);
       }
@@ -5424,7 +5424,7 @@ int UIExchangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
       }
       if (this->takeScreenshot) {
         const std::string text = FormatOwnedString(LookupMessage(MSI_SCREENSHOT_FOR_EXCHANGE_CHARNAME), this->partnerName.c_str());
-        g_modeMgr.currentMode->SendMsg(MM_SCREENSHOT, reinterpret_cast<int>(text.c_str()), 0, 0, 0);
+        g_modeMgr.currentMode->SendMsg(MM_SCREENSHOT, reinterpret_cast<std::intptr_t>(text.c_str()), 0, 0, 0);
       }
       mode->SendMsg(MM_EXEC_EXCHANGE_ITEM, 0, 0, 0, 0);
       this->localAccepted = 1;
@@ -5578,7 +5578,7 @@ int UIGraffiStrboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
       request.area[2] = this->area[2];
       request.area[3] = this->area[3];
       request.text = this->edit->Text();
-      g_modeMgr.GetGameMode()->SendMsg(MM_USE_SKILL_TOGROUND_WITH_TALKBOX, reinterpret_cast<int>(&request), 0, 0, 0);
+      g_modeMgr.GetGameMode()->SendMsg(MM_USE_SKILL_TOGROUND_WITH_TALKBOX, reinterpret_cast<std::intptr_t>(&request), 0, 0, 0);
     }
       [[fallthrough]];
     case ID_CANCEL:
@@ -6014,7 +6014,7 @@ int UIChatRoomMakeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
       setting.roomId = -1;
       setting.title = this->m_titleEdit->Text();
       setting.password = this->m_passwordEdit->Text();
-      g_modeMgr.currentMode->SendMsg(MM_CREATE_CHATROOM, reinterpret_cast<int>(&setting), 0, 0, 0);
+      g_modeMgr.currentMode->SendMsg(MM_CREATE_CHATROOM, reinterpret_cast<std::intptr_t>(&setting), 0, 0, 0);
       g_windowMgr.CloseWindow(WID_CHATROOMMAKEWND);
       break;
     }
@@ -6118,7 +6118,7 @@ int UIChatRoomChangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
       setting.roomId = -1;
       setting.title = this->m_titleEdit->Text();
       setting.password = this->m_passwordEdit->Text();
-      g_modeMgr.currentMode->SendMsg(MM_CHANGE_CHATROOM, reinterpret_cast<int>(&setting), 0, 0, 0);
+      g_modeMgr.currentMode->SendMsg(MM_CHANGE_CHATROOM, reinterpret_cast<std::intptr_t>(&setting), 0, 0, 0);
       g_windowMgr.CloseWindow(WID_CHATROOMCHANGEWND);
       return 0;
     }
@@ -6361,11 +6361,11 @@ void UIItemCollectionWnd::SetHeight(int height) {
     return;
   }
 
-  const int moveInfoId = FindItemMoveInfo(std::atoi(this->m_itemIdText.c_str())).itemId;
+  const int moveInfoId = FindItemMoveInfo(std::atoi(this->ItemIdText().c_str())).itemId;
   if (moveInfoId != 0) {
     this->Resize(geometryRef.width, height + this->m_moveInfo->geometry.height + 3);
     UIItemMoveInfo* moveInfo = this->m_moveInfo;
-    moveInfo->m_moveIndex = std::atoi(this->m_itemIdText.c_str());
+    moveInfo->m_moveIndex = std::atoi(this->ItemIdText().c_str());
   } else {
     this->Resize(geometryRef.width, height);
   }

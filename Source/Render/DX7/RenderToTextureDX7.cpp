@@ -86,7 +86,7 @@ bool CRendererDX7::RenderToTexture(
     if ((g_deviceOwnerDX7 ? g_deviceOwnerDX7->device : nullptr)->BeginScene() == S_OK) {
       for (auto it = primitives.begin(); it != primitives.end(); ++it) {
         this->SetTexture(0, static_cast<CTextureDX7*>((*it)->texture));
-        (*it)->Draw(reinterpret_cast<int>(g_deviceOwnerDX7 ? g_deviceOwnerDX7->device : nullptr));
+        (*it)->Draw(reinterpret_cast<std::intptr_t>(g_deviceOwnerDX7 ? g_deviceOwnerDX7->device : nullptr));
       }
 
       (g_deviceOwnerDX7 ? g_deviceOwnerDX7->device : nullptr)->EndScene();

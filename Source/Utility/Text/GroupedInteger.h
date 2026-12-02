@@ -5,6 +5,11 @@
 
 char* FormatGroupedInteger(int value, char* output, int capacity);
 char* FormatGroupedInteger(std::int64_t value, char* output, int capacity);
+#if defined(RODECOMP_PORT) && !defined(_WIN32)
+inline char* FormatGroupedInteger(long long value, char* output, int capacity) {
+  return FormatGroupedInteger(static_cast<std::int64_t>(value), output, capacity);
+}
+#endif
 
 const char* ReverseFindChar(const char* text, char target);
 

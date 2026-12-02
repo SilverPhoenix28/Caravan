@@ -85,7 +85,9 @@ namespace GPakEx {
     ) const = 0;
   };
 
+#if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(CrypterBase) == 4);
+#endif
 
   class Crypter_SUB_XOR : public CrypterBase {
   };

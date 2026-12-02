@@ -11,7 +11,7 @@ void CRendererDX7::DrawDepthSortedQueue() {
   for (auto it = this->queue_0180.begin(); it != this->queue_0180.end(); ++it) {
     RenderCommand* command = it->primitive;
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<int>(this->device));
+    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
   }
 }
 
@@ -24,7 +24,7 @@ void CRendererDX7::DrawOpaqueQueues() {
   for (auto it = this->queue_015C.begin(); it != this->queue_015C.end(); ++it) {
     if (RenderCommand* command = *it) {
       this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-      command->Draw(reinterpret_cast<int>(this->device));
+      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
     }
   }
 
@@ -34,7 +34,7 @@ void CRendererDX7::DrawOpaqueQueues() {
   for (auto it = this->queue_01B0.begin(); it != this->queue_01B0.end(); ++it) {
     if (RenderCommand* command = *it) {
       this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-      command->Draw(reinterpret_cast<int>(this->device));
+      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
     }
   }
 
@@ -49,6 +49,6 @@ void CRendererDX7::DrawGroundBaseQueue() {
   for (auto it = this->queue_0168.begin(); it != this->queue_0168.end(); ++it) {
     RenderCommand* command = *it;
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<int>(this->device));
+    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
   }
 }

@@ -50,7 +50,7 @@ namespace {
   // FUNCTION: fn_07595
   char* ThreadSafeBuffer::GetBuffer() {
     NSyncObject lock(&this->m_criticalSection);
-    const int thread = reinterpret_cast<int>(GetCurrentThread());
+    const int thread = reinterpret_cast<std::intptr_t>(GetCurrentThread());
     std::array<char, 2048> buffer;
 
     if (this->m_buffers.find(thread) == this->m_buffers.end()) {

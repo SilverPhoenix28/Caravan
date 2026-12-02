@@ -14,7 +14,9 @@ struct ForbiddenWords {
   void Mask(char* text, std::string* value = nullptr) const;
 };
 
+#if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(ForbiddenWords) == 0xC);
+#endif
 
 extern ForbiddenWords g_forbiddenWords;
 

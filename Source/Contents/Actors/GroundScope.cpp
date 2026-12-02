@@ -128,7 +128,7 @@ int CGroundScope::SkillScopeType(int skillId) {
 
 // OFFSET: 0x00E50000
 // FUNCTION: fn_24292
-void CGroundScope::Render(int argument) {
+void CGroundScope::Render(std::intptr_t argument) {
   const int cellX = this->m_cellX;
   const int cellY = this->m_cellY;
   g_modeMgr.GetGameMode();

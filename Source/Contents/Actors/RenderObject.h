@@ -31,7 +31,7 @@ public:
   void Reset();
   bool OnProcess() override;
   void SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) override;
-  void Render(int argument) override;
+  void Render(std::intptr_t argument) override;
 
   virtual void SetRenderInfo(const float* bounds, float x, float y);
 
@@ -67,13 +67,13 @@ public:
   float GetMotionActionSpeed(unsigned animation) const;
   float GetScaledActionSpeed(unsigned animation, float scale) const;
   CSprRes* GetSequenceSpriteOverride(int type, int layer);
-  void DrawSprite(int argument, bool seasonal, float offset);
-  void DrawShadow(int argument, float scale);
+  void DrawSprite(std::intptr_t argument, bool seasonal, float offset);
+  void DrawShadow(std::intptr_t argument, float scale);
   void DrawQuad(const SpriteQuad& quad, const std::uint32_t* palette, int blend, float offsetX, float offsetY, int depthOffset);
   void DrawFlippedQuad(SpriteQuad& quad, const std::uint32_t* palette, int blend, float x, float y, int depthOffset);
   void DrawStatusOverlays(SpriteQuad quad, const std::uint32_t* palette);
   void DrawTintedQuad(SpriteQuad& quad, short red, short green, short blue, const std::uint32_t* palette);
-  void SendValueMessage(int value, CGameObject* target);
+  void SendValueMessage(std::intptr_t value, CGameObject* target);
   void SetActionName(const char* name);
   void SetSpriteName(const char* name);
   void SetColor(int alpha, int red, int green, int blue);

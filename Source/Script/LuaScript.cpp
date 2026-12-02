@@ -630,7 +630,7 @@ int SetEZ2STRInfo(lua_State* state) {
   switch (key) {
   case MSG_SET_STR_FILENAME: {
     std::string name = luaL_checkstring(state, 3);
-    effect->SetResource(reinterpret_cast<int>(name.c_str()));
+    effect->SetResource(reinterpret_cast<std::intptr_t>(name.c_str()));
     break;
   }
   case MSG_SET_RENDER_FLAG: {

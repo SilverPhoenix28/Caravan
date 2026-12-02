@@ -1760,8 +1760,8 @@ void UIEmotion::Paint() {
       SpriteRleImage* image = images[cell.image];
       if (image) {
         this->AddRotatedSpriteCellOverlay(
-          static_cast<int>(this->geometry.width * 0.5), static_cast<int>(this->geometry.height * 0.5), reinterpret_cast<int>(this->m_action),
-          reinterpret_cast<int>(this->m_sprite), image, &cell, palette
+          static_cast<int>(this->geometry.width * 0.5), static_cast<int>(this->geometry.height * 0.5), reinterpret_cast<std::intptr_t>(this->m_action),
+          reinterpret_cast<std::intptr_t>(this->m_sprite), image, &cell, palette
         );
       }
     }

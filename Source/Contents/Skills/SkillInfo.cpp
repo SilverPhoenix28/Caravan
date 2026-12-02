@@ -1372,7 +1372,7 @@ void CSkillAction_ABC_CHASING_BREAK::OnSkillEffect(int level, CGameActor* source
   }
 
   if (CRagEffect* effect = static_cast<EffectActor*>(source)->LaunchEffect(EF_ABC_CHASING_LINE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&target->render.position), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
   }
 
   for (int index = 0; index < 8; ++index) {
@@ -1410,7 +1410,7 @@ void CSkillAction_ABC_CHASING_SHOT::OnSkillEffect(int level, CGameActor* source,
   }
 
   if (CRagEffect* effect = static_cast<EffectActor*>(source)->LaunchEffect(EF_ABC_CHASING_LINE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&target->render.position), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
   }
 
   const vector3d offset{0.0f, 0.0f, 0.0f};
@@ -1825,7 +1825,7 @@ bool CSkillActionMgr::OnEfstEnd(int efstId, int value1, int value2, int value3, 
 
 // OFFSET: 0x0077BD20
 // FUNCTION: fn_08424
-bool CSkillActionMgr::OnGroundSkillEffect(int skillId, int column, int row, int level, int actor) {
+bool CSkillActionMgr::OnGroundSkillEffect(int skillId, int column, int row, int level, std::intptr_t actor) {
   std::unique_ptr<CSkillAction> action(CreateSkillAction(this, skillId));
   if (!action) {
     return false;
@@ -2712,7 +2712,7 @@ class CSkillAction_HN_METEOR_STORM_BUSTER : public CSkillAction {
 public:
   bool KeepSkillAttackMotion(int argument) override;
   void OnSkillCast(int level, CGameActor* source) override;
-  void OnGroundSkillEffect(vector3d position, int argument2, int argument3) override;
+  void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) override;
   bool UseGroundSkillLastFrame() override;
   int GetSkillScopeType() override;
 };
@@ -3111,7 +3111,7 @@ static CEffect* SpawnAt(EffectLists* effects, int id, const vector3d& position) 
 
 // OFFSET: 0x00783CD0
 // FUNCTION: fn_08539
-void CSkillAction_HN_METEOR_STORM_BUSTER::OnGroundSkillEffect(vector3d position, int argument2, int argument3) {
+void CSkillAction_HN_METEOR_STORM_BUSTER::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   EffectLists* effects = g_effectMgr;
   SpawnAt(effects, CEZ2STREffectMgr::GetInstance()->EffectId("meteor_storm_buster_meteor_bottom"), position);
   effects = g_effectMgr;

@@ -2681,7 +2681,7 @@ void UITreeView::AddNodeButtons(UITreeNode* node, int id) {
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(-100, -100);
     button->SetId(id);
-    button->m_value = reinterpret_cast<int>(node);
+    button->m_value = reinterpret_cast<std::intptr_t>(node);
     this->AddChild(button);
 
     const int buttonHeight = this->itemPadding + button->BitmapHeight();
@@ -2706,7 +2706,7 @@ void UITreeView::AddNodeLabel(UITreeNode* node, int id) {
   button->ResizeToText();
   button->Move(-100, -100);
   button->SetId(id);
-  button->m_value = reinterpret_cast<int>(node);
+  button->m_value = reinterpret_cast<std::intptr_t>(node);
   this->AddChild(button);
 
   const int height = this->itemPadding + button->geometry.height;

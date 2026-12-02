@@ -2101,7 +2101,7 @@ void CEffectPrim::PrimTanji2() {
 
           if (effect) {
             vector3d position = this->state.slots[ec].vecBNow;
-            effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<int>(&position), 0, 0, 0, 0);
+            effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
           }
         }
       }

@@ -80,7 +80,11 @@ public:
   bool RemoveActor(CGameObject* object);
   void RemoveObject(CGameObject* object);
   void SendObjectMessage(CGameObject* sender, std::uint64_t identity, int message, int a, int b, int c, int d);
+#if defined(RODECOMP_PORT) && !defined(_WIN32)
+  static std::uint32_t LoadDeferredModels(void* parameter);
+#else
   static unsigned long __stdcall LoadDeferredModels(void* parameter);
+#endif
   void FinishModelLoading();
 
   /* 0004 */ CGameMode* gameMode;
