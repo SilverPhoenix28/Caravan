@@ -24,7 +24,7 @@ python Port/tools/win32_constants/make_constants_header.py constants_raw.h \
 ```
 
 - `win32_surface.py` lists the identifiers the port's units use that mingw
-  defines (the "Win32 surface", see `Port/NOTES.md`).
+  defines (the "Win32 surface", see `docs/NOTES.md`).
 - `extract_constants.py` resolves their values, plus every name in
   `extra_constants.txt`: names the token scan misses (used only in headers it
   skips, e.g. `WAIT_TIMEOUT`), and a few values mingw lacks are set by hand in

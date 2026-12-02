@@ -1,7 +1,7 @@
 // Declarations of the Win32 functions that the port's Source units call
 // (kernel32, user32, gdi32, advapi32 registry, winmm, shell32, shlwapi).
 //
-// Only what the code uses is declared (see NOTES.md "Win32 surface"). The
+// Only what the code uses is declared (see docs/NOTES.md "Win32 surface"). The
 // implementations live in Port/compat (phase 3): each maps to SDL3 / POSIX /
 // the port's own subsystems, or logs PORT_TODO once and returns a failure.
 #pragma once
@@ -277,5 +277,5 @@ inline T InterlockedCompareExchange(T volatile* target, T exchange, T comparand)
   return comparand;
 }
 
-// Entry point of the original client (renamed in the port build, see NOTES.md).
+// Entry point of the original client (renamed in the port build, see docs/NOTES.md).
 int WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, int show);

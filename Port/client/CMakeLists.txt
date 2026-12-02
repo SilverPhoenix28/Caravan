@@ -165,7 +165,7 @@ if(WIN32)
     "${RODECOMP_PORT_COMPAT_DIR}/windows/DialogImports.cpp"
     "${RODECOMP_PORT_COMPAT_DIR}/windows/ModuleImports.cpp"
     "${RODECOMP_PORT_COMPAT_DIR}/windows/NetworkImports.cpp")
-  # The Windows SDK libraries the original imports from (NOTES.md, survey).
+  # The Windows SDK libraries the original imports from (docs/NOTES.md, survey).
   target_link_libraries(ragexe PRIVATE
     user32 gdi32 imm32 advapi32 bcrypt crypt32 ws2_32 winmm shell32 shlwapi
     ole32 oleaut32 gdiplus iphlpapi version t2embed)

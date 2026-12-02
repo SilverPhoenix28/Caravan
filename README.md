@@ -16,7 +16,7 @@ proprietary libraries.
 
 Port phases 1 to 6 (build, link, 2D, network, 3D, Granny models) are done.
 Phase 7 (audio is done; video and IME text input remain) and phase 8 (macOS)
-are in progress. [`Port/STATUS.md`](Port/STATUS.md) has the milestones and
+are in progress. [`docs/STATUS.md`](docs/STATUS.md) has the milestones and
 what comes next.
 
 ## What is different from the original client
@@ -63,7 +63,7 @@ build/port/<preset>/bin/ragexe --data <RO folder> --server 127.0.0.1 \
 
 A local rAthena for testing is in [`scripts/rathena`](scripts/rathena)
 (Docker). Linux packages, every option and environment variable, and the
-source layout are in [`Port/README.md`](Port/README.md).
+source layout are in [`docs/README.md`](docs/README.md).
 
 ## Repository
 
@@ -75,6 +75,7 @@ ThirdParty/   third-party sources the client was built with
 Recovered/    recovered sources used by the matching build only
 scripts/      matching build (exe/), local rAthena (rathena/), decompilation workspace helpers
 data/         compile.json and other data for the matching build
+docs/         Caravan's documentation: build and run, status, notes, contributor guide
 ```
 
 ## Built on rodecomp
@@ -96,15 +97,23 @@ python scripts/exe/gen_ide.py      # optional: build/Ragexe.sln and a compilatio
 ## Contributing
 
 - Work on Caravan (anything under `Port/`, and `Source/` edits for 64-bit or
-  other platforms): read [`Port/AGENTS.md`](Port/AGENTS.md) for the rules,
+  other platforms): read [`docs/AGENTS.md`](docs/AGENTS.md) for the rules,
   build and test commands, and commit and pull request conventions;
-  [`Port/NOTES.md`](Port/NOTES.md) records the design decisions and what each
+  [`docs/NOTES.md`](docs/NOTES.md) records the design decisions and what each
   phase found.
 - Decompilation work (matching functions with the `td` workflow): read
   [`AGENTS.md`](AGENTS.md) and [`CODING_RULES.md`](CODING_RULES.md).
 
 Caravan's code is ordinary, commented C++20. The no-comments and annotation
 rules of `CODING_RULES.md` apply only to `Source/`.
+
+## Credits
+
+Caravan is built on [rodecomp](https://github.com/rodecomp/rodecomp), the
+matching decompilation of the Ragnarok Online client. Everything under
+`Source/`, the matching build and its tooling come from the rodecomp project
+and its contributors; Caravan would not exist without their work. Third-party
+libraries are credited, with their licences, in the files that use them.
 
 Ragnarok Online is a trademark of Gravity Co., Ltd. Caravan is not affiliated
 with or endorsed by Gravity.

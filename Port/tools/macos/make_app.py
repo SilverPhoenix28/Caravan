@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs ragexe into a macOS app bundle (phase 8 of Port/STATUS.md).
+"""Packs ragexe into a macOS app bundle (phase 8 of docs/STATUS.md).
 
     python3 Port/tools/macos/make_app.py <build>/bin [--out <dir>] [--moltenvk <libMoltenVK.dylib>]
 

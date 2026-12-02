@@ -3,7 +3,7 @@
 # `rodecomp_port_options` is an INTERFACE target: link it to get C++20, the
 # RODECOMP_PORT define and the warning set. Port code is UTF-8 on every
 # compiler. Source/ translation units added in phase 2 get their own
-# execution-charset handling (CP949), see NOTES.md.
+# execution-charset handling (CP949), see docs/NOTES.md.
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -43,7 +43,7 @@ if(RODECOMP_PORT_ASAN)
     add_compile_options(/fsanitize=address)
     add_link_options(/INCREMENTAL:NO)
   else()
-    # Recoverable, so known original bugs (NOTES.md) can be logged and skipped
+    # Recoverable, so known original bugs (docs/NOTES.md) can be logged and skipped
     # with ASAN_OPTIONS=halt_on_error=0.
     add_compile_options(-fsanitize=address -fsanitize-recover=address -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address -fsanitize-recover=address)

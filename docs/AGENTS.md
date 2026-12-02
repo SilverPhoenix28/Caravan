@@ -13,6 +13,9 @@ Start with:
 - [`NOTES.md`](NOTES.md): design decisions and everything each phase found.
   Search it before you debug something; the cause may already be written down.
 
+These docs live in `docs/`. File paths in them are relative to `Port/` unless
+they start with a top-level folder (`Source/`, `scripts/`, `docs/`, ...).
+
 ## Hard rules
 
 1. **The matching build stays byte-identical.** The x86 `Ragexe.exe` built by

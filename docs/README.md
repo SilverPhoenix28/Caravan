@@ -1,4 +1,4 @@
-# Caravan (Port/)
+# Caravan: building and running
 
 Caravan is the portable build of the decompiled client for **Windows x64**, **Linux x86_64**
 and **macOS on Apple Silicon** (arm64, phase 8), with **Vulkan** as its only
