@@ -43,6 +43,16 @@ int main() {
   std::uint32_t size = sizeof(value);
   PORT_CHECK(reg::QueryValue(key, "WIDTH", &type, reinterpret_cast<std::uint8_t*>(&value), &size) == reg::kFileNotFound);
 
+  // Setup.exe defaults stand in for values never stored: sound on (2D).
+  size = sizeof(value);
+  PORT_CHECK(reg::QueryValue(key, "SOUNDMODE", &type, reinterpret_cast<std::uint8_t*>(&value), &size) == reg::kSuccess);
+  PORT_CHECK(type == kRegDword && value == 1 && size == 4);
+  value = 0;
+  PORT_CHECK(reg::SetValue(key, "SoundMode", kRegDword, reinterpret_cast<const std::uint8_t*>(&value), sizeof(value)) == reg::kSuccess);
+  value = 7;
+  size = sizeof(value);
+  PORT_CHECK(reg::QueryValue(key, "SOUNDMODE", &type, reinterpret_cast<std::uint8_t*>(&value), &size) == reg::kSuccess && value == 0);
+
   // DWORD round trip, case-insensitive names.
   value = 1280;
   PORT_CHECK(reg::SetValue(key, "WIDTH", kRegDword, reinterpret_cast<const std::uint8_t*>(&value), sizeof(value)) == reg::kSuccess);

@@ -16,7 +16,8 @@ damage numbers, skills, UI, the 2D sprites and the 3D world (ground, RSM
 models, effects, water) on Vulkan, and Granny `.gr2` models (WoE flags,
 emperium, guardians) through the port's own loader. Windows is the main
 test platform; Linux runs in a WSLg window against a Windows-hosted rAthena.
-There is no sound yet (phase 7, next). macOS on Apple Silicon is planned as
+Sound (phase 7): effects and background music through
+miniaudio, in place of Miles Sound System. macOS on Apple Silicon is planned as
 phase 8 (MoltenVK; see STATUS.md).
 See [`STATUS.md`](STATUS.md) for milestones and what is next,
 [`NOTES.md`](NOTES.md) for the survey, design decisions and what each phase
@@ -96,6 +97,7 @@ not touched).
 | `RODECOMP_CODEPAGE` | the client's ANSI code page on Linux (default 949, Korean) |
 | `RODECOMP_HEADLESS=1` | render without a window (Linux also does so when SDL has no video driver) |
 | `RODECOMP_LOG=debug` | verbose logging |
+| `RODECOMP_AUDIO` | `0` / `off`: no audio device, sounds are silent; `null`: miniaudio's null backend (no output, real timing; tests) |
 | `RODECOMP_HEAP_CHECK=1` | Windows: validate the heap at Lua loads and message boxes (debugging) |
 | `RODECOMP_VK_VALIDATION=1` | enable the Khronos validation layer (errors are logged and counted) |
 | `RODECOMP_SCREENSHOT=file.png` | write the back buffer of frame `RODECOMP_SCREENSHOT_FRAME` (default 60) |
@@ -131,8 +133,9 @@ Port/
   render/vulkan/     instance, device selection, swapchain, frame loop
   render/shadow/     port version of Render/DX7/RenderSystemDX7.h (DX7 requests use Direct3D 9)
   app/               ragexe's main() and data folder switch; port_vkclear
-  stubs/             inert stand-ins (security, Bink/Miles, services, libcurl)
+  stubs/             inert stand-ins (security, Bink, services, libcurl)
   media/             ijl15 on stb_image
+  audio/             Miles Sound System API (MilesApi.cpp, with the client glue) on a mixer over miniaudio
   media/granny/      Granny2 runtime: .gr2 container, Oodle0, wavelet textures, animation,
                      skinning, and the granny2.dll API the client imports
   net/               ServerRedirect (official server names -> --server)
@@ -140,7 +143,7 @@ Port/
   tools/             generators, census scripts, port_grf_probe, port_gr2_probe
 ```
 
-Folders from the full plan (`audio/`, `video/`, `text/`, `config/`, `setup/`)
+Folders from the full plan (`video/`, `text/`, `config/`, `setup/`)
 are added by the phase that first needs them.
 
 Port code is ordinary, commented C++20. The no-comments and annotation rules of
