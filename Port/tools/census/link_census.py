@@ -1,8 +1,8 @@
 """Link every client object (GCC build) into a throwaway executable and group
-the unresolved symbols, for Port/STATUS.md.
+the unresolved symbols, for docs/STATUS.md.
 
 Usage (Linux, after building the client objects with GCC):
-  python3 Port/tools/census/link_census.py <build dir> Port/LINK_CENSUS.md
+  python3 Port/tools/census/link_census.py <build dir> docs/LINK_CENSUS.md
 """
 import collections
 import re

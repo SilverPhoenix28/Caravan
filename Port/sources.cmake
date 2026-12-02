@@ -24,7 +24,7 @@ set(RODECOMP_ROOT "${CMAKE_CURRENT_LIST_DIR}/..")
 get_filename_component(RODECOMP_ROOT "${RODECOMP_ROOT}" ABSOLUTE)
 
 # --- Exclusions -----------------------------------------------------------------
-# Prefix entries end in "/". Reasons are in NOTES.md ("Planned exclusions").
+# Prefix entries end in "/". Reasons are in docs/NOTES.md ("Planned exclusions").
 set(RODECOMP_PORT_EXCLUDED
   # Direct3D 7 backend (DirectDraw): not ported. The Direct3D 9 backend is
   # compiled as is, on the port's Direct3D 9 over Vulkan (Port/render/d3d9);

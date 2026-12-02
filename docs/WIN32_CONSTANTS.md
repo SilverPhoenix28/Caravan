@@ -1,5 +1,7 @@
 # Win32 constants generator
 
+The generator lives in `Port/tools/win32_constants/`.
+
 `Port/compat/linux/win32/Win32Constants.h` holds the values of the Win32 /
 Direct3D constants that the port's `Source/` units use (`WM_*`, `VK_*`,
 `MB_*`, charsets, `D3DTOP_*`, error codes, ...). The values are taken from the
@@ -24,7 +26,7 @@ python Port/tools/win32_constants/make_constants_header.py constants_raw.h \
 ```
 
 - `win32_surface.py` lists the identifiers the port's units use that mingw
-  defines (the "Win32 surface", see `Port/NOTES.md`).
+  defines (the "Win32 surface", see [`NOTES.md`](NOTES.md)).
 - `extract_constants.py` resolves their values, plus every name in
   `extra_constants.txt`: names the token scan misses (used only in headers it
   skips, e.g. `WAIT_TIMEOUT`), and a few values mingw lacks are set by hand in

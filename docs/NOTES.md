@@ -284,7 +284,8 @@ All proven by the full rebuild above. Three kinds:
     (`__stdio_common_vsscanf`, `_vsnprintf_s_l`, `std::_Random_device`, ...).
 - **`Port/compat/linux/`** (non-Windows include path): `windows.h` and the other
   SDK headers the units include. LP64-safe types (DWORD is 32-bit). Constants
-  generated from mingw-w64 by `Port/tools/win32_constants` (exact values, 335).
+  generated from mingw-w64 by `Port/tools/win32_constants` (exact values, 335;
+  see [`WIN32_CONSTANTS.md`](WIN32_CONSTANTS.md)).
   Function declarations only; implementations are phase 3 (link census).
   `<Windows.h>` (capital W) is generated into the build tree.
   Winsock: BSD sockets plus Winsock-signature `send`/`recv` overloads.
@@ -990,7 +991,7 @@ TranslateText, AllowMultipleInstances).
   new literals): the instance mutex, the `data.grf` load and both sides of
   `InitializeServiceStrings` (`Launcher.cpp`), `PakRegistry::Read`,
   `UIWindow::DrawTextAt` / `DrawRightAlignedText`, and `CConnection::Connect`.
-  Port/AGENTS.md rule 2 names them as the one exception to "Source/ only for
+  AGENTS.md rule 2 names them as the one exception to "Source/ only for
   64-bit and Linux fixes". A capability that is off returns at once; the
   matching build never sees the calls.
 - **Build time, not run time.** Each capability is a CMake option

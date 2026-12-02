@@ -1,7 +1,7 @@
 # Portable build of the rodecomp client (Windows x64 + Linux x86_64, Vulkan).
 #
 # Phase 1 (skeleton): an SDL3 window that a Vulkan swapchain clears to a colour.
-# Later phases add Source/ translation units (see NOTES.md / STATUS.md).
+# Later phases add Source/ translation units (see docs/NOTES.md / docs/STATUS.md).
 cmake_minimum_required(VERSION 3.25)
 
 # Configurable on its own (`cmake -S Port`) or through the root CMakeLists.txt.

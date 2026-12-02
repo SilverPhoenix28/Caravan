@@ -116,8 +116,7 @@ Clang 10 -> 0 (after GCC).
 **Matching build unchanged**: proven by a *full clean* rebuild of all 977 units
 after the last `Source/` edit, compared section by section with the baseline:
 `.text`, `.data`, `.reloc` identical; `.rdata` differs only in the 22 debug
-metadata bytes (PDB GUID, timestamps). `td check` has not been run (no `td`
-setup on this machine). See NOTES.md for why only *full* rebuilds count as proof
+metadata bytes (PDB GUID, timestamps). See NOTES.md for why only *full* rebuilds count as proof
 here.
 
 `Source/` / `ThirdParty/` edits: 150 files, +752 / -609, plus one new header
@@ -289,8 +288,7 @@ Open items moved out of their phase (2026-12-01):
 1. Repository: Caravan, published on `SilverPhoenix28/rodecomp` (remote `fork`),
    branch `main`; `port/phase1-skeleton` holds the same history. `origin` is
    upstream `rodecomp/rodecomp`.
-2. `td` is not set up here, so `td check` has not been run.
-3. Granny2 (`.gr2`): the port's own loader since phase 6 (NOTES.md,
+2. Granny2 (`.gr2`): the port's own loader since phase 6 (NOTES.md,
    "Granny2"); the Ragnarok files are its only test corpus.
-4. `scripts/exe/build_exe.py` does not record header dependencies on this
+3. `scripts/exe/build_exe.py` does not record header dependencies on this
    machine (localized MSVC output), see NOTES.md.

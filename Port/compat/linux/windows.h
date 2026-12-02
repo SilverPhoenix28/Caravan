@@ -1,5 +1,5 @@
 // Linux replacement for <windows.h>, limited to what the port's Source units
-// use. Not a general Win32 emulation layer: see NOTES.md ("Win32 surface").
+// use. Not a general Win32 emulation layer: see docs/NOTES.md ("Win32 surface").
 //
 // This directory is on the include path only for non-Windows builds; Windows
 // builds see the real SDK header. A few units write <Windows.h>; CMake
