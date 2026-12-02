@@ -486,7 +486,10 @@ long long UIBank_NewWnd::TransactionAmount(unsigned char deposit) {
       return 0;
     }
     const long long amount = g_session.m_bankBalance - excess;
-    return cash + amount > 0x7FFFFFFF ? static_cast<long long>(0x7FFFFFFF - g_session.m_zeny) : amount;
+    if (g_session.m_zeny + amount > 0x7FFFFFFF) {
+      return 0x7FFFFFFF - g_session.m_zeny;
+    }
+    return amount;
   }
   if (text.empty()) {
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BANK_NOMSG)), 255, 0, 0, 0);
@@ -729,13 +732,12 @@ void UIMessageBox::Configure(
     int x = width - 91;
 
     for (int index = 1; index < 3; ++index) {
-      positions[index][0] = x;
       auto* button = new UIBitmapButton();
       button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
       button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
       button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), 2, 0);
       button->SetSize(button->BitmapWidth(), button->BitmapHeight());
-      button->Move(positions[index][0], positions[index][1]);
+      button->Move(x, positions[index][1]);
       button->SetId(ids[index]);
       this->AddChild(button);
       x += 45;
@@ -1237,7 +1239,8 @@ void UIReplayRECControlWnd::ApplyMode() {
     this->tabs[0]->Move(6, 5);
   } else if (this->mode == REPLAY_RECORDING_WINDOW_MODE_RECORDING) {
     this->recordStart = timeGetTime();
-    this->recordStartButton->Move(-100, -100);
+    UIWindow* const* button = &this->recordStartButton;
+    (*button)->Move(-100, -100);
 
     for (int index = 0; index < 4; ++index) {
       this->tabs[index]->Move(-100, -100);
@@ -2577,13 +2580,15 @@ std::vector<unsigned char> UIChatRoomWnd::SerializeReplayData() {
   AppendRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_CHAT_ROOM_MEMBER_LIMIT, &this->info.memberLimit, 4));
   AppendRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_CHAT_ROOM_ID, &this->info.id, 4));
 
-  for (auto it = this->memberRoles.begin(); it != this->memberRoles.end(); ++it) {
+  const auto end = this->memberRoles.end();
+  auto it = this->memberRoles.begin();
+  for (; it != end; ++it) {
     if (it->second == CHAT_ROOM_ROLE_OWNER) {
       AppendRecord(records, MakeChatRoomRecord(0x501E, it->first.data(), static_cast<std::uint32_t>(it->first.size())));
     }
   }
 
-  for (auto it = this->memberRoles.begin(); it != this->memberRoles.end(); ++it) {
+  for (it = this->memberRoles.begin(); it != end; ++it) {
     if (it->second != CHAT_ROOM_ROLE_OWNER) {
       AppendRecord(records, MakeChatRoomRecord(0x501F, it->first.data(), static_cast<std::uint32_t>(it->first.size())));
     }
@@ -3971,28 +3976,27 @@ void UISelectServerWnd::OnCreate(int width, int height) {
   const int listHeight = height - 55;
   this->m_serverList = new UIServerListBox();
   this->m_serverList->Configure(12, 22, listWidth, listHeight, 0);
+  this->m_serverList->backgroundRed = 240;
   this->m_serverList->backgroundGreen = 240;
   this->m_serverList->backgroundBlue = 240;
-  this->m_serverList->backgroundRed = 240;
   this->m_serverList->SetId(ID_OK);
   this->AddChild(this->m_serverList);
 
   const std::string prefix("유저인터페이스\\");
-  const int ids[4] = {ID_OK, ID_CANCEL, ID_EXIT, ID_SELECT_REPLAY};
   const char* const names[4][3] = {
       {"btn_ok", "btn_ok_a", "btn_ok_b"},
       {"btn_cancel", "btn_cancel_a", "btn_cancel_b"},
       {"login_interface\\btn_exit", "login_interface\\btn_exit_a", "login_interface\\btn_exit_b"},
       {"replay_interface\\btn_replay", "replay_interface\\btn_replay_a", "replay_interface\\btn_replay_b"},
   };
+  const int ids[4] = {ID_OK, ID_CANCEL, ID_EXIT, ID_SELECT_REPLAY};
   int positions[4][2] = {{189, height - 24}, {234, height - 24}, {-100, -100}, {130, height - 24}};
   if (g_modeMgr.GetLoginMode()->cursorType == LOGIN_STATE_SELECT_MAP) {
-    positions[3][0] = -100;
-    positions[3][1] = -100;
+    positions[3][0] = positions[3][1] = -100;
   }
 
   for (int i = 0; i < 4; ++i) {
-    if (!g_launchPassCommandLine && ids[i] == 400) {
+    if (!g_launchPassCommandLine && ids[i] == ID_SELECT_REPLAY) {
       continue;
     }
 
@@ -4004,7 +4008,7 @@ void UISelectServerWnd::OnCreate(int width, int height) {
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
     this->AddChild(button);
-    if (ids[i] == 221) {
+    if (ids[i] == ID_EXIT) {
       this->m_okButton = button;
     }
   }

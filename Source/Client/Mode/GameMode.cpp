@@ -44,6 +44,7 @@
 #include "Contents/Actors/MousePointer.h"
 #include "Contents/Actors/RenderObject.h"
 #include "Contents/Items/ItemInfo.h"
+#include "Contents/Items/ItemDescriptionCopy.h"
 #include "Contents/Actors/PlayerNameDictionary.h"
 #include "Contents/Effects/Particles/Particle.h"
 #include "Contents/Skills/ClientSkills.h"
@@ -1566,15 +1567,15 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       return 0;
     case MM_SHOW_IMAGE: {
       const std::string text(reinterpret_cast<const char*>(argument1));
-      this->miniMapTooltipId = argument2;
-      this->miniMapTooltipText = text;
+      this->miniMapIllustration.id = argument2;
+      this->miniMapIllustration.text = text;
       if (text.empty() && argument2 == ILLUSTRATION_CLEAR && argument3 == 0) {
-        this->miniMapTooltipId = ILLUSTRATION_MULTI_RESTORE;
+        this->miniMapIllustration.id = ILLUSTRATION_MULTI_RESTORE;
       }
-      LowercaseText(this->miniMapTooltipText);
-      if (this->miniMapTooltipText.find(".bmp") == std::string::npos &&
-          this->miniMapTooltipText.find(".png") == std::string::npos) {
-        this->miniMapTooltipText.append(".bmp", 4);
+      LowercaseText(this->miniMapIllustration.text);
+      if (this->miniMapIllustration.text.find(".bmp") == std::string::npos &&
+          this->miniMapIllustration.text.find(".png") == std::string::npos) {
+        this->miniMapIllustration.text.append(".bmp", 4);
       }
       this->UpdateMiniMapTooltip();
       return 0;
@@ -5446,6 +5447,7 @@ void CGameMode::PlaceWindowAtActor(UIWindow* window, CRenderObject* actor) {
   }
 
   int x = actor->render.screenX + offsetX;
+  int y = actor->render.screenY + offsetY;
   if (x < -3) {
     x = -3;
   }
@@ -5453,7 +5455,6 @@ void CGameMode::PlaceWindowAtActor(UIWindow* window, CRenderObject* actor) {
   if (maximumX < x) {
     x = maximumX;
   }
-  int y = actor->render.screenY + offsetY;
   if (y < -3) {
     y = -3;
   }
@@ -5646,7 +5647,7 @@ void CGameMode::RefreshStatusStateEffect(int actorId) {
 
 // OFFSET: 0x00CDBC30
 // FUNCTION: fn_21312
-void __stdcall LaunchBulletSpriteEffect(const vector3d* position, int actorId, float scale, int job) {
+void CGameMode::LaunchBulletSpriteEffect(const vector3d* position, int actorId, float scale, int job) {
   if (actorId == 0) {
     return;
   }
@@ -7055,7 +7056,7 @@ void CGameMode::ReceiveUiDragMessage(const unsigned char* message) {
     this->isDragAllowed = 0;
   } else if (this->isDragAllowed == 1 && g_windowMgr.itemDropCntWnd != nullptr) {
     if (drag.type != TYPE_CARD) {
-      const ITEM_DESC description = FindItemDescription(std::atoi(drag.name.c_str()));
+      const ITEM_DESC description(ITEM_DESC::InlineCopy, FindItemDescription(std::atoi(drag.name.c_str())));
       g_windowMgr.itemDropCntWnd->SendMsg(nullptr, UM_SETTEXT, 0, reinterpret_cast<std::intptr_t>(description.identifiedName), 0, 0);
     } else {
       const ItemCardName card = FindItemCardName(std::atoi(drag.name.c_str()));
@@ -7077,35 +7078,37 @@ std::vector<unsigned char> CGameMode::SaveGroundItems() {
   }
 
   for (auto it = this->scene->items.begin(); it != this->scene->items.end(); ++it) {
-    CItem* item = static_cast<CItem*>(*it);
+    CItem* item = *it;
     ItemEntryPacket packet;
     packet.packetType = ID_ZC_ITEM_ENTRY;
     packet.aid = item->itemAid;
     packet.itemId = item->itemId;
     packet.identified = item->identified;
 
-    int column;
-    int row;
-    int subColumn;
-    int subRow;
-    const float x = item->render.position.x;
-    const float z = item->render.position.z;
-    this->WorldSubcell(x, z, column, row, subColumn, subRow);
-    packet.x = static_cast<std::int16_t>(column);
-    packet.y = static_cast<std::int16_t>(row);
-    packet.subX = static_cast<unsigned char>(subColumn);
-    packet.subY = static_cast<unsigned char>(subRow);
+    {
+      int column;
+      int row;
+      int subColumn;
+      int subRow;
+      const float x = item->render.position.x;
+      const float z = item->render.position.z;
+      this->WorldSubcell(x, z, column, row, subColumn, subRow);
+      packet.x = static_cast<std::int16_t>(column);
+      packet.y = static_cast<std::int16_t>(row);
+      packet.subX = static_cast<unsigned char>(subColumn);
+      packet.subY = static_cast<unsigned char>(subRow);
+    }
 
     const int length = static_cast<int>(item->name.size());
     std::size_t digits = 0;
     for (int index = length - 4; index >= 0; --index) {
-      if (static_cast<CItem*>(*it)->name[index] == ' ') {
+      if ((*it)->name[index] == ' ') {
         break;
       }
       ++digits;
     }
     char text[6] = {};
-    std::memcpy(text, static_cast<CItem*>(*it)->name.c_str() + (length - 3) - digits, digits);
+    std::memcpy(text, (*it)->name.c_str() + (length - 3) - digits, digits);
     packet.count = static_cast<std::int16_t>(std::atoi(text));
 
     const std::vector<unsigned char> chunk = MakeFilledRecordChunk(REPLAY_CHUNK_GROUND_ITEMS_FALL_ENTRY, packet);
@@ -8064,7 +8067,7 @@ void CGameMode::InitializeState() {
   this->skillId = SKILLID_NONE;
   g_pickInvert = 0;
   this->cardItemIndex = 0;
-  this->miniMapTooltipId = ILLUSTRATION_CLEAR;
+  this->miniMapIllustration.id = ILLUSTRATION_CLEAR;
   this->shownSkillId = -1;
 
   char subKey[512];
@@ -9005,9 +9008,9 @@ void CGameMode::ProcessActorClick(int& handled, ActorPickInfo* pick, CGameActor*
       g_session.attackMercenaryEnemy = 0;
     } else {
       this->SetCursorAction(CURSOR_ACTION_SKILL_TARGET);
+      g_session.mercenaryEnemyGid = actor->render.accountId;
       g_session.mercenaryEnemyX = 0;
       g_session.mercenaryEnemyY = 0;
-      g_session.mercenaryEnemyGid = actor->render.accountId;
       g_session.moveMercenaryEnemy = 0;
       g_session.attackMercenaryEnemy = 1;
     }
@@ -9074,6 +9077,11 @@ CGameActor* CGameMode::NewActor(int job) {
 // GLOBAL: gl_25393
 int g_hoverActorGid;
 
+// INLINED
+static std::string NameFromCard(CActorNameCardHolder& cards, std::uint32_t id) {
+  return cards.Name(id);
+}
+
 // OFFSET: 0x00CD8170
 // FUNCTION: fn_46324
 __forceinline void CGameMode::ShowHoverActorName(CGameActor* actor) {
@@ -9081,52 +9089,57 @@ __forceinline void CGameMode::ShowHoverActorName(CGameActor* actor) {
     return;
   }
 
-  UINameBalloonText*& itemBalloon = this->itemNameBalloon;
-  this->EnsureNameBalloon(itemBalloon);
+  this->EnsureNameBalloon(this->itemNameBalloon);
   CActorNameCard card = this->nameCard.Lookup(actor->render.accountId);
-  if (card.received) {
-    actor->hasHp == 1 && (this->scene->isPKZone == 1 || this->scene->isSiegeMode == 1)
-        ? card.name = "??????"
-        : card.name = static_cast<const std::string&>(this->nameCard.Name(actor->render.accountId));
-
-    if (g_session.IsMonsterActor(actor) == 1) {
-      UINameBalloonText* balloon = itemBalloon;
-      unsigned char monsterType;
-      if (actor->GetEffectiveJob(-1) == JT_GUILD_SKILL_FLAG) {
-        monsterType = MONSTER_BALLOON_NO_ICON;
-      } else {
-        monsterType = actor->hpGaugeFlags;
-      }
-      balloon->SetName(card, actor->IsPlayerClass(actor->GetEffectiveJob(-1)) == 0, monsterType);
-    } else {
-      itemBalloon->SetName(card, actor->IsPlayerClass(actor->GetEffectiveJob(-1)) == 0, MONSTER_BALLOON_NO_ICON);
-    }
-
-    const unsigned char showEmblem = g_serviceOptions.Get(TT_SHOW_EMBLEM_ON_OFF);
-    if ((g_session.IsNpcJob(actor->GetEffectiveJob(-1)) || g_session.IsMonsterActor(actor)) && card.groupIconId) {
-      itemBalloon->SetIcon(FormatOwnedString("유저인터페이스\\group\\group_%d.bmp", card.groupIconId).c_str(), 0);
-    } else if (g_session.IsAllyActor(actor->render.accountId, actor->GetEffectiveJob(-1)) && card.groupIconId) {
-      this->nameBalloon->SetIcon(FormatOwnedString("유저인터페이스\\group\\group_%d.bmp", card.groupIconId).c_str(), 0);
-    } else if (actor->GetGdid() && showEmblem) {
-      std::string emblem = g_guildMgr->GetEmblemFilename(actor->GetGdid());
-      const unsigned char framedEmblem = g_serviceOptions.Get(TT_EMBLEM_FRAME_ON_OFF);
-      itemBalloon->SetIcon(emblem.c_str(), g_modeMgr.GetGameMode()->scene->isSiegeMode == 1 && framedEmblem ? 1 : 0);
-    } else {
-      itemBalloon->SetIcon("", 0);
-    }
-
-    UINameBalloonText* balloon = itemBalloon;
-    if (balloon) {
-      balloon->m_textColor = this->ActorNameColor(actor->GetEffectiveJob(-1), actor->render.accountId);
-      balloon->m_outlineColor = 0;
-    }
-    this->PlaceWindowAtActor(itemBalloon, actor);
+  if (!card.received) {
+    return;
   }
+
+  if (actor->hasHp == 1 && (this->scene->isPKZone == 1 || this->scene->isSiegeMode == 1)) {
+    card.name = std::string_view("??????");
+  } else {
+    card.name = std::string_view(NameFromCard(this->nameCard, actor->render.accountId));
+  }
+
+  if (g_session.IsMonsterActor(actor) == 1) {
+    this->itemNameBalloon->SetName(
+      card, actor->IsPlayerClass(actor->GetEffectiveJob(-1)) == 0, actor->GetEffectiveJob(-1) == JT_GUILD_SKILL_FLAG ? 0 : actor->hpGaugeFlags
+    );
+  } else {
+    this->itemNameBalloon->SetName(card, actor->IsPlayerClass(actor->GetEffectiveJob(-1)) == 0, 0);
+  }
+
+  const unsigned char showEmblem = g_serviceOptions.Get(TT_SHOW_EMBLEM_ON_OFF);
+  if ((g_session.IsNpcJob(actor->GetEffectiveJob(-1)) || g_session.IsMonsterActor(actor)) && card.groupIconId) {
+    this->itemNameBalloon->SetIcon(FormatOwnedString("유저인터페이스\\group\\group_%d.bmp", card.groupIconId).c_str(), 0);
+  } else if (g_session.IsAllyActor(actor->render.accountId, actor->GetEffectiveJob(-1)) && card.groupIconId) {
+    this->nameBalloon->SetIcon(FormatOwnedString("유저인터페이스\\group\\group_%d.bmp", card.groupIconId).c_str(), 0);
+  } else if (actor->GetGdid() && showEmblem) {
+    CGuildMgr* guildMgr = g_guildMgr;
+    std::string emblem = guildMgr->GetEmblemFilename(actor->GetGdid());
+    const unsigned char framedEmblem = g_serviceOptions.Get(TT_EMBLEM_FRAME_ON_OFF);
+    if (g_modeMgr.GetGameMode()->scene->isSiegeMode == 1 && framedEmblem) {
+      this->itemNameBalloon->SetIcon(emblem.c_str(), 1);
+    } else {
+      this->itemNameBalloon->SetIcon(emblem.c_str(), 0);
+    }
+  } else {
+    this->itemNameBalloon->SetIcon("", 0);
+  }
+
+  UINameBalloonText* balloon = this->itemNameBalloon;
+  if (balloon) {
+    const int job = actor->GetEffectiveJob(-1);
+    balloon->m_textColor = this->ActorNameColor(job, actor->render.accountId);
+    balloon->m_outlineColor = 0;
+  }
+  this->PlaceWindowAtActor(this->itemNameBalloon, actor);
 }
 
 // OFFSET: 0x00CDFE10
 // FUNCTION: fn_21328
 int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
+  volatile int& ret = result;
   if (g_mouse.buttons[0] == 1 && pick) {
     UIMacroReporterWnd* reporter = static_cast<UIMacroReporterWnd*>(g_windowMgr.LookupWindow(WID_MACROREPORTERWND));
     if (reporter && reporter->activeOnly == true && reporter->m_mode == MACRO_REPORT_MODE_CHARACTER) {
@@ -9136,7 +9149,7 @@ int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
   }
 
   if (g_windowMgr.LookupWindow(WID_COLLECTIONSYSTEMWND) || this->skillUseType == SUT_TO_GROUND) {
-    return result;
+    return ret;
   }
 
   int& lockedPick = this->forcedAttack;
@@ -9151,9 +9164,9 @@ int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
       } else {
         this->SetCursorAction(CURSOR_ACTION_DEFAULT);
         if (!pick) {
-          return result;
+          return ret;
         }
-        result = MOUSE_INPUT_UNHANDLED;
+        ret = MOUSE_INPUT_UNHANDLED;
       }
     } else {
       if (g_mouse.buttons[0] == 2) {
@@ -9165,14 +9178,14 @@ int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
     }
   } else if (!pick) {
     if (lockedPick != 0 || g_mouse.buttons[0] == 1) {
-      return result;
+      return ret;
     }
     if (this->oldMouseX == g_mouse.x && this->oldMouseY == g_mouse.y) {
-      return result;
+      return ret;
     }
     pickTarget = 0;
     clickTarget = 0;
-    return result;
+    return ret;
   }
 
   if (lockedPick == 0) {
@@ -9192,10 +9205,10 @@ int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
       CGameActor* actor = this->scene->GetGameActorByAID(clickTarget);
       if (actor) {
         this->ProcessActorClick(result, pick, actor);
-        return result;
+        return ret;
       }
       clickTarget = 0;
-      return result;
+      return ret;
     }
 
     if (pickTarget != 0) {
@@ -9205,18 +9218,18 @@ int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
           lockedPick = 0;
         }
         this->ProcessActorPick(result, pick, actor);
-        return result;
+        return ret;
       }
       pickTarget = 0;
-      return result;
+      return ret;
     }
   }
 
-  if (pick && result == MOUSE_INPUT_UNHANDLED) {
+  if (pick && ret == MOUSE_INPUT_UNHANDLED) {
     this->ShowActorNameBalloon(pick->accountId);
-    result = this->HandleActorPick(pick, MOUSE_INPUT_UNHANDLED);
+    ret = this->HandleActorPick(pick, MOUSE_INPUT_UNHANDLED);
   }
-  return result;
+  return ret;
 }
 
 #include "Contents/World/WorldModelView.h"
@@ -10886,39 +10899,41 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
   }
   case TT_PROBABILITY_TEST: {
     this->recordItemPickups = this->recordItemPickups == 0;
-    std::string server("Dev");
-    if (g_serviceMode != ServerPrimary || server.compare(g_launchServerName) == 0) {
-      SYSTEMTIME time;
-      GetLocalTime(&time);
-      if (this->recordItemPickups == 1) {
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>("확률 로그 시작"), 0x64FFFF, 0, 0, 0);
-        std::string name(FormatString("ProbabilityLog(%02d-%02d-%02d).txt", time.wYear, time.wMonth, time.wDay));
-        FILE* file = std::fopen(name.c_str(), "a");
-        if (file) {
-          std::fprintf(file, "시작 : %02d-%02d-%02d %02d:%02d:%02d \n", time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute,
-                       time.wSecond);
-        }
-        std::fclose(file);
-      } else {
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>("확률 로그 끝"), 0x64FFFF, 0, 0, 0);
-        std::string name(FormatString("ProbabilityLog(%02d-%02d-%02d).txt", time.wYear, time.wMonth, time.wDay));
-        FILE* file = std::fopen(name.c_str(), "a");
-        if (file) {
-          for (const auto& entry : this->itemPickupCounts) {
-            int itemId = entry.first;
-            int count = entry.second;
-            ITEM_INFO item;
-            item.SetItemId(itemId);
-            item.identified = 1;
-            std::string line = std::format("ID : {}, {}, {}개 \n", itemId, item.DisplayName(0).c_str(), count);
-            std::fprintf(file, line.c_str());
-          }
-          std::fprintf(file, "끝 : %02d-%02d-%02d %02d:%02d:%02d \n\n", time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute,
-                       time.wSecond);
-          std::fclose(file);
-        }
-        this->itemPickupCounts.clear();
+    const std::string server("Dev");
+    if (g_serviceMode == ServerPrimary && server.compare(g_launchServerName) != 0) {
+      break;
+    }
+
+    SYSTEMTIME time;
+    GetLocalTime(&time);
+    if (this->recordItemPickups == 1) {
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>("확률 로그 시작"), 0x64FFFF, 0, 0, 0);
+      std::string name(FormatString("ProbabilityLog(%02d-%02d-%02d).txt", time.wYear, time.wMonth, time.wDay));
+      FILE* file = std::fopen(name.c_str(), "a");
+      if (file) {
+        std::fprintf(file, "시작 : %02d-%02d-%02d %02d:%02d:%02d \n", time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute,
+                     time.wSecond);
       }
+      std::fclose(file);
+    } else {
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>("확률 로그 끝"), 0x64FFFF, 0, 0, 0);
+      std::string name(FormatString("ProbabilityLog(%02d-%02d-%02d).txt", time.wYear, time.wMonth, time.wDay));
+      FILE* file = std::fopen(name.c_str(), "a");
+      if (file) {
+        for (const auto& entry : this->itemPickupCounts) {
+          int itemId = entry.first;
+          int count = entry.second;
+          ITEM_INFO item;
+          item.SetItemId(itemId);
+          item.identified = 1;
+          std::string line = std::format("ID : {}, {}, {}개 \n", itemId, item.DisplayName(0).c_str(), count);
+          std::fprintf(file, line.c_str());
+        }
+        std::fprintf(file, "끝 : %02d-%02d-%02d %02d:%02d:%02d \n\n", time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute,
+                     time.wSecond);
+        std::fclose(file);
+      }
+      this->itemPickupCounts.clear();
     }
     break;
   }
@@ -11241,8 +11256,7 @@ void CGameMode::ProcessStatusIconTooltip(int x, int y) {
       {
         ITEM_INFO item = g_session.LookupClientItemByIdentity(g_session.equippedArrowIndex);
         if (item.identity[1] > 0) {
-          const std::string& formatted = FormatOwnedString("%s : %d", item.DisplayName(0).c_str(), item.quantity);
-          extra = formatted;
+          extra = static_cast<const std::string&>(FormatOwnedString("%s : %d", item.DisplayName(0).c_str(), item.quantity));
           color = 0xFABEBE;
         }
       }

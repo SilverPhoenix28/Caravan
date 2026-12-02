@@ -687,35 +687,33 @@ void CGameActor::SetAction(unsigned animation, int motion, int repeat) {
 // OFFSET: 0x00CC15F0
 // FUNCTION: fn_21121
 int CRenderObject::HoverHeight() {
-  const int frozen = this->render.flags & 0x40000;
   this->render.hoverAngle += 2;
-  short angle = this->render.hoverAngle;
-  if (angle >= 360) {
+  if (this->render.hoverAngle >= 360) {
     this->render.hoverAngle -= 360;
-    angle = this->render.hoverAngle;
   }
+  const bool frozen = (this->render.flags & 0x40000) != 0;
   const int state = this->render.state;
-  if (state == ST_STAND || state == ST_MOVE || frozen != 0) {
+  if (state == ST_STAND || state == ST_MOVE || frozen) {
     if (this->render.hoverHeight < 20) {
-      if (angle % 30 == 0) {
+      if (this->render.hoverAngle % 30 == 0) {
         ++this->render.hoverHeight;
       }
-    } else if (this->render.hoverHeight > 20 && angle % 30 == 0) {
+    } else if (this->render.hoverHeight > 20 && this->render.hoverAngle % 30 == 0) {
       --this->render.hoverHeight;
     }
   } else if (state == ST_SIT) {
     if (this->render.hoverHeight < 100) {
-      if (angle % 30 == 0) {
+      if (this->render.hoverAngle % 30 == 0) {
         ++this->render.hoverHeight;
       }
-    } else if (this->render.hoverHeight > 100 && angle % 30 == 0) {
+    } else if (this->render.hoverHeight > 100 && this->render.hoverAngle % 30 == 0) {
       --this->render.hoverHeight;
     }
   } else if (this->render.hoverHeight != 0) {
     --this->render.hoverHeight;
   }
 
-  const short height = static_cast<short>(g_sinTable[angle] * g_effectIconRadius + this->render.hoverHeight);
+  const short height = static_cast<short>(g_sinTable[this->render.hoverAngle] * g_effectIconRadius + this->render.hoverHeight);
   CGameMode* mode = g_modeMgr.GetGameMode();
   const unsigned short scaled = static_cast<short>(400.0f / mode->camera->camera.desiredDistance * height);
   return static_cast<short>(scaled) < 0 ? 0 : scaled;
@@ -1871,7 +1869,7 @@ void CRenderObject::RenderBlur(
   for (int direction = 1; direction <= 4; ++direction) {
     const float distance = static_cast<float>(this->render.effectPhase) * scale;
     CGameMode* mode = g_modeMgr.GetGameMode();
-    const float spread = g_jitterDistanceScale / mode->camera->camera.desiredDistance * distance;
+    const float spread = 400.0f / mode->camera->camera.desiredDistance * distance;
     short alpha = static_cast<short>((30 - this->render.effectPhase) * 5);
     if (alpha < 0) {
       alpha = 0;
@@ -2131,7 +2129,7 @@ void CRenderObject::DrawSpriteEffects(
     }
   }
 
-  this->RenderBlur(cell, box, offset, bottomRhw, topRhw, palette, image, static_cast<float>(box->bottom - box->top) * g_fireflyNormalDrift, 0);
+  this->RenderBlur(cell, box, offset, bottomRhw, topRhw, palette, image, static_cast<float>(box->bottom - box->top) * 0.05f, 0);
   this->RenderAura(quad, cell, box, offset, bottomRhw, topRhw, palette, image, *blend, 0);
   this->ApplySpriteJitter(quad, box, offset, 21, 10);
 
@@ -2512,7 +2510,7 @@ void CGameActor::LaunchAttackProjectile(int target, float scale) {
   case JT_CH1_MI:
   case JT_CH1_RA_1:
   case JT_CH1_MI_1:
-    LaunchBulletSpriteEffect(&this->render.position, target, scale, this->GetEffectiveJob(-1));
+    mode->LaunchBulletSpriteEffect(&this->render.position, target, scale, this->GetEffectiveJob(-1));
     return;
   default:
     return;
@@ -4389,8 +4387,9 @@ void CGameActor::SetCharm(int type, int count) {
     return;
   }
 
+  volatile int& countRef = count;
   this->charmType = type;
-  this->charmCount = count;
+  this->charmCount = countRef;
   if (g_effectMgr->HasAllocator(EF_CHOOKGI)) {
     CEffect* effect;
     if (type == ACTOR_CHARM_WATER) {
@@ -4418,7 +4417,7 @@ void CGameActor::SetCharm(int type, int count) {
     }
 
     if (effect != nullptr) {
-      static_cast<CEnergyOrbEffect*>(effect)->SetCount(count);
+      static_cast<CEnergyOrbEffect*>(effect)->SetCount(countRef);
     }
   } else {
     CRagEffect* effect;
@@ -4434,7 +4433,7 @@ void CGameActor::SetCharm(int type, int count) {
       effect = this->LaunchEffect(EF_CHOOKGI, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
 
-    vector3d position{static_cast<float>(count), 0.0f, 0.0f};
+    vector3d position{static_cast<float>(countRef), 0.0f, 0.0f};
     if (effect != nullptr) {
       effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
     }
@@ -5359,11 +5358,9 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
   const int cellY = info->cellY;
   const int attackSpeed = info->attackSpeed;
   const int motionSpeed = info->motionSpeed;
-  if (hitCount > 0) {
-    if (hitCount > 36) {
-      hitCount = 1;
-    }
-  } else {
+  if (hitCount <= 0) {
+    hitCount = 1;
+  } else if (hitCount > 36) {
     hitCount = 1;
   }
 
@@ -5396,6 +5393,7 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
   } else {
     const CRenderObject* player = static_cast<const CRenderObject*>(mode->scene->player);
     targetPos.x = this->render.position.x - (player->render.position.x - this->render.position.x);
+    targetPos.y = this->render.position.y - (player->render.position.y - this->render.position.y);
     targetPos.z = this->render.position.z - (player->render.position.z - this->render.position.z);
   }
 
@@ -5745,6 +5743,10 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
   message.blueDamage = 0;
   message.skillId = skillId;
   message.skillTarget = 0;
+  if (skillId == PR_TURNUNDEAD) {
+    message.time += 500;
+  }
+
   switch (skillId) {
   case MO_COMBOFINISH:
   case CH_TIGERFIST:
@@ -5783,9 +5785,6 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
   case SJ_FLASHKICK:
     target->SendMsg(this, AM_WILL_BE_ATTACKED2, address, damage, 0, 0, 0, 0);
     break;
-  case PR_TURNUNDEAD:
-    message.time += 500;
-    [[fallthrough]];
   default:
     if (hitCount == 1) {
       target->SendMsg(this, AM_WILL_BE_ATTACKED, address, 0, 0, 0, 0, 0);
