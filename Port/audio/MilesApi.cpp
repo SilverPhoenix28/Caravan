@@ -26,6 +26,7 @@
 #include "Resource/Audio/MilesRuntime.h"
 #include "audio/Mixer.h"
 #include "audio/WaveFile.h"
+#include "features/CaravanHooks.h"
 #include "platform/Log.h"
 
 #if defined(_WIN32)
@@ -119,7 +120,9 @@ void PORT_STDCALL AIL_end_sample(void* sample) { Mixer::Instance().EndSample(sta
 
 // --- Streams ------------------------------------------------------------------------------
 
-void* PORT_STDCALL AIL_open_stream(void*, const char* name, int) { return Mixer::Instance().OpenStream(name); }
+void* PORT_STDCALL AIL_open_stream(void*, const char* name, int) {
+  return Mixer::Instance().OpenStream(CaravanCustomPath(name));
+}
 
 void PORT_STDCALL AIL_close_stream(void* stream) { Mixer::Instance().CloseStream(static_cast<Stream*>(stream)); }
 

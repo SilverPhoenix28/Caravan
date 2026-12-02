@@ -29,9 +29,25 @@ bool InDomain(const std::string& name, const std::string& domain) {
          name[name.size() - domain.size() - 1] == '.';
 }
 
+std::mutex& ServerMutex() {
+  static auto& value = *new std::mutex;
+  return value;
+}
+
+std::string& DefaultServer() {
+  static auto& value = *new std::string("127.0.0.1");
+  return value;
+}
+
 std::string ConfiguredServer() {
   const char* value = std::getenv("RODECOMP_SERVER");
-  std::string server = value != nullptr && value[0] != '\0' ? value : "127.0.0.1";
+  std::string server;
+  if (value != nullptr && value[0] != '\0') {
+    server = value;
+  } else {
+    std::lock_guard lock(ServerMutex());
+    server = DefaultServer();
+  }
   // A port is not used here (see the header); accept "host:port" anyway.
   const std::size_t colon = server.rfind(':');
   if (colon != std::string::npos) {
@@ -50,19 +66,27 @@ bool RedirectHost(const char* name, std::string& replacement) {
   std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   for (const char* domain : kOfficialDomains) {
     if (InDomain(lower, domain)) {
-      static const std::string server = ConfiguredServer();
+      const std::string server = ConfiguredServer();
       replacement = server;
       static std::mutex mutex;
       static std::set<std::string> reported;
       std::lock_guard lock(mutex);
       if (reported.insert(lower).second) {
-        PORT_LOG_INFO("Network: %s redirected to %s (the port never contacts official servers; --server sets the target)", name,
+        PORT_LOG_INFO("Network: %s redirected to %s (the port never contacts official servers; --server or clientinfo.xml sets the target)", name,
                       server.c_str());
       }
       return true;
     }
   }
   return false;
+}
+
+void SetDefaultServer(const std::string& host) {
+  if (host.empty()) {
+    return;
+  }
+  std::lock_guard lock(ServerMutex());
+  DefaultServer() = host;
 }
 
 }  // namespace port::net

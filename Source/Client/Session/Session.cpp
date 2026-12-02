@@ -93,6 +93,9 @@
 #include "UI/Skill/UINewSkillListWnd.h"
 #include "UI/Status/UIHomunInfoWnd.h"
 #include "UI/Status/UIMerInfoWnd.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // STATIC: 0x01732638
 // GLOBAL: gl_24474
@@ -2853,7 +2856,11 @@ void CSession::LoadMiniPartyInfo() {
 // OFFSET: 0x00DFD060
 // FUNCTION: fn_23603
 void CSession::LoadExternalSettings() {
+#if defined(RODECOMP_PORT)
+  switch (CaravanExternalSettingsService(g_serviceType)) {
+#else
   switch (g_serviceType) {
+#endif
   case ServiceKorea:
     switch (g_serviceMode) {
     case ServerSakray:

@@ -14,6 +14,9 @@
 #include <cstring>
 #include <intrin.h>
 #include <vector>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // STATIC: 0x016D5780
 // GLOBAL: gl_24382
@@ -5054,6 +5057,11 @@ int FindMessageId(const char* name) {
 // OFFSET: 0x00B00890
 // FUNCTION: fn_18371
 char* DecodeMessageRot(char* str) {
+#if defined(RODECOMP_PORT)
+  if (CaravanSkipMessageRot()) {
+    return str;
+  }
+#endif
   if (g_serviceType != ServiceKorea) {
     return str;
   }

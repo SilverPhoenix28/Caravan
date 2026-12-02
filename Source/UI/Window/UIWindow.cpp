@@ -93,6 +93,9 @@
 #include <string>
 #include <windows.h>
 #include <timeapi.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 namespace {
 #pragma pack(push, 1)
@@ -1184,6 +1187,9 @@ __declspec(noinline) void UIWindow::DrawTextAt(int x, int y, const char* text, i
   if (!bytes) {
     bytes = static_cast<int>(std::strlen(text));
   }
+#if defined(RODECOMP_PORT)
+  CaravanTranslateText(text, bytes);
+#endif
 
   TextContext context(*this->geometry.surface);
   context.SetFont(family, height, bold, italic);
@@ -1318,6 +1324,9 @@ void UIWindow::DrawRightAlignedText(int right, int y, const char* text, int byte
   if (bytes == 0) {
     bytes = static_cast<int>(std::strlen(text));
   }
+#if defined(RODECOMP_PORT)
+  CaravanTranslateText(text, bytes);
+#endif
 
   TextContext context(*this->geometry.surface);
   context.SetFont(family, height, bold, 0);
