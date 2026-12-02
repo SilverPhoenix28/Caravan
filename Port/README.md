@@ -72,6 +72,41 @@ Names from before the rename keep their `rodecomp` spelling for now: the
 `RODECOMP_*` environment variables and CMake options, `rodecomp-registry.txt`
 and the CMake project name. They work as documented below.
 
+## Capabilities and the build wizard
+
+Caravan can be built with optional capabilities, all off in a plain build
+(which keeps the client's own behaviour). They follow the
+[rodecomp-plugins](https://github.com/rodecomp/rodecomp-plugins) of the same
+purpose, built in at compile time instead of hooked at run time:
+
+| Capability | CMake option | What it does |
+|---|---|---|
+| Read clientinfo.xml | `CARAVAN_CLIENTINFO` | reads `data\clientinfo.xml`: the server address and port of its first `<connection>` (`--server` and `RODECOMP_SERVER` are then ignored), `<langtype>` as the service type, the `<aid>` / `<yellow>` GM lists, loading screens, and the `<clientinfo>` tags (`<readfolder>`, `<servicetype>`, ...). No server list window or login packet tweaks yet. |
+| Read data folder first | `CARAVAN_READ_DATA_FOLDER_FIRST` | loose files in the data folder win over the GRF archives (also turned on by clientinfo.xml's `<readfolder>`) |
+| Multiple GRFs | `CARAVAN_DATA_INI` | loads the archives of `DATA.INI`'s `[Data]` section (`0=` has the highest priority) instead of `data.grf` only; missing ones are skipped; `CARAVAN_DATA_INI_FILE=<file>` builds a DATA.INI into the client instead, so its folder needs none |
+| Translate text to English | `CARAVAN_TRANSLATE_TEXT` | the Korean texts built into the client (some titles and buttons, the report window, the play-time notice, dates); data-file texts come from your data folder |
+| Custom paths | `CARAVAN_CUSTOM_PATHS` | loads your own files in place of the client's, as the CustomPaths plugin's `plugins/CustomPaths.toml` in the RO folder names them: `SystemEN\itemInfo.lua` (English item names), `SystemEN\mapInfo.lub` (map names), quest lists, rune tables, tipbox, clientinfo.xml, licence, login BGM |
+| Service fixes | `CARAVAN_SERVICE_FIXES` | makes a non-Korean langtype behave like the Korean client, as the ServiceFixes plugin's `plugins/ServiceFixes.toml` says (without it, all on): the Korean `ExternalSettings` (no "GetTableIntValueForC: attempt to call a nil value" boxes when the data has only `service_korea`), no message-string decoding, service flags always stored |
+| Skip EULA | `CARAVAN_SKIP_EULA` | starts at the login step without the licence agreement (langtype 12 and a few others) or the Korean warning screen, like the LoginFlow plugin's StartScreen = Skip |
+| Skip SSO login | `CARAVAN_SKIP_SSO` | logs in with the account and password typed in the login window (the plain login packet rAthena checks) for every langtype; Korean, Brazilian (12) and French clients otherwise send the launcher's SSO token, so the login window cannot log in (the ClientInfo plugin's AlwaysSendLogin) |
+| Allow multiple instances | `CARAVAN_MULTIPLE_INSTANCES` | lets several clients run at once on Windows (Linux and macOS always allow it) |
+
+The wizard asks for the preset and the capabilities, builds into
+`build/port/caravan-<preset>` (the plain build is left alone) and, on macOS,
+packages `ragexe.app` and can copy it into your RO folder:
+
+```sh
+python3 Port/tools/caravan_wizard.py                     # questions
+python3 Port/tools/caravan_wizard.py --list              # the capabilities
+python3 Port/tools/caravan_wizard.py --yes --enable clientinfo,data-ini,translate --tests
+python3 Port/tools/caravan_wizard.py --yes --enable clientinfo,data-folder-first,custom-paths,service-fixes   # English data (SystemEN), langtype 12
+python3 Port/tools/caravan_wizard.py --yes --all --data ~/RO   # macOS: + copy ragexe.app
+python3 Port/tools/caravan_wizard.py --yes --enable data-ini --data-ini-file my/DATA.INI   # DATA.INI built in
+```
+
+Or set the options yourself: `cmake --preset linux-gcc -DCARAVAN_DATA_INI=ON`.
+The client logs what it was built with: `Caravan capabilities: ...`.
+
 ## Running
 
 ```sh
@@ -161,9 +196,11 @@ Port/
   audio/             Miles Sound System API (MilesApi.cpp, with the client glue) on a mixer over miniaudio
   media/granny/      Granny2 runtime: .gr2 container, Oodle0, wavelet textures, animation,
                      skinning, and the granny2.dll API the client imports
-  net/               ServerRedirect (official server names -> --server)
+  net/               ServerRedirect (official server names -> --server or clientinfo.xml's server)
+  features/          optional capabilities (CARAVAN_* options) and the hook points Source/ calls
   tests/             unit tests and headless GPU tests
-  tools/             generators, census scripts, port_grf_probe, port_gr2_probe, macos/ (ragexe.app packing)
+  tools/             caravan_wizard.py (build with capabilities), generators, census scripts, port_grf_probe,
+                     port_gr2_probe, macos/ (ragexe.app packing)
 ```
 
 Folders from the full plan (`video/`, `text/`, `config/`, `setup/`)

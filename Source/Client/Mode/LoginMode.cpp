@@ -107,6 +107,9 @@
 #include <new>
 #include <random>
 #include <timeapi.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 namespace {
   enum CharacterSlotBillingCode : std::uint32_t {
@@ -2962,6 +2965,9 @@ std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intpt
     this->pendingCursorType = LOGIN_STATE_CONNECT_ACCOUNT_SERVER;
     return 0;
   case LMM_SET_STATE_GET_EMAIL_ADDRESS:
+#if defined(RODECOMP_PORT)
+    argument1 = CaravanLoginWindowState(argument1);
+#endif
     this->pendingCursorType = argument1;
   case LMM_GET_EMAIL_ADDRESS:
     return reinterpret_cast<std::intptr_t>(this->billingInfo);
@@ -3606,7 +3612,11 @@ void CLoginMode::OnChangeState(int value) {
     if (this->connectionReady) {
       g_packetReassembler->Notify(2);
       this->SendExecutableDigest();
+#if defined(RODECOMP_PORT)
+      if (CaravanPlainAccountLogin() || (g_serviceType != ServiceKorea && g_serviceType != ServiceFrance && g_serviceType != ServiceBrazil)) {
+#else
       if (g_serviceType != ServiceKorea && g_serviceType != ServiceFrance && g_serviceType != ServiceBrazil) {
+#endif
         AccountLoginPacket packet;
         packet.id = ID_CA_LOGIN;
         packet.version = g_serviceFlag07;

@@ -1,0 +1,29 @@
+// The settings files of the rodecomp-plugins (plugins/<Name>.toml in the RO
+// folder), read so that one RO folder configures the Windows client with
+// plugins and Caravan alike. Free of client headers (Port/tests/FeaturesTest.cpp).
+//
+// Only the part the plugins write is understood: [settings.<Name>] sections
+// holding `default = ...` and, once the user changed it, `value = ...`, each a
+// string ('...' or "...") or a bare word (true, false, a number).
+#pragma once
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace caravan {
+
+struct PluginSetting {
+  std::string name;   // "KoreanExternalSettings"
+  std::string value;  // `value`, else `default`; strings without their quotes
+  bool isString = false;
+};
+
+// Every [settings.<Name>] with a `value` or a `default`, in file order.
+std::vector<PluginSetting> ParsePluginSettings(std::string_view text);
+
+// The boolean setting `name`: true / false as written, `fallback` when absent
+// or not a boolean.
+bool PluginSettingBool(const std::vector<PluginSetting>& settings, std::string_view name, bool fallback);
+
+}  // namespace caravan

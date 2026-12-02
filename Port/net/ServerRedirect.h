@@ -7,9 +7,10 @@
 // gethostbyname, which the port intercepts (Windows: the import,
 // compat/windows/NetworkImports.cpp; Linux: compat/linux/winsock2.h): names in
 // the official domains resolve to the private server configured with
-// `--server HOST` / RODECOMP_SERVER (default 127.0.0.1, a local rAthena). Ports
-// stay those in the client's strings (6900 for the login server, rAthena's
-// default).
+// `--server HOST` / RODECOMP_SERVER (default 127.0.0.1, a local rAthena, or
+// clientinfo.xml's server with the CARAVAN_CLIENTINFO capability). Ports stay
+// those in the client's strings (6900 for the login server, rAthena's
+// default), unless clientinfo.xml names one (features/Features.cpp).
 #pragma once
 
 #include <string>
@@ -19,5 +20,9 @@ namespace port::net {
 // True when `name` belongs to an official domain; `replacement` is then the
 // host to resolve instead. Logs each redirected name once.
 bool RedirectHost(const char* name, std::string& replacement);
+
+// The server used when neither --server nor RODECOMP_SERVER is given (instead
+// of 127.0.0.1): clientinfo.xml's, with the CARAVAN_CLIENTINFO capability.
+void SetDefaultServer(const std::string& host);
 
 }  // namespace port::net

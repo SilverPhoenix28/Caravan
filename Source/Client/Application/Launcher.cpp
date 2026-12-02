@@ -108,6 +108,9 @@
 #include "Resource/MSGSTRINGID.h"
 #include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24398
 RECT Rect;
@@ -594,6 +597,11 @@ void ExitForProtectionCheck(const char* commandLine) {
 // INLINED
 bool AcquireInstanceMutex(HANDLE* mutex) {
   *mutex = CreateMutexA(nullptr, TRUE, "MutexInit");
+#if defined(RODECOMP_PORT)
+  if (CaravanAllowMultipleInstances()) {
+    return true;
+  }
+#endif
   return GetLastError() != ERROR_ALREADY_EXISTS;
 }
 
@@ -1333,8 +1341,15 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
   std::memset(protection, 0, sizeof(protection));
   const std::array<char, 9> dataGrfSource = OBFUSCATE_SOURCE_ARRAY_CHAR("data.grf", 0x875FCDF1E7A1795FULL);
   EncryptedName<sizeof(dataGrfSource), 0x875FCDF1E7A1795FULL>& dataGrf = OBFUSCATE_DECRYPT_NAME(0x875FCDF1E7A1795FULL, dataGrfSource);
+#if defined(RODECOMP_PORT)
+  CaravanAddArchives(g_pakRegistry, dataGrf.Text());
+  CaravanBeforeServiceStrings();
+  InitializeServiceStrings(protection);
+  CaravanAfterServiceStrings();
+#else
   g_pakRegistry.Add(dataGrf.Text());
   InitializeServiceStrings(protection);
+#endif
 
   const std::array<char, 15> patchSandboxSource = OBFUSCATE_SOURCE_ARRAY_CHAR("/stove_sandbox", 0x79DF094DD9616575ULL);
   EncryptedName<sizeof(patchSandboxSource), 0x79DF094DD9616575ULL>& patchSandbox = OBFUSCATE_DECRYPT_NAME(0x79DF094DD9616575ULL, patchSandboxSource);
@@ -1458,6 +1473,9 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
   } else {
     g_loginStartMode = LOGIN_STATE_WARNING;
   }
+#if defined(RODECOMP_PORT)
+  g_loginStartMode = CaravanLoginStartMode(g_loginStartMode);
+#endif
 
   const std::array<char, 5> memoSource = OBFUSCATE_SOURCE_ARRAY_CHAR("memo", 0xC5995F4B9FE96B89ULL);
   EncryptedName<sizeof(memoSource), 0xC5995F4B9FE96B89ULL>& memo = OBFUSCATE_DECRYPT_NAME(0xC5995F4B9FE96B89ULL, memoSource);

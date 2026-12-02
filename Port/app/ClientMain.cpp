@@ -11,7 +11,9 @@
 //   --frames N     close the window after N presented frames (smoke tests);
 //                  message boxes are logged, not shown (RODECOMP_NO_DIALOGS=1)
 //   --server HOST  the private server the official server names resolve to
-//                  (RODECOMP_SERVER; default 127.0.0.1, see net/ServerRedirect.h)
+//                  (RODECOMP_SERVER; default 127.0.0.1, see net/ServerRedirect.h);
+//                  not in a build with CARAVAN_CLIENTINFO, where clientinfo.xml
+//                  alone names the server
 //   --help         this text
 // Everything else is passed to the client's command line. The port always adds
 // "1rag1", the switch the official patcher passes to start the client.
@@ -33,6 +35,7 @@
 #include <vector>
 
 #include "app/DataFolder.h"
+#include "features/CaravanHooks.h"
 #include "platform/Log.h"
 
 namespace {
@@ -46,6 +49,15 @@ void SetEnvironment(const char* name, const std::string& value) {
 }
 
 void PrintUsage() {
+  if (CaravanServerFromClientInfo()) {
+    std::fputs(
+        "usage: ragexe [--data DIR] [--frames N] [client arguments...]\n"
+        "  --data DIR     Ragnarok data folder (default: $RODECOMP_DATA_DIR or the current directory)\n"
+        "  --frames N     close the window after N presented frames\n"
+        "The server is the one of data\\clientinfo.xml (this build reads it; --server is not used).\n",
+        stderr);
+    return;
+  }
   std::fputs(
       "usage: ragexe [--data DIR] [--server HOST] [--frames N] [client arguments...]\n"
       "  --data DIR     Ragnarok data folder (default: $RODECOMP_DATA_DIR or the current directory)\n"
@@ -61,6 +73,11 @@ int main(int argc, char** argv) {
   // "1rag1" is what the official patcher passes; WinMain refuses to start
   // without one of its known switches.
   std::string commandLine = "1rag1";
+  const bool serverFromClientInfo = CaravanServerFromClientInfo();
+  if (serverFromClientInfo && std::getenv("RODECOMP_SERVER") != nullptr) {
+    PORT_LOG_WARN("RODECOMP_SERVER ignored: this build takes the server from clientinfo.xml");
+    SetEnvironment("RODECOMP_SERVER", "");
+  }
   for (int index = 1; index < argc; ++index) {
     const std::string_view argument = argv[index];
     const bool hasValue = index + 1 < argc;
@@ -70,6 +87,8 @@ int main(int argc, char** argv) {
       SetEnvironment("RODECOMP_EXIT_AFTER_FRAMES", argv[++index]);
       // Unattended run: log message boxes instead of waiting for a click.
       SetEnvironment("RODECOMP_NO_DIALOGS", "1");
+    } else if (argument == "--server" && hasValue && serverFromClientInfo) {
+      PORT_LOG_WARN("--server %s ignored: this build takes the server from clientinfo.xml", argv[++index]);
     } else if (argument == "--server" && hasValue) {
       SetEnvironment("RODECOMP_SERVER", argv[++index]);
     } else if (argument == "--help" || argument == "-h") {
