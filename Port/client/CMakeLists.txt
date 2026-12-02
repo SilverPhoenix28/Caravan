@@ -3,7 +3,7 @@
 #
 #   rodecomp_client_objects  the units of data/compile.json (minus exclusions)
 #   rodecomp_client_glue     port files that implement client classes or C APIs
-#                            (Direct3D 9 on Vulkan, Granny, stubs, ijl, linkage); compiled with
+#                            (Direct3D 9 on Vulkan, Granny, Miles, stubs, ijl, linkage); compiled with
 #                            the same flags as the client units
 #   ragexe                   both, plus Port/app/ClientMain.cpp, the platform
 #                            layer and (Linux) the Win32 shims in Port/compat
@@ -13,6 +13,7 @@ if(NOT WIN32)
 endif()
 
 set(RODECOMP_PORT_GLUE_SOURCES
+  "${rodecomp_port_SOURCE_DIR}/audio/MilesApi.cpp"
   "${rodecomp_port_SOURCE_DIR}/client/linkage/PortLinkage.cpp"
   "${rodecomp_port_SOURCE_DIR}/media/Ijl15.cpp"
   "${rodecomp_port_SOURCE_DIR}/media/granny/GrannyApi.cpp"
@@ -129,7 +130,7 @@ add_executable(ragexe
   "${rodecomp_port_SOURCE_DIR}/app/DataFolder.cpp"
   "${rodecomp_port_SOURCE_DIR}/app/DataFolder.h")
 target_sources(ragexe PRIVATE $<TARGET_OBJECTS:rodecomp_client_objects> $<TARGET_OBJECTS:rodecomp_client_glue>)
-target_link_libraries(ragexe PRIVATE port::platform port::compat port::d3d9_backend port::granny rodecomp_port_options)
+target_link_libraries(ragexe PRIVATE port::platform port::compat port::d3d9_backend port::granny port::audio rodecomp_port_options)
 if(NOT WIN32)
   target_include_directories(ragexe PRIVATE "${RODECOMP_PORT_COMPAT_DIR}/linux")
 endif()
@@ -149,7 +150,7 @@ if(WIN32)
     ole32 oleaut32 gdiplus iphlpapi version t2embed)
   if(MSVC)
     # The client declares the Bink / Miles / Granny APIs __declspec(dllimport);
-    # the port defines them locally (Port/stubs), so the linker binds the
+    # the port defines them locally (Port/stubs, Port/audio, Port/media), so the linker binds the
     # imports to the local definitions and says so (LNK4217 / LNK4286).
     target_link_options(ragexe PRIVATE /IGNORE:4217,4286 /STACK:8388608)
   endif()
@@ -169,7 +170,7 @@ add_library(port_grf_probe_objects OBJECT "${rodecomp_port_SOURCE_DIR}/tools/grf
 rodecomp_client_compile_settings(port_grf_probe_objects)
 add_executable(port_grf_probe $<TARGET_OBJECTS:port_grf_probe_objects>)
 target_sources(port_grf_probe PRIVATE $<TARGET_OBJECTS:rodecomp_client_objects> $<TARGET_OBJECTS:rodecomp_client_glue>)
-target_link_libraries(port_grf_probe PRIVATE port::platform port::compat port::d3d9_backend port::granny)
+target_link_libraries(port_grf_probe PRIVATE port::platform port::compat port::d3d9_backend port::granny port::audio)
 set_target_properties(port_grf_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 if(WIN32)
   target_sources(port_grf_probe PRIVATE

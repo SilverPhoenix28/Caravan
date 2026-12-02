@@ -10,7 +10,7 @@
 | 4 | Vulkan 2D: Direct3D 9 on Vulkan, UI, text, login screen | done |
 | 5 | Network: log in to rAthena, character select, enter a map | done (Windows; Linux under WSLg) |
 | 6 | Vulkan 3D: world, models, effects; Granny `.gr2` models | done (Windows; Linux builds and runs) |
-| 7 | Audio, video, IME / text input | **next** |
+| 7 | Audio, video, IME / text input | **in progress** (audio done) |
 | 8 | macOS on Apple Silicon (arm64, Vulkan on MoltenVK) | planned |
 | 9 | Settings and setup tool, polish, packaging, releases (Windows, Linux, macOS) | later |
 
@@ -30,9 +30,8 @@ Recent milestones (2026-12-02):
 
 Phase 7, in this order:
 
-1. **Audio** on miniaudio, replacing the silent Miles stand-in in
-   `stubs/MediaStubs.cpp`: sound effects (WAV in the GRF), BGM (`BGM/*.mp3`),
-   3D positional samples, volumes from the client's settings.
+1. ~~**Audio** on miniaudio~~: done (see "Phase 7" below); in-game listening
+   check still open.
 2. **Video**: Bink cut-scenes are skipped today. No open Bink decoder exists,
    so skipping is the likely answer; decide and document.
 3. **IME / text input**: Korean composition on Windows (IMM32) and Linux
@@ -250,7 +249,21 @@ Debug aids: `RODECOMP_SCREENSHOT` / `RODECOMP_SCREENSHOT_FRAME`,
 | Granny `.gr2` models (guild flags, emperium, guardians, treasure box) | **done**: own loader (Port/media/granny), textured and animated, checked in game | builds, not run |
 | Lightmaps, RSM models, effects, water: visual check against the original | **done** (compared in game by the user, 2026-12-02) | headless only |
 
-## Backlog
+## Phase 7: audio, video, text input (in progress)
+
+| Item | Windows (MSVC x64) | Linux (GCC / Clang) |
+|---|---|---|
+| Miles API (47 `AIL_*`) on miniaudio, `Port/audio` | done | done (same code) |
+| Sound effects: WAV from the GRF (PCM; IMA / MS ADPCM and MP3 decoded) | done; 13 KR effects decode | same code |
+| BGM streams (`BGM/*.mp3`), loop counts, pause, fades, NPC music | done; login BGM opens | done; `bgm.mp3` found in `BGM/` |
+| 3D mode ("Miles Fast 2D Positional Audio"): distance, panning | done; left / right to check by ear | same |
+| Sound on by default (`SOUNDMODE` 1, Setup's default) | done | done |
+| No audio device: silent, the client keeps running | done | done |
+| Tests: `port_audio_test` (null backend) | passes | passes |
+| Listening check in game (effects, BGM, volumes, `/bgm` `/sound`) | to do (user) | to do |
+| Video (Bink) | next | |
+| IME / text input | later | |
+
 
 Open items moved out of their phase (2026-12-01):
 

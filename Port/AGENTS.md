@@ -72,6 +72,7 @@ Unattended runs (smoke tests, screenshots):
 | `RODECOMP_VK_VALIDATION=1` / `--validation` | Vulkan validation layers |
 | `RODECOMP_NO_DIALOGS=1` | log message boxes |
 | `RODECOMP_LOG=debug` | verbose port logs |
+| `RODECOMP_AUDIO=null` / `0` | no sound output for unattended runs (`null` keeps real timing) |
 
 Tools: `port_grf_probe` (read and save GRF entries, `RODECOMP_PROBE_OUT`),
 `port_gr2_probe` (dump `.gr2` files: `--summary`, `--textures DIR`).
