@@ -59,9 +59,9 @@ below lists more):
    model loader, fixed (NOTES.md); a second run found two races of the
    original client (texture cache, sound fade at exit) to decide on; play
    with it to cover more threads.
-2. Matching build proof for the `Source/` edits made on the Mac (phase 8
-   and the capability hook points; all behind `RODECOMP_PORT`):
-   `build_exe.py` + `compare_exe.py` need the MSVC toolchain.
+2. ~~Matching build proof for the `Source/` edits made on the Mac (phase 8
+   and the capability hook points)~~: done 2026-12-02. A clean build of
+   `main` matches upstream `origin/main` (41343cfaa); see "Phase 2" below.
 3. CI: the `macos` job (`macos-14`).
 
 Capabilities (Port/features, `Port/tools/caravan_wizard.py`): clientinfo.xml
@@ -123,6 +123,14 @@ after the last `Source/` edit, compared section by section with the baseline:
 `.text`, `.data`, `.reloc` identical; `.rdata` differs only in the 22 debug
 metadata bytes (PDB GUID, timestamps). See NOTES.md for why only *full* rebuilds count as proof
 here.
+
+Checked again on 2026-12-02 against upstream rodecomp `origin/main`
+(41343cfaa, where the port branched off), with every `Source/` and
+`ThirdParty/` edit up to the capability hook points included: clean builds
+of both, `MATCHING BUILD UNCHANGED` (36 debug bytes in `.rdata`). Both
+builds must use the same checkout folder and output paths of the same
+length, or equivalent builds compare as changed (NOTES.md, "How the matching
+build is proven unchanged").
 
 `Source/` / `ThirdParty/` edits: 150 files, +752 / -609, plus one new header
 (`Source/Utility/Cipher/CipherException.h`). All listed with their reasons in
@@ -291,7 +299,8 @@ Open items moved out of their phase (2026-12-01):
 
 ## Open items
 
-1. Repository: Caravan, published on `SilverPhoenix28/rodecomp` (remote `fork`),
+1. Repository: Caravan, published on `SilverPhoenix28/Caravan` (remote `fork`;
+   formerly `SilverPhoenix28/rodecomp`, which GitHub redirects),
    branch `main`; `port/phase1-skeleton` holds the same history. `origin` is
    upstream `rodecomp/rodecomp`.
 2. Granny2 (`.gr2`): the port's own loader since phase 6 (NOTES.md,
