@@ -589,6 +589,25 @@ the family name with FreeType. Linux builds need `libfreetype-dev` and
   at given frames (`render/d3d9/DebugInput.cpp`). `click` moves the real cursor
   on Windows, because the client reads it with `GetCursorPos`.
 
+### Graphics options froze for seconds: mode list per index (2026-12-02)
+
+Opening the display settings stalled the client for about 3 s on Windows
+before the window appeared. `CUIGroupGraphics::LoadModes` calls
+`EnumerateDisplayModesDX9` (`Source/Render/Device/DisplayMode.cpp`), which asks
+`GetAdapterModeCount` and then `EnumAdapterModes` once per index. The port's
+`Direct3D9` built the whole list again from `EnumDisplaySettings` on every one
+of those calls. On a desktop that reports 317 modes (18 sizes, each repeated
+for every refresh rate and scaling mode), one pass costs about 10 ms, so the
+window paid 318 passes.
+
+`Direct3D9` now snapshots the list in `GetAdapterModeCount` (and
+`GetAdapterDisplayMode`), and `EnumAdapterModes` reads the snapshot. That
+matches real Direct3D, whose mode list is fixed between calls. The list also
+holds distinct sizes only: the client sorts and deduplicates what it gets, and
+the port reports every mode at 60 Hz anyway. Linux and macOS (SDL) had the
+same per-index re-enumeration, but SDL caches its mode list, so they did not
+stall.
+
 ## Phase 5: network (rAthena)
 
 ### The port never contacts official servers

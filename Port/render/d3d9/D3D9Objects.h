@@ -29,6 +29,7 @@
 #include <mutex>
 #include <vector>
 
+#include "platform/DisplayModes.h"
 #include "render/d3d9/VkBackend.h"
 
 #ifndef STDMETHODCALLTYPE
@@ -420,7 +421,12 @@ class Direct3D9 final : public IDirect3D9Ex {
   HRESULT STDMETHODCALLTYPE GetAdapterLUID(UINT adapter, LUID* luid) override;
 
  private:
+  // The adapter's mode list, enumerated again when `refresh` is set (or when
+  // there is none yet). See D3D9Direct3D.cpp.
+  const std::vector<DisplaySize>& AdapterModes(bool refresh);
+
   std::atomic<ULONG> references_{1};
+  std::vector<DisplaySize> modes_;
 };
 
 }  // namespace port::d3d9vk
