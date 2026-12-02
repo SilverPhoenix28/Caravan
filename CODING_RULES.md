@@ -145,9 +145,9 @@ bool ResourceName::operator<(const ResourceName& other) const {
 
 ### `// VIRTUALIZED:` for protector-virtualized functions
 
-A few functions of the target exist only as a protector stub: a short prologue that jumps into a
-section the file has no bytes for (Themida's virtual machine fills it at load time). Their body is
-ported from a build where the same code is ordinary x86, named in the marker by build date and address:
+A few functions of the original executable exist there only as a protector stub: a short prologue
+that jumps into a section the file has no bytes for (Themida's virtual machine fills it at load time).
+Their body in `Source/` is the real code, recovered elsewhere, and the marker says where from:
 
 ```cpp
 // OFFSET: 0x0065B380
@@ -158,15 +158,18 @@ void RC6::Base::SetKey(std::span<const std::uint8_t> key) {
 }
 ```
 
-- The server proves the stub from the target's bytes; on ordinary code the marker is refused.
-- A marked function is not compared or peer reviewed: it goes to maintainer review, who checks it
-  against the reference build.
-- Use it only for such stubs, and only with a reference build that has the real body.
-- A body recovered by emulating the protector's VM (no build has it as ordinary x86) names the VM entry instead:
-  `// VIRTUALIZED: emulated 0x00B08F6A`, the address of the stub's jump into the VM. Keep the emulation evidence
-  in the batch notes; maintainer review checks the body against it.
-- Strings such a body uses that exist only inside the protector's encrypted VM data are listed by a maintainer in
-  `vmLiterals` (`data/decomp.json`), each with its evidence; no other literal outside the executable is allowed.
+- `VIRTUALIZED: <build date> <address>`: the body was ported from that client build, where the same
+  function is ordinary x86 at that address.
+- `VIRTUALIZED: emulated <address>`: no build has the function as ordinary x86; the body was recovered
+  by emulating the protector's VM, entered from the stub at that address.
+- Keep the marker and its values as they are, and do not add it to other functions: it records where the
+  body came from. The bytes at the function's `OFFSET` are only the stub, so comparing with the original
+  executable says nothing about the body; check a change against the build the marker names instead.
+- Caravan compiles and runs these bodies like any other function, and they follow the same rules as the
+  rest of `Source/`, including the matching-build check in `AGENTS.md`.
+- String literals such a body uses that exist only inside the protector's encrypted VM data are listed in
+  `vmLiterals` (`data/decomp.json`) with their evidence. They are the only literals allowed that the
+  original executable does not contain.
 
 ## 2b. Cast chains mean the types are wrong
 
