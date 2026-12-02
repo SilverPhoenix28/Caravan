@@ -204,9 +204,27 @@ all, so an incremental build ignores header edits and relinks stale objects.
 Setting `VSLANG=1033` did not change that. Worth reporting upstream; until then,
 use full rebuilds on non-English Windows.
 
-Also: always build into the same `--out` directory. The PDB path is stored in
-`.rdata`, so a different directory shifts data and makes ~12k `.text` bytes
-differ for no real reason.
+Also: build the baseline and the change **from the same checkout folder into
+the same `--out` directory** (normally `build/exe` both times). Two path
+dependencies make otherwise identical builds compare as changed (found
+2026-12-02 while comparing `main` with upstream `origin/main`):
+
+- **Output path length.** The debug directory (`.rdata$zzzdbg`) holds the full
+  PDB path, so its size follows the length of the `--out` path (0x490 for
+  `.../exe-main`, 0x49c for `.../exe-upstream-samepath`). Everything after it in
+  `.rdata` moves, and with it ~12k `.text` bytes and most of `.reloc`.
+  `compare_exe.py` ignores the debug bytes themselves, not that shift. Two
+  different directories of equal length compare fine.
+- **Source folder.** MSVC names anonymous namespaces after the source file's
+  path (`?A0x22e15372@@`), so a baseline built in another worktree has
+  different RTTI names (~900 `.data` bytes in `??_R0` type descriptors) and a
+  different symbol order inside some units (`GPak.cpp`: ~250 `.text` bytes).
+
+To build a baseline without disturbing a branch, check out the baseline commit
+in the same folder (`git checkout --detach <commit>`), build into an `--out`
+of the same length, then switch back. Done that way, current `main` against
+upstream `origin/main` (41343cfaa) gave `MATCHING BUILD UNCHANGED` (36 debug
+bytes in `.rdata`).
 
 **Lesson:** "equivalent" rewrites must be proven, never assumed. `size > 0` ->
 `size != nullptr` on a pointer changed the binary (the compiler deletes the
