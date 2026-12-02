@@ -10,9 +10,9 @@
 | 4 | Vulkan 2D: Direct3D 9 on Vulkan, UI, text, login screen | done |
 | 5 | Network: log in to rAthena, character select, enter a map | done (Windows; Linux under WSLg) |
 | 6 | Vulkan 3D: world, models, effects; Granny `.gr2` models | done (Windows; Linux builds and runs) |
-| 7 | Audio, IME, settings, setup tool | **next** |
+| 7 | Audio, video, IME / text input | **next** |
 | 8 | macOS on Apple Silicon (arm64, Vulkan on MoltenVK) | planned |
-| 9 | Polish, packaging, releases (Windows, Linux, macOS) | later |
+| 9 | Settings and setup tool, polish, packaging, releases (Windows, Linux, macOS) | later |
 
 Recent milestones (2026-12-02):
 
@@ -37,9 +37,6 @@ Phase 7, in this order:
    so skipping is the likely answer; decide and document.
 3. **IME / text input**: Korean composition on Windows (IMM32) and Linux
    (SDL text editing events), clipboard.
-4. **Settings and setup tool**: the registry settings already go to
-   `rodecomp-registry.txt`; a port version of `Setup.exe` (resolution, sound,
-   graphics) or an in-client equivalent.
 
 Phase 8, macOS on Apple Silicon (arm64). The 64-bit work is done, and the
 Linux shim layer is POSIX code, so most of the port carries over. What is
@@ -91,8 +88,14 @@ Done when: the client builds on an Apple Silicon Mac, logs in to rAthena
 (`--server`), and plays like on Linux, with Vulkan validation clean under
 MoltenVK.
 
-Then phase 9: the backlog below (alt-tab mode restore, mipmaps, screenshots,
-validation), packaging for Windows, Linux and macOS, release builds in CI.
+Then phase 9:
+
+1. **Settings and setup tool**: the registry settings already go to
+   `rodecomp-registry.txt`; a port version of `Setup.exe` (resolution, sound,
+   graphics) or an in-client equivalent, on all three platforms.
+2. The backlog below (alt-tab mode restore, mipmaps, screenshots,
+   validation).
+3. Packaging for Windows, Linux and macOS, release builds in CI.
 
 ## Phase 1: skeleton (done)
 
