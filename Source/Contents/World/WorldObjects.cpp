@@ -58,6 +58,9 @@
 #include <cstring>
 #include <new>
 #include <string>
+#if defined(RODECOMP_PORT)
+#include <atomic>
+#endif
 #include <vector>
 #include "Contents/Guild/GuildInfo.h"
 
@@ -158,7 +161,11 @@ void CWorld::OnProcess() {
     this->movies->Update();
   }
 
+#if defined(RODECOMP_PORT)
+  const int ready = std::atomic_ref<long>(this->pending).load(std::memory_order_acquire);
+#else
   const int ready = this->pending;
+#endif
   if (ready != 0) {
     int published = this->published;
     const int end = published + ready;

@@ -49,3 +49,18 @@ if(RODECOMP_PORT_ASAN)
     add_link_options(-fsanitize=address -fsanitize-recover=address)
   endif()
 endif()
+
+# ThreadSanitizer, for data races between the client's threads (resource
+# loader, timers, audio) that x86's strong memory model hides and arm64 may
+# not. GCC / Clang only; use a separate build tree, and not with ASan.
+option(RODECOMP_PORT_TSAN "Build with ThreadSanitizer" OFF)
+if(RODECOMP_PORT_TSAN)
+  if(MSVC)
+    message(FATAL_ERROR "RODECOMP_PORT_TSAN: ThreadSanitizer needs GCC or Clang")
+  endif()
+  if(RODECOMP_PORT_ASAN)
+    message(FATAL_ERROR "RODECOMP_PORT_TSAN and RODECOMP_PORT_ASAN cannot be combined")
+  endif()
+  add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=thread)
+endif()
