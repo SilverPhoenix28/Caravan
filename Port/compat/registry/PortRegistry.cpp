@@ -8,6 +8,7 @@
 #include <mutex>
 #include <set>
 #include <sstream>
+#include <utility>
 #include <vector>
 
 #include "platform/Log.h"
@@ -76,6 +77,44 @@ std::string Join(const std::string& base, const char* subKey) {
   }
   flush();
   return path;
+}
+
+// Values that the official Setup.exe writes and the client reads without a
+// usable fallback of its own. A port install has never run Setup, so these
+// stand in until a value is stored. SOUNDMODE: without it the client's sound
+// mode stays 0 (off); Setup's default is 1 (2D sound), which a Korean install
+// shows next to DIGITALRATETYPE 0 (22 kHz) and DIGITALBITSTYPE 0 (16 bit), the
+// client's own defaults.
+struct DefaultValue {
+  const char* key;   // canonical path
+  const char* name;  // lower case
+  std::uint32_t dword;
+};
+
+constexpr DefaultValue kDefaults[] = {
+    {"hklm\\software\\gravity soft\\ragnarok", "soundmode", 1},
+};
+
+const Value* FindDefault(const std::string& key, const std::string& lowerName) {
+  static const std::vector<std::pair<const DefaultValue*, Value>> values = [] {
+    std::vector<std::pair<const DefaultValue*, Value>> result;
+    for (const DefaultValue& entry : kDefaults) {
+      Value value;
+      value.name = entry.name;
+      value.type = 4;  // REG_DWORD
+      for (int i = 0; i < 4; ++i) {
+        value.data.push_back(static_cast<std::uint8_t>(entry.dword >> (8 * i)));
+      }
+      result.emplace_back(&entry, std::move(value));
+    }
+    return result;
+  }();
+  for (const auto& [entry, value] : values) {
+    if (key == entry->key && lowerName == entry->name) {
+      return &value;
+    }
+  }
+  return nullptr;
 }
 
 bool InScope(const std::string& path) {
@@ -238,11 +277,13 @@ long QueryValue(Handle key, const char* name, std::uint32_t* type, std::uint8_t*
     return kInvalidParameter;
   }
   const auto& values = state.store[handle->second];
-  const auto it = values.find(Lower(name != nullptr ? name : ""));
-  if (it == values.end()) {
+  const std::string lowerName = Lower(name != nullptr ? name : "");
+  const auto it = values.find(lowerName);
+  const Value* found = it != values.end() ? &it->second : FindDefault(handle->second, lowerName);
+  if (found == nullptr) {
     return kFileNotFound;
   }
-  const Value& value = it->second;
+  const Value& value = *found;
   if (type != nullptr) {
     *type = value.type;
   }
