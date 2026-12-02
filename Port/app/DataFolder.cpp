@@ -6,7 +6,9 @@
 // directory in main() is too late. This file's initializer runs ahead of the
 // client's:
 //   - MSVC: `#pragma init_seg(lib)` puts it before all user-level initializers;
-//   - GCC / Clang: constructor priority 101 (the earliest available to programs).
+//   - GCC / Clang: constructor priority 101 (the earliest available to programs);
+//   - macOS: Mach-O ignores the priority, so this file is built into
+//     libragexe_launch.dylib, whose initializers run before the executable's.
 //
 // The folder comes from `--data DIR` on the command line (read from the OS
 // here, since main's argv is not available yet), else RODECOMP_DATA_DIR.
@@ -17,6 +19,8 @@
 #endif
 #include <windows.h>
 #include <shellapi.h>
+#elif defined(__APPLE__)
+#include <crt_externs.h>
 #endif
 
 #include <cstdlib>
@@ -46,6 +50,13 @@ std::vector<std::string> ProcessArguments() {
     arguments.push_back(std::move(text));
   }
   LocalFree(wide);
+#elif defined(__APPLE__)
+  // No /proc on macOS; the C runtime keeps argv for the process.
+  const int count = *_NSGetArgc();
+  char** values = *_NSGetArgv();
+  for (int index = 0; index < count; ++index) {
+    arguments.emplace_back(values[index]);
+  }
 #else
   std::ifstream input("/proc/self/cmdline", std::ios::binary);
   std::string argument;
@@ -64,7 +75,26 @@ std::string RequestedFolder() {
     }
   }
   const char* fromEnvironment = std::getenv("RODECOMP_DATA_DIR");
-  return fromEnvironment != nullptr ? fromEnvironment : std::string();
+  if (fromEnvironment != nullptr) {
+    return fromEnvironment;
+  }
+#if defined(__APPLE__)
+  // ragexe.app started from Finder has "/" as its directory. Like the Windows
+  // client sits in its data folder, the app's default is the folder that
+  // contains ragexe.app (<folder>/ragexe.app/Contents/MacOS/ragexe).
+  if (!arguments.empty()) {
+    const std::filesystem::path executable = std::filesystem::path(arguments[0]);
+    const std::filesystem::path bundle = executable.parent_path().parent_path().parent_path();
+    if (bundle.extension() == ".app" && executable.parent_path().filename() == "MacOS") {
+      std::error_code error;
+      const std::filesystem::path absolute = std::filesystem::absolute(bundle, error);
+      if (!error) {
+        return absolute.parent_path().string();
+      }
+    }
+  }
+#endif
+  return std::string();
 }
 
 struct DataFolderInitializer {

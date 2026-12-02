@@ -1,4 +1,5 @@
 #include "platform/Log.h"
+#include "platform/NoDestroy.h"
 
 #include <atomic>
 #include <cstdarg>
@@ -23,7 +24,7 @@ LogLevel InitialLevel() {
 }
 
 std::atomic<LogLevel> g_minimumLevel{InitialLevel()};
-std::mutex g_outputMutex;
+PORT_NO_DESTROY std::mutex g_outputMutex;
 
 const char* LevelTag(LogLevel level) {
   switch (level) {

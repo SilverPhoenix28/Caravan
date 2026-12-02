@@ -26,7 +26,7 @@ if(NOT WIN32)
     linux/impl/Gdi32Internal.h
     linux/impl/GdiText.cpp
     linux/impl/HostPath.cpp
-    linux/impl/HostPathInterpose.c
+    $<$<NOT:$<PLATFORM_ID:Darwin>>:${CMAKE_CURRENT_SOURCE_DIR}/linux/impl/HostPathInterpose.c>
     linux/impl/Kernel32Files.cpp
     linux/impl/Kernel32Sync.cpp
     linux/impl/Kernel32System.cpp
@@ -50,4 +50,35 @@ if(NOT WIN32)
   find_package(Fontconfig REQUIRED)
   target_link_libraries(port_win32_linux PUBLIC rodecomp_port_options port::platform SDL3::SDL3 Freetype::Freetype Fontconfig::Fontconfig
                                                 ${CMAKE_DL_LIBS})
+  if(APPLE)
+    # glibc has iconv built in (Text.cpp); Darwin ships it as libiconv.
+    target_link_libraries(port_win32_linux PUBLIC iconv)
+  endif()
+
+  # macOS: libragexe_launch.dylib, the code that must run before the
+  # executable's own:
+  #   - the libc interposers (HostPathInterpose.c) only reach other images
+  #     (libc++'s fstream) from a dylib loaded at launch, not from the
+  #     executable. They call back into the executable for the translation,
+  #     bound at run time (-U);
+  #   - the data folder switch (app/DataFolder.cpp) must precede the client's
+  #     global constructors. Mach-O ignores init_priority and runs the
+  #     executable's initializers in link order (client objects first), but
+  #     runs every dylib's initializers before the executable's.
+  # It sits next to ragexe (@rpath = @executable_path).
+  if(APPLE)
+    add_library(port_launch SHARED
+      linux/impl/HostPathInterpose.c
+      ../app/DataFolder.cpp
+      ../app/DataFolder.h)
+    set_target_properties(port_launch PROPERTIES
+      OUTPUT_NAME ragexe_launch
+      LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+      INSTALL_NAME_DIR "@rpath"
+      C_VISIBILITY_PRESET hidden)
+    target_include_directories(port_launch PRIVATE "${rodecomp_port_SOURCE_DIR}")
+    target_compile_features(port_launch PRIVATE cxx_std_20)
+    target_link_options(port_launch PRIVATE "LINKER:-U,_rodecomp_port_host_path")
+    target_link_libraries(port_win32_linux PUBLIC port_launch)
+  endif()
 endif()

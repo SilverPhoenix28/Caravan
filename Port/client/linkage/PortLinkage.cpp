@@ -5,8 +5,23 @@
 // operator[] and calls it. MSVC happens to emit an out-of-line copy elsewhere;
 // GCC and Clang inline every use. Taking the address from a global with
 // external linkage forces the (inline, COMDAT) definition to be emitted.
+//
+// std::list<CGameObject*>::push_back: Contents/Actors/GameObject.cpp includes
+// the matching build's linkage prelude of EffectPrim.cpp, which declares it
+// `extern template` (the original instantiates it in World/WorldActors.cpp's
+// prelude, which the port does not use). libstdc++ still gets a copy from the
+// units that use it implicitly. libc++ (macOS) marks its members hidden and
+// excluded from explicit instantiation, so they are only emitted where they
+// are inlined away, and GameObject.cpp's call is left unresolved. An explicit
+// instantiation here provides it.
+#include <list>
 #include <string>
 
 #include "Utility/Text/Tokenizer.h"
+
+class CGameObject;
+#if defined(_LIBCPP_VERSION)
+template void std::list<CGameObject*>::push_back(CGameObject*&&);
+#endif
 
 std::string& (CTokenizer::*volatile g_portKeepTokenizerIndex)(int) = &CTokenizer::operator[];

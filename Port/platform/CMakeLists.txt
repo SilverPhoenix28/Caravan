@@ -4,6 +4,9 @@ add_library(port_platform STATIC
   DisplayModes.h
   Log.cpp
   Log.h
+  NoDestroy.h
+  VulkanLibrary.cpp
+  VulkanLibrary.h
   Window.cpp
   Window.h
 )
