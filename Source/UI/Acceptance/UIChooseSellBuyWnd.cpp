@@ -674,7 +674,7 @@ void UIEquipWnd::Paint() {
     if (this->m_viewOther == 0) {
       if (this->m_page == EQUIPMENT_PAGE_NORMAL) {
         ITEM_INFO dragItem = g_session.LookupClientItemByIdentity(g_session.equippedArrowIndex);
-        if (dragItem.identity[1] != 0) {
+        if (dragItem.identity[1] > 0) {
           this->DrawItemIcon(this->geometry.width / 2 - 25, this->m_contentTop + 44, dragItem, 0);
           this->DrawItemName(this->geometry.width / 2 - 25, this->m_contentTop + 68, 40, &dragItem, 0, 0, 12);
         }
@@ -1033,17 +1033,13 @@ void UIMonsterDisplayWnd::Paint() {
       texture = static_cast<CTexture*>(const_cast<void*>(image->surface));
     }
 
-    int x = cell.x + left + offsetX;
-    if (x < 0) {
-      x = 0;
-    }
-    int y = cell.y + offsetY + top;
-    if (y < 0) {
-      y = 0;
-    }
+    const int x = std::max(0, left + cell.x + offsetX);
+    const int y = std::max(0, cell.y + offsetY + top);
+    const int drawHeight = y + image->height <= 125 ? image->height : 125 - y;
+    const int drawWidth = x + image->width <= 75 ? image->width : 75 - x;
     this->geometry.surface->DrawSurface(
       x, y, texture, static_cast<int>(record.u0 * 256.0f), static_cast<int>(record.v0 * 256.0f),
-      x + image->width > 75 ? 75 - x : image->width, y + image->height > 125 ? 125 - y : image->height,
+      drawWidth, drawHeight,
       cell.mirrored, image->doubleWidth + 1, image->doubleHeight + 1, 0
     );
   }
@@ -3518,7 +3514,7 @@ void UIEquipWnd::OnCreate(int width, int height) {
     this->m_otherButton->SetSize(this->m_otherButton->BitmapWidth(), this->m_otherButton->BitmapHeight());
     this->m_otherButton->Move(x, bottom + (g_session.replayPacketMode > 0 ? -60 : 170));
     this->m_otherButton->SetId(ID_EQUIP_OPTION_OPEN);
-    this->m_otherButton->SetTooltip(g_session.replayPacketMode > 0 ? LookupMessage(MSI_OPENCARTWINDOW) : g_emptyText);
+    this->m_otherButton->SetTooltip(g_session.replayPacketMode > 0 ? LookupMessage(MSI_OPENCARTWINDOW) : "");
     this->AddChild(this->m_otherButton);
   }
 
@@ -6381,14 +6377,12 @@ void UIItemCollectionWnd::SetHeight(int height) {
   }
   this->m_resizer->Move(geometryRef.width - 17, resizerY);
 
-  const UITextViewer* viewer = this->m_viewer;
-  UIItemMoveInfo* moveInfo = this->m_moveInfo;
-  const unsigned char comparing = this->m_compare;
-  const int bottom = viewer->geometry.y + viewer->geometry.height;
+  const int bottom = this->m_viewer->geometry.y + this->m_viewer->geometry.height;
+  const int moveY = this->m_compare != 0 ? bottom - 29 : bottom;
   if (moveInfoId != 0) {
-    moveInfo->Move(viewer->geometry.x, comparing != 0 ? bottom - 29 : bottom);
+    this->m_moveInfo->Move(this->m_viewer->geometry.x, moveY);
   } else {
-    moveInfo->Move(-1000, -1000);
+    this->m_moveInfo->Move(-1000, -1000);
   }
   this->m_viewer->SendMsg(nullptr, UM_SCROLLVERT, 0, 0, 0, 0);
 }
@@ -7393,9 +7387,8 @@ ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
     return it != this->items.end() ? *it : ITEM_INFO(0);
   }
 
-  int index = 0;
-  int row = 0;
-  for (; row < 4; ++row) {
+  int index = this->m_selected;
+  for (int row = 0; row < 4; ++row) {
     if (y >= top && y <= top + this->m_rowHeight) {
       index = this->m_firstOther + row;
       this->m_selected = index;
@@ -7405,9 +7398,6 @@ ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
       break;
     }
     top += this->m_rowHeight;
-  }
-  if (row == 4) {
-    index = this->m_selected;
   }
 
   std::list<ITEM_INFO>::iterator it = this->m_otherItems.begin();
@@ -9880,8 +9870,10 @@ void UIItemCollectionWnd::Paint() {
     int offset = 0;
     if (this->m_item.identified == 1 && this->m_optionCount > 0) {
       for (std::map<int, std::list<std::string>>::iterator card = this->m_cardTexts.begin(); card != this->m_cardTexts.end(); card++) {
-        const char* box = this->m_kind != WID_ITEMCOLLECTION_COMPARISONWND ? "유저인터페이스\\sysbox_" : "유저인터페이스\\basic_interface\\sysbox_comparison_";
-        this->DrawSkinBox(box, 0, bottom + offset, this->geometry.width, static_cast<int>(card->second.size()) * 15 + 14, true);
+        this->DrawSkinBox(
+          this->m_kind != WID_ITEMCOLLECTION_COMPARISONWND ? "유저인터페이스\\sysbox_" : "유저인터페이스\\basic_interface\\sysbox_comparison_",
+          0, bottom + offset, this->geometry.width, static_cast<int>(card->second.size()) * 15 + 14, true
+        );
         offset += 8;
         for (std::list<std::string>::iterator line = card->second.begin();;) {
           if (*line == LookupMessage(MSI_NEW_RANDOM_OPTION)) {
@@ -12584,8 +12576,8 @@ int UITipboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
 void UIFrameWnd::WrapTextSegments(
   int width, int maxLines, const std::vector<std::pair<int, std::string>>& segments, FrameTextLines& lines
 ) {
-  int lineCount = 1;
   int lineWidth = 0;
+  int lineCount = 1;
   auto line = lines.begin();
   for (const auto& segment : segments) {
     const char* begin = segment.second.c_str();
@@ -12639,7 +12631,7 @@ void UIFrameWnd::DrawItemNameText(
   };
   const ItemNameTextInfo* position = static_cast<const ItemNameTextInfo*>(info);
 
-  const FrameTextKeyView keyView{color, static_cast<std::uint32_t>(width), text};
+  const FrameTextKeyView keyView{text, static_cast<std::uint32_t>(width), color};
   const auto cached = this->m_textCache.find(keyView);
   if (cached != this->m_textCache.end()) {
     this->DrawTextLines(position->x, position->y, position->family, position->height, cached->second);

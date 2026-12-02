@@ -236,7 +236,7 @@ int UIWindowMgr::ProcessMouse() {
       if (outside && outsideCompanion) {
         suggestions->ShowSuggestions(0);
         if (suggestions->m_chatEdit) {
-          suggestions->m_chatEdit->SetText(g_emptyText);
+          suggestions->m_chatEdit->SetText("");
         }
         suggestions->ToggleInput();
       }
