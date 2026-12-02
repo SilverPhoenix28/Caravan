@@ -4,6 +4,9 @@
 
 #include <cstdint>
 #include <vector>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // STATIC: 0x016D5688
 // GLOBAL: gl_24380
@@ -33,6 +36,14 @@ bool PakRegistry::Add(const char* filename) {
 // FUNCTION: fn_18112
 // VIRTUALIZED: emulated 0x0271DE3A
 void* PakRegistry::Read(const char* filename, std::uint32_t* size, bool looseOnly) {
+#if defined(RODECOMP_PORT)
+  filename = CaravanCustomPath(filename);
+  if (!looseOnly && CaravanReadDataFolderFirst()) {
+    if (void* loose = this->ReadLooseResource(filename, size)) {
+      return loose;
+    }
+  }
+#endif
   if (!looseOnly) {
     void* result = this->ReadArchive(filename, size);
     if (result) {
@@ -70,6 +81,9 @@ void* PakRegistry::ReadArchive(const char* filename, std::uint32_t* size) {
 // OFFSET: 0x00AEA0E0
 // FUNCTION: fn_18115
 bool PakRegistry::Exists(const char* filename, bool looseOnly) const {
+#if defined(RODECOMP_PORT)
+  filename = CaravanCustomPath(filename);
+#endif
   if (!looseOnly) {
     for (const auto& archive : this->m_archives) {
       CGPak* pak = archive.second;

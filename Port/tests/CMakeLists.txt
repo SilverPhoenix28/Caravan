@@ -33,3 +33,11 @@ endif()
 port_add_test(port_audio_test AudioTest.cpp TestMain.h)
 target_link_libraries(port_audio_test PRIVATE port::audio)
 set_tests_properties(port_audio_test PROPERTIES WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
+
+# Caravan's optional capabilities: the client-independent parts (Port/features).
+port_add_test(port_features_test FeaturesTest.cpp TestMain.h
+  "${rodecomp_port_SOURCE_DIR}/features/CustomPaths.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/DataIni.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/PluginSettings.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/TextPatterns.cpp")
+target_include_directories(port_features_test PRIVATE "${rodecomp_port_SOURCE_DIR}")
