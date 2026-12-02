@@ -109,6 +109,7 @@ not touched).
 |---|---|
 | `RODECOMP_DATA_DIR` | same as `--data` |
 | `RODECOMP_SERVER` | same as `--server` |
+| `RODECOMP_HIDPI` | `1`: on Retina/HiDPI screens, one client pixel is one physical pixel (sharper, but the UI is drawn at half size on a 2x screen); default: one client pixel per window point, scaled at present |
 | `RODECOMP_NO_DIALOGS=1` | log message boxes instead of showing them |
 | `RODECOMP_REGISTRY_FILE` | another location for `rodecomp-registry.txt` |
 | `RODECOMP_CODEPAGE` | the client's ANSI code page on Linux (default 949, Korean) |

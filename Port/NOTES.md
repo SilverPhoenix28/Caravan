@@ -912,6 +912,40 @@ Under TSan the first run also hung after "Client exited with 0": `atos`
 failed to symbolise and TSan waited on it. Point it at Homebrew's LLVM:
 `TSAN_OPTIONS=external_symbolizer_path=/opt/homebrew/opt/llvm/bin/llvm-symbolizer`.
 
+### HiDPI and the system cursor (Linux and macOS, 2026-12-02)
+
+- The client lays its UI out in pixels and is not DPI-aware. The SDL window
+  is created with `SDL_WINDOW_HIGH_PIXEL_DENSITY`, and the shim used to
+  report its size in physical pixels: on a 2x Retina screen the 1024x768
+  window became a 2048x1536 back buffer and every menu was drawn at half
+  size. Now client coordinates are window points (`ClientScale` in
+  `User32.cpp`), as Windows treats a program without a DPI manifest: the
+  back buffer is 1024x768 and the present blit scales it to the swapchain,
+  nearest at a whole scale (2x stays sharp), linear otherwise.
+  `RODECOMP_HIDPI=1` restores physical pixels.
+- The system cursor showed on top of the client's own. In windowed mode the
+  client hides it from `WM_SETCURSOR` with `SetCursor(nullptr)`
+  (`ApplicationWindow.cpp`; the decompiled `IsWindowed()` is true when
+  *fullscreen*, so `ShowCursor(FALSE)` in `Launcher.cpp` only runs
+  fullscreen). Windows sends `WM_SETCURSOR` before each mouse message; the
+  shim did not, and its `SetCursor` changed nothing. It now posts
+  `WM_SETCURSOR` (`HTCLIENT`) with each motion, and the system cursor is
+  visible only while the `ShowCursor` counter is >= 0 and a cursor is set.
+- Double clicks lost their second click: the shim turned every second
+  press of a fast pair into `WM_LBUTTONDBLCLK`, but the client's window
+  class has no `CS_DBLCLKS` (`InitApp`, `style = 0`) and `CMouse::Message`
+  ignores that message, so it saw one press and two releases. Windows sends
+  double-click messages only to classes with `CS_DBLCLKS`; the shim now does
+  the same, and the client times the two `WM_LBUTTONDOWN` itself.
+- Clicks could vanish, most often at character select and with trackpad
+  taps: the client drains every queued message, then samples the buttons
+  once per frame (`CMouse::Update`), so a press and release that reach the
+  queue in the same drain never show as a press, and the second click of a
+  double click is lost. The shim pumps SDL on each `PeekMessage`, so a tap
+  (a few ms) always landed in one drain. A release now waits until the
+  client's drain has found the queue empty once since the press (a frame
+  has run); the events after it stay queued in order.
+
 ### What runs (2026-12-02)
 
 - `ctest`: 7/7, the GPU test on MoltenVK (not skipped).
