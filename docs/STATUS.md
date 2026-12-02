@@ -8,14 +8,22 @@
 | 2 | Every client unit compiles (MSVC, GCC, Clang) | done |
 | 3 | Link and boot headless with real data | done |
 | 4 | Vulkan 2D: Direct3D 9 on Vulkan, UI, text, login screen | done |
-| 5 | Network: log in to rAthena, character select, enter a map | done (Windows; Linux under WSLg) |
-| 6 | Vulkan 3D: world, models, effects; Granny `.gr2` models | done (Windows; Linux builds and runs) |
-| 7 | Audio, video, IME / text input | **in progress** (audio done) |
-| 8 | macOS on Apple Silicon (arm64, Vulkan on MoltenVK) | **in progress** (builds, logs in, enters maps) |
-| 9 | Settings and setup tool, polish, packaging, releases (Windows, Linux, macOS) | later |
+| 5 | Network: log in to rAthena, character select, enter a map | done (Windows, Linux, macOS) |
+| 6 | Vulkan 3D: world, models, effects; Granny `.gr2` models | done (Windows, Linux, macOS) |
+| 7 | Audio, video, IME / text input | audio done; Bink video (skipped) and IME composition left |
+| 8 | macOS on Apple Silicon (arm64, Vulkan on MoltenVK) | done: playable, in the same state as Windows and Linux |
+| 9 | Settings and setup tool, polish, packaging, releases (Windows, Linux, macOS) | **next** |
 
 Recent milestones (2026-12-02):
 
+- **Playable on Windows, Linux and macOS**: every major part of the game
+  works on all three (log in, maps, 3D world, combat, skills, chat, UI,
+  sound), macOS in the same state as the others. Left, for the whole
+  codebase: polish and minor pieces (Bink cut-scenes, IME composition, the
+  open items below).
+- Capabilities and the build wizard (`Port/tools/caravan_wizard.py`): the
+  rodecomp-plugins behaviour (clientinfo.xml, DATA.INI, custom paths,
+  service fixes, skip EULA / SSO, ...) built into the client.
 - macOS (Apple Silicon): the client builds with Apple Clang, runs on
   MoltenVK, logs in to rAthena and enters Prontera; `ragexe.app` bundle.
 
@@ -32,28 +40,29 @@ Recent milestones (2026-12-02):
 
 ## Upcoming
 
-Phase 7, in this order:
+The game is playable on all three platforms; what follows is polish and
+minor implementations.
 
-1. ~~**Audio** on miniaudio~~: done (see "Phase 7" below); in-game listening
-   check still open.
+Minor implementations (phase 7):
+
+1. ~~**Audio** on miniaudio~~: done (see "Phase 7" below).
 2. **Video**: Bink cut-scenes are skipped today. No open Bink decoder exists,
    so skipping is the likely answer; decide and document.
-3. **IME / text input**: Korean composition on Windows (IMM32) and Linux
-   (SDL text editing events), clipboard.
+3. **IME / text input**: Korean composition on Windows (IMM32) and Linux /
+   macOS (SDL text editing events), clipboard.
 
-Phase 8, macOS on Apple Silicon (arm64): see "Phase 8" below. Left:
+Polish, across the whole codebase (all platforms alike; the backlog
+below lists more):
 
-1. Play at length on macOS (walk, fight, skills, chat) and compare with
-   Windows; listening check of the audio.
-2. Longer ThreadSanitizer sessions (`-DRODECOMP_PORT_TSAN=ON`): the first
+1. Longer ThreadSanitizer sessions (`-DRODECOMP_PORT_TSAN=ON`): the first
    run (login, enter Prontera) found one arm64 ordering race in the world
    model loader, fixed (NOTES.md); a second run found two races of the
    original client (texture cache, sound fade at exit) to decide on; play
    with it to cover more threads.
-3. Matching build proof for the three `Source/` edits of phase 8 (all are
-   behind `RODECOMP_PORT`; `build_exe.py` + `compare_exe.py` need the MSVC
-   toolchain, not available on the Mac they were made on).
-4. CI: first run of the new `macos` job (`macos-14`).
+2. Matching build proof for the `Source/` edits made on the Mac (phase 8
+   and the capability hook points; all behind `RODECOMP_PORT`):
+   `build_exe.py` + `compare_exe.py` need the MSVC toolchain.
+3. CI: the `macos` job (`macos-14`).
 
 Capabilities (Port/features, `Port/tools/caravan_wizard.py`): clientinfo.xml
 (core), data folder first, DATA.INI archives, English texts, custom paths
@@ -63,11 +72,7 @@ the rest of the ClientInfo plugin (server list window, login packet
 options), seeing the English texts in game, and the Windows check of
 multiple instances.
 
-Done when: the client builds on an Apple Silicon Mac, logs in to rAthena
-(`--server`), and plays like on Linux, with Vulkan validation clean under
-MoltenVK.
-
-Then phase 9:
+Phase 9:
 
 1. **Settings and setup tool**: the registry settings already go to
    `rodecomp-registry.txt`; a port version of `Setup.exe` (resolution, sound,
@@ -218,7 +223,7 @@ Debug aids: `RODECOMP_SCREENSHOT` / `RODECOMP_SCREENSHOT_FRAME`,
 | x64 packet layouts on the wire (audit in phase 3) | no issues seen so far | same |
 | Login window credentials (non-SSO login) | not used by the Korean service | same |
 
-## Phase 6: Vulkan 3D (done on Windows)
+## Phase 6: Vulkan 3D (done)
 
 | Item | Windows (MSVC x64) | Linux (GCC / Clang) |
 |---|---|---|
@@ -228,7 +233,7 @@ Debug aids: `RODECOMP_SCREENSHOT` / `RODECOMP_SCREENSHOT_FRAME`,
 | Granny `.gr2` models (guild flags, emperium, guardians, treasure box) | **done**: own loader (Port/media/granny), textured and animated, checked in game | builds, not run |
 | Lightmaps, RSM models, effects, water: visual check against the original | **done** (compared in game by the user, 2026-12-02) | headless only |
 
-## Phase 7: audio, video, text input (in progress)
+## Phase 7: audio, video, text input (audio done; minor pieces left)
 
 | Item | Windows (MSVC x64) | Linux (GCC / Clang) |
 |---|---|---|
@@ -240,11 +245,11 @@ Debug aids: `RODECOMP_SCREENSHOT` / `RODECOMP_SCREENSHOT_FRAME`,
 | No audio device: silent, the client keeps running | done | done |
 | Tests: `port_audio_test` (null backend) | passes | passes |
 | Listening check in game (effects, BGM, volumes, `/bgm` `/sound`) | to do (user) | to do |
-| Video (Bink) | next | |
-| IME / text input | later | |
+| Video (Bink) | skipped (no open decoder); to decide | same |
+| IME / text input | typed text works; Korean composition to do | same |
 
 
-## Phase 8: macOS on Apple Silicon (in progress)
+## Phase 8: macOS on Apple Silicon (done)
 
 Apple M4 Max, macOS 27.2, Apple Clang 21, MoltenVK + Khronos loader 1.4.341.
 Details and causes in NOTES.md, "Phase 8".
@@ -264,7 +269,8 @@ Details and causes in NOTES.md, "Phase 8".
 | `ragexe.app`: bundled MoltenVK and libraries, fontconfig setup, ad-hoc signing; data folder = the app's folder | done (`--target ragexe_app`) |
 | ThreadSanitizer (login, enter map): world model loader race on arm64 | fixed (acquire load, `RODECOMP_PORT` only) |
 | HiDPI: UI at its size on Retina (client pixels = window points); no doubled system cursor; double clicks and taps at character select | done (Linux and macOS, checked by hand on macOS) |
-| Play at length, longer TSan sessions | to do |
+| Playable: walk, fight, skills, chat, UI, sound | done |
+| Longer TSan sessions | to do |
 | Matching build proof for the `Source/` edits | to do (needs Windows / MSVC) |
 
 

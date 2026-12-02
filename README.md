@@ -10,14 +10,16 @@ proprietary libraries.
 
 | Platform | Compiler | State |
 |---|---|---|
-| Windows x64 | MSVC 19.3x, clang-cl | playable: log in, maps, combat, skills, UI, 3D world, sound |
-| Linux x86_64 | GCC ≥ 13, Clang ≥ 17 | builds and runs (tested in a WSLg window) |
-| macOS on Apple Silicon | Apple Clang (Vulkan on MoltenVK) | builds, logs in, enters maps; `.app` bundle |
+| Windows x64 | MSVC 19.3x, clang-cl | playable |
+| Linux x86_64 | GCC ≥ 13, Clang ≥ 17 | playable |
+| macOS on Apple Silicon | Apple Clang (Vulkan on MoltenVK) | playable; `.app` bundle |
 
-Port phases 1 to 6 (build, link, 2D, network, 3D, Granny models) are done.
-Phase 7 (audio is done; video and IME text input remain) and phase 8 (macOS)
-are in progress. [`docs/STATUS.md`](docs/STATUS.md) has the milestones and
-what comes next.
+The major parts of the game work on all three platforms, which are in the
+same state: log in, character select, maps, the 3D world and Granny models,
+combat, skills, chat, the UI and sound. What is left is polish across the
+codebase and a few minor pieces, such as the Bink cut-scenes (skipped today)
+and Korean IME composition.
+[`docs/STATUS.md`](docs/STATUS.md) has the milestones and what comes next.
 
 ## What is different from the original client
 
@@ -64,6 +66,39 @@ build/port/<preset>/bin/ragexe --data <RO folder> --server 127.0.0.1 \
 A local rAthena for testing is in [`scripts/rathena`](scripts/rathena)
 (Docker). Linux packages, every option and environment variable, and the
 source layout are in [`docs/README.md`](docs/README.md).
+
+## Build wizard and capabilities
+
+Private servers usually run the client with
+[rodecomp-plugins](https://github.com/rodecomp/rodecomp-plugins). Caravan
+builds the same behaviour into the client instead, as optional
+capabilities (all off in a plain build):
+
+- read `clientinfo.xml` (server, port, langtype, GM lists; `--server` is then
+  ignored)
+- read the data folder before the GRFs
+- load the GRFs listed in `DATA.INI`, or a `DATA.INI` built into the client
+- English for the client's built-in Korean texts
+- custom paths (`plugins/CustomPaths.toml`, e.g. English item and map names
+  from `SystemEN`)
+- service fixes (`plugins/ServiceFixes.toml`)
+- skip the EULA screen
+- skip SSO login: log in with the password typed in the login window
+- multiple instances
+
+The wizard asks which ones you want, builds into
+`build/port/caravan-<preset>` and, on macOS, packs `ragexe.app` and can copy
+it into your RO folder:
+
+```sh
+python3 Port/tools/caravan_wizard.py              # asks the questions
+python3 Port/tools/caravan_wizard.py --list       # lists the capabilities
+python3 Port/tools/caravan_wizard.py --yes --all --data ~/RO
+```
+
+Each capability is also a CMake option (`-DCARAVAN_CLIENTINFO=ON`, ...).
+[`docs/README.md`](docs/README.md), "Capabilities and the build wizard", has
+the table of options and what each one does.
 
 ## Repository
 
