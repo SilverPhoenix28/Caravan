@@ -16,6 +16,9 @@
 #include <timeapi.h>
 #include <memory>
 #include <string>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // OFFSET: 0x00C7C970
 // FUNCTION: fn_20391
@@ -149,6 +152,9 @@ bool CConnection::Connect(const ConnectionEndpoint& endpoint) {
     this->m_address.sin_addr.s_addr = ResolveConnectionAddress(endpoint.address, endpoint.overrideAddress);
     this->m_address.sin_family = AF_INET;
     this->m_address.sin_port = ResolveConnectionPort(endpoint.overrideAddress, endpoint.port);
+#if defined(RODECOMP_PORT)
+    CaravanRedirectConnection(endpoint.overrideAddress, &this->m_address);
+#endif
     if (connect(this->m_socket, reinterpret_cast<const sockaddr*>(&this->m_address), sizeof(this->m_address)) != SOCKET_ERROR ||
         WSAGetLastError() == WSAEWOULDBLOCK) {
       this->m_status = 0;

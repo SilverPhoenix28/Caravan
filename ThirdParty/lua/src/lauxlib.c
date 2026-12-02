@@ -24,6 +24,10 @@
 
 #include "lauxlib.h"
 
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
+
 
 #define FREELIST_REF	0	/* free list of references */
 
@@ -620,6 +624,9 @@ LUALIB_API int luaL_loadfile (lua_State *L, const char *filename) {
     lf.f = stdin;
   }
   else {
+#if defined(RODECOMP_PORT)
+    filename = CaravanCustomPath(filename);
+#endif
     lua_pushfstring(L, "@%s", filename);
     lf.f = fopen(filename, "r");
     if (lf.f == NULL) return errfile(L, "open", fnameindex);
