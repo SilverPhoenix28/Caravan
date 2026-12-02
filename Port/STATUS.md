@@ -11,10 +11,13 @@
 | 5 | Network: log in to rAthena, character select, enter a map | done (Windows; Linux under WSLg) |
 | 6 | Vulkan 3D: world, models, effects; Granny `.gr2` models | done (Windows; Linux builds and runs) |
 | 7 | Audio, video, IME / text input | **in progress** (audio done) |
-| 8 | macOS on Apple Silicon (arm64, Vulkan on MoltenVK) | planned |
+| 8 | macOS on Apple Silicon (arm64, Vulkan on MoltenVK) | **in progress** (builds, logs in, enters maps) |
 | 9 | Settings and setup tool, polish, packaging, releases (Windows, Linux, macOS) | later |
 
 Recent milestones (2026-12-02):
+
+- macOS (Apple Silicon): the client builds with Apple Clang, runs on
+  MoltenVK, logs in to rAthena and enters Prontera; `ragexe.app` bundle.
 
 - Playable on Windows against rAthena: walk, fight, skills, chat, UI.
 - x64 pointer-truncation sweep (audit build; fixes in `Source/`, matching
@@ -37,51 +40,19 @@ Phase 7, in this order:
 3. **IME / text input**: Korean composition on Windows (IMM32) and Linux
    (SDL text editing events), clipboard.
 
-Phase 8, macOS on Apple Silicon (arm64). The 64-bit work is done, and the
-Linux shim layer is POSIX code, so most of the port carries over. What is
-specific to macOS (survey of 2026-12-02):
+Phase 8, macOS on Apple Silicon (arm64): see "Phase 8" below. Left:
 
-1. **Toolchain and CI**: a `macos-clang` preset (Apple Clang, Ninja,
-   `arm64`, deployment target 13+), a macOS job on `macos-14` runners. The
-   client builds with Clang already (`linux-clang`); Clang reads the CP949
-   literal copies (sources.cmake), as on Linux.
-2. **Vulkan on MoltenVK**: link the Vulkan loader with MoltenVK (Vulkan SDK
-   for macOS, or Homebrew `molten-vk`); enable
-   `VK_KHR_portability_enumeration` / `VK_KHR_portability_subset`. The
-   portability subset has **no triangle fans**: the backend maps
-   `D3DPT_TRIANGLEFAN` to `VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN`
-   (`render/d3d9/D3D9Device.cpp`), so convert fans to triangle lists on the
-   CPU when the device reports `triangleFans = false`. Check the other subset
-   limits too (point size, separate stencil masks, image view formats). SDL3
-   creates the `CAMetalLayer` surface.
-3. **x86 intrinsics in `Source/`**: SSE2 in nine files (`_mm_loadu_si128` /
-   `_mm_xor_si128` / `_mm_storeu_si128` in the GRF and message-table
-   ciphers, `_mm_sqrt_ss` / `_mm_set_ss` / `_mm_cvtss_f32` in the math and UI
-   code). Provide them on arm64 through a compat header on NEON (sse2neon,
-   MIT, or SIMDe) found first on the include path, so `Source/` does not
-   change. `ThirdParty` (xxhash, zlib) already has arm64 paths.
-4. **Win32 shims on Darwin**: reuse `compat/linux/impl` with the
-   differences behind `__APPLE__`:
-   - path interposition (`HostPathInterpose.c`): Mach-O uses two-level
-     namespaces, so `dlsym(RTLD_NEXT)` interposition of libc does not reach
-     calls from other images; use `__DATA,__interpose` or wrap at compile time
-     (macros in the compat headers, as for `gethostbyname`);
-   - the curl stand-in export: `-exported_symbol _curl_*` instead of
-     `--export-dynamic-symbol`;
-   - no `/proc` (`DataFolder.cpp`, `Kernel32Files.cpp`): use
-     `_NSGetExecutablePath`; time, threads and sockets are POSIX already;
-   - fonts: FreeType plus fontconfig from Homebrew, or CoreText for font
-     lookup (`GdiText.cpp`); a Korean font is needed (Apple SD Gothic Neo
-     ships with macOS).
-5. **arm64 behaviour the x86 client may rely on**: a weaker memory model than
-   x86 (data races between the client's threads, e.g. the resource loader,
-   can show up only on ARM: run ThreadSanitizer); `char` is signed on Apple
-   arm64 as on x86 (no change); unaligned loads are fine.
-6. **App bundle**: `ragexe.app` with MoltenVK and the dylibs embedded,
-   ad-hoc signing for local runs; Developer ID signing and notarisation for
-   releases (phase 9).
-7. **Audio, IME**: miniaudio (phase 7) supports Core Audio; SDL3 text
-   editing events cover the macOS input methods.
+1. Play at length on macOS (walk, fight, skills, chat) and compare with
+   Windows; listening check of the audio.
+2. Longer ThreadSanitizer sessions (`-DRODECOMP_PORT_TSAN=ON`): the first
+   run (login, enter Prontera) found one arm64 ordering race in the world
+   model loader, fixed (NOTES.md); a second run found two races of the
+   original client (texture cache, sound fade at exit) to decide on; play
+   with it to cover more threads.
+3. Matching build proof for the three `Source/` edits of phase 8 (all are
+   behind `RODECOMP_PORT`; `build_exe.py` + `compare_exe.py` need the MSVC
+   toolchain, not available on the Mac they were made on).
+4. CI: first run of the new `macos` job (`macos-14`).
 
 Done when: the client builds on an Apple Silicon Mac, logs in to rAthena
 (`--server`), and plays like on Linux, with Vulkan validation clean under
@@ -263,6 +234,30 @@ Debug aids: `RODECOMP_SCREENSHOT` / `RODECOMP_SCREENSHOT_FRAME`,
 | Listening check in game (effects, BGM, volumes, `/bgm` `/sound`) | to do (user) | to do |
 | Video (Bink) | next | |
 | IME / text input | later | |
+
+
+## Phase 8: macOS on Apple Silicon (in progress)
+
+Apple M4 Max, macOS 27.2, Apple Clang 21, MoltenVK + Khronos loader 1.4.341.
+Details and causes in NOTES.md, "Phase 8".
+
+| Item | State |
+|---|---|
+| `macos-clang` preset (arm64, deployment target 13.3), CI job on `macos-14` | done (CI not run yet) |
+| Client compiles and links (Apple Clang, libc++, Mach-O) | done |
+| SSE intrinsics on NEON (`compat/arm64`, sse2neon) | done |
+| Win32 shims on Darwin: path interposition (dyld interpose dylib), data folder before global constructors, `/proc`, `sysinfo`, `AF_LINK`, iconv | done |
+| Vulkan on MoltenVK: one loader for SDL and volk, portability subset features, triangle fans fallback | done |
+| `ctest` 7/7 (GPU test on MoltenVK), `port_vkclear` validation 0 / 0 | done |
+| Boot, Korean text, login to rAthena, character select, enter Prontera | **done** (scripted keys, screenshots) |
+| Vulkan validation under MoltenVK | 0 errors / 0 warnings (MoltenVK's primitive-restart notice is logged once, harmless) |
+| Clean exit (shim mutexes outlive the client's static destructors) | done |
+| Audio on Core Audio | opens the device; listening check to do |
+| `ragexe.app`: bundled MoltenVK and libraries, fontconfig setup, ad-hoc signing; data folder = the app's folder | done (`--target ragexe_app`) |
+| ThreadSanitizer (login, enter map): world model loader race on arm64 | fixed (acquire load, `RODECOMP_PORT` only) |
+| HiDPI: UI at its size on Retina (client pixels = window points); no doubled system cursor; double clicks and taps at character select | done (Linux and macOS, checked by hand on macOS) |
+| Play at length, longer TSan sessions | to do |
+| Matching build proof for the `Source/` edits | to do (needs Windows / MSVC) |
 
 
 Open items moved out of their phase (2026-12-01):

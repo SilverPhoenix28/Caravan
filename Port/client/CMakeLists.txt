@@ -40,6 +40,14 @@ function(rodecomp_client_compile_settings target)
   # Port/compat holds shims for headers that MSVC 14.29 had and newer STLs or
   # Linux lack (<hash_map>, ...). Searched before the system headers.
   target_include_directories(${target} PRIVATE "${RODECOMP_PORT_COMPAT_DIR}" "${rodecomp_port_SOURCE_DIR}")
+  # arm64: SSE intrinsic headers on NEON (compat/arm64); empty elsewhere.
+  target_link_libraries(${target} PRIVATE port_arm64_intrinsics)
+  if(RODECOMP_PORT_ARM64)
+    # libpng enables its NEON filters on arm64 by default; their sources
+    # (libpng's arm/ folder) are not part of the original build. Use the C code
+    # like the x86 client does.
+    target_compile_definitions(${target} PRIVATE PNG_ARM_NEON_OPT=0)
+  endif()
   if(NOT WIN32)
     # Linux stand-ins for <windows.h> and the other Windows SDK headers.
     # Windows builds use the real SDK.
@@ -49,6 +57,15 @@ function(rodecomp_client_compile_settings target)
     set(_generated_compat "${CMAKE_CURRENT_BINARY_DIR}/compat")
     file(WRITE "${_generated_compat}/Windows.h" "#pragma once\n#include \"${RODECOMP_PORT_COMPAT_DIR}/linux/windows.h\"\n")
     target_include_directories(${target} PRIVATE "${_generated_compat}")
+    if(APPLE)
+      # Headers Darwin lacks or that old ThirdParty code picks for classic
+      # Mac OS (<malloc.h>, <fp.h>; compat/darwin).
+      target_include_directories(${target} PRIVATE "${RODECOMP_PORT_COMPAT_DIR}/darwin")
+      # zlib 1.2's zutil.h defines fdopen(fd, mode) as NULL when TARGET_OS_MAC
+      # is set (classic Mac OS), which breaks <stdio.h> included after it.
+      # Reading <stdio.h> first keeps its declaration intact.
+      target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C>:SHELL:-include stdio.h>")
+    endif()
   endif()
   target_compile_definitions(${target} PRIVATE
     RODECOMP_PORT=1
@@ -127,8 +144,12 @@ target_compile_definitions(rodecomp_client_glue PRIVATE VK_NO_PROTOTYPES)
 # --- ragexe -----------------------------------------------------------------------
 add_executable(ragexe
   "${rodecomp_port_SOURCE_DIR}/app/ClientMain.cpp"
-  "${rodecomp_port_SOURCE_DIR}/app/DataFolder.cpp"
   "${rodecomp_port_SOURCE_DIR}/app/DataFolder.h")
+# macOS: DataFolder.cpp is part of libragexe_launch.dylib (Port/compat), whose
+# initializers run before the client's.
+if(NOT APPLE)
+  target_sources(ragexe PRIVATE "${rodecomp_port_SOURCE_DIR}/app/DataFolder.cpp")
+endif()
 target_sources(ragexe PRIVATE $<TARGET_OBJECTS:rodecomp_client_objects> $<TARGET_OBJECTS:rodecomp_client_glue>)
 target_link_libraries(ragexe PRIVATE port::platform port::compat port::d3d9_backend port::granny port::audio rodecomp_port_options)
 if(NOT WIN32)
@@ -159,7 +180,27 @@ else()
   # all of its objects). GetProcAddress finds the curl
   # stand-in through dlsym, so its functions are exported from the executable.
   target_link_libraries(ragexe PRIVATE port_win32_linux Threads::Threads ${CMAKE_DL_LIBS})
-  target_link_options(ragexe PRIVATE "LINKER:--export-dynamic-symbol=curl_*")
+  # Mach-O executables export their global symbols already.
+  if(NOT APPLE)
+    target_link_options(ragexe PRIVATE "LINKER:--export-dynamic-symbol=curl_*")
+  endif()
+  if(APPLE)
+    # Finds libragexe_launch.dylib next to the executable.
+    set_target_properties(ragexe PROPERTIES BUILD_RPATH "@executable_path")
+  endif()
+endif()
+
+# --- ragexe.app (macOS) ----------------------------------------------------------
+# `cmake --build --preset macos-clang --target ragexe_app` packs ragexe, its
+# launch dylib, MoltenVK and the Homebrew libraries into bin/ragexe.app, signed
+# ad hoc (Port/tools/macos/make_app.py).
+if(APPLE)
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_custom_target(ragexe_app
+    COMMAND "${Python3_EXECUTABLE}" "${rodecomp_port_SOURCE_DIR}/tools/macos/make_app.py" "$<TARGET_FILE_DIR:ragexe>"
+    DEPENDS ragexe port_launch
+    COMMENT "Packing ragexe.app"
+    VERBATIM)
 endif()
 
 # --- port_grf_probe (debugging tool, see the file) -----------------------------------
@@ -186,5 +227,10 @@ if(WIN32)
   endif()
 else()
   target_link_libraries(port_grf_probe PRIVATE port_win32_linux Threads::Threads ${CMAKE_DL_LIBS})
-  target_link_options(port_grf_probe PRIVATE "LINKER:--export-dynamic-symbol=curl_*")
+  if(NOT APPLE)
+    target_link_options(port_grf_probe PRIVATE "LINKER:--export-dynamic-symbol=curl_*")
+  endif()
+  if(APPLE)
+    set_target_properties(port_grf_probe PROPERTIES BUILD_RPATH "@executable_path")
+  endif()
 endif()

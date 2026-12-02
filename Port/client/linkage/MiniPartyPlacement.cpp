@@ -11,7 +11,7 @@
 // virtual bases, so the two are the same function: C1 is defined as an alias.
 #include "UI/Party/MiniPartyPlacement.cpp"
 
-#if defined(__clang__)
+#if defined(__clang__) && !defined(__APPLE__)
 asm(".weak _ZN21CMiniPartyWndSortAreaC1ERK7tagRECT\n"
     ".set _ZN21CMiniPartyWndSortAreaC1ERK7tagRECT, _ZN21CMiniPartyWndSortAreaC2ERK7tagRECT\n");
 #endif

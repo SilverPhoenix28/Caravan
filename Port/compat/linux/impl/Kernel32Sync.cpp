@@ -18,6 +18,7 @@
 #include "Win32Internal.h"
 #include "platform/Log.h"
 #include "process.h"
+#include "platform/NoDestroy.h"
 
 namespace port::win32 {
 
@@ -27,7 +28,7 @@ thread_local DWORD t_lastError = 0;
 std::atomic<DWORD> g_nextThreadId{1};
 thread_local DWORD t_threadId = 0;
 
-std::mutex g_waitMutex;
+PORT_NO_DESTROY std::mutex g_waitMutex;
 std::condition_variable g_waitChanged;
 
 // Base of everything WaitForSingleObject / WaitForMultipleObjects accept.

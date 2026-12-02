@@ -10,7 +10,12 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 
+#include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <string>
@@ -19,6 +24,7 @@
 
 #include "Win32Internal.h"
 #include "platform/Log.h"
+#include "platform/NoDestroy.h"
 
 namespace port::win32 {
 
@@ -50,7 +56,7 @@ struct FindObject : KernelObject {
 };
 
 // Mapped views by address, for UnmapViewOfFile (munmap needs the length).
-std::mutex g_viewMutex;
+PORT_NO_DESTROY std::mutex g_viewMutex;
 // Process-lifetime state of the shims is allocated once and never destroyed:
 // the client's own static destructors (PakRegistry unmapping its GRF view,
 // ...) call into the shims after main() returns, in an order C++ leaves
@@ -393,9 +399,15 @@ HANDLE FindFirstFileA(LPCSTR pattern, LPWIN32_FIND_DATAA data) {
     }
     WIN32_FIND_DATAA item{};
     item.dwFileAttributes = Attributes(info, name);
+#if defined(__APPLE__)
+    item.ftCreationTime = ToFileTime(info.st_birthtimespec);
+    item.ftLastAccessTime = ToFileTime(info.st_atimespec);
+    item.ftLastWriteTime = ToFileTime(info.st_mtimespec);
+#else
     item.ftCreationTime = ToFileTime(info.st_ctim);
     item.ftLastAccessTime = ToFileTime(info.st_atim);
     item.ftLastWriteTime = ToFileTime(info.st_mtim);
+#endif
     item.nFileSizeHigh = static_cast<DWORD>(static_cast<std::uint64_t>(info.st_size) >> 32);
     item.nFileSizeLow = static_cast<DWORD>(info.st_size);
     const std::string ansi = Utf8ToAnsi(name);
@@ -453,12 +465,23 @@ DWORD GetModuleFileNameA(HMODULE module, LPSTR buffer, DWORD size) {
     PORT_TODO("GetModuleFileNameA for a module other than the executable");
   }
   char path[PATH_MAX];
+#if defined(__APPLE__)
+  // No /proc on macOS; dyld knows the executable's path (possibly through
+  // symlinks, which realpath resolves like /proc/self/exe does).
+  char unresolved[PATH_MAX];
+  std::uint32_t unresolvedSize = sizeof(unresolved);
+  if (_NSGetExecutablePath(unresolved, &unresolvedSize) != 0 || realpath(unresolved, path) == nullptr) {
+    SetLastError(kErrorInsufficientBuffer);
+    return 0;
+  }
+#else
   const ssize_t length = readlink("/proc/self/exe", path, sizeof(path) - 1);
   if (length < 0) {
     SetLastErrorFromErrno();
     return 0;
   }
   path[length] = '\0';
+#endif
   const std::string ansi = ClientPath(path);
   const std::size_t copied = std::min<std::size_t>(ansi.size(), size - 1);
   std::memcpy(buffer, ansi.c_str(), copied);

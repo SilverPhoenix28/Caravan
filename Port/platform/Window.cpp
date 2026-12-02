@@ -9,6 +9,7 @@
 #include <string>
 
 #include "platform/Log.h"
+#include "platform/VulkanLibrary.h"
 
 namespace port {
 namespace {
@@ -24,6 +25,7 @@ Window::Window(const WindowConfig& config) {
     ThrowSdlError("SDL_InitSubSystem(VIDEO)");
   }
 
+  VulkanLibraryPath();  // macOS: tells SDL which Vulkan library to load
   SDL_WindowFlags flags = SDL_WINDOW_VULKAN;
   if (config.resizable) {
     flags |= SDL_WINDOW_RESIZABLE;

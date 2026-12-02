@@ -981,10 +981,35 @@ VkPipeline VkBackend::Pipeline(const PipelineState& state, bool depthAttachment)
   return pipeline;
 }
 
-void VkBackend::Draw(const DrawCall& draw) {
-  if (targetColor_ == nullptr || draw.vertexCount == 0) {
+void VkBackend::Draw(const DrawCall& original) {
+  if (targetColor_ == nullptr || original.vertexCount == 0) {
     return;
   }
+  // Devices without triangle fans (VK_KHR_portability_subset with
+  // triangleFans = false): draw the fan as an indexed triangle list.
+  // Fan triangle i is (v0, v[i+1], v[i+2]), with the same winding as the fan.
+  DrawCall converted;
+  if (original.pipeline.topology == VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN && !device_->Features().triangleFans) {
+    const std::uint32_t fanVertices = original.indices != nullptr ? original.indexCount : original.vertexCount;
+    if (fanVertices < 3 || (original.indices == nullptr && fanVertices > 0x10000)) {
+      return;
+    }
+    converted = original;
+    converted.pipeline.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    fanIndices_.clear();
+    fanIndices_.reserve(static_cast<std::size_t>(fanVertices - 2) * 3);
+    const auto fanIndex = [&](std::uint32_t position) {
+      return original.indices != nullptr ? original.indices[position] : static_cast<std::uint16_t>(position);
+    };
+    for (std::uint32_t position = 1; position + 1 < fanVertices; ++position) {
+      fanIndices_.push_back(fanIndex(0));
+      fanIndices_.push_back(fanIndex(position));
+      fanIndices_.push_back(fanIndex(position + 1));
+    }
+    converted.indices = fanIndices_.data();
+    converted.indexCount = static_cast<std::uint32_t>(fanIndices_.size());
+  }
+  const DrawCall& draw = converted.indices != nullptr ? converted : original;
   BeginRecording();
   GpuImage* textures[2];
   for (int stage = 0; stage < 2; ++stage) {
@@ -1086,9 +1111,12 @@ void VkBackend::Present(GpuImage* backBuffer) {
     blit.srcOffsets[1] = {static_cast<std::int32_t>(backBuffer->width), static_cast<std::int32_t>(backBuffer->height), 1};
     blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
     blit.dstOffsets[1] = {static_cast<std::int32_t>(extent.width), static_cast<std::int32_t>(extent.height), 1};
-    const bool scaled = extent.width != backBuffer->width || extent.height != backBuffer->height;
+    // HiDPI windows are an exact multiple of the back buffer (2x on Retina):
+    // nearest keeps the UI's pixel text sharp; other scales are filtered.
+    const bool wholeScale = extent.width % backBuffer->width == 0 && extent.height % backBuffer->height == 0 &&
+                            extent.width / backBuffer->width == extent.height / backBuffer->height;
     vkCmdBlitImage(commands, backBuffer->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, swapImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit,
-                   scaled ? VK_FILTER_LINEAR : VK_FILTER_NEAREST);
+                   wholeScale ? VK_FILTER_NEAREST : VK_FILTER_LINEAR);
     VkImageMemoryBarrier toPresent = toTransfer;
     toPresent.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
     toPresent.dstAccessMask = 0;

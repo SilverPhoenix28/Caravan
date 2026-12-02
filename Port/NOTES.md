@@ -761,3 +761,211 @@ client's defaults) until a value is stored (`PortRegistry.cpp`, `kDefaults`).
 
 The data copy used for test runs (`port-run`) had no `BGM/` folder; the
 client then logs "cannot open stream bgm\01.mp3" and plays effects only.
+
+## Phase 8: macOS on Apple Silicon (2026-12-02)
+
+Built and run on an Apple M4 Max, macOS 27.2, Apple Clang 21 (Xcode),
+MoltenVK and the Khronos loader 1.4.341. Preset `macos-clang`: arm64,
+deployment target 13.3 (libc++'s `<format>` floating-point formatters,
+which client units instantiate, need `std::to_chars`, available on macOS
+13.3 and later). Everything below is behind `__APPLE__`, `APPLE` or
+arm64 checks; Linux and Windows build as before.
+
+### Toolchain
+
+- **Apple Clang is `AppleClang`**, not `Clang`: the check that switches on
+  the CP949-literal copies (`sources.cmake`) now matches both, otherwise the
+  units with Korean literals fail ("initializer-string ... too long").
+- **SSE on NEON.** `compat/arm64/` holds `<emmintrin.h>`, `<xmmintrin.h>`,
+  `<immintrin.h>`, `<mmintrin.h>` and `<x86intrin.h>` stand-ins that include
+  sse2neon (MIT, pinned in `PortDependencies.cmake`, arm64 only); they come
+  first on the client units' include path, so `Source/` is unchanged. The
+  wrapper is called `PortSse2Neon.h`: a `Sse2Neon.h` next to the stand-ins
+  shadowed `<sse2neon.h>` on the case-insensitive APFS volume.
+- **libpng NEON**: libpng 1.6 turns its NEON filters on for arm64, but their
+  sources (`arm/`) are not in the original build: `PNG_ARM_NEON_OPT=0`.
+- **Classic Mac OS checks in ThirdParty**: Apple's SDK defines `TARGET_OS_MAC`,
+  which old zlib and libpng read as classic Mac OS. libpng then wants `<fp.h>`
+  (`compat/darwin/fp.h` includes `<math.h>`); zlib's `zutil.h` defines
+  `fdopen(fd, mode)` as `NULL`, which breaks `<stdio.h>` read after it, so C
+  units force-include `<stdio.h>` first. `compat/darwin/malloc.h` stands in for
+  `<malloc.h>`.
+- **`std::int64_t` is `long long`** on Darwin (`long` on Linux): the Linux-only
+  `long long` overload of `FormatGroupedInteger` (`GroupedInteger.h`) would be
+  a redefinition; excluded on Apple.
+- **libc++ differences**:
+  - `std::list::erase` is not `noexcept`, so the explicit instantiation in
+    `ShortcutDrop.cpp` with `noexcept` is an error; it only steers MSVC and is
+    now skipped in the port (`#if !defined(RODECOMP_PORT)`, like
+    `PakFile.cpp`).
+  - libc++ members are hidden and excluded from explicit instantiation;
+    `GameObject.cpp` includes the matching build's EffectPrim prelude, whose
+    `extern template list<CGameObject*>::push_back` then leaves the call
+    unresolved. `client/linkage/PortLinkage.cpp` instantiates it.
+- **Apple arm64 C++ ABI: inline key functions.** A key function that is later
+  defined `inline` stops being the key function; the next virtual function
+  takes over. `UIStaticItem`'s first virtual (its destructor) is defined
+  `__forceinline` in `UIStaticItem.cpp`, so that unit expects
+  `UITextButton.cpp` (`Paint`) to emit the vtable, and `UITextButton.cpp`,
+  which never sees the inline definition, expects the reverse: "vtable for
+  UIStaticItem" undefined. `client/linkage/UIStaticItem.cpp` (Apple only)
+  compiles the unit with that destructor out of line.
+- **`MiniPartyPlacement.cpp`**: Apple Clang emits the complete-object
+  constructor itself; the ELF `.set` alias is skipped (it is also not valid
+  Mach-O assembly).
+- **iconv** is a separate library (`-liconv`).
+
+### Win32 shims on Darwin (`compat/linux/impl`)
+
+- **Path interposition.** Mach-O binds symbols per image, so the executable's
+  own `fopen` & co. (how Linux catches libstdc++'s `std::fstream`) would not
+  reach libc++'s calls. dyld's `__DATA,__interpose` does, but only in a dylib
+  loaded at launch; dyld ignores it in the main executable (tested). The
+  interposers are built into `libragexe_launch.dylib` next to `ragexe`; they
+  call `rodecomp_port_host_path` in the executable through a run-time binding
+  (`-U`). Calls from inside the interposing image are not redirected, so the
+  "real" function there is the libc symbol itself.
+- **Data folder before global constructors.** Mach-O ignores
+  `init_priority` and runs the executable's initializers in link order, which
+  puts the client's objects (whose managers load `System/*.lub` from global
+  constructors) before `DataFolder.cpp`: CAchievementMgr, CPetEvolutionMgr,
+  ... failed to open their files. Every dylib's initializers run before the
+  executable's, so `DataFolder.cpp` is part of `libragexe_launch.dylib` on
+  macOS. The command line comes from `_NSGetArgv` (no `/proc`).
+- **No `/proc`, no `sysinfo`**: `GetModuleFileNameA` uses
+  `_NSGetExecutablePath`, `GlobalMemoryStatus` sysctl and the Mach VM
+  statistics; `stat` times are `st_*timespec` (creation time is the birth
+  time); `GetAdaptersInfo` reads MAC addresses from `AF_LINK` /
+  `sockaddr_dl`.
+- **Text (`?? ?????` instead of Korean).** Apple's libiconv converts to
+  `"WCHAR_T"` through the C locale and rejects every double-byte CP949
+  character; the conversion asks for `"UTF-32LE"` on macOS (`wchar_t` is
+  UTF-32 there, as on Linux).
+- **Exit crash: "mutex lock failed: Invalid argument".** `PakRegistry`'s
+  destructor runs after `main()` and locks the shims' global `std::mutex`es,
+  which were already destroyed. glibc tolerates locking a destroyed mutex;
+  libc++ on Darwin gets `EINVAL` and throws. The globals are now
+  `PORT_NO_DESTROY` (`platform/NoDestroy.h`: `[[clang::no_destroy]]`, which
+  keeps their constant initialisation and drops only the destructor).
+- **The curl stand-in** needs no export flag: Mach-O executables export their
+  global symbols, and `dlopen(nullptr)` + `dlsym` finds them.
+
+### Vulkan on MoltenVK
+
+- **Which library.** `dlopen` of a bare name no longer searches
+  `/usr/local/lib` on current macOS. volk hard-codes that folder; SDL does
+  not, and failed with "Failed to load Vulkan Portability library". Two
+  different libraries for one instance would also be wrong.
+  `platform/VulkanLibrary.cpp` picks one (bundle `Frameworks/` first, then the
+  Khronos loader in `/usr/local/lib` or Homebrew, then MoltenVK directly), sets
+  `SDL_HINT_VULKAN_LIBRARY`, and `VulkanInstance` gives volk the same
+  library's `vkGetInstanceProcAddr`. `SDL_VULKAN_LIBRARY` overrides it.
+- **Portability subset features** are now queried and enabled
+  (`VkPhysicalDevicePortabilitySubsetFeaturesKHR`, a beta extension:
+  `VK_ENABLE_BETA_EXTENSIONS` in `VulkanDevice.cpp`). MoltenVK reports
+  `triangleFans = true` (it emulates them); `pointPolygons` and
+  `samplerMipLodBias` are false and unused by the client. Where a device has
+  no fans, `VkBackend::Draw` rewrites a `D3DPT_TRIANGLEFAN` draw as an
+  indexed triangle list (same winding); not exercised on MoltenVK.
+- **Primitive restart.** MoltenVK warns for every pipeline that Metal cannot
+  disable primitive restart. Direct3D 9 has none, but a strip would only
+  restart at index 0xFFFF, which a 16-bit user-pointer draw of at most 65535
+  vertices never uses. Logged once at info level, not counted as a
+  validation warning.
+- Validation (Khronos layer through the loader): **0 errors, 0 warnings** on
+  the age-rating and login screens and character select; no validation
+  message logged in Prontera either (that run ends from the map without the
+  summary line).
+- The window is high-DPI (`SDL_WINDOW_HIGH_PIXEL_DENSITY`): a 1024x768 client
+  presents a 2048x1536 swapchain on a Retina display.
+
+### arm64 memory order: world models (ThreadSanitizer, 2026-12-02)
+
+`-DRODECOMP_PORT_TSAN=ON` (new option, separate tree) through login and into
+Prontera reported one race: `CWorld::LoadDeferredModels` (the model loader
+thread, `WorldModelLoading.cpp`) appends to `models` and publishes each entry
+with `InterlockedIncrement(&pending)`; `CWorld::OnProcess` on the main thread
+reads `pending` with a plain load and then `models[published]`. `models` is
+reserved beforehand, so it never reallocates; the issue is ordering. On x86
+loads are not reordered with other loads, so the original is safe there. On
+arm64 the element read may be satisfied before the `pending` read and see a
+pointer not yet written: an intermittent crash in the world. The port reads
+`pending` with `std::atomic_ref<long>(...).load(std::memory_order_acquire)`
+(`WorldObjects.cpp`, behind `RODECOMP_PORT`; C++20, so it works with MSVC
+too), which pairs with the interlocked increment's release.
+
+With that fixed, a second run (login, Prontera, exit) reported two races that
+are in the original client's logic, not in arm64 ordering, so x86 has them
+too; left as they are for now:
+
+- `TextureCache::Load` (`g_texMgr`'s map) is called by the model loader
+  thread under `ResourceMgr`'s mutex and by the main thread
+  (`GroundGeometry::UpdateWater`) without it; both insert into the same
+  `std::map`. A crash candidate while a map loads.
+- `CSoundMgr::Destroy` at exit clears `g_soundMgr` while a fade thread
+  (`CSoundMgr::FadeThread`, started by `FadeOutMode`) may still read it.
+
+TSan then aborts at exit because it reported races (`__tsan::finalize`); that
+is not a client crash.
+
+Under TSan the first run also hung after "Client exited with 0": `atos`
+failed to symbolise and TSan waited on it. Point it at Homebrew's LLVM:
+`TSAN_OPTIONS=external_symbolizer_path=/opt/homebrew/opt/llvm/bin/llvm-symbolizer`.
+
+### HiDPI and the system cursor (Linux and macOS, 2026-12-02)
+
+- The client lays its UI out in pixels and is not DPI-aware. The SDL window
+  is created with `SDL_WINDOW_HIGH_PIXEL_DENSITY`, and the shim used to
+  report its size in physical pixels: on a 2x Retina screen the 1024x768
+  window became a 2048x1536 back buffer and every menu was drawn at half
+  size. Now client coordinates are window points (`ClientScale` in
+  `User32.cpp`), as Windows treats a program without a DPI manifest: the
+  back buffer is 1024x768 and the present blit scales it to the swapchain,
+  nearest at a whole scale (2x stays sharp), linear otherwise.
+  `RODECOMP_HIDPI=1` restores physical pixels.
+- The system cursor showed on top of the client's own. In windowed mode the
+  client hides it from `WM_SETCURSOR` with `SetCursor(nullptr)`
+  (`ApplicationWindow.cpp`; the decompiled `IsWindowed()` is true when
+  *fullscreen*, so `ShowCursor(FALSE)` in `Launcher.cpp` only runs
+  fullscreen). Windows sends `WM_SETCURSOR` before each mouse message; the
+  shim did not, and its `SetCursor` changed nothing. It now posts
+  `WM_SETCURSOR` (`HTCLIENT`) with each motion, and the system cursor is
+  visible only while the `ShowCursor` counter is >= 0 and a cursor is set.
+- Double clicks lost their second click: the shim turned every second
+  press of a fast pair into `WM_LBUTTONDBLCLK`, but the client's window
+  class has no `CS_DBLCLKS` (`InitApp`, `style = 0`) and `CMouse::Message`
+  ignores that message, so it saw one press and two releases. Windows sends
+  double-click messages only to classes with `CS_DBLCLKS`; the shim now does
+  the same, and the client times the two `WM_LBUTTONDOWN` itself.
+- Clicks could vanish, most often at character select and with trackpad
+  taps: the client drains every queued message, then samples the buttons
+  once per frame (`CMouse::Update`), so a press and release that reach the
+  queue in the same drain never show as a press, and the second click of a
+  double click is lost. The shim pumps SDL on each `PeekMessage`, so a tap
+  (a few ms) always landed in one drain. A release now waits until the
+  client's drain has found the queue empty once since the press (a frame
+  has run); the events after it stay queued in order.
+
+### What runs (2026-12-02)
+
+- `ctest`: 7/7, the GPU test on MoltenVK (not skipped).
+- `port_vkclear --validation`: Cocoa window, 120 frames, 0 / 0.
+- `ragexe` against the repository's rAthena (`scripts/rathena`, Docker via
+  OrbStack): SSO login, character select, enter Prontera; the world, RSM
+  models, sprites, UI and Korean text render; clean exit (code 0).
+- Audio: miniaudio opens Core Audio (the Mac's speakers).
+- Not done yet: playing at length (walking, combat, skills), longer TSan
+  sessions (only login and entering a map so far), IME composition (SDL text
+  editing events, phase 7).
+
+### ragexe.app
+
+`cmake --build --preset macos-clang --target ragexe_app` runs
+`tools/macos/make_app.py`: `ragexe` and `libragexe_launch.dylib` in
+`Contents/MacOS`, MoltenVK and the Homebrew libraries (FreeType, fontconfig,
+libpng, brotli, libintl) in `Contents/Frameworks` with `@rpath` install names,
+`fonts.conf` for the macOS font folders (`GdiText.cpp` sets
+`FONTCONFIG_FILE` to it), ad-hoc signature. Without `--data` the app uses the
+folder that contains `ragexe.app`, like the Windows client sits in its data
+folder. MoltenVK is used directly (no loader, so no validation layers from the
+bundle). Developer ID signing and notarisation: phase 9.

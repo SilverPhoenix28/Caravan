@@ -1,7 +1,8 @@
 # rodecomp port
 
-A second, portable build of the client for **Windows x64** and **Linux x86_64**,
-with **Vulkan** as its only renderer. It sits next to the matching x86 build and
+A second, portable build of the client for **Windows x64**, **Linux x86_64**
+and **macOS on Apple Silicon** (arm64, phase 8), with **Vulkan** as its only
+renderer (MoltenVK on macOS). It sits next to the matching x86 build and
 never replaces it: `scripts/exe/build_exe.py`, `td check` and `td compile` are
 unaffected by anything in this folder.
 
@@ -17,8 +18,9 @@ models, effects, water) on Vulkan, and Granny `.gr2` models (WoE flags,
 emperium, guardians) through the port's own loader. Windows is the main
 test platform; Linux runs in a WSLg window against a Windows-hosted rAthena.
 Sound (phase 7): effects and background music through
-miniaudio, in place of Miles Sound System. macOS on Apple Silicon is planned as
-phase 8 (MoltenVK; see STATUS.md).
+miniaudio, in place of Miles Sound System. macOS on Apple Silicon (phase 8,
+in progress): the client builds with Apple Clang, runs on MoltenVK, logs in
+to rAthena and enters maps; `ragexe.app` packs it with its libraries.
 See [`STATUS.md`](STATUS.md) for milestones and what is next,
 [`NOTES.md`](NOTES.md) for the survey, design decisions and what each phase
 found, and [`AGENTS.md`](AGENTS.md) for contributors (people and agents).
@@ -26,7 +28,8 @@ found, and [`AGENTS.md`](AGENTS.md) for contributors (people and agents).
 ## Building
 
 Requirements: CMake ≥ 3.25, Ninja, a C++20 compiler (MSVC 19.3x x64 or
-clang-cl on Windows; GCC ≥ 13 or Clang ≥ 17 on Linux), and network access on the
+clang-cl on Windows; GCC ≥ 13 or Clang ≥ 17 on Linux; Apple Clang from Xcode
+on macOS), and network access on the
 first configure (dependencies are downloaded and pinned by hash). No Vulkan SDK
 is needed to build; running needs a Vulkan 1.2 driver.
 
@@ -40,7 +43,20 @@ ctest --preset windows-msvc
 cmake --preset linux-gcc        # or linux-clang
 cmake --build --preset linux-gcc
 ctest --preset linux-gcc
+
+# macOS (Apple Silicon), Xcode or the Command Line Tools
+brew install cmake ninja freetype fontconfig molten-vk vulkan-loader
+cmake --preset macos-clang
+cmake --build --preset macos-clang
+ctest --preset macos-clang
+cmake --build --preset macos-clang --target ragexe_app   # bin/ragexe.app
 ```
+
+macOS needs MoltenVK at run time (Homebrew `molten-vk`, or the LunarG Vulkan
+SDK); the Khronos loader (`vulkan-loader`) is optional and adds the validation
+layers (`brew install vulkan-validationlayers`). `ragexe.app` carries MoltenVK
+and the libraries it needs, is signed ad hoc for this Mac, and uses the folder
+it sits in as the data folder when started without `--data`.
 
 Linux needs the usual SDL3 build dependencies (X11/Wayland/xkbcommon headers),
 FreeType and fontconfig (`libfreetype-dev libfontconfig-dev`), and a Korean
@@ -58,6 +74,7 @@ Outputs land in `build/port/<preset>/` (`bin/ragexe`, `tests/`).
 ```sh
 build/port/windows-msvc/bin/ragexe.exe --data <RO folder> [--frames N]
 build/port/linux-gcc/bin/ragexe --data <RO folder> [--frames N]
+build/port/macos-clang/bin/ragexe --data <RO folder> [--frames N]
 ```
 
 Log in to a private server with the launcher arguments the client expects,
@@ -92,6 +109,7 @@ not touched).
 |---|---|
 | `RODECOMP_DATA_DIR` | same as `--data` |
 | `RODECOMP_SERVER` | same as `--server` |
+| `RODECOMP_HIDPI` | `1`: on Retina/HiDPI screens, one client pixel is one physical pixel (sharper, but the UI is drawn at half size on a 2x screen); default: one client pixel per window point, scaled at present |
 | `RODECOMP_NO_DIALOGS=1` | log message boxes instead of showing them |
 | `RODECOMP_REGISTRY_FILE` | another location for `rodecomp-registry.txt` |
 | `RODECOMP_CODEPAGE` | the client's ANSI code page on Linux (default 949, Korean) |
@@ -101,6 +119,7 @@ not touched).
 | `RODECOMP_HEAP_CHECK=1` | Windows: validate the heap at Lua loads and message boxes (debugging) |
 | `RODECOMP_VK_VALIDATION=1` | enable the Khronos validation layer (errors are logged and counted) |
 | `RODECOMP_SCREENSHOT=file.png` | write the back buffer of frame `RODECOMP_SCREENSHOT_FRAME` (default 60) |
+| `SDL_VULKAN_LIBRARY` | macOS: the Vulkan library to load (default: `ragexe.app`'s MoltenVK, else the Khronos loader in `/usr/local/lib` or Homebrew, else MoltenVK) |
 | `RODECOMP_INPUT_SCRIPT` | scripted input, e.g. `200:click 585 584;260:key 13;300:text abc` (debugging; `click` moves the real cursor on Windows) |
 
 Logging in (Korean client): the account and password go on the command line
@@ -127,7 +146,8 @@ Port/
   cmake/             compiler options, pinned dependencies, CP949 literal converter
   client/            the decompiled client as CMake targets; ragexe; per-unit linkage files
   compat/            PortPrelude.h, MSVC keyword / CRT shims, Linux stand-ins for Windows SDK headers,
-                     the Linux Win32 layer (linux/impl), registry store, crypto, Windows import overrides
+                     the Linux / macOS Win32 layer (linux/impl), registry store, crypto, Windows import overrides;
+                     arm64/ (SSE intrinsics on NEON, sse2neon), darwin/ (headers macOS lacks)
   platform/          SDL3 window, logging (PORT_TODO)
   render/d3d9/       Direct3D 9 (the interfaces the client uses) on Vulkan, fixed-function shaders, D3DX
   render/vulkan/     instance, device selection, swapchain, frame loop
@@ -140,7 +160,7 @@ Port/
                      skinning, and the granny2.dll API the client imports
   net/               ServerRedirect (official server names -> --server)
   tests/             unit tests and headless GPU tests
-  tools/             generators, census scripts, port_grf_probe, port_gr2_probe
+  tools/             generators, census scripts, port_grf_probe, port_gr2_probe, macos/ (ragexe.app packing)
 ```
 
 Folders from the full plan (`video/`, `text/`, `config/`, `setup/`)

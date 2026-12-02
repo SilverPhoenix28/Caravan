@@ -1,3 +1,7 @@
+// VK_KHR_portability_subset (MoltenVK) is a provisional extension: its
+// feature struct is only declared with the beta extensions enabled. Defined
+// before any Vulkan header (VulkanDevice.h includes volk.h).
+#define VK_ENABLE_BETA_EXTENSIONS 1
 #include "render/vulkan/VulkanDevice.h"
 
 #include <algorithm>
@@ -196,14 +200,24 @@ VulkanDevice::VulkanDevice(const VulkanInstance& instance, VkSurfaceKHR surface,
   if (surface != VK_NULL_HANDLE) {
     extensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
   }
-  // The spec requires enabling this whenever the device exposes it.
-  if (HasExtension(available, "VK_KHR_portability_subset")) {
-    extensions.push_back("VK_KHR_portability_subset");
-    features_.portabilitySubset = true;
-  }
-
   // Optional features. Everything chained into `enable` is switched on.
   void* enable = nullptr;
+
+  // The spec requires enabling this whenever the device exposes it. Its
+  // features (triangle fans, ...) must be enabled too before they are used, so
+  // everything the device supports is requested.
+  VkPhysicalDevicePortabilitySubsetFeaturesKHR enablePortability{
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR};
+  if (HasExtension(available, VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME)) {
+    extensions.push_back(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME);
+    features_.portabilitySubset = true;
+    VkPhysicalDeviceFeatures2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+    query.pNext = &enablePortability;
+    vkGetPhysicalDeviceFeatures2(info_.handle, &query);
+    enablePortability.pNext = enable;
+    enable = &enablePortability;
+    features_.triangleFans = enablePortability.triangleFans == VK_TRUE;
+  }
   VkPhysicalDeviceVulkan13Features enable13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
   VkPhysicalDeviceDynamicRenderingFeaturesKHR enableDynamicRendering{
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES_KHR};
@@ -288,7 +302,8 @@ VulkanDevice::VulkanDevice(const VulkanInstance& instance, VkSurfaceKHR surface,
   PORT_LOG_INFO("Using GPU %u: %s, Vulkan %u.%u; dynamic rendering %s, synchronization2 %s, extended dynamic state %s%s",
                 info_.index, info_.name.c_str(), VK_API_VERSION_MAJOR(apiVersion_), VK_API_VERSION_MINOR(apiVersion_),
                 features_.dynamicRendering ? "yes" : "no", features_.synchronization2 ? "yes" : "no",
-                features_.extendedDynamicState ? "yes" : "no", features_.portabilitySubset ? ", portability subset" : "");
+                features_.extendedDynamicState ? "yes" : "no",
+                features_.portabilitySubset ? (features_.triangleFans ? ", portability subset" : ", portability subset without triangle fans") : "");
 }
 
 VulkanDevice::~VulkanDevice() {

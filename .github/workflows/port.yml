@@ -1,4 +1,4 @@
-# CI for the portable build under Port/ (Windows x64 + Linux x86_64, Vulkan).
+# CI for the portable build under Port/ (Windows x64, Linux x86_64, macOS arm64; Vulkan).
 # The matching x86 build is not built here: it needs the pinned MSVC v142
 # toolchain and is verified by `td` / scripts/exe/build_exe.py.
 name: port
@@ -96,3 +96,25 @@ jobs:
       # "skipped" there and runs for real on Linux (lavapipe).
       - name: Unit tests
         run: ctest --preset ${{ matrix.preset }}
+
+  macos:
+    name: macos (macos-clang, arm64)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      # FreeType and fontconfig for the GDI text shim; MoltenVK and the
+      # Khronos loader for running (the build itself needs no Vulkan SDK).
+      - name: Install build dependencies
+        run: brew install ninja freetype fontconfig molten-vk vulkan-loader
+
+      - name: Configure
+        run: cmake --preset macos-clang
+
+      - name: Build
+        run: cmake --build --preset macos-clang
+
+      # Hosted macOS runners do not reliably expose Metal to MoltenVK: the GPU
+      # test reports "skipped" when no device is found, like on Windows.
+      - name: Unit tests
+        run: ctest --preset macos-clang
