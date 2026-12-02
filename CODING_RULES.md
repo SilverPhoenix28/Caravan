@@ -165,8 +165,10 @@ void RC6::Base::SetKey(std::span<const std::uint8_t> key) {
 - Keep the marker and its values as they are, and do not add it to other functions: it records where the
   body came from. The bytes at the function's `OFFSET` are only the stub, so comparing with the original
   executable says nothing about the body; check a change against the build the marker names instead.
-- Caravan compiles and runs these bodies like any other function, and they follow the same rules as the
-  rest of `Source/`, including the matching-build check in `AGENTS.md`.
+- They follow the same rules as the rest of `Source/`, including the matching-build check in `AGENTS.md`.
+  Where Caravan compiles the unit, it runs these bodies like any other function; units it replaces (see
+  `Port/sources.cmake`, e.g. `Security/ThemidaMgr.cpp`, `Utility/Hash/GGHash.cpp`, `Render/DX7/`) only
+  matter to the matching build.
 - String literals such a body uses that exist only inside the protector's encrypted VM data are listed in
   `vmLiterals` (`data/decomp.json`) with their evidence. They are the only literals allowed that the
   original executable does not contain.
