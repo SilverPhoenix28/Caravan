@@ -6,7 +6,7 @@
 // GUID, ...) match the Windows ones exactly; see the static_asserts.
 //
 // wchar_t stays the platform's 32-bit type on Linux (WCHAR = wchar_t). Text that
-// crosses an OS boundary is converted by Port/platform/encoding (see NOTES.md).
+// crosses an OS boundary is converted by Port/platform/encoding (see docs/NOTES.md).
 #pragma once
 
 #include <cstddef>

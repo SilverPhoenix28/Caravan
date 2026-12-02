@@ -1,6 +1,6 @@
 <!--
 Title: the same pattern as the commit subject, e.g. "Port (audio): ...".
-See Port/AGENTS.md, "Commits and pull requests". Remove lines that do not apply.
+See AGENTS.md, "Commits and pull requests". Remove lines that do not apply.
 -->
 
 ## What
@@ -9,7 +9,7 @@ See Port/AGENTS.md, "Commits and pull requests". Remove lines that do not apply.
 
 ## Why / cause
 
-<!-- For fixes: the root cause; link the Port/NOTES.md section. -->
+<!-- For fixes: the root cause; link the docs/NOTES.md section. -->
 
 ## How it was checked
 
@@ -27,9 +27,9 @@ See Port/AGENTS.md, "Commits and pull requests". Remove lines that do not apply.
 
 ## Docs
 
-- [ ] Port/STATUS.md updated (item state)
-- [ ] Port/NOTES.md updated (findings, decisions)
+- [ ] docs/STATUS.md updated (item state)
+- [ ] docs/NOTES.md updated (findings, decisions)
 
 ## Not done / follow-ups
 
-<!-- Anything left open, with the Port/STATUS.md item it belongs to. -->
+<!-- Anything left open, with the docs/STATUS.md item it belongs to. -->
