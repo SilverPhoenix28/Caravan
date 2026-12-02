@@ -1,4 +1,4 @@
-# Port notes
+# Caravan port notes
 
 Findings and decisions. Every claim here was checked against the code at
 `41343cfaa` (main, 2026-12-01) unless it says otherwise.
