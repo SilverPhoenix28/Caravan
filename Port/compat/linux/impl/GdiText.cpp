@@ -17,10 +17,17 @@
 #include FT_SYNTHESIS_H
 #include FT_TRUETYPE_TABLES_H
 #include <fontconfig/fontconfig.h>
+#include <limits.h>
 #include <strings.h>
+#include <unistd.h>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -31,6 +38,7 @@
 #include "Gdi32Internal.h"
 #include "gdiplus.h"
 #include "platform/Log.h"
+#include "platform/NoDestroy.h"
 
 namespace port::win32 {
 
@@ -55,7 +63,7 @@ FontObject::~FontObject() = default;
 
 namespace {
 
-std::recursive_mutex g_textMutex;
+PORT_NO_DESTROY std::recursive_mutex g_textMutex;
 
 FT_Library Library() {
   static FT_Library library = [] {
@@ -70,6 +78,20 @@ FT_Library Library() {
 
 FcConfig* Config() {
   static FcConfig* config = [] {
+#if defined(__APPLE__)
+    // ragexe.app ships its own configuration for the macOS font folders
+    // (Port/tools/macos/fonts.conf); the bundled libfontconfig would look for
+    // Homebrew's otherwise. The user's FONTCONFIG_FILE wins.
+    char executable[PATH_MAX];
+    std::uint32_t size = sizeof(executable);
+    if (std::getenv("FONTCONFIG_FILE") == nullptr && _NSGetExecutablePath(executable, &size) == 0) {
+      std::string conf = executable;
+      conf = conf.substr(0, conf.rfind('/')) + "/../Resources/fonts/fonts.conf";
+      if (access(conf.c_str(), R_OK) == 0) {
+        setenv("FONTCONFIG_FILE", conf.c_str(), 0);
+      }
+    }
+#endif
     FcInit();
     return FcConfigGetCurrent();
   }();

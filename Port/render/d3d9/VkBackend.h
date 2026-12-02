@@ -199,6 +199,8 @@ class VkBackend {
     void* data = nullptr;
   };
   Scratch AllocateScratch(VkDeviceSize size, VkDeviceSize alignment);
+  // Index list of the last triangle fan drawn as a list (Draw), reused.
+  std::vector<std::uint16_t> fanIndices_;
 
   VkPipeline Pipeline(const PipelineState& state, bool depthAttachment);
   VkSampler Sampler(const SamplerDesc& desc);

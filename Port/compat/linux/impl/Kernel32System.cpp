@@ -2,7 +2,12 @@
 #include <dlfcn.h>
 #include <strings.h>
 #include <sys/mman.h>
+#if defined(__APPLE__)
+#include <mach/mach.h>
+#include <sys/sysctl.h>
+#else
 #include <sys/sysinfo.h>
+#endif
 #include <time.h>
 #include <unistd.h>
 
@@ -14,6 +19,7 @@
 
 #include "Win32Internal.h"
 #include "platform/Log.h"
+#include "platform/NoDestroy.h"
 
 namespace port::win32 {
 
@@ -25,7 +31,7 @@ struct Region {
   std::size_t size;
   DWORD protect;
 };
-std::mutex g_regionMutex;
+PORT_NO_DESTROY std::mutex g_regionMutex;
 // Process-lifetime state of the shims is allocated once and never destroyed:
 // the client's own static destructors (PakRegistry unmapping its GRF view,
 // ...) call into the shims after main() returns, in an order C++ leaves
@@ -240,6 +246,33 @@ BOOL GlobalUnWire(HGLOBAL) {
 }
 
 void GlobalMemoryStatus(MEMORYSTATUS* status) {
+#if defined(__APPLE__)
+  // No sysinfo(): total memory from sysctl, available memory from the VM
+  // statistics (free + inactive + purgeable pages, what the system can hand
+  // out without paging). Swap is dynamic on macOS; vm.swapusage reports it.
+  status->dwLength = sizeof(*status);
+  std::uint64_t total = 0;
+  std::size_t length = sizeof(total);
+  sysctlbyname("hw.memsize", &total, &length, nullptr, 0);
+  std::uint64_t free = 0;
+  vm_statistics64_data_t vm{};
+  mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
+  vm_size_t pageSize = 0;
+  if (host_page_size(mach_host_self(), &pageSize) == KERN_SUCCESS &&
+      host_statistics64(mach_host_self(), HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&vm), &count) == KERN_SUCCESS) {
+    free = (static_cast<std::uint64_t>(vm.free_count) + vm.inactive_count + vm.purgeable_count) * pageSize;
+  }
+  xsw_usage swap{};
+  length = sizeof(swap);
+  sysctlbyname("vm.swapusage", &swap, &length, nullptr, 0);
+  status->dwMemoryLoad = total != 0 ? static_cast<DWORD>(100 - free * 100 / total) : 0;
+  status->dwTotalPhys = total;
+  status->dwAvailPhys = free;
+  status->dwTotalPageFile = total + swap.xsu_total;
+  status->dwAvailPageFile = free + swap.xsu_avail;
+  status->dwTotalVirtual = static_cast<SIZE_T>(1) << 47;
+  status->dwAvailVirtual = static_cast<SIZE_T>(1) << 46;
+#else
   struct sysinfo info;
   sysinfo(&info);
   status->dwLength = sizeof(*status);
@@ -252,6 +285,7 @@ void GlobalMemoryStatus(MEMORYSTATUS* status) {
   status->dwAvailPageFile = free + static_cast<std::uint64_t>(info.freeswap) * info.mem_unit;
   status->dwTotalVirtual = static_cast<SIZE_T>(1) << 47;
   status->dwAvailVirtual = static_cast<SIZE_T>(1) << 46;
+#endif
 }
 
 HANDLE GetProcessHeap() {

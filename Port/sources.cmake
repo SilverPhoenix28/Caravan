@@ -57,6 +57,13 @@ set(RODECOMP_PORT_REPLACED
   # Emits a __forceinline constructor other units call (Clang).
   "Source/UI/Party/MiniPartyPlacement.cpp;client/linkage/MiniPartyPlacement.cpp"
 )
+if(APPLE)
+  list(APPEND RODECOMP_PORT_REPLACED
+    # Apple arm64 C++ ABI: a key function defined inline moves the vtable to
+    # another unit that does not emit it (see the file).
+    "Source/UI/Buttons/UIStaticItem.cpp;client/linkage/UIStaticItem.cpp"
+  )
+endif()
 
 function(_rodecomp_port_is_excluded unit out)
   foreach(entry IN LISTS RODECOMP_PORT_EXCLUDED)
@@ -117,7 +124,7 @@ endforeach()
 # originals with a CP949 execution charset. No Source/ header has non-ASCII
 # literals, so only .cpp units need copies.
 set(RODECOMP_PORT_CP949_COPIES OFF)
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang$")  # Clang, clang-cl, Apple Clang
   set(RODECOMP_PORT_CP949_COPIES ON)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   set(_cp949_script "${CMAKE_CURRENT_LIST_DIR}/cmake/cp949_literals.py")

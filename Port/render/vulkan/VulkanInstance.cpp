@@ -1,12 +1,18 @@
 #include "render/vulkan/VulkanInstance.h"
 
+#if defined(__APPLE__)
+#include <dlfcn.h>
+#endif
+
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <string>
 #include <string_view>
 
 #include "platform/Log.h"
+#include "platform/VulkanLibrary.h"
 #include "render/vulkan/VkCommon.h"
 
 namespace port::vk {
@@ -20,10 +26,20 @@ void InitializeLoader(PFN_vkGetInstanceProcAddr loader) {
   if (initialized) {
     return;
   }
+#if defined(__APPLE__)
+  if (loader == nullptr) {
+    // macOS: the library SDL was pointed at (platform/VulkanLibrary.h).
+    if (const char* path = port::VulkanLibraryPath(); path != nullptr) {
+      if (void* library = dlopen(path, RTLD_NOW | RTLD_LOCAL); library != nullptr) {
+        loader = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(library, "vkGetInstanceProcAddr"));
+      }
+    }
+  }
+#endif
   if (loader != nullptr) {
     volkInitializeCustom(loader);
   } else if (volkInitialize() != VK_SUCCESS) {
-    throw VulkanError(VK_ERROR_INITIALIZATION_FAILED, "Vulkan loader (vulkan-1.dll / libvulkan.so.1) not found");
+    throw VulkanError(VK_ERROR_INITIALIZATION_FAILED, "Vulkan loader (vulkan-1.dll / libvulkan.so.1 / libvulkan.1.dylib) not found");
   }
   initialized = true;
 }
@@ -154,6 +170,17 @@ VKAPI_ATTR VkBool32 VKAPI_CALL VulkanInstance::DebugCallback(VkDebugUtilsMessage
                                                             void* userData) {
   auto* self = static_cast<VulkanInstance*>(userData);
   const char* id = data->pMessageIdName != nullptr ? data->pMessageIdName : "-";
+  // MoltenVK reports this for every pipeline: Metal always restarts strips at
+  // index 0xFFFF. Direct3D 9 has no primitive restart, but the client's 16-bit
+  // indices address at most 65535 vertices of a user-pointer draw, so 0xFFFF
+  // never occurs in a strip. A known limitation, logged once, not counted.
+  if (data->pMessage != nullptr && std::strstr(data->pMessage, "does not support disabling primitive restart") != nullptr) {
+    static std::atomic<bool> reported{false};
+    if (!reported.exchange(true)) {
+      PORT_LOG_INFO("[vulkan] %s (MoltenVK; harmless for the client's draws)", data->pMessage);
+    }
+    return VK_FALSE;
+  }
   if ((severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0) {
     self->validationErrors_.fetch_add(1);
     PORT_LOG_ERROR("[vulkan] %s: %s", id, data->pMessage);

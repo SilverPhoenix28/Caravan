@@ -23,7 +23,9 @@
 #include <vector>
 
 #include "Win32Internal.h"
+#include "platform/VulkanLibrary.h"
 #include "platform/Log.h"
+#include "platform/NoDestroy.h"
 
 namespace port::win32 {
 
@@ -51,7 +53,7 @@ struct MessageQueue {
   int quitCode = 0;
 };
 
-std::mutex g_mutex;  // guards everything below
+PORT_NO_DESTROY std::mutex g_mutex;  // guards everything below
 // Process-lifetime state of the shims is allocated once and never destroyed:
 // the client's own static destructors (PakRegistry unmapping its GRF view,
 // ...) call into the shims after main() returns, in an order C++ leaves
@@ -512,6 +514,7 @@ HWND CreateWindowExA(DWORD, LPCSTR className, LPCSTR windowName, DWORD style, in
       hasSdl = hasSdl || (other != window && other->sdl != nullptr && !other->destroyed);
     }
     if (!hasSdl) {
+      port::VulkanLibraryPath();  // macOS: tells SDL which Vulkan library to load
       window->sdl = SDL_CreateWindow(AnsiToUtf8(window->title).c_str(), std::max(width, 1), std::max(height, 1),
                                      SDL_WINDOW_VULKAN | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
       if (window->sdl == nullptr) {

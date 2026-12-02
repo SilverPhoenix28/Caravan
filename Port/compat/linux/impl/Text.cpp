@@ -20,6 +20,7 @@
 #include "Win32Internal.h"
 #include "mbstring.h"
 #include "platform/Log.h"
+#include "platform/NoDestroy.h"
 
 namespace port::win32 {
 
@@ -57,7 +58,16 @@ wchar_t ConvertOne(UINT codePage, const char* bytes, std::size_t size) {
   if (name == nullptr) {
     return static_cast<unsigned char>(bytes[0]) < 0x80 ? static_cast<wchar_t>(bytes[0]) : kReplacement;
   }
+  // wchar_t is UTF-32 on Linux and macOS. Apple's libiconv converts to
+  // "WCHAR_T" through the C locale and rejects every double-byte character
+  // ("Illegal byte sequence"), so the Korean text became '?'; the explicit
+  // encoding works with both glibc and libiconv.
+#if defined(__APPLE__)
+  static_assert(sizeof(wchar_t) == 4, "wchar_t is UTF-32 on macOS");
+  iconv_t converter = iconv_open("UTF-32LE", name);
+#else
   iconv_t converter = iconv_open("WCHAR_T", name);
+#endif
   if (converter == reinterpret_cast<iconv_t>(-1)) {
     return kReplacement;
   }
@@ -81,7 +91,7 @@ struct CodePageTable {
   bool reverseBuilt = false;
 };
 
-std::mutex g_tableMutex;
+PORT_NO_DESTROY std::mutex g_tableMutex;
 // Function-local, because global constructors of the client already open
 // files (and so convert paths) before this unit's globals would be built.
 CodePageTable& TableFor(UINT codePage) {

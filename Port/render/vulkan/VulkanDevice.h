@@ -23,6 +23,11 @@ struct DeviceFeatures {
   bool extendedDynamicState = false;
   // VK_KHR_portability_subset (MoltenVK): some D3D-style features may be missing.
   bool portabilitySubset = false;
+  // VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN is usable. Always true without the
+  // portability subset; with it, only when the device reports the feature
+  // (MoltenVK emulates fans; other layered drivers may not). When false the
+  // D3D9 backend rewrites fans as triangle lists (VkBackend::Draw).
+  bool triangleFans = true;
 };
 
 // One entry per physical device, for the device picker (and rosetup later).
