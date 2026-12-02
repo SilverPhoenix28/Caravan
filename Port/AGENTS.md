@@ -1,8 +1,8 @@
-# Working on the port (guide for agents and people)
+# Working on Caravan (guide for agents and people)
 
-This file is for work inside `Port/`: the 64-bit Windows / Linux / macOS (Apple Silicon, phase 8) build of the
+Caravan is the project's main focus. This file is for work inside `Port/`: the 64-bit Windows / Linux / macOS (Apple Silicon, phase 8) build of the
 decompiled client with a Vulkan renderer. The repository's root `AGENTS.md`
-covers the decompilation itself (the `td` workflow, peer review, matching
+covers the rodecomp decompilation that Caravan builds on (the `td` workflow, peer review, matching
 code); read it before you edit anything under `Source/`.
 
 Start with:
@@ -27,8 +27,8 @@ Start with:
    placeholder -> `void*` where it stands for a pointer. `Source/` follows
    `CODING_RULES.md`: **no comments** except the annotations, no new string
    literals, keep every `// OFFSET:` / `// FUNCTION:` annotation.
-3. **No anti-cheat, protector or DRM code** in the port. GameGuard, Themida,
-   GGHash and similar exist only as inert stand-ins (`stubs/SecurityStubs.cpp`).
+3. **No anti-cheat, protector or DRM code** in the port. Such components
+   exist only as inert stand-ins (`stubs/SecurityStubs.cpp`).
    Do not implement them, and do not reimplement or bypass server-side
    protections.
 4. **Never contact official servers.** The Korean client hardcodes Gravity's
@@ -59,7 +59,7 @@ macOS (Apple Silicon): `cmake --preset macos-clang`, the same build and ctest
 commands; `--target ragexe_app` packs `bin/ragexe.app`. Homebrew packages:
 `cmake ninja freetype fontconfig molten-vk vulkan-loader` (README).
 
-Run against a private server (rAthena), with a **copy** of the RO folder:
+Run against a server (rAthena), with a **copy** of the RO folder:
 
 ```sh
 ragexe --data <RO folder> --server <host> -t:<password> <account> <M|F> "<server name>"
@@ -181,36 +181,26 @@ Matching build: unchanged (clean build_exe.py + compare_exe.py)   <- only if Sou
 - Never mix decompilation work (`Decompile fn_...` commits, the `td`
   workflow) with port work in the same commit.
 - AI agents add their trailers (e.g. `Co-Authored-By:`) after a blank line at
-  the end. Never put credentials, tokens, private server addresses or
+  the end. Never put credentials, tokens, server addresses or
   personal email addresses in a commit.
 - Do not commit generated or local files: build output, `__pycache__`,
   `rodecomp-registry.txt`, screenshots, logs, game data.
 
 ### Pull requests
 
-Title: the same pattern as the commit subject. Description:
+Title: the same pattern as the commit subject. Description: GitHub fills it
+from [`.github/pull_request_template.md`](../.github/pull_request_template.md)
+(What, Why / cause, How it was checked, Docs, Not done / follow-ups). Keep
+its sections and tick only the checks you actually ran. When you open a PR
+from the command line, copy the template, fill it in, then pass the copy:
 
-```markdown
-## What
-<one paragraph: the change and the problem it solves>
-
-## Why / cause
-<for fixes: the root cause; link the NOTES.md section>
-
-## How it was checked
-- [ ] windows-msvc build + ctest
-- [ ] linux-gcc build + ctest (linux-clang / macos-clang when touched)
-- [ ] in game: <what was tested: map, actions; screenshots if visual>
-- [ ] Vulkan validation (when render/ changed)
-- [ ] matching build unchanged (when Source/ or ThirdParty/ changed): paste compare_exe.py output
-
-## Docs
-- [ ] STATUS.md updated (item state)
-- [ ] NOTES.md updated (findings, decisions)
-
-## Not done / follow-ups
-<anything left open, with the STATUS.md item it belongs to>
+```sh
+cp .github/pull_request_template.md <scratch>/pr-body.md   # fill in every section
+gh pr create --title "Port (<area>): ..." --body-file <scratch>/pr-body.md
 ```
+
+Delete the template's placeholder comments and the lines that do not apply;
+AI agents end the description with their attribution line.
 
 Rules for merging:
 
