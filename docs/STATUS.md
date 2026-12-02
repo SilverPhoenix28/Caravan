@@ -203,6 +203,7 @@ Direct3D 9 implementation over Vulkan (`render/d3d9`); see NOTES.md.
 | Window resize | not applicable: the client's window is fixed-size, as in the original | same |
 | Other resolutions (OptionInfo.lua WIDTH / HEIGHT), windowed | done (1600x900) | to check |
 | Fullscreen: display switched to the game's resolution, restored on exit | **done** (1920x1080 on a 2560x1440 monitor) | SDL exclusive fullscreen; to check |
+| Graphics options open without a stall (display mode list) | **fixed** 2026-12-02 (was ~3 s; NOTES.md); in-game check pending | same code; SDL was not slow |
 | Restore the desktop mode while alt-tabbed out (like D3D9Ex) | to do | to do |
 | Mipmaps (`AUTOGENMIPMAP`) | not reported (level 0 only) | same |
 | Screenshot save (`SaveBitmap` / `SaveJpeg`) | to check | to check |

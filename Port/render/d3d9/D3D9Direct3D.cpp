@@ -14,8 +14,18 @@ namespace port::d3d9vk {
 
 namespace {
 
+// Distinct sizes only: Windows lists every size once per refresh rate and
+// scaling mode (317 entries for 18 sizes on one desktop), and the modes we
+// report are all 60 Hz anyway. The client sorts and deduplicates the sizes it
+// gets, so this changes nothing it sees.
 std::vector<DisplaySize> Modes() {
   std::vector<DisplaySize> sizes = EnumerateDisplaySizes();
+  std::sort(sizes.begin(), sizes.end(), [](const DisplaySize& a, const DisplaySize& b) {
+    return a.width != b.width ? a.width < b.width : a.height < b.height;
+  });
+  sizes.erase(std::unique(sizes.begin(), sizes.end(),
+                          [](const DisplaySize& a, const DisplaySize& b) { return a.width == b.width && a.height == b.height; }),
+              sizes.end());
   if (sizes.empty()) {
     sizes.push_back(DisplaySize{1024, 768});
   }
@@ -104,13 +114,25 @@ HRESULT Direct3D9::GetAdapterIdentifier(UINT adapter, DWORD, D3DADAPTER_IDENTIFI
   return D3D_OK;
 }
 
+// Enumerating the platform's modes is slow (about 10 ms for one pass of
+// EnumDisplaySettings on Windows), and the client asks for the count and then
+// for each mode by index. Enumerating on every EnumAdapterModes call froze the
+// graphics options window for seconds (one pass per mode). The count takes a
+// fresh snapshot, the per-index calls read it, as Direct3D's own list behaves.
+const std::vector<DisplaySize>& Direct3D9::AdapterModes(bool refresh) {
+  if (refresh || modes_.empty()) {
+    modes_ = Modes();
+  }
+  return modes_;
+}
+
 UINT Direct3D9::GetAdapterModeCount(UINT adapter, D3DFORMAT format) {
   if (adapter != 0 || format != D3DFMT_X8R8G8B8) return 0;
-  return static_cast<UINT>(Modes().size());
+  return static_cast<UINT>(AdapterModes(true).size());
 }
 
 HRESULT Direct3D9::EnumAdapterModes(UINT adapter, D3DFORMAT format, UINT mode, D3DDISPLAYMODE* displayMode) {
-  const std::vector<DisplaySize> modes = Modes();
+  const std::vector<DisplaySize>& modes = AdapterModes(false);
   if (adapter != 0 || format != D3DFMT_X8R8G8B8 || displayMode == nullptr || mode >= modes.size()) {
     return D3DERR_INVALIDCALL;
   }
@@ -124,7 +146,7 @@ HRESULT Direct3D9::EnumAdapterModes(UINT adapter, D3DFORMAT format, UINT mode, D
 HRESULT Direct3D9::GetAdapterDisplayMode(UINT adapter, D3DDISPLAYMODE* mode) {
   if (adapter != 0 || mode == nullptr) return D3DERR_INVALIDCALL;
   // The largest mode stands for the desktop.
-  const std::vector<DisplaySize> modes = Modes();
+  const std::vector<DisplaySize>& modes = AdapterModes(true);
   const DisplaySize& largest = *std::max_element(modes.begin(), modes.end(), [](const DisplaySize& a, const DisplaySize& b) {
     return a.width * a.height < b.width * b.height;
   });
