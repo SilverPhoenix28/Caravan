@@ -97,12 +97,12 @@ python scripts/exe/gen_ide.py      # optional: build/Ragexe.sln and a compilatio
 ## Contributing
 
 - Work on Caravan (anything under `Port/`, and `Source/` edits for 64-bit or
-  other platforms): read [`docs/AGENTS.md`](docs/AGENTS.md) for the rules,
+  other platforms): read [`AGENTS.md`](AGENTS.md) for the rules,
   build and test commands, and commit and pull request conventions;
   [`docs/NOTES.md`](docs/NOTES.md) records the design decisions and what each
   phase found.
 - Decompilation work (matching functions with the `td` workflow): read
-  [`AGENTS.md`](AGENTS.md) and [`CODING_RULES.md`](CODING_RULES.md).
+  [`docs/DECOMPILATION.md`](docs/DECOMPILATION.md) and [`CODING_RULES.md`](CODING_RULES.md).
 
 Caravan's code is ordinary, commented C++20. The no-comments and annotation
 rules of `CODING_RULES.md` apply only to `Source/`.

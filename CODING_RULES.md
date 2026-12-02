@@ -1,7 +1,7 @@
 # Coding rules
 
 These apply to rodecomp: Ragnarok Online Ragexe 2026-02-19 (x86), built with MSVC v142 19.29.30159.
-`AGENTS.md` and the current server response's `guidance` take precedence over this file.
+`docs/DECOMPILATION.md` and the current server response's `guidance` take precedence over this file.
 
 ## 1. No comments in the code
 
@@ -180,7 +180,7 @@ void RC6::Base::SetKey(std::span<const std::uint8_t> key) {
 - Preserve functions that already match. Fix compile errors and structural differences; byte identity is a
   bonus, not permission to distort source or spend unbounded time tuning it.
 - Do not add game `// VERIFY:` hashes or use `re/tools/verify.py`; neither is this project's verification workflow.
-- Claims, submission scope and peer-review procedure follow `AGENTS.md` and current server guidance.
+- Claims, submission scope and peer-review procedure follow `docs/DECOMPILATION.md` and current server guidance.
 
 ## 2b. Cast chains mean the types are wrong
 

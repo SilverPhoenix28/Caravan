@@ -22,7 +22,7 @@ in progress): the client builds with Apple Clang, runs on MoltenVK, logs in
 to rAthena and enters maps; `ragexe.app` packs it with its libraries.
 See [`STATUS.md`](STATUS.md) for milestones and what is next,
 [`NOTES.md`](NOTES.md) for the survey, design decisions and what each phase
-found, and [`AGENTS.md`](AGENTS.md) for contributors (people and agents).
+found, and [`AGENTS.md`](../AGENTS.md) for contributors (people and agents).
 
 ## Building
 

@@ -1,6 +1,6 @@
 <!--
 Title: the same pattern as the commit subject, e.g. "Port (audio): ...".
-See docs/AGENTS.md, "Commits and pull requests". Remove lines that do not apply.
+See AGENTS.md, "Commits and pull requests". Remove lines that do not apply.
 -->
 
 ## What
