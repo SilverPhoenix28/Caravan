@@ -28,7 +28,8 @@ extern "C" {
 #endif
 
 // CARAVAN_CUSTOM_PATHS: the path to open in place of `path`, following the
-// RO folder's plugins/CustomPaths.toml (the CustomPaths plugin's settings);
+// CustomPaths.toml built into the client (the CustomPaths plugin's format;
+// CARAVAN_CUSTOM_PATHS_FILE or Port/features/defaults/CustomPaths.toml);
 // `path` itself when nothing replaces it. The result stays valid for the
 // life of the process. Called where the client opens files by name:
 // PakRegistry::Read / Exists, luaL_loadfile, and the audio streams.
@@ -88,7 +89,8 @@ void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address
 void CaravanTranslateText(const char*& text, int& bytes);
 
 // CARAVAN_SERVICE_FIXES, after the ServiceFixes plugin's settings
-// (plugins/ServiceFixes.toml; without it, the plugin's defaults: all on):
+// (a ServiceFixes.toml built into the client: CARAVAN_SERVICE_FIXES_FILE or
+// Port/features/defaults/ServiceFixes.toml; a setting left out is on):
 // KoreanExternalSettings: the service type whose Lua Files\service_*\ExternalSettings
 // CSession::LoadExternalSettings loads; ServiceKorea for any `serviceType`,
 // as the client's data may hold only service_korea.

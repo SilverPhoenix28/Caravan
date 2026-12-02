@@ -79,9 +79,9 @@ capabilities (all off in a plain build):
 - read the data folder before the GRFs
 - load the GRFs listed in `DATA.INI`, or a `DATA.INI` built into the client
 - English for the client's built-in Korean texts
-- custom paths (`plugins/CustomPaths.toml`, e.g. English item and map names
-  from `SystemEN`)
-- service fixes (`plugins/ServiceFixes.toml`)
+- custom paths (a CustomPaths.toml built into the client, by default English
+  item and map names from `SystemEN`)
+- service fixes (a ServiceFixes.toml built into the client)
 - skip the EULA screen
 - skip SSO login: log in with the password typed in the login window
 - multiple instances

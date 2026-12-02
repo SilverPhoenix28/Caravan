@@ -66,7 +66,7 @@ below lists more):
 
 Capabilities (Port/features, `Port/tools/caravan_wizard.py`): clientinfo.xml
 (core), data folder first, DATA.INI archives, English texts, custom paths
-(plugins/CustomPaths.toml), service fixes (plugins/ServiceFixes.toml),
+and service fixes (their plugin TOMLs built in at compile time),
 skip EULA, skip SSO login, multiple instances: done (see NOTES.md, "Capabilities and the build wizard"). Left:
 the rest of the ClientInfo plugin (server list window, login packet
 options), seeing the English texts in game, and the Windows check of

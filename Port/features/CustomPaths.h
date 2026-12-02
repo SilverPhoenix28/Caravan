@@ -1,10 +1,11 @@
 // Path redirects for CARAVAN_CUSTOM_PATHS, free of client headers so they can
 // be unit-tested (Port/tests/FeaturesTest.cpp).
 //
-// The settings come from the CustomPaths plugin's file, plugins/CustomPaths.toml
-// in the RO folder, so one folder serves the Windows client with plugins and
-// Caravan alike: each [settings.<Name>] with a non-empty `value` replaces the
-// files the client loads for that setting (see CustomPathOriginals()).
+// The settings are in the CustomPaths plugin's format (its CustomPaths.toml),
+// built into the client at compile time (CARAVAN_CUSTOM_PATHS_FILE, or
+// Port/features/defaults/CustomPaths.toml), so the client does not depend on
+// the RO folder's plugins/: each [settings.<Name>] with a non-empty `value`
+// replaces the files the client loads for that setting (see CustomPathOriginals()).
 #pragma once
 
 #include <string>
