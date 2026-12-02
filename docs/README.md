@@ -3,7 +3,7 @@
 Caravan is the portable build of the decompiled client for **Windows x64**, **Linux x86_64**
 and **macOS on Apple Silicon** (arm64, phase 8), with **Vulkan** as its only
 renderer (MoltenVK on macOS); it is the project's main focus. It sits next
-to the matching x86 build of the rodecomp decompilation and never replaces it: `scripts/exe/build_exe.py`, `td check` and `td compile` are
+to the matching x86 build of the rodecomp decompilation and never replaces it: `scripts/exe/build_exe.py` is
 unaffected by anything in this folder.
 
 Caravan plays on servers such as rAthena (see `scripts/rathena`). It ships no

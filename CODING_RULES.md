@@ -1,12 +1,12 @@
 # Coding rules
 
-These apply to rodecomp: Ragnarok Online Ragexe 2026-02-19 (x86), built with MSVC v142 19.29.30159.
-`docs/DECOMPILATION.md` and the current server response's `guidance` take precedence over this file.
+These apply to `Source/`, the decompiled client from rodecomp (Ragnarok Online Ragexe 2026-02-19, x86,
+built with MSVC v142 19.29.30159). Caravan's own code under `Port/` follows `AGENTS.md` instead.
 
 ## 1. No comments in the code
 
 Code carries no explanatory comments: none inside functions, none above them, no file headers, no
-commented-out code. Allowed comments are Clank stable-ID annotations (`// FUNCTION:`, `// GLOBAL:`,
+commented-out code. Allowed comments are stable-ID annotations (`// FUNCTION:`, `// GLOBAL:`,
 `// STRING:`, `// VTABLE:`), `// OFFSET:` provenance on standalone functions, existing `// STATIC:` provenance,
 exact bare `// INLINED` markers, `// FOLDED:` markers on linker-folded functions and `// VIRTUALIZED:` markers on
 protector stubs (section 2), and field-offset markers (`/* XXXX */`). Use only string literals evidenced in the
@@ -30,7 +30,7 @@ void Player::Update(float dt) {
 ```
 
 - `// OFFSET: 0x...` is mandatory on every standalone `// FUNCTION:` line, on the line directly above it, with the
-  address `td symbol <id>` reports (eight uppercase hex digits). Never type an address from memory or a decompiler
+  address of the original function (eight uppercase hex digits). Never type an address from memory or a decompiler
   listing that disagrees with the symbol database. An `OFFSET` line always has its `FUNCTION` line right below it,
   and no blank line separates the annotations from the definition. The submission gate checks this.
 - Several IDs stack on one definition only for template instances: each `FUNCTION` line keeps its own `OFFSET`
@@ -50,7 +50,6 @@ void Player::Update(float dt) {
   `OFFSET` provenance.
 - Use the existing ID of the actual original function. Do not annotate an ordinary destructor with a
   scalar-deleting destructor's ID, or stack a thunk's ID onto its target.
-- For symbols missing from the database, use `td_new_symbol` and its returned annotation.
 - Declarations do not receive implementation annotations. Preserve existing declaration provenance rather
   than rewriting unrelated code solely for style.
 - Prefer non-template definitions in `.cpp` files; retain existing inline accessors and helpers where required
@@ -139,7 +138,7 @@ bool ResourceName::operator<(const ResourceName& other) const {
 - Use it when callers of the second function call the shared address in the original (e.g. `ResourceMgr::Find`
   calls `0xAECEE0` with a `ResourceName`, while `fn_18148` is annotated on `myGPack::PakName::operator<`).
 - The server compiles the definition and compares it with the code at the ID's address: folding needs
-  identical code, so anything short of a match is refused, in `td check` as at submission.
+  identical code, so anything short of a match is refused.
 - A folded definition has no score or task of its own: the ID's status stays with its `FUNCTION`.
 - Not for a helper whose code the compiler inlined into callers (that is `// INLINED`), nor for template
   instances (stack `FUNCTION` lines).
@@ -168,19 +167,6 @@ void RC6::Base::SetKey(std::span<const std::uint8_t> key) {
   in the batch notes; maintainer review checks the body against it.
 - Strings such a body uses that exist only inside the protector's encrypted VM data are listed by a maintainer in
   `vmLiterals` (`data/decomp.json`), each with its evidence; no other literal outside the executable is allowed.
-
-## 2a. Verification uses Clank
-
-- Read `td_disassemble` as ground truth and `td_decompile` as a starting point, not a specification.
-- Run `td_check` on each changed translation unit independently while fixing compilation errors.
-- After changing a header, check its includers before submitting. Compile using `data/compile.json`; Clank does
-  not run CTest or a complete application link during these checks.
-- Validate the exact proposed payload against clean current server main, without unrelated working-tree
-  changes. Include the real prerequisite interfaces, implementations and affected callers, or land them first.
-- Preserve functions that already match. Fix compile errors and structural differences; byte identity is a
-  bonus, not permission to distort source or spend unbounded time tuning it.
-- Do not add game `// VERIFY:` hashes or use `re/tools/verify.py`; neither is this project's verification workflow.
-- Claims, submission scope and peer-review procedure follow `docs/DECOMPILATION.md` and current server guidance.
 
 ## 2b. Cast chains mean the types are wrong
 
@@ -272,7 +258,8 @@ Never use `/utf-8`, and never save sources as CP949/EUC-KR.
 - This target is Windows x86. Keep code in its assigned existing translation unit and subsystem headers.
 - Preserve fixed Win32, DirectDraw, Direct3D, Lua and codec boundary ABIs where evidenced; apply the
   calling-convention rule below. Preserve ownership, field widths and failure behavior.
-- Compile individual units with the configured Clank toolchain and `data/compile.json`, not a new build system.
+- The matching build compiles units through `data/compile.json` and `scripts/exe/build_exe.py`; Caravan builds
+  them through CMake under `Port/`. Do not add another build system.
 - Missing original instructions are a blocker, not permission to invent a fallback or partial implementation.
 
 ### Calling conventions: implicit by default

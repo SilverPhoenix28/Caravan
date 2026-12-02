@@ -4,11 +4,9 @@ Caravan is the project's main focus: the 64-bit Windows / Linux / macOS
 (Apple Silicon, phase 8) build of the decompiled client with a Vulkan
 renderer, under `Port/`. This file is the guide for that work.
 
-The decompilation Caravan builds on (rodecomp: the `td` workflow, peer
-review, matching code) has its own guide in
-[`docs/DECOMPILATION.md`](docs/DECOMPILATION.md). Port work does not use that
-workflow, but before you edit anything under `Source/`, read
-[`CODING_RULES.md`](CODING_RULES.md) and hard rules 1 and 2 below.
+`Source/` is the decompiled client from rodecomp, the matching
+decompilation Caravan builds on. Before you edit anything under `Source/`,
+read [`CODING_RULES.md`](CODING_RULES.md) and hard rules 1 and 2 below.
 
 Start with:
 
@@ -187,8 +185,6 @@ Matching build: unchanged (clean build_exe.py + compare_exe.py)   <- only if Sou
   wraps at 72 columns and explains *why*; the diff already shows *what*.
 - One logical change per commit. A fix and the refactor it needed are two
   commits; a fix and its NOTES.md entry are one.
-- Never mix decompilation work (`Decompile fn_...` commits, the `td`
-  workflow) with port work in the same commit.
 - AI agents add their trailers (e.g. `Co-Authored-By:`) after a blank line at
   the end. Never put credentials, tokens, server addresses or
   personal email addresses in a commit.
