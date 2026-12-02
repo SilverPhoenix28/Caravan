@@ -3,7 +3,11 @@
 #include <fcntl.h>
 #include <ifaddrs.h>
 #include <net/if.h>
+#if defined(__APPLE__)
+#include <net/if_dl.h>
+#else
 #include <netpacket/packet.h>
+#endif
 #include <spawn.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
@@ -26,6 +30,7 @@
 #include "platform/Log.h"
 #include "shellapi.h"
 #include "winsock2.h"
+#include "platform/NoDestroy.h"
 
 // winsock2.h redirects select() and gethostbyname() for Source/; this file
 // needs the real ones.
@@ -46,7 +51,7 @@ struct Timer {
   std::condition_variable wake;
   bool stop = false;
 };
-std::mutex g_timerMutex;
+PORT_NO_DESTROY std::mutex g_timerMutex;
 // Process-lifetime state of the shims is allocated once and never destroyed:
 // the client's own static destructors (PakRegistry unmapping its GRF view,
 // ...) call into the shims after main() returns, in an order C++ leaves
@@ -278,12 +283,22 @@ DWORD GetAdaptersInfo(PIP_ADAPTER_INFO info, ULONG* size) {
   };
   std::vector<Adapter> adapters;
   for (ifaddrs* entry = list; entry != nullptr; entry = entry->ifa_next) {
+#if defined(__APPLE__)
+    // BSD: link-layer addresses come as AF_LINK / sockaddr_dl.
+    if (entry->ifa_addr == nullptr || (entry->ifa_flags & IFF_LOOPBACK) != 0 || entry->ifa_addr->sa_family != AF_LINK) continue;
+    const auto* link = reinterpret_cast<const sockaddr_dl*>(entry->ifa_addr);
+    if (link->sdl_alen != 6) continue;
+    Adapter adapter;
+    adapter.name = entry->ifa_name;
+    std::memcpy(adapter.mac, LLADDR(link), 6);
+#else
     if (entry->ifa_addr == nullptr || (entry->ifa_flags & IFF_LOOPBACK) != 0 || entry->ifa_addr->sa_family != AF_PACKET) continue;
     const auto* link = reinterpret_cast<const sockaddr_ll*>(entry->ifa_addr);
     if (link->sll_halen != 6) continue;
     Adapter adapter;
     adapter.name = entry->ifa_name;
     std::memcpy(adapter.mac, link->sll_addr, 6);
+#endif
     adapters.push_back(adapter);
   }
   for (ifaddrs* entry = list; entry != nullptr; entry = entry->ifa_next) {

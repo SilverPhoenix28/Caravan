@@ -1,6 +1,6 @@
 # Working on the port (guide for agents and people)
 
-This file is for work inside `Port/`: the 64-bit Windows / Linux build (macOS on Apple Silicon is phase 8) of the
+This file is for work inside `Port/`: the 64-bit Windows / Linux / macOS (Apple Silicon, phase 8) build of the
 decompiled client with a Vulkan renderer. The repository's root `AGENTS.md`
 covers the decompilation itself (the `td` workflow, peer review, matching
 code); read it before you edit anything under `Source/`.
@@ -55,6 +55,10 @@ ctest --preset windows-msvc
 Linux (also works in WSL): `cmake --preset linux-gcc` (or `linux-clang`), then
 the same build and ctest commands. Packages: see `.github/workflows/port.yml`.
 
+macOS (Apple Silicon): `cmake --preset macos-clang`, the same build and ctest
+commands; `--target ragexe_app` packs `bin/ragexe.app`. Homebrew packages:
+`cmake ninja freetype fontconfig molten-vk vulkan-loader` (README).
+
 Run against a private server (rAthena), with a **copy** of the RO folder:
 
 ```sh
@@ -78,7 +82,9 @@ Tools: `port_grf_probe` (read and save GRF entries, `RODECOMP_PROBE_OUT`),
 `port_gr2_probe` (dump `.gr2` files: `--summary`, `--textures DIR`).
 
 Debugging crashes: on Windows `cdb` (Windows SDK) with `-c ".lines -e;g;kpn"`
-gives a symbolised stack; on Linux `gdb` and an ASan build. Do not run scripted
+gives a symbolised stack; on Linux `gdb` and an ASan build; on macOS the
+crash report in `~/Library/Logs/DiagnosticReports/ragexe-*.ips` (symbolised
+JSON), or `lldb`. Races: `-DRODECOMP_PORT_TSAN=ON` (separate build tree). Do not run scripted
 input on someone's desktop without asking: `click` moves the real cursor.
 
 ## Proving the matching build
@@ -110,7 +116,15 @@ this (NOTES.md), hence the clean rebuild.
   `-fno-delete-null-pointer-checks -fno-strict-aliasing -fwrapv`
   `-fno-aggressive-loop-optimizations` (client/CMakeLists.txt explains each).
 - **Static destruction order**: the client's globals are destroyed after port
-  statics; registries the client may touch at exit are leaked on purpose.
+  statics; registries the client may touch at exit are leaked on purpose, and
+  global mutexes are `PORT_NO_DESTROY` (libc++ throws on a destroyed mutex).
+- **macOS / Mach-O** (NOTES.md, "Phase 8"): `init_priority` is ignored and
+  initializers run in link order, so code that must run before the client's
+  global constructors lives in `libragexe_launch.dylib`; libc interposition
+  needs dyld's `__interpose` in that dylib; the Apple arm64 C++ ABI moves the
+  vtable when a key function is defined inline; Apple's iconv rejects
+  `WCHAR_T` for CP949; the volume is case-insensitive (a header named like a
+  system header shadows it).
 - **Vulkan**: the client splits a frame into many render passes; the backend
   needs its barrier between them (NOTES.md, phase 6). Validate with layers on
   Linux / lavapipe when you touch `render/`.
