@@ -9,14 +9,17 @@ The port is for private and development servers (for example rAthena, see
 `scripts/rathena`). It contains no anti-cheat, protector or DRM code, and ships
 no proprietary binaries or game data: bring your own RO data folder.
 
-Current state: **phase 3 done**. `ragexe` is the decompiled client, linked
-with the port layer, on Windows x64 (MSVC) and Linux (GCC, Clang). It boots
-with real data: every manager, the Lua scripts and the encrypted GRF data load,
-and the login screen renders: the client's own Direct3D 9 backend runs on the
-port's Direct3D 9 implementation over Vulkan (phase 4, in progress). There is
-no sound yet (phase 7).
-See [`STATUS.md`](STATUS.md) for progress and [`NOTES.md`](NOTES.md) for the
-survey, design decisions and what each phase found.
+Current state: **phases 1-6 done** (2026-12-02). `ragexe` is the decompiled
+client linked with the port layer, on Windows x64 (MSVC) and Linux (GCC,
+Clang). It logs in to rAthena, enters maps and plays: walking, combat with
+damage numbers, skills, UI, the 2D sprites and the 3D world (ground, RSM
+models, effects, water) on Vulkan, and Granny `.gr2` models (WoE flags,
+emperium, guardians) through the port's own loader. Windows is the main
+test platform; Linux runs in a WSLg window against a Windows-hosted rAthena.
+There is no sound yet (phase 7, next).
+See [`STATUS.md`](STATUS.md) for milestones and what is next,
+[`NOTES.md`](NOTES.md) for the survey, design decisions and what each phase
+found, and [`AGENTS.md`](AGENTS.md) for contributors (people and agents).
 
 ## Building
 
@@ -54,6 +57,21 @@ Outputs land in `build/port/<preset>/` (`bin/ragexe`, `tests/`).
 build/port/windows-msvc/bin/ragexe.exe --data <RO folder> [--frames N]
 build/port/linux-gcc/bin/ragexe --data <RO folder> [--frames N]
 ```
+
+Log in to a private server with the launcher arguments the client expects,
+`-t:<password> <account> <sex> <server name>`, and point the official server
+names at it with `--server` (default 127.0.0.1):
+
+```sh
+ragexe --data <RO folder> --server 127.0.0.1 -t:pass account M "Server name"
+# Linux under WSL, rAthena on the Windows host (the host's address on the
+# WSL network: `ip route show default`):
+ragexe --data <RO folder> --server 172.26.160.1 -t:pass account M "Server name"
+```
+
+rAthena must announce an address the client can reach: `char_ip` / `map_ip`
+in `conf/import/char_conf.txt` / `map_conf.txt`. For the WSL case use the
+host's WSL address; Windows clients can reach it too.
 
 **Use a copy of your RO folder.** Like the original, the client writes to its
 data folder: it can compact `data.grf` at start (`CGPakUpdate`), and it creates
@@ -112,14 +130,17 @@ Port/
   render/vulkan/     instance, device selection, swapchain, frame loop
   render/shadow/     port version of Render/DX7/RenderSystemDX7.h (DX7 requests use Direct3D 9)
   app/               ragexe's main() and data folder switch; port_vkclear
-  stubs/             inert stand-ins (security, Bink/Miles/Granny, services, libcurl)
+  stubs/             inert stand-ins (security, Bink/Miles, services, libcurl)
   media/             ijl15 on stb_image
+  media/granny/      Granny2 runtime: .gr2 container, Oodle0, wavelet textures, animation,
+                     skinning, and the granny2.dll API the client imports
+  net/               ServerRedirect (official server names -> --server)
   tests/             unit tests and headless GPU tests
-  tools/             generators, census scripts, port_grf_probe
+  tools/             generators, census scripts, port_grf_probe, port_gr2_probe
 ```
 
-Folders from the full plan (`audio/`, `video/`, `net/`, `text/`, `config/`,
-`setup/`) are added by the phase that first needs them.
+Folders from the full plan (`audio/`, `video/`, `text/`, `config/`, `setup/`)
+are added by the phase that first needs them.
 
 Port code is ordinary, commented C++20. The no-comments and annotation rules of
 `CODING_RULES.md` apply only to `Source/`.

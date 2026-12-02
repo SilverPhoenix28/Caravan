@@ -1,0 +1,133 @@
+# Working on the port (guide for agents and people)
+
+This file is for work inside `Port/`: the 64-bit Windows / Linux build of the
+decompiled client with a Vulkan renderer. The repository's root `AGENTS.md`
+covers the decompilation itself (the `td` workflow, peer review, matching
+code); read it before you edit anything under `Source/`.
+
+Start with:
+
+- [`README.md`](README.md): building, running, options, layout.
+- [`STATUS.md`](STATUS.md): milestones, **Upcoming** (what to do next),
+  backlog and open items.
+- [`NOTES.md`](NOTES.md): design decisions and everything each phase found.
+  Search it before you debug something; the cause may already be written down.
+
+## Hard rules
+
+1. **The matching build stays byte-identical.** The x86 `Ragexe.exe` built by
+   `scripts/exe/build_exe.py` must not change because of the port. After any
+   edit under `Source/` or `ThirdParty/`, prove it (see "Proving the
+   matching build" below) and say so in your commit message. A change that
+   alters the matching build is not mergeable, however small.
+2. **`Source/` edits are minimal and layout-neutral on x86.** Prefer fixing
+   things in `Port/`. Edit `Source/` only when the decompiled code is wrong
+   for 64-bit or for Linux, and only in ways that compile to the same x86
+   code: `int` -> `std::intptr_t` where a pointer is stored, a 4-byte
+   placeholder -> `void*` where it stands for a pointer. `Source/` follows
+   `CODING_RULES.md`: **no comments** except the annotations, no new string
+   literals, keep every `// OFFSET:` / `// FUNCTION:` annotation.
+3. **No anti-cheat, protector or DRM code** in the port. GameGuard, Themida,
+   GGHash and similar exist only as inert stand-ins (`stubs/SecurityStubs.cpp`).
+   Do not implement them, and do not reimplement or bypass server-side
+   protections.
+4. **Never contact official servers.** The Korean client hardcodes Gravity's
+   account server. `net/ServerRedirect` maps every official name to
+   `--server` (default 127.0.0.1) on every platform; keep it wired. Before you
+   drive a login with scripted input, read the network path first.
+5. **No proprietary binaries or game data in the repository**: no Miles,
+   Bink, Granny, D3DX or GDI+ redistributables, no GRF, no client files,
+   screenshots of private data only when needed. Bring your own RO folder.
+6. **Port code is ordinary, commented C++20.** Explain why, not what. Keep
+   files focused, and credit outside sources in the file header with their
+   licence (example: `media/granny/*`, written from granny-ro-js, MIT).
+
+## Build, run, test
+
+Windows (from an x64 Native Tools prompt, or after `vcvars64.bat`):
+
+```sh
+cmake --preset windows-msvc
+cmake --build --preset windows-msvc
+ctest --preset windows-msvc
+```
+
+Linux (also works in WSL): `cmake --preset linux-gcc` (or `linux-clang`), then
+the same build and ctest commands. Packages: see `.github/workflows/port.yml`.
+
+Run against a private server (rAthena), with a **copy** of the RO folder:
+
+```sh
+ragexe --data <RO folder> --server <host> -t:<password> <account> <M|F> "<server name>"
+```
+
+Unattended runs (smoke tests, screenshots):
+
+| Variable / option | Use |
+|---|---|
+| `--frames N` | close after N frames; message boxes are logged, not shown |
+| `RODECOMP_SCREENSHOT=out.png`, `RODECOMP_SCREENSHOT_FRAME=2200,2235` | PNG of those frames (later ones as `out.png.<frame>.png`) |
+| `RODECOMP_INPUT_SCRIPT="200:key 13;260:click 585 584;300:text hello"` | scripted input per frame (with the SSO arguments, `200:key 13;920:key 13;1320:key 13` goes from the age dialog into the map) |
+| `RODECOMP_HEADLESS=1` | no window (lavapipe in CI) |
+| `RODECOMP_VK_VALIDATION=1` / `--validation` | Vulkan validation layers |
+| `RODECOMP_NO_DIALOGS=1` | log message boxes |
+| `RODECOMP_LOG=debug` | verbose port logs |
+
+Tools: `port_grf_probe` (read and save GRF entries, `RODECOMP_PROBE_OUT`),
+`port_gr2_probe` (dump `.gr2` files: `--summary`, `--textures DIR`).
+
+Debugging crashes: on Windows `cdb` (Windows SDK) with `-c ".lines -e;g;kpn"`
+gives a symbolised stack; on Linux `gdb` and an ASan build. Do not run scripted
+input on someone's desktop without asking: `click` moves the real cursor.
+
+## Proving the matching build
+
+```sh
+# before your change (clean tree), once:
+python scripts/exe/build_exe.py && cp build/exe/Ragexe.exe <baseline>/Ragexe.exe
+# after your change, a full clean build:
+rm -rf build/exe && RODECOMP_OBJECT_CACHE=off python scripts/exe/build_exe.py
+python Port/tools/compare_exe.py build/exe/Ragexe.exe <baseline>/Ragexe.exe
+```
+
+`MATCHING BUILD UNCHANGED` (only debug metadata differs) is the bar. The
+object cache and the build's header dependency tracking are not reliable for
+this (NOTES.md), hence the clean rebuild.
+
+## Lessons that cost time (read before debugging)
+
+- **64-bit truncation** is the main source of crashes in game. The original
+  stores pointers in `int` and message arguments; the audit build
+  (`-DRODECOMP_PORT_X64_AUDIT=ON`, MSVC C4244 / C4267) lists every narrowing.
+  Also look for structs that mirror a class with a vtable through a 4-byte
+  placeholder (`ActorHitInfo` hid the normal-attack damage).
+- **MSVC-only behaviour on Linux**: `%I64d` in printf formats (translated in
+  `compat/msvc/MsvcCrt.h`), 4-byte `wchar_t` (`_malloca` sizes), `long` is
+  8 bytes, case-insensitive paths with backslashes and CP949 names
+  (`compat/linux/impl/HostPath.cpp`), trailing spaces in file names.
+- **GCC/Clang optimise away MSVC assumptions**: keep
+  `-fno-delete-null-pointer-checks -fno-strict-aliasing -fwrapv`
+  `-fno-aggressive-loop-optimizations` (client/CMakeLists.txt explains each).
+- **Static destruction order**: the client's globals are destroyed after port
+  statics; registries the client may touch at exit are leaked on purpose.
+- **Vulkan**: the client splits a frame into many render passes; the backend
+  needs its barrier between them (NOTES.md, phase 6). Validate with layers on
+  Linux / lavapipe when you touch `render/`.
+- **Shell editing pitfalls**: heredocs and inline Python mangle `\n`, `\\`
+  and `\0` escapes in C++ sources. Use an editor tool or a script file, and
+  build right after.
+- Line endings: files are committed with LF (`.gitattributes`); CRLF
+  warnings on Windows are harmless.
+
+## How to take work
+
+1. Pick an item from STATUS.md "Upcoming" (in order) or the backlog. If you
+   are one of several agents, tell the others which item you took.
+2. Read the NOTES.md sections it touches and the client code involved
+   (`Source/`), then plan the smallest change in `Port/`.
+3. Build Windows and Linux; run the tests; for runtime changes, check in game
+   (screenshots via the variables above) or ask the user to.
+4. Update STATUS.md (item state) and NOTES.md (what you found, why the fix is
+   right). A fix without its explanation will be rediscovered the hard way.
+5. Commit only when asked. Keep commits focused, describe what and why, and
+   state the matching-build proof when `Source/` changed.

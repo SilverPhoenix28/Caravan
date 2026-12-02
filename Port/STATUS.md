@@ -1,5 +1,48 @@
 # Port status
 
+## Milestones
+
+| Phase | Goal | State |
+|---|---|---|
+| 1 | Skeleton: CMake, SDL3 window, Vulkan clear, CI | done |
+| 2 | Every client unit compiles (MSVC, GCC, Clang) | done |
+| 3 | Link and boot headless with real data | done |
+| 4 | Vulkan 2D: Direct3D 9 on Vulkan, UI, text, login screen | done |
+| 5 | Network: log in to rAthena, character select, enter a map | done (Windows; Linux under WSLg) |
+| 6 | Vulkan 3D: world, models, effects; Granny `.gr2` models | done (Windows; Linux builds and runs) |
+| 7 | Audio, IME, settings, setup tool | **next** |
+| 8 | Polish, packaging, releases | later |
+
+Recent milestones (2026-12-02):
+
+- Playable on Windows against rAthena: walk, fight, skills, chat, UI.
+- x64 pointer-truncation sweep (audit build; fixes in `Source/`, matching
+  build unchanged); normal-attack damage restored (`ActorHitInfo` layout).
+- Vulkan: render-pass synchronisation fix (black blocks over world and UI).
+- The port's own Granny2 loader: guild flags, emperium, guardians and
+  treasure box textured and animated.
+- Linux: the client in a WSLg window, logged in through the Windows host;
+  MSVC printf prefixes (`%I64d`) translated for glibc.
+- Code published on `SilverPhoenix28/rodecomp` (branch `main`).
+
+## Upcoming
+
+Phase 7, in this order:
+
+1. **Audio** on miniaudio, replacing the silent Miles stand-in in
+   `stubs/MediaStubs.cpp`: sound effects (WAV in the GRF), BGM (`BGM/*.mp3`),
+   3D positional samples, volumes from the client's settings.
+2. **Video**: Bink cut-scenes are skipped today. No open Bink decoder exists,
+   so skipping is the likely answer; decide and document.
+3. **IME / text input**: Korean composition on Windows (IMM32) and Linux
+   (SDL text editing events), clipboard.
+4. **Settings and setup tool**: the registry settings already go to
+   `rodecomp-registry.txt`; a port version of `Setup.exe` (resolution, sound,
+   graphics) or an in-client equivalent.
+
+Then phase 8: the backlog below (alt-tab mode restore, mipmaps, screenshots,
+validation), packaging for Windows and Linux, release builds in CI.
+
 ## Phase 1: skeleton (done)
 
 The phase 1 window + clear demo is now the `port_vkclear` tool; `ragexe` is the
@@ -131,15 +174,15 @@ Direct3D 9 implementation over Vulkan (`render/d3d9`); see NOTES.md.
 Debug aids: `RODECOMP_SCREENSHOT` / `RODECOMP_SCREENSHOT_FRAME`,
 `RODECOMP_INPUT_SCRIPT` (README).
 
-## Phase 5: network, log in to rAthena (done on Windows; Linux in the backlog)
+## Phase 5: network, log in to rAthena (done)
 
 | Item | Windows (MSVC x64) | Linux (GCC / Clang) |
 |---|---|---|
 | Never contact official servers (official names -> `--server`) | done (import override, verified) | done (winsock2.h redirect) |
 | Packet ids unobfuscated (as the decompiled client already sends them) | yes, no change needed | same |
-| Login server: SSO login with `-t:<password> <account> <sex> <server>` | **done** | to check (needs a reachable server) |
-| Char server: server list, character list, character select | **done** | to check |
-| Map server: enter the map (Prontera, UI, chat, minimap) | **done** (the black blocks were a Vulkan sync bug, fixed in phase 6) | to check |
+| Login server: SSO login with `-t:<password> <account> <sex> <server>` | **done** | **done** (WSLg, rAthena on the Windows host via `--server`) |
+| Char server: server list, character list, character select | **done** | **done** |
+| Map server: enter the map (Prontera, UI, chat, minimap) | **done** (the black blocks were a Vulkan sync bug, fixed in phase 6) | **done**; HP / SP / AP bar text fixed (`%I64d`, NOTES.md) |
 | x64 packet layouts on the wire (audit in phase 3) | no issues seen so far | same |
 | Login window credentials (non-SSO login) | not used by the Korean service | same |
 
@@ -153,17 +196,6 @@ Debug aids: `RODECOMP_SCREENSHOT` / `RODECOMP_SCREENSHOT_FRAME`,
 | Granny `.gr2` models (guild flags, emperium, guardians, treasure box) | **done**: own loader (Port/media/granny), textured and animated, checked in game | builds, not run |
 | Lightmaps, RSM models, effects, water: visual check against the original | **done** (compared in game by the user, 2026-12-02) | headless only |
 
-## Later phases
-
-3. Link and boot headless: implement the shims above, the port linkage TU, the
-   WinMain/WndProc bridge, Lua 5.1 bytecode with 4-byte `size_t`, packet layout
-   audit for x64.
-4. Vulkan 2D: the Direct3D 9 backend on Vulkan, surfaces, textures, UI, text.
-5. Network: log in to rAthena.
-6. Vulkan 3D.
-7. Audio, IME, config, rosetup.
-8. Polish, packaging.
-
 ## Backlog
 
 Open items moved out of their phase (2026-12-01):
@@ -175,18 +207,17 @@ Open items moved out of their phase (2026-12-01):
 3. Mipmaps: `AUTOGENMIPMAP` is not reported, only level 0 reaches the GPU
    (minified textures alias).
 4. Re-check the Clang build after phase 4.
-5. Linux in a real window (only headless runs under WSL so far), including
-   SDL exclusive fullscreen.
+5. Linux: runs in a WSLg window; SDL exclusive fullscreen and a native
+   (non-WSL) desktop still to check.
 6. Vulkan validation on Windows (no layers installed there).
-8. Phase 5 on Linux: log in against a server reachable from Linux (WSL's
-   127.0.0.1 is not the Windows host); walking and chat there.
 7. libcurl stand-in: web requests fail (seen at character select); decide
    whether the port needs real HTTP (emblems, web pages) and to where.
 
 ## Open items
 
-1. Commits: everything is uncommitted on the local branch `port/phase1-skeleton`.
-   `origin` is upstream `rodecomp/rodecomp`; a fork is needed for PRs / CI.
+1. Repository: published on `SilverPhoenix28/rodecomp` (remote `fork`),
+   branch `main`; `port/phase1-skeleton` holds the same history. `origin` is
+   upstream `rodecomp/rodecomp`.
 2. `td` is not set up here, so `td check` has not been run.
 3. Granny2 (`.gr2`): the port's own loader since phase 6 (NOTES.md,
    "Granny2"); the Ragnarok files are its only test corpus.
