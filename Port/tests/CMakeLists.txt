@@ -28,3 +28,8 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   add_test(NAME port_cp949_literals_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/cp949_literals_test.py")
 endif()
+
+# Audio (Port/audio) on miniaudio's null backend: no sound device needed.
+port_add_test(port_audio_test AudioTest.cpp TestMain.h)
+target_link_libraries(port_audio_test PRIVATE port::audio)
+set_tests_properties(port_audio_test PROPERTIES WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/tests")

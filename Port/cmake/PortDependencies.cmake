@@ -1,7 +1,7 @@
 # Third-party dependencies of the port, pinned by release and SHA-256.
 #
-# Phase 1 needs SDL3, Vulkan-Headers and volk; phase 3 adds stb_image. VulkanMemoryAllocator,
-# glslang, miniaudio and FreeType arrive with the phases that use them.
+# Phase 1 needs SDL3, Vulkan-Headers and volk; phase 3 adds stb_image; phase 7 adds
+# miniaudio. VulkanMemoryAllocator, glslang and FreeType arrive with the phases that use them.
 #
 # Bumping a version: change the tag and the hash together. Compute the hash with
 # `curl -sL <url> | sha256sum`.
@@ -53,7 +53,17 @@ FetchContent_Declare(stb
   SOURCE_SUBDIR do-not-add-subdirectory
 )
 
-FetchContent_MakeAvailable(VulkanHeaders volk SDL3 stb)
+# --- miniaudio ----------------------------------------------------------------
+# Audio output and the WAV / MP3 decoders (Port/audio). Public domain or MIT-0.
+# Built here as a static library from miniaudio.c (Port/audio/CMakeLists.txt);
+# its own CMake project is not used.
+FetchContent_Declare(miniaudio
+  URL https://github.com/mackron/miniaudio/archive/refs/tags/0.11.26.tar.gz
+  URL_HASH SHA256=838ba55a21c9142adf7b76bdc4351e5cd8b7ae128f46b25ec25f94ae9969c600
+  SOURCE_SUBDIR do-not-add-subdirectory
+)
+
+FetchContent_MakeAvailable(VulkanHeaders volk SDL3 stb miniaudio)
 
 if(NOT TARGET Vulkan::Headers)
   message(FATAL_ERROR "Vulkan::Headers target not found")

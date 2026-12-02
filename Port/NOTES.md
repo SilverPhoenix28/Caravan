@@ -680,3 +680,84 @@ glibc does not know `I64`, so the bars showed format text instead of numbers.
 `I` -> `z` (TranslateFormat) in the `_vsnprintf_s` / `vsprintf_s` /
 `_vsnprintf` family. Plain `sprintf` calls still go to glibc; the only one
 with `%I64d` is the crash report.
+
+## Phase 7: audio, video, text input
+
+### Audio: Miles on miniaudio (2026-12-02)
+
+The client talks to Miles Sound System 6 (`Mss32.dll`) through 47 `AIL_*`
+imports (`Contents/Sound/SoundMgr.cpp`, `Resource/Audio/WaveResource.cpp`;
+`MilesRuntime.h` declares a `GetProcAddress` table that nothing uses). The
+port implements exactly those functions in `Port/audio/MilesApi.cpp` (client
+glue, so the dllimport binds locally as for Granny) on a small mixer of its
+own (`Port/audio/Mixer.cpp`) over a miniaudio playback device. miniaudio
+0.11.26 is pinned in `cmake/PortDependencies.cmake` (public domain / MIT-0)
+and built from `miniaudio.c` without its engine, node graph, resource
+manager, encoders and FLAC.
+
+Why a mixer of our own and not `ma_engine`: the client polls a fixed pool of
+handles for Miles' status codes, sets 0..127 volumes, Miles loop counts
+(0 = forever) and pauses streams from a fade thread. Mirroring those
+semantics directly is a few hundred lines; mapping them onto `ma_sound` would
+need the same bookkeeping plus the engine's own attenuation model.
+
+What the client relies on, and what the port does:
+
+- **WAV images without a length.** `AIL_set_sample_file` gets a pointer to a
+  whole RIFF file in memory and no size; Miles trusts the header. The port
+  walks the chunks to the end of `data` (a `data` size past the RIFF size is
+  cut to it) and decodes with dr_wav to stereo float at the device rate, once
+  per play (sounds are short; no cache yet). All of a sample of 13 effects
+  from the KR `data.grf` are 16-bit mono PCM, 22 or 44 kHz, several with
+  chunks after `data`.
+- **Decompression returns WAV images.** `CWave::Load` keeps PCM as it is and
+  calls `AIL_decompress_ADPCM` (IMA ADPCM) / `AIL_decompress_ASI` (MP3) for the
+  rest; both return a 16-bit PCM WAV image that the client frees with
+  `AIL_mem_free_lock`, so the port allocates them with `malloc`.
+  `AIL_WAV_info` sets `initial` to the file start, which is how the ADPCM
+  decoder finds the whole file. `AIL_file_type` also reports MP3-in-WAV
+  (format 0x55) as MP3, so it goes through the ASI path.
+- **Status codes.** Sample / stream status is 2 (done), 4 (playing),
+  8 (stopped = paused). A sample that was never started is done (the client
+  only takes handles whose status is 2). `AIL_start_stream` restarts from the
+  beginning; a stream that was opened but not started is done.
+- **Streams.** `AIL_open_stream(driver, "bgm\01.mp3", 0)` reads a file from
+  the data folder; miniaudio's `ma_decoder_init_file` opens it with `fopen`,
+  which the port already translates on Linux (case-insensitive `BGM/`,
+  backslashes; `compat/linux/impl/HostPathInterpose.c`). MP3 is decoded in
+  the audio callback. NPC music (`ReceiveNpcBgm`) fades the main stream out
+  on the client's fade thread, plays a secondary stream once, then resumes the
+  main one (`GameMode.cpp` polls `IsComplete` / `IsStopped`).
+- **3D mode** (`SOUNDMODE` 2) enumerates providers and only accepts
+  "Miles Fast 2D Positional Audio"; the port offers exactly that one. It
+  renders distance (full volume within the minimum distance, then
+  minimum / distance, silent beyond the maximum, like `PlayData2D` does in the
+  client) and left/right balance. Room type is -1 (unsupported, as with the
+  fast 2D provider), so the client never sets rooms. The listener stays at the
+  origin; the client passes positions relative to the player and turns the
+  listener with the camera (`SetListenerYaw`). Panning uses DirectSound 3D's
+  left-handed convention (right = up x forward). **To check by ear**: the
+  client is not consistent about the sign of relative positions
+  (`player - actor` in `UpdateLoopSounds`, `target - player` elsewhere), so
+  some sounds may come from the mirrored side even in the original.
+- **Device format.** The client opens the driver at 22050 Hz, 16 bit, mono in
+  2D mode (stereo in 3D mode). The port's device runs at its native rate,
+  stereo float, and resamples every sound; the requested format is logged.
+- **No device.** `CSoundMgr::Create` failing ends the client ("Audio System
+  Init Failed"). The port instead runs silent when no device opens
+  (headless CI, no sound card): samples are done at once, endless streams
+  report playing. `RODECOMP_AUDIO=0` forces this; `RODECOMP_AUDIO=null` uses
+  miniaudio's null backend (no output, real timing), which the tests use.
+
+### Sound was off: SOUNDMODE (2026-12-02)
+
+`ReadSetup` reads `SOUNDMODE` and the other sound values from
+`HKLM\Software\Gravity Soft\Ragnarok`; with no value the mode stays 0 and
+`CSoundMgr::Initialize` returns before opening a driver. The port's settings
+store (`rodecomp-registry.txt`) never had it, because Setup.exe never ran.
+The store now answers `SOUNDMODE` = 1 (2D, Setup's default; a Korean install
+has 1 with `DIGITALRATETYPE` 0 and `DIGITALBITSTYPE` 0, which are also the
+client's defaults) until a value is stored (`PortRegistry.cpp`, `kDefaults`).
+
+The data copy used for test runs (`port-run`) had no `BGM/` folder; the
+client then logs "cannot open stream bgm\01.mp3" and plays effects only.

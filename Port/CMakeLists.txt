@@ -25,6 +25,7 @@ add_subdirectory(platform)
 add_subdirectory(render/vulkan)
 add_subdirectory(render/d3d9)
 add_subdirectory(media/granny)
+add_subdirectory(audio)
 add_subdirectory(app)
 
 if(RODECOMP_PORT_BUILD_CLIENT)
