@@ -14,6 +14,11 @@ endif()
 
 set(RODECOMP_PORT_GLUE_SOURCES
   "${rodecomp_port_SOURCE_DIR}/audio/MilesApi.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/CustomPaths.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/DataIni.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/PluginSettings.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/Features.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/TextPatterns.cpp"
   "${rodecomp_port_SOURCE_DIR}/client/linkage/PortLinkage.cpp"
   "${rodecomp_port_SOURCE_DIR}/media/Ijl15.cpp"
   "${rodecomp_port_SOURCE_DIR}/media/granny/GrannyApi.cpp"
@@ -136,6 +141,8 @@ option(RODECOMP_PORT_X64_AUDIT "Report 64->32 bit narrowing in the client source
 
 rodecomp_client_compile_settings(rodecomp_client_objects)
 rodecomp_client_compile_settings(rodecomp_client_glue)
+# Caravan's optional capabilities (CARAVAN_* options, cmake/CaravanFeatures.cmake).
+caravan_apply_features(rodecomp_client_glue)
 target_link_libraries(rodecomp_client_glue PRIVATE port::stb)
 # The glue includes port headers that use volk / SDL types.
 target_include_directories(rodecomp_client_glue PRIVATE $<TARGET_PROPERTY:port::volk,INTERFACE_INCLUDE_DIRECTORIES>)

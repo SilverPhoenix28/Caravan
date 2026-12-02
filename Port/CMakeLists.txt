@@ -19,6 +19,7 @@ option(RODECOMP_PORT_BUILD_CLIENT "Compile the decompiled client sources (Source
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(PortCompilerOptions)
 include(PortDependencies)
+include(CaravanFeatures)
 
 add_subdirectory(compat)
 add_subdirectory(platform)

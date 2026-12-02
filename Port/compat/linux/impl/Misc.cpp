@@ -348,13 +348,18 @@ HINSTANCE ShellExecuteA(HWND, LPCSTR, LPCSTR file, LPCSTR, LPCSTR, int) {
   if (file == nullptr) {
     return reinterpret_cast<HINSTANCE>(static_cast<std::intptr_t>(2));  // SE_ERR_FNF
   }
-  // URLs and documents open with the desktop's default handler.
+  // URLs and documents open with the desktop's default handler: open(1) on
+  // macOS, xdg-open elsewhere.
   const std::string target = AnsiToUtf8(file);
+#if defined(__APPLE__)
+  char program[] = "open";
+#else
   char program[] = "xdg-open";
+#endif
   char* arguments[] = {program, const_cast<char*>(target.c_str()), nullptr};
   pid_t child = 0;
   if (posix_spawnp(&child, program, nullptr, nullptr, arguments, environ) != 0) {
-    PORT_LOG_WARN("ShellExecuteA(%s): could not run xdg-open", target.c_str());
+    PORT_LOG_WARN("ShellExecuteA(%s): could not run %s", target.c_str(), program);
     return reinterpret_cast<HINSTANCE>(static_cast<std::intptr_t>(31));  // SE_ERR_NOASSOC
   }
   return reinterpret_cast<HINSTANCE>(static_cast<std::intptr_t>(42));  // > 32: success

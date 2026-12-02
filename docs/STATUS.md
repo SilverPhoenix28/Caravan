@@ -55,6 +55,14 @@ Phase 8, macOS on Apple Silicon (arm64): see "Phase 8" below. Left:
    toolchain, not available on the Mac they were made on).
 4. CI: first run of the new `macos` job (`macos-14`).
 
+Capabilities (Port/features, `Port/tools/caravan_wizard.py`): clientinfo.xml
+(core), data folder first, DATA.INI archives, English texts, custom paths
+(plugins/CustomPaths.toml), service fixes (plugins/ServiceFixes.toml),
+skip EULA, skip SSO login, multiple instances: done (see NOTES.md, "Capabilities and the build wizard"). Left:
+the rest of the ClientInfo plugin (server list window, login packet
+options), seeing the English texts in game, and the Windows check of
+multiple instances.
+
 Done when: the client builds on an Apple Silicon Mac, logs in to rAthena
 (`--server`), and plays like on Linux, with Vulkan validation clean under
 MoltenVK.

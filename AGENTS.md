@@ -34,6 +34,11 @@ they start with a top-level folder (`Source/`, `scripts/`, `docs/`, ...), and
    placeholder -> `void*` where it stands for a pointer. `Source/` follows
    `CODING_RULES.md`: **no comments** except the annotations, no new string
    literals, keep every `// OFFSET:` / `// FUNCTION:` annotation.
+   The one other kind of `Source/` (or `ThirdParty/`) edit is a **capability
+   hook point**: a call into `Port/features/CaravanHooks.h` inside
+   `#if defined(RODECOMP_PORT)` (see docs/NOTES.md, "Capabilities and the
+   build wizard"). Keep them few, one call each, and add a new one only when
+   no existing hook point fits.
 3. **No anti-cheat, protector or DRM code** in the port. Such components
    exist only as inert stand-ins (`stubs/SecurityStubs.cpp`).
    Do not implement them, and do not reimplement or bypass server-side

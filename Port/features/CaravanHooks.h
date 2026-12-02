@@ -1,0 +1,102 @@
+// Hook points for Caravan's optional capabilities (Port/features).
+//
+// Caravan compiles the decompiled client itself, so it cannot hook the
+// executable at run time like the rodecomp-plugins do. Instead Source/ calls
+// these functions at a few places, each call inside #if defined(RODECOMP_PORT)
+// so the matching x86 build never sees them:
+//
+//   Client/Application/Launcher.cpp  instance mutex, the data.grf load, around
+//                                    InitializeServiceStrings, the first login screen
+//   Archive/PakRegistry.cpp          PakRegistry::Read, PakRegistry::Exists
+//   ThirdParty/lua/src/lauxlib.c     luaL_loadfile (C; see CaravanCustomPath)
+//   UI/Window/UIWindow.cpp           DrawTextAt, DrawRightAlignedText
+//   Network/Connection/Connection.cpp CConnection::Connect
+//   Client/Session/Session.cpp       CSession::LoadExternalSettings
+//   Client/Mode/ModeLifetime.cpp     CSession::SetServiceFlags
+//   Contents/Tables/MessageTable.cpp DecodeMessageRot
+//   Client/Mode/LoginMode.cpp        the account login packet (CLoginMode::OnChangeState),
+//                                    the login window's next state (CLoginMode::SendMsg)
+//
+// Each capability is chosen at build time (CMake options CARAVAN_*, see
+// Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
+// A capability that is off leaves the client's own behaviour: the functions
+// then return at once.
+#pragma once
+
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
+// CARAVAN_CUSTOM_PATHS: the path to open in place of `path`, following the
+// RO folder's plugins/CustomPaths.toml (the CustomPaths plugin's settings);
+// `path` itself when nothing replaces it. The result stays valid for the
+// life of the process. Called where the client opens files by name:
+// PakRegistry::Read / Exists, luaL_loadfile, and the audio streams.
+const char* CaravanCustomPath(const char* path);
+
+#if defined(__cplusplus)
+}
+
+class PakRegistry;
+struct sockaddr_in;
+
+// CARAVAN_MULTIPLE_INSTANCES: true lets WinMain start although another client
+// holds the "MutexInit" single-instance mutex.
+bool CaravanAllowMultipleInstances();
+
+// CARAVAN_DATA_INI: loads the archives listed in DATA.INI's [Data] section in
+// place of WinMain's single data.grf; otherwise adds `dataGrf` as the client does.
+void CaravanAddArchives(PakRegistry& registry, const char* dataGrf);
+
+// CARAVAN_READ_DATA_FOLDER_FIRST (or clientinfo.xml's <readfolder>): true makes
+// PakRegistry::Read try the loose file in the data folder before the archives.
+bool CaravanReadDataFolderFirst();
+
+// CARAVAN_CLIENTINFO: read clientinfo.xml before WinMain's
+// InitializeServiceStrings and apply its first <connection> after it.
+void CaravanBeforeServiceStrings();
+void CaravanAfterServiceStrings();
+
+// CARAVAN_SKIP_EULA: the login screen WinMain starts in, given its choice
+// `mode` (g_loginStartMode): the licence agreement and the warning screen become
+// the account step they lead to; other modes are kept.
+int CaravanLoginStartMode(int mode);
+
+// CARAVAN_SKIP_SSO: true makes the account login send the plain login packet
+// (0x64: the account and password typed in the login window) for Korea,
+// Brazil and France too, instead of the SSO packet (0x825) or the launcher's
+// login, like the ClientInfo plugin's AlwaysSendLogin.
+bool CaravanPlainAccountLogin();
+
+// CARAVAN_CLIENTINFO: the state the login window's OK moves to, given the
+// client's `state`. With a server from clientinfo.xml, the Korean agency step
+// (kro-agency) becomes the account login on that server, as the ClientInfo
+// plugin does; other states are kept.
+int CaravanLoginWindowState(int state);
+
+// CARAVAN_CLIENTINFO: true when the server comes from clientinfo.xml only;
+// ragexe's main() then ignores --server and RODECOMP_SERVER.
+bool CaravanServerFromClientInfo();
+
+// CARAVAN_CLIENTINFO: sends a connection the client addresses by host name
+// (the login and agency servers) to clientinfo.xml's server and port.
+// Character and map servers come as IP addresses from the server and are left alone.
+void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address);
+
+// CARAVAN_TRANSLATE_TEXT: replaces the Korean texts built into the client with
+// English before the UI draws them; `text` and `bytes` are updated in place.
+void CaravanTranslateText(const char*& text, int& bytes);
+
+// CARAVAN_SERVICE_FIXES, after the ServiceFixes plugin's settings
+// (plugins/ServiceFixes.toml; without it, the plugin's defaults: all on):
+// KoreanExternalSettings: the service type whose Lua Files\service_*\ExternalSettings
+// CSession::LoadExternalSettings loads; ServiceKorea for any `serviceType`,
+// as the client's data may hold only service_korea.
+int CaravanExternalSettingsService(int serviceType);
+// NoMessageRot: true makes DecodeMessageRot leave the text as it is.
+bool CaravanSkipMessageRot();
+// ServiceFlags: true makes CSession::SetServiceFlags store the server's
+// service flags for every service type.
+bool CaravanAlwaysStoreServiceFlags();
+
+#endif  // __cplusplus

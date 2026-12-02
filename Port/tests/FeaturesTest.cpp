@@ -1,0 +1,163 @@
+// Caravan's optional capabilities, the parts that need no client:
+// DATA.INI parsing (CARAVAN_DATA_INI), text patterns (CARAVAN_TRANSLATE_TEXT)
+// and path redirects (CARAVAN_CUSTOM_PATHS).
+#include <string>
+#include <vector>
+
+#include "TestMain.h"
+#include "features/CustomPaths.h"
+#include "features/DataIni.h"
+#include "features/PluginSettings.h"
+#include "features/TextPatterns.h"
+
+namespace {
+
+void TestDataIni() {
+  const std::string ini =
+      "; comment\r\n"
+      "[Patch]\r\n"
+      "0=ignored.grf\r\n"
+      "[data]\r\n"
+      "2 = data.grf \r\n"
+      "0=custom\\my.grf\r\n"
+      "1=rdata.grf\r\n"
+      "10=too-high.grf\r\n"
+      "x=bad.grf\r\n"
+      "3=\r\n"
+      "[Other]\r\n"
+      "4=other.grf\r\n";
+  const std::vector<caravan::DataIniEntry> entries = caravan::ParseDataIni(ini);
+  // Added from key 9 down to key 0: key 0 is added last and searched first.
+  PORT_CHECK(entries.size() == 3);
+  if (entries.size() == 3) {
+    PORT_CHECK(entries[0].key == 2 && entries[0].file == "data.grf");
+    PORT_CHECK(entries[1].key == 1 && entries[1].file == "rdata.grf");
+    PORT_CHECK(entries[2].key == 0 && entries[2].file == "custom\\my.grf");
+  }
+  PORT_CHECK(caravan::ParseDataIni("").empty());
+  PORT_CHECK(caravan::ParseDataIni("[Data]\n").empty());
+  // A key repeated: the last one counts.
+  const auto repeated = caravan::ParseDataIni("[Data]\n0=a.grf\n0=b.grf\n");
+  PORT_CHECK(repeated.size() == 1 && repeated[0].file == "b.grf");
+}
+
+void TestTextPatterns() {
+  // CP949: "%d개" (count), "닫기" (close), "%d년 %d월" (year, month).
+  const std::vector<caravan::TextPattern> patterns = {
+      {"%d\xB0\xB3", "%d ea"},
+      {"\xB4\xDD\xB1\xE2", "Close"},
+      {"%d\xB3\xE2 %d\xBF\xF9", "%d/%d"},
+  };
+  std::string out;
+
+  // ASCII text is never rewritten.
+  PORT_CHECK(!caravan::RewriteText("Close 12", patterns, out));
+
+  PORT_CHECK(caravan::RewriteText("\xB4\xDD\xB1\xE2", patterns, out) && out == "Close");
+  PORT_CHECK(caravan::RewriteText("x 25\xB0\xB3 y", patterns, out) && out == "x 25 ea y");
+  PORT_CHECK(caravan::RewriteText("2026\xB3\xE2 12\xBF\xF9", patterns, out) && out == "2026/12");
+  // Two matches in one text.
+  PORT_CHECK(caravan::RewriteText("3\xB0\xB3\xB4\xDD\xB1\xE2", patterns, out) && out == "3 eaClose");
+
+  // Korean text that matches nothing stays untouched (and `out` too).
+  out = "unchanged";
+  PORT_CHECK(!caravan::RewriteText("\xC7\xD1\xB1\xDB", patterns, out) && out == "unchanged");
+
+  // A match never starts on a trail byte: "\xB0\xB4" + "\xDD\xB1" + "\xE2.." are
+  // other characters whose bytes happen to contain the pattern's.
+  PORT_CHECK(!caravan::RewriteText("\xB0\xB4\xDD\xB1\xE2\xB0", patterns, out));
+
+  // "%d" needs at least one digit.
+  PORT_CHECK(!caravan::RewriteText("\xB0\xB3", patterns, out));
+}
+
+void TestCustomPathsToml() {
+  const std::string toml =
+      "name = \"CustomPaths\"\r\n"
+      "[dependencies]\r\n"
+      "value = 'not a setting'\r\n"
+      "[settings.ItemInfo]\r\n"
+      "type = \"string\"\r\n"
+      "default = \"\"\r\n"
+      "value = 'SystemEN\\itemInfo.lua'\r\n"
+      "\r\n"
+      "[settings.ClientInfo]\r\n"
+      "default = \"\"\r\n"
+      "# no value: the client's file\r\n"
+      "[settings.MapInfo]\r\n"
+      "value = \"SystemEN\\\\mapInfo.lub\"   # basic string\r\n"
+      "[settings.Empty]\r\n"
+      "value = ''\r\n";
+  const std::vector<caravan::CustomPathSetting> settings = caravan::ParseCustomPathsToml(toml);
+  PORT_CHECK(settings.size() == 2);
+  if (settings.size() == 2) {
+    PORT_CHECK(settings[0].name == "ItemInfo" && settings[0].value == "SystemEN\\itemInfo.lua");
+    PORT_CHECK(settings[1].name == "MapInfo" && settings[1].value == "SystemEN\\mapInfo.lub");
+  }
+  PORT_CHECK(caravan::CustomPathOriginals("iteminfo").size() == 2);
+  PORT_CHECK(caravan::CustomPathOriginals("Licence").empty());
+  PORT_CHECK(caravan::CustomPathOriginals("Nonsense").empty());
+}
+
+void TestPluginSettings() {
+  const std::string toml =
+      "name = \"ServiceFixes\"\r\n"
+      "[settings.KoreanExternalSettings]\r\n"
+      "type = \"bool\"\r\n"
+      "default = true\r\n"
+      "value = true\r\n"
+      "[settings.NoMessageRot]\r\n"
+      "default = true\r\n"
+      "value = false   # changed\r\n"
+      "[settings.ServiceFlags]\r\n"
+      "default = false\r\n"
+      "[settings.Label]\r\n"
+      "value = 'true'\r\n";
+  const std::vector<caravan::PluginSetting> settings = caravan::ParsePluginSettings(toml);
+  PORT_CHECK(settings.size() == 4);
+  PORT_CHECK(caravan::PluginSettingBool(settings, "KoreanExternalSettings", false));
+  // `value` wins over `default`, a comment after it is ignored.
+  PORT_CHECK(!caravan::PluginSettingBool(settings, "NoMessageRot", true));
+  // No `value`: the `default`.
+  PORT_CHECK(!caravan::PluginSettingBool(settings, "ServiceFlags", true));
+  // A string is not a boolean; an absent setting takes the fallback.
+  PORT_CHECK(caravan::PluginSettingBool(settings, "Label", false) == false);
+  PORT_CHECK(caravan::PluginSettingBool(settings, "Missing", true));
+  // `default` after `value` does not undo it.
+  const auto reordered = caravan::ParsePluginSettings("[settings.A]\nvalue = false\ndefault = true\n");
+  PORT_CHECK(!caravan::PluginSettingBool(reordered, "A", true));
+}
+
+void TestPathRedirects() {
+  caravan::PathRedirects redirects;
+  redirects.Add("System\\iteminfo_true.lub", "SystemEN\\itemInfo.lua");
+  redirects.Add("system\\OngoingQuestInfoList_True", "SystemEN\\OngoingQuests");
+  redirects.Add("clientinfo.xml", "sclientinfo.xml");
+  std::string out;
+
+  // Case and separators ignored; the client's literal is replaced whole.
+  PORT_CHECK(redirects.Resolve("SYSTEM/itemInfo_true.lub", out) && out == "SystemEN\\itemInfo.lua");
+  // The text before the name is kept (CFile adds "data\\", LuaScript "LuaFiles514\\").
+  PORT_CHECK(redirects.Resolve("data\\clientinfo.xml", out) && out == "data\\sclientinfo.xml");
+  // No extension in the setting: .lub and .lua both follow, keeping theirs.
+  PORT_CHECK(redirects.Resolve("system\\OngoingQuestInfoList_True.lub", out) && out == "SystemEN\\OngoingQuests.lub");
+  PORT_CHECK(redirects.Resolve("LuaFiles514\\system\\OngoingQuestInfoList_True.lua", out) &&
+             out == "LuaFiles514\\SystemEN\\OngoingQuests.lua");
+  PORT_CHECK(!redirects.Resolve("system\\OngoingQuestInfoList_True.txt", out));
+  // Whole components only.
+  PORT_CHECK(!redirects.Resolve("data\\myclientinfo.xml", out));
+  PORT_CHECK(!redirects.Resolve("System\\iteminfo_true.lub.bak", out));
+  PORT_CHECK(!redirects.Resolve("SystemEN\\itemInfo.lua", out));
+  PORT_CHECK(!redirects.Resolve("", out));
+}
+
+}  // namespace
+
+int main() {
+  TestDataIni();
+  TestTextPatterns();
+  TestCustomPathsToml();
+  TestPluginSettings();
+  TestPathRedirects();
+  return port::test::Finish();
+}

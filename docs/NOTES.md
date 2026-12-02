@@ -970,3 +970,151 @@ libpng, brotli, libintl) in `Contents/Frameworks` with `@rpath` install names,
 folder that contains `ragexe.app`, like the Windows client sits in its data
 folder. MoltenVK is used directly (no loader, so no validation layers from the
 bundle). Developer ID signing and notarisation: phase 9.
+
+## Capabilities and the build wizard (2026-12-02)
+
+Requested: build the client with optional behaviour (read clientinfo.xml,
+read the data folder first, several GRFs from DATA.INI, English texts,
+several instances), taken from the
+[rodecomp-plugins](https://github.com/rodecomp/rodecomp-plugins)
+(ClientInfo, ReadDataFolderFirst, GrfsEmbedded's DATA.INI source,
+TranslateText, AllowMultipleInstances).
+
+- **Why not the plugins themselves.** They are x86 DLLs that hook functions of
+  the matching executable at run time (`RoPluginHost.dll`, decorated names,
+  `relsig.lock`). Caravan compiles `Source/` itself, for x64 and arm64, so it
+  has no such executable to hook. The behaviour is reimplemented in
+  `Port/features/`, following each plugin's documented decisions; the code is
+  Caravan's own (the plugins repository carries no licence).
+- **Hook points.** `Source/` calls `features/CaravanHooks.h` at fifteen places
+  in seven units (plus `luaL_loadfile` in `ThirdParty/lua`, for custom paths), each inside `#if defined(RODECOMP_PORT)` (no comments, no
+  new literals): the instance mutex, the `data.grf` load and both sides of
+  `InitializeServiceStrings` (`Launcher.cpp`), `PakRegistry::Read`,
+  `UIWindow::DrawTextAt` / `DrawRightAlignedText`, and `CConnection::Connect`.
+  AGENTS.md rule 2 names them as the one exception to "Source/ only for
+  64-bit and Linux fixes". A capability that is off returns at once; the
+  matching build never sees the calls.
+- **Build time, not run time.** Each capability is a CMake option
+  (`cmake/CaravanFeatures.cmake`) that defines `CARAVAN_*` for the glue unit
+  `features/Features.cpp` only, so switching one rebuilds a few files.
+  `Port/tools/caravan_wizard.py` asks for them, configures
+  `build/port/caravan-<preset>`, builds, runs the tests on request and
+  (macOS) packages `ragexe.app`.
+- **clientinfo.xml (core).** Read through `CFile` (so the data folder / GRF
+  order applies) and the client's `XmlDocument`. Before
+  `InitializeServiceStrings`: the `<clientinfo>` tags as the client's own
+  `ReadClientInfo` reads them, minus its error boxes for a missing
+  `<servicetype>` (a private server's file sets `<langtype>` instead; the
+  client never calls `ReadClientInfo`), and `g_serviceType` from connection
+  0's `<langtype>`. After it: GM lists (replacing kRO's built-in IDs),
+  loading screens, `g_serviceFlag07 = langtype`, and the server:
+  `net/ServerRedirect` resolves the official names to `<domain>` or
+  `<address>` when `--server` / `RODECOMP_SERVER` is not given, and
+  `Connect` replaces the built-in port (6900) with `<port>` for connections
+  addressed by host name (login, agency). Character and map servers come
+  as IP addresses from the server and are untouched. Not done: the
+  plugin's server list window, Cancel button, quit prompt, login version
+  flags, SSO and fixed-server options.
+- **langtype changes more than the server.** With the KR data and
+  `<langtype>12</langtype>` (Brazil), the login works, but the client then
+  loads that service's message tables and draws Korean map names with a Latin
+  charset (garbled map-name banner). That is the client's behaviour for that
+  service type; the plugins have a separate KoreanText plugin for it.
+- **English texts.** 16 CP949 patterns (`%d` matches a number), the strings
+  the TranslateText plugin covers, each checked to exist in `Source/`; the
+  English is Caravan's. The table is UTF-8 and converted to CP949 once with
+  `MultiByteToWideChar` / `WideCharToMultiByte` (the port's own on Linux and
+  macOS); a self-check logs a warning and translates nothing if that
+  conversion is missing. Clang has no CP949 execution charset, hence no
+  Korean literals in port code.
+- **DATA.INI.** Keys 9 down to 0 of `[Data]` are added in that order (the
+  archive added last is searched first, so `0=` wins). `PakRegistry::Add`
+  keeps an archive that failed to open and the first lookup through it
+  crashes, so missing files are skipped; with no usable entry the client loads
+  `data.grf`. Unlike the plugin, Caravan never writes to DATA.INI.
+- **Folders with Western spellings of Korean names.** A user's English
+  data folder had `data/texture/À¯ÀúÀÎÅÍÆäÀÌ½º/` (929 images): the CP949
+  bytes of "유저인터페이스" read as Windows-1252, as a GRF tool on a Western
+  Windows (or Wine) writes them, and a Mac copy stores it with decomposed
+  accents. A client with that code page finds the folder; the port (code
+  page 949) looked for "유저인터페이스" and fell back to the GRF's Korean
+  images, so "data folder first" seemed to do nothing for textures.
+  `HostPath` now also tries that Western spelling for a component it cannot
+  find (all builds, not only with a capability). Checked with a trace of
+  every loose read during login and entering a map: no file that exists
+  loose is missed any more (9 of 29 interface images were before). Item and
+  map names in that folder's `System/*_true.lub` are the official Korean
+  ones, so they stay Korean, and with `<langtype>12</langtype>` they are
+  drawn in a Latin charset (garbled).
+- **Custom paths.** English data sets (ROenglishRE) keep their tables in
+  `SystemEN\`, but the client loads hard-coded names (`System\iteminfo_true.lub`,
+  `system\mapInfo_true.lub`, ...); on Windows the CustomPaths plugin
+  redirects them. `CARAVAN_CUSTOM_PATHS` reads that plugin's own
+  `plugins/CustomPaths.toml` (`[settings.<Name>]` `value`), so one RO folder
+  serves both. Where the plugin hooks five loaders by the name each gets,
+  Caravan redirects at three places every one of them ends in, by suffix of
+  the path opened (whole components, case and `/` `\` ignored, the text
+  before kept, an extension-less name matching its `.lub` and `.lua`):
+  `PakRegistry::Read` / `Exists` (CFile, LoadLuaResource, LuaScript::Load,
+  clientinfo.xml), `luaL_loadfile` (`ThirdParty/lua/src/lauxlib.c`; CItemInfoMgr,
+  MapInfoMgr, tipbox, CLuaInstance), and the port's `AIL_open_stream` (BGM).
+  `Licence` sets `g_licenceFileName` after `InitializeServiceStrings`. Checked:
+  with the user's folder, item names ("Knife", "Cotton Shirt") and the map
+  banner ("Remote Island") are English; the 40 `GetTable*ValueForC` Lua errors
+  of that folder are the same with and without the redirects.
+- **Service fixes.** `CSession::LoadExternalSettings` picks
+  `Lua Files\service_<country>\ExternalSettings_*` by `g_serviceType`; with
+  `<langtype>12</langtype>` that is `service_brazil`, absent from KR data, so
+  every `GetTable*ValueForC` call of `CSession` raised a Lua error box (40 per
+  login). The ServiceFixes plugin (patches 0001-0003) is followed:
+  `CARAVAN_SERVICE_FIXES` reads `plugins/ServiceFixes.toml`
+  (`features/PluginSettings`: `value` over `default`; without the file the
+  plugin's defaults, all on) and hooks the switch head of
+  `LoadExternalSettings` (Korea), `DecodeMessageRot` (text as is) and
+  `SetServiceFlags` (store for every service). Checked with the user's folder
+  (only KoreanExternalSettings on): 0 boxes instead of 40, login and map as
+  before.
+- **clientinfo.xml owns the server.** With `CARAVAN_CLIENTINFO`, `main()`
+  ignores `--server` and `RODECOMP_SERVER` (a warning each) and `--help`
+  leaves `--server` out: the server is clientinfo.xml's, or 127.0.0.1 when it
+  names none (`CaravanServerFromClientInfo()`).
+- **DATA.INI built in.** `CARAVAN_DATA_INI_FILE=<file>` (wizard:
+  `--data-ini-file` or its question) makes CMake write the file's bytes as
+  `\xNN` escapes into `<build>/caravan-generated/CaravanDataIni.h` (CP949
+  names survive every execution charset; pieces of 32 bytes for MSVC); the
+  client then parses that text and never reads a DATA.INI of its folder. Only
+  the file's name goes into the binary. Editing the file reconfigures
+  (`CMAKE_CONFIGURE_DEPENDS`); the wizard always passes the option, so an
+  earlier file does not stay in the cache. Checked: no DATA.INI in the
+  folder, built-in `0=extra.grf, 1=data.grf` (with a CP949 comment line)
+  loads both and logs in.
+- **Skip EULA.** WinMain sets `g_loginStartMode` to `LOGIN_STATE_LICENSE`
+  (Taiwan, Malaysia, Singapore, Indonesia primary, Brazil), the account step,
+  or `LOGIN_STATE_WARNING` (Korea and the rest); `CLoginMode::Initialize`
+  starts there. `CARAVAN_SKIP_EULA` hooks right after that choice and turns
+  the licence or warning into `LOGIN_STATE_SELECT_ACCOUNT`, the step both lead
+  to (the LoginFlow plugin's StartScreen = Skip, WARP's HideLicense).
+- **Logging in from the login window.** Korea, Brazil and France send the
+  SSO packet (0x825) with the launcher's token (`-t:`), never the typed
+  password, so rAthena answers "Invalid password". `CARAVAN_SKIP_SSO` makes
+  `CLoginMode::OnChangeState(LOGIN_STATE_CONNECT_ACCOUNT_SERVER)` take the plain
+  login branch (0x64, `m_accountId` / `m_password`, client type from the real
+  service type), the ClientInfo plugin's AlwaysSendLogin. The login window's
+  OK first goes to Korea's agency step (`LOGIN_STATE_CONNECT_AGENCY`,
+  kro-agency:6951-6953, a CT_AUTH packet); with a server from clientinfo.xml,
+  `CARAVAN_CLIENTINFO` sends it straight to the account login instead, as the
+  plugin does (before, the agency packet reached rAthena's login port and the
+  first attempt failed). Checked: typing the password in the login window, one
+  Enter logs in ("Authentication accepted", no SSO) and enters the map.
+- **Multiple instances.** The Linux / macOS shims keep named kernel objects
+  per process, so `MutexInit` never collides there; the option matters on
+  Windows.
+- **Checked (macOS, all five on):** the capabilities log line; DATA.INI with
+  `0=extra.grf, 1=missing.grf, 2=data.grf` adds 2, skips 1, adds 0; the KR
+  `data.grf` has its own `data\clientinfo.xml` (no `<clientinfo>` element),
+  so with "data folder first" off the client reads that one and ignores it,
+  and with it on it reads the loose private-server file (langtype 12,
+  `127.0.0.1:6900`); a `<port>6901</port>` sends the login packet to 6901 (a
+  listener got it); login to rAthena and entering the map with langtype 12;
+  the CP949 self-check passes. The English texts were not seen on screen (the
+  windows that show them need clicks); the unit test covers the matching.

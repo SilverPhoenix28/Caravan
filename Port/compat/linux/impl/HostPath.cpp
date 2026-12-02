@@ -6,6 +6,12 @@
 // and then looks each component up case-insensitively, keeping the spelling
 // found on disk. Components that do not exist yet (a file about to be
 // created) are kept as written.
+//
+// Western spelling: a Korean folder extracted on a Windows with a Western
+// code page (or under Wine) holds the CP949 bytes read as Windows-1252, e.g.
+// "유저인터페이스" (the client's interface images) as "À¯ÀúÀÎÅÍÆäÀÌ½º". A client
+// with that code page finds it; so a component missing under its Korean name
+// is also looked up under that spelling.
 #include <dirent.h>
 #include <strings.h>
 #include <sys/stat.h>
@@ -40,6 +46,41 @@ std::string FindEntry(const std::string& directory, const std::string& name) {
   }
   closedir(dir);
   return found;
+}
+
+// The bytes of `text` (UTF-8) in the client's code page, read as
+// Windows-1252 and written as UTF-8; empty when that changes nothing.
+std::string WesternSpelling(const std::string& text) {
+  // 0x80-0x9F of Windows-1252; Windows maps its five unused bytes to U+0081,
+  // U+008D, U+008F, U+0090 and U+009D.
+  static const char16_t kHigh[32] = {
+      0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160,
+      0x2039, 0x0152, 0x008D, 0x017D, 0x008F, 0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022,
+      0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178,
+  };
+  if (AnsiCodePage() == 1252) {
+    return {};
+  }
+  const std::string bytes = Utf8ToAnsi(text);
+  std::string result;
+  bool changed = false;
+  for (const char c : bytes) {
+    const auto byte = static_cast<unsigned char>(c);
+    if (byte < 0x80) {
+      result += c;
+      continue;
+    }
+    changed = true;
+    const char16_t code = byte < 0xA0 ? kHigh[byte - 0x80] : byte;
+    if (code < 0x800) {
+      result += static_cast<char>(0xC0 | (code >> 6));
+    } else {
+      result += static_cast<char>(0xE0 | (code >> 12));
+      result += static_cast<char>(0x80 | ((code >> 6) & 0x3F));
+    }
+    result += static_cast<char>(0x80 | (code & 0x3F));
+  }
+  return changed ? result : std::string();
 }
 
 }  // namespace
@@ -107,7 +148,15 @@ std::string HostPath(const char* path, PathEncoding encoding) {
       if (!missing && component != "." && component != "..") {
         const std::string candidate = resolved + component;
         if (!Exists(candidate)) {
-          const std::string match = FindEntry(resolved, component);
+          std::string match = FindEntry(resolved, component);
+          if (match.empty()) {
+            const std::string western = WesternSpelling(component);
+            if (!western.empty()) {
+              // Exists() first: the Mac file system matches the decomposed
+              // accents a Mac copy stores ("A" + U+0300 for "À") itself.
+              match = Exists(resolved + western) ? western : FindEntry(resolved, western);
+            }
+          }
           if (!match.empty()) {
             component = match;
           } else {
