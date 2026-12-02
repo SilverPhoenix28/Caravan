@@ -1,4 +1,4 @@
-# Port status
+# Caravan status
 
 ## Milestones
 
@@ -28,6 +28,7 @@ Recent milestones (2026-12-02):
 - Linux: the client in a WSLg window, logged in through the Windows host;
   MSVC printf prefixes (`%I64d`) translated for glibc.
 - Code published on `SilverPhoenix28/rodecomp` (branch `main`).
+- Project renamed to **Caravan**; the portable client is its main focus.
 
 ## Upcoming
 
@@ -277,7 +278,7 @@ Open items moved out of their phase (2026-12-01):
 
 ## Open items
 
-1. Repository: published on `SilverPhoenix28/rodecomp` (remote `fork`),
+1. Repository: Caravan, published on `SilverPhoenix28/rodecomp` (remote `fork`),
    branch `main`; `port/phase1-skeleton` holds the same history. `origin` is
    upstream `rodecomp/rodecomp`.
 2. `td` is not set up here, so `td check` has not been run.

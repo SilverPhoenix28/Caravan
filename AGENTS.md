@@ -1,5 +1,9 @@
 # Guidelines for agents (and humans)
 
+> This file covers the **decompilation** (`Source/`, the `td` workflow).
+> The project's main focus is **Caravan**, the portable client under `Port/`:
+> for that work read [`README.md`](README.md) and [`Port/AGENTS.md`](Port/AGENTS.md).
+
 This is a **matching decompilation** of Ragnarok Online Ragexe 2026-02-19 (x86), using MSVC v142 19.29.30159.
 The goal is C++ source that does what the original does, reads like code a
 person would have written, and ideally compiles to the same machine code.

@@ -1,14 +1,13 @@
-# rodecomp port
+# Caravan (Port/)
 
-A second, portable build of the client for **Windows x64**, **Linux x86_64**
+Caravan is the portable build of the decompiled client for **Windows x64**, **Linux x86_64**
 and **macOS on Apple Silicon** (arm64, phase 8), with **Vulkan** as its only
-renderer (MoltenVK on macOS). It sits next to the matching x86 build and
-never replaces it: `scripts/exe/build_exe.py`, `td check` and `td compile` are
+renderer (MoltenVK on macOS); it is the project's main focus. It sits next
+to the matching x86 build of the rodecomp decompilation and never replaces it: `scripts/exe/build_exe.py`, `td check` and `td compile` are
 unaffected by anything in this folder.
 
-The port is for private and development servers (for example rAthena, see
-`scripts/rathena`). It contains no anti-cheat, protector or DRM code, and ships
-no proprietary binaries or game data: bring your own RO data folder.
+Caravan plays on servers such as rAthena (see `scripts/rathena`). It ships no
+proprietary binaries or game data: bring your own RO data folder.
 
 Current state: **phases 1-6 done** (2026-12-02). `ragexe` is the decompiled
 client linked with the port layer, on Windows x64 (MSVC) and Linux (GCC,
@@ -69,6 +68,10 @@ Option `-DRODECOMP_PORT_BUILD_CLIENT=OFF` skips the decompiled client sources.
 
 Outputs land in `build/port/<preset>/` (`bin/ragexe`, `tests/`).
 
+Names from before the rename keep their `rodecomp` spelling for now: the
+`RODECOMP_*` environment variables and CMake options, `rodecomp-registry.txt`
+and the CMake project name. They work as documented below.
+
 ## Running
 
 ```sh
@@ -77,7 +80,7 @@ build/port/linux-gcc/bin/ragexe --data <RO folder> [--frames N]
 build/port/macos-clang/bin/ragexe --data <RO folder> [--frames N]
 ```
 
-Log in to a private server with the launcher arguments the client expects,
+Log in to a server with the launcher arguments the client expects,
 `-t:<password> <account> <sex> <server name>`, and point the official server
 names at it with `--server` (default 127.0.0.1):
 
@@ -101,7 +104,7 @@ not touched).
 | Option | Meaning |
 |---|---|
 | `--data DIR` | the RO data folder (default: the current directory) |
-| `--server HOST` | the private server (default 127.0.0.1); the client's built-in official server names resolve to it, the port never contacts official servers |
+| `--server HOST` | the server (default 127.0.0.1); the client's built-in official server names resolve to it, the port never contacts official servers |
 | `--frames N` | close the client after N frames, and answer message boxes with their default button (smoke tests) |
 | `--help` | usage |
 
