@@ -14,10 +14,11 @@ proprietary libraries.
 | Linux x86_64 | GCC ≥ 13, Clang ≥ 17 | playable |
 | macOS on Apple Silicon | Apple Clang (Vulkan on MoltenVK) | playable; `.app` bundle |
 
-The major parts of the game work on all three platforms: log in, character
-select, maps, the 3D world and Granny models, combat, skills, chat, the UI
-and sound. What is left is polish and a few minor pieces, such as the Bink
-cut-scenes (skipped today) and Korean IME composition.
+The major parts of the game work on all three platforms, which are in the
+same state: log in, character select, maps, the 3D world and Granny models,
+combat, skills, chat, the UI and sound. What is left is polish across the
+codebase and a few minor pieces, such as the Bink cut-scenes (skipped today)
+and Korean IME composition.
 [`docs/STATUS.md`](docs/STATUS.md) has the milestones and what comes next.
 
 ## What is different from the original client

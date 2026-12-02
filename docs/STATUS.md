@@ -11,15 +11,16 @@
 | 5 | Network: log in to rAthena, character select, enter a map | done (Windows, Linux, macOS) |
 | 6 | Vulkan 3D: world, models, effects; Granny `.gr2` models | done (Windows, Linux, macOS) |
 | 7 | Audio, video, IME / text input | audio done; Bink video (skipped) and IME composition left |
-| 8 | macOS on Apple Silicon (arm64, Vulkan on MoltenVK) | done: playable; polish left |
+| 8 | macOS on Apple Silicon (arm64, Vulkan on MoltenVK) | done: playable, in the same state as Windows and Linux |
 | 9 | Settings and setup tool, polish, packaging, releases (Windows, Linux, macOS) | **next** |
 
 Recent milestones (2026-12-02):
 
 - **Playable on Windows, Linux and macOS**: every major part of the game
   works on all three (log in, maps, 3D world, combat, skills, chat, UI,
-  sound). Left: polish and minor pieces (Bink cut-scenes, IME composition,
-  the open items below).
+  sound), macOS in the same state as the others. Left, for the whole
+  codebase: polish and minor pieces (Bink cut-scenes, IME composition, the
+  open items below).
 - Capabilities and the build wizard (`Port/tools/caravan_wizard.py`): the
   rodecomp-plugins behaviour (clientinfo.xml, DATA.INI, custom paths,
   service fixes, skip EULA / SSO, ...) built into the client.
@@ -50,16 +51,17 @@ Minor implementations (phase 7):
 3. **IME / text input**: Korean composition on Windows (IMM32) and Linux /
    macOS (SDL text editing events), clipboard.
 
-macOS polish (see "Phase 8" below):
+Polish, across the whole codebase (all platforms alike; the backlog
+below lists more):
 
 1. Longer ThreadSanitizer sessions (`-DRODECOMP_PORT_TSAN=ON`): the first
    run (login, enter Prontera) found one arm64 ordering race in the world
    model loader, fixed (NOTES.md); a second run found two races of the
    original client (texture cache, sound fade at exit) to decide on; play
    with it to cover more threads.
-2. Matching build proof for the three `Source/` edits of phase 8 (all are
-   behind `RODECOMP_PORT`; `build_exe.py` + `compare_exe.py` need the MSVC
-   toolchain, not available on the Mac they were made on).
+2. Matching build proof for the `Source/` edits made on the Mac (phase 8
+   and the capability hook points; all behind `RODECOMP_PORT`):
+   `build_exe.py` + `compare_exe.py` need the MSVC toolchain.
 3. CI: the `macos` job (`macos-14`).
 
 Capabilities (Port/features, `Port/tools/caravan_wizard.py`): clientinfo.xml
@@ -247,7 +249,7 @@ Debug aids: `RODECOMP_SCREENSHOT` / `RODECOMP_SCREENSHOT_FRAME`,
 | IME / text input | typed text works; Korean composition to do | same |
 
 
-## Phase 8: macOS on Apple Silicon (done; polish left)
+## Phase 8: macOS on Apple Silicon (done)
 
 Apple M4 Max, macOS 27.2, Apple Clang 21, MoltenVK + Khronos loader 1.4.341.
 Details and causes in NOTES.md, "Phase 8".
