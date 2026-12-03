@@ -1300,13 +1300,14 @@ TranslateText, AllowMultipleInstances).
   which matches its STL, and only without that component builds with the
   runner's LLVM and `_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH` (a warning in
   the log). Locally, a clang-cl older than the STL fails the same way; use
-  Visual Studio's or a newer LLVM.
+  Visual Studio's or a newer LLVM. (The job, and that step, were then
+  dropped: see "One job per platform" below.)
 - **macOS job cancelled.** `macos-14` was retired; the job was cancelled
   within a second with "The configuration 'macos-14-arm64-us-default' is not
   supported" and no runner. It runs on `macos-15` now.
 - **Artifacts.** The workflow uploaded none. It now uploads
   `caravan-windows-x64` (windows-msvc `caravan.exe` and `bin/*.dll`),
-  `caravan-linux-x86_64` (linux-gcc `caravan` in a tarball, which keeps the
+  `caravan-linux-x86_64` (`caravan` in a tarball, which keeps the
   executable bit a zip drops) and `caravan-macos-arm64` (`caravan.app` zipped
   with `ditto`, which keeps its symlinks and ad hoc signature). Only the
   client is uploaded: the tools (`port_grf_probe`, `port_gr2_probe`,
@@ -1361,6 +1362,12 @@ TranslateText, AllowMultipleInstances).
   sits in a temporary mount and the working directory is the caller's, so
   `DataFolder.cpp` takes the folder of `$APPIMAGE` (set by the AppImage
   runtime) when neither `--data` nor `RODECOMP_DATA_DIR` is given, like
-  `caravan.app`. Not yet run outside CI: the linux-gcc job is the first run
-  of the script and of the AppImage.
+  `caravan.app`. Not yet run outside CI: the linux-clang job is the first
+  run of the script and of the AppImage.
+- **One job per platform.** CI builds windows-msvc, linux-clang and
+  macos-clang only, each uploading its artifacts (Linux: the tarball and
+  the AppImage, built with Clang). linux-gcc and windows-clang-cl were
+  dropped from CI to halve its time; both presets stay in
+  CMakePresets.json and build locally, and the compiler-specific notes
+  (GCC flags, the clang-cl STL1000 above) still apply there.
 

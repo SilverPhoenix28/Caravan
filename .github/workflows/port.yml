@@ -1,7 +1,8 @@
 # CI for the portable build under Port/ (Windows x64, Linux x86_64, macOS arm64; Vulkan).
-# Each platform's caravan is uploaded as a workflow artifact (windows-msvc;
-# linux-gcc as a tarball and an AppImage; macOS caravan.app); bring your own
-# RO folder to run it.
+# One job per platform: windows-msvc, linux-clang, macos-clang. Each uploads
+# its caravan as a workflow artifact (Linux as a tarball and an AppImage;
+# macOS caravan.app); bring your own RO folder to run it. The other presets
+# (linux-gcc, windows-clang-cl) are not built here.
 #
 # Every job builds with Caravan's capabilities (CARAVAN_CAPABILITIES:
 # caravan_wizard.py flags, a repository Actions variable), the client a
@@ -51,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [linux-gcc, linux-clang]
+        preset: [linux-clang]
     env:
       # Headless GPU tests and the smoke run use lavapipe (Mesa's CPU Vulkan
       # driver) with the Khronos validation layer; any validation error fails.
@@ -104,11 +105,9 @@ jobs:
       # port_vkclear) stay out of the artifacts. A tarball keeps the
       # executable bit, which an artifact's zip drops.
       - name: Pack caravan
-        if: matrix.preset == 'linux-gcc'
         run: tar -czf caravan-linux-x86_64.tar.gz -C build/port/${{ matrix.preset }}/bin caravan
 
       - name: Upload caravan
-        if: matrix.preset == 'linux-gcc'
         uses: actions/upload-artifact@v4
         with:
           name: caravan-linux-x86_64
@@ -119,11 +118,9 @@ jobs:
       # the runner's); linuxdeploy is pinned and checked by SHA-256 in the
       # script. The artifact's zip drops the executable bit: chmod +x it.
       - name: Pack caravan AppImage
-        if: matrix.preset == 'linux-gcc'
         run: Port/tools/linux/make_appimage.sh build/port/${{ matrix.preset }}/bin caravan-x86_64.AppImage
 
       - name: Upload caravan AppImage
-        if: matrix.preset == 'linux-gcc'
         uses: actions/upload-artifact@v4
         with:
           name: caravan-linux-x86_64-appimage
@@ -136,34 +133,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [windows-msvc, windows-clang-cl]
+        preset: [windows-msvc]
     steps:
       - uses: actions/checkout@v4
 
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-
-      # The runner's own LLVM (C:\Program Files\LLVM, first on PATH) can be
-      # older than the STL of its Visual Studio accepts ("STL1000: Unexpected
-      # compiler version, expected Clang 22 or newer" with LLVM 20 and VS 18).
-      # The clang-cl that ships with Visual Studio matches its STL, so put it
-      # first; without that component, let the STL accept the older Clang.
-      - name: Use Visual Studio's clang-cl
-        if: matrix.preset == 'windows-clang-cl'
-        shell: pwsh
-        run: |
-          $llvm = Join-Path $env:VCINSTALLDIR "Tools\Llvm\x64\bin"
-          if (Test-Path (Join-Path $llvm "clang-cl.exe")) {
-            $llvm | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-            $env:PATH = "$llvm;$env:PATH"
-          } else {
-            Write-Output "::warning::No clang-cl in $llvm; building with the runner's LLVM and _ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
-            "CFLAGS=/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-            "CXXFLAGS=/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          }
-          (Get-Command clang-cl).Source
-          clang-cl --version
 
       # The wizard prints the capability options (--cmake-args), so the list
       # lives in one place. PowerShell, not bash: Git Bash's /usr/bin/link
@@ -187,7 +163,6 @@ jobs:
         run: ctest --preset ${{ matrix.preset }}
 
       - name: Upload caravan
-        if: matrix.preset == 'windows-msvc'
         uses: actions/upload-artifact@v4
         with:
           name: caravan-windows-x64

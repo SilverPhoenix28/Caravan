@@ -100,7 +100,8 @@ through unexpanded.
 
 Outputs land in `build/port/<preset>/` (`bin/caravan`, `tests/`).
 
-CI (`.github/workflows/port.yml`) uploads each platform's build as a
+CI (`.github/workflows/port.yml`) builds one preset per platform
+(windows-msvc, linux-clang, macos-clang) and uploads each build as a
 workflow artifact on the run's page, the client only (the tools
 `port_grf_probe`, `port_gr2_probe` and `port_vkclear` are not uploaded):
 
