@@ -55,8 +55,9 @@ bool CaravanReadDataFolderFirst();
 
 // CARAVAN_CLIENTINFO: read clientinfo.xml before WinMain's
 // InitializeServiceStrings and apply its first <connection> after it.
-// CaravanAfterServiceStrings also tells the Linux / macOS shims the client's
-// text code page (always, not a capability; platform/TextInput.h).
+// CARAVAN_TEXT_CODE_PAGE: CaravanAfterServiceStrings sets g_textCodePage to
+// CARAVAN_TEXT_CODE_PAGE_NUMBER for every langtype. It also tells the Linux /
+// macOS shims the client's text code page (always; platform/TextInput.h).
 void CaravanBeforeServiceStrings();
 void CaravanAfterServiceStrings();
 

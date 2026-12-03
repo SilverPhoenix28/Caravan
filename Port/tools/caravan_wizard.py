@@ -112,7 +112,19 @@ CAPABILITIES = [
         "Lets several clients run at the same time. Matters on Windows: the Linux and macOS builds already "
         "allow it.",
     ),
+    Capability(
+        "text-code-page",
+        "CARAVAN_TEXT_CODE_PAGE",
+        "Text code page for every langtype",
+        "Keeps the client's text in one code page (1252, Western European, by default) whatever the langtype, "
+        "like the original client on a Windows with that code page. With the English langtypes the port "
+        "otherwise uses the Korean code page, so accents typed in the chat (é ç ã) become '?'. Langtype 12 "
+        "(Brazil) already uses 1252. Not for Korean, Japanese or Chinese servers: their names in the UTF-8 "
+        "tables would become '?'.",
+    ),
 ]
+
+DEFAULT_TEXT_CODE_PAGE = 1252
 
 @dataclass(frozen=True)
 class BuiltInFile:
@@ -226,6 +238,7 @@ class Plan:
     run_tests: bool
     data_dir: Path | None
     built_in: dict[str, Path] = field(default_factory=dict)  # CMake variable -> file built into the client
+    text_code_page: int = DEFAULT_TEXT_CODE_PAGE  # with the text-code-page capability
 
     def cmake_definitions(self) -> list[str]:
         on = {capability.option for capability in self.enabled}
@@ -233,6 +246,7 @@ class Plan:
         # Always passed, so a cached file of an earlier run does not linger.
         for entry in BUILT_IN_FILES:
             definitions.append(f"-D{entry.variable}={self.built_in.get(entry.variable, '')}")
+        definitions.append(f"-DCARAVAN_TEXT_CODE_PAGE_NUMBER={self.text_code_page}")
         return definitions
 
     def commands(self) -> list[list[str]]:
@@ -283,6 +297,9 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
         print()
 
     preselected = parse_capabilities(args.enable) if args.enable else []
+    if args.text_code_page is not None:
+        preselected.append(capability_by_key("text-code-page"))
+    text_code_page = args.text_code_page
     built_in = built_in_from_flags(args)
     data_dir = Path(args.data).expanduser() if args.data else None
     enabled: list[Capability] = []
@@ -297,6 +314,8 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
                     path = ask_built_in_file(entry, data_dir)
                     if path is not None:
                         built_in[entry.variable] = path
+            if capability.key == "text-code-page" and text_code_page is None:
+                text_code_page = ask_code_page()
     print()
 
     build_dir = Path(args.build_dir) if args.build_dir else default_build_dir(preset)
@@ -311,7 +330,30 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
                 data_dir = candidate
                 break
             print(f"  {candidate} is not a folder.")
-    return Plan(preset, enabled, build_dir, run_tests, data_dir, built_in)
+    return Plan(preset, enabled, build_dir, run_tests, data_dir, built_in,
+                text_code_page if text_code_page is not None else DEFAULT_TEXT_CODE_PAGE)
+
+
+def capability_by_key(key: str) -> Capability:
+    return next(capability for capability in CAPABILITIES if capability.key == key)
+
+
+def code_page(text: str) -> int:
+    """argparse type and answer check: a positive code page number."""
+    if not text.isdigit() or int(text) <= 0:
+        raise argparse.ArgumentTypeError(f"'{text}' is not a code page number (e.g. 1252)")
+    return int(text)
+
+
+def ask_code_page() -> int:
+    print(wrap("The code page: 1252 Western European (Portuguese, Spanish, French, German, ...), 1250 Central "
+               "European, 1251 Cyrillic, 1254 Turkish."))
+    while True:
+        answer = ask("     Code page", str(DEFAULT_TEXT_CODE_PAGE))
+        try:
+            return code_page(answer)
+        except argparse.ArgumentTypeError as error:
+            print(f"     {error}")
 
 
 def flag_attribute(entry: BuiltInFile) -> str:
@@ -352,6 +394,8 @@ def print_plan(plan: Plan) -> None:
     print(f"  Build folder:      {plan.build_dir}")
     names = ", ".join(capability.title for capability in plan.enabled) or "none (the client's own behaviour)"
     print(f"  Capabilities:      {names}")
+    if any(capability.key == "text-code-page" for capability in plan.enabled):
+        print(f"  Text code page:    {plan.text_code_page}")
     for entry in BUILT_IN_FILES:
         if entry.variable in plan.built_in:
             print(f"  {Path(entry.name).name + ':':19}{plan.built_in[entry.variable]} (built in)")
@@ -420,6 +464,9 @@ def main() -> int:
         title = next(c.title for c in CAPABILITIES if c.key == entry.capability)
         parser.add_argument(entry.flag, help=f"a {Path(entry.name).name} to build into the client (turns on {title}; "
                                              f"the RO folder then needs no {entry.name})")
+    parser.add_argument("--text-code-page", type=code_page, metavar="N",
+                        help=f"the code page of the client's text for every langtype (turns on "
+                             f"{capability_by_key('text-code-page').title}; default {DEFAULT_TEXT_CODE_PAGE})")
     parser.add_argument("--yes", "-y", action="store_true", help="no questions: use the flags and defaults, then build")
     parser.add_argument("--dry-run", action="store_true", help="show the plan and the commands, run nothing")
     parser.add_argument("--list", action="store_true", help="list the capabilities and exit")
@@ -447,8 +494,10 @@ def main() -> int:
             for entry in BUILT_IN_FILES:
                 if entry.variable in built_in and not any(c.key == entry.capability for c in enabled):
                     enabled.append(next(c for c in CAPABILITIES if c.key == entry.capability))
+            if args.text_code_page is not None and capability_by_key("text-code-page") not in enabled:
+                enabled.append(capability_by_key("text-code-page"))
             plan = Plan(preset, enabled, build_dir, args.tests, Path(args.data).expanduser() if args.data else None,
-                        built_in)
+                        built_in, args.text_code_page or DEFAULT_TEXT_CODE_PAGE)
         else:
             plan = interactive_plan(args, presets)
         print_plan(plan)

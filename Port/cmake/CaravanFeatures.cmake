@@ -34,6 +34,10 @@ option(CARAVAN_SKIP_SSO
   "Log in with the account and password typed in the login window (plain login packet), not SSO" OFF)
 option(CARAVAN_MULTIPLE_INSTANCES
   "Let several clients run at the same time (Windows; Linux and macOS always allow it)" OFF)
+option(CARAVAN_TEXT_CODE_PAGE
+  "Keep the client's text in one code page for every langtype (accents typed in the chat with the English langtypes)" OFF)
+set(CARAVAN_TEXT_CODE_PAGE_NUMBER "1252" CACHE STRING
+  "With CARAVAN_TEXT_CODE_PAGE: the code page (1252 Western European, 1250, 1251, 1254, ...)")
 
 set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_CLIENTINFO
@@ -45,7 +49,12 @@ set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_SKIP_EULA
   CARAVAN_SKIP_SSO
   CARAVAN_MULTIPLE_INSTANCES
+  CARAVAN_TEXT_CODE_PAGE
 )
+
+if(CARAVAN_TEXT_CODE_PAGE AND NOT CARAVAN_TEXT_CODE_PAGE_NUMBER MATCHES "^[1-9][0-9]*$")
+  message(FATAL_ERROR "CARAVAN_TEXT_CODE_PAGE_NUMBER: '${CARAVAN_TEXT_CODE_PAGE_NUMBER}' is not a code page number")
+endif()
 
 # Settings files built into the client (CARAVAN_*_FILE): the file's bytes
 # become a string literal of a generated header (escaped byte by byte, so
@@ -137,6 +146,9 @@ function(caravan_apply_features target)
       target_compile_definitions(${target} PRIVATE ${_feature}=1)
     endif()
   endforeach()
+  if(CARAVAN_TEXT_CODE_PAGE)
+    target_compile_definitions(${target} PRIVATE CARAVAN_TEXT_CODE_PAGE_NUMBER=${CARAVAN_TEXT_CODE_PAGE_NUMBER}u)
+  endif()
   foreach(_definition IN LISTS _caravan_embedded)
     target_compile_definitions(${target} PRIVATE ${_definition}=1)
   endforeach()
