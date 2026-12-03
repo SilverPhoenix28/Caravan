@@ -55,6 +55,15 @@ cmake --preset macos-clang
 cmake --build --preset macos-clang --target ragexe_app   # bin/ragexe.app
 ```
 
+On macOS and Linux the `Makefile` wraps these and the other everyday
+commands; `make` lists them:
+
+```sh
+make test                               # configure, build, run the tests (plain build)
+make wizard                             # choose the capabilities, build build/port/caravan-<preset>
+make run DATA=~/RO-copy ACCOUNT=<account> PASSWORD=<password>   # log in to 127.0.0.1
+```
+
 Then run it against your server, with a **copy** of your RO folder (the
 client writes to its data folder, like the original):
 
@@ -93,7 +102,11 @@ it into your RO folder:
 ```sh
 python3 Port/tools/caravan_wizard.py              # asks the questions
 python3 Port/tools/caravan_wizard.py --list       # lists the capabilities
+python3 Port/tools/caravan_wizard.py --yes --recommended
 python3 Port/tools/caravan_wizard.py --yes --all --data ~/RO
+make wizard                                       # the same, through make
+make wizard-save SELECTION=my-server.json         # keep the choices for later
+make wizard-load SELECTION=my-server.json         # rebuild them, no questions
 ```
 
 Each capability is also a CMake option (`-DCARAVAN_CLIENTINFO=ON`, ...).
@@ -111,6 +124,7 @@ Recovered/    recovered sources used by the matching build only
 scripts/      matching build (exe/), local rAthena (rathena/), decompilation workspace helpers
 data/         compile.json and other data for the matching build
 docs/         Caravan's documentation: build and run, status, notes, contributor guide
+Makefile      shortcuts for the everyday commands (make lists them)
 ```
 
 ## Built on rodecomp

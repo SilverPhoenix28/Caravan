@@ -1105,6 +1105,33 @@ TranslateText, AllowMultipleInstances).
   `Port/tools/caravan_wizard.py` asks for them, configures
   `build/port/caravan-<preset>`, builds, runs the tests on request and
   (macOS) packages `ragexe.app`.
+- **Recommended set.** The wizard's checklist (and `--recommended`) starts
+  with every capability ticked except "read data folder first" and
+  DATA.INI: those two depend on the RO folder's layout (loose files that may
+  be stale, a DATA.INI that may not exist), while the others only fix what
+  a private server needs anyway. A plain CMake build and `--yes` without
+  capability flags still build none, so scripts keep their meaning.
+- **Arrow-key menus.** The checklist, the preset choice and the yes/no
+  questions read single keys (`tty.setcbreak` on Unix, which keeps Ctrl+C
+  working; `msvcrt.getwch` on Windows) and redraw in place with ANSI cursor
+  movement; lines are cut to the terminal width, since a wrapped line would
+  break moving back over the menu. File names and the code page stay typed
+  answers. Without a terminal on both ends, `TERM=dumb`, or an MSYS / Cygwin
+  Python (no msvcrt), the numbered text prompts are used. Checked on macOS
+  through a pty: arrows, Space, `r`, Enter, Ctrl+C (exit 130, terminal and
+  cursor restored), and the piped fallback. The Windows key path is not yet
+  checked on Windows.
+- **Saved selections.** `--save FILE` (or the question after the plan)
+  writes the capabilities and their settings as JSON (`"format": 1`);
+  `--load FILE` starts from one. The preset, build folder and RO folder are
+  left out on purpose: they belong to one machine, a selection is meant to
+  be shared per server. Built-in files under the JSON's folder are stored
+  relative to it and resolved against it on load, so a folder with the JSON
+  and its TOMLs moves as one. Flags win over the file; a setting given as a
+  flag turns its capability on, a loaded one does not (it may belong to a
+  capability the file leaves off). In the wizard, loaded settings are the
+  defaults of their questions. Unknown capabilities, missing files and wrong
+  types stop with a message naming the file.
 - **clientinfo.xml (core).** Read through `CFile` (so the data folder / GRF
   order applies) and the client's `XmlDocument`. Before
   `InitializeServiceStrings`: the `<clientinfo>` tags as the client's own
@@ -1179,6 +1206,21 @@ TranslateText, AllowMultipleInstances).
   `SetServiceFlags` (store for every service). Checked with the user's folder
   (only KoreanExternalSettings on): 0 boxes instead of 40, login and map as
   before.
+- **clientinfo.xml under another name.** Servers often ship it as
+  `sclientinfo.xml` (or similar) so it does not clash with an official
+  client's. `CARAVAN_CLIENTINFO_NAME` (wizard: `--clientinfo-name` or the
+  question after the checklist) names the file, relative to `data\` as the
+  client's resources are, so it is found loose or in a GRF alike. CMake
+  turns `/` into `\`, refuses `..`, absolute paths and characters outside
+  `A-Z a-z 0-9 _ . - ( )` and space, and writes it into
+  `caravan-generated/CaravanClientInfoName.h` (a backslash survives that
+  better than a `-D` on every compiler's command line). The log lines name
+  the file read. A CustomPaths.toml `ClientInfo` setting still redirects only
+  a path ending in `clientinfo.xml`, so with a custom name it no longer
+  applies; the two are alternatives. Checked on macOS: configure with
+  `System/my info(2).xml` writes `"System\\my info(2).xml"` and the
+  features unit compiles; `../x.xml` stops the configure; with the
+  capability off the default is untouched.
 - **clientinfo.xml owns the server.** With `CARAVAN_CLIENTINFO`, `main()`
   ignores `--server` and `RODECOMP_SERVER` (a warning each) and `--help`
   leaves `--server` out: the server is clientinfo.xml's, or 127.0.0.1 when it
