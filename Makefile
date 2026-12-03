@@ -46,6 +46,7 @@ WIZARD_ARGS ?=
 ARGS        ?=
 
 BASELINE    ?= build/exe-baseline
+APPIMAGE_DIR ?= $(BUILD_DIR)
 
 # zsh passes DATA=~/RO to make unexpanded, and a quoted "~" never expands.
 home         = $(patsubst ~%,$(HOME)%,$(1))
@@ -100,7 +101,7 @@ wizard-list: ## list the capabilities
 
 ## Plain build (no capabilities, build/port/<preset>)
 
-.PHONY: configure build test app all clean
+.PHONY: configure build test app appimage all clean
 configure: ## configure the plain build
 	$(CMAKE) --preset $(PRESET)
 
@@ -112,6 +113,10 @@ test: build ## build, then run the tests
 
 app: configure ## macOS: pack bin/caravan.app
 	$(CMAKE) --build --preset $(PRESET) --target caravan_app
+
+appimage: configure ## Linux: pack bin/caravan into an AppImage (APPIMAGE_DIR: which build, default the plain one)
+	$(CMAKE) --build "$(APPIMAGE_DIR)" --target caravan
+	Port/tools/linux/make_appimage.sh "$(APPIMAGE_DIR)/bin"
 
 all: test ## build and test (and pack caravan.app on macOS)
 ifeq ($(UNAME),Darwin)

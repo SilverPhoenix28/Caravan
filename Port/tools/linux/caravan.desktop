@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Caravan
+Comment=Ragnarok Online client (Caravan, the portable rodecomp build)
+Exec=caravan
+Icon=caravan
+Terminal=false
+Categories=Game;RolePlaying;

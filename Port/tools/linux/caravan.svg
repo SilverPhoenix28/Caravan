@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Caravan's icon for the Linux AppImage and desktop entry: a covered wagon.
+     Drawn for Caravan (Port/tools/linux/make_appimage.sh); no game artwork. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="#1f4e5f"/>
+  <path d="M52 156 C52 92 84 64 128 64 C172 64 204 92 204 156 Z" fill="#f2e3c6"/>
+  <path d="M90 156 C90 104 104 78 128 70 M166 156 C166 104 152 78 128 70" fill="none" stroke="#c9b48e" stroke-width="6"/>
+  <rect x="40" y="152" width="176" height="20" rx="6" fill="#8a5a33"/>
+  <circle cx="84" cy="188" r="26" fill="#1f4e5f" stroke="#e8b04a" stroke-width="10"/>
+  <circle cx="172" cy="188" r="26" fill="#1f4e5f" stroke="#e8b04a" stroke-width="10"/>
+  <circle cx="84" cy="188" r="6" fill="#e8b04a"/>
+  <circle cx="172" cy="188" r="6" fill="#e8b04a"/>
+</svg>

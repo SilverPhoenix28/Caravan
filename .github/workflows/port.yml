@@ -1,11 +1,12 @@
 # CI for the portable build under Port/ (Windows x64, Linux x86_64, macOS arm64; Vulkan).
-# Each platform's caravan is uploaded as a workflow artifact (windows-msvc,
-# linux-gcc, macOS caravan.app); bring your own RO folder to run it.
+# Each platform's caravan is uploaded as a workflow artifact (windows-msvc;
+# linux-gcc as a tarball and an AppImage; macOS caravan.app); bring your own
+# RO folder to run it.
 #
-# Those three jobs build with Caravan's capabilities (CARAVAN_CAPABILITIES:
-# caravan_wizard.py flags, a repository Actions variable), so the artifacts are what a private server wants;
-# linux-clang and windows-clang-cl build without any, so the plain client
-# (the client's own behaviour) keeps compiling too.
+# Every job builds with Caravan's capabilities (CARAVAN_CAPABILITIES:
+# caravan_wizard.py flags, a repository Actions variable), the client a
+# private server runs. The plain client (no capabilities: the client's own
+# behaviour) is not built here; `cmake --preset <preset>` builds it locally.
 # The matching x86 build is not built here: it needs the pinned MSVC v142
 # toolchain and is verified by `td` / scripts/exe/build_exe.py.
 name: port
@@ -29,7 +30,7 @@ permissions:
   contents: read
 
 env:
-  # caravan_wizard.py flags for the jobs that build with capabilities, from
+  # caravan_wizard.py flags for every job's capabilities, from
   # the repository's Actions variable CARAVAN_CAPABILITIES (Settings >
   # Secrets and variables > Actions > Variables), so the artifacts' set
   # changes without editing this file. Unset: the recommended capabilities
@@ -45,16 +46,12 @@ concurrency:
 
 jobs:
   linux:
-    name: linux (${{ matrix.preset }}${{ matrix.capabilities && ', capabilities' || '' }})
+    name: linux (${{ matrix.preset }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - preset: linux-gcc
-            capabilities: true
-          - preset: linux-clang
-            capabilities: false
+        preset: [linux-gcc, linux-clang]
     env:
       # Headless GPU tests and the smoke run use lavapipe (Mesa's CPU Vulkan
       # driver) with the Khronos validation layer; any validation error fails.
@@ -83,14 +80,11 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          args=()
-          if [ "${{ matrix.capabilities }}" = true ]; then
-            # A plain assignment, so a bad CARAVAN_CAPABILITIES fails the step
-            # (inside eval the wizard's error would not stop it).
-            options="$(python3 Port/tools/caravan_wizard.py $CARAVAN_CAPABILITIES --cmake-args)"
-            eval "args=($options)"
-          fi
-          echo "Capability options: ${args[*]:-none}"
+          # A plain assignment, so a bad CARAVAN_CAPABILITIES fails the step
+          # (inside eval the wizard's error would not stop it).
+          options="$(python3 Port/tools/caravan_wizard.py $CARAVAN_CAPABILITIES --cmake-args)"
+          eval "args=($options)"
+          echo "Capability options: ${args[*]}"
           cmake --preset ${{ matrix.preset }} "${args[@]}"
 
       - name: Build
@@ -106,10 +100,12 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x1024x24" \
             build/port/${{ matrix.preset }}/bin/port_vkclear --frames 120 --vsync immediate
 
-      # A tarball keeps the executable bits, which an artifact's zip drops.
+      # Only the client: the tools (port_grf_probe, port_gr2_probe,
+      # port_vkclear) stay out of the artifacts. A tarball keeps the
+      # executable bit, which an artifact's zip drops.
       - name: Pack caravan
         if: matrix.preset == 'linux-gcc'
-        run: tar -czf caravan-linux-x86_64.tar.gz -C build/port/${{ matrix.preset }} bin
+        run: tar -czf caravan-linux-x86_64.tar.gz -C build/port/${{ matrix.preset }}/bin caravan
 
       - name: Upload caravan
         if: matrix.preset == 'linux-gcc'
@@ -119,17 +115,28 @@ jobs:
           path: caravan-linux-x86_64.tar.gz
           if-no-files-found: error
 
+      # One file that runs on most x86_64 distributions (glibc 2.39 or newer,
+      # the runner's); linuxdeploy is pinned and checked by SHA-256 in the
+      # script. The artifact's zip drops the executable bit: chmod +x it.
+      - name: Pack caravan AppImage
+        if: matrix.preset == 'linux-gcc'
+        run: Port/tools/linux/make_appimage.sh build/port/${{ matrix.preset }}/bin caravan-x86_64.AppImage
+
+      - name: Upload caravan AppImage
+        if: matrix.preset == 'linux-gcc'
+        uses: actions/upload-artifact@v4
+        with:
+          name: caravan-linux-x86_64-appimage
+          path: caravan-x86_64.AppImage
+          if-no-files-found: error
+
   windows:
-    name: windows (${{ matrix.preset }}${{ matrix.capabilities && ', capabilities' || '' }})
+    name: windows (${{ matrix.preset }})
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - preset: windows-msvc
-            capabilities: true
-          - preset: windows-clang-cl
-            capabilities: false
+        preset: [windows-msvc, windows-clang-cl]
     steps:
       - uses: actions/checkout@v4
 
@@ -164,13 +171,10 @@ jobs:
       - name: Configure
         shell: pwsh
         run: |
-          $options = @()
-          if ('${{ matrix.capabilities }}' -eq 'true') {
-            $printed = python Port/tools/caravan_wizard.py @($env:CARAVAN_CAPABILITIES -split ' ') --cmake-args
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $options = $printed -split ' '
-          }
-          Write-Output "Capability options: $(if ($options) { $options -join ' ' } else { 'none' })"
+          $printed = python Port/tools/caravan_wizard.py @($env:CARAVAN_CAPABILITIES -split ' ') --cmake-args
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $options = $printed -split ' '
+          Write-Output "Capability options: $($options -join ' ')"
           cmake --preset ${{ matrix.preset }} @options
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -187,13 +191,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: caravan-windows-x64
+          # caravan.exe and any DLL beside it; not the tools' executables.
           path: |
-            build/port/${{ matrix.preset }}/bin/*.exe
+            build/port/${{ matrix.preset }}/bin/caravan.exe
             build/port/${{ matrix.preset }}/bin/*.dll
           if-no-files-found: error
 
   macos:
-    name: macos (macos-clang, arm64, capabilities)
+    name: macos (macos-clang, arm64)
     # macos-14 was retired ("The configuration 'macos-14-arm64-us-default'
     # is not supported": the job was cancelled before it got a runner).
     runs-on: macos-15

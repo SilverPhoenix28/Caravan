@@ -1305,12 +1305,14 @@ TranslateText, AllowMultipleInstances).
   within a second with "The configuration 'macos-14-arm64-us-default' is not
   supported" and no runner. It runs on `macos-15` now.
 - **Artifacts.** The workflow uploaded none. It now uploads
-  `caravan-windows-x64` (windows-msvc `bin/*.exe`, `*.dll`),
-  `caravan-linux-x86_64` (linux-gcc `bin/` as a tarball, which keeps the
-  executable bits a zip drops) and `caravan-macos-arm64` (`caravan.app` zipped
-  with `ditto`, which keeps its symlinks and ad hoc signature).
-- **Artifacts carry the capabilities.** windows-msvc, linux-gcc and macOS
-  configure with `CARAVAN_CAPABILITIES`: the repository's Actions variable of
+  `caravan-windows-x64` (windows-msvc `caravan.exe` and `bin/*.dll`),
+  `caravan-linux-x86_64` (linux-gcc `caravan` in a tarball, which keeps the
+  executable bit a zip drops) and `caravan-macos-arm64` (`caravan.app` zipped
+  with `ditto`, which keeps its symlinks and ad hoc signature). Only the
+  client is uploaded: the tools (`port_grf_probe`, `port_gr2_probe`,
+  `port_vkclear`) are for development and stay out.
+- **Artifacts carry the capabilities.** Every job
+  configures with `CARAVAN_CAPABILITIES`: the repository's Actions variable of
   that name, so the set changes without a commit, else `--recommended
   --enable data-folder-first,data-ini` (every capability today but named, so
   a capability added later is not shipped without a decision). The value
@@ -1322,9 +1324,43 @@ TranslateText, AllowMultipleInstances).
   come from `caravan_wizard.py --cmake-args`, which prints the `-D` options
   of a selection and exits, so the list is not repeated in YAML and the build
   stays in the preset's folder (the test and artifact paths do not change).
-  linux-clang and windows-clang-cl build without capabilities, so the plain
-  client keeps compiling; no configuration is built twice. Windows
+  (The clang jobs first built the plain client; since the rename below every
+  job builds the capabilities.) Windows
   configures from PowerShell: Git Bash's `/usr/bin/link` would shadow
   MSVC's `link.exe`. Checked locally: the bash configure of the workflow
   turns on the ten capabilities, the macOS build passes, ctest 8/8. The
   PowerShell step is not run outside CI.
+
+## The executable is `caravan`; AppImage (2026-12-03)
+
+- **Rename.** The client executable, its CMake targets and the macOS
+  bundle were `ragexe`, the name of the original `Ragexe.exe`; they are now
+  `caravan` (`caravan.exe`), targets `caravan` / `caravan_app`,
+  `caravan.app` (bundle identifier `org.rodecomp.caravan`) and
+  `libcaravan_launch.dylib`, and the CI artifacts `caravan-*`. The client
+  does not depend on its own file name: the one check that does, the
+  launcher's search for a running `Ragexe.exe` / `Sakexe.exe`
+  (`CheckClientProcessNT`, Source/Client/Application/Launcher.cpp), is
+  compiled out with `RODECOMP_PORT`. `Source/`, the matching build and the
+  `RODECOMP_*` names are unchanged. A folder that has an older `ragexe.app`
+  keeps it; the wizard's `--data` copies `caravan.app` next to it.
+- **Every CI job builds the capabilities.** The clang jobs no longer build
+  the plain client: all five configure with `CARAVAN_CAPABILITIES`. The
+  plain configuration is the capabilities' "off" branch (each hook returns
+  at once) and builds locally with the preset alone.
+- **AppImage.** `Port/tools/linux/make_appimage.sh <bin> [out]` packs
+  `caravan` with linuxdeploy (MIT), pinned to release 1-alpha-20251107-1 and
+  checked by the SHA-256 GitHub lists for the release asset, x86_64 and
+  aarch64. linuxdeploy bundles the libraries caravan links except its
+  exclude list (glibc, libvulkan, fontconfig, freetype, X11 / Wayland), so the
+  host's Vulkan driver and fonts are used; the AppImage needs the glibc of
+  the system it was built on (2.39 on the CI's Ubuntu 24.04).
+  `APPIMAGE_EXTRACT_AND_RUN=1` because runners and containers have no FUSE.
+  The icon (`Port/tools/linux/caravan.svg`, a covered wagon) is drawn for
+  Caravan, not taken from the game. Started from an AppImage, the executable
+  sits in a temporary mount and the working directory is the caller's, so
+  `DataFolder.cpp` takes the folder of `$APPIMAGE` (set by the AppImage
+  runtime) when neither `--data` nor `RODECOMP_DATA_DIR` is given, like
+  `caravan.app`. Not yet run outside CI: the linux-gcc job is the first run
+  of the script and of the AppImage.
+

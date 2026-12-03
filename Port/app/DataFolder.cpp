@@ -11,7 +11,8 @@
 //     libcaravan_launch.dylib, whose initializers run before the executable's.
 //
 // The folder comes from `--data DIR` on the command line (read from the OS
-// here, since main's argv is not available yet), else RODECOMP_DATA_DIR.
+// here, since main's argv is not available yet), else RODECOMP_DATA_DIR, else
+// the folder holding caravan.app (macOS) or the .AppImage (Linux).
 // main() parses the same option again and only logs the result.
 #if defined(_WIN32)
 #ifndef NOMINMAX
@@ -92,6 +93,15 @@ std::string RequestedFolder() {
         return absolute.parent_path().string();
       }
     }
+  }
+#elif defined(__linux__)
+  // Started from an AppImage, the executable lives in a temporary mount and
+  // the directory is wherever the file manager or shell was. The AppImage
+  // runtime names the .AppImage file in APPIMAGE (an absolute path); like
+  // caravan.app, the default is the folder that holds it.
+  const char* appImage = std::getenv("APPIMAGE");
+  if (appImage != nullptr && appImage[0] != '\0') {
+    return std::filesystem::path(appImage).parent_path().string();
   }
 #endif
   return std::string();

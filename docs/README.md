@@ -101,14 +101,28 @@ through unexpanded.
 Outputs land in `build/port/<preset>/` (`bin/caravan`, `tests/`).
 
 CI (`.github/workflows/port.yml`) uploads each platform's build as a
-workflow artifact on the run's page: `caravan-windows-x64`,
-`caravan-linux-x86_64` (a tarball of `bin/`) and `caravan-macos-arm64`
-(`caravan.app`, signed ad hoc: after unzipping, clear the download
-quarantine with `xattr -dr com.apple.quarantine caravan.app`). Bring your own
-RO folder to run them. They are built with the recommended capabilities plus
-"read data folder first" and DATA.INI, with Caravan's default CustomPaths.toml and ServiceFixes.toml and
-no DATA.INI built in, so they read clientinfo.xml and DATA.INI from the RO
-folder. The clang jobs build the plain client. To change the set, give the
+workflow artifact on the run's page, the client only (the tools
+`port_grf_probe`, `port_gr2_probe` and `port_vkclear` are not uploaded):
+
+- `caravan-windows-x64`: `caravan.exe` and its DLLs;
+- `caravan-linux-x86_64`: a tarball of the `caravan` executable;
+- `caravan-linux-x86_64-appimage`: `caravan-x86_64.AppImage`, one file for
+  most distributions with glibc 2.39 or newer (Ubuntu 24.04, Debian 13,
+  Fedora 40, ...). The download drops its executable bit: `chmod +x` it;
+- `caravan-macos-arm64`: `caravan.app`, signed ad hoc: after unzipping, clear
+  the download quarantine with `xattr -dr com.apple.quarantine caravan.app`.
+
+Bring your own RO folder to run them. Put `caravan.app` or the AppImage in
+it: started without `--data`, both use the folder they sit in, like the
+Windows client. `make appimage` (Linux) packs one locally
+(`Port/tools/linux/make_appimage.sh`, x86_64 or aarch64).
+
+Every CI job builds with the recommended capabilities plus "read data folder
+first" and DATA.INI, with Caravan's default CustomPaths.toml and
+ServiceFixes.toml and no DATA.INI built in, so the artifacts read
+clientinfo.xml and DATA.INI from the RO folder. The plain client (no
+capabilities) is not built in CI; `cmake --preset <preset>` builds it. To
+change the set, give the
 repository an Actions variable `CARAVAN_CAPABILITIES` (Settings > Secrets
 and variables > Actions > Variables) holding wizard flags, e.g.
 `--recommended --clientinfo-name sclientinfo.xml`; unset, the workflow uses
