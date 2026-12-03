@@ -16,6 +16,10 @@ name: port
 
 on:
   push:
+    # Branches only: path filters do not apply to tag pushes, so every tag
+    # would build again. Releases build through release.yml, which calls
+    # this workflow (workflow_call below) and creates the tag itself.
+    branches: ["**"]
     paths:
       - "Port/**"
       - "CMakeLists.txt"
@@ -28,6 +32,8 @@ on:
       - "CMakePresets.json"
       - ".github/workflows/port.yml"
   workflow_dispatch:
+  # release.yml builds its artifacts with this workflow.
+  workflow_call:
 
 permissions:
   contents: read

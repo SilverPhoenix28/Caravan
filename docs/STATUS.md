@@ -85,7 +85,9 @@ Phase 9:
    graphics) or an in-client equivalent, on all three platforms.
 2. The backlog below (alt-tab mode restore, mipmaps, screenshots,
    validation).
-3. Packaging for Windows, Linux and macOS, release builds in CI.
+3. Packaging for Windows, Linux and macOS, release builds in CI: release
+   workflow done (`.github/workflows/release.yml`, docs/README.md
+   "Releases"); left: signed / notarised macOS builds, a Windows installer.
 
 ## Phase 1: skeleton (done)
 
