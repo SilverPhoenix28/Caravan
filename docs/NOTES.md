@@ -581,6 +581,23 @@ creating its font without a face name). `AddFontResourceExA` and GDI+
 the family name with FreeType. Linux builds need `libfreetype-dev` and
 `libfontconfig-dev`, and a Korean font to show Korean text (e.g. `fonts-nanum`).
 
+**Font sizes follow the VDMX table (2026-12-03).** UI text was visibly larger
+than on Windows (the collapsed basic info window filled its width). The
+client asks for cell heights (positive `lfHeight`): that window is Arial 14,
+the login screens Verdana 13. The port turned a cell height into an em size
+with the OS/2 Windows ascent and descent (Arial: 14 × 2048 / 2288 = 12.5,
+so 13 px). GDI uses the font's `VDMX` table instead, which lists the hinted
+ascent and descent per pixel size: the largest size whose extent fits the
+height (Arial 11 px: 11 + 3 = 14), and that row's ascent and descent as the
+metrics. A Windows screenshot of that window is Arial 11 px pixel for pixel.
+`OpenFace` now reads `VDMX` (1:1 ratio group; the first exact match, else the
+last size below, like Wine's `load_VDMX`); fonts without one, or heights
+outside the table, keep the formula. `RODECOMP_LOG=debug` logs each font
+request with the file and size chosen
+(`Font 'Arial' height 14 ... -> .../Arial.ttf (Arial), 11 px`). Ruled out on
+the way: the Windows lookup (`EnumFontFamiliesExA` finds Verdana there too)
+and the langtype (the window always asks for family 1, Arial).
+
 ### Debug aids
 
 - `RODECOMP_SCREENSHOT=<file.png>` with `RODECOMP_SCREENSHOT_FRAME=<n>`

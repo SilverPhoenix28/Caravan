@@ -4,8 +4,10 @@
 // ANSI code page, weight, italic, and the character set as a language: the
 // Korean client asks for 굴림 with HANGUL_CHARSET, which fontconfig maps to an
 // installed Korean font such as Nanum Gothic). Sizes follow GDI: a negative
-// lfHeight is the em size in pixels, a positive one the cell height
-// (ascent + descent from the OS/2 table's Windows metrics).
+// lfHeight is the em size in pixels, a positive one the cell height. Like
+// GDI, the font's VDMX table (hinted ascent and descent per pixel size) picks
+// the size and the metrics when it has one; otherwise the OS/2 table's Windows
+// metrics do.
 //
 // Text is drawn into the DIB section selected into the DC like GDI does:
 // monochrome glyphs for NONANTIALIASED_QUALITY (what the client asks for),
@@ -16,6 +18,7 @@
 #include FT_FREETYPE_H
 #include FT_SYNTHESIS_H
 #include FT_TRUETYPE_TABLES_H
+#include FT_TRUETYPE_TAGS_H
 #include <fontconfig/fontconfig.h>
 #include <limits.h>
 #include <strings.h>
@@ -120,6 +123,61 @@ const char* Language(BYTE charset) {
   }
 }
 
+// One row of a VDMX table: the hinted extent of the font at a pixel size.
+struct VdmxRow {
+  unsigned ppem = 0;
+  int yMax = 0;  // ascent in pixels
+  int yMin = 0;  // descent in pixels, negative
+};
+
+// The VDMX rows for a 1:1 device aspect ratio, by ascending size; empty when
+// the font has no usable table. GDI maps a positive lfHeight (cell height)
+// with this table: Arial at height 14 is 11 pixels per em (11 + 3 = 14), not
+// the 12.5 that the Windows ascent and descent give (OpenType spec, "VDMX";
+// Wine's load_VDMX does the same).
+std::vector<VdmxRow> ReadVdmx(FT_Face face) {
+  std::vector<VdmxRow> rows;
+  FT_ULong length = 0;
+  if (!FT_IS_SFNT(face) || FT_Load_Sfnt_Table(face, TTAG_VDMX, 0, nullptr, &length) != 0 || length < 6) {
+    return rows;
+  }
+  std::vector<unsigned char> table(length);
+  if (FT_Load_Sfnt_Table(face, TTAG_VDMX, 0, table.data(), &length) != 0) {
+    return rows;
+  }
+  const auto u16 = [&table](std::size_t at) -> unsigned { return at + 2 <= table.size() ? table[at] << 8 | table[at + 1] : 0; };
+  const auto s16 = [&u16](std::size_t at) { return static_cast<int>(static_cast<std::int16_t>(u16(at))); };
+  // Header: version, numRecs, numRatios; then numRatios ratio ranges
+  // (charset, xRatio, yStartRatio, yEndRatio) and as many group offsets.
+  const unsigned ratios = u16(4);
+  std::size_t group = 0;
+  for (unsigned index = 0; index < ratios; ++index) {
+    const std::size_t ratio = 6 + 4 * static_cast<std::size_t>(index);
+    if (ratio + 4 > table.size()) {
+      break;
+    }
+    const unsigned x = table[ratio + 1], yStart = table[ratio + 2], yEnd = table[ratio + 3];
+    // A screen is 1:1; an all-zero range matches any ratio.
+    if ((x == 0 && yStart == 0 && yEnd == 0) || (yStart <= x && x <= yEnd)) {
+      group = u16(6 + 4 * static_cast<std::size_t>(ratios) + 2 * static_cast<std::size_t>(index));
+      break;
+    }
+  }
+  if (group == 0) {
+    return rows;
+  }
+  // Group: recs, startsz, endsz, then recs rows of (yPelHeight, yMax, yMin).
+  const unsigned count = u16(group);
+  for (unsigned index = 0; index < count; ++index) {
+    const std::size_t row = group + 4 + 6 * static_cast<std::size_t>(index);
+    if (row + 6 > table.size()) {
+      break;
+    }
+    rows.push_back(VdmxRow{u16(row), s16(row + 2), s16(row + 4)});
+  }
+  return rows;
+}
+
 // Opens `file` at the size GDI would use for `height`.
 std::shared_ptr<FontFace> OpenFace(const std::string& file, int index, LONG height, bool bold, bool italic, bool monochrome) {
   auto font = std::make_shared<FontFace>();
@@ -143,14 +201,52 @@ std::shared_ptr<FontFace> OpenFace(const std::string& file, int index, LONG heig
   } else {
     em = 12.0;
   }
-  const FT_UInt pixels = static_cast<FT_UInt>(std::max(1.0, std::round(em)));
+  FT_UInt pixels = static_cast<FT_UInt>(std::max(1.0, std::round(em)));
+  // The VDMX table, when the font has one, decides like in GDI: the largest
+  // size whose hinted extent fits a cell height, and that size's extent as
+  // the ascent and descent. Heights outside the table keep the formula.
+  const std::vector<VdmxRow> vdmx = ReadVdmx(face);
+  const VdmxRow* row = nullptr;
+  if (height > 0) {
+    // The first size of exactly that height, else the last one below it (the
+    // smaller of two sizes with one extent, as Wine's load_VDMX picks).
+    bool covered = false;
+    for (const VdmxRow& candidate : vdmx) {
+      const int extent = candidate.yMax - candidate.yMin;
+      if (extent >= height) {
+        covered = true;
+        if (extent == height) {
+          row = &candidate;
+        }
+        break;
+      }
+      row = &candidate;
+    }
+    if (!covered) {
+      row = nullptr;  // taller than the table covers
+    }
+    if (row != nullptr) {
+      pixels = row->ppem;
+    }
+  } else {
+    for (const VdmxRow& candidate : vdmx) {
+      if (candidate.ppem == pixels) {
+        row = &candidate;
+      }
+    }
+  }
   if (FT_IS_SCALABLE(face)) {
     FT_Set_Pixel_Sizes(face, 0, pixels);
   } else if (face->num_fixed_sizes > 0) {
     FT_Select_Size(face, 0);
   }
-  font->ascent = static_cast<int>(std::ceil(ascentUnits * pixels / unitsPerEm));
-  font->descent = static_cast<int>(std::ceil(descentUnits * pixels / unitsPerEm));
+  if (row != nullptr) {
+    font->ascent = row->yMax;
+    font->descent = -row->yMin;
+  } else {
+    font->ascent = static_cast<int>(std::ceil(ascentUnits * pixels / unitsPerEm));
+    font->descent = static_cast<int>(std::ceil(descentUnits * pixels / unitsPerEm));
+  }
   font->syntheticBold = bold && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
   font->syntheticItalic = italic && (face->style_flags & FT_STYLE_FLAG_ITALIC) == 0;
   font->monochrome = monochrome;
@@ -206,6 +302,10 @@ std::shared_ptr<FontFace> Resolve(const LOGFONTA& font) {
     face = OpenFace(file, index, font.lfHeight, bold, italic, monochrome);
   }
   if (face != nullptr) {
+    PORT_LOG_DEBUG("Font '%s' height %ld charset %u quality %u -> %s (%s), %u px", family.c_str(),
+                   static_cast<long>(font.lfHeight), font.lfCharSet, font.lfQuality, file.c_str(),
+                   face->face->family_name != nullptr ? face->face->family_name : "?",
+                   static_cast<unsigned>(face->face->size != nullptr ? face->face->size->metrics.y_ppem : 0));
     std::string fallbackFile;
     int fallbackIndex = 0;
     if (Match("", language, bold, italic, fallbackFile, fallbackIndex) && (fallbackFile != file || fallbackIndex != index)) {
