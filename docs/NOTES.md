@@ -1293,3 +1293,38 @@ TranslateText, AllowMultipleInstances).
   with Clang / AppleClang (Port/client/CMakeLists.txt), not a `Source/`
   edit. Checked in an ubuntu:24.04 container with its clang 18.1.3: the call
   fails without the flag and compiles with it.
+- **windows-clang-cl: STL1000.** The runner's LLVM (`C:\Program Files\LLVM`,
+  20.1.8, first on PATH) is older than the STL of its Visual Studio 18
+  accepts ("Unexpected compiler version, expected Clang 22 or newer"). The
+  job now puts Visual Studio's own clang-cl first (`%VCINSTALLDIR%Tools\Llvm`),
+  which matches its STL, and only without that component builds with the
+  runner's LLVM and `_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH` (a warning in
+  the log). Locally, a clang-cl older than the STL fails the same way; use
+  Visual Studio's or a newer LLVM.
+- **macOS job cancelled.** `macos-14` was retired; the job was cancelled
+  within a second with "The configuration 'macos-14-arm64-us-default' is not
+  supported" and no runner. It runs on `macos-15` now.
+- **Artifacts.** The workflow uploaded none. It now uploads
+  `ragexe-windows-x64` (windows-msvc `bin/*.exe`, `*.dll`),
+  `ragexe-linux-x86_64` (linux-gcc `bin/` as a tarball, which keeps the
+  executable bits a zip drops) and `ragexe-macos-arm64` (`ragexe.app` zipped
+  with `ditto`, which keeps its symlinks and ad hoc signature).
+- **Artifacts carry the capabilities.** windows-msvc, linux-gcc and macOS
+  configure with `CARAVAN_CAPABILITIES`: the repository's Actions variable of
+  that name, so the set changes without a commit, else `--recommended
+  --enable data-folder-first,data-ini` (every capability today but named, so
+  a capability added later is not shipped without a decision). The value
+  reaches the steps through the environment only, never pasted into script
+  text. Taking the wizard's output inside `eval "args=($(...))"` let a bad
+  value build without capabilities (the substitution's failure does not stop
+  `bash -e` there); a plain assignment first does, and PowerShell checks
+  `$LASTEXITCODE`. The options
+  come from `caravan_wizard.py --cmake-args`, which prints the `-D` options
+  of a selection and exits, so the list is not repeated in YAML and the build
+  stays in the preset's folder (the test and artifact paths do not change).
+  linux-clang and windows-clang-cl build without capabilities, so the plain
+  client keeps compiling; no configuration is built twice. Windows
+  configures from PowerShell: Git Bash's `/usr/bin/link` would shadow
+  MSVC's `link.exe`. Checked locally: the bash configure of the workflow
+  turns on the ten capabilities, the macOS build passes, ctest 8/8. The
+  PowerShell step is not run outside CI.

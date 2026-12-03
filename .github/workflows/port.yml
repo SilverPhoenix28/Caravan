@@ -1,4 +1,11 @@
 # CI for the portable build under Port/ (Windows x64, Linux x86_64, macOS arm64; Vulkan).
+# Each platform's ragexe is uploaded as a workflow artifact (windows-msvc,
+# linux-gcc, macOS ragexe.app); bring your own RO folder to run it.
+#
+# Those three jobs build with Caravan's capabilities (CARAVAN_CAPABILITIES:
+# caravan_wizard.py flags, a repository Actions variable), so the artifacts are what a private server wants;
+# linux-clang and windows-clang-cl build without any, so the plain client
+# (the client's own behaviour) keeps compiling too.
 # The matching x86 build is not built here: it needs the pinned MSVC v142
 # toolchain and is verified by `td` / scripts/exe/build_exe.py.
 name: port
@@ -21,18 +28,33 @@ on:
 permissions:
   contents: read
 
+env:
+  # caravan_wizard.py flags for the jobs that build with capabilities, from
+  # the repository's Actions variable CARAVAN_CAPABILITIES (Settings >
+  # Secrets and variables > Actions > Variables), so the artifacts' set
+  # changes without editing this file. Unset: the recommended capabilities
+  # plus reading the data folder first and the GRFs of DATA.INI, every
+  # capability today, but named, so one added later is not built in without
+  # a decision. The steps read it from the environment, never pasted into a
+  # script, and the wizard rejects anything that is not one of its flags.
+  CARAVAN_CAPABILITIES: ${{ vars.CARAVAN_CAPABILITIES || '--recommended --enable data-folder-first,data-ini' }}
+
 concurrency:
   group: port-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   linux:
-    name: linux (${{ matrix.preset }})
+    name: linux (${{ matrix.preset }}${{ matrix.capabilities && ', capabilities' || '' }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        preset: [linux-gcc, linux-clang]
+        include:
+          - preset: linux-gcc
+            capabilities: true
+          - preset: linux-clang
+            capabilities: false
     env:
       # Headless GPU tests and the smoke run use lavapipe (Mesa's CPU Vulkan
       # driver) with the Khronos validation layer; any validation error fails.
@@ -56,8 +78,20 @@ jobs:
           lvp="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)"
           echo "VK_DRIVER_FILES=$lvp" >> "$GITHUB_ENV"
 
+      # The wizard prints the capability options (--cmake-args), so the list
+      # lives in one place; the build stays in the preset's folder.
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        shell: bash
+        run: |
+          args=()
+          if [ "${{ matrix.capabilities }}" = true ]; then
+            # A plain assignment, so a bad CARAVAN_CAPABILITIES fails the step
+            # (inside eval the wizard's error would not stop it).
+            options="$(python3 Port/tools/caravan_wizard.py $CARAVAN_CAPABILITIES --cmake-args)"
+            eval "args=($options)"
+          fi
+          echo "Capability options: ${args[*]:-none}"
+          cmake --preset ${{ matrix.preset }} "${args[@]}"
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
@@ -72,13 +106,30 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x1024x24" \
             build/port/${{ matrix.preset }}/bin/port_vkclear --frames 120 --vsync immediate
 
+      # A tarball keeps the executable bits, which an artifact's zip drops.
+      - name: Pack ragexe
+        if: matrix.preset == 'linux-gcc'
+        run: tar -czf ragexe-linux-x86_64.tar.gz -C build/port/${{ matrix.preset }} bin
+
+      - name: Upload ragexe
+        if: matrix.preset == 'linux-gcc'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ragexe-linux-x86_64
+          path: ragexe-linux-x86_64.tar.gz
+          if-no-files-found: error
+
   windows:
-    name: windows (${{ matrix.preset }})
+    name: windows (${{ matrix.preset }}${{ matrix.capabilities && ', capabilities' || '' }})
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        preset: [windows-msvc, windows-clang-cl]
+        include:
+          - preset: windows-msvc
+            capabilities: true
+          - preset: windows-clang-cl
+            capabilities: false
     steps:
       - uses: actions/checkout@v4
 
@@ -86,8 +137,42 @@ jobs:
         with:
           arch: x64
 
+      # The runner's own LLVM (C:\Program Files\LLVM, first on PATH) can be
+      # older than the STL of its Visual Studio accepts ("STL1000: Unexpected
+      # compiler version, expected Clang 22 or newer" with LLVM 20 and VS 18).
+      # The clang-cl that ships with Visual Studio matches its STL, so put it
+      # first; without that component, let the STL accept the older Clang.
+      - name: Use Visual Studio's clang-cl
+        if: matrix.preset == 'windows-clang-cl'
+        shell: pwsh
+        run: |
+          $llvm = Join-Path $env:VCINSTALLDIR "Tools\Llvm\x64\bin"
+          if (Test-Path (Join-Path $llvm "clang-cl.exe")) {
+            $llvm | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+            $env:PATH = "$llvm;$env:PATH"
+          } else {
+            Write-Output "::warning::No clang-cl in $llvm; building with the runner's LLVM and _ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
+            "CFLAGS=/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            "CXXFLAGS=/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          }
+          (Get-Command clang-cl).Source
+          clang-cl --version
+
+      # The wizard prints the capability options (--cmake-args), so the list
+      # lives in one place. PowerShell, not bash: Git Bash's /usr/bin/link
+      # would shadow MSVC's link.exe. No option value has a space.
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        shell: pwsh
+        run: |
+          $options = @()
+          if ('${{ matrix.capabilities }}' -eq 'true') {
+            $printed = python Port/tools/caravan_wizard.py @($env:CARAVAN_CAPABILITIES -split ' ') --cmake-args
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $options = $printed -split ' '
+          }
+          Write-Output "Capability options: $(if ($options) { $options -join ' ' } else { 'none' })"
+          cmake --preset ${{ matrix.preset }} @options
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
@@ -97,9 +182,21 @@ jobs:
       - name: Unit tests
         run: ctest --preset ${{ matrix.preset }}
 
+      - name: Upload ragexe
+        if: matrix.preset == 'windows-msvc'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ragexe-windows-x64
+          path: |
+            build/port/${{ matrix.preset }}/bin/*.exe
+            build/port/${{ matrix.preset }}/bin/*.dll
+          if-no-files-found: error
+
   macos:
-    name: macos (macos-clang, arm64)
-    runs-on: macos-14
+    name: macos (macos-clang, arm64, capabilities)
+    # macos-14 was retired ("The configuration 'macos-14-arm64-us-default'
+    # is not supported": the job was cancelled before it got a runner).
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -109,7 +206,11 @@ jobs:
         run: brew install ninja freetype fontconfig molten-vk vulkan-loader
 
       - name: Configure
-        run: cmake --preset macos-clang
+        run: |
+          options="$(python3 Port/tools/caravan_wizard.py $CARAVAN_CAPABILITIES --cmake-args)"
+          eval "args=($options)"
+          echo "Capability options: ${args[*]}"
+          cmake --preset macos-clang "${args[@]}"
 
       - name: Build
         run: cmake --build --preset macos-clang
@@ -118,3 +219,17 @@ jobs:
       # test reports "skipped" when no device is found, like on Windows.
       - name: Unit tests
         run: ctest --preset macos-clang
+
+      # ditto keeps the bundle's symlinks and its ad hoc signature; macOS
+      # quarantines a downloaded app, see docs/README.md.
+      - name: Pack ragexe.app
+        run: |
+          cmake --build --preset macos-clang --target ragexe_app
+          ditto -c -k --keepParent build/port/macos-clang/bin/ragexe.app ragexe-macos-arm64.zip
+
+      - name: Upload ragexe.app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ragexe-macos-arm64
+          path: ragexe-macos-arm64.zip
+          if-no-files-found: error

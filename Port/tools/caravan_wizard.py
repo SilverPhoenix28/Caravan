@@ -1023,7 +1023,23 @@ def main() -> int:
     parser.add_argument("--yes", "-y", action="store_true", help="no questions: use the flags and defaults, then build")
     parser.add_argument("--dry-run", action="store_true", help="show the plan and the commands, run nothing")
     parser.add_argument("--list", action="store_true", help="list the capabilities and exit")
+    parser.add_argument("--cmake-args", action="store_true",
+                        help="print the CMake -D options of the selection (the capability flags, --load) and exit, "
+                             "for a configure of your own (CI)")
     args = parser.parse_args()
+
+    if args.cmake_args:
+        # The same selection rules as --yes, but only the options: the caller
+        # runs cmake itself, e.g. with its preset's own build folder.
+        selection = start_selection(args, interactive=False)
+        keys = {capability.key for capability in selection.enabled}
+        built_in = {entry.variable: selection.built_in[entry.variable] for entry in BUILT_IN_FILES
+                    if entry.variable in selection.built_in and entry.capability in keys}
+        plan = Plan("", selection.enabled, Path(), False, None, built_in,
+                    selection.text_code_page or DEFAULT_TEXT_CODE_PAGE,
+                    selection.clientinfo_name or DEFAULT_CLIENTINFO_NAME)
+        print(" ".join(shlex.quote(definition) for definition in plan.cmake_definitions()))
+        return 0
 
     if args.list:
         for capability in CAPABILITIES:

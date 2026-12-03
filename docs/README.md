@@ -100,6 +100,21 @@ through unexpanded.
 
 Outputs land in `build/port/<preset>/` (`bin/ragexe`, `tests/`).
 
+CI (`.github/workflows/port.yml`) uploads each platform's build as a
+workflow artifact on the run's page: `ragexe-windows-x64`,
+`ragexe-linux-x86_64` (a tarball of `bin/`) and `ragexe-macos-arm64`
+(`ragexe.app`, signed ad hoc: after unzipping, clear the download
+quarantine with `xattr -dr com.apple.quarantine ragexe.app`). Bring your own
+RO folder to run them. They are built with the recommended capabilities plus
+"read data folder first" and DATA.INI, with Caravan's default CustomPaths.toml and ServiceFixes.toml and
+no DATA.INI built in, so they read clientinfo.xml and DATA.INI from the RO
+folder. The clang jobs build the plain client. To change the set, give the
+repository an Actions variable `CARAVAN_CAPABILITIES` (Settings > Secrets
+and variables > Actions > Variables) holding wizard flags, e.g.
+`--recommended --clientinfo-name sclientinfo.xml`; unset, the workflow uses
+`--recommended --enable data-folder-first,data-ini`. A value the wizard
+rejects fails the configure step instead of building without capabilities.
+
 Names from before the rename keep their `rodecomp` spelling for now: the
 `RODECOMP_*` environment variables and CMake options, `rodecomp-registry.txt`
 and the CMake project name. They work as documented below.
@@ -136,6 +151,7 @@ packages `ragexe.app` and can copy it into your RO folder. Without a terminal
 ```sh
 python3 Port/tools/caravan_wizard.py                     # questions
 python3 Port/tools/caravan_wizard.py --list              # the capabilities
+python3 Port/tools/caravan_wizard.py --recommended --cmake-args   # only print the -D options (CI, your own configure)
 python3 Port/tools/caravan_wizard.py --yes --recommended # the recommended set, no questions
 python3 Port/tools/caravan_wizard.py --yes --enable clientinfo,data-ini,translate --tests
 python3 Port/tools/caravan_wizard.py --yes --enable clientinfo,data-folder-first,custom-paths,service-fixes   # English data (SystemEN), langtype 12
