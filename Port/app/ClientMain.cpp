@@ -14,6 +14,10 @@
 //                  (RODECOMP_SERVER; default 127.0.0.1, see net/ServerRedirect.h);
 //                  not in a build with CARAVAN_CLIENTINFO, where clientinfo.xml
 //                  alone names the server
+//   --web-server HOST[:PORT]
+//                  where the client's web requests go (guild emblems, saved
+//                  settings; RODECOMP_WEB_SERVER; default the --server host on
+//                  port 8888, rAthena's web-server; see net/HttpClient.h)
 //   --help         this text
 // Everything else is passed to the client's command line. The port always adds
 // "1rag1", the switch the official patcher passes to start the client.
@@ -51,18 +55,22 @@ void SetEnvironment(const char* name, const std::string& value) {
 void PrintUsage() {
   if (CaravanServerFromClientInfo()) {
     std::fputs(
-        "usage: caravan [--data DIR] [--frames N] [client arguments...]\n"
+        "usage: caravan [--data DIR] [--frames N] [--web-server HOST[:PORT]] [client arguments...]\n"
         "  --data DIR     Ragnarok data folder (default: $RODECOMP_DATA_DIR or the current directory)\n"
         "  --frames N     close the window after N presented frames\n"
+        "  --web-server HOST[:PORT]  web services such as guild emblems (default: $RODECOMP_WEB_SERVER\n"
+        "                 or the server's host on port 8888)\n"
         "The server is the one of data\\clientinfo.xml (this build reads it; --server is not used).\n",
         stderr);
     return;
   }
   std::fputs(
-      "usage: caravan [--data DIR] [--server HOST] [--frames N] [client arguments...]\n"
+      "usage: caravan [--data DIR] [--server HOST] [--web-server HOST[:PORT]] [--frames N] [client arguments...]\n"
       "  --data DIR     Ragnarok data folder (default: $RODECOMP_DATA_DIR or the current directory)\n"
       "  --server HOST  private server (default: $RODECOMP_SERVER or 127.0.0.1); the official\n"
       "                 server names resolve to it, the port never contacts official servers\n"
+      "  --web-server HOST[:PORT]  web services such as guild emblems (default: $RODECOMP_WEB_SERVER\n"
+      "                 or the --server host on port 8888, rAthena's web-server)\n"
       "  --frames N     close the window after N presented frames\n",
       stderr);
 }
@@ -91,10 +99,12 @@ int main(int argc, char** argv) {
       PORT_LOG_WARN("--server %s ignored: this build takes the server from clientinfo.xml", argv[++index]);
     } else if (argument == "--server" && hasValue) {
       SetEnvironment("RODECOMP_SERVER", argv[++index]);
+    } else if (argument == "--web-server" && hasValue) {
+      SetEnvironment("RODECOMP_WEB_SERVER", argv[++index]);
     } else if (argument == "--help" || argument == "-h") {
       PrintUsage();
       return 0;
-    } else if (argument == "--data" || argument == "--frames" || argument == "--server") {
+    } else if (argument == "--data" || argument == "--frames" || argument == "--server" || argument == "--web-server") {
       PrintUsage();
       return 3;
     } else {

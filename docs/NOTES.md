@@ -398,8 +398,9 @@ the matching build (full clean rebuild: `.text`/`.data`/`.reloc` identical).
 3. **libcurl.** `CCURLMgr` refuses to start without `libcurl.dll`, and its
    destructor then calls an uninitialised pointer (original bug). The port
    answers `LoadLibraryA("libcurl.dll")` with its own executable, which exports
-   inert `curl_*` functions (`stubs/CurlStub.cpp`, `compat/windows/ModuleImports.cpp`):
-   web posts fail with `CURLE_FAILED_INIT`, which the client handles.
+   `curl_*` functions (`stubs/CurlStub.cpp`, `compat/windows/ModuleImports.cpp`).
+   Until 2026-12-03 they were inert (`CURLE_FAILED_INIT`); now they post to the
+   web server, see "Web services: guild emblems over HTTP" in phase 5.
 4. **Heap corruption in the rune system** (original bug). `L_SetRuneSetReward`
    writes `values[7]` of `std::int64_t values[7]`. On x86 the 8 bytes land on
    `received` and heap padding; on x64 they hit the next heap block's header.
@@ -662,6 +663,50 @@ logged once per name.
   in; the client shows Prontera with its UI. Linux builds the same path; a
   Linux run needs a server it can reach (WSL's 127.0.0.1 is not the Windows
   host's).
+
+### Web services: guild emblems over HTTP (2026-12-03)
+
+Symptom: no guild emblems, and uploading one did nothing. The client does not
+get emblems through zone packets: `CGuildMgr::GetEmblemFilename` looks for
+`_tmpEmblem/<server>_<guild>_<version>.ebm`, and when it is missing
+`CGuildEmblemReqBundle` asks `CEmblemDataMgr::Download`, which posts a
+multipart form (`AID`, `AuthToken`, `WorldName`, `GDID`, `Version`) to
+`<base>/emblem/download` through libcurl. Only an HTTP 200 is turned into the
+`ID_CR_NEW_EMBLEM_DOWNLOAD` pseudo-packets that write the file. The libcurl
+stand-in failed every request, so nothing was ever written. The same path
+serves the emblem upload, account / character settings, the party agency
+and the vending store backup; rAthena's `web-server` (port 8888) implements
+them and checks the token the login server sends (`use_web_auth_token`,
+read in `LoginMode.cpp`, accept packet versions 3 and 5).
+
+Fix, all in `Port/`:
+
+- `net/HttpClient` is a small HTTP/1.1 client: multipart POST, Content-Length,
+  chunked or close-delimited responses, interim `100 Continue`, connect and
+  total timeouts (the client asks for 3 s each). No HTTPS: rAthena's web
+  server speaks plain HTTP.
+- `stubs/CurlStub.cpp` implements the part of the libcurl API the client uses
+  (`CURLPostHander.cpp`): `curl_formadd` with `COPYNAME` / `COPYCONTENTS` /
+  `FILE` (the emblem image, a UTF-8 path read from disk at perform time),
+  `curl_slist_*`, `curl_easy_setopt` (URL, headers, form, write callback,
+  timeouts), `curl_easy_perform`, `CURLINFO_RESPONSE_CODE`. The client's
+  `Content-Type`, `Expect: 100-continue` and `Connection` headers are
+  replaced by the client's own (boundary, whole body at once, one request
+  per connection).
+- **Every request goes to the configured web server**, whatever host the URL
+  names; only the path is kept. The base URL comes from Lua
+  (`CSession::ResolveAccountServiceBase`: `AssistAddr`, else
+  `AssistAddrTbl["<service host>:<port>"]`), and the client's service hosts
+  include raw Gravity addresses (`211.172.247.115`), so redirecting by domain
+  like `net/ServerRedirect` would not be enough. The web server is
+  `--web-server HOST[:PORT]` / `RODECOMP_WEB_SERVER`, default the `--server`
+  host on port 8888. The first request per original host is logged.
+- A URL without a scheme is http, like libcurl: servers set
+  `AssistAddr = "127.0.0.1:8888"`, which the first version rejected.
+
+Checked on Windows against a local rAthena with `web-server` (2026-12-03):
+emblems show and upload. `port_http_client_test` covers parsing, the
+multipart body, the redirection and a POST to a loopback server.
 
 ### Findings while playing on Windows (2026-12-01)
 

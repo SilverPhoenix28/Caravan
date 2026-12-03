@@ -41,3 +41,9 @@ port_add_test(port_features_test FeaturesTest.cpp TestMain.h
   "${rodecomp_port_SOURCE_DIR}/features/PluginSettings.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/TextPatterns.cpp")
 target_include_directories(port_features_test PRIVATE "${rodecomp_port_SOURCE_DIR}")
+
+# The HTTP client behind the libcurl stand-in (Port/net/HttpClient), against
+# a server on the loopback interface.
+port_add_test(port_http_client_test HttpClientTest.cpp TestMain.h)
+target_link_libraries(port_http_client_test PRIVATE port::compat)
+target_include_directories(port_http_client_test PRIVATE "${rodecomp_port_SOURCE_DIR}")
