@@ -118,6 +118,82 @@ python Port/tools/compare_exe.py build/exe/Ragexe.exe <baseline>/Ragexe.exe
 object cache and the build's header dependency tracking are not reliable for
 this (NOTES.md), hence the clean rebuild.
 
+## Syncing with rodecomp
+
+`Source/` follows the upstream decompilation (remote `rodecomp`,
+`git@github.com:rodecomp/rodecomp.git`, branch `main`). A sync brings in
+upstream's new decompiled code, then the port's 64-bit / Linux edits must
+still be applied on top of it.
+
+1. `git fetch rodecomp`, then branch from `main` as
+   `port/rodecomp-sync-<short sha of rodecomp/main>` (see "Branches").
+   Never rebase or cherry-pick upstream commits.
+2. **Give git the real merge base before you merge.** Sync PRs are
+   squash-merged like every other PR, so `main` has no link to upstream and
+   `git merge` would pick a stale base. It then conflicts on code that is
+   already in `main` (the sync after #13 used 41343cfaa instead of
+   5f7cc023b and got 22 conflicted files). The squash subject of the last
+   sync names the upstream commit (`merge rodecomp/main up to <sha>`); add
+   that commit as a second parent of the squash commit with a local graft:
+
+   ```sh
+   last=$(git log -1 --format=%H --grep='^Port (source): merge rodecomp/main up to' main)
+   sha=<upstream sha from that subject>
+   git replace --graft $last $last^ $sha
+   git merge-base HEAD rodecomp/main     # must print $sha
+   git merge rodecomp/main
+   # resolve, commit, then remove the graft:
+   git replace -d $last
+   ```
+
+   The graft lives only in `.git/refs/replace`. Do not push it, and do not
+   rewrite `main`'s history instead. Git warns that the GPG signature is
+   dropped; that applies only to the local replacement object.
+3. **If a merge already started with the wrong base** (the conflicts look
+   larger than the port's edits, or a hunk pairs unrelated code), either
+   `git merge --abort` and do step 2, or redo the 3-way merge per
+   conflicted file with the last synced upstream commit as the base:
+
+   ```sh
+   git show HEAD:$f > ours; git show <last synced sha>:$f > base
+   git show MERGE_HEAD:$f > theirs
+   git merge-file --diff3 -L ours -L base -L theirs ours base theirs   # result in ours
+   ```
+
+   What is left is a real conflict between upstream and a port edit. Then
+   check that every file changed on only one side since that commit matches
+   that side's version exactly.
+4. **Rule for each conflict: take upstream's code and apply the port edit
+   to it again.** Never keep the port's old copy of a function upstream
+   rewrote. The port edits you will see:
+   - `reinterpret_cast<int>(ptr)` -> `reinterpret_cast<std::intptr_t>(ptr)`
+     (message arguments, `SendMsg`, `SendNotice`), and `static_cast<int>(...)`
+     where an `intptr_t` argument goes back into an `int` field;
+   - layout `static_assert`s that only hold on x86 inside
+     `#if defined(_WIN32) && !defined(_WIN64)`;
+   - code that uses MSVC STL internals (`_Mybase`, `_Tree`, `_Tree_node`,
+     `_Alloc_construct_ptr`, explicit `template __declspec(noinline) ...`
+     instantiations) inside `#if !defined(RODECOMP_PORT)`;
+   - capability hook points (`Port/features/CaravanHooks.h`) in their
+     `#if defined(RODECOMP_PORT)` blocks.
+5. **Check new upstream code too.** Clean merges bring in the same patterns
+   with no conflict: `git grep -n 'reinterpret_cast<int>(' -- Source` should
+   find nothing, and look at new `static_assert(sizeof...)` and STL-internal
+   instantiations. Run the x64 audit build (`-DRODECOMP_PORT_X64_AUDIT=ON`)
+   for new narrowings, and build with every compiler CI uses. Upstream
+   relies on MSVC behaviour that other compilers lack (example: sized
+   `operator delete` on Clang < 19, NOTES.md, "CI: clang jobs").
+6. **Matching build:** the baseline is the `Ragexe.exe` built from the
+   upstream commit you merged (`MERGE_HEAD`), not from `main`, because
+   upstream's own changes alter the exe. The merged tree must give that
+   exe byte for byte (`compare_exe.py`); any difference comes from a port
+   edit and must be fixed.
+7. Commit and PR subject: `Port (source): merge rodecomp/main up to <short sha>`.
+   **The squash commit on `main` must keep that subject**, with the sha:
+   it is the only record of what was synced, and step 2 of the next sync
+   reads it. In the body, list the conflicts that needed a port edit again
+   and the `compare_exe.py` result.
+
 ## Lessons that cost time (read before debugging)
 
 - **64-bit truncation** is the main source of crashes in game. The original
@@ -171,6 +247,10 @@ this (NOTES.md), hence the clean rebuild.
   directly; work on a branch and open a pull request.
 - Branch names: `port/<phase>-<topic>`, e.g. `port/p7-audio`,
   `port/p8-moltenvk-fans`, `port/fix-hp-bar-format`. One topic per branch.
+- rodecomp syncs: `port/rodecomp-sync-<short sha>`, where `<short sha>` is
+  the upstream `rodecomp/main` commit being merged (e.g.
+  `port/rodecomp-sync-2040d3641`). One sync per branch. Delete the branch
+  after the merge; the next sync starts a new one from `main`.
 
 ### Commit messages
 
@@ -223,6 +303,7 @@ Rules for merging:
 - Any `Source/` or `ThirdParty/` change carries the compare_exe.py output
   showing `MATCHING BUILD UNCHANGED`; without it the PR does not merge.
 - Squash-merge single-topic PRs; keep separate commits when they are separate
-  logical steps. The merge commit subject follows the commit pattern.
+  logical steps. The merge commit subject follows the commit pattern (for
+  rodecomp syncs it must keep the upstream sha, see "Syncing with rodecomp").
 - A PR touching the hard rules above (security stubs, server redirect, new
   third-party code or its licence) needs the maintainer's explicit review.

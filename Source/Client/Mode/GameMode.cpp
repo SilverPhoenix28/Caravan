@@ -2582,7 +2582,11 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CANT_USE_WHEN_SITDOWN)), 0xFF, 0, 0, 0);
         return 0;
       }
-      if (Singleton<CSelectPackageItemMgr>::GetInstance()->OpenItem(argument1)) {
+      if (!CSelectPackageItemMgr::s_instance) {
+        CSelectPackageItemMgr::s_instance = new (std::nothrow) CSelectPackageItemMgr;
+      }
+
+      if (CSelectPackageItemMgr::s_instance->OpenItem(argument1)) {
         return 0;
       }
       if (item.GetItemId() == ITEMID_CHANGE_GENDER_CARD) {
@@ -11314,11 +11318,11 @@ void CGameMode::ProcessStatusIconTooltip(int x, int y) {
     if (this->statusIconTooltip->GetLine(0) != " ") {
       this->statusIconTooltip->Show(WINDOW_VISIBLE);
       const UITransBalloonText* tooltip = this->statusIconTooltip;
-      const int windowHeight = tooltip->geometry.height;
-      const int left = right - 30 + (slot / rows) * -45 - tooltip->geometry.width;
+      const int left = (slot / rows) * -45 - tooltip->geometry.width + (right - 30);
       const int top = (slot % rows) * 35 + 171;
+      const int windowHeight = tooltip->geometry.height;
       const int viewportHeight = g_renderer->viewport.height;
-      const int windowY = top + windowHeight > viewportHeight ? viewportHeight - windowHeight : top;
+      const int windowY = top + windowHeight <= viewportHeight ? top : viewportHeight - windowHeight;
       this->statusIconTooltip->Move(left, windowY);
     }
 
