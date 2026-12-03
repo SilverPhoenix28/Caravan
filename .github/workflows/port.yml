@@ -1,8 +1,10 @@
-# CI for the portable build under Port/ (Windows x64, Linux x86_64, macOS arm64; Vulkan).
-# One job per platform: windows-msvc, linux-clang, macos-clang. Each uploads
-# its caravan as a workflow artifact (Linux as a tarball and an AppImage;
-# macOS caravan.app); bring your own RO folder to run it. The other presets
-# (linux-gcc, windows-clang-cl) are not built here.
+# CI for the portable build under Port/ (Vulkan): Windows x64 (windows-msvc),
+# Linux x86_64 and arm64 (linux-clang), macOS arm64 (macos-clang) and x86_64
+# (macos-clang-x64). Each job builds natively on a runner of its architecture
+# and uploads its caravan as a workflow artifact named after the platform and
+# architecture (Linux as a tarball and an AppImage; macOS caravan.app); bring
+# your own RO folder to run it. The other presets (linux-gcc,
+# windows-clang-cl) are not built here.
 #
 # Every job builds with Caravan's capabilities (CARAVAN_CAPABILITIES:
 # caravan_wizard.py flags, a repository Actions variable), the client a
@@ -47,12 +49,18 @@ concurrency:
 
 jobs:
   linux:
-    name: linux (${{ matrix.preset }})
-    runs-on: ubuntu-24.04
+    name: linux (${{ matrix.preset }}, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        preset: [linux-clang]
+        include:
+          - preset: linux-clang
+            arch: x86_64
+            runner: ubuntu-24.04
+          - preset: linux-clang
+            arch: arm64
+            runner: ubuntu-24.04-arm
     env:
       # Headless GPU tests and the smoke run use lavapipe (Mesa's CPU Vulkan
       # driver) with the Khronos validation layer; any validation error fails.
@@ -105,26 +113,26 @@ jobs:
       # port_vkclear) stay out of the artifacts. A tarball keeps the
       # executable bit, which an artifact's zip drops.
       - name: Pack caravan
-        run: tar -czf caravan-linux-x86_64.tar.gz -C build/port/${{ matrix.preset }}/bin caravan
+        run: tar -czf caravan-linux-${{ matrix.arch }}.tar.gz -C build/port/${{ matrix.preset }}/bin caravan
 
       - name: Upload caravan
         uses: actions/upload-artifact@v4
         with:
-          name: caravan-linux-x86_64
-          path: caravan-linux-x86_64.tar.gz
+          name: caravan-linux-${{ matrix.arch }}
+          path: caravan-linux-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
 
-      # One file that runs on most x86_64 distributions (glibc 2.39 or newer,
+      # One file that runs on most distributions of its architecture (glibc 2.39 or newer,
       # the runner's); linuxdeploy is pinned and checked by SHA-256 in the
       # script. The artifact's zip drops the executable bit: chmod +x it.
       - name: Pack caravan AppImage
-        run: Port/tools/linux/make_appimage.sh build/port/${{ matrix.preset }}/bin caravan-x86_64.AppImage
+        run: Port/tools/linux/make_appimage.sh build/port/${{ matrix.preset }}/bin caravan-${{ matrix.arch }}.AppImage
 
       - name: Upload caravan AppImage
         uses: actions/upload-artifact@v4
         with:
-          name: caravan-linux-x86_64-appimage
-          path: caravan-x86_64.AppImage
+          name: caravan-linux-${{ matrix.arch }}-appimage
+          path: caravan-${{ matrix.arch }}.AppImage
           if-no-files-found: error
 
   windows:
@@ -173,10 +181,23 @@ jobs:
           if-no-files-found: error
 
   macos:
-    name: macos (macos-clang, arm64)
+    name: macos (${{ matrix.preset }}, ${{ matrix.arch }})
     # macos-14 was retired ("The configuration 'macos-14-arm64-us-default'
     # is not supported": the job was cancelled before it got a runner).
-    runs-on: macos-15
+    # Native runners per architecture: Homebrew's libraries (FreeType,
+    # fontconfig) are single-architecture, so an x86_64 build needs the
+    # Intel Homebrew of an Intel runner.
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: macos-clang
+            arch: arm64
+            runner: macos-15
+          - preset: macos-clang-x64
+            arch: x86_64
+            runner: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -190,26 +211,26 @@ jobs:
           options="$(python3 Port/tools/caravan_wizard.py $CARAVAN_CAPABILITIES --cmake-args)"
           eval "args=($options)"
           echo "Capability options: ${args[*]}"
-          cmake --preset macos-clang "${args[@]}"
+          cmake --preset ${{ matrix.preset }} "${args[@]}"
 
       - name: Build
-        run: cmake --build --preset macos-clang
+        run: cmake --build --preset ${{ matrix.preset }}
 
       # Hosted macOS runners do not reliably expose Metal to MoltenVK: the GPU
       # test reports "skipped" when no device is found, like on Windows.
       - name: Unit tests
-        run: ctest --preset macos-clang
+        run: ctest --preset ${{ matrix.preset }}
 
       # ditto keeps the bundle's symlinks and its ad hoc signature; macOS
       # quarantines a downloaded app, see docs/README.md.
       - name: Pack caravan.app
         run: |
-          cmake --build --preset macos-clang --target caravan_app
-          ditto -c -k --keepParent build/port/macos-clang/bin/caravan.app caravan-macos-arm64.zip
+          cmake --build --preset ${{ matrix.preset }} --target caravan_app
+          ditto -c -k --keepParent build/port/${{ matrix.preset }}/bin/caravan.app caravan-macos-${{ matrix.arch }}.zip
 
       - name: Upload caravan.app
         uses: actions/upload-artifact@v4
         with:
-          name: caravan-macos-arm64
-          path: caravan-macos-arm64.zip
+          name: caravan-macos-${{ matrix.arch }}
+          path: caravan-macos-${{ matrix.arch }}.zip
           if-no-files-found: error

@@ -22,7 +22,8 @@ SHELL := /bin/bash
 
 UNAME := $(shell uname -s)
 ifeq ($(UNAME),Darwin)
-  PRESET ?= macos-clang
+  # This Mac's architecture: macos-clang (Apple Silicon) or macos-clang-x64 (Intel).
+  PRESET ?= $(if $(filter x86_64,$(shell uname -m)),macos-clang-x64,macos-clang)
 else
   PRESET ?= linux-gcc
 endif

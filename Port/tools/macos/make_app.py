@@ -83,6 +83,12 @@ def resolve(name, origin):
     return Path(name)
 
 
+def architectures(path):
+    """The architectures a Mach-O file holds (`lipo -archs`), e.g. {"arm64"} or {"x86_64", "arm64"}."""
+    result = subprocess.run(["lipo", "-archs", str(path)], check=True, capture_output=True, text=True)
+    return set(result.stdout.split())
+
+
 def bundle_libraries(roots, frameworks):
     """Copies every non-system library the roots need into `frameworks`, rewriting install names.
 
@@ -119,14 +125,22 @@ def main():
     parser.add_argument("--moltenvk", type=Path, help="libMoltenVK.dylib to embed (default: Homebrew's)")
     args = parser.parse_args()
 
+    # The executable's architecture decides the MoltenVK: a Mac can have both
+    # Homebrews (arm64 in /opt/homebrew, x86_64 in /usr/local under Rosetta).
+    arch = architectures(args.bin / "caravan")
+    if len(arch) != 1:
+        sys.exit(f"caravan holds {sorted(arch)}: build one architecture per tree")
+    (arch,) = arch
     moltenvk = args.moltenvk
     if moltenvk is None:
-        for candidate in ("/opt/homebrew/opt/molten-vk/lib/libMoltenVK.dylib", "/usr/local/lib/libMoltenVK.dylib"):
-            if Path(candidate).exists():
+        for candidate in ("/opt/homebrew/opt/molten-vk/lib/libMoltenVK.dylib",
+                          "/usr/local/opt/molten-vk/lib/libMoltenVK.dylib", "/usr/local/lib/libMoltenVK.dylib"):
+            if Path(candidate).exists() and arch in architectures(candidate):
                 moltenvk = Path(candidate)
                 break
     if moltenvk is None or not moltenvk.exists():
-        sys.exit("libMoltenVK.dylib not found: `brew install molten-vk` or pass --moltenvk")
+        sys.exit(f"no {arch} libMoltenVK.dylib found: `brew install molten-vk` (with the {arch} Homebrew) "
+                 "or pass --moltenvk")
 
     app = (args.out or args.bin) / "caravan.app"
     if app.exists():
@@ -150,6 +164,11 @@ def main():
     bundle_libraries({executable: args.bin / "caravan", launch: args.bin / "libcaravan_launch.dylib",
                       frameworks / "libMoltenVK.dylib": moltenvk.resolve()}, frameworks)
     install_name_tool("-add_rpath", "@executable_path/../Frameworks", executable)
+
+    # A library of another architecture would only fail when the app starts.
+    for library in sorted(frameworks.glob("*.dylib")):
+        if arch not in architectures(library):
+            sys.exit(f"{library.name} has no {arch} code (copied from another Homebrew?)")
 
     # Inside out: libraries first, then the bundle (install_name_tool voided their signatures).
     for library in sorted(frameworks.glob("*.dylib")) + [launch]:

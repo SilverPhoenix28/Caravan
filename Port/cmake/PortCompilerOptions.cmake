@@ -29,8 +29,10 @@ if(MSVC)
     /W4 /permissive- /utf-8 /Zc:__cplusplus /Zc:preprocessor /EHsc
   )
 else()
+  # -fsigned-char: port code shares the client's structures and text, whose
+  # `char` is signed (MSVC); Linux on arm64 makes it unsigned by default.
   target_compile_options(rodecomp_port_options INTERFACE
-    -Wall -Wextra -Wno-missing-field-initializers
+    -Wall -Wextra -Wno-missing-field-initializers -fsigned-char
   )
 endif()
 

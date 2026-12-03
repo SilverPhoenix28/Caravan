@@ -1371,3 +1371,46 @@ TranslateText, AllowMultipleInstances).
   CMakePresets.json and build locally, and the compiler-specific notes
   (GCC flags, the clang-cl STL1000 above) still apply there.
 
+## Linux arm64 and macOS x86_64 (2026-12-03)
+
+- **`char` is signed everywhere.** MSVC (and so the decompiled code) treats
+  `char` as signed: CP949 lead bytes are tested with `c < 0`, and chars are
+  widened expecting sign extension. x86 and Apple arm64 agree; Linux on
+  arm64 (AAPCS64) makes `char` unsigned. The client units and port code now
+  build with `-fsigned-char` on GCC / Clang (Port/client/CMakeLists.txt,
+  PortCompilerOptions.cmake), a no-op where it was already signed. aarch64
+  builds made before this flag may have misread text or packets.
+- **Target architecture, not host.** `RODECOMP_PORT_ARM64` (the NEON
+  stand-ins for SSE, libpng without NEON) followed `CMAKE_SYSTEM_PROCESSOR`,
+  which is the build machine's when not cross-compiling: an x86_64 macOS
+  build on Apple Silicon took the arm64 path, and `compat/arm64` stops such a
+  build. It now follows `CMAKE_OSX_ARCHITECTURES` on Apple (one architecture;
+  two stop the configure), the compiler's target on MSVC
+  (`CMAKE_CXX_COMPILER_ARCHITECTURE_ID`, for a later Windows ARM64), else the
+  processor; the configure logs "Port: target architecture ...".
+- **macOS x86_64.** Preset `macos-clang-x64` (inherits `macos-clang`,
+  `CMAKE_OSX_ARCHITECTURES=x86_64`). Nothing else in the code is
+  arm64-specific: the UIStaticItem key-function replacement is valid under
+  both Apple ABIs, and the x86_64 build uses the compiler's real SSE
+  headers. Homebrew's libraries are single-architecture, so there is no
+  universal build: one tree per architecture, an Intel Homebrew
+  (`/usr/local`) for x86_64. `make_app.py` picks a MoltenVK holding the
+  executable's architecture (a Mac may have both Homebrews) and stops if any
+  bundled library lacks it; `VulkanLibrary.cpp` also tries
+  `/usr/local/opt/{vulkan-loader,molten-vk}`. The wizard and the Makefile
+  default to the preset of the Mac's architecture. Checked on Apple Silicon:
+  `macos-clang-x64` configures with "target architecture x86_64 (NEON
+  stand-ins for SSE: OFF)", every client unit compiles for x86_64, and the
+  link fails only on Homebrew's arm64-only FreeType and fontconfig (every
+  missing symbol is `FT_*` or `Fc*`); the arm64 build, app and ctest are
+  unchanged. CI builds it on `macos-15-intel`.
+- **Linux arm64.** The same presets, built natively; CI builds linux-clang
+  on `ubuntu-24.04-arm` (lavapipe and the validation layers exist for
+  arm64), with its tarball and AppImage (`make_appimage.sh` already took
+  aarch64). Artifacts are named by architecture: `caravan-linux-<arch>`,
+  `caravan-linux-<arch>-appimage`, `caravan-macos-<arch>`.
+- **Not done.** Neither has been played: the Linux arm64 and macOS x86_64
+  builds are checked by CI's build and tests only. Windows ARM64: the
+  detection above is ready; a `windows-11-arm` job and sse2neon under MSVC
+  are the next steps.
+
