@@ -1281,3 +1281,15 @@ TranslateText, AllowMultipleInstances).
   listener got it); login to rAthena and entering the map with langtype 12;
   the CP949 self-check passes. The English texts were not seen on screen (the
   windows that show them need clicks); the unit test covers the matching.
+
+## CI: clang jobs, macOS runner, artifacts (2026-12-03)
+
+- **linux-clang: sized `operator delete`.** The merge of rodecomp/main
+  (#13) brought `PakFileDeleter::Destroy` (Source/Archive/PakFile.cpp),
+  which calls `operator delete(self, sizeof(CPakFile))` like MSVC's scalar
+  deleting destructor. MSVC and GCC declare the sized form by default; Clang
+  only from 19, and Ubuntu 24.04's is 18.1.3 ("no matching function for call
+  to 'operator delete'"). The client units now get `-fsized-deallocation`
+  with Clang / AppleClang (Port/client/CMakeLists.txt), not a `Source/`
+  edit. Checked in an ubuntu:24.04 container with its clang 18.1.3: the call
+  fails without the flag and compiles with it.

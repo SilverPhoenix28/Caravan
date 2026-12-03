@@ -116,9 +116,16 @@ function(rodecomp_client_compile_settings target)
     #                                    original writes one element past
     #                                    arrays (RuneSystem.cpp
     #                                    AddRuneSetReward), and GCC otherwise
-    #                                    drops the loop's exit test.
+    #                                    drops the loop's exit test;
+    #   -fsized-deallocation (Clang)     `operator delete(p, size)` exists, as
+    #                                    with MSVC and GCC: scalar deleting
+    #                                    destructors call it (PakFile.cpp
+    #                                    PakFileDeleter::Destroy). Clang only
+    #                                    turns it on by default from 19, and
+    #                                    Ubuntu 24.04's is 18.
     target_compile_options(${target} PRIVATE -fno-delete-null-pointer-checks -fno-strict-aliasing -fwrapv
-      $<$<CXX_COMPILER_ID:GNU>:-fno-aggressive-loop-optimizations>)
+      $<$<CXX_COMPILER_ID:GNU>:-fno-aggressive-loop-optimizations>
+      $<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-fsized-deallocation>)
   endif()
   if(MSVC)
   elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
