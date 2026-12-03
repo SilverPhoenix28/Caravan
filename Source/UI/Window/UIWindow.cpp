@@ -1369,7 +1369,8 @@ void UIWindow::DrawFormattedText(int x, int y, const std::string& text, int widt
   int offset = 0;
   unsigned char currentBold = bold;
   const char* current = text.c_str();
-  const char* const end = current + std::strlen(current);
+  const std::size_t length = std::strlen(current);
+  const char* const end = current + length;
 
   while (end != current) {
     if (*current == '^') {
@@ -1958,7 +1959,8 @@ void UIWindow::WrapTextWithBreaks(const char* text, std::vector<std::string>* li
     int bytes = 0;
     int lineWidth = 0;
     const char* start = text + offset;
-    const char* end = start + std::strlen(start);
+    const std::size_t remaining = std::strlen(start);
+    const char* end = text + remaining + offset;
     if (start >= end) {
       continue;
     }

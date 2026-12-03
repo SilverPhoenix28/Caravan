@@ -2311,7 +2311,7 @@ void CNewCloudKillEffect::OnProcess() {
     if (particle->animationState == 0) {
       alpha = std::min(alpha + 2, maximum);
       particle->alpha = alpha;
-      if (alpha == maximum) {
+      if (maximum == alpha) {
         particle->animationState = 1;
       }
     } else if (particle->animationState == 1) {
@@ -2352,8 +2352,8 @@ void CNewCloudKillEffect::OnProcess() {
       ResetLightning(particle);
     } else {
       int state = std::max(particle->animationState - 1, 0);
-      particle->animationState = static_cast<signed char>(state);
       particle->alpha = state * 25;
+      particle->animationState = static_cast<signed char>(state);
 
       matrix scale;
       scale.SetScale(particle->scale, particle->scale, 1.0f);
@@ -2399,7 +2399,7 @@ void CNewCloudKillEffect::OnProcess() {
     if (particle->animationState == 0) {
       alpha = std::min(alpha + 5, maximum);
       particle->alpha = alpha;
-      if (alpha == maximum) {
+      if (maximum == alpha) {
         particle->animationState = 1;
       }
     } else if (particle->animationState == 1) {
@@ -3828,13 +3828,12 @@ void CSevereRainStorm::SpawnCrossRain() {
 void CSevereRainStorm::SpawnGrenades() {
   const long long ranges[5] = {11, 11, 11, 9, 9};
   const long long spread = ranges[std::min(static_cast<unsigned int>(this->effectLevel), 5u) - 1] * 50;
-  const float* const origin = this->position;
   for (int count = 0; count < (this->effectLevel + 1) / 2; ++count) {
     const float half = static_cast<float>(spread) * 0.5f;
-    const vector3d base = {origin[0] + 0.0f, origin[1] - 15.0f, origin[2] + 0.0f};
-    vector3d position = base;
-    position.x = (static_cast<float>(ClampedRandom((static_cast<int>(spread) + 1))) - half) * 0.1f + base.x;
-    position.z = (static_cast<float>(ClampedRandom((static_cast<int>(spread) + 1))) - half) * 0.1f + base.z;
+    vector3d position = Add(this->positionVector, vector3d{0.0f, -15.0f, 0.0f});
+    const int randomRange = static_cast<int>(spread) + 1;
+    position.x = (static_cast<float>(ClampedRandom(randomRange)) - half) * 0.1f + position.x;
+    position.z = (static_cast<float>(ClampedRandom(randomRange)) - half) * 0.1f + position.z;
 
     CEZ2STRParticle* particle = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(&this->positionVector, 13));
     if (particle) {
@@ -4640,11 +4639,14 @@ __declspec(noinline) CylinderEdge CylinderSlice::ComputePoints(double angle) {
   const float baseX = static_cast<float>(ClientCos(static_cast<float>(angle)) * this->radius);
   CylinderEdge edge;
   edge.bottom = vector3d{baseX, 0.0f, baseZ};
-  const float offsetZ =
-      static_cast<float>(ClientSin(static_cast<float>(angle)) * (this->height * ClientCos(static_cast<float>(this->pitch))));
-  const float offsetY = static_cast<float>(this->height * -ClientSin(static_cast<float>(this->pitch)));
+  const double azimuthSine = ClientSin(static_cast<float>(angle));
+  const double heightForZ = this->height;
+  const double projectedHeight = heightForZ * ClientCos(static_cast<float>(this->pitch));
+  const double heightForY = this->height;
+  const float offsetY = static_cast<float>(heightForY * -ClientSin(static_cast<float>(this->pitch)));
   const float offsetX =
       static_cast<float>(ClientCos(static_cast<float>(this->pitch)) * this->height * ClientCos(static_cast<float>(angle)));
+  const float offsetZ = static_cast<float>(azimuthSine * projectedHeight);
   edge.top = vector3d{offsetX + edge.bottom.x, offsetY + edge.bottom.y, offsetZ + edge.bottom.z};
   return CylinderEdge{edge.bottom, edge.top};
 }
