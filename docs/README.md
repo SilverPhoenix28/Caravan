@@ -262,6 +262,11 @@ rAthena must announce an address the client can reach: `char_ip` / `map_ip`
 in `conf/import/char_conf.txt` / `map_conf.txt`. For the WSL case use the
 host's WSL address; Windows clients can reach it too.
 
+Guild emblems and the other web services need rAthena's `web-server` running
+(port 8888) and `use_web_auth_token: yes` in the login server's
+configuration; `--web-server` points the client at it when it is not on the
+`--server` host.
+
 **Use a copy of your RO folder.** Like the original, the client writes to its
 data folder: it can compact `data.grf` at start (`CGPakUpdate`), and it creates
 `savedata/`, `Replay/`, `memo/` and the port's settings file
@@ -272,6 +277,7 @@ not touched).
 |---|---|
 | `--data DIR` | the RO data folder (default: the current directory) |
 | `--server HOST` | the server (default 127.0.0.1); the client's built-in official server names resolve to it, the port never contacts official servers |
+| `--web-server HOST[:PORT]` | where the client's web requests go (guild emblems, saved settings): rAthena's `web-server`; default the `--server` host on port 8888. Every web request goes there, whatever address the client's data names |
 | `--frames N` | close the client after N frames, and answer message boxes with their default button (smoke tests) |
 | `--help` | usage |
 
@@ -279,6 +285,7 @@ not touched).
 |---|---|
 | `RODECOMP_DATA_DIR` | same as `--data` |
 | `RODECOMP_SERVER` | same as `--server` |
+| `RODECOMP_WEB_SERVER` | same as `--web-server` |
 | `RODECOMP_HIDPI` | `1`: on Retina/HiDPI screens, one client pixel is one physical pixel (sharper, but the UI is drawn at half size on a 2x screen); default: one client pixel per window point, scaled at present |
 | `RODECOMP_NO_DIALOGS=1` | log message boxes instead of showing them |
 | `RODECOMP_REGISTRY_FILE` | another location for `rodecomp-registry.txt` |
@@ -332,7 +339,8 @@ Port/
   audio/             Miles Sound System API (MilesApi.cpp, with the client glue) on a mixer over miniaudio
   media/granny/      Granny2 runtime: .gr2 container, Oodle0, wavelet textures, animation,
                      skinning, and the granny2.dll API the client imports
-  net/               ServerRedirect (official server names -> --server or clientinfo.xml's server)
+  net/               ServerRedirect (official server names -> --server or clientinfo.xml's server),
+                     HttpClient (the client's web requests -> --web-server)
   features/          optional capabilities (CARAVAN_* options) and the hook points Source/ calls
   tests/             unit tests and headless GPU tests
   tools/             caravan_wizard.py (build with capabilities), generators, census scripts, port_grf_probe,

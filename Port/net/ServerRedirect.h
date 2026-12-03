@@ -25,4 +25,8 @@ bool RedirectHost(const char* name, std::string& replacement);
 // of 127.0.0.1): clientinfo.xml's, with the CARAVAN_CLIENTINFO capability.
 void SetDefaultServer(const std::string& host);
 
+// The private server's host (--server, RODECOMP_SERVER or the default), without
+// a port. The web services use it too (net/HttpClient.h).
+std::string ConfiguredServerHost();
+
 }  // namespace port::net

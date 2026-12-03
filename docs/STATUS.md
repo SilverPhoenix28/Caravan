@@ -303,8 +303,11 @@ Open items moved out of their phase (2026-12-01):
 5. Linux: runs in a WSLg window; SDL exclusive fullscreen and a native
    (non-WSL) desktop still to check.
 6. Vulkan validation on Windows (no layers installed there).
-7. libcurl stand-in: web requests fail (seen at character select); decide
-   whether the port needs real HTTP (emblems, web pages) and to where.
+7. ~~libcurl stand-in: web requests fail~~ done (2026-12-03): the stand-in
+   posts to rAthena's web-server (`--web-server`, default `<server>:8888`);
+   guild emblems work on Windows (NOTES.md, "Web services: guild emblems over
+   HTTP"). Still to check on Linux / macOS; other web services (settings,
+   party agency, store backup) use the same path but are not tested.
 
 ## Open items
 

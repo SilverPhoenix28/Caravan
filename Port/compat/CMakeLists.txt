@@ -2,12 +2,15 @@
 # folder are found through the client target's include path.
 #   XtimeTicks.cpp     _Xtime_get_ticks for the redirected MSVC chrono internals
 #   crypto/            MD5, RC4, AES for the Linux CryptoAPI / BCrypt shims
-#   ../net/            redirect of the official server names (ServerRedirect)
+#   ../net/            redirect of the official server names (ServerRedirect),
+#                      the HTTP client behind the libcurl stand-in (HttpClient)
 #   registry/          the port's store for the client's registry settings
 add_library(port_compat STATIC
   XtimeTicks.cpp
   crypto/PortCrypto.cpp
   crypto/PortCrypto.h
+  ../net/HttpClient.cpp
+  ../net/HttpClient.h
   ../net/ServerRedirect.cpp
   ../net/ServerRedirect.h
   registry/PortRegistry.cpp
@@ -15,6 +18,9 @@ add_library(port_compat STATIC
 )
 add_library(port::compat ALIAS port_compat)
 target_link_libraries(port_compat PUBLIC rodecomp_port_options port::platform)
+if(WIN32)
+  target_link_libraries(port_compat PUBLIC ws2_32)
+endif()
 
 # Linux: the Win32 API the client calls, on POSIX and SDL3 (linux/impl/). An
 # OBJECT library so every file is linked into caravan: HostPathInterpose.c

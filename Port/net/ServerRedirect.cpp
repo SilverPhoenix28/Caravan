@@ -39,7 +39,9 @@ std::string& DefaultServer() {
   return value;
 }
 
-std::string ConfiguredServer() {
+}  // namespace
+
+std::string ConfiguredServerHost() {
   const char* value = std::getenv("RODECOMP_SERVER");
   std::string server;
   if (value != nullptr && value[0] != '\0') {
@@ -56,8 +58,6 @@ std::string ConfiguredServer() {
   return server;
 }
 
-}  // namespace
-
 bool RedirectHost(const char* name, std::string& replacement) {
   if (name == nullptr) {
     return false;
@@ -66,7 +66,7 @@ bool RedirectHost(const char* name, std::string& replacement) {
   std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   for (const char* domain : kOfficialDomains) {
     if (InDomain(lower, domain)) {
-      const std::string server = ConfiguredServer();
+      const std::string server = ConfiguredServerHost();
       replacement = server;
       static std::mutex mutex;
       static std::set<std::string> reported;
