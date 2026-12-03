@@ -66,6 +66,38 @@ whose string literals are rewritten as CP949 escapes (`cmake/cp949_literals.py`)
 
 Option `-DRODECOMP_PORT_BUILD_CLIENT=OFF` skips the decompiled client sources.
 
+### Make shortcuts (macOS, Linux, WSL)
+
+The top-level `Makefile` (GNU make; macOS's 3.81 is enough) wraps the
+commands of this file. `make` lists the targets, `make -n <target>` prints a
+target's commands without running them. Windows has no make by default; use
+the commands above there.
+
+| Target | Runs |
+|---|---|
+| `make configure` / `build` / `test` / `all` | the plain build in `build/port/<preset>` (`all`: build, test and, on macOS, `ragexe.app`); `clean` deletes that tree |
+| `make app` | macOS: `bin/ragexe.app` of the plain build |
+| `make wizard` | the build wizard (starts from `SELECTION` when set) |
+| `make wizard-recommended` | the recommended capabilities, no questions |
+| `make wizard-save SELECTION=f.json` | choose interactively, save, build nothing (loads the file first when it exists) |
+| `make wizard-load SELECTION=f.json` | build a saved selection, no questions |
+| `make wizard-list` | the capabilities |
+| `make run DATA=<RO copy> ACCOUNT=... PASSWORD=...` | the plain build against `SERVER` (default 127.0.0.1); every run target needs `DATA`, `ACCOUNT` and `PASSWORD` |
+| `make run-caravan DATA=...` | the wizard's build (no `--server`: clientinfo.xml's server, or 127.0.0.1) |
+| `make smoke DATA=...` | `FRAMES` frames (default 600), no sound, message boxes logged |
+| `make validate DATA=...` | with the Vulkan validation layers |
+| `make install DATA=...` | macOS: copy the wizard's `ragexe.app` into the RO folder |
+| `make tsan` / `make audit` | ThreadSanitizer / 64-bit narrowing builds in `build/port/<preset>-tsan` / `-audit` |
+| `make exe` / `exe-baseline` / `exe-compare` | the matching `Ragexe.exe` and its check (AGENTS.md, "Proving the matching build") |
+
+Settings go on the command line or in the environment: `PRESET` (default
+`macos-clang` on macOS, `linux-gcc` on Linux), `DATA`, `SELECTION`,
+`SERVER`, `ACCOUNT`, `PASSWORD`, `SEX`, `SERVER_NAME`, `FRAMES`,
+`WIZARD_ARGS` (more wizard flags, e.g. `--tests`), `ARGS` (more `ragexe`
+arguments), `BASELINE` (default `build/exe-baseline`). A leading `~` in
+`DATA` and `SELECTION` is expanded by make, since zsh passes `DATA=~/RO`
+through unexpanded.
+
 Outputs land in `build/port/<preset>/` (`bin/ragexe`, `tests/`).
 
 Names from before the rename keep their `rodecomp` spelling for now: the
@@ -113,6 +145,7 @@ python3 Port/tools/caravan_wizard.py --yes --enable clientinfo --text-code-page 
 python3 Port/tools/caravan_wizard.py --yes --recommended --clientinfo-name sclientinfo.xml   # the server's own clientinfo name
 python3 Port/tools/caravan_wizard.py --yes --recommended --dry-run --save my-server.json   # save a selection, build nothing
 python3 Port/tools/caravan_wizard.py --yes --load my-server.json   # build it again (or without --yes: start the wizard from it)
+make wizard-save SELECTION=my-server.json; make wizard-load SELECTION=my-server.json   # the same through make
 python3 Port/tools/caravan_wizard.py --yes --all --custom-paths-file ~/RO/plugins/CustomPaths.toml   # your own CustomPaths.toml built in
 ```
 

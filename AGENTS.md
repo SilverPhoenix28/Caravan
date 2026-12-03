@@ -71,6 +71,11 @@ macOS (Apple Silicon): `cmake --preset macos-clang`, the same build and ctest
 commands; `--target ragexe_app` packs `bin/ragexe.app`. Homebrew packages:
 `cmake ninja freetype fontconfig molten-vk vulkan-loader` (README).
 
+On macOS / Linux, the top-level `Makefile` wraps these and the commands
+below (`make` lists the targets, `make -n <target>` shows what one runs; see
+README.md, "Make shortcuts"). Keep it a thin wrapper: when a documented
+command changes, change its target too.
+
 Run against a server (rAthena), with a **copy** of the RO folder:
 
 ```sh
