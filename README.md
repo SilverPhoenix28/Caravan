@@ -75,7 +75,8 @@ build/port/<preset>/bin/caravan --data <RO folder> --server 127.0.0.1 \
 ```
 
 A local rAthena for testing is in [`scripts/rathena`](scripts/rathena)
-(Docker). Linux packages, every option and environment variable, and the
+(Docker; `make -C scripts/rathena up` starts the login, char, map and web
+servers, `make -C scripts/rathena` lists the other targets). Linux packages, every option and environment variable, and the
 source layout are in [`docs/README.md`](docs/README.md).
 
 ## Build wizard and capabilities

@@ -295,6 +295,10 @@ not touched).
 Logging in (Korean client): the account and password go on the command line
 like the official launcher passes them, `-t:<password> <account> <sex> <server>`;
 for the local rAthena (`scripts/rathena`): `caravan --data <RO folder> -t:tester tester M Local`.
+That folder's `Makefile` wraps its Docker Compose commands (`make up`, `make logs
+SERVICE=web`, `make down`, ...; `make` lists them). It runs rAthena's web server on
+port 8888 too (guild emblems); a database created before the web server was added
+needs `make web-sql` once for its tables.
 
 Exit codes of `caravan`: the client's own exit code (0 normally), 3 when the
 data folder cannot be used.
