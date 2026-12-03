@@ -1403,7 +1403,12 @@ TranslateText, AllowMultipleInstances).
   stand-ins for SSE: OFF)", every client unit compiles for x86_64, and the
   link fails only on Homebrew's arm64-only FreeType and fontconfig (every
   missing symbol is `FT_*` or `Fc*`); the arm64 build, app and ctest are
-  unchanged. CI builds it on `macos-15-intel`.
+  unchanged. CI builds it on `macos-15-intel`. That runner is a VM without
+  a Metal device: `port_vulkan_headless_clear_test` aborted inside the
+  driver before logging any GPU (SIGABRT, no exception to turn into
+  "skipped"), so the job runs ctest with `--label-exclude gpu` and logs
+  `system_profiler SPDisplaysDataType`. The GPU test still runs on the
+  arm64 runner, which exposes a paravirtual Metal device.
 - **Linux arm64.** The same presets, built natively; CI builds linux-clang
   on `ubuntu-24.04-arm` (lavapipe and the validation layers exist for
   arm64), with its tarball and AppImage (`make_appimage.sh` already took

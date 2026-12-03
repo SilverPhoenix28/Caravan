@@ -195,9 +195,14 @@ jobs:
           - preset: macos-clang
             arch: arm64
             runner: macos-15
+            ctest_args: ""
           - preset: macos-clang-x64
             arch: x86_64
             runner: macos-15-intel
+            # The Intel runners are VMs without a Metal device; MoltenVK
+            # aborts the process there (no exception the test could turn
+            # into "skipped"), so the GPU-labelled tests do not run.
+            ctest_args: --label-exclude gpu
     steps:
       - uses: actions/checkout@v4
 
@@ -216,10 +221,16 @@ jobs:
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
 
+      # The runner's display hardware, to tell "no Metal device" apart from
+      # a driver bug when the GPU test fails.
+      - name: GPU
+        run: system_profiler SPDisplaysDataType || true
+
       # Hosted macOS runners do not reliably expose Metal to MoltenVK: the GPU
-      # test reports "skipped" when no device is found, like on Windows.
+      # test reports "skipped" when no device is found, like on Windows; on
+      # the Intel runner it is excluded (matrix.ctest_args).
       - name: Unit tests
-        run: ctest --preset ${{ matrix.preset }}
+        run: ctest --preset ${{ matrix.preset }} ${{ matrix.ctest_args }}
 
       # ditto keeps the bundle's symlinks and its ad hoc signature; macOS
       # quarantines a downloaded app, see docs/README.md.
