@@ -9,6 +9,7 @@
 // client, so the same decisions are made here at those hook points.
 #include "features/CaravanHooks.h"
 
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -25,13 +26,19 @@
 #include "Contents/Configuration/ServiceEnums.h"
 #include "File/File.h"
 #include "Network/Connection/Connection.h"
+#include "Network/TextEncoding.h"
 #include "Resource/Xml/XmlNode.h"
+#include "Utility/Text/LanguageCharset.h"
+#include "Utility/Text/TextTokens.h"
 #include "features/CustomPaths.h"
 #include "features/DataIni.h"
 #include "features/PluginSettings.h"
 #include "features/TextPatterns.h"
 #include "net/ServerRedirect.h"
 #include "platform/Log.h"
+#if !defined(_WIN32)
+#include "platform/TextInput.h"
+#endif
 #if defined(CARAVAN_DATA_INI_EMBEDDED)
 #include "CaravanDataIni.h"
 #endif
@@ -517,6 +524,13 @@ void CaravanBeforeServiceStrings() {
 }
 
 void CaravanAfterServiceStrings() {
+#if !defined(_WIN32)
+  // Not a capability: typed text has to reach the client in the code page it
+  // keeps its text in (platform/TextInput.h), chosen by InitializeLanguage
+  // just now. Same rule as CLanguageBase's code page.
+  const auto language = static_cast<std::uint16_t>(reinterpret_cast<std::uintptr_t>(GetKeyboardLayout(0)));
+  port::SetClientTextCodePage(g_inlineCharset ? LanguageCodePage(language) : g_textCodePage);
+#endif
   if (kCustomPaths && !CustomPaths().licence.empty()) {
     g_licenceFileName = CustomPaths().licence.c_str();
   }

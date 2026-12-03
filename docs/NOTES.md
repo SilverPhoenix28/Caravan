@@ -950,6 +950,35 @@ Under TSan the first run also hung after "Client exited with 0": `atos`
 failed to symbolise and TSan waited on it. Point it at Homebrew's LLVM:
 `TSAN_OPTIONS=external_symbolizer_path=/opt/homebrew/opt/llvm/bin/llvm-symbolizer`.
 
+### Accented letters typed as `?` (Linux and macOS, 2026-12-03)
+
+With `<langtype>12</langtype>` (Brazil), "é ç â ê ã à è" typed in the chat
+became `?`. SDL hands typed text (and the clipboard) to the shims as UTF-8,
+and `User32.cpp` converted it to the ANSI code page, 949, which has none of
+these letters. The client does not keep its text in the ANSI code page:
+`InitializeLanguage` sets `g_textCodePage` per service (1252 Brazil and
+France, 1251 Russia, 1258 Vietnam, 949 Korea, 0 = ANSI for the English
+services). It draws text with its own per-charset code page
+(`TextContext::CodePage`), so only input was wrong. On Windows, `WM_CHAR` for
+an ANSI window comes in the input language's code page, so nothing is needed
+there.
+
+- `CaravanAfterServiceStrings` (always, not a capability) passes
+  `g_inlineCharset ? LanguageCodePage(layout) : g_textCodePage`, the rule of
+  `CLanguageBase`, to `port::SetClientTextCodePage` (`platform/TextInput.h`).
+  The shims convert `WM_CHAR` and `CF_TEXT` (both directions) with it. The log
+  shows `Typed text: code page 1252`.
+- `CLanguageBase defaultCharset` is a function-local static of
+  `InitializeLanguage`, built *before* the switch sets `g_textCodePage`, so its
+  `codePage` is 0 (949 here) until a `WM_INPUTLANGCHANGE`. Its cursor moves and
+  Backspace (`CharPrevExA` / `CharNextExA`) would then treat 0xE9 as a lead
+  byte and "éa" as one character. The shims post one `WM_INPUTLANGCHANGE`
+  when the main SDL window is created; the client's handler sets `codePage`
+  itself.
+- Not covered: the English services keep code page 0 = 949, because the port's
+  ANSI code page stays Korean for the file names (`RODECOMP_CODEPAGE=1252`
+  changes both).
+
 ### HiDPI and the system cursor (Linux and macOS, 2026-12-02)
 
 - The client lays its UI out in pixels and is not DPI-aware. The SDL window
