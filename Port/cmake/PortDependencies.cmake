@@ -65,8 +65,24 @@ FetchContent_Declare(miniaudio
 
 # --- sse2neon (arm64 only) ------------------------------------------------------
 # The SSE intrinsics of Source/ on NEON (compat/arm64). Header-only, MIT.
+# Decided by the target, not the build machine: CMAKE_SYSTEM_PROCESSOR is the
+# host's when not cross-compiling, so an x86_64 macOS build on Apple Silicon
+# would see "arm64". Apple: CMAKE_OSX_ARCHITECTURES (one architecture; a
+# universal build needs Homebrew libraries for both, see docs/NOTES.md);
+# MSVC: the compiler's target; elsewhere: the processor.
 set(_port_arm64_deps "")
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64|ARM64)$" OR CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
+set(_port_target_arch "${CMAKE_SYSTEM_PROCESSOR}")
+if(APPLE AND CMAKE_OSX_ARCHITECTURES)
+  list(LENGTH CMAKE_OSX_ARCHITECTURES _port_arch_count)
+  if(_port_arch_count GREATER 1)
+    message(FATAL_ERROR "CMAKE_OSX_ARCHITECTURES='${CMAKE_OSX_ARCHITECTURES}': build one architecture per tree "
+                        "(macos-clang for arm64, macos-clang-x64 for x86_64)")
+  endif()
+  set(_port_target_arch "${CMAKE_OSX_ARCHITECTURES}")
+elseif(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID)
+  set(_port_target_arch "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}")
+endif()
+if(_port_target_arch MATCHES "^(arm64|aarch64|ARM64)$")
   set(RODECOMP_PORT_ARM64 ON)
   FetchContent_Declare(sse2neon
     URL https://github.com/DLTcollab/sse2neon/archive/refs/tags/v1.8.0.tar.gz
@@ -77,6 +93,7 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64|ARM64)$" OR CMAKE_OSX_ARCHITE
 else()
   set(RODECOMP_PORT_ARM64 OFF)
 endif()
+message(STATUS "Port: target architecture ${_port_target_arch} (NEON stand-ins for SSE: ${RODECOMP_PORT_ARM64})")
 
 FetchContent_MakeAvailable(VulkanHeaders volk SDL3 stb miniaudio ${_port_arm64_deps})
 

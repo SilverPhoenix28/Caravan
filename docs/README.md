@@ -1,7 +1,7 @@
 # Caravan: building and running
 
 Caravan is the portable build of the decompiled client for **Windows x64**, **Linux x86_64**
-and **macOS on Apple Silicon** (arm64, phase 8), with **Vulkan** as its only
+and **arm64**, and **macOS** on Apple Silicon (arm64, phase 8) and Intel (x86_64), with **Vulkan** as its only
 renderer (MoltenVK on macOS); it is the project's main focus. It sits next
 to the matching x86 build of the rodecomp decompilation and never replaces it: `scripts/exe/build_exe.py` is
 unaffected by anything in this folder.
@@ -49,7 +49,15 @@ cmake --preset macos-clang
 cmake --build --preset macos-clang
 ctest --preset macos-clang
 cmake --build --preset macos-clang --target caravan_app   # bin/caravan.app
+# Intel Mac: the same with the preset macos-clang-x64 (Homebrew in /usr/local)
 ```
+
+Linux on arm64 uses the same presets as x86_64 (`linux-gcc`, `linux-clang`),
+built natively. Each build targets one architecture: the macOS presets pin
+it (`macos-clang` arm64, `macos-clang-x64` x86_64), as Homebrew's libraries
+are single-architecture; an x86_64 build needs an Intel Homebrew (an Intel
+Mac, or one installed in `/usr/local` under Rosetta). The x86_64 app also
+runs on Apple Silicon through Rosetta; the arm64 one does not run on Intel.
 
 macOS needs MoltenVK at run time (Homebrew `molten-vk`, or the LunarG Vulkan
 SDK); the Khronos loader (`vulkan-loader`) is optional and adds the validation
@@ -91,7 +99,8 @@ the commands above there.
 | `make exe` / `exe-baseline` / `exe-compare` | the matching `Ragexe.exe` and its check (AGENTS.md, "Proving the matching build") |
 
 Settings go on the command line or in the environment: `PRESET` (default
-`macos-clang` on macOS, `linux-gcc` on Linux), `DATA`, `SELECTION`,
+`macos-clang` on Apple Silicon, `macos-clang-x64` on an Intel Mac,
+`linux-gcc` on Linux), `DATA`, `SELECTION`,
 `SERVER`, `ACCOUNT`, `PASSWORD`, `SEX`, `SERVER_NAME`, `FRAMES`,
 `WIZARD_ARGS` (more wizard flags, e.g. `--tests`), `ARGS` (more `caravan`
 arguments), `BASELINE` (default `build/exe-baseline`). A leading `~` in
@@ -100,18 +109,22 @@ through unexpanded.
 
 Outputs land in `build/port/<preset>/` (`bin/caravan`, `tests/`).
 
-CI (`.github/workflows/port.yml`) builds one preset per platform
-(windows-msvc, linux-clang, macos-clang) and uploads each build as a
+CI (`.github/workflows/port.yml`) builds natively on a runner of each
+architecture (windows-msvc x64; linux-clang x86_64 and arm64; macos-clang
+arm64 and macos-clang-x64 x86_64) and uploads each build as a
 workflow artifact on the run's page, the client only (the tools
 `port_grf_probe`, `port_gr2_probe` and `port_vkclear` are not uploaded):
 
 - `caravan-windows-x64`: `caravan.exe` and its DLLs;
-- `caravan-linux-x86_64`: a tarball of the `caravan` executable;
-- `caravan-linux-x86_64-appimage`: `caravan-x86_64.AppImage`, one file for
-  most distributions with glibc 2.39 or newer (Ubuntu 24.04, Debian 13,
-  Fedora 40, ...). The download drops its executable bit: `chmod +x` it;
-- `caravan-macos-arm64`: `caravan.app`, signed ad hoc: after unzipping, clear
-  the download quarantine with `xattr -dr com.apple.quarantine caravan.app`.
+- `caravan-linux-x86_64`, `caravan-linux-arm64`: a tarball of the `caravan`
+  executable;
+- `caravan-linux-x86_64-appimage`, `caravan-linux-arm64-appimage`:
+  `caravan-<arch>.AppImage`, one file for most distributions with glibc 2.39
+  or newer (Ubuntu 24.04, Debian 13, Fedora 40, ...). The download drops its
+  executable bit: `chmod +x` it;
+- `caravan-macos-arm64` (Apple Silicon), `caravan-macos-x86_64` (Intel):
+  `caravan.app`, signed ad hoc: after unzipping, clear the download
+  quarantine with `xattr -dr com.apple.quarantine caravan.app`.
 
 Bring your own RO folder to run them. Put `caravan.app` or the AppImage in
 it: started without `--data`, both use the folder they sit in, like the

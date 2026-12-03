@@ -24,10 +24,12 @@ const char* FindVulkanLibrary() {
       "@executable_path/../Frameworks/libMoltenVK.dylib",
       "libvulkan.1.dylib",
       "/usr/local/lib/libvulkan.1.dylib",
+      "/usr/local/opt/vulkan-loader/lib/libvulkan.1.dylib",  // Homebrew on Intel
       "/opt/homebrew/lib/libvulkan.1.dylib",
       "/opt/homebrew/opt/vulkan-loader/lib/libvulkan.1.dylib",
       "libMoltenVK.dylib",
       "/usr/local/lib/libMoltenVK.dylib",
+      "/usr/local/opt/molten-vk/lib/libMoltenVK.dylib",  // Homebrew on Intel
       "/opt/homebrew/lib/libMoltenVK.dylib",
       "/opt/homebrew/opt/molten-vk/lib/libMoltenVK.dylib",
   };

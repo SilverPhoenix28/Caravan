@@ -122,8 +122,14 @@ function(rodecomp_client_compile_settings target)
     #                                    destructors call it (PakFile.cpp
     #                                    PakFileDeleter::Destroy). Clang only
     #                                    turns it on by default from 19, and
-    #                                    Ubuntu 24.04's is 18.
-    target_compile_options(${target} PRIVATE -fno-delete-null-pointer-checks -fno-strict-aliasing -fwrapv
+    #                                    Ubuntu 24.04's is 18;
+    #   -fsigned-char                    `char` is signed, as with MSVC: the
+    #                                    code tests CP949 lead bytes with
+    #                                    `c < 0` and widens chars expecting
+    #                                    sign extension. x86 and Apple arm64
+    #                                    already default to it; Linux on
+    #                                    arm64 makes `char` unsigned.
+    target_compile_options(${target} PRIVATE -fno-delete-null-pointer-checks -fno-strict-aliasing -fwrapv -fsigned-char
       $<$<CXX_COMPILER_ID:GNU>:-fno-aggressive-loop-optimizations>
       $<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-fsized-deallocation>)
   endif()

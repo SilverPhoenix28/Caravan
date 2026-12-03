@@ -67,7 +67,7 @@ ctest --preset windows-msvc
 Linux (also works in WSL): `cmake --preset linux-gcc` (or `linux-clang`), then
 the same build and ctest commands. Packages: see `.github/workflows/port.yml`.
 
-macOS (Apple Silicon): `cmake --preset macos-clang`, the same build and ctest
+macOS (Apple Silicon; Intel: `macos-clang-x64`): `cmake --preset macos-clang`, the same build and ctest
 commands; `--target caravan_app` packs `bin/caravan.app`. Homebrew packages:
 `cmake ninja freetype fontconfig molten-vk vulkan-loader` (README).
 

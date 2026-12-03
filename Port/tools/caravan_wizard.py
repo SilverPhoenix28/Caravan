@@ -174,7 +174,7 @@ BUILT_IN_FILES = [
 
 
 PRESETS = {
-    "Darwin": ["macos-clang"],
+    "Darwin": ["macos-clang", "macos-clang-x64"],
     "Linux": ["linux-gcc", "linux-clang"],
     "Windows": ["windows-msvc", "windows-clang-cl"],
 }
@@ -193,6 +193,12 @@ def available_presets() -> list[str]:
     except (OSError, ValueError, KeyError):
         names = set()
     wanted = PRESETS.get(system_name(), [])
+    # This Mac's own architecture first (the default): an Intel Mac builds
+    # x86_64, Apple Silicon arm64. platform.machine() is the process's, and a
+    # Python under Rosetta reports x86_64 on Apple Silicon, which then builds
+    # what that Python runs as.
+    if system_name() == "Darwin" and platform.machine() == "x86_64":
+        wanted = list(reversed(wanted))
     return [name for name in wanted if not names or name in names]
 
 

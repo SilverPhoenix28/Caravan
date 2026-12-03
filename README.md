@@ -11,8 +11,10 @@ proprietary libraries.
 | Platform | Compiler | State |
 |---|---|---|
 | Windows x64 | MSVC 19.3x, clang-cl | playable |
-| Linux x86_64 | GCC ≥ 13, Clang ≥ 17 | playable |
+| Linux x86_64 | GCC ≥ 13, Clang ≥ 17 | playable; AppImage |
+| Linux arm64 | GCC ≥ 13, Clang ≥ 17 | builds (CI); AppImage; not yet played |
 | macOS on Apple Silicon | Apple Clang (Vulkan on MoltenVK) | playable; `.app` bundle |
+| macOS on Intel (x86_64) | Apple Clang (Vulkan on MoltenVK) | builds (CI); `.app` bundle; not yet played |
 
 The major parts of the game work on all three platforms, which are in the
 same state: log in, character select, maps, the 3D world and Granny models,
@@ -49,7 +51,7 @@ ctest --preset windows-msvc
 cmake --preset linux-gcc          # or linux-clang
 cmake --build --preset linux-gcc
 
-# macOS (Apple Silicon)
+# macOS (Apple Silicon; on an Intel Mac use the preset macos-clang-x64)
 brew install cmake ninja freetype fontconfig molten-vk vulkan-loader
 cmake --preset macos-clang
 cmake --build --preset macos-clang --target caravan_app   # bin/caravan.app
