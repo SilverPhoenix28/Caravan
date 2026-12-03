@@ -68,7 +68,7 @@ Linux (also works in WSL): `cmake --preset linux-gcc` (or `linux-clang`), then
 the same build and ctest commands. Packages: see `.github/workflows/port.yml`.
 
 macOS (Apple Silicon): `cmake --preset macos-clang`, the same build and ctest
-commands; `--target ragexe_app` packs `bin/ragexe.app`. Homebrew packages:
+commands; `--target caravan_app` packs `bin/caravan.app`. Homebrew packages:
 `cmake ninja freetype fontconfig molten-vk vulkan-loader` (README).
 
 On macOS / Linux, the top-level `Makefile` wraps these and the commands
@@ -79,7 +79,7 @@ command changes, change its target too.
 Run against a server (rAthena), with a **copy** of the RO folder:
 
 ```sh
-ragexe --data <RO folder> --server <host> -t:<password> <account> <M|F> "<server name>"
+caravan --data <RO folder> --server <host> -t:<password> <account> <M|F> "<server name>"
 ```
 
 Unattended runs (smoke tests, screenshots):
@@ -100,7 +100,7 @@ Tools: `port_grf_probe` (read and save GRF entries, `RODECOMP_PROBE_OUT`),
 
 Debugging crashes: on Windows `cdb` (Windows SDK) with `-c ".lines -e;g;kpn"`
 gives a symbolised stack; on Linux `gdb` and an ASan build; on macOS the
-crash report in `~/Library/Logs/DiagnosticReports/ragexe-*.ips` (symbolised
+crash report in `~/Library/Logs/DiagnosticReports/caravan-*.ips` (symbolised
 JSON), or `lldb`. Races: `-DRODECOMP_PORT_TSAN=ON` (separate build tree). Do not run scripted
 input on someone's desktop without asking: `click` moves the real cursor.
 
@@ -137,7 +137,7 @@ this (NOTES.md), hence the clean rebuild.
   global mutexes are `PORT_NO_DESTROY` (libc++ throws on a destroyed mutex).
 - **macOS / Mach-O** (NOTES.md, "Phase 8"): `init_priority` is ignored and
   initializers run in link order, so code that must run before the client's
-  global constructors lives in `libragexe_launch.dylib`; libc interposition
+  global constructors lives in `libcaravan_launch.dylib`; libc interposition
   needs dyld's `__interpose` in that dylib; the Apple arm64 C++ ABI moves the
   vtable when a key function is defined inline; Apple's iconv rejects
   `WCHAR_T` for CP949; the volume is case-insensitive (a header named like a

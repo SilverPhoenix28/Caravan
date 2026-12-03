@@ -79,7 +79,7 @@ bool CaravanPlainAccountLogin();
 int CaravanLoginWindowState(int state);
 
 // CARAVAN_CLIENTINFO: true when the server comes from clientinfo.xml only;
-// ragexe's main() then ignores --server and RODECOMP_SERVER.
+// caravan's main() then ignores --server and RODECOMP_SERVER.
 bool CaravanServerFromClientInfo();
 
 // CARAVAN_CLIENTINFO: sends a connection the client addresses by host name

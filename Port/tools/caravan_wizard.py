@@ -527,13 +527,13 @@ class Plan:
         cmake = shutil.which("cmake") or "cmake"
         commands = [
             [cmake, "--preset", self.preset, "-B", str(self.build_dir), *self.cmake_definitions()],
-            [cmake, "--build", str(self.build_dir), "--target", "ragexe"],
+            [cmake, "--build", str(self.build_dir), "--target", "caravan"],
         ]
         if self.run_tests:
             commands.append([cmake, "--build", str(self.build_dir)])
             commands.append([shutil.which("ctest") or "ctest", "--test-dir", str(self.build_dir), "--output-on-failure"])
         if system_name() == "Darwin":
-            commands.append([cmake, "--build", str(self.build_dir), "--target", "ragexe_app"])
+            commands.append([cmake, "--build", str(self.build_dir), "--target", "caravan_app"])
         return commands
 
 
@@ -700,7 +700,7 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
     run_tests = args.tests or ask_yes_no("  Build and run the tests too?", False)
     if data_dir is None and system_name() == "Darwin":
         while True:
-            answer = ask("  Copy ragexe.app into your RO folder? Folder (empty: no)", "")
+            answer = ask("  Copy caravan.app into your RO folder? Folder (empty: no)", "")
             if answer.lower() in ("", "n", "no"):
                 break
             candidate = Path(answer).expanduser()
@@ -963,17 +963,17 @@ def install(plan: Plan) -> int:
         return 0
     if system_name() != "Darwin":
         return 0
-    app = plan.build_dir / "bin" / "ragexe.app"
+    app = plan.build_dir / "bin" / "caravan.app"
     if not plan.data_dir.is_dir():
-        print(f"\n{plan.data_dir} is not a folder; ragexe.app was not copied.", file=sys.stderr)
+        print(f"\n{plan.data_dir} is not a folder; caravan.app was not copied.", file=sys.stderr)
         return 1
     if not (plan.data_dir / "data.grf").exists() and not (plan.data_dir / "DATA.INI").exists():
         print(f"\nNote: {plan.data_dir} has no data.grf or DATA.INI; is it your RO folder?")
-    target = plan.data_dir / "ragexe.app"
+    target = plan.data_dir / "caravan.app"
     if target.exists():
         shutil.rmtree(target)
     shutil.copytree(app, target, symlinks=True)
-    print(f"\nCopied ragexe.app to {target}")
+    print(f"\nCopied caravan.app to {target}")
     return 0
 
 
@@ -981,13 +981,13 @@ def print_next_steps(plan: Plan) -> None:
     print("\nDone.")
     names = ", ".join(capability.title for capability in plan.enabled) or "none"
     print(f"Capabilities built in: {names}")
-    executable = plan.build_dir / "bin" / ("ragexe.exe" if system_name() == "Windows" else "ragexe")
+    executable = plan.build_dir / "bin" / ("caravan.exe" if system_name() == "Windows" else "caravan")
     data = shlex.quote(str(plan.data_dir)) if plan.data_dir else "<RO folder>"
     server = "" if any(c.key == "clientinfo" for c in plan.enabled) else " --server 127.0.0.1"
     print("Run it with:")
     print(f"  {shlex.quote(str(executable))} --data {data}{server} -t:<password> <account> M <server name>")
     if system_name() == "Darwin" and plan.data_dir is not None:
-        print(f"  open -n {shlex.quote(str(plan.data_dir / 'ragexe.app'))} --args{server} -t:<password> <account> M <server name>")
+        print(f"  open -n {shlex.quote(str(plan.data_dir / 'caravan.app'))} --args{server} -t:<password> <account> M <server name>")
     if any(c.key == "clientinfo" for c in plan.enabled):
         print(f"The server and port are those of data/{plan.clientinfo_name} (this build ignores --server).")
 
@@ -1004,7 +1004,7 @@ def main() -> int:
     parser.add_argument("--none", action="store_true", help="enable no capability (a plain build)")
     parser.add_argument("--build-dir", help="build folder (default: build/port/caravan-<preset>)")
     parser.add_argument("--tests", action="store_true", help="also build and run the tests")
-    parser.add_argument("--data", help="macOS: copy ragexe.app into this RO data folder")
+    parser.add_argument("--data", help="macOS: copy caravan.app into this RO data folder")
     for entry in BUILT_IN_FILES:
         title = next(c.title for c in CAPABILITIES if c.key == entry.capability)
         parser.add_argument(entry.flag, help=f"a {Path(entry.name).name} to build into the client (turns on {title}; "

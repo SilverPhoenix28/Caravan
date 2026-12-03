@@ -1,4 +1,4 @@
-# Implementations behind the compat shims, linked into ragexe. Headers in this
+# Implementations behind the compat shims, linked into caravan. Headers in this
 # folder are found through the client target's include path.
 #   XtimeTicks.cpp     _Xtime_get_ticks for the redirected MSVC chrono internals
 #   crypto/            MD5, RC4, AES for the Linux CryptoAPI / BCrypt shims
@@ -17,7 +17,7 @@ add_library(port::compat ALIAS port_compat)
 target_link_libraries(port_compat PUBLIC rodecomp_port_options port::platform)
 
 # Linux: the Win32 API the client calls, on POSIX and SDL3 (linux/impl/). An
-# OBJECT library so every file is linked into ragexe: HostPathInterpose.c
+# OBJECT library so every file is linked into caravan: HostPathInterpose.c
 # replaces libc functions, which an archive member would only do by accident.
 if(NOT WIN32)
   add_library(port_win32_linux OBJECT
@@ -55,7 +55,7 @@ if(NOT WIN32)
     target_link_libraries(port_win32_linux PUBLIC iconv)
   endif()
 
-  # macOS: libragexe_launch.dylib, the code that must run before the
+  # macOS: libcaravan_launch.dylib, the code that must run before the
   # executable's own:
   #   - the libc interposers (HostPathInterpose.c) only reach other images
   #     (libc++'s fstream) from a dylib loaded at launch, not from the
@@ -65,14 +65,14 @@ if(NOT WIN32)
   #     global constructors. Mach-O ignores init_priority and runs the
   #     executable's initializers in link order (client objects first), but
   #     runs every dylib's initializers before the executable's.
-  # It sits next to ragexe (@rpath = @executable_path).
+  # It sits next to caravan (@rpath = @executable_path).
   if(APPLE)
     add_library(port_launch SHARED
       linux/impl/HostPathInterpose.c
       ../app/DataFolder.cpp
       ../app/DataFolder.h)
     set_target_properties(port_launch PROPERTIES
-      OUTPUT_NAME ragexe_launch
+      OUTPUT_NAME caravan_launch
       LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
       INSTALL_NAME_DIR "@rpath"
       C_VISIBILITY_PRESET hidden)

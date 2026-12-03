@@ -1,11 +1,11 @@
 # The decompiled client (Source/ + ThirdParty/) compiled for the port, and the
-# `ragexe` executable that links it with the port's replacements.
+# `caravan` executable that links it with the port's replacements.
 #
 #   rodecomp_client_objects  the units of data/compile.json (minus exclusions)
 #   rodecomp_client_glue     port files that implement client classes or C APIs
 #                            (Direct3D 9 on Vulkan, Granny, Miles, stubs, ijl, linkage); compiled with
 #                            the same flags as the client units
-#   ragexe                   both, plus Port/app/ClientMain.cpp, the platform
+#   caravan                   both, plus Port/app/ClientMain.cpp, the platform
 #                            layer and (Linux) the Win32 shims in Port/compat
 include("${rodecomp_port_SOURCE_DIR}/sources.cmake")
 if(NOT WIN32)
@@ -155,65 +155,65 @@ target_link_libraries(rodecomp_client_glue PRIVATE port::stb)
 target_include_directories(rodecomp_client_glue PRIVATE $<TARGET_PROPERTY:port::volk,INTERFACE_INCLUDE_DIRECTORIES>)
 target_compile_definitions(rodecomp_client_glue PRIVATE VK_NO_PROTOTYPES)
 
-# --- ragexe -----------------------------------------------------------------------
-add_executable(ragexe
+# --- caravan -----------------------------------------------------------------------
+add_executable(caravan
   "${rodecomp_port_SOURCE_DIR}/app/ClientMain.cpp"
   "${rodecomp_port_SOURCE_DIR}/app/DataFolder.h")
-# macOS: DataFolder.cpp is part of libragexe_launch.dylib (Port/compat), whose
+# macOS: DataFolder.cpp is part of libcaravan_launch.dylib (Port/compat), whose
 # initializers run before the client's.
 if(NOT APPLE)
-  target_sources(ragexe PRIVATE "${rodecomp_port_SOURCE_DIR}/app/DataFolder.cpp")
+  target_sources(caravan PRIVATE "${rodecomp_port_SOURCE_DIR}/app/DataFolder.cpp")
 endif()
-target_sources(ragexe PRIVATE $<TARGET_OBJECTS:rodecomp_client_objects> $<TARGET_OBJECTS:rodecomp_client_glue>)
-target_link_libraries(ragexe PRIVATE port::platform port::compat port::d3d9_backend port::granny port::audio rodecomp_port_options)
+target_sources(caravan PRIVATE $<TARGET_OBJECTS:rodecomp_client_objects> $<TARGET_OBJECTS:rodecomp_client_glue>)
+target_link_libraries(caravan PRIVATE port::platform port::compat port::d3d9_backend port::granny port::audio rodecomp_port_options)
 if(NOT WIN32)
-  target_include_directories(ragexe PRIVATE "${RODECOMP_PORT_COMPAT_DIR}/linux")
+  target_include_directories(caravan PRIVATE "${RODECOMP_PORT_COMPAT_DIR}/linux")
 endif()
-set_target_properties(ragexe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+set_target_properties(caravan PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 if(WIN32)
   # Bind the client's registry / message box / LoadLibraryA / gethostbyname imports to port code; they must
   # be objects of the executable itself (see the files).
-  target_sources(ragexe PRIVATE
+  target_sources(caravan PRIVATE
     "${RODECOMP_PORT_COMPAT_DIR}/windows/RegistryImports.cpp"
     "${RODECOMP_PORT_COMPAT_DIR}/windows/DialogImports.cpp"
     "${RODECOMP_PORT_COMPAT_DIR}/windows/ModuleImports.cpp"
     "${RODECOMP_PORT_COMPAT_DIR}/windows/NetworkImports.cpp")
   # The Windows SDK libraries the original imports from (docs/NOTES.md, survey).
-  target_link_libraries(ragexe PRIVATE
+  target_link_libraries(caravan PRIVATE
     user32 gdi32 imm32 advapi32 bcrypt crypt32 ws2_32 winmm shell32 shlwapi
     ole32 oleaut32 gdiplus iphlpapi version t2embed)
   if(MSVC)
     # The client declares the Bink / Miles / Granny APIs __declspec(dllimport);
     # the port defines them locally (Port/stubs, Port/audio, Port/media), so the linker binds the
     # imports to the local definitions and says so (LNK4217 / LNK4286).
-    target_link_options(ragexe PRIVATE /IGNORE:4217,4286 /STACK:8388608)
+    target_link_options(caravan PRIVATE /IGNORE:4217,4286 /STACK:8388608)
   endif()
 else()
   # The Win32 shims (Port/compat/linux/impl; linking the OBJECT library adds
   # all of its objects). GetProcAddress finds the curl
   # stand-in through dlsym, so its functions are exported from the executable.
-  target_link_libraries(ragexe PRIVATE port_win32_linux Threads::Threads ${CMAKE_DL_LIBS})
+  target_link_libraries(caravan PRIVATE port_win32_linux Threads::Threads ${CMAKE_DL_LIBS})
   # Mach-O executables export their global symbols already.
   if(NOT APPLE)
-    target_link_options(ragexe PRIVATE "LINKER:--export-dynamic-symbol=curl_*")
+    target_link_options(caravan PRIVATE "LINKER:--export-dynamic-symbol=curl_*")
   endif()
   if(APPLE)
-    # Finds libragexe_launch.dylib next to the executable.
-    set_target_properties(ragexe PROPERTIES BUILD_RPATH "@executable_path")
+    # Finds libcaravan_launch.dylib next to the executable.
+    set_target_properties(caravan PROPERTIES BUILD_RPATH "@executable_path")
   endif()
 endif()
 
-# --- ragexe.app (macOS) ----------------------------------------------------------
-# `cmake --build --preset macos-clang --target ragexe_app` packs ragexe, its
-# launch dylib, MoltenVK and the Homebrew libraries into bin/ragexe.app, signed
+# --- caravan.app (macOS) ----------------------------------------------------------
+# `cmake --build --preset macos-clang --target caravan_app` packs caravan, its
+# launch dylib, MoltenVK and the Homebrew libraries into bin/caravan.app, signed
 # ad hoc (Port/tools/macos/make_app.py).
 if(APPLE)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
-  add_custom_target(ragexe_app
-    COMMAND "${Python3_EXECUTABLE}" "${rodecomp_port_SOURCE_DIR}/tools/macos/make_app.py" "$<TARGET_FILE_DIR:ragexe>"
-    DEPENDS ragexe port_launch
-    COMMENT "Packing ragexe.app"
+  add_custom_target(caravan_app
+    COMMAND "${Python3_EXECUTABLE}" "${rodecomp_port_SOURCE_DIR}/tools/macos/make_app.py" "$<TARGET_FILE_DIR:caravan>"
+    DEPENDS caravan port_launch
+    COMMENT "Packing caravan.app"
     VERBATIM)
 endif()
 

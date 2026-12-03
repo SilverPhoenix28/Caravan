@@ -1,11 +1,11 @@
-// Entry point of the portable client (`ragexe`).
+// Entry point of the portable client (`caravan`).
 //
 // The decompiled client starts in WinMain (Source/Client/Application/
 // Launcher.cpp), which reads the command line the official patcher passes,
 // loads the data folder from the current directory, creates the window and
 // runs the mode loop. This main() only prepares that environment and calls it.
 //
-// Usage: ragexe [port options] [client arguments]
+// Usage: caravan [port options] [client arguments]
 //   --data DIR     the Ragnarok data folder (data.grf, data/, System/, ...);
 //                  default: RODECOMP_DATA_DIR, else the current directory
 //   --frames N     close the window after N presented frames (smoke tests);
@@ -51,7 +51,7 @@ void SetEnvironment(const char* name, const std::string& value) {
 void PrintUsage() {
   if (CaravanServerFromClientInfo()) {
     std::fputs(
-        "usage: ragexe [--data DIR] [--frames N] [client arguments...]\n"
+        "usage: caravan [--data DIR] [--frames N] [client arguments...]\n"
         "  --data DIR     Ragnarok data folder (default: $RODECOMP_DATA_DIR or the current directory)\n"
         "  --frames N     close the window after N presented frames\n"
         "The server is the one of data\\clientinfo.xml (this build reads it; --server is not used).\n",
@@ -59,7 +59,7 @@ void PrintUsage() {
     return;
   }
   std::fputs(
-      "usage: ragexe [--data DIR] [--server HOST] [--frames N] [client arguments...]\n"
+      "usage: caravan [--data DIR] [--server HOST] [--frames N] [client arguments...]\n"
       "  --data DIR     Ragnarok data folder (default: $RODECOMP_DATA_DIR or the current directory)\n"
       "  --server HOST  private server (default: $RODECOMP_SERVER or 127.0.0.1); the official\n"
       "                 server names resolve to it, the port never contacts official servers\n"

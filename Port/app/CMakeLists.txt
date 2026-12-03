@@ -1,5 +1,5 @@
 # port_vkclear: the phase-1 Vulkan smoke test (window + swapchain + clear).
-# The client executable `ragexe` is defined in Port/client (it needs the client
+# The client executable `caravan` is defined in Port/client (it needs the client
 # objects). A console subsystem is kept on Windows for now so logs are visible;
 # the GUI-subsystem packaging is part of phase 8.
 add_executable(port_vkclear VkClearMain.cpp)

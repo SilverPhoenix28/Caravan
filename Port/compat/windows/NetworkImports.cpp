@@ -2,7 +2,7 @@
 // resolve to the configured private server (net/ServerRedirect.h).
 //
 // Like RegistryImports.cpp, this defines the import pointer the client's call
-// sites read (`__imp_gethostbyname`) and is compiled directly into ragexe so
+// sites read (`__imp_gethostbyname`) and is compiled directly into caravan so
 // it wins over ws2_32.lib. The real function is reached through
 // GetProcAddress.
 #ifndef WIN32_LEAN_AND_MEAN

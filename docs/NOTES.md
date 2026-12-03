@@ -153,7 +153,7 @@ headers on an include path ahead of `Source/`, so `DCSurface.cpp` creates
   per frame, the render-finished semaphore per swapchain image (it may only be
   reused once that image is acquired again). The frame fence is reset only after
   a successful acquire, so an out-of-date acquire cannot deadlock.
-- **Validation**: the debug messenger counts errors; `ragexe` exits with 1 and
+- **Validation**: the debug messenger counts errors; `caravan` exits with 1 and
   the headless test fails if any were reported. CI runs Linux under
   lavapipe + `vulkan-validationlayers`.
 - **Windows subsystem**: console for now (logs visible); GUI subsystem with
@@ -430,7 +430,7 @@ message boxes), the ASan build option.
 ### Linux Win32 layer (2026-12-01)
 
 `compat/linux/impl/` implements the 204 Win32 / MSVC CRT functions the client
-links against, on POSIX and SDL3. It is an OBJECT library linked into `ragexe`.
+links against, on POSIX and SDL3. It is an OBJECT library linked into `caravan`.
 
 | File | Covers |
 |---|---|
@@ -655,7 +655,7 @@ logged once per name.
 - The Korean login is SSO: the account and the token come from the launcher's
   command line, `1rag1 -t:<token> <account> <sex> <server>` (Launcher.cpp), and
   the login window is skipped. rAthena takes the token as the password, so
-  `ragexe --data <RO> -t:tester tester M Local` logs in.
+  `caravan --data <RO> -t:tester tester M Local` logs in.
 - Verified on Windows (2026-12-01): login server accepts the SSO login, the
   server list shows, the char server sends the character list (character
   select screen with sprite and stats), and the map server logs the character
@@ -876,7 +876,7 @@ arm64 checks; Linux and Windows build as before.
   own `fopen` & co. (how Linux catches libstdc++'s `std::fstream`) would not
   reach libc++'s calls. dyld's `__DATA,__interpose` does, but only in a dylib
   loaded at launch; dyld ignores it in the main executable (tested). The
-  interposers are built into `libragexe_launch.dylib` next to `ragexe`; they
+  interposers are built into `libcaravan_launch.dylib` next to `caravan`; they
   call `rodecomp_port_host_path` in the executable through a run-time binding
   (`-U`). Calls from inside the interposing image are not redirected, so the
   "real" function there is the libc symbol itself.
@@ -885,7 +885,7 @@ arm64 checks; Linux and Windows build as before.
   puts the client's objects (whose managers load `System/*.lub` from global
   constructors) before `DataFolder.cpp`: CAchievementMgr, CPetEvolutionMgr,
   ... failed to open their files. Every dylib's initializers run before the
-  executable's, so `DataFolder.cpp` is part of `libragexe_launch.dylib` on
+  executable's, so `DataFolder.cpp` is part of `libcaravan_launch.dylib` on
   macOS. The command line comes from `_NSGetArgv` (no `/proc`).
 - **No `/proc`, no `sysinfo`**: `GetModuleFileNameA` uses
   `_NSGetExecutablePath`, `GlobalMemoryStatus` sysctl and the Mach VM
@@ -1056,7 +1056,7 @@ log `Text code page: 1252 (langtype 1 had 0)`, `Typed text: code page 1252`.
 
 - `ctest`: 7/7, the GPU test on MoltenVK (not skipped).
 - `port_vkclear --validation`: Cocoa window, 120 frames, 0 / 0.
-- `ragexe` against the repository's rAthena (`scripts/rathena`, Docker via
+- `caravan` against the repository's rAthena (`scripts/rathena`, Docker via
   OrbStack): SSO login, character select, enter Prontera; the world, RSM
   models, sprites, UI and Korean text render; clean exit (code 0).
 - Audio: miniaudio opens Core Audio (the Mac's speakers).
@@ -1064,15 +1064,15 @@ log `Text code page: 1252 (langtype 1 had 0)`, `Typed text: code page 1252`.
   sessions (only login and entering a map so far), IME composition (SDL text
   editing events, phase 7).
 
-### ragexe.app
+### caravan.app
 
-`cmake --build --preset macos-clang --target ragexe_app` runs
-`tools/macos/make_app.py`: `ragexe` and `libragexe_launch.dylib` in
+`cmake --build --preset macos-clang --target caravan_app` runs
+`tools/macos/make_app.py`: `caravan` and `libcaravan_launch.dylib` in
 `Contents/MacOS`, MoltenVK and the Homebrew libraries (FreeType, fontconfig,
 libpng, brotli, libintl) in `Contents/Frameworks` with `@rpath` install names,
 `fonts.conf` for the macOS font folders (`GdiText.cpp` sets
 `FONTCONFIG_FILE` to it), ad-hoc signature. Without `--data` the app uses the
-folder that contains `ragexe.app`, like the Windows client sits in its data
+folder that contains `caravan.app`, like the Windows client sits in its data
 folder. MoltenVK is used directly (no loader, so no validation layers from the
 bundle). Developer ID signing and notarisation: phase 9.
 
@@ -1104,7 +1104,7 @@ TranslateText, AllowMultipleInstances).
   `features/Features.cpp` only, so switching one rebuilds a few files.
   `Port/tools/caravan_wizard.py` asks for them, configures
   `build/port/caravan-<preset>`, builds, runs the tests on request and
-  (macOS) packages `ragexe.app`.
+  (macOS) packages `caravan.app`.
 - **Recommended set.** The wizard's checklist (and `--recommended`) starts
   with every capability ticked except "read data folder first" and
   DATA.INI: those two depend on the RO folder's layout (loose files that may
@@ -1305,9 +1305,9 @@ TranslateText, AllowMultipleInstances).
   within a second with "The configuration 'macos-14-arm64-us-default' is not
   supported" and no runner. It runs on `macos-15` now.
 - **Artifacts.** The workflow uploaded none. It now uploads
-  `ragexe-windows-x64` (windows-msvc `bin/*.exe`, `*.dll`),
-  `ragexe-linux-x86_64` (linux-gcc `bin/` as a tarball, which keeps the
-  executable bits a zip drops) and `ragexe-macos-arm64` (`ragexe.app` zipped
+  `caravan-windows-x64` (windows-msvc `bin/*.exe`, `*.dll`),
+  `caravan-linux-x86_64` (linux-gcc `bin/` as a tarball, which keeps the
+  executable bits a zip drops) and `caravan-macos-arm64` (`caravan.app` zipped
   with `ditto`, which keeps its symlinks and ad hoc signature).
 - **Artifacts carry the capabilities.** windows-msvc, linux-gcc and macOS
   configure with `CARAVAN_CAPABILITIES`: the repository's Actions variable of

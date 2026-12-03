@@ -2,7 +2,7 @@
 //
 // Opens an SDL3 window and clears it to a colour through Vulkan: checks the
 // driver, swapchain handling and validation independently of the client.
-// The client itself is `ragexe` (ClientMain.cpp).
+// The client itself is `caravan` (ClientMain.cpp).
 //
 // Options:
 //   --frames N         render N frames, then exit (smoke tests / CI)

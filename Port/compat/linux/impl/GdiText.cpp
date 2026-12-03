@@ -82,7 +82,7 @@ FT_Library Library() {
 FcConfig* Config() {
   static FcConfig* config = [] {
 #if defined(__APPLE__)
-    // ragexe.app ships its own configuration for the macOS font folders
+    // caravan.app ships its own configuration for the macOS font folders
     // (Port/tools/macos/fonts.conf); the bundled libfontconfig would look for
     // Homebrew's otherwise. The user's FONTCONFIG_FILE wins.
     char executable[PATH_MAX];

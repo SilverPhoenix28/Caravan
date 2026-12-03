@@ -25,7 +25,7 @@ Recent milestones (2026-12-02):
   rodecomp-plugins behaviour (clientinfo.xml, DATA.INI, custom paths,
   service fixes, skip EULA / SSO, ...) built into the client.
 - macOS (Apple Silicon): the client builds with Apple Clang, runs on
-  MoltenVK, logs in to rAthena and enters Prontera; `ragexe.app` bundle.
+  MoltenVK, logs in to rAthena and enters Prontera; `caravan.app` bundle.
 
 - Playable on Windows against rAthena: walk, fight, skills, chat, UI.
 - x64 pointer-truncation sweep (audit build; fixes in `Source/`, matching
@@ -83,7 +83,7 @@ Phase 9:
 
 ## Phase 1: skeleton (done)
 
-The phase 1 window + clear demo is now the `port_vkclear` tool; `ragexe` is the
+The phase 1 window + clear demo is now the `port_vkclear` tool; `caravan` is the
 client.
 
 | Item | State |
@@ -162,7 +162,7 @@ Full list, grouped: [`LINK_CENSUS.md`](LINK_CENSUS.md) (regenerate with
 
 | Item | Windows (MSVC x64) | Linux (GCC / Clang) |
 |---|---|---|
-| `ragexe` links (client + port layer) | done | done (GCC and Clang) |
+| `caravan` links (client + port layer) | done | done (GCC and Clang) |
 | Boots with KR data: all managers, Lua / GRF data, login mode, 300 frames, clean exit | **done** (0 error dialogs) | **done** (GCC and Clang, headless, 0 error dialogs) |
 | Win32 API on POSIX / SDL3 (`compat/linux/impl`, 204 functions) | real Win32 | done |
 | Security: GameGuard, Themida, GGHash, process scan | inert stubs / compiled out | same code |
@@ -190,7 +190,7 @@ Matching build after the phase 3 `Source/` edits (guards in `ThemidaMgr.h`,
 `Launcher.cpp`, `RuneSystem.h`; `int` casts in `UIItemWindows.cpp`): full clean rebuild, `.text` / `.data` /
 `.reloc` identical, `.rdata` only debug metadata.
 
-Run it: `ragexe --data <RO folder> [--frames N]`. The client writes to its
+Run it: `caravan --data <RO folder> [--frames N]`. The client writes to its
 data folder like the original (`savedata/`, `rodecomp-registry.txt`, and it
 compacts `data.grf` on start through `CGPakUpdate`); use a copy of the folder.
 
@@ -275,7 +275,7 @@ Details and causes in NOTES.md, "Phase 8".
 | Vulkan validation under MoltenVK | 0 errors / 0 warnings (MoltenVK's primitive-restart notice is logged once, harmless) |
 | Clean exit (shim mutexes outlive the client's static destructors) | done |
 | Audio on Core Audio | opens the device; listening check to do |
-| `ragexe.app`: bundled MoltenVK and libraries, fontconfig setup, ad-hoc signing; data folder = the app's folder | done (`--target ragexe_app`) |
+| `caravan.app`: bundled MoltenVK and libraries, fontconfig setup, ad-hoc signing; data folder = the app's folder | done (`--target caravan_app`) |
 | ThreadSanitizer (login, enter map): world model loader race on arm64 | fixed (acquire load, `RODECOMP_PORT` only) |
 | HiDPI: UI at its size on Retina (client pixels = window points); no doubled system cursor; double clicks and taps at character select | done (Linux and macOS, checked by hand on macOS) |
 | Playable: walk, fight, skills, chat, UI, sound | done |

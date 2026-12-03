@@ -1,7 +1,7 @@
 // port_grf_probe: opens a GRF through the client's own archive code
 // (Source/Archive: PakRegistry / CGPak) and reports, per entry name, whether it
 // is found and whether it extracts. A debugging tool for the 64-bit archive
-// path; it links the same client objects as ragexe.
+// path; it links the same client objects as caravan.
 //
 // Usage: port_grf_probe <archive> <entry name>...
 //   e.g. port_grf_probe data.grf "data\luafiles514\lua files\skillinfoz\jobinheritlist.lub"

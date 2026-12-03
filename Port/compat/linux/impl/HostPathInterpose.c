@@ -15,7 +15,7 @@
  * opens files inside libc++.dylib). dyld's interposing does: a dylib loaded at
  * launch with a __DATA,__interpose section redirects the listed functions for
  * every other image. dyld ignores that section in the main executable, so this
- * file is built into a dylib (libragexe_launch.dylib, Port/compat
+ * file is built into a dylib (libcaravan_launch.dylib, Port/compat
  * CMakeLists.txt). Calls made from inside the interposing image are not
  * redirected, so here the "real" function is simply the libc symbol.
  * rodecomp_port_host_path lives in the executable and is bound at run time

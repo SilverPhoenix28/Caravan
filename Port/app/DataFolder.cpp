@@ -8,7 +8,7 @@
 //   - MSVC: `#pragma init_seg(lib)` puts it before all user-level initializers;
 //   - GCC / Clang: constructor priority 101 (the earliest available to programs);
 //   - macOS: Mach-O ignores the priority, so this file is built into
-//     libragexe_launch.dylib, whose initializers run before the executable's.
+//     libcaravan_launch.dylib, whose initializers run before the executable's.
 //
 // The folder comes from `--data DIR` on the command line (read from the OS
 // here, since main's argv is not available yet), else RODECOMP_DATA_DIR.
@@ -79,9 +79,9 @@ std::string RequestedFolder() {
     return fromEnvironment;
   }
 #if defined(__APPLE__)
-  // ragexe.app started from Finder has "/" as its directory. Like the Windows
+  // caravan.app started from Finder has "/" as its directory. Like the Windows
   // client sits in its data folder, the app's default is the folder that
-  // contains ragexe.app (<folder>/ragexe.app/Contents/MacOS/ragexe).
+  // contains caravan.app (<folder>/caravan.app/Contents/MacOS/caravan).
   if (!arguments.empty()) {
     const std::filesystem::path executable = std::filesystem::path(arguments[0]);
     const std::filesystem::path bundle = executable.parent_path().parent_path().parent_path();

@@ -7,7 +7,7 @@
 // address from the pointer `__imp_RegOpenKeyExA`). This file defines those
 // pointers itself, pointing at the wrappers below. The linker then binds the
 // client's imports to them and does not take these five symbols from
-// advapi32.lib. It is compiled directly into ragexe (not into a static
+// advapi32.lib. It is compiled directly into caravan (not into a static
 // library) so that it always wins over the import library.
 //
 // The wrappers reach the real functions through GetProcAddress, never through

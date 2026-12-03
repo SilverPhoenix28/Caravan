@@ -1,6 +1,6 @@
 # CI for the portable build under Port/ (Windows x64, Linux x86_64, macOS arm64; Vulkan).
-# Each platform's ragexe is uploaded as a workflow artifact (windows-msvc,
-# linux-gcc, macOS ragexe.app); bring your own RO folder to run it.
+# Each platform's caravan is uploaded as a workflow artifact (windows-msvc,
+# linux-gcc, macOS caravan.app); bring your own RO folder to run it.
 #
 # Those three jobs build with Caravan's capabilities (CARAVAN_CAPABILITIES:
 # caravan_wizard.py flags, a repository Actions variable), so the artifacts are what a private server wants;
@@ -107,16 +107,16 @@ jobs:
             build/port/${{ matrix.preset }}/bin/port_vkclear --frames 120 --vsync immediate
 
       # A tarball keeps the executable bits, which an artifact's zip drops.
-      - name: Pack ragexe
+      - name: Pack caravan
         if: matrix.preset == 'linux-gcc'
-        run: tar -czf ragexe-linux-x86_64.tar.gz -C build/port/${{ matrix.preset }} bin
+        run: tar -czf caravan-linux-x86_64.tar.gz -C build/port/${{ matrix.preset }} bin
 
-      - name: Upload ragexe
+      - name: Upload caravan
         if: matrix.preset == 'linux-gcc'
         uses: actions/upload-artifact@v4
         with:
-          name: ragexe-linux-x86_64
-          path: ragexe-linux-x86_64.tar.gz
+          name: caravan-linux-x86_64
+          path: caravan-linux-x86_64.tar.gz
           if-no-files-found: error
 
   windows:
@@ -182,11 +182,11 @@ jobs:
       - name: Unit tests
         run: ctest --preset ${{ matrix.preset }}
 
-      - name: Upload ragexe
+      - name: Upload caravan
         if: matrix.preset == 'windows-msvc'
         uses: actions/upload-artifact@v4
         with:
-          name: ragexe-windows-x64
+          name: caravan-windows-x64
           path: |
             build/port/${{ matrix.preset }}/bin/*.exe
             build/port/${{ matrix.preset }}/bin/*.dll
@@ -222,14 +222,14 @@ jobs:
 
       # ditto keeps the bundle's symlinks and its ad hoc signature; macOS
       # quarantines a downloaded app, see docs/README.md.
-      - name: Pack ragexe.app
+      - name: Pack caravan.app
         run: |
-          cmake --build --preset macos-clang --target ragexe_app
-          ditto -c -k --keepParent build/port/macos-clang/bin/ragexe.app ragexe-macos-arm64.zip
+          cmake --build --preset macos-clang --target caravan_app
+          ditto -c -k --keepParent build/port/macos-clang/bin/caravan.app caravan-macos-arm64.zip
 
-      - name: Upload ragexe.app
+      - name: Upload caravan.app
         uses: actions/upload-artifact@v4
         with:
-          name: ragexe-macos-arm64
-          path: ragexe-macos-arm64.zip
+          name: caravan-macos-arm64
+          path: caravan-macos-arm64.zip
           if-no-files-found: error

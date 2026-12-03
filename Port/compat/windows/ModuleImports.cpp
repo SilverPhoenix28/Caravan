@@ -2,13 +2,13 @@
 //
 // LoadLibraryA of such a name returns the executable's own module handle; the
 // port exports the functions the client looks up (Port/stubs/CurlStub.cpp), so
-// the client's GetProcAddress calls resolve inside ragexe. FreeLibrary on the
+// the client's GetProcAddress calls resolve inside caravan. FreeLibrary on the
 // executable's handle is harmless (the main module is never unloaded).
 // All other names go to the real loader (through LoadLibraryExA, which is not
 // overridden).
 //
 // Same technique as RegistryImports.cpp: the client's import pointer
-// `__imp_LoadLibraryA` is defined here. Compiled into ragexe directly.
+// `__imp_LoadLibraryA` is defined here. Compiled into caravan directly.
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
