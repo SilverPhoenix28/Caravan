@@ -81,7 +81,7 @@ purpose, built in at compile time instead of hooked at run time:
 
 | Capability | CMake option | What it does |
 |---|---|---|
-| Read clientinfo.xml | `CARAVAN_CLIENTINFO` | reads `data\clientinfo.xml`: the server address and port of its first `<connection>` (`--server` and `RODECOMP_SERVER` are then ignored), `<langtype>` as the service type, the `<aid>` / `<yellow>` GM lists, loading screens, and the `<clientinfo>` tags (`<readfolder>`, `<servicetype>`, ...). No server list window or login packet tweaks yet. |
+| Read clientinfo.xml | `CARAVAN_CLIENTINFO` | reads `data\clientinfo.xml`: the server address and port of its first `<connection>` (`--server` and `RODECOMP_SERVER` are then ignored), `<langtype>` as the service type, the `<aid>` / `<yellow>` GM lists, loading screens, and the `<clientinfo>` tags (`<readfolder>`, `<servicetype>`, ...). `CARAVAN_CLIENTINFO_NAME=<name>` reads another file in its place, relative to `data\` (e.g. `sclientinfo.xml`; wizard: `--clientinfo-name`). No server list window or login packet tweaks yet. |
 | Read data folder first | `CARAVAN_READ_DATA_FOLDER_FIRST` | loose files in the data folder win over the GRF archives (also turned on by clientinfo.xml's `<readfolder>`) |
 | Multiple GRFs | `CARAVAN_DATA_INI` | loads the archives of `DATA.INI`'s `[Data]` section (`0=` has the highest priority) instead of `data.grf` only; missing ones are skipped; `CARAVAN_DATA_INI_FILE=<file>` builds a DATA.INI into the client instead, so its folder needs none |
 | Translate text to English | `CARAVAN_TRANSLATE_TEXT` | the Korean texts built into the client (some titles and buttons, the report window, the play-time notice, dates); data-file texts come from your data folder |
@@ -92,20 +92,48 @@ purpose, built in at compile time instead of hooked at run time:
 | Allow multiple instances | `CARAVAN_MULTIPLE_INSTANCES` | lets several clients run at once on Windows (Linux and macOS always allow it) |
 | Text code page for every langtype | `CARAVAN_TEXT_CODE_PAGE` | keeps the client's text in one code page, `CARAVAN_TEXT_CODE_PAGE_NUMBER` (default 1252), whatever the langtype: accents typed in the chat (é ç ã) work with the English langtypes too, which otherwise use the port's Korean ANSI code page. Unlike `RODECOMP_CODEPAGE`, file names stay Korean. Not for Korean, Japanese or Chinese servers (their names in UTF-8 tables become `?`). Wizard: `--text-code-page N` |
 
-The wizard asks for the preset and the capabilities, builds into
+The wizard asks for the preset, then shows the capabilities as a checklist
+(arrow keys move, Space toggles, the highlighted one's description shows
+below; `r` / `a` / `n` pick the recommended set, all, none) that starts from the recommended
+set: every capability but "read data folder first" and DATA.INI, which
+depend on how your RO folder is laid out. It builds into
 `build/port/caravan-<preset>` (the plain build is left alone) and, on macOS,
-packages `ragexe.app` and can copy it into your RO folder:
+packages `ragexe.app` and can copy it into your RO folder. Without a terminal
+(answers piped on stdin) it falls back to numbered text prompts:
 
 ```sh
 python3 Port/tools/caravan_wizard.py                     # questions
 python3 Port/tools/caravan_wizard.py --list              # the capabilities
+python3 Port/tools/caravan_wizard.py --yes --recommended # the recommended set, no questions
 python3 Port/tools/caravan_wizard.py --yes --enable clientinfo,data-ini,translate --tests
 python3 Port/tools/caravan_wizard.py --yes --enable clientinfo,data-folder-first,custom-paths,service-fixes   # English data (SystemEN), langtype 12
 python3 Port/tools/caravan_wizard.py --yes --all --data ~/RO   # macOS: + copy ragexe.app
 python3 Port/tools/caravan_wizard.py --yes --enable data-ini --data-ini-file my/DATA.INI   # DATA.INI built in
 python3 Port/tools/caravan_wizard.py --yes --enable clientinfo --text-code-page 1252   # accents in the chat, any langtype
+python3 Port/tools/caravan_wizard.py --yes --recommended --clientinfo-name sclientinfo.xml   # the server's own clientinfo name
+python3 Port/tools/caravan_wizard.py --yes --recommended --dry-run --save my-server.json   # save a selection, build nothing
+python3 Port/tools/caravan_wizard.py --yes --load my-server.json   # build it again (or without --yes: start the wizard from it)
 python3 Port/tools/caravan_wizard.py --yes --all --custom-paths-file ~/RO/plugins/CustomPaths.toml   # your own CustomPaths.toml built in
 ```
+
+A selection file (`--save`, or the wizard's last question) keeps the
+capabilities and their settings (clientinfo.xml name, code page, built-in
+files), not the preset or folders, so it can be shared. Built-in files beside
+or below the JSON are stored relative to it:
+
+```json
+{
+  "format": 1,
+  "capabilities": ["clientinfo", "translate", "custom-paths", "service-fixes", "skip-eula", "skip-sso"],
+  "settings": {
+    "clientinfo_name": "sclientinfo.xml",
+    "files": { "custom-paths": "CustomPaths.toml" }
+  }
+}
+```
+
+`--load` starts from it; `--enable`, `--recommended` and the setting flags add
+to it, `--all` / `--none` replace it.
 
 Or set the options yourself: `cmake --preset linux-gcc -DCARAVAN_DATA_INI=ON`.
 The client logs what it was built with: `Caravan capabilities: ...`.

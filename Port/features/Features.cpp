@@ -48,6 +48,9 @@
 #if defined(CARAVAN_SERVICE_FIXES_EMBEDDED)
 #include "CaravanServiceFixes.h"
 #endif
+#if defined(CARAVAN_CLIENTINFO_NAME_EMBEDDED)
+#include "CaravanClientInfoName.h"
+#endif
 
 // Defined in ServiceConfiguration.cpp without a header declaration.
 extern bool g_clientInfoLoaded;
@@ -61,6 +64,15 @@ namespace {
 constexpr bool kClientInfo = true;
 #else
 constexpr bool kClientInfo = false;
+#endif
+// The file read as clientinfo.xml, relative to the data folder like the
+// client's own resources (CARAVAN_CLIENTINFO_NAME: servers often ship it
+// under another name, e.g. sclientinfo.xml, so it does not clash with an
+// official client's).
+#if defined(CARAVAN_CLIENTINFO_NAME_EMBEDDED)
+constexpr const char* kClientInfoName = kCaravanClientInfoName;
+#else
+constexpr const char* kClientInfoName = "clientinfo.xml";
 #endif
 #if defined(CARAVAN_READ_DATA_FOLDER_FIRST)
 constexpr bool kReadDataFolderFirst = true;
@@ -119,7 +131,7 @@ void LogCapabilities() {
       list += name;
     }
   };
-  add(kClientInfo, "clientinfo.xml");
+  add(kClientInfo, kClientInfoName);
   add(kReadDataFolderFirst, "data folder first");
   add(kDataIni, "DATA.INI archives");
   add(kTranslateText, "English texts");
@@ -510,8 +522,8 @@ void CaravanBeforeServiceStrings() {
   }
   ClientInfoState& state = ClientInfo();
   CFile file;
-  if (!file.Open("clientinfo.xml", 0, true, false)) {
-    PORT_LOG_WARN("clientinfo.xml: not found in the data folder or the archives, the client's own configuration is used");
+  if (!file.Open(kClientInfoName, 0, true, false)) {
+    PORT_LOG_WARN("%s: not found in the data folder or the archives, the client's own configuration is used", kClientInfoName);
     return;
   }
   state.document = new XmlDocument();
@@ -520,7 +532,7 @@ void CaravanBeforeServiceStrings() {
   file.Close();
   state.root = state.document->FindChild("clientinfo");
   if (state.root == nullptr) {
-    PORT_LOG_WARN("clientinfo.xml: no <clientinfo> element, ignored");
+    PORT_LOG_WARN("%s: no <clientinfo> element, ignored", kClientInfoName);
     return;
   }
   ReadClientInfoTags(state.root);
@@ -565,7 +577,7 @@ void CaravanAfterServiceStrings() {
   if (!state.host.empty()) {
     port::net::SetDefaultServer(state.host);
   }
-  PORT_LOG_INFO("clientinfo.xml: langtype %d, server %s:%s, %u admin account(s), %u yellow-list account(s)%s", g_serviceType,
+  PORT_LOG_INFO("%s: langtype %d, server %s:%s, %u admin account(s), %u yellow-list account(s)%s", kClientInfoName, g_serviceType,
                 state.host.empty() ? "(none, 127.0.0.1)" : state.host.c_str(),
                 state.port != 0 ? std::to_string(state.port).c_str() : "(client's)",
                 static_cast<unsigned>(g_adminAccountIds.size()), static_cast<unsigned>(g_monsterJobs.size()),

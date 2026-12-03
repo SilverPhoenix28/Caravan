@@ -93,6 +93,7 @@ it into your RO folder:
 ```sh
 python3 Port/tools/caravan_wizard.py              # asks the questions
 python3 Port/tools/caravan_wizard.py --list       # lists the capabilities
+python3 Port/tools/caravan_wizard.py --yes --recommended
 python3 Port/tools/caravan_wizard.py --yes --all --data ~/RO
 ```
 
