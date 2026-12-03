@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Packs ragexe into a macOS app bundle (phase 8 of docs/STATUS.md).
+"""Packs caravan into a macOS app bundle (phase 8 of docs/STATUS.md).
 
     python3 Port/tools/macos/make_app.py <build>/bin [--out <dir>] [--moltenvk <libMoltenVK.dylib>]
 
-Produces <out>/ragexe.app (default: next to the binaries):
+Produces <out>/caravan.app (default: next to the binaries):
 
-    Contents/MacOS/ragexe                    the client
-    Contents/MacOS/libragexe_launch.dylib    path interposers + data folder switch
+    Contents/MacOS/caravan                    the client
+    Contents/MacOS/libcaravan_launch.dylib    path interposers + data folder switch
     Contents/Frameworks/libMoltenVK.dylib    Vulkan (found first by platform/VulkanLibrary.cpp)
     Contents/Frameworks/*.dylib              FreeType, fontconfig and what they need (Homebrew)
     Contents/Resources/fonts/fonts.conf      fontconfig setup for the macOS font folders
     Contents/Info.plist
 
 Every non-system library is copied, its install name rewritten to @rpath/<name>,
-and ragexe gets @executable_path/../Frameworks as an rpath. The bundle is then
+and caravan gets @executable_path/../Frameworks as an rpath. The bundle is then
 signed ad hoc (`codesign -s -`), enough to run it on this Mac; Developer ID
 signing and notarisation for releases are phase 9.
 
 The app has no data: like the Windows client, it expects to sit in the RO data
-folder (it uses the folder that contains ragexe.app), or `--data DIR` /
+folder (it uses the folder that contains caravan.app), or `--data DIR` /
 RODECOMP_DATA_DIR. MoltenVK is used directly, without the Khronos loader, so
 validation layers are not available from the bundle (use the build tree).
 """
@@ -36,9 +36,9 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleExecutable</key><string>ragexe</string>
-  <key>CFBundleIdentifier</key><string>org.rodecomp.ragexe</string>
-  <key>CFBundleName</key><string>ragexe</string>
+  <key>CFBundleExecutable</key><string>caravan</string>
+  <key>CFBundleIdentifier</key><string>org.rodecomp.caravan</string>
+  <key>CFBundleName</key><string>caravan</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.8</string>
   <key>CFBundleVersion</key><string>8</string>
@@ -96,7 +96,7 @@ def bundle_libraries(roots, frameworks):
             continue
         done.add(binary)
         for name in dependencies(binary):
-            if name.startswith(SYSTEM_PREFIXES) or name == "@rpath/libragexe_launch.dylib":
+            if name.startswith(SYSTEM_PREFIXES) or name == "@rpath/libcaravan_launch.dylib":
                 continue
             source = resolve(name, origins[binary])
             if source is None or not source.exists():
@@ -114,8 +114,8 @@ def bundle_libraries(roots, frameworks):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("bin", type=Path, help="the build's bin folder (ragexe, libragexe_launch.dylib)")
-    parser.add_argument("--out", type=Path, help="where ragexe.app goes (default: the bin folder)")
+    parser.add_argument("bin", type=Path, help="the build's bin folder (caravan, libcaravan_launch.dylib)")
+    parser.add_argument("--out", type=Path, help="where caravan.app goes (default: the bin folder)")
     parser.add_argument("--moltenvk", type=Path, help="libMoltenVK.dylib to embed (default: Homebrew's)")
     args = parser.parse_args()
 
@@ -128,7 +128,7 @@ def main():
     if moltenvk is None or not moltenvk.exists():
         sys.exit("libMoltenVK.dylib not found: `brew install molten-vk` or pass --moltenvk")
 
-    app = (args.out or args.bin) / "ragexe.app"
+    app = (args.out or args.bin) / "caravan.app"
     if app.exists():
         shutil.rmtree(app)
     macos = app / "Contents" / "MacOS"
@@ -137,17 +137,17 @@ def main():
     for folder in (macos, frameworks, fonts):
         folder.mkdir(parents=True)
 
-    executable = macos / "ragexe"
-    launch = macos / "libragexe_launch.dylib"
-    shutil.copy2(args.bin / "ragexe", executable)
-    shutil.copy2(args.bin / "libragexe_launch.dylib", launch)
+    executable = macos / "caravan"
+    launch = macos / "libcaravan_launch.dylib"
+    shutil.copy2(args.bin / "caravan", executable)
+    shutil.copy2(args.bin / "libcaravan_launch.dylib", launch)
     shutil.copy2(moltenvk.resolve(), frameworks / "libMoltenVK.dylib")
     os.chmod(frameworks / "libMoltenVK.dylib", 0o755)
     install_name_tool("-id", "@rpath/libMoltenVK.dylib", frameworks / "libMoltenVK.dylib")
     shutil.copy2(HERE / "fonts.conf", fonts / "fonts.conf")
     (app / "Contents" / "Info.plist").write_text(INFO_PLIST)
 
-    bundle_libraries({executable: args.bin / "ragexe", launch: args.bin / "libragexe_launch.dylib",
+    bundle_libraries({executable: args.bin / "caravan", launch: args.bin / "libcaravan_launch.dylib",
                       frameworks / "libMoltenVK.dylib": moltenvk.resolve()}, frameworks)
     install_name_tool("-add_rpath", "@executable_path/../Frameworks", executable)
 

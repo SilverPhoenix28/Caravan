@@ -52,7 +52,7 @@ cmake --build --preset linux-gcc
 # macOS (Apple Silicon)
 brew install cmake ninja freetype fontconfig molten-vk vulkan-loader
 cmake --preset macos-clang
-cmake --build --preset macos-clang --target ragexe_app   # bin/ragexe.app
+cmake --build --preset macos-clang --target caravan_app   # bin/caravan.app
 ```
 
 On macOS and Linux the `Makefile` wraps these and the other everyday
@@ -68,7 +68,7 @@ Then run it against your server, with a **copy** of your RO folder (the
 client writes to its data folder, like the original):
 
 ```sh
-build/port/<preset>/bin/ragexe --data <RO folder> --server 127.0.0.1 \
+build/port/<preset>/bin/caravan --data <RO folder> --server 127.0.0.1 \
     -t:<password> <account> <M|F> "<server name>"
 ```
 
@@ -96,7 +96,7 @@ capabilities (all off in a plain build):
 - multiple instances
 
 The wizard asks which ones you want, builds into
-`build/port/caravan-<preset>` and, on macOS, packs `ragexe.app` and can copy
+`build/port/caravan-<preset>` and, on macOS, packs `caravan.app` and can copy
 it into your RO folder:
 
 ```sh

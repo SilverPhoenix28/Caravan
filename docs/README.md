@@ -9,7 +9,7 @@ unaffected by anything in this folder.
 Caravan plays on servers such as rAthena (see `scripts/rathena`). It ships no
 proprietary binaries or game data: bring your own RO data folder.
 
-Current state: **phases 1-6 done** (2026-12-02). `ragexe` is the decompiled
+Current state: **phases 1-6 done** (2026-12-02). `caravan` is the decompiled
 client linked with the port layer, on Windows x64 (MSVC) and Linux (GCC,
 Clang). It logs in to rAthena, enters maps and plays: walking, combat with
 damage numbers, skills, UI, the 2D sprites and the 3D world (ground, RSM
@@ -19,7 +19,7 @@ test platform; Linux runs in a WSLg window against a Windows-hosted rAthena.
 Sound (phase 7): effects and background music through
 miniaudio, in place of Miles Sound System. macOS on Apple Silicon (phase 8,
 in progress): the client builds with Apple Clang, runs on MoltenVK, logs in
-to rAthena and enters maps; `ragexe.app` packs it with its libraries.
+to rAthena and enters maps; `caravan.app` packs it with its libraries.
 See [`STATUS.md`](STATUS.md) for milestones and what is next,
 [`NOTES.md`](NOTES.md) for the survey, design decisions and what each phase
 found, and [`AGENTS.md`](../AGENTS.md) for contributors (people and agents).
@@ -48,12 +48,12 @@ brew install cmake ninja freetype fontconfig molten-vk vulkan-loader
 cmake --preset macos-clang
 cmake --build --preset macos-clang
 ctest --preset macos-clang
-cmake --build --preset macos-clang --target ragexe_app   # bin/ragexe.app
+cmake --build --preset macos-clang --target caravan_app   # bin/caravan.app
 ```
 
 macOS needs MoltenVK at run time (Homebrew `molten-vk`, or the LunarG Vulkan
 SDK); the Khronos loader (`vulkan-loader`) is optional and adds the validation
-layers (`brew install vulkan-validationlayers`). `ragexe.app` carries MoltenVK
+layers (`brew install vulkan-validationlayers`). `caravan.app` carries MoltenVK
 and the libraries it needs, is signed ad hoc for this Mac, and uses the folder
 it sits in as the data folder when started without `--data`.
 
@@ -75,8 +75,8 @@ the commands above there.
 
 | Target | Runs |
 |---|---|
-| `make configure` / `build` / `test` / `all` | the plain build in `build/port/<preset>` (`all`: build, test and, on macOS, `ragexe.app`); `clean` deletes that tree |
-| `make app` | macOS: `bin/ragexe.app` of the plain build |
+| `make configure` / `build` / `test` / `all` | the plain build in `build/port/<preset>` (`all`: build, test and, on macOS, `caravan.app`); `clean` deletes that tree |
+| `make app` | macOS: `bin/caravan.app` of the plain build |
 | `make wizard` | the build wizard (starts from `SELECTION` when set) |
 | `make wizard-recommended` | the recommended capabilities, no questions |
 | `make wizard-save SELECTION=f.json` | choose interactively, save, build nothing (loads the file first when it exists) |
@@ -86,19 +86,49 @@ the commands above there.
 | `make run-caravan DATA=...` | the wizard's build (no `--server`: clientinfo.xml's server, or 127.0.0.1) |
 | `make smoke DATA=...` | `FRAMES` frames (default 600), no sound, message boxes logged |
 | `make validate DATA=...` | with the Vulkan validation layers |
-| `make install DATA=...` | macOS: copy the wizard's `ragexe.app` into the RO folder |
+| `make install DATA=...` | macOS: copy the wizard's `caravan.app` into the RO folder |
 | `make tsan` / `make audit` | ThreadSanitizer / 64-bit narrowing builds in `build/port/<preset>-tsan` / `-audit` |
 | `make exe` / `exe-baseline` / `exe-compare` | the matching `Ragexe.exe` and its check (AGENTS.md, "Proving the matching build") |
 
 Settings go on the command line or in the environment: `PRESET` (default
 `macos-clang` on macOS, `linux-gcc` on Linux), `DATA`, `SELECTION`,
 `SERVER`, `ACCOUNT`, `PASSWORD`, `SEX`, `SERVER_NAME`, `FRAMES`,
-`WIZARD_ARGS` (more wizard flags, e.g. `--tests`), `ARGS` (more `ragexe`
+`WIZARD_ARGS` (more wizard flags, e.g. `--tests`), `ARGS` (more `caravan`
 arguments), `BASELINE` (default `build/exe-baseline`). A leading `~` in
 `DATA` and `SELECTION` is expanded by make, since zsh passes `DATA=~/RO`
 through unexpanded.
 
-Outputs land in `build/port/<preset>/` (`bin/ragexe`, `tests/`).
+Outputs land in `build/port/<preset>/` (`bin/caravan`, `tests/`).
+
+CI (`.github/workflows/port.yml`) builds one preset per platform
+(windows-msvc, linux-clang, macos-clang) and uploads each build as a
+workflow artifact on the run's page, the client only (the tools
+`port_grf_probe`, `port_gr2_probe` and `port_vkclear` are not uploaded):
+
+- `caravan-windows-x64`: `caravan.exe` and its DLLs;
+- `caravan-linux-x86_64`: a tarball of the `caravan` executable;
+- `caravan-linux-x86_64-appimage`: `caravan-x86_64.AppImage`, one file for
+  most distributions with glibc 2.39 or newer (Ubuntu 24.04, Debian 13,
+  Fedora 40, ...). The download drops its executable bit: `chmod +x` it;
+- `caravan-macos-arm64`: `caravan.app`, signed ad hoc: after unzipping, clear
+  the download quarantine with `xattr -dr com.apple.quarantine caravan.app`.
+
+Bring your own RO folder to run them. Put `caravan.app` or the AppImage in
+it: started without `--data`, both use the folder they sit in, like the
+Windows client. `make appimage` (Linux) packs one locally
+(`Port/tools/linux/make_appimage.sh`, x86_64 or aarch64).
+
+Every CI job builds with the recommended capabilities plus "read data folder
+first" and DATA.INI, with Caravan's default CustomPaths.toml and
+ServiceFixes.toml and no DATA.INI built in, so the artifacts read
+clientinfo.xml and DATA.INI from the RO folder. The plain client (no
+capabilities) is not built in CI; `cmake --preset <preset>` builds it. To
+change the set, give the
+repository an Actions variable `CARAVAN_CAPABILITIES` (Settings > Secrets
+and variables > Actions > Variables) holding wizard flags, e.g.
+`--recommended --clientinfo-name sclientinfo.xml`; unset, the workflow uses
+`--recommended --enable data-folder-first,data-ini`. A value the wizard
+rejects fails the configure step instead of building without capabilities.
 
 Names from before the rename keep their `rodecomp` spelling for now: the
 `RODECOMP_*` environment variables and CMake options, `rodecomp-registry.txt`
@@ -130,16 +160,17 @@ below; `r` / `a` / `n` pick the recommended set, all, none) that starts from the
 set: every capability but "read data folder first" and DATA.INI, which
 depend on how your RO folder is laid out. It builds into
 `build/port/caravan-<preset>` (the plain build is left alone) and, on macOS,
-packages `ragexe.app` and can copy it into your RO folder. Without a terminal
+packages `caravan.app` and can copy it into your RO folder. Without a terminal
 (answers piped on stdin) it falls back to numbered text prompts:
 
 ```sh
 python3 Port/tools/caravan_wizard.py                     # questions
 python3 Port/tools/caravan_wizard.py --list              # the capabilities
+python3 Port/tools/caravan_wizard.py --recommended --cmake-args   # only print the -D options (CI, your own configure)
 python3 Port/tools/caravan_wizard.py --yes --recommended # the recommended set, no questions
 python3 Port/tools/caravan_wizard.py --yes --enable clientinfo,data-ini,translate --tests
 python3 Port/tools/caravan_wizard.py --yes --enable clientinfo,data-folder-first,custom-paths,service-fixes   # English data (SystemEN), langtype 12
-python3 Port/tools/caravan_wizard.py --yes --all --data ~/RO   # macOS: + copy ragexe.app
+python3 Port/tools/caravan_wizard.py --yes --all --data ~/RO   # macOS: + copy caravan.app
 python3 Port/tools/caravan_wizard.py --yes --enable data-ini --data-ini-file my/DATA.INI   # DATA.INI built in
 python3 Port/tools/caravan_wizard.py --yes --enable clientinfo --text-code-page 1252   # accents in the chat, any langtype
 python3 Port/tools/caravan_wizard.py --yes --recommended --clientinfo-name sclientinfo.xml   # the server's own clientinfo name
@@ -174,9 +205,9 @@ The client logs what it was built with: `Caravan capabilities: ...`.
 ## Running
 
 ```sh
-build/port/windows-msvc/bin/ragexe.exe --data <RO folder> [--frames N]
-build/port/linux-gcc/bin/ragexe --data <RO folder> [--frames N]
-build/port/macos-clang/bin/ragexe --data <RO folder> [--frames N]
+build/port/windows-msvc/bin/caravan.exe --data <RO folder> [--frames N]
+build/port/linux-gcc/bin/caravan --data <RO folder> [--frames N]
+build/port/macos-clang/bin/caravan --data <RO folder> [--frames N]
 ```
 
 Log in to a server with the launcher arguments the client expects,
@@ -184,10 +215,10 @@ Log in to a server with the launcher arguments the client expects,
 names at it with `--server` (default 127.0.0.1):
 
 ```sh
-ragexe --data <RO folder> --server 127.0.0.1 -t:pass account M "Server name"
+caravan --data <RO folder> --server 127.0.0.1 -t:pass account M "Server name"
 # Linux under WSL, rAthena on the Windows host (the host's address on the
 # WSL network: `ip route show default`):
-ragexe --data <RO folder> --server 172.26.160.1 -t:pass account M "Server name"
+caravan --data <RO folder> --server 172.26.160.1 -t:pass account M "Server name"
 ```
 
 rAthena must announce an address the client can reach: `char_ip` / `map_ip`
@@ -221,14 +252,14 @@ not touched).
 | `RODECOMP_HEAP_CHECK=1` | Windows: validate the heap at Lua loads and message boxes (debugging) |
 | `RODECOMP_VK_VALIDATION=1` | enable the Khronos validation layer (errors are logged and counted) |
 | `RODECOMP_SCREENSHOT=file.png` | write the back buffer of frame `RODECOMP_SCREENSHOT_FRAME` (default 60) |
-| `SDL_VULKAN_LIBRARY` | macOS: the Vulkan library to load (default: `ragexe.app`'s MoltenVK, else the Khronos loader in `/usr/local/lib` or Homebrew, else MoltenVK) |
+| `SDL_VULKAN_LIBRARY` | macOS: the Vulkan library to load (default: `caravan.app`'s MoltenVK, else the Khronos loader in `/usr/local/lib` or Homebrew, else MoltenVK) |
 | `RODECOMP_INPUT_SCRIPT` | scripted input, e.g. `200:click 585 584;260:key 13;300:text abc` (debugging; `click` moves the real cursor on Windows) |
 
 Logging in (Korean client): the account and password go on the command line
 like the official launcher passes them, `-t:<password> <account> <sex> <server>`;
-for the local rAthena (`scripts/rathena`): `ragexe --data <RO folder> -t:tester tester M Local`.
+for the local rAthena (`scripts/rathena`): `caravan --data <RO folder> -t:tester tester M Local`.
 
-Exit codes of `ragexe`: the client's own exit code (0 normally), 3 when the
+Exit codes of `caravan`: the client's own exit code (0 normally), 3 when the
 data folder cannot be used.
 
 `port_vkclear` is the phase 1 Vulkan demo (an SDL3 window cleared to a colour),
@@ -246,7 +277,7 @@ Port/
   CMakeLists.txt     top-level port build (also added from the root CMakeLists.txt)
   sources.cmake      which Source/ units are compiled (from data/compile.json) and which are replaced
   cmake/             compiler options, pinned dependencies, CP949 literal converter
-  client/            the decompiled client as CMake targets; ragexe; per-unit linkage files
+  client/            the decompiled client as CMake targets; caravan; per-unit linkage files
   compat/            PortPrelude.h, MSVC keyword / CRT shims, Linux stand-ins for Windows SDK headers,
                      the Linux / macOS Win32 layer (linux/impl), registry store, crypto, Windows import overrides;
                      arm64/ (SSE intrinsics on NEON, sse2neon), darwin/ (headers macOS lacks)
@@ -254,7 +285,7 @@ Port/
   render/d3d9/       Direct3D 9 (the interfaces the client uses) on Vulkan, fixed-function shaders, D3DX
   render/vulkan/     instance, device selection, swapchain, frame loop
   render/shadow/     port version of Render/DX7/RenderSystemDX7.h (DX7 requests use Direct3D 9)
-  app/               ragexe's main() and data folder switch; port_vkclear
+  app/               caravan's main() and data folder switch; port_vkclear
   stubs/             inert stand-ins (security, Bink, services, libcurl)
   media/             ijl15 on stb_image
   audio/             Miles Sound System API (MilesApi.cpp, with the client glue) on a mixer over miniaudio
@@ -264,7 +295,7 @@ Port/
   features/          optional capabilities (CARAVAN_* options) and the hook points Source/ calls
   tests/             unit tests and headless GPU tests
   tools/             caravan_wizard.py (build with capabilities), generators, census scripts, port_grf_probe,
-                     port_gr2_probe, macos/ (ragexe.app packing)
+                     port_gr2_probe, macos/ (caravan.app packing)
 ```
 
 Folders from the full plan (`video/`, `text/`, `config/`, `setup/`)

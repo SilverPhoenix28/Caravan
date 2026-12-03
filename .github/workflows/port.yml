@@ -1,4 +1,13 @@
 # CI for the portable build under Port/ (Windows x64, Linux x86_64, macOS arm64; Vulkan).
+# One job per platform: windows-msvc, linux-clang, macos-clang. Each uploads
+# its caravan as a workflow artifact (Linux as a tarball and an AppImage;
+# macOS caravan.app); bring your own RO folder to run it. The other presets
+# (linux-gcc, windows-clang-cl) are not built here.
+#
+# Every job builds with Caravan's capabilities (CARAVAN_CAPABILITIES:
+# caravan_wizard.py flags, a repository Actions variable), the client a
+# private server runs. The plain client (no capabilities: the client's own
+# behaviour) is not built here; `cmake --preset <preset>` builds it locally.
 # The matching x86 build is not built here: it needs the pinned MSVC v142
 # toolchain and is verified by `td` / scripts/exe/build_exe.py.
 name: port
@@ -21,6 +30,17 @@ on:
 permissions:
   contents: read
 
+env:
+  # caravan_wizard.py flags for every job's capabilities, from
+  # the repository's Actions variable CARAVAN_CAPABILITIES (Settings >
+  # Secrets and variables > Actions > Variables), so the artifacts' set
+  # changes without editing this file. Unset: the recommended capabilities
+  # plus reading the data folder first and the GRFs of DATA.INI, every
+  # capability today, but named, so one added later is not built in without
+  # a decision. The steps read it from the environment, never pasted into a
+  # script, and the wizard rejects anything that is not one of its flags.
+  CARAVAN_CAPABILITIES: ${{ vars.CARAVAN_CAPABILITIES || '--recommended --enable data-folder-first,data-ini' }}
+
 concurrency:
   group: port-${{ github.ref }}
   cancel-in-progress: true
@@ -32,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [linux-gcc, linux-clang]
+        preset: [linux-clang]
     env:
       # Headless GPU tests and the smoke run use lavapipe (Mesa's CPU Vulkan
       # driver) with the Khronos validation layer; any validation error fails.
@@ -56,8 +76,17 @@ jobs:
           lvp="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)"
           echo "VK_DRIVER_FILES=$lvp" >> "$GITHUB_ENV"
 
+      # The wizard prints the capability options (--cmake-args), so the list
+      # lives in one place; the build stays in the preset's folder.
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        shell: bash
+        run: |
+          # A plain assignment, so a bad CARAVAN_CAPABILITIES fails the step
+          # (inside eval the wizard's error would not stop it).
+          options="$(python3 Port/tools/caravan_wizard.py $CARAVAN_CAPABILITIES --cmake-args)"
+          eval "args=($options)"
+          echo "Capability options: ${args[*]}"
+          cmake --preset ${{ matrix.preset }} "${args[@]}"
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
@@ -72,13 +101,39 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x1024x24" \
             build/port/${{ matrix.preset }}/bin/port_vkclear --frames 120 --vsync immediate
 
+      # Only the client: the tools (port_grf_probe, port_gr2_probe,
+      # port_vkclear) stay out of the artifacts. A tarball keeps the
+      # executable bit, which an artifact's zip drops.
+      - name: Pack caravan
+        run: tar -czf caravan-linux-x86_64.tar.gz -C build/port/${{ matrix.preset }}/bin caravan
+
+      - name: Upload caravan
+        uses: actions/upload-artifact@v4
+        with:
+          name: caravan-linux-x86_64
+          path: caravan-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+      # One file that runs on most x86_64 distributions (glibc 2.39 or newer,
+      # the runner's); linuxdeploy is pinned and checked by SHA-256 in the
+      # script. The artifact's zip drops the executable bit: chmod +x it.
+      - name: Pack caravan AppImage
+        run: Port/tools/linux/make_appimage.sh build/port/${{ matrix.preset }}/bin caravan-x86_64.AppImage
+
+      - name: Upload caravan AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: caravan-linux-x86_64-appimage
+          path: caravan-x86_64.AppImage
+          if-no-files-found: error
+
   windows:
     name: windows (${{ matrix.preset }})
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        preset: [windows-msvc, windows-clang-cl]
+        preset: [windows-msvc]
     steps:
       - uses: actions/checkout@v4
 
@@ -86,8 +141,18 @@ jobs:
         with:
           arch: x64
 
+      # The wizard prints the capability options (--cmake-args), so the list
+      # lives in one place. PowerShell, not bash: Git Bash's /usr/bin/link
+      # would shadow MSVC's link.exe. No option value has a space.
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        shell: pwsh
+        run: |
+          $printed = python Port/tools/caravan_wizard.py @($env:CARAVAN_CAPABILITIES -split ' ') --cmake-args
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $options = $printed -split ' '
+          Write-Output "Capability options: $($options -join ' ')"
+          cmake --preset ${{ matrix.preset }} @options
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
@@ -97,9 +162,21 @@ jobs:
       - name: Unit tests
         run: ctest --preset ${{ matrix.preset }}
 
+      - name: Upload caravan
+        uses: actions/upload-artifact@v4
+        with:
+          name: caravan-windows-x64
+          # caravan.exe and any DLL beside it; not the tools' executables.
+          path: |
+            build/port/${{ matrix.preset }}/bin/caravan.exe
+            build/port/${{ matrix.preset }}/bin/*.dll
+          if-no-files-found: error
+
   macos:
     name: macos (macos-clang, arm64)
-    runs-on: macos-14
+    # macos-14 was retired ("The configuration 'macos-14-arm64-us-default'
+    # is not supported": the job was cancelled before it got a runner).
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -109,7 +186,11 @@ jobs:
         run: brew install ninja freetype fontconfig molten-vk vulkan-loader
 
       - name: Configure
-        run: cmake --preset macos-clang
+        run: |
+          options="$(python3 Port/tools/caravan_wizard.py $CARAVAN_CAPABILITIES --cmake-args)"
+          eval "args=($options)"
+          echo "Capability options: ${args[*]}"
+          cmake --preset macos-clang "${args[@]}"
 
       - name: Build
         run: cmake --build --preset macos-clang
@@ -118,3 +199,17 @@ jobs:
       # test reports "skipped" when no device is found, like on Windows.
       - name: Unit tests
         run: ctest --preset macos-clang
+
+      # ditto keeps the bundle's symlinks and its ad hoc signature; macOS
+      # quarantines a downloaded app, see docs/README.md.
+      - name: Pack caravan.app
+        run: |
+          cmake --build --preset macos-clang --target caravan_app
+          ditto -c -k --keepParent build/port/macos-clang/bin/caravan.app caravan-macos-arm64.zip
+
+      - name: Upload caravan.app
+        uses: actions/upload-artifact@v4
+        with:
+          name: caravan-macos-arm64
+          path: caravan-macos-arm64.zip
+          if-no-files-found: error

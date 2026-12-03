@@ -15,7 +15,7 @@
 #   SERVER SEX SERVER_NAME   server for the plain build (127.0.0.1), M, "<server name>" (Local)
 #   FRAMES       frames for smoke (default 600)
 #   WIZARD_ARGS  more caravan_wizard.py flags, e.g. WIZARD_ARGS="--tests"
-#   ARGS         more ragexe arguments for run / run-caravan / smoke
+#   ARGS         more caravan arguments for run / run-caravan / smoke
 
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
@@ -46,13 +46,14 @@ WIZARD_ARGS ?=
 ARGS        ?=
 
 BASELINE    ?= build/exe-baseline
+APPIMAGE_DIR ?= $(BUILD_DIR)
 
 # zsh passes DATA=~/RO to make unexpanded, and a quoted "~" never expands.
 home         = $(patsubst ~%,$(HOME)%,$(1))
 DATA_DIR     = $(call home,$(DATA))
 SELECTION_FILE = $(call home,$(SELECTION))
 
-# --data for the wizard (macOS: copies ragexe.app there) and the client.
+# --data for the wizard (macOS: copies caravan.app there) and the client.
 data_flag    = $(if $(DATA),--data "$(DATA_DIR)")
 login        = -t:$(PASSWORD) $(ACCOUNT) $(SEX) "$(SERVER_NAME)"
 login_hint   = -t:$(or $(PASSWORD),<password>) $(or $(ACCOUNT),<account>) $(SEX) "$(SERVER_NAME)"
@@ -100,7 +101,7 @@ wizard-list: ## list the capabilities
 
 ## Plain build (no capabilities, build/port/<preset>)
 
-.PHONY: configure build test app all clean
+.PHONY: configure build test app appimage all clean
 configure: ## configure the plain build
 	$(CMAKE) --preset $(PRESET)
 
@@ -110,12 +111,16 @@ build: configure ## build the client and the tools
 test: build ## build, then run the tests
 	$(CTEST) --preset $(PRESET)
 
-app: configure ## macOS: pack bin/ragexe.app
-	$(CMAKE) --build --preset $(PRESET) --target ragexe_app
+app: configure ## macOS: pack bin/caravan.app
+	$(CMAKE) --build --preset $(PRESET) --target caravan_app
 
-all: test ## build and test (and pack ragexe.app on macOS)
+appimage: configure ## Linux: pack bin/caravan into an AppImage (APPIMAGE_DIR: which build, default the plain one)
+	$(CMAKE) --build "$(APPIMAGE_DIR)" --target caravan
+	Port/tools/linux/make_appimage.sh "$(APPIMAGE_DIR)/bin"
+
+all: test ## build and test (and pack caravan.app on macOS)
 ifeq ($(UNAME),Darwin)
-	$(CMAKE) --build --preset $(PRESET) --target ragexe_app
+	$(CMAKE) --build --preset $(PRESET) --target caravan_app
 endif
 
 clean: ## delete the plain build tree (keeps the Caravan, sanitizer and exe trees)
@@ -127,40 +132,40 @@ clean: ## delete the plain build tree (keeps the Caravan, sanitizer and exe tree
 run: ## run the plain build against SERVER (default 127.0.0.1)
 	$(need_data)
 	$(need_login)
-	"$(BUILD_DIR)/bin/ragexe" --data "$(DATA_DIR)" --server $(SERVER) $(login) $(ARGS)
+	"$(BUILD_DIR)/bin/caravan" --data "$(DATA_DIR)" --server $(SERVER) $(login) $(ARGS)
 
 run-caravan: ## run the wizard's build (its server comes from clientinfo.xml when built in)
 	$(need_data)
 	$(need_login)
-	"$(CARAVAN_DIR)/bin/ragexe" --data "$(DATA_DIR)" $(login) $(ARGS)
+	"$(CARAVAN_DIR)/bin/caravan" --data "$(DATA_DIR)" $(login) $(ARGS)
 
 smoke: ## run the plain build for FRAMES frames, no sound, message boxes logged
 	$(need_data)
 	$(need_login)
-	RODECOMP_AUDIO=null RODECOMP_NO_DIALOGS=1 "$(BUILD_DIR)/bin/ragexe" --data "$(DATA_DIR)" --server $(SERVER) \
+	RODECOMP_AUDIO=null RODECOMP_NO_DIALOGS=1 "$(BUILD_DIR)/bin/caravan" --data "$(DATA_DIR)" --server $(SERVER) \
 	  --frames $(FRAMES) $(login) $(ARGS)
 
 validate: ## run the plain build with the Vulkan validation layers
 	$(need_data)
 	$(need_login)
-	"$(BUILD_DIR)/bin/ragexe" --data "$(DATA_DIR)" --server $(SERVER) --validation $(login) $(ARGS)
+	"$(BUILD_DIR)/bin/caravan" --data "$(DATA_DIR)" --server $(SERVER) --validation $(login) $(ARGS)
 
-install: ## macOS: copy the wizard's ragexe.app into DATA
+install: ## macOS: copy the wizard's caravan.app into DATA
 	$(need_data)
-	@test -d "$(CARAVAN_DIR)/bin/ragexe.app" || { echo "No $(CARAVAN_DIR)/bin/ragexe.app: run make wizard first" >&2; exit 1; }
-	rm -rf "$(DATA_DIR)/ragexe.app" && cp -R "$(CARAVAN_DIR)/bin/ragexe.app" "$(DATA_DIR)/ragexe.app"
-	@echo 'Run it with: open -n "$(DATA_DIR)/ragexe.app" --args $(login_hint)'
+	@test -d "$(CARAVAN_DIR)/bin/caravan.app" || { echo "No $(CARAVAN_DIR)/bin/caravan.app: run make wizard first" >&2; exit 1; }
+	rm -rf "$(DATA_DIR)/caravan.app" && cp -R "$(CARAVAN_DIR)/bin/caravan.app" "$(DATA_DIR)/caravan.app"
+	@echo 'Run it with: open -n "$(DATA_DIR)/caravan.app" --args $(login_hint)'
 
 ## Debugging builds (trees of their own)
 
 .PHONY: tsan audit
 tsan: ## ThreadSanitizer build in build/port/<preset>-tsan
 	$(CMAKE) --preset $(PRESET) -B "build/port/$(PRESET)-tsan" -DRODECOMP_PORT_TSAN=ON
-	$(CMAKE) --build "build/port/$(PRESET)-tsan" --target ragexe
+	$(CMAKE) --build "build/port/$(PRESET)-tsan" --target caravan
 
 audit: ## list 64-to-32-bit narrowing (RODECOMP_PORT_X64_AUDIT) in build/port/<preset>-audit
 	$(CMAKE) --preset $(PRESET) -B "build/port/$(PRESET)-audit" -DRODECOMP_PORT_X64_AUDIT=ON
-	$(CMAKE) --build "build/port/$(PRESET)-audit" --target ragexe
+	$(CMAKE) --build "build/port/$(PRESET)-audit" --target caravan
 
 ## Matching build (x86 Ragexe.exe; needs the td toolchain, AGENTS.md)
 

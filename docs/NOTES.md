@@ -153,7 +153,7 @@ headers on an include path ahead of `Source/`, so `DCSurface.cpp` creates
   per frame, the render-finished semaphore per swapchain image (it may only be
   reused once that image is acquired again). The frame fence is reset only after
   a successful acquire, so an out-of-date acquire cannot deadlock.
-- **Validation**: the debug messenger counts errors; `ragexe` exits with 1 and
+- **Validation**: the debug messenger counts errors; `caravan` exits with 1 and
   the headless test fails if any were reported. CI runs Linux under
   lavapipe + `vulkan-validationlayers`.
 - **Windows subsystem**: console for now (logs visible); GUI subsystem with
@@ -430,7 +430,7 @@ message boxes), the ASan build option.
 ### Linux Win32 layer (2026-12-01)
 
 `compat/linux/impl/` implements the 204 Win32 / MSVC CRT functions the client
-links against, on POSIX and SDL3. It is an OBJECT library linked into `ragexe`.
+links against, on POSIX and SDL3. It is an OBJECT library linked into `caravan`.
 
 | File | Covers |
 |---|---|
@@ -655,7 +655,7 @@ logged once per name.
 - The Korean login is SSO: the account and the token come from the launcher's
   command line, `1rag1 -t:<token> <account> <sex> <server>` (Launcher.cpp), and
   the login window is skipped. rAthena takes the token as the password, so
-  `ragexe --data <RO> -t:tester tester M Local` logs in.
+  `caravan --data <RO> -t:tester tester M Local` logs in.
 - Verified on Windows (2026-12-01): login server accepts the SSO login, the
   server list shows, the char server sends the character list (character
   select screen with sprite and stats), and the map server logs the character
@@ -876,7 +876,7 @@ arm64 checks; Linux and Windows build as before.
   own `fopen` & co. (how Linux catches libstdc++'s `std::fstream`) would not
   reach libc++'s calls. dyld's `__DATA,__interpose` does, but only in a dylib
   loaded at launch; dyld ignores it in the main executable (tested). The
-  interposers are built into `libragexe_launch.dylib` next to `ragexe`; they
+  interposers are built into `libcaravan_launch.dylib` next to `caravan`; they
   call `rodecomp_port_host_path` in the executable through a run-time binding
   (`-U`). Calls from inside the interposing image are not redirected, so the
   "real" function there is the libc symbol itself.
@@ -885,7 +885,7 @@ arm64 checks; Linux and Windows build as before.
   puts the client's objects (whose managers load `System/*.lub` from global
   constructors) before `DataFolder.cpp`: CAchievementMgr, CPetEvolutionMgr,
   ... failed to open their files. Every dylib's initializers run before the
-  executable's, so `DataFolder.cpp` is part of `libragexe_launch.dylib` on
+  executable's, so `DataFolder.cpp` is part of `libcaravan_launch.dylib` on
   macOS. The command line comes from `_NSGetArgv` (no `/proc`).
 - **No `/proc`, no `sysinfo`**: `GetModuleFileNameA` uses
   `_NSGetExecutablePath`, `GlobalMemoryStatus` sysctl and the Mach VM
@@ -1056,7 +1056,7 @@ log `Text code page: 1252 (langtype 1 had 0)`, `Typed text: code page 1252`.
 
 - `ctest`: 7/7, the GPU test on MoltenVK (not skipped).
 - `port_vkclear --validation`: Cocoa window, 120 frames, 0 / 0.
-- `ragexe` against the repository's rAthena (`scripts/rathena`, Docker via
+- `caravan` against the repository's rAthena (`scripts/rathena`, Docker via
   OrbStack): SSO login, character select, enter Prontera; the world, RSM
   models, sprites, UI and Korean text render; clean exit (code 0).
 - Audio: miniaudio opens Core Audio (the Mac's speakers).
@@ -1064,15 +1064,15 @@ log `Text code page: 1252 (langtype 1 had 0)`, `Typed text: code page 1252`.
   sessions (only login and entering a map so far), IME composition (SDL text
   editing events, phase 7).
 
-### ragexe.app
+### caravan.app
 
-`cmake --build --preset macos-clang --target ragexe_app` runs
-`tools/macos/make_app.py`: `ragexe` and `libragexe_launch.dylib` in
+`cmake --build --preset macos-clang --target caravan_app` runs
+`tools/macos/make_app.py`: `caravan` and `libcaravan_launch.dylib` in
 `Contents/MacOS`, MoltenVK and the Homebrew libraries (FreeType, fontconfig,
 libpng, brotli, libintl) in `Contents/Frameworks` with `@rpath` install names,
 `fonts.conf` for the macOS font folders (`GdiText.cpp` sets
 `FONTCONFIG_FILE` to it), ad-hoc signature. Without `--data` the app uses the
-folder that contains `ragexe.app`, like the Windows client sits in its data
+folder that contains `caravan.app`, like the Windows client sits in its data
 folder. MoltenVK is used directly (no loader, so no validation layers from the
 bundle). Developer ID signing and notarisation: phase 9.
 
@@ -1104,7 +1104,7 @@ TranslateText, AllowMultipleInstances).
   `features/Features.cpp` only, so switching one rebuilds a few files.
   `Port/tools/caravan_wizard.py` asks for them, configures
   `build/port/caravan-<preset>`, builds, runs the tests on request and
-  (macOS) packages `ragexe.app`.
+  (macOS) packages `caravan.app`.
 - **Recommended set.** The wizard's checklist (and `--recommended`) starts
   with every capability ticked except "read data folder first" and
   DATA.INI: those two depend on the RO folder's layout (loose files that may
@@ -1281,3 +1281,93 @@ TranslateText, AllowMultipleInstances).
   listener got it); login to rAthena and entering the map with langtype 12;
   the CP949 self-check passes. The English texts were not seen on screen (the
   windows that show them need clicks); the unit test covers the matching.
+
+## CI: clang jobs, macOS runner, artifacts (2026-12-03)
+
+- **linux-clang: sized `operator delete`.** The merge of rodecomp/main
+  (#13) brought `PakFileDeleter::Destroy` (Source/Archive/PakFile.cpp),
+  which calls `operator delete(self, sizeof(CPakFile))` like MSVC's scalar
+  deleting destructor. MSVC and GCC declare the sized form by default; Clang
+  only from 19, and Ubuntu 24.04's is 18.1.3 ("no matching function for call
+  to 'operator delete'"). The client units now get `-fsized-deallocation`
+  with Clang / AppleClang (Port/client/CMakeLists.txt), not a `Source/`
+  edit. Checked in an ubuntu:24.04 container with its clang 18.1.3: the call
+  fails without the flag and compiles with it.
+- **windows-clang-cl: STL1000.** The runner's LLVM (`C:\Program Files\LLVM`,
+  20.1.8, first on PATH) is older than the STL of its Visual Studio 18
+  accepts ("Unexpected compiler version, expected Clang 22 or newer"). The
+  job now puts Visual Studio's own clang-cl first (`%VCINSTALLDIR%Tools\Llvm`),
+  which matches its STL, and only without that component builds with the
+  runner's LLVM and `_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH` (a warning in
+  the log). Locally, a clang-cl older than the STL fails the same way; use
+  Visual Studio's or a newer LLVM. (The job, and that step, were then
+  dropped: see "One job per platform" below.)
+- **macOS job cancelled.** `macos-14` was retired; the job was cancelled
+  within a second with "The configuration 'macos-14-arm64-us-default' is not
+  supported" and no runner. It runs on `macos-15` now.
+- **Artifacts.** The workflow uploaded none. It now uploads
+  `caravan-windows-x64` (windows-msvc `caravan.exe` and `bin/*.dll`),
+  `caravan-linux-x86_64` (`caravan` in a tarball, which keeps the
+  executable bit a zip drops) and `caravan-macos-arm64` (`caravan.app` zipped
+  with `ditto`, which keeps its symlinks and ad hoc signature). Only the
+  client is uploaded: the tools (`port_grf_probe`, `port_gr2_probe`,
+  `port_vkclear`) are for development and stay out.
+- **Artifacts carry the capabilities.** Every job
+  configures with `CARAVAN_CAPABILITIES`: the repository's Actions variable of
+  that name, so the set changes without a commit, else `--recommended
+  --enable data-folder-first,data-ini` (every capability today but named, so
+  a capability added later is not shipped without a decision). The value
+  reaches the steps through the environment only, never pasted into script
+  text. Taking the wizard's output inside `eval "args=($(...))"` let a bad
+  value build without capabilities (the substitution's failure does not stop
+  `bash -e` there); a plain assignment first does, and PowerShell checks
+  `$LASTEXITCODE`. The options
+  come from `caravan_wizard.py --cmake-args`, which prints the `-D` options
+  of a selection and exits, so the list is not repeated in YAML and the build
+  stays in the preset's folder (the test and artifact paths do not change).
+  (The clang jobs first built the plain client; since the rename below every
+  job builds the capabilities.) Windows
+  configures from PowerShell: Git Bash's `/usr/bin/link` would shadow
+  MSVC's `link.exe`. Checked locally: the bash configure of the workflow
+  turns on the ten capabilities, the macOS build passes, ctest 8/8. The
+  PowerShell step is not run outside CI.
+
+## The executable is `caravan`; AppImage (2026-12-03)
+
+- **Rename.** The client executable, its CMake targets and the macOS
+  bundle were `ragexe`, the name of the original `Ragexe.exe`; they are now
+  `caravan` (`caravan.exe`), targets `caravan` / `caravan_app`,
+  `caravan.app` (bundle identifier `org.rodecomp.caravan`) and
+  `libcaravan_launch.dylib`, and the CI artifacts `caravan-*`. The client
+  does not depend on its own file name: the one check that does, the
+  launcher's search for a running `Ragexe.exe` / `Sakexe.exe`
+  (`CheckClientProcessNT`, Source/Client/Application/Launcher.cpp), is
+  compiled out with `RODECOMP_PORT`. `Source/`, the matching build and the
+  `RODECOMP_*` names are unchanged. A folder that has an older `ragexe.app`
+  keeps it; the wizard's `--data` copies `caravan.app` next to it.
+- **Every CI job builds the capabilities.** The clang jobs no longer build
+  the plain client: all five configure with `CARAVAN_CAPABILITIES`. The
+  plain configuration is the capabilities' "off" branch (each hook returns
+  at once) and builds locally with the preset alone.
+- **AppImage.** `Port/tools/linux/make_appimage.sh <bin> [out]` packs
+  `caravan` with linuxdeploy (MIT), pinned to release 1-alpha-20251107-1 and
+  checked by the SHA-256 GitHub lists for the release asset, x86_64 and
+  aarch64. linuxdeploy bundles the libraries caravan links except its
+  exclude list (glibc, libvulkan, fontconfig, freetype, X11 / Wayland), so the
+  host's Vulkan driver and fonts are used; the AppImage needs the glibc of
+  the system it was built on (2.39 on the CI's Ubuntu 24.04).
+  `APPIMAGE_EXTRACT_AND_RUN=1` because runners and containers have no FUSE.
+  The icon (`Port/tools/linux/caravan.svg`, a covered wagon) is drawn for
+  Caravan, not taken from the game. Started from an AppImage, the executable
+  sits in a temporary mount and the working directory is the caller's, so
+  `DataFolder.cpp` takes the folder of `$APPIMAGE` (set by the AppImage
+  runtime) when neither `--data` nor `RODECOMP_DATA_DIR` is given, like
+  `caravan.app`. Not yet run outside CI: the linux-clang job is the first
+  run of the script and of the AppImage.
+- **One job per platform.** CI builds windows-msvc, linux-clang and
+  macos-clang only, each uploading its artifacts (Linux: the tarball and
+  the AppImage, built with Clang). linux-gcc and windows-clang-cl were
+  dropped from CI to halve its time; both presets stay in
+  CMakePresets.json and build locally, and the compiler-specific notes
+  (GCC flags, the clang-cl STL1000 above) still apply there.
+

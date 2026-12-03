@@ -1,10 +1,10 @@
 // Windows: every message box the client shows is also written to the port log
 // (the client reports most load errors that way). With RODECOMP_NO_DIALOGS=1
-// (set by `ragexe --frames N`) the box is not shown and the call returns as if
+// (set by `caravan --frames N`) the box is not shown and the call returns as if
 // the default button was pressed, so automated runs never block.
 //
 // Same technique as RegistryImports.cpp: the client calls MessageBoxA through
-// its import pointer, which this file defines. Compiled into ragexe directly.
+// its import pointer, which this file defines. Compiled into caravan directly.
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
