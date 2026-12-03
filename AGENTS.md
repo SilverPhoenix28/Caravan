@@ -126,19 +126,33 @@ upstream's new decompiled code, then the port's 64-bit / Linux edits must
 still be applied on top of it.
 
 1. `git fetch rodecomp`, then branch from `main` as
-   `port/rodecomp-sync-<short sha of rodecomp/main>` (see "Branches") and
-   `git merge rodecomp/main`. Never rebase or cherry-pick upstream
-   commits; the merge keeps upstream's history.
-2. **Merge the sync PR with a merge commit, not a squash.** Squashing loses
-   the link to upstream, so the next sync gets a stale merge base and
-   conflicts on code that is already in `main`. That happened with #13
-   (squashed "up to 5f7cc023b"): the next merge used a much older ancestor and
-   conflicted on whole rewritten functions. If a sync was squashed anyway,
-   put the upstream commit in the subject (`merge rodecomp/main up to <sha>`)
-   and use it as the base when you resolve conflicts (step 3).
-3. **Resolve against the real base.** When the conflicts look larger than
-   the port's edits, or a hunk pairs unrelated code, redo the 3-way merge per
-   file with the last synced upstream commit as the base:
+   `port/rodecomp-sync-<short sha of rodecomp/main>` (see "Branches").
+   Never rebase or cherry-pick upstream commits.
+2. **Give git the real merge base before you merge.** Sync PRs are
+   squash-merged like every other PR, so `main` has no link to upstream and
+   `git merge` would pick a stale base. It then conflicts on code that is
+   already in `main` (the sync after #13 used 41343cfaa instead of
+   5f7cc023b and got 22 conflicted files). The squash subject of the last
+   sync names the upstream commit (`merge rodecomp/main up to <sha>`); add
+   that commit as a second parent of the squash commit with a local graft:
+
+   ```sh
+   last=$(git log -1 --format=%H --grep='^Port (source): merge rodecomp/main up to' main)
+   sha=<upstream sha from that subject>
+   git replace --graft $last $last^ $sha
+   git merge-base HEAD rodecomp/main     # must print $sha
+   git merge rodecomp/main
+   # resolve, commit, then remove the graft:
+   git replace -d $last
+   ```
+
+   The graft lives only in `.git/refs/replace`. Do not push it, and do not
+   rewrite `main`'s history instead. Git warns that the GPG signature is
+   dropped; that applies only to the local replacement object.
+3. **If a merge already started with the wrong base** (the conflicts look
+   larger than the port's edits, or a hunk pairs unrelated code), either
+   `git merge --abort` and do step 2, or redo the 3-way merge per
+   conflicted file with the last synced upstream commit as the base:
 
    ```sh
    git show HEAD:$f > ours; git show <last synced sha>:$f > base
@@ -174,9 +188,11 @@ still be applied on top of it.
    upstream's own changes alter the exe. The merged tree must give that
    exe byte for byte (`compare_exe.py`); any difference comes from a port
    edit and must be fixed.
-7. Commit subject: `Port (source): merge rodecomp/main up to <short sha>`.
-   In the body, list the conflicts that needed a port edit again and the
-   `compare_exe.py` result.
+7. Commit and PR subject: `Port (source): merge rodecomp/main up to <short sha>`.
+   **The squash commit on `main` must keep that subject**, with the sha:
+   it is the only record of what was synced, and step 2 of the next sync
+   reads it. In the body, list the conflicts that needed a port edit again
+   and the `compare_exe.py` result.
 
 ## Lessons that cost time (read before debugging)
 
@@ -287,7 +303,7 @@ Rules for merging:
 - Any `Source/` or `ThirdParty/` change carries the compare_exe.py output
   showing `MATCHING BUILD UNCHANGED`; without it the PR does not merge.
 - Squash-merge single-topic PRs; keep separate commits when they are separate
-  logical steps. Exception: rodecomp sync PRs get a merge commit (see
-  "Syncing with rodecomp"). The merge commit subject follows the commit pattern.
+  logical steps. The merge commit subject follows the commit pattern (for
+  rodecomp syncs it must keep the upstream sha, see "Syncing with rodecomp").
 - A PR touching the hard rules above (security stubs, server redirect, new
   third-party code or its licence) needs the maintainer's explicit review.
