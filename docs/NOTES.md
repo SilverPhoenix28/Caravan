@@ -1419,3 +1419,30 @@ TranslateText, AllowMultipleInstances).
   detection above is ready; a `windows-11-arm` job and sse2neon under MSVC
   are the next steps.
 
+## Release workflow (2026-12-03)
+
+- `release.yml` calls `port.yml` (`workflow_call`) instead of copying its
+  jobs, so a release is built and tested exactly like CI; it then downloads
+  every `caravan-*` artifact, so a platform added to `port.yml` is released
+  without editing `release.yml` (the notes table has a generic row for an
+  unknown file).
+- `port.yml` now runs on branch pushes only (`branches: ["**"]`): path
+  filters do not apply to tag pushes, so a release tag would otherwise
+  build twice.
+- The upload-artifact zips are unpacked by download-artifact; the Windows
+  folder (exe and DLLs) is zipped again, the AppImages are renamed
+  `caravan-linux-<arch>.AppImage` next to their tarballs.
+- The workflow creates the tag (manual runs only, `workflow_dispatch` with
+  the version): a `check` job refuses a malformed version or an existing tag
+  or release before the build, and the tag is pushed only after every
+  platform passed, so a failed release leaves nothing to clean up. It is
+  annotated (github-actions as tagger, the entered notes as message) and
+  points at `github.sha`, the commit the build jobs built. A tag pushed with
+  `GITHUB_TOKEN` starts no other workflow.
+- `gh release create --verify-tag --notes-file ... --generate-notes` puts
+  the written notes first and GitHub's merged pull requests after them.
+  Inputs reach the scripts through `env`, never pasted into them.
+- Checked locally: actionlint, and the collect / notes steps run on fake
+  artifacts shaped like the real ones. The workflow itself first runs with
+  the first release.
+

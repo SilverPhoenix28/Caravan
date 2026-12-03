@@ -143,6 +143,30 @@ and variables > Actions > Variables) holding wizard flags, e.g.
 `--recommended --enable data-folder-first,data-ini`. A value the wizard
 rejects fails the configure step instead of building without capabilities.
 
+### Releases
+
+`.github/workflows/release.yml` publishes a GitHub release. It builds every
+platform with `port.yml` (the same jobs, capabilities and tests), then
+attaches one file per build: `caravan-windows-x64.zip`,
+`caravan-linux-<arch>.tar.gz`, `caravan-linux-<arch>.AppImage`,
+`caravan-macos-<arch>.zip`, and a `SHA256SUMS`.
+
+Run it from the Actions tab (release > Run workflow): pick the branch
+(normally `main`), enter the version (`v0.9.0`), optionally notes for the
+release, and whether it is a draft. The workflow creates the tag itself: it
+first checks that neither the tag nor the release exists, builds, and only
+when every platform passed tags the commit it built (annotated, the notes as
+its message) and publishes the release. A failed build leaves no tag. A
+version with a hyphen (`v0.9.0-rc1`) makes a pre-release. With the `gh` CLI:
+
+```sh
+gh workflow run release.yml -f version=v0.9.0 -f notes="What this release brings"
+```
+
+The release notes are a downloads table, how to run, the capabilities built
+in, the notes entered, then GitHub's list of pull requests merged since the
+previous release.
+
 Names from before the rename keep their `rodecomp` spelling for now: the
 `RODECOMP_*` environment variables and CMake options, `rodecomp-registry.txt`
 and the CMake project name. They work as documented below.

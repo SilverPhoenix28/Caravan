@@ -1,0 +1,182 @@
+# Release: builds every platform with port.yml (the same jobs, capabilities
+# and tests as CI), then creates the version tag and publishes a GitHub
+# release with the client of each platform, a SHA256SUMS file and release
+# notes.
+#
+# Run it from the Actions tab ("release" > Run workflow): pick the branch
+# (normally main), enter the version (v0.9.0) and, optionally, notes for this
+# release. The workflow checks that neither the tag nor the release exists,
+# builds, and only when every platform passed creates the annotated tag on
+# the commit it built (github-actions as tagger, the notes as its message)
+# and the release. A failed build leaves no tag behind. A version with a
+# hyphen (v0.9.0-rc1) makes a pre-release.
+#
+# Release notes: a fixed header (downloads, how to run, the capabilities the
+# builds carry), the notes entered, then GitHub's list of the pull requests
+# merged since the previous release.
+#
+# The assets are clients only: no game data, no third-party redistributables
+# beyond what the build itself links (AGENTS.md, hard rule 5).
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. v0.9.0 (v0.9.0-rc1: pre-release); the tag is created"
+        required: true
+      notes:
+        description: "Notes for this release (optional; also the tag's message)"
+        required: false
+        default: ""
+      draft:
+        description: "Create the release as a draft"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  # Before the 30-minute build: a bad or taken version fails at once.
+  check:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check the version
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::'$TAG' is not a version (v1.2.3 or v1.2.3-rc1)"
+            exit 1
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::tag $TAG already exists; choose another version"
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::release $TAG already exists; choose another version"
+            exit 1
+          fi
+
+  build:
+    needs: check
+    uses: ./.github/workflows/port.yml
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.version }}
+      NOTES: ${{ inputs.notes }}
+      DRAFT: ${{ inputs.draft }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # The commit the build jobs built (github.sha of this run).
+      - uses: actions/checkout@v4
+
+      # One folder per artifact (caravan-<platform>-<arch>[-appimage]).
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: caravan-*
+          path: artifacts
+
+      # The Windows artifact is a folder (caravan.exe and its DLLs): zip it.
+      # The others are single files, copied; the AppImages are renamed
+      # caravan-linux-<arch>.AppImage to sit next to their tarballs.
+      - name: Collect the assets
+        run: |
+          mkdir assets
+          for dir in artifacts/*/; do
+            name="$(basename "$dir")"
+            case "$name" in
+              caravan-windows-*)
+                (cd "$dir" && zip -q -r "$GITHUB_WORKSPACE/assets/$name.zip" .) ;;
+              caravan-linux-*-appimage)
+                for file in "$dir"*.AppImage; do
+                  arch="$(basename "$file" .AppImage)"
+                  cp "$file" "assets/caravan-linux-${arch#caravan-}.AppImage"
+                done ;;
+              *)
+                cp "$dir"/* assets/ ;;
+            esac
+          done
+          (cd assets && sha256sum -- * > SHA256SUMS)
+          ls -l assets
+          cat assets/SHA256SUMS
+
+      - name: Write the release notes
+        run: |
+          {
+            echo "## Downloads"
+            echo
+            echo "| Platform | File |"
+            echo "|---|---|"
+            for file in assets/*; do
+              name="$(basename "$file")"
+              case "$name" in
+                caravan-windows-x64.zip)            echo "| Windows x64 | \`$name\` (caravan.exe and its DLLs) |" ;;
+                caravan-linux-*.AppImage)           arch="${name#caravan-linux-}"; echo "| Linux ${arch%.AppImage} | \`$name\` (AppImage: one file, most distributions) |" ;;
+                caravan-linux-*.tar.gz)             arch="${name#caravan-linux-}"; echo "| Linux ${arch%.tar.gz} | \`$name\` (the caravan executable) |" ;;
+                caravan-macos-arm64.zip)            echo "| macOS, Apple Silicon | \`$name\` (caravan.app) |" ;;
+                caravan-macos-x86_64.zip)           echo "| macOS, Intel | \`$name\` (caravan.app) |" ;;
+                SHA256SUMS)                         ;;
+                *)                                  echo "| | \`$name\` |" ;;
+              esac
+            done
+            echo
+            echo "Check a download with \`sha256sum -c SHA256SUMS --ignore-missing\`."
+            echo
+            echo "## Running"
+            echo
+            echo "Bring your own Ragnarok Online folder: no game data is included."
+            echo "Put the client in that folder (or pass \`--data <folder>\`) and"
+            echo "\`--server <host>\` for your server; see"
+            echo "[docs/README.md](https://github.com/$GH_REPO/blob/$TAG/docs/README.md)."
+            echo
+            echo "- macOS: the app is signed ad hoc; after unzipping, run"
+            echo "  \`xattr -dr com.apple.quarantine caravan.app\`."
+            echo "- Linux: the downloads lose their executable bit; \`chmod +x\` them."
+            echo "  The AppImage needs glibc 2.39 or newer."
+            echo
+            echo "Built with the capabilities: \`$CARAVAN_CAPABILITIES\`."
+            echo
+            if [ -n "$NOTES" ]; then
+              echo "## Notes"
+              echo
+              printf '%s\n' "$NOTES"
+              echo
+            fi
+          } > notes.md
+          cat notes.md
+        env:
+          # The same expression as port.yml's env (keep them in step).
+          CARAVAN_CAPABILITIES: ${{ vars.CARAVAN_CAPABILITIES || '--recommended --enable data-folder-first,data-ini' }}
+
+      # Annotated, on the commit that was built. A tag pushed with
+      # GITHUB_TOKEN starts no other workflow (and port.yml builds branch
+      # pushes only).
+      - name: Create the tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898088+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "${NOTES:-Caravan ${TAG#v}}" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+
+      # --generate-notes appends GitHub's list of merged pull requests and
+      # contributors since the previous release to notes.md.
+      - name: Create the release
+        run: |
+          flags=(--title "Caravan ${TAG#v}" --notes-file notes.md --generate-notes --verify-tag)
+          [[ "$TAG" == *-* ]] && flags+=(--prerelease)
+          [[ "$DRAFT" == "true" ]] && flags+=(--draft)
+          gh release create "$TAG" "${flags[@]}" assets/*
