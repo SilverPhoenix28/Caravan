@@ -67,7 +67,7 @@ below lists more):
 Capabilities (Port/features, `Port/tools/caravan_wizard.py`): clientinfo.xml
 (core), data folder first, DATA.INI archives, English texts, custom paths
 and service fixes (their plugin TOMLs built in at compile time),
-skip EULA, skip SSO login, multiple instances: done (see NOTES.md, "Capabilities and the build wizard"). Left:
+skip EULA, skip SSO login, multiple instances, text code page for every langtype: done (see NOTES.md, "Capabilities and the build wizard" and phase 8). Left:
 the rest of the ClientInfo plugin (server list window, login packet
 options), seeing the English texts in game, and the Windows check of
 multiple instances.
@@ -255,7 +255,7 @@ Debug aids: `RODECOMP_SCREENSHOT` / `RODECOMP_SCREENSHOT_FRAME`,
 | Tests: `port_audio_test` (null backend) | passes | passes |
 | Listening check in game (effects, BGM, volumes, `/bgm` `/sound`) | to do (user) | to do |
 | Video (Bink) | skipped (no open decoder); to decide | same |
-| IME / text input | typed text works; Korean composition to do | same |
+| IME / text input | typed text works (accents in the service's code page, NOTES.md phase 8); Korean composition to do | same |
 
 
 ## Phase 8: macOS on Apple Silicon (done)

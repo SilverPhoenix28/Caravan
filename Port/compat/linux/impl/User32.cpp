@@ -107,6 +107,18 @@ std::string& ClipboardText() {
 }
 HGLOBAL g_clipboardData = nullptr;
 
+// The code page of the client's text (platform/TextInput.h). Atomic: set on
+// the main thread before the window exists, read by the event pump.
+std::atomic<UINT> g_clientTextCodePage{CP_ACP};
+
+std::string Utf8ToClientText(std::string_view text) {
+  return FromWide(g_clientTextCodePage.load(), Utf8ToWide(text));
+}
+
+std::string ClientTextToUtf8(std::string_view text) {
+  return WideToUtf8(ToWide(g_clientTextCodePage.load(), text));
+}
+
 std::string Lower(std::string text) {
   for (char& c : text) {
     c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -410,8 +422,9 @@ void Translate(const SDL_Event& event) {
       WindowObject* window = FromSdlId(event.text.windowID);
       if (window == nullptr) window = main;
       if (window == nullptr || event.text.text == nullptr) break;
-      // ANSI windows receive a double-byte character as two WM_CHAR bytes.
-      const std::string ansi = Utf8ToAnsi(event.text.text);
+      // ANSI windows receive a double-byte character as two WM_CHAR bytes,
+      // in the client's text code page (1252 for Brazil, so "é" is 0xE9).
+      const std::string ansi = Utf8ToClientText(event.text.text);
       for (char c : ansi) {
         Post(thread, ToHwnd(window), WM_CHAR, static_cast<unsigned char>(c), 1);
       }
@@ -558,6 +571,15 @@ bool SetExclusiveFullscreen(HWND window, int width, int height, int refreshRate,
 
 }  // namespace port::win32
 
+namespace port {
+
+void SetClientTextCodePage(unsigned codePage) {
+  win32::g_clientTextCodePage = codePage;
+  PORT_LOG_INFO("Typed text: code page %u", win32::ResolveCodePage(codePage));
+}
+
+}  // namespace port
+
 using namespace port::win32;
 
 extern "C" {
@@ -618,6 +640,13 @@ HWND CreateWindowExA(DWORD, LPCSTR className, LPCSTR windowName, DWORD style, in
         g_guiThread = window->thread;
         SDL_StartTextInput(window->sdl);
         RefreshRect(window);
+        // The client's input object (CLanguageBase) is built before
+        // InitializeLanguage sets g_textCodePage, so its code page stays 0
+        // (the ANSI code page, 949 here) until a WM_INPUTLANGCHANGE; its
+        // cursor and Backspace would then take "éa" for one double-byte
+        // character. The client only reads the layout (lParam).
+        const HKL layout = GetKeyboardLayout(0);
+        Post(window->thread, ToHwnd(window), WM_INPUTLANGCHANGE, DEFAULT_CHARSET, reinterpret_cast<LPARAM>(layout));
       }
     }
   }
@@ -1254,7 +1283,7 @@ HANDLE GetClipboardData(UINT format) {
   std::string text = ClipboardText();
   if (g_sdlReady && SDL_HasClipboardText()) {
     char* utf8 = SDL_GetClipboardText();
-    text = Utf8ToAnsi(utf8 != nullptr ? utf8 : "");
+    text = Utf8ToClientText(utf8 != nullptr ? utf8 : "");
     SDL_free(utf8);
   }
   // The returned block belongs to the clipboard, which frees the previous one.
@@ -1274,7 +1303,7 @@ HANDLE SetClipboardData(UINT format, HANDLE data) {
   }
   ClipboardText() = static_cast<const char*>(data);
   if (g_sdlReady) {
-    SDL_SetClipboardText(AnsiToUtf8(ClipboardText()).c_str());
+    SDL_SetClipboardText(ClientTextToUtf8(ClipboardText()).c_str());
   }
   // The clipboard now owns the block.
   GlobalFree(data);

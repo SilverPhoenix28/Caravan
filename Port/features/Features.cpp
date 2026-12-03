@@ -9,6 +9,7 @@
 // client, so the same decisions are made here at those hook points.
 #include "features/CaravanHooks.h"
 
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -25,13 +26,19 @@
 #include "Contents/Configuration/ServiceEnums.h"
 #include "File/File.h"
 #include "Network/Connection/Connection.h"
+#include "Network/TextEncoding.h"
 #include "Resource/Xml/XmlNode.h"
+#include "Utility/Text/LanguageCharset.h"
+#include "Utility/Text/TextTokens.h"
 #include "features/CustomPaths.h"
 #include "features/DataIni.h"
 #include "features/PluginSettings.h"
 #include "features/TextPatterns.h"
 #include "net/ServerRedirect.h"
 #include "platform/Log.h"
+#if !defined(_WIN32)
+#include "platform/TextInput.h"
+#endif
 #if defined(CARAVAN_DATA_INI_EMBEDDED)
 #include "CaravanDataIni.h"
 #endif
@@ -95,6 +102,14 @@ constexpr bool kMultipleInstances = true;
 #else
 constexpr bool kMultipleInstances = false;
 #endif
+// CARAVAN_TEXT_CODE_PAGE: the code page every langtype keeps its text in
+// (CARAVAN_TEXT_CODE_PAGE_NUMBER, 1252 by default); 0 keeps the service's.
+#if defined(CARAVAN_TEXT_CODE_PAGE)
+constexpr unsigned kTextCodePage = CARAVAN_TEXT_CODE_PAGE_NUMBER;
+static_assert(kTextCodePage != 0, "CARAVAN_TEXT_CODE_PAGE_NUMBER must be a code page number");
+#else
+constexpr unsigned kTextCodePage = 0;
+#endif
 
 void LogCapabilities() {
   std::string list;
@@ -113,6 +128,8 @@ void LogCapabilities() {
   add(kSkipEula, "skip EULA");
   add(kSkipSso, "skip SSO login");
   add(kMultipleInstances, "multiple instances");
+  const std::string textCodePage = "text code page " + std::to_string(kTextCodePage);
+  add(kTextCodePage != 0, textCodePage.c_str());
   PORT_LOG_INFO("Caravan capabilities: %s", list.empty() ? "none (the client's own behaviour)" : list.c_str());
 }
 
@@ -517,6 +534,24 @@ void CaravanBeforeServiceStrings() {
 }
 
 void CaravanAfterServiceStrings() {
+  if (kTextCodePage != 0) {
+    // InitializeLanguage just chose the service's code page (0, the ANSI code
+    // page, for the English services: 949 in the port, so "é" was a lead byte
+    // to the edit boxes). Replacing it makes the edit boxes, the client's input
+    // object (on its next WM_INPUTLANGCHANGE) and the UTF-8 tables converted
+    // with g_textCodePage all use the chosen one, as a client on a Windows with
+    // that ANSI code page would for those services.
+    PORT_LOG_INFO("Text code page: %u (langtype %d had %u)", kTextCodePage, g_serviceType, g_textCodePage);
+    g_textCodePage = kTextCodePage;
+  }
+#if !defined(_WIN32)
+  // Not a capability: typed text has to reach the client in the code page it
+  // keeps its text in (platform/TextInput.h), chosen by InitializeLanguage
+  // just now. Same rule as CLanguageBase's code page; with
+  // CARAVAN_TEXT_CODE_PAGE that one wins over the keyboard's too.
+  const auto language = static_cast<std::uint16_t>(reinterpret_cast<std::uintptr_t>(GetKeyboardLayout(0)));
+  port::SetClientTextCodePage(kTextCodePage != 0 ? kTextCodePage : g_inlineCharset ? LanguageCodePage(language) : g_textCodePage);
+#endif
   if (kCustomPaths && !CustomPaths().licence.empty()) {
     g_licenceFileName = CustomPaths().licence.c_str();
   }

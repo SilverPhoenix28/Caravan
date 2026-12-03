@@ -950,6 +950,57 @@ Under TSan the first run also hung after "Client exited with 0": `atos`
 failed to symbolise and TSan waited on it. Point it at Homebrew's LLVM:
 `TSAN_OPTIONS=external_symbolizer_path=/opt/homebrew/opt/llvm/bin/llvm-symbolizer`.
 
+### Accented letters typed as `?` (Linux and macOS, 2026-12-03)
+
+With `<langtype>12</langtype>` (Brazil), "é ç â ê ã à è" typed in the chat
+became `?`. SDL hands typed text (and the clipboard) to the shims as UTF-8,
+and `User32.cpp` converted it to the ANSI code page, 949, which has none of
+these letters. The client does not keep its text in the ANSI code page:
+`InitializeLanguage` sets `g_textCodePage` per service (1252 Brazil and
+France, 1251 Russia, 1258 Vietnam, 949 Korea, 0 = ANSI for the English
+services). It draws text with its own per-charset code page
+(`TextContext::CodePage`), so only input was wrong. On Windows, `WM_CHAR` for
+an ANSI window comes in the input language's code page, so nothing is needed
+there.
+
+- `CaravanAfterServiceStrings` (always, not a capability) passes
+  `g_inlineCharset ? LanguageCodePage(layout) : g_textCodePage`, the rule of
+  `CLanguageBase`, to `port::SetClientTextCodePage` (`platform/TextInput.h`).
+  The shims convert `WM_CHAR` and `CF_TEXT` (both directions) with it. The log
+  shows `Typed text: code page 1252`.
+- `CLanguageBase defaultCharset` is a function-local static of
+  `InitializeLanguage`, built *before* the switch sets `g_textCodePage`, so its
+  `codePage` is 0 (949 here) until a `WM_INPUTLANGCHANGE`. Its cursor moves and
+  Backspace (`CharPrevExA` / `CharNextExA`) would then treat 0xE9 as a lead
+  byte and "éa" as one character. The shims post one `WM_INPUTLANGCHANGE`
+  when the main SDL window is created; the client's handler sets `codePage`
+  itself.
+- The English services keep code page 0 = 949, because the port's ANSI code
+  page stays Korean for the file names (`RODECOMP_CODEPAGE=1252` changes
+  both). The `CARAVAN_TEXT_CODE_PAGE` capability covers them (next section).
+
+### Text code page for every langtype: `CARAVAN_TEXT_CODE_PAGE` (2026-12-03)
+
+`RODECOMP_CODEPAGE=1252` would let any langtype type accents, but it also
+changes the ANSI code page of paths, fonts and `GetUserDefaultLangID`, and
+Korean file names in the GRF and the data folder then stop matching. The
+capability changes only the client's text code page:
+`CaravanAfterServiceStrings` overwrites `g_textCodePage` with
+`CARAVAN_TEXT_CODE_PAGE_NUMBER` (default 1252) right after
+`InitializeLanguage`, for every langtype, and gives the shims the same
+number. Setting `g_textCodePage` and not only the shims matters: the edit
+boxes step through text with `CharNextExA(g_textCodePage)`, and the client's
+input object takes it on the `WM_INPUTLANGCHANGE` the shims post. With 0
+(949 here) both would read 0xE9 as a lead byte. It also changes the UTF-8
+tables the client converts with `g_textCodePage` (`FromUtf8`: hotkeys, cash
+emotions, reputation, messenger). That is right for Western servers, and the
+reason it is not meant for Korean, Japanese or Chinese ones. Services with
+inline charsets (Germany, instant event) keep `g_inlineCharset`; there the
+shims use the chosen code page, while the input object still follows the
+keyboard (949 in the port). Wizard: the capability's question asks for the
+number; `--text-code-page N` turns it on. Checked on macOS with langtype 1:
+log `Text code page: 1252 (langtype 1 had 0)`, `Typed text: code page 1252`.
+
 ### HiDPI and the system cursor (Linux and macOS, 2026-12-02)
 
 - The client lays its UI out in pixels and is not DPI-aware. The SDL window
