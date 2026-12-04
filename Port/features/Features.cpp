@@ -632,6 +632,12 @@ int CaravanExternalSettingsService(int serviceType) {
   return kServiceFixes && ServiceFixes().koreanExternalSettings ? static_cast<int>(ServiceKorea) : serviceType;
 }
 
+bool CaravanAllowNonAsciiText() {
+  // The server still has the last word (rAthena: char_name_option, and its
+  // own checks on chat); the client only stops refusing the text itself.
+  return kTextCodePage != 0;
+}
+
 bool CaravanSkipMessageRot() {
   return kServiceFixes && ServiceFixes().noMessageRot;
 }

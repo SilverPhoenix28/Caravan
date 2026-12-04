@@ -139,7 +139,8 @@ CAPABILITIES = [
         "accents typed in the chat with any langtype",
         "Keeps the client's text in one code page (1252, Western European, by default) whatever the langtype, "
         "like the original client on a Windows with that code page. With the English langtypes the port "
-        "otherwise uses the Korean code page, so accents typed in the chat (é ç ã) become '?'. Langtype 12 "
+        "otherwise uses the Korean code page, so accents typed in the chat (é ç ã) become '?'. It also "
+        "lifts langtype 1's 'English only' refusal of accented chat lines, room titles and names. Langtype 12 "
         "(Brazil) already uses 1252. Not for Korean, Japanese or Chinese servers: their names in the UTF-8 "
         "tables would become '?'.",
     ),

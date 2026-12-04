@@ -351,6 +351,20 @@ std::vector<SDL_Event>& HeldEvents() {
 }
 bool g_pressedThisFrame[3] = {};  // left, right, middle; g_mutex held
 
+// Whether the last keyboard event was a key-down that no text has followed
+// yet: SDL sends a typed letter's text right after its key-down, before any
+// key-up. g_mutex held.
+// On Windows every WM_CHAR follows a WM_KEYDOWN (the letter's key, or
+// VK_PROCESSKEY when an IME composed it), and the client relies on that:
+// UIWindowMgr::ProcessKeyDown recomputes imeInputActive on each key-down,
+// and the WM_CHAR handler drops the character while it is 0. SDL may deliver
+// text with no key event of its own: a dead-key letter ("´" then "e") on
+// macOS, anything an IBus / XIM input method commits on Linux. The character
+// was then judged by the previous key, typically the Enter that sent the
+// last chat line, and a line starting with "é" lost its first letter until
+// some other key went down. See Translate's SDL_EVENT_TEXT_INPUT.
+bool g_keyDownSinceText = false;
+
 int ButtonIndex(Uint8 button) {
   switch (button) {
     case SDL_BUTTON_LEFT: return 0;
@@ -416,6 +430,7 @@ void Translate(const SDL_Event& event) {
       if (alt) lParam |= 1L << 29;
       const UINT message = down ? (system ? WM_SYSKEYDOWN : WM_KEYDOWN) : (system ? WM_SYSKEYUP : WM_KEYUP);
       Post(thread, ToHwnd(window), message, static_cast<WPARAM>(vk), lParam);
+      g_keyDownSinceText = down;
       break;
     }
     case SDL_EVENT_TEXT_INPUT: {
@@ -425,6 +440,16 @@ void Translate(const SDL_Event& event) {
       // ANSI windows receive a double-byte character as two WM_CHAR bytes,
       // in the client's text code page (1252 for Brazil, so "é" is 0xE9).
       const std::string ansi = Utf8ToClientText(event.text.text);
+      if (!g_keyDownSinceText && !ansi.empty()) {
+        // Text without its key press (see g_keyDownSinceText): give it one,
+        // as Windows' SendInput does for text with no key. VK_PACKET is
+        // bound to no hotkey and ignored by the edit controls, and unlike
+        // VK_PROCESSKEY it does not reach the Taiwanese input's ProcessKey.
+        constexpr WPARAM kVkPacket = 0xE7;
+        Post(thread, ToHwnd(window), WM_KEYDOWN, kVkPacket, 1);
+        Post(thread, ToHwnd(window), WM_KEYUP, kVkPacket, 1 | (1L << 30) | static_cast<LPARAM>(1u << 31));
+      }
+      g_keyDownSinceText = false;
       for (char c : ansi) {
         Post(thread, ToHwnd(window), WM_CHAR, static_cast<unsigned char>(c), 1);
       }
