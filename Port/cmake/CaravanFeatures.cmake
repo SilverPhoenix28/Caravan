@@ -37,7 +37,7 @@ option(CARAVAN_SKIP_SSO
 option(CARAVAN_MULTIPLE_INSTANCES
   "Let several clients run at the same time (Windows; Linux and macOS always allow it)" OFF)
 option(CARAVAN_TEXT_CODE_PAGE
-  "Keep the client's text in one code page for every langtype (accents typed in the chat with the English langtypes)" OFF)
+  "Keep the client's text in one code page for every langtype (accents typed in the chat with the English langtypes, no 'English only' refusal)" OFF)
 set(CARAVAN_TEXT_CODE_PAGE_NUMBER "1252" CACHE STRING
   "With CARAVAN_TEXT_CODE_PAGE: the code page (1252 Western European, 1250, 1251, 1254, ...)")
 

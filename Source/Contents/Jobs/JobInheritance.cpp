@@ -42,6 +42,9 @@
 #include "Resource/World/TerrainResource.h"
 #include "Utility/Math/AffineMatrix.h"
 #include "Contents/Camera/Camera.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 #include "Resource/MSGSTRINGID.h"
 #include "Contents/Actors/Resources/BodyResources.h"
@@ -127,6 +130,11 @@ bool CSession::IsNpcJob(int job) const {
 // OFFSET: 0x00DFA630
 // FUNCTION: fn_23577
 bool CSession::ValidateCharacterName(const char* name) {
+#if defined(RODECOMP_PORT)
+  if (CaravanAllowNonAsciiText()) {
+    return true;
+  }
+#endif
   const int length = static_cast<int>(std::strlen(name));
   for (int index = 0; index < length; ++index) {
     if (name[index] < 0) {

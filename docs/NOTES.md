@@ -1063,6 +1063,16 @@ keyboard (949 in the port). Wizard: the capability's question asks for the
 number; `--text-code-page N` turns it on. Checked on macOS with langtype 1:
 log `Text code page: 1252 (langtype 1 had 0)`, `Typed text: code page 1252`.
 
+The capability also lifts the America service's "English only" refusal
+(`MSI_ENGLISHONLY`). With langtype 1 the client runs every chat line, whisper,
+chat room title and new or changed character name through
+`CSession::ValidateCharacterName`, which rejects any byte above 0x7F, so an
+accented line was answered with that message and not sent. All seven call
+sites go through that one function, so a single hook point
+(`CaravanAllowNonAsciiText`, `Contents/Jobs/JobInheritance.cpp`) makes it
+accept everything when the capability is on. The server keeps its own rules
+(rAthena: `char_name_option` / `char_name_letters` for names).
+
 ### HiDPI and the system cursor (Linux and macOS, 2026-12-02)
 
 - The client lays its UI out in pixels and is not DPI-aware. The SDL window
@@ -1136,11 +1146,13 @@ TranslateText, AllowMultipleInstances).
   has no such executable to hook. The behaviour is reimplemented in
   `Port/features/`, following each plugin's documented decisions; the code is
   Caravan's own (the plugins repository carries no licence).
-- **Hook points.** `Source/` calls `features/CaravanHooks.h` at fifteen places
-  in seven units (plus `luaL_loadfile` in `ThirdParty/lua`, for custom paths), each inside `#if defined(RODECOMP_PORT)` (no comments, no
+- **Hook points.** `Source/` calls `features/CaravanHooks.h` at seventeen places
+  in nine units (plus `luaL_loadfile` in `ThirdParty/lua`, for custom paths), each inside `#if defined(RODECOMP_PORT)` (no comments, no
   new literals): the instance mutex, the `data.grf` load and both sides of
   `InitializeServiceStrings` (`Launcher.cpp`), `PakRegistry::Read`,
-  `UIWindow::DrawTextAt` / `DrawRightAlignedText`, and `CConnection::Connect`.
+  `UIWindow::DrawTextAt` / `DrawRightAlignedText`, `CConnection::Connect`,
+  and `CSession::ValidateCharacterName` among others (the list in
+  `CaravanHooks.h` is complete).
   AGENTS.md rule 2 names them as the one exception to "Source/ only for
   64-bit and Linux fixes". A capability that is off returns at once; the
   matching build never sees the calls.

@@ -14,6 +14,7 @@
 //   Client/Session/Session.cpp       CSession::LoadExternalSettings
 //   Client/Mode/ModeLifetime.cpp     CSession::SetServiceFlags
 //   Contents/Tables/MessageTable.cpp DecodeMessageRot
+//   Contents/Jobs/JobInheritance.cpp CSession::ValidateCharacterName
 //   Client/Mode/LoginMode.cpp        the account login packet (CLoginMode::OnChangeState),
 //                                    the login window's next state (CLoginMode::SendMsg)
 //
@@ -60,6 +61,13 @@ bool CaravanReadDataFolderFirst();
 // macOS shims the client's text code page (always; platform/TextInput.h).
 void CaravanBeforeServiceStrings();
 void CaravanAfterServiceStrings();
+
+// CARAVAN_TEXT_CODE_PAGE: true makes CSession::ValidateCharacterName accept
+// bytes above 0x7F. The America service (langtype 1) runs every chat line,
+// chat room title and character name through it and answers "English only"
+// (MSI_ENGLISHONLY) to an accented letter; with a Western text code page
+// those letters are what the player meant to type.
+bool CaravanAllowNonAsciiText();
 
 // CARAVAN_SKIP_EULA: the login screen WinMain starts in, given its choice
 // `mode` (g_loginStartMode): the licence agreement and the warning screen become
