@@ -1523,3 +1523,22 @@ TranslateText, AllowMultipleInstances).
   artifacts shaped like the real ones. The workflow itself first runs with
   the first release.
 
+
+## rodecomp sync up to c19c57a34 (2026-12-04)
+
+- Upstream moved its linkage-only explicit instantiations (`template
+  __declspec(noinline) ...`, GPak's cipher class / function templates) out
+  of the game units into `Source/Linkage/<unit>.h` preludes. The port does
+  not force-include those (they name MSVC 14.29 STL internals), so the
+  `#if !defined(RODECOMP_PORT)` blocks around the old instantiations simply
+  go away with upstream's side of each conflict. GCC links without the GPak
+  instantiations: every use sees the template definitions.
+- `Contents/Messenger/WhisperBlockMgrTreeTypes.h` (new) names
+  `std::_Tree_node`; its include in `WhisperBlockMgr.cpp` is now inside
+  `#if !defined(RODECOMP_PORT)`, like the code that uses it.
+- `CSession::GetTraitStat` became `inline` in `UIChooseSellBuyWnd.cpp` while
+  `GameMode.cpp` and `UIBasicInfoWnd.cpp` still call it through the plain
+  declaration. MSVC keeps an out-of-line copy; GCC and Clang do not.
+  `client/linkage/UIChooseSellBuyWnd.cpp` replaces the unit and takes the
+  function's address so a copy is emitted (as `PortLinkage.cpp` does for
+  `CTokenizer::operator[]`).

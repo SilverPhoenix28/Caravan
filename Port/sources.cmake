@@ -56,6 +56,8 @@ set(RODECOMP_PORT_REPLACED
   "ThirdParty/lua/src/lundump.c;thirdparty/lua/lundump.c"
   # Emits a __forceinline constructor other units call (Clang).
   "Source/UI/Party/MiniPartyPlacement.cpp;client/linkage/MiniPartyPlacement.cpp"
+  # Emits CSession::GetTraitStat, defined inline there and called elsewhere.
+  "Source/UI/Acceptance/UIChooseSellBuyWnd.cpp;client/linkage/UIChooseSellBuyWnd.cpp"
 )
 if(APPLE)
   list(APPEND RODECOMP_PORT_REPLACED
