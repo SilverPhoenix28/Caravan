@@ -1,4 +1,7 @@
 #include "Contents/Messenger/WhisperBlockMgr.h"
+#if !defined(RODECOMP_PORT)
+#include "Contents/Messenger/WhisperBlockMgrTreeTypes.h"
+#endif
 #include "Contents/Sprites/SpriteLayerDrawing.h"
 #include "Network/TextEncoding.h"
 
@@ -99,8 +102,6 @@ struct SpriteLayerResourcesMapDtor {
   ~SpriteLayerResourcesMapDtor();
 };
 
-template __declspec(noinline) std::map<int, SpriteLayerResources>::~map();
-
 // OFFSET: 0x007D46A0
 // FUNCTION: fn_47693
 SpriteLayerResourcesMapDtor::~SpriteLayerResourcesMapDtor() {
@@ -110,8 +111,6 @@ struct TreeStringIntDtor {
   /* 0000 */ std::map<std::string, int>::_Mybase m_tree;
   ~TreeStringIntDtor();
 };
-
-template __declspec(noinline) std::map<std::string, int>::_Mybase::~_Tree();
 
 // OFFSET: 0x00518F90
 // FUNCTION: fn_47696
@@ -123,22 +122,15 @@ struct MapStringIntDtor {
   ~MapStringIntDtor();
 };
 
-template __declspec(noinline) std::map<std::string, int>::~map();
-
 // OFFSET: 0x00519F30
 // FUNCTION: fn_47697
 MapStringIntDtor::~MapStringIntDtor() {
 }
 
-using TreeNodeStringInt = std::_Tree_node<std::pair<const std::string, int>, void*>;
-using AllocTreeNodeStringInt = std::allocator<TreeNodeStringInt>;
-
 struct AllocConstructPtrDtor {
   /* 0000 */ std::_Alloc_construct_ptr<AllocTreeNodeStringInt> m_ptr;
   ~AllocConstructPtrDtor();
 };
-
-template __declspec(noinline) std::_Alloc_construct_ptr<AllocTreeNodeStringInt>::~_Alloc_construct_ptr();
 
 // OFFSET: 0x00518BB0
 // FUNCTION: fn_47699
@@ -150,8 +142,6 @@ struct TreeTempNodeAllocDtor {
   ~TreeTempNodeAllocDtor();
 };
 
-template __declspec(noinline) std::_Tree_temp_node_alloc<AllocTreeNodeStringInt>::~_Tree_temp_node_alloc();
-
 // OFFSET: 0x00519A50
 // FUNCTION: fn_47700
 TreeTempNodeAllocDtor::~TreeTempNodeAllocDtor() {
@@ -161,8 +151,6 @@ struct TreeTempNodeDtor {
   /* 0000 */ std::_Tree_temp_node<AllocTreeNodeStringInt> m_node;
   ~TreeTempNodeDtor();
 };
-
-template __declspec(noinline) std::_Tree_temp_node<AllocTreeNodeStringInt>::~_Tree_temp_node();
 
 // OFFSET: 0x00519440
 // FUNCTION: fn_47701

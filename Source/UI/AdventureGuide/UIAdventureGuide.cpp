@@ -782,9 +782,6 @@ template <class T> __forceinline bool CUIListBox<T>::SelectFirstItem() {
   return SelectListItem(this, this->items.front());
 }
 
-template bool CUIListBox<AdventureGuide::CUISubTab>::SelectFirstItem();
-template bool CUIListBox<AdventureGuide::CUITab>::SelectFirstItem();
-
 // OFFSET: 0x009DC950
 // FUNCTION: fn_14329
 void CUIAdventureGuide::OnInit() {
@@ -1891,7 +1888,7 @@ void CUIMonster::OnCreate(int width, int height) {
   this->monsterList->SetOnSelect([this](CUIMonsterInfo* item, const CMonsterData& data) { this->OnSelectMonster(item, data); });
   this->monsterList->SetBinder([this](CUIMonsterInfo* item, const CMonsterData& data) { this->BindMonster(item, data); });
   {
-    this->monsterList->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_normal.bmp", 0xE33F2FF779878559ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_press.bmp", 0xF15F8785CDE369BFULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_over.bmp", 0x792FFD1325418FB5ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_normal.bmp", 0x49D33529F1556333ULL)));
+    this->monsterList->SetImages(std::string(OBFUSCATE_ARRAY_TEXT("유저인터페이스\\AdventureGuide\\list_3_normal.bmp", 0xE33F2FF779878559ULL, char)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_press.bmp", 0xF15F8785CDE369BFULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_over.bmp", 0x792FFD1325418FB5ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_normal.bmp", 0x49D33529F1556333ULL)));
   }
   {
     CUIListBoxEx<CUIMonsterInfo, CMonsterData>* monsterList = this->monsterList;

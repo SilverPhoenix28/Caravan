@@ -40,10 +40,6 @@ struct SkillEffectNameArray {
   ~SkillEffectNameArray();
 };
 
-#if !defined(RODECOMP_PORT)
-template __declspec(noinline) std::array<std::string, 4>::~array();
-#endif
-
 // OFFSET: 0x00796EA0
 // FUNCTION: fn_47692
 SkillEffectNameArray::~SkillEffectNameArray() {

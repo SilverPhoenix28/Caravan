@@ -1723,10 +1723,10 @@ void UIStatusWnd::Paint() {
   const int* traitBonus = g_session.m_traits.bonus;
   const std::int64_t* traitPoints = g_session.m_traits.points;
   const int types[6] = {219, 220, 221, 222, 223, 224};
+  const int bonuses[6] = {traitBonus[0], traitBonus[1], traitBonus[2], traitBonus[3], traitBonus[4], traitBonus[5]};
   const std::int64_t points[6] = {traitPoints[0], traitPoints[1], traitPoints[2], traitPoints[3], traitPoints[4], traitPoints[5]};
   const std::int64_t* point = points;
   int index = 0;
-  const int bonuses[6] = {traitBonus[0], traitBonus[1], traitBonus[2], traitBonus[3], traitBonus[4], traitBonus[5]};
   for (int y = 144; y < 240; y += 16, point += 1, ++index) {
     const int value = g_session.GetTraitStat(types[index]);
     this->DrawTextAt(36, y, FormatOwnedString("%d", value).c_str(), 0, 1, 14, 0, 0, 0);
@@ -9998,7 +9998,7 @@ std::string CartTypeName(int type) {
 
 // OFFSET: 0x008D7460
 // FUNCTION: fn_12119
-int CSession::GetTraitStat(int type) {
+inline int CSession::GetTraitStat(int type) {
   std::map<int, int>& traitStats = this->m_traits.stats;
   return traitStats[type];
 }
@@ -12854,9 +12854,8 @@ inline NEO_PACKAGEITEM::CPaidPackageItemMgr* PaidPackageItemMgr() {
   return NEO_PACKAGEITEM::CPaidPackageItemMgr::s_instance;
 }
 
-// OFFSET: 0x008DA380
-// FUNCTION: fn_45765
-__forceinline bool UIItemCollectionWnd::MatchesDisplayedItem(const ITEM_INFO& item) const {
+// INLINED
+__forceinline bool UIItemCollectionWnd::MatchesItemCards(const ITEM_INFO& item) const {
   if (item.itemId != this->m_item.itemId || item.refiningLevel != this->m_item.refiningLevel) {
     return false;
   }
@@ -12864,6 +12863,21 @@ __forceinline bool UIItemCollectionWnd::MatchesDisplayedItem(const ITEM_INFO& it
     if (item.cards[i] != this->m_item.cards[i]) {
       return false;
     }
+  }
+  return true;
+}
+
+// OFFSET: 0x008DA380
+// FUNCTION: fn_45765
+bool UIItemCollectionWnd::MatchesDisplayedItem(const ITEM_INFO& item) const {
+  if (item.itemId != this->m_item.itemId || item.refiningLevel != this->m_item.refiningLevel) {
+    return false;
+  }
+  if (item.cards[0] != this->m_item.cards[0] || item.cards[1] != this->m_item.cards[1]) {
+    return false;
+  }
+  if (item.cards[2] != this->m_item.cards[2] || item.cards[3] != this->m_item.cards[3]) {
+    return false;
   }
   return true;
 }
@@ -12932,13 +12946,13 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
     return 0;
   case UM_ITEMEXPLANATION: {
     const ITEM_INFO* item = reinterpret_cast<const ITEM_INFO*>(argument1);
-    if (this->MatchesDisplayedItem(*item) && argument2 == 0) {
+    if (this->MatchesItemCards(*item) && argument2 == 0) {
       g_windowMgr.CloseWindow(this->m_kind);
       return 0;
     }
+    this->m_item = *item;
     this->m_petLevel = -1;
     g_session.IsPetEgg(std::atoi(item->itemId.c_str()));
-    this->m_item = *item;
     this->m_helpButton->Enable(PaidPackageItemMgr()->IsPaidItem(std::atoi(this->m_item.itemId.c_str())));
     CUIProbabilityTable* table = static_cast<CUIProbabilityTable*>(g_windowMgr.LookupWindow(WID_PROBABILITYTABLE));
     if (table && table->m_itemId != this->m_item.GetItemId()) {
@@ -12971,7 +12985,7 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
       }
     }
     this->m_item.expireTime = item->expireTime;
-    this->m_compare = this->m_item.identified == 1 && !this->m_item.IsApprenticeItem() && this->m_item.IsEquipment() == true;
+    this->m_compare = this->m_item.IsEquipment() == true && this->m_item.identified == 1 && !this->m_item.IsApprenticeItem();
     this->m_optionCount = this->m_item.optionCount;
     if (this->m_compare) {
       if (this->geometry.height != 144) {
