@@ -263,7 +263,7 @@ Debug aids: `RODECOMP_SCREENSHOT` / `RODECOMP_SCREENSHOT_FRAME`,
 | Tests: `port_audio_test` (null backend) | passes | passes |
 | Listening check in game (effects, BGM, volumes, `/bgm` `/sound`) | to do (user) | to do |
 | Video (Bink) | skipped (no open decoder); to decide | same |
-| IME / text input | typed text works (accents in the service's code page, NOTES.md phase 8); Korean composition to do | same |
+| IME / text input | typed text works (accents in the service's code page, dead-key and input-method text without a key press, NOTES.md phase 8); Korean composition to do | same |
 
 
 ## Phase 8: macOS on Apple Silicon (done)

@@ -1073,6 +1073,26 @@ sites go through that one function, so a single hook point
 accept everything when the capability is on. The server keeps its own rules
 (rAthena: `char_name_option` / `char_name_letters` for names).
 
+### Text without a key press drops its first letter (Linux and macOS, 2026-12-04)
+
+A chat line starting with an accented letter typed with a dead key ("´" then
+"e") lost the "é" right after the Enter that sent the previous line; typing
+any other letter and deleting it made accents work again. The client decides
+on each `WM_KEYDOWN` whether typed characters go to the edit box
+(`UIWindowMgr::ProcessKeyDown` sets `imeInputActive`), and its `WM_CHAR`
+handler drops characters while that flag is 0. Windows always sends the key
+first (the letter's key, or `VK_PROCESSKEY` from an IME). SDL does not: a
+letter composed from a dead key on macOS, or committed by an IBus / XIM input
+method on Linux, arrives as `SDL_EVENT_TEXT_INPUT` with no key event of its
+own, so the character was judged by the previous key, the Enter, which had
+computed the flag before it focused or reset the chat. The shim
+(`User32.cpp`, `g_keyDownSinceText`) now posts a `WM_KEYDOWN` / `WM_KEYUP`
+pair with `VK_PACKET` (what Windows' `SendInput` uses for text without a key)
+before text that no key-down preceded. `VK_PACKET` is bound to no hotkey, the
+edit controls and `CLanguageBase::KeyDown` ignore it, and unlike
+`VK_PROCESSKEY` it does not reach `PumpApplicationMessages`'s
+`ProcessKey` (the Taiwanese input).
+
 ### HiDPI and the system cursor (Linux and macOS, 2026-12-02)
 
 - The client lays its UI out in pixels and is not DPI-aware. The SDL window
