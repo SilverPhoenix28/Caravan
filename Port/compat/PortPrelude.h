@@ -42,6 +42,29 @@
 // that relied on the STL's declaration get this one.
 extern "C" long long rodecomp_port_xtime_get_ticks();
 
+// Client/Mode/GameMode.cpp calls the /GS range-check handler directly, as the
+// original binary does. cl knows the name without a declaration; clang-cl does
+// not, so declare the vcruntime export (gs_report.c) for it. GCC / Clang get
+// a stand-in from msvc/MsvcCrt.h instead.
+#if defined(_MSC_VER) && defined(__clang__)
+extern "C" __declspec(noreturn) void __cdecl __report_rangecheckfailure(void);
+#endif
+
+// clang-cl: functions defined __forceinline in one .cpp and called from
+// others (Replay::Record, CWorld::AddPcPosUnindexed, ...) are real standalone
+// functions in the original, and cl emits an out-of-line copy of them.
+// clang-cl does not, so the link fails; map the keyword the way
+// msvc/MsvcExtensions.h does for GCC / Clang.
+// On COFF, `used` also becomes a /INCLUDE: directive, so it must not reach the
+// Windows SDK's own inline functions (MapViewOfFile2 would pull in
+// MapViewOfFileNuma2 from onecore.lib). The SDK spells them FORCEINLINE,
+// which it defines only #ifndef FORCEINLINE; define it first with what
+// clang-cl's keyword means, without `used`.
+#if defined(_MSC_VER) && defined(__clang__)
+#define FORCEINLINE inline __attribute__((always_inline))
+#define __forceinline inline __attribute__((used))
+#endif
+
 // std::uniform_int_distribution / std::shuffle with MSVC 14.29's results (GRF
 // keys and the PIN keypad depend on them), on every compiler. See
 // msvc/Msvc1429Random.h. The real headers come first, so nothing the standard

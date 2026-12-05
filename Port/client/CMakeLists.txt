@@ -91,7 +91,12 @@ function(rodecomp_client_compile_settings target)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
       target_compile_options(${target} PRIVATE /source-charset:utf-8 /execution-charset:.949)
     else()
-      target_compile_options(${target} PRIVATE /source-charset:utf-8 -Wno-register)
+      # clang-cl is Clang underneath and optimises away the same MSVC
+      # assumptions as the GCC / Clang branch below explains (without these,
+      # CSession::Init crashes in CMapPropertyMgr::Clear on a null manager).
+      # It already defaults to no strict aliasing and a signed `char`.
+      target_compile_options(${target} PRIVATE /source-charset:utf-8 -Wno-register
+        /clang:-fno-delete-null-pointer-checks /clang:-fno-strict-aliasing /clang:-fwrapv)
     endif()
     target_compile_options(${target} PRIVATE
       $<$<COMPILE_LANGUAGE:CXX>:/EHa>

@@ -1379,6 +1379,31 @@ TranslateText, AllowMultipleInstances).
   the log). Locally, a clang-cl older than the STL fails the same way; use
   Visual Studio's or a newer LLVM. (The job, and that step, were then
   dropped: see "One job per platform" below.)
+- **windows-clang-cl, after the job was dropped.** Without CI the preset
+  broke four ways; fixed in Port/ (checked locally with Visual Studio 18's
+  clang-cl 22.1.3, the wizard's recommended set, 9/9 tests):
+  - `__report_rangecheckfailure` (Client/Mode/GameMode.cpp, rodecomp sync
+    #25): cl knows the /GS handler without a declaration, clang-cl does not.
+    PortPrelude.h declares the vcruntime export for clang-cl.
+  - Functions defined `__forceinline` in one .cpp and called from others
+    (Replay::Record, CWorld::AddPcPosUnindexed, ...): cl emits an
+    out-of-line copy, clang-cl does not ("undefined symbol" at link).
+    PortPrelude.h maps `__forceinline` to `inline __attribute__((used))` as
+    MsvcExtensions.h does for GCC / Clang. On COFF `used` becomes a
+    `/INCLUDE:` directive, so it must not reach the SDK's inline functions
+    (MapViewOfFile2 pulled in MapViewOfFileNuma2, RtlSetVolatileMemory):
+    the SDK defines `FORCEINLINE` only `#ifndef FORCEINLINE`, so the prelude
+    defines it first as `inline __attribute__((always_inline))`, what
+    clang-cl's keyword means.
+  - client/linkage/MiniPartyPlacement.cpp's C1 -> C2 alias is Itanium-only
+    and now skips `_MSC_VER` (the MSVC ABI has one constructor symbol).
+  - It then built but crashed at start-up in CMapPropertyMgr::Clear (called
+    from CSession::Init on a null manager): clang-cl got none of the
+    optimiser flags the GCC / Clang branch has, so it dropped the
+    `this != nullptr` guard. Port/client/CMakeLists.txt now passes
+    `/clang:-fno-delete-null-pointer-checks /clang:-fno-strict-aliasing
+    /clang:-fwrapv` to clang-cl. Checked: 300 frames to the login screen on
+    a KR data folder, as the MSVC build does.
 - **macOS job cancelled.** `macos-14` was retired; the job was cancelled
   within a second with "The configuration 'macos-14-arm64-us-default' is not
   supported" and no runner. It runs on `macos-15` now.
