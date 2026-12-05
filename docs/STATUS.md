@@ -121,7 +121,7 @@ Every unit of `data/compile.json` that the port does not replace compiles:
 | MSVC 14.52 x64 (Windows) | 0 | 0 |
 | GCC 15.2 (Linux) | 0 | 0 |
 | Clang 21.1 (Linux) | 0 | 0 |
-| clang-cl (Windows) | not tried locally (no LLVM in this VS install); CI | |
+| clang-cl 22.1 (Windows, Visual Studio 18's) | 0 (CI again; NOTES.md, "windows-clang-cl, after the job was dropped") | 0 |
 
 Progress of the censuses (failing units): MSVC x64 419 -> 0, GCC 826 -> 0,
 Clang 10 -> 0 (after GCC).

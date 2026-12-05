@@ -1472,6 +1472,11 @@ TranslateText, AllowMultipleInstances).
   dropped from CI to halve its time; both presets stay in
   CMakePresets.json and build locally, and the compiler-specific notes
   (GCC flags, the clang-cl STL1000 above) still apply there.
+  windows-clang-cl came back (2026-12-05) after it broke four ways unseen
+  ("windows-clang-cl, after the job was dropped" above): a second entry of
+  the Windows matrix that builds and runs the tests with Visual Studio's
+  clang-cl (put first on PATH, the step fails if the image lacks it) and
+  uploads nothing, so the release keeps one Windows file, the MSVC build.
 
 ## Linux arm64 and macOS x86_64 (2026-12-03)
 

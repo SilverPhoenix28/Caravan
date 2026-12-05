@@ -110,9 +110,10 @@ through unexpanded.
 Outputs land in `build/port/<preset>/` (`bin/caravan`, `tests/`).
 
 CI (`.github/workflows/port.yml`) builds natively on a runner of each
-architecture (windows-msvc x64; linux-clang x86_64 and arm64; macos-clang
-arm64 and macos-clang-x64 x86_64) and uploads each build as a
-workflow artifact on the run's page, the client only (the tools
+architecture (windows-msvc and windows-clang-cl x64; linux-clang x86_64 and
+arm64; macos-clang arm64 and macos-clang-x64 x86_64) and uploads each build
+as a workflow artifact on the run's page, the client only (windows-clang-cl
+is built and tested but not uploaded; the tools
 `port_grf_probe`, `port_gr2_probe` and `port_vkclear` are not uploaded):
 
 - `caravan-windows-x64`: `caravan.exe` and its DLLs;
