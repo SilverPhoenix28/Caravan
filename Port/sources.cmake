@@ -157,12 +157,32 @@ foreach(unit_index RANGE ${_unit_last})
 
   set(_path "${RODECOMP_ROOT}/${_unit}")
   set(_extra_includes "")
+  set(_original_copy "")
+  set(_original_copy_include "")
   list(FIND RODECOMP_PORT_REPLACED "${_unit}" _replaced_index)
   if(NOT _replaced_index EQUAL -1)
     math(EXPR _replacement_index "${_replaced_index} + 1")
     list(GET RODECOMP_PORT_REPLACED ${_replacement_index} _replacement)
     # Headers next to the original are still found through the shape's -I.
     get_filename_component(_extra_includes "${_path}" DIRECTORY)
+    # A replacement #includes its original ("UI/Acceptance/X.cpp", found
+    # through the shape's -I<top folder>). With Clang that original must be
+    # the CP949-literal copy too, or its Korean literals stay UTF-8 and every
+    # resource name in them misses (UITipboxWnd: null checkbox bitmap, crash).
+    # The copy goes under a mirror of the unit's path whose top folder is
+    # searched before the shape's, so the same #include line finds it.
+    if(RODECOMP_PORT_CP949_COPIES AND "${_path}" IN_LIST _cp949_units)
+      set(_copy_root "${CMAKE_CURRENT_BINARY_DIR}/cp949-replaced")
+      set(_original_copy "${_copy_root}/${_unit}")
+      add_custom_command(
+        OUTPUT "${_original_copy}"
+        COMMAND "${Python3_EXECUTABLE}" "${_cp949_script}" convert "${_path}" "${_original_copy}"
+        DEPENDS "${_path}" "${_cp949_script}"
+        COMMENT "CP949 literals: ${_unit} (included by ${_replacement})"
+        VERBATIM)
+      string(REGEX MATCH "^[^/]+" _top "${_unit}")
+      set(_original_copy_include "${_copy_root}/${_top}")
+    endif()
     set(_path "${CMAKE_CURRENT_LIST_DIR}/${_replacement}")
   endif()
   if(RODECOMP_PORT_CP949_COPIES AND "${_path}" IN_LIST _cp949_units)
@@ -182,7 +202,11 @@ foreach(unit_index RANGE ${_unit_last})
 
   # Per-file include directories come before the target's on the command line,
   # so the shadow headers (Port/render/shadow) go first in this list.
-  set_property(SOURCE "${_path}" APPEND PROPERTY INCLUDE_DIRECTORIES "${RODECOMP_PORT_SHADOW_DIR}" ${_shape_${_shape}_includes} ${_extra_includes})
+  set_property(SOURCE "${_path}" APPEND PROPERTY INCLUDE_DIRECTORIES "${RODECOMP_PORT_SHADOW_DIR}" ${_original_copy_include} ${_shape_${_shape}_includes} ${_extra_includes})
+  if(_original_copy)
+    # Generated in this directory, so the dependency also runs the command.
+    set_property(SOURCE "${_path}" APPEND PROPERTY OBJECT_DEPENDS "${_original_copy}")
+  endif()
   set_property(SOURCE "${_path}" APPEND PROPERTY COMPILE_DEFINITIONS ${_shape_${_shape}_defines})
   if(_shape_${_shape}_cxx)
     set_property(SOURCE "${_path}" PROPERTY LANGUAGE CXX)

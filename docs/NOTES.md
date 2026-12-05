@@ -1542,3 +1542,17 @@ TranslateText, AllowMultipleInstances).
   `client/linkage/UIChooseSellBuyWnd.cpp` replaces the unit and takes the
   function's address so a copy is emitted (as `PortLinkage.cpp` does for
   `CTokenizer::operator[]`).
+- **Replacement units and CP949 literals (Clang).** That replacement broke
+  every Clang build (macOS, clang-cl, linux-clang) at runtime: the
+  replacement `#include`s the original, and the CP949-literal copies
+  (`sources.cmake`) were only made for unit paths under `Source/`, so the
+  original's Korean literals stayed UTF-8. Entering a map crashed in
+  `UICheckBox::SetImages` (`UITipboxWnd::OnCreate`): `"유저인터페이스\\tipbox\\
+  checkBox.bmp"` missed in the GRF, `ResourceMgr::Load` returned null and
+  `bitmap->image.width` read address 0x11c. GCC and MSVC were fine (their
+  execution charset applies to included files too). Now, when a replaced
+  unit's original needs a copy, `sources.cmake` converts it to
+  `<build>/Port/client/cp949-replaced/<unit>` and puts that tree's top
+  folder ahead of the shape's `-I`, so the replacement's unchanged
+  `#include` line finds the copy. Check: the object holds the CP949 bytes of
+  the literal and no UTF-8 `유저인터페이스`.
