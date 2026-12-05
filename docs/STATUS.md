@@ -62,7 +62,7 @@ below lists more):
 2. ~~Matching build proof for the `Source/` edits made on the Mac (phase 8
    and the capability hook points)~~: done 2026-12-02. A clean build of
    `main` matches upstream `origin/main` (41343cfaa); see "Phase 2" below.
-3. ~~CI: the `macos` job (`macos-14`)~~: runs on `macos-15` (NOTES.md, "CI:
+3. ~~CI: the `macos` job (`macos-14`)~~: runs on `macos-26` (NOTES.md, "CI:
    clang jobs, macOS runner, artifacts").
 
 More architectures (NOTES.md, "Linux arm64 and macOS x86_64"): Linux arm64

@@ -220,11 +220,11 @@ jobs:
         include:
           - preset: macos-clang
             arch: arm64
-            runner: macos-15
+            runner: macos-26
             ctest_args: ""
           - preset: macos-clang-x64
             arch: x86_64
-            runner: macos-15-intel
+            runner: macos-26-intel
             # The Intel runners are VMs without a Metal device; MoltenVK
             # aborts the process there (no exception the test could turn
             # into "skipped"), so the GPU-labelled tests do not run.

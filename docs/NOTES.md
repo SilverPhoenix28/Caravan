@@ -1435,7 +1435,9 @@ TranslateText, AllowMultipleInstances).
     a KR data folder, as the MSVC build does.
 - **macOS job cancelled.** `macos-14` was retired; the job was cancelled
   within a second with "The configuration 'macos-14-arm64-us-default' is not
-  supported" and no runner. It runs on `macos-15` now.
+  supported" and no runner. It moved to `macos-15`, and on 2026-12-05 to
+  `macos-26` (arm64) and `macos-26-intel` (x86_64), the current images
+  (`macos-latest` points to macOS 26 since June 2026).
 - **Artifacts.** The workflow uploaded none. It now uploads
   `caravan-windows-x64` (windows-msvc `caravan.exe` and `bin/*.dll`),
   `caravan-linux-x86_64` (`caravan` in a tarball, which keeps the
@@ -1539,7 +1541,7 @@ TranslateText, AllowMultipleInstances).
   stand-ins for SSE: OFF)", every client unit compiles for x86_64, and the
   link fails only on Homebrew's arm64-only FreeType and fontconfig (every
   missing symbol is `FT_*` or `Fc*`); the arm64 build, app and ctest are
-  unchanged. CI builds it on `macos-15-intel`. That runner is a VM without
+  unchanged. CI builds it on `macos-26-intel`. That runner is a VM without
   a Metal device: `port_vulkan_headless_clear_test` aborted inside the
   driver before logging any GPU (SIGABRT, no exception to turn into
   "skipped"), so the job runs ctest with `--label-exclude gpu` and logs
