@@ -177,7 +177,8 @@ BUILT_IN_FILES = [
 PRESETS = {
     "Darwin": ["macos-clang", "macos-clang-x64"],
     "Linux": ["linux-gcc", "linux-clang"],
-    "Windows": ["windows-msvc", "windows-clang-cl"],
+    # clang-cl first: Visual Studio's clang-cl is the default Windows compiler.
+    "Windows": ["windows-clang-cl", "windows-msvc"],
 }
 
 
@@ -200,6 +201,11 @@ def available_presets() -> list[str]:
     # what that Python runs as.
     if system_name() == "Darwin" and platform.machine() == "x86_64":
         wanted = list(reversed(wanted))
+    # Visual Studio's clang-cl is an optional component ("C++ Clang Compiler
+    # for Windows"). When the compiler environment has cl but no clang-cl, a
+    # clang-cl default would only fail to configure, so MSVC comes first.
+    if system_name() == "Windows" and shutil.which("cl") and not shutil.which("clang-cl"):
+        wanted = [name for name in wanted if name != "windows-clang-cl"] + ["windows-clang-cl"]
     return [name for name in wanted if not names or name in names]
 
 

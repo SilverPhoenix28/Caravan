@@ -192,7 +192,9 @@ purpose, built in at compile time instead of hooked at run time:
 | Allow multiple instances | `CARAVAN_MULTIPLE_INSTANCES` | lets several clients run at once on Windows (Linux and macOS always allow it) |
 | Text code page for every langtype | `CARAVAN_TEXT_CODE_PAGE` | keeps the client's text in one code page, `CARAVAN_TEXT_CODE_PAGE_NUMBER` (default 1252), whatever the langtype: accents typed in the chat (é ç ã) work with the English langtypes too, which otherwise use the port's Korean ANSI code page. Unlike `RODECOMP_CODEPAGE`, file names stay Korean. Not for Korean, Japanese or Chinese servers (their names in UTF-8 tables become `?`). Wizard: `--text-code-page N` |
 
-The wizard asks for the preset, then shows the capabilities as a checklist
+The wizard asks for the preset (on Windows `windows-clang-cl` first, the
+default with `--yes`; `windows-msvc` first when the compiler environment has
+`cl` but no `clang-cl`), then shows the capabilities as a checklist
 (arrow keys move, Space toggles, the highlighted one's description shows
 below; `r` / `a` / `n` pick the recommended set, all, none) that starts from the recommended
 set: every capability but "read data folder first" and DATA.INI, which
