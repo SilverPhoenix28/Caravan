@@ -141,6 +141,21 @@ HWND ToHwnd(WindowObject* object) {
   return reinterpret_cast<HWND>(object);
 }
 
+// The Windows taskbar ("Shell_TrayWnd"). InitApp (Launcher.cpp) asks for its
+// rectangle when the window is at least as large as the screen, to shrink the
+// window by the taskbar, and reads that RECT even when FindWindowA found
+// nothing: it is then uninitialised stack. With Clang the garbage made the
+// window 1565571611 pixels wide, and the swapchain then failed ("Cannot init
+// d3d OR grf file has problem") or aborted. The client cannot be fixed
+// without changing the matching build, so the taskbar exists here as a
+// handle only FindWindowA and GetWindowRect know: an empty rectangle, which
+// makes the client leave the window size alone. It is not a WindowObject, so
+// nothing else (enumeration, messages) sees it.
+const char g_trayWindowTag = 0;
+HWND TrayHwnd() {
+  return reinterpret_cast<HWND>(const_cast<char*>(&g_trayWindowTag));
+}
+
 bool EnsureSdl() {
   if (g_sdlTried) {
     return g_sdlReady;
@@ -770,6 +785,10 @@ BOOL SetWindowPos(HWND hwnd, HWND, int x, int y, int width, int height, UINT fla
 }
 
 BOOL GetWindowRect(HWND hwnd, LPRECT rect) {
+  if (hwnd == TrayHwnd() && rect != nullptr) {
+    *rect = RECT{};
+    return TRUE;
+  }
   WindowObject* window = FromHwnd(hwnd);
   if (window == nullptr || rect == nullptr) {
     return FALSE;
@@ -862,7 +881,10 @@ HWND FindWindowA(LPCSTR className, LPCSTR windowName) {
     if (windowName != nullptr && window->title != windowName) continue;
     return ToHwnd(window);
   }
-  // Other programs' windows ("Shell_TrayWnd", another client) do not exist here.
+  if (className != nullptr && windowName == nullptr && Lower(className) == "shell_traywnd") {
+    return TrayHwnd();  // see TrayHwnd
+  }
+  // Other programs' windows (another client) do not exist here.
   return nullptr;
 }
 

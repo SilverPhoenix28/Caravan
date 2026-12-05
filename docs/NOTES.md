@@ -1093,6 +1093,35 @@ edit controls and `CLanguageBase::KeyDown` ignore it, and unlike
 `VK_PROCESSKEY` it does not reach `PumpApplicationMessages`'s
 `ProcessKey` (the Taiwanese input).
 
+### "Cannot init d3d" and a hang at exit: the taskbar RECT (Linux, 2026-12-05)
+
+The linux-clang build (the CI AppImage) failed at start-up most of the time
+with `Vulkan device creation failed: std::bad_alloc` and "Cannot init d3d OR
+grf file has problem", or aborted on `vkCreateSwapchainKHR ...
+VK_ERROR_OUT_OF_HOST_MEMORY`; once in a while it opened a 1920x1 swapchain.
+linux-gcc built from the same tree worked. Two bugs:
+
+- **The window was 1565571611 pixels wide.** `InitApp` (Launcher.cpp)
+  shrinks the window by the taskbar when it is at least as large as the
+  screen: it calls `FindWindowA("Shell_TrayWnd")`, `GetWindowRect` only if
+  that found a window, then reads the `RECT` either way. No taskbar exists
+  on Linux, so it read uninitialised stack; the branch is taken with the
+  usual 1920x1080 setting because `GetSystemMetrics(SM_CXSCREEN)` answers its
+  1920x1080 fallback before SDL is up. GCC's stack happened to give equal
+  garbage (no change), Clang's a huge width, which went into
+  `CreateWindowExA`, SDL, `GetClientRect` and the back buffer. Initialising
+  the `RECT` in Source/ would change the matching build, so `User32.cpp`
+  answers `FindWindowA("Shell_TrayWnd")` with a handle only `GetWindowRect`
+  knows (`TrayHwnd`): an empty rectangle, so the client keeps the size. The
+  macOS build shares the shim and the latent bug.
+- **The process then hung at exit** (4 minutes until killed; the core shows
+  `pthread_cond_destroy` under `exit`). `Kernel32Sync.cpp`'s one condition
+  variable for every wait was a plain global: when the client calls `exit()`
+  with worker threads still waiting on it, glibc's `pthread_cond_destroy`
+  blocks for those waiters forever (macOS returns `EBUSY`). It is now a
+  leaked function-local object on every compiler (`PORT_NO_DESTROY` is
+  Clang-only).
+
 ### HiDPI and the system cursor (Linux and macOS, 2026-12-02)
 
 - The client lays its UI out in pixels and is not DPI-aware. The SDL window
