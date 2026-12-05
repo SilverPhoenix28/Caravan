@@ -64,6 +64,10 @@ cmake --build --preset windows-msvc
 ctest --preset windows-msvc
 ```
 
+`windows-clang-cl` is the same with Visual Studio's "C++ Clang Compiler for
+Windows" component; CI builds both. Prerequisites and loading the compiler
+environment into PowerShell: README.md, "Windows prerequisites".
+
 Linux (also works in WSL): `cmake --preset linux-gcc` (or `linux-clang`), then
 the same build and ctest commands. Packages: see `.github/workflows/port.yml`.
 

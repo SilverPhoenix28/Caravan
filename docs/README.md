@@ -33,8 +33,8 @@ first configure (dependencies are downloaded and pinned by hash). No Vulkan SDK
 is needed to build; running needs a Vulkan 1.2 driver.
 
 ```sh
-# Windows, from an "x64 Native Tools" prompt (or after vcvars64.bat)
-cmake --preset windows-msvc
+# Windows, from an "x64 Native Tools" prompt (or after vcvars64.bat; see below)
+cmake --preset windows-msvc         # or windows-clang-cl
 cmake --build --preset windows-msvc
 ctest --preset windows-msvc
 
@@ -73,6 +73,52 @@ clang-cl) also need Python 3: units with Korean text are compiled from copies
 whose string literals are rewritten as CP949 escapes (`cmake/cp949_literals.py`).
 
 Option `-DRODECOMP_PORT_BUILD_CLIENT=OFF` skips the decompiled client sources.
+
+### Windows prerequisites
+
+- **Visual Studio 2022 or 2026** (Community is enough) with the workload
+  "Desktop development with C++" (MSVC x64 tools and a Windows SDK). It
+  brings CMake and Ninja too; a separate CMake ≥ 3.25 on PATH also works.
+- **For `windows-clang-cl`**: the Visual Studio component "C++ Clang Compiler
+  for Windows" (Installer > Modify > Individual components). Use that
+  clang-cl rather than a standalone LLVM: Visual Studio's STL rejects a
+  clang-cl older than the one it ships with (STL1000, NOTES.md). From an
+  administrator terminal:
+
+  ```powershell
+  & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe" modify `
+    --installPath "<Visual Studio folder>" `
+    --add Microsoft.VisualStudio.Component.VC.Llvm.Clang `
+    --add Microsoft.VisualStudio.Component.VC.Llvm.ClangToolset --passive
+  ```
+
+  (`--passive` needs the elevated terminal; without it the installer opens
+  its window and asks for elevation itself.)
+- **Python 3** (the wizard; clang-cl also needs it for the CP949 literal
+  copies).
+
+Every build needs the compiler environment loaded in its terminal: CMake
+reports "CMAKE_C_COMPILER: cl (or clang-cl) is not a full path and was not
+found in the PATH" otherwise. Use the "x64 Native Tools Command Prompt for
+VS", or load it into PowerShell (e.g. as a function in your `$PROFILE`):
+
+```powershell
+function vsdev {
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    $env:PATH = "$(Split-Path $vswhere);$env:PATH"   # VsDevCmd calls vswhere by name
+    $here = Get-Location
+    Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+    Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments "-arch=x64 -host_arch=x64" | Out-Null
+    Set-Location $here
+}
+```
+
+then `vsdev; python Port/tools/caravan_wizard.py`. The environment puts
+Visual Studio's clang-cl on PATH as well (`clang-cl --version` to check).
+If a configure failed because the compiler was not found, delete that build
+folder before trying again: CMake keeps the failed compiler check in its
+cache.
 
 ### Make shortcuts (macOS, Linux, WSL)
 
