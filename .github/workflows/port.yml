@@ -1,10 +1,12 @@
-# CI for the portable build under Port/ (Vulkan): Windows x64 (windows-msvc),
-# Linux x86_64 and arm64 (linux-clang), macOS arm64 (macos-clang) and x86_64
-# (macos-clang-x64). Each job builds natively on a runner of its architecture
-# and uploads its caravan as a workflow artifact named after the platform and
-# architecture (Linux as a tarball and an AppImage; macOS caravan.app); bring
-# your own RO folder to run it. The other presets (linux-gcc,
-# windows-clang-cl) are not built here.
+# CI for the portable build under Port/ (Vulkan): Windows x64 (windows-msvc
+# and windows-clang-cl), Linux x86_64 and arm64 (linux-clang), macOS arm64
+# (macos-clang) and x86_64 (macos-clang-x64). Each job builds natively on a
+# runner of its architecture and uploads its caravan as a workflow artifact
+# named after the platform and architecture (Linux as a tarball and an
+# AppImage; macOS caravan.app); bring your own RO folder to run it.
+# windows-clang-cl only builds and tests (it broke unnoticed while it was
+# out of CI, docs/NOTES.md); the Windows artifact is the MSVC build. The
+# linux-gcc preset is not built here.
 #
 # Every job builds with Caravan's capabilities (CARAVAN_CAPABILITIES:
 # caravan_wizard.py flags, a repository Actions variable), the client a
@@ -147,13 +149,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [windows-msvc]
+        preset: [windows-msvc, windows-clang-cl]
     steps:
       - uses: actions/checkout@v4
 
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+
+      # The runner's own LLVM (C:\Program Files\LLVM, first on PATH) can be
+      # older than Visual Studio's STL accepts (STL1000, docs/NOTES.md); the
+      # clang-cl of Visual Studio's "C++ Clang tools" matches it. Put that
+      # one first, and fail clearly when the image lacks the component.
+      - name: Use Visual Studio's clang-cl
+        if: matrix.preset == 'windows-clang-cl'
+        shell: pwsh
+        run: |
+          $llvm = Join-Path $env:VCINSTALLDIR 'Tools\Llvm\x64\bin'
+          if (-not (Test-Path (Join-Path $llvm 'clang-cl.exe'))) {
+            Write-Error "No clang-cl in $llvm (Visual Studio component Microsoft.VisualStudio.Component.VC.Llvm.Clang)"
+            exit 1
+          }
+          Add-Content $env:GITHUB_PATH $llvm
+          & (Join-Path $llvm 'clang-cl.exe') --version
 
       # The wizard prints the capability options (--cmake-args), so the list
       # lives in one place. PowerShell, not bash: Git Bash's /usr/bin/link
@@ -176,7 +194,9 @@ jobs:
       - name: Unit tests
         run: ctest --preset ${{ matrix.preset }}
 
+      # One Windows artifact (release.yml packs every artifact): the MSVC one.
       - name: Upload caravan
+        if: matrix.preset == 'windows-msvc'
         uses: actions/upload-artifact@v4
         with:
           name: caravan-windows-x64
@@ -200,11 +220,11 @@ jobs:
         include:
           - preset: macos-clang
             arch: arm64
-            runner: macos-15
+            runner: macos-26
             ctest_args: ""
           - preset: macos-clang-x64
             arch: x86_64
-            runner: macos-15-intel
+            runner: macos-26-intel
             # The Intel runners are VMs without a Metal device; MoltenVK
             # aborts the process there (no exception the test could turn
             # into "skipped"), so the GPU-labelled tests do not run.

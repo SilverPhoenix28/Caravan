@@ -1093,6 +1093,35 @@ edit controls and `CLanguageBase::KeyDown` ignore it, and unlike
 `VK_PROCESSKEY` it does not reach `PumpApplicationMessages`'s
 `ProcessKey` (the Taiwanese input).
 
+### "Cannot init d3d" and a hang at exit: the taskbar RECT (Linux, 2026-12-05)
+
+The linux-clang build (the CI AppImage) failed at start-up most of the time
+with `Vulkan device creation failed: std::bad_alloc` and "Cannot init d3d OR
+grf file has problem", or aborted on `vkCreateSwapchainKHR ...
+VK_ERROR_OUT_OF_HOST_MEMORY`; once in a while it opened a 1920x1 swapchain.
+linux-gcc built from the same tree worked. Two bugs:
+
+- **The window was 1565571611 pixels wide.** `InitApp` (Launcher.cpp)
+  shrinks the window by the taskbar when it is at least as large as the
+  screen: it calls `FindWindowA("Shell_TrayWnd")`, `GetWindowRect` only if
+  that found a window, then reads the `RECT` either way. No taskbar exists
+  on Linux, so it read uninitialised stack; the branch is taken with the
+  usual 1920x1080 setting because `GetSystemMetrics(SM_CXSCREEN)` answers its
+  1920x1080 fallback before SDL is up. GCC's stack happened to give equal
+  garbage (no change), Clang's a huge width, which went into
+  `CreateWindowExA`, SDL, `GetClientRect` and the back buffer. Initialising
+  the `RECT` in Source/ would change the matching build, so `User32.cpp`
+  answers `FindWindowA("Shell_TrayWnd")` with a handle only `GetWindowRect`
+  knows (`TrayHwnd`): an empty rectangle, so the client keeps the size. The
+  macOS build shares the shim and the latent bug.
+- **The process then hung at exit** (4 minutes until killed; the core shows
+  `pthread_cond_destroy` under `exit`). `Kernel32Sync.cpp`'s one condition
+  variable for every wait was a plain global: when the client calls `exit()`
+  with worker threads still waiting on it, glibc's `pthread_cond_destroy`
+  blocks for those waiters forever (macOS returns `EBUSY`). It is now a
+  leaked function-local object on every compiler (`PORT_NO_DESTROY` is
+  Clang-only).
+
 ### HiDPI and the system cursor (Linux and macOS, 2026-12-02)
 
 - The client lays its UI out in pixels and is not DPI-aware. The SDL window
@@ -1379,9 +1408,36 @@ TranslateText, AllowMultipleInstances).
   the log). Locally, a clang-cl older than the STL fails the same way; use
   Visual Studio's or a newer LLVM. (The job, and that step, were then
   dropped: see "One job per platform" below.)
+- **windows-clang-cl, after the job was dropped.** Without CI the preset
+  broke four ways; fixed in Port/ (checked locally with Visual Studio 18's
+  clang-cl 22.1.3, the wizard's recommended set, 9/9 tests):
+  - `__report_rangecheckfailure` (Client/Mode/GameMode.cpp, rodecomp sync
+    #25): cl knows the /GS handler without a declaration, clang-cl does not.
+    PortPrelude.h declares the vcruntime export for clang-cl.
+  - Functions defined `__forceinline` in one .cpp and called from others
+    (Replay::Record, CWorld::AddPcPosUnindexed, ...): cl emits an
+    out-of-line copy, clang-cl does not ("undefined symbol" at link).
+    PortPrelude.h maps `__forceinline` to `inline __attribute__((used))` as
+    MsvcExtensions.h does for GCC / Clang. On COFF `used` becomes a
+    `/INCLUDE:` directive, so it must not reach the SDK's inline functions
+    (MapViewOfFile2 pulled in MapViewOfFileNuma2, RtlSetVolatileMemory):
+    the SDK defines `FORCEINLINE` only `#ifndef FORCEINLINE`, so the prelude
+    defines it first as `inline __attribute__((always_inline))`, what
+    clang-cl's keyword means.
+  - client/linkage/MiniPartyPlacement.cpp's C1 -> C2 alias is Itanium-only
+    and now skips `_MSC_VER` (the MSVC ABI has one constructor symbol).
+  - It then built but crashed at start-up in CMapPropertyMgr::Clear (called
+    from CSession::Init on a null manager): clang-cl got none of the
+    optimiser flags the GCC / Clang branch has, so it dropped the
+    `this != nullptr` guard. Port/client/CMakeLists.txt now passes
+    `/clang:-fno-delete-null-pointer-checks /clang:-fno-strict-aliasing
+    /clang:-fwrapv` to clang-cl. Checked: 300 frames to the login screen on
+    a KR data folder, as the MSVC build does.
 - **macOS job cancelled.** `macos-14` was retired; the job was cancelled
   within a second with "The configuration 'macos-14-arm64-us-default' is not
-  supported" and no runner. It runs on `macos-15` now.
+  supported" and no runner. It moved to `macos-15`, and on 2026-12-05 to
+  `macos-26` (arm64) and `macos-26-intel` (x86_64), the current images
+  (`macos-latest` points to macOS 26 since June 2026).
 - **Artifacts.** The workflow uploaded none. It now uploads
   `caravan-windows-x64` (windows-msvc `caravan.exe` and `bin/*.dll`),
   `caravan-linux-x86_64` (`caravan` in a tarball, which keeps the
@@ -1447,6 +1503,11 @@ TranslateText, AllowMultipleInstances).
   dropped from CI to halve its time; both presets stay in
   CMakePresets.json and build locally, and the compiler-specific notes
   (GCC flags, the clang-cl STL1000 above) still apply there.
+  windows-clang-cl came back (2026-12-05) after it broke four ways unseen
+  ("windows-clang-cl, after the job was dropped" above): a second entry of
+  the Windows matrix that builds and runs the tests with Visual Studio's
+  clang-cl (put first on PATH, the step fails if the image lacks it) and
+  uploads nothing, so the release keeps one Windows file, the MSVC build.
 
 ## Linux arm64 and macOS x86_64 (2026-12-03)
 
@@ -1480,7 +1541,7 @@ TranslateText, AllowMultipleInstances).
   stand-ins for SSE: OFF)", every client unit compiles for x86_64, and the
   link fails only on Homebrew's arm64-only FreeType and fontconfig (every
   missing symbol is `FT_*` or `Fc*`); the arm64 build, app and ctest are
-  unchanged. CI builds it on `macos-15-intel`. That runner is a VM without
+  unchanged. CI builds it on `macos-26-intel`. That runner is a VM without
   a Metal device: `port_vulkan_headless_clear_test` aborted inside the
   driver before logging any GPU (SIGABRT, no exception to turn into
   "skipped"), so the job runs ctest with `--label-exclude gpu` and logs

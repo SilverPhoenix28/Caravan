@@ -29,7 +29,17 @@ std::atomic<DWORD> g_nextThreadId{1};
 thread_local DWORD t_threadId = 0;
 
 PORT_NO_DESTROY std::mutex g_waitMutex;
-std::condition_variable g_waitChanged;
+
+// The condition variable every wait sleeps on. Leaked on purpose, on every
+// compiler (PORT_NO_DESTROY is Clang-only): when the client calls exit()
+// while its worker threads still wait here (the async work queue, the model
+// loader; e.g. "Cannot init d3d" at start-up), a static destructor would run
+// pthread_cond_destroy with waiters, which glibc answers by blocking forever,
+// so the process hung instead of exiting.
+std::condition_variable& WaitChanged() {
+  static auto* const changed = new std::condition_variable;
+  return *changed;
+}
 
 // Base of everything WaitForSingleObject / WaitForMultipleObjects accept.
 // Both functions run with g_waitMutex held.
@@ -127,10 +137,10 @@ DWORD Wait(DWORD count, const HANDLE* handles, bool waitAll, DWORD milliseconds)
     return result;
   }
   if (milliseconds == INFINITE) {
-    g_waitChanged.wait(lock, [&] { return (result = ready()) != WAIT_TIMEOUT; });
+    WaitChanged().wait(lock, [&] { return (result = ready()) != WAIT_TIMEOUT; });
     return result;
   }
-  g_waitChanged.wait_for(lock, std::chrono::milliseconds(milliseconds), [&] { return (result = ready()) != WAIT_TIMEOUT; });
+  WaitChanged().wait_for(lock, std::chrono::milliseconds(milliseconds), [&] { return (result = ready()) != WAIT_TIMEOUT; });
   return result;
 }
 
@@ -141,7 +151,7 @@ void* ThreadMain(void* argument) {
   t_threadId = thread->id;
   {
     std::unique_lock lock(g_waitMutex);
-    g_waitChanged.wait(lock, [&] { return !thread->suspended; });
+    WaitChanged().wait(lock, [&] { return !thread->suspended; });
   }
   const DWORD code = thread->start(thread->parameter);
   {
@@ -149,7 +159,7 @@ void* ThreadMain(void* argument) {
     thread->exitCode = code;
     thread->finished = true;
   }
-  g_waitChanged.notify_all();
+  WaitChanged().notify_all();
   return nullptr;
 }
 
@@ -297,7 +307,7 @@ DWORD ResumeThread(HANDLE handle) {
     previous = thread->suspended ? 1 : 0;
     thread->suspended = false;
   }
-  g_waitChanged.notify_all();
+  WaitChanged().notify_all();
   return previous;
 }
 
@@ -372,7 +382,7 @@ BOOL ReleaseMutex(HANDLE handle) {
       mutex->owner = 0;
     }
   }
-  g_waitChanged.notify_all();
+  WaitChanged().notify_all();
   return TRUE;
 }
 
@@ -405,7 +415,7 @@ BOOL ReleaseSemaphore(HANDLE handle, LONG count, LPLONG previous) {
     }
     semaphore->count += count;
   }
-  g_waitChanged.notify_all();
+  WaitChanged().notify_all();
   return TRUE;
 }
 
@@ -427,7 +437,7 @@ BOOL SetEvent(HANDLE handle) {
     std::lock_guard lock(g_waitMutex);
     event->signaled = true;
   }
-  g_waitChanged.notify_all();
+  WaitChanged().notify_all();
   return TRUE;
 }
 

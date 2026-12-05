@@ -9,9 +9,11 @@
 // Itanium constructor variants; Clang emits only the base-object one (C2),
 // while the caller references the complete-object one (C1). The class has no
 // virtual bases, so the two are the same function: C1 is defined as an alias.
+// clang-cl uses the MSVC ABI, which has a single constructor symbol, so it
+// needs no alias.
 #include "UI/Party/MiniPartyPlacement.cpp"
 
-#if defined(__clang__) && !defined(__APPLE__)
+#if defined(__clang__) && !defined(__APPLE__) && !defined(_MSC_VER)
 asm(".weak _ZN21CMiniPartyWndSortAreaC1ERK7tagRECT\n"
     ".set _ZN21CMiniPartyWndSortAreaC1ERK7tagRECT, _ZN21CMiniPartyWndSortAreaC2ERK7tagRECT\n");
 #endif

@@ -33,8 +33,8 @@ first configure (dependencies are downloaded and pinned by hash). No Vulkan SDK
 is needed to build; running needs a Vulkan 1.2 driver.
 
 ```sh
-# Windows, from an "x64 Native Tools" prompt (or after vcvars64.bat)
-cmake --preset windows-msvc
+# Windows, from an "x64 Native Tools" prompt (or after vcvars64.bat; see below)
+cmake --preset windows-msvc         # or windows-clang-cl
 cmake --build --preset windows-msvc
 ctest --preset windows-msvc
 
@@ -74,6 +74,52 @@ whose string literals are rewritten as CP949 escapes (`cmake/cp949_literals.py`)
 
 Option `-DRODECOMP_PORT_BUILD_CLIENT=OFF` skips the decompiled client sources.
 
+### Windows prerequisites
+
+- **Visual Studio 2022 or 2026** (Community is enough) with the workload
+  "Desktop development with C++" (MSVC x64 tools and a Windows SDK). It
+  brings CMake and Ninja too; a separate CMake ≥ 3.25 on PATH also works.
+- **For `windows-clang-cl`**: the Visual Studio component "C++ Clang Compiler
+  for Windows" (Installer > Modify > Individual components). Use that
+  clang-cl rather than a standalone LLVM: Visual Studio's STL rejects a
+  clang-cl older than the one it ships with (STL1000, NOTES.md). From an
+  administrator terminal:
+
+  ```powershell
+  & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe" modify `
+    --installPath "<Visual Studio folder>" `
+    --add Microsoft.VisualStudio.Component.VC.Llvm.Clang `
+    --add Microsoft.VisualStudio.Component.VC.Llvm.ClangToolset --passive
+  ```
+
+  (`--passive` needs the elevated terminal; without it the installer opens
+  its window and asks for elevation itself.)
+- **Python 3** (the wizard; clang-cl also needs it for the CP949 literal
+  copies).
+
+Every build needs the compiler environment loaded in its terminal: CMake
+reports "CMAKE_C_COMPILER: cl (or clang-cl) is not a full path and was not
+found in the PATH" otherwise. Use the "x64 Native Tools Command Prompt for
+VS", or load it into PowerShell (e.g. as a function in your `$PROFILE`):
+
+```powershell
+function vsdev {
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    $env:PATH = "$(Split-Path $vswhere);$env:PATH"   # VsDevCmd calls vswhere by name
+    $here = Get-Location
+    Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+    Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments "-arch=x64 -host_arch=x64" | Out-Null
+    Set-Location $here
+}
+```
+
+then `vsdev; python Port/tools/caravan_wizard.py`. The environment puts
+Visual Studio's clang-cl on PATH as well (`clang-cl --version` to check).
+If a configure failed because the compiler was not found, delete that build
+folder before trying again: CMake keeps the failed compiler check in its
+cache.
+
 ### Make shortcuts (macOS, Linux, WSL)
 
 The top-level `Makefile` (GNU make; macOS's 3.81 is enough) wraps the
@@ -110,9 +156,10 @@ through unexpanded.
 Outputs land in `build/port/<preset>/` (`bin/caravan`, `tests/`).
 
 CI (`.github/workflows/port.yml`) builds natively on a runner of each
-architecture (windows-msvc x64; linux-clang x86_64 and arm64; macos-clang
-arm64 and macos-clang-x64 x86_64) and uploads each build as a
-workflow artifact on the run's page, the client only (the tools
+architecture (windows-msvc and windows-clang-cl x64; linux-clang x86_64 and
+arm64; macos-clang arm64 and macos-clang-x64 x86_64) and uploads each build
+as a workflow artifact on the run's page, the client only (windows-clang-cl
+is built and tested but not uploaded; the tools
 `port_grf_probe`, `port_gr2_probe` and `port_vkclear` are not uploaded):
 
 - `caravan-windows-x64`: `caravan.exe` and its DLLs;
@@ -191,7 +238,9 @@ purpose, built in at compile time instead of hooked at run time:
 | Allow multiple instances | `CARAVAN_MULTIPLE_INSTANCES` | lets several clients run at once on Windows (Linux and macOS always allow it) |
 | Text code page for every langtype | `CARAVAN_TEXT_CODE_PAGE` | keeps the client's text in one code page, `CARAVAN_TEXT_CODE_PAGE_NUMBER` (default 1252), whatever the langtype: accents typed in the chat (é ç ã) work with the English langtypes too, which otherwise use the port's Korean ANSI code page. Unlike `RODECOMP_CODEPAGE`, file names stay Korean. Not for Korean, Japanese or Chinese servers (their names in UTF-8 tables become `?`). Wizard: `--text-code-page N` |
 
-The wizard asks for the preset, then shows the capabilities as a checklist
+The wizard asks for the preset (on Windows `windows-clang-cl` first, the
+default with `--yes`; `windows-msvc` first when the compiler environment has
+`cl` but no `clang-cl`), then shows the capabilities as a checklist
 (arrow keys move, Space toggles, the highlighted one's description shows
 below; `r` / `a` / `n` pick the recommended set, all, none) that starts from the recommended
 set: every capability but "read data folder first" and DATA.INI, which
