@@ -1,4 +1,5 @@
 #include "Client/Mode/CGameMode.h"
+#include "Resource/Json/JsonCppLoader.h"
 #include "Contents/Jobs/JobId.h"
 #include "Network/Packets/NoticeEnums.h"
 #include "UI/GameSettings/TalkType.h"
@@ -167,20 +168,19 @@ void CWorld::OnProcess() {
   const int ready = this->pending;
 #endif
   if (ready != 0) {
-    int published = this->published;
-    const int end = published + ready;
+    const int end = this->published + ready;
     WorldSpatialTree& root = this->spatial;
-    while (published < end) {
-      C3dActor& model = *this->models[published];
+    while (this->published < end) {
+      C3dActor* model = this->models[this->published];
       for (int index = 0; index < 4; ++index) {
         WorldSpatialTree* child = root.children[index];
-        if (IntersectsBounds(model.oriented, child->minimum)) {
-          child->InsertModel(&model, 1);
+        if (IntersectsBounds(model->oriented, child->minimum)) {
+          child->InsertModel(model, 1);
         }
       }
 
       _InterlockedDecrement(&this->pending);
-      published = ++this->published;
+      ++this->published;
     }
   }
 
@@ -345,9 +345,9 @@ CCorpse* CGameMode::SpawnCorpse(float x, float y, float z, const char* action, c
 
   if (corpse) {
     this->scene->objects.push_back(corpse);
-    corpse->render.position.x = x;
-    corpse->render.position.y = y;
-    corpse->render.position.z = z;
+    corpse->placement.position.x = x;
+    corpse->placement.position.y = y;
+    corpse->placement.position.z = z;
     corpse->SetActionName(action);
     corpse->SetSpriteName(sprite);
     corpse->render.previousAnimation = animation;
@@ -427,7 +427,7 @@ __declspec(safebuffers) bool CGameMode::LaunchTargetEffect(int effectId, CGameAc
   }
 
   if (g_effectMgr->HasAllocator(effectId)) {
-    CEffect* effect = g_effectMgr->Spawn(source->render.accountId, effectId, source->render.position, target->render.accountId, -1, 0, 0);
+    CEffect* effect = g_effectMgr->Spawn(source->render.accountId, effectId, source->placement.position, target->render.accountId, -1, 0, 0);
     if (!effect) {
       return false;
     }
@@ -437,7 +437,7 @@ __declspec(safebuffers) bool CGameMode::LaunchTargetEffect(int effectId, CGameAc
     }
 
     if (effectId == EF_THROWITEM4) {
-      g_effectMgr->Spawn(source->render.accountId, EF_THROWITEM4_1, source->render.position,
+      g_effectMgr->Spawn(source->render.accountId, EF_THROWITEM4_1, source->placement.position,
                          target->render.accountId, -1, 0, 0);
     }
     return true;
@@ -445,7 +445,7 @@ __declspec(safebuffers) bool CGameMode::LaunchTargetEffect(int effectId, CGameAc
 
   CRagEffect* effect = source->LaunchEffect(effectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
   if (effect) {
-    vector3d position = target->render.position;
+    vector3d position = target->placement.position;
     effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
     if (argument != -1) {
       effect->SendMsg(nullptr, AM_SETCOUNT, 0, argument, 0, 0, 0, 0);
@@ -1185,30 +1185,27 @@ CMsgEffect* CGameMode::SpawnMsgEffect(int effectId, const vector3d* position, st
     type = MET_SILENCE_EFFECT;
     break;
   case MAKETYPE_ANGELUS_EFFECT: {
-    names.sprite = FormatOwnedString("%s.spr", g_session.GetDamageSpriteName());
-    names.action = FormatOwnedString("%s.act", g_session.GetDamageSpriteName());
+    names.sprite = static_cast<const std::string&>(FormatOwnedString("%s.spr", g_session.GetDamageSpriteName())), names.action = static_cast<const std::string&>(FormatOwnedString("%s.act", g_session.GetDamageSpriteName()));
     animation = 1;
     type = MET_ANGELUS_EFFECT;
     break;
   }
   case MAKETYPE_CRUSIS_EFFECT: {
-    names.sprite = FormatOwnedString("%s.spr", g_session.GetDamageSpriteName());
-    names.action = FormatOwnedString("%s.act", g_session.GetDamageSpriteName());
+    names.sprite = static_cast<const std::string&>(FormatOwnedString("%s.spr", g_session.GetDamageSpriteName()));
+    names.action = static_cast<const std::string&>(FormatOwnedString("%s.act", g_session.GetDamageSpriteName()));
     animation = 2;
     type = MET_CRUSIS_EFFECT;
     break;
   }
   case MAKETYPE_CRITICAL_EFFECT: {
-    names.sprite = FormatOwnedString("%s.spr", g_session.GetDamageSpriteName());
-    names.action = FormatOwnedString("%s.act", g_session.GetDamageSpriteName());
+    names.sprite = static_cast<const std::string&>(FormatOwnedString("%s.spr", g_session.GetDamageSpriteName()));
+    names.action = static_cast<const std::string&>(FormatOwnedString("%s.act", g_session.GetDamageSpriteName()));
     animation = 2;
     type = MET_CRITICAL_EFFECT;
     break;
   }
   case MAKETYPE_BLUE_EFFECT: {
-    std::string formatted = FormatOwnedString("%s.spr", g_session.GetDamageSkinAuxiliaryName());
-
-    names.sprite = std::move(formatted);
+    names.sprite = static_cast<const std::string&>(FormatOwnedString("%s.spr", g_session.GetDamageSkinAuxiliaryName()));
     if (g_session.m_damageSkinIndex == 0) {
       names.action = "이팩트\\msg.act";
     } else {
@@ -1219,15 +1216,15 @@ CMsgEffect* CGameMode::SpawnMsgEffect(int effectId, const vector3d* position, st
     break;
   }
   case MAKETYPE_LUCKY_EFFECT: {
-    names.sprite = FormatOwnedString("%s.spr", g_session.GetDamageSpriteName());
-    names.action = FormatOwnedString("%s.act", g_session.GetDamageSpriteName());
+    names.sprite = static_cast<const std::string&>(FormatOwnedString("%s.spr", g_session.GetDamageSpriteName()));
+    names.action = static_cast<const std::string&>(FormatOwnedString("%s.act", g_session.GetDamageSpriteName()));
     animation = 3;
     type = MET_LUCKY_EFFECT;
     break;
   }
   case MAKETYPE_GUARD_EFFECT: {
-    names.sprite = FormatOwnedString("%s.spr", g_session.GetDamageSpriteName());
-    names.action = FormatOwnedString("%s.act", g_session.GetDamageSpriteName());
+    names.sprite = static_cast<const std::string&>(FormatOwnedString("%s.spr", g_session.GetDamageSpriteName()));
+    names.action = static_cast<const std::string&>(FormatOwnedString("%s.act", g_session.GetDamageSpriteName()));
     animation = 1;
     type = MET_GUARD;
     break;

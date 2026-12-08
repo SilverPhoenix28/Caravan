@@ -24,6 +24,7 @@
 #include "UI/Lists/UITreeView.h"
 #include "UI/Buttons/UITVTextButton.h"
 #include "UI/Buttons/UITVBitmapButton.h"
+#include "UI/Buttons/UISlotBmpButton.h"
 #include "UI/Window/InputFocus.h"
 #include "UI/Edit/UIEditCtrl.h"
 #include "UI/Edit/UIEditCtrl_Currency.h"
@@ -63,6 +64,11 @@ UIListBoxTitle::UIListBoxTitle() {
   this->titleColor = 0x92C0FA;
 }
 
+// OFFSET: 0x0086DF60
+// FUNCTION: fn_11062
+UINaviLinkButton::UINaviLinkButton() : UITextButton() {
+}
+
 // OFFSET: 0x0086E550
 // FUNCTION: fn_11073
 UIScrollBar::UIScrollBar() : UIWindow(0), arrowLength(13) {
@@ -81,7 +87,17 @@ UIScrollBar::UIScrollBar() : UIWindow(0), arrowLength(13) {
   this->verticalStep = 1;
 }
 
+// OFFSET: 0x00871830
+// FUNCTION: fn_11108
 UIScrollBar::~UIScrollBar() = default;
+
+// OFFSET: 0x00871960
+// FUNCTION: fn_48573
+UIShowAndEditTimeCtrl::~UIShowAndEditTimeCtrl() = default;
+
+// OFFSET: 0x008719B0
+// FUNCTION: fn_48618
+UISlotBmpButton::~UISlotBmpButton() = default;
 
 // OFFSET: 0x0086E4D0
 // FUNCTION: fn_11072
@@ -836,7 +852,11 @@ void UIBasicItemCtrl::DrawItemIcon(int x, int y, int, bool compact) {
       this->DrawTextAt(x + 16, y + 20, count.c_str(), 0, 0, 11, 0, 0, 0);
     } else {
       const int textY = y + 15;
-      const int textX = x + (this->m_item.quantity < 1000 ? 14 : 0);
+      int offset = 0;
+      if (this->m_item.quantity < 1000) {
+        offset = 14;
+      }
+      const int textX = x + offset;
       this->DrawTextAt(textX + 1, textY, count.c_str(), 0, 0, 11, 0xFFFFFF, 0, 0);
       this->DrawTextAt(textX - 1, textY, count.c_str(), 0, 0, 11, 0xFFFFFF, 0, 0);
       this->DrawTextAt(textX, y + 16, count.c_str(), 0, 0, 11, 0xFFFFFF, 0, 0);
@@ -1644,6 +1664,13 @@ int UITreeView::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
   return 0;
 }
 
+// OFFSET: 0x00871F00
+// FUNCTION: fn_45813
+UITreeView::~UITreeView() {
+  this->DeleteChildNodes(this->root);
+  delete this->root;
+}
+
 // OFFSET: 0x0089E570
 // FUNCTION: fn_11602
 bool UITreeView::DeleteChildNodes(UITreeNode* node) {
@@ -1918,12 +1945,11 @@ bool UIItemTagCtrl::RemoveInvalidTag(std::list<ItemTagRecord>::iterator& entry) 
       } else {
         remaining = this->taggedText.substr(0, absolute);
       }
-      int end = absolute;
+      int end = bytes;
       if (after.find(">") != std::string::npos) {
-        end += bytes + 1;
-      } else {
-        end += bytes;
+        ++end;
       }
+      end += absolute;
       remaining += this->taggedText.substr(end);
       g_serverLanguage->ReplaceInput(remaining.c_str());
       this->RemoveTagChild(entry->child);
@@ -2018,7 +2044,8 @@ std::string UIChatHisBox::RenderItemLinks(const char* lineText, std::string& sou
             buttons.push_back(button);
             button->line = static_cast<int>(this->lines.size());
             button->column = this->TextWidth(result.c_str(), 0, 0, 12, 0, 0) - this->horizontalOffset;
-            result += std::string(button->label);
+            const std::string buttonLabel(button->label);
+            result.append(buttonLabel.data(), buttonLabel.size());
           }
         }
         position += static_cast<unsigned>(encoded.size() + g_itemLinkTagEnd.size() + g_itemLinkTagBegin.size());
@@ -2113,8 +2140,7 @@ std::string UIChatHisBox::RenderNavigationLinks(const char* text, std::string& s
 
     NavigationLinkParser* const parser = g_navigationLinkParser;
     const std::string name = parser->FormatNavigationLink(link, false);
-    std::string label("");
-    label += linkOpenTag;
+    std::string label(linkOpenTag);
     const int width = this->geometry.width / 2;
     label += this->FitTextToWidth(name, width);
     label += linkCloseTag;

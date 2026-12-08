@@ -284,6 +284,76 @@ namespace {
     /* 001E */ std::uint32_t expireTime;
   };
 
+  struct Item1740LegacyRecord {
+    /* 0000 */ std::int16_t index;
+    /* 0002 */ int itemId;
+    /* 0006 */ unsigned char type;
+    /* 0007 */ unsigned char identified;
+    /* 0008 */ std::uint16_t location;
+    /* 000A */ std::uint16_t wearState;
+    /* 000C */ unsigned char damaged;
+    /* 000D */ unsigned char refine;
+    /* 000E */ std::uint32_t card0;
+    /* 0012 */ std::uint32_t card1;
+    /* 0016 */ std::uint32_t card2;
+    /* 001A */ std::uint32_t card3;
+  };
+
+  struct Item1740EquipFlagsRecord {
+    /* 0000 */ std::int16_t index;
+    /* 0002 */ int itemId;
+    /* 0006 */ unsigned char type;
+    /* 0007 */ std::uint16_t location;
+    /* 0009 */ std::uint16_t wearState;
+    /* 000B */ unsigned char refine;
+    /* 000C */ std::uint32_t cards[4];
+    /* 001C */ std::uint32_t expireTime;
+    /* 0020 */ std::uint16_t bindOnEquip;
+    /* 0022 */ std::uint16_t sprite;
+    /* 0024 */ unsigned char identified : 1;
+    /* 0024 */ unsigned char damaged : 1;
+    /* 0024 */ unsigned char placeEtcTab : 1;
+  };
+
+  struct Item1740FlagsRecord {
+    /* 0000 */ std::int16_t index;
+    /* 0002 */ int itemId;
+    /* 0006 */ unsigned char type;
+    /* 0007 */ std::int16_t quantity;
+    /* 0009 */ std::uint16_t wearState;
+    /* 000B */ std::uint32_t cards[4];
+    /* 001B */ std::uint32_t expireTime;
+    /* 001F */ unsigned char identified : 1;
+    /* 001F */ unsigned char placeEtcTab : 1;
+  };
+
+  struct Item1740ListCardRecord {
+    /* 0000 */ std::int16_t index;
+    /* 0002 */ int itemId;
+    /* 0006 */ unsigned char type;
+    /* 0007 */ unsigned char identified;
+    /* 0008 */ std::int16_t quantity;
+    /* 000A */ std::uint16_t wearState;
+    /* 000C */ std::uint32_t card0;
+    /* 0010 */ std::uint32_t card1;
+    /* 0014 */ std::uint32_t card2;
+    /* 0018 */ std::uint32_t card3;
+  };
+
+  struct Item1740ListCardExpiryRecord {
+    /* 0000 */ std::int16_t index;
+    /* 0002 */ int itemId;
+    /* 0006 */ unsigned char type;
+    /* 0007 */ unsigned char identified;
+    /* 0008 */ std::int16_t quantity;
+    /* 000A */ std::uint16_t wearState;
+    /* 000C */ std::uint32_t card0;
+    /* 0010 */ std::uint32_t card1;
+    /* 0014 */ std::uint32_t card2;
+    /* 0018 */ std::uint32_t card3;
+    /* 001C */ std::uint32_t expireTime;
+  };
+
   struct Item1740EquipRecord {
     /* 0000 */ std::int16_t index;
     /* 0002 */ int itemId;
@@ -491,6 +561,10 @@ namespace {
   static_assert(sizeof(PacketLengthHeader) == 0x04);
   static_assert(sizeof(Item1740Record) == 0x22);
   static_assert(sizeof(Item1740EquipRecord) == 0x26);
+  static_assert(sizeof(Item1740EquipFlagsRecord) == 0x25);
+  static_assert(sizeof(Item1740FlagsRecord) == 0x20);
+  static_assert(sizeof(Item1740ListCardRecord) == 0x1C);
+  static_assert(sizeof(Item1740ListCardExpiryRecord) == 0x20);
   static_assert(sizeof(ValuePacket) == 0x06);
   static_assert(sizeof(ChatTextEntry) == 0x10);
   static_assert(sizeof(ChatEntryListPacket) == 0x16);
@@ -1811,11 +1885,11 @@ __declspec(noinline) void CGameMode::ReceiveMemorialDungeonInfo(const unsigned c
   const auto* p = reinterpret_cast<const PACKET_ZC_MEMORIALDUNGEON_INFO*>(packet);
   g_session.memorialDungeonName = p->name;
   g_session.memorialCreationTime = p->creationTime;
-  const int state = p->expirationTime != 0 ? MEMORIAL_DUNGEON_STATE_READY : MEMORIAL_DUNGEON_STATE_IN_PROGRESS;
   g_session.memorialExpirationTime = p->expirationTime;
+  const int state = p->expirationTime != 0 ? MEMORIAL_DUNGEON_STATE_READY : MEMORIAL_DUNGEON_STATE_IN_PROGRESS;
   const int previous = g_session.memorialDungeonState;
   g_session.memorialDungeonState = state;
-  if (state != previous || previous != MEMORIAL_DUNGEON_STATE_IN_PROGRESS || g_session.memorialWindowOpen != 0) {
+  if (previous != state || state != MEMORIAL_DUNGEON_STATE_IN_PROGRESS || g_session.memorialWindowOpen != 0) {
     if (UIWindow* window = g_windowMgr.EnsureWindow(WID_MEMORIALDUNWND)) {
       window->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
     }
@@ -2493,11 +2567,10 @@ void CGameMode::ReceiveChangeZoneServerWithHost(const unsigned char* packet) {
 // OFFSET: 0x00D08110
 // FUNCTION: fn_21585
 void CGameMode::ProcessVendingSale(int field8, int itemIdWord, int quantityWord, int field14, int field18) {
-  const int quantity = static_cast<short>(quantityWord);
-  const int itemId = static_cast<short>(itemIdWord);
+  const short itemId = static_cast<short>(itemIdWord);
   ITEM_INFO item = g_session.FindMerchantPurchaseItem(static_cast<unsigned int>(itemId));
   item.identity[1] = static_cast<std::uint32_t>(itemId);
-  item.quantity = quantity;
+  item.quantity = static_cast<short>(quantityWord);
   item.prices[0] = static_cast<std::uint32_t>(field14);
   UIWindow* window = g_windowMgr.EnsureWindow(WID_MERCHANTITEMLOGWND_MODE_0);
   window->SendMsg(nullptr, UM_REFRESHITEM, reinterpret_cast<std::intptr_t>(&item), field18, field8, 0);
@@ -2741,9 +2814,8 @@ __declspec(noinline) void CGameMode::ReceivePartyDead(const unsigned char* packe
 // OFFSET: 0x00D5AB80
 // FUNCTION: fn_21962
 __declspec(safebuffers) void CGameMode::ReceiveShopItemList(
-  const std::vector<ITEM_INFO>& items, int value, int unused1, int argument, int unused2, std::uint32_t duration, unsigned char myShop
+  const std::vector<ITEM_INFO>& items, int value, int unused1, int argument, int unused2, std::uint32_t duration, bool myShop
 ) {
-  volatile int unused = unused1;
   CSession* lists = &g_session;
   if (myShop == 1) {
     lists->ClearMerchantPurchaseItems();
@@ -3598,11 +3670,11 @@ void LaunchRollingCutterEffect(CGameActor* actor) {
   }
 
   if (static_cast<int>(actor->GetInstant(1)) <= 0) {
-    actor->render.instant.Set(1, 0);
-    actor->render.instant.Set(0, static_cast<std::int64_t>(actor->render.angle * 1000.0f));
+    actor->instant.Set(1, 0);
+    actor->instant.Set(0, static_cast<std::int64_t>(actor->render.angle * 1000.0f));
   }
 
-  actor->render.instant.Set(1, static_cast<int>(actor->GetInstant(1)) + 1);
+  actor->instant.Set(1, static_cast<int>(actor->GetInstant(1)) + 1);
 }
 
 namespace {
@@ -3892,14 +3964,14 @@ void CGameMode::ReceiveNotifySkill(const unsigned char* packet) {
     }
     case ABC_UNLUCKY_RUSH:
       g_effectMgr->Spawn(
-        source->render.accountId, EF_UNLUCKY_RUSH, source->render.position,
+        source->render.accountId, EF_UNLUCKY_RUSH, source->placement.position,
         target->render.accountId, -1, 0, 0
       );
       break;
     case MH_GLANZEN_SPIES: {
       CGameMode* mode = g_modeMgr.GetGameMode();
-      const vector3d from = source->render.position;
-      const vector3d to = target->render.position;
+      const vector3d from = source->placement.position;
+      const vector3d to = target->placement.position;
       const float yaw = mode->CameraDesiredYaw();
       const float heading = static_cast<float>(std::atan2(static_cast<double>(to.z - from.z), static_cast<double>(to.x - from.x)));
       const float angle = 360.0f - (heading / 3.141592f * 180.0f + yaw);
@@ -4043,9 +4115,9 @@ void CGameMode::ReceiveNotifySkill(const unsigned char* packet) {
         rotation.MakeYRotation(static_cast<float>(index) * step / 180.0f * 3.141592f);
         const auto makePosition = [&]() -> vector3d {
           return {
-            radius * rotation.values[0] + rotation.values[3] * origin.x + rotation.values[6] * origin.x + rotation.values[9] + target->render.position.x,
-            radius * rotation.values[1] + rotation.values[4] * origin.x + rotation.values[7] * origin.x + rotation.values[10] + target->render.position.y,
-            radius * rotation.values[2] + rotation.values[5] * origin.x + rotation.values[8] * origin.x + rotation.values[11] + target->render.position.z,
+            radius * rotation.values[0] + rotation.values[3] * origin.x + rotation.values[6] * origin.x + rotation.values[9] + target->placement.position.x,
+            radius * rotation.values[1] + rotation.values[4] * origin.x + rotation.values[7] * origin.x + rotation.values[10] + target->placement.position.y,
+            radius * rotation.values[2] + rotation.values[5] * origin.x + rotation.values[8] * origin.x + rotation.values[11] + target->placement.position.z,
           };
         };
         const vector3d position = makePosition();
@@ -4075,7 +4147,7 @@ void CGameMode::ReceiveNotifySkill(const unsigned char* packet) {
     case NC_ARMSCANNON: {
       for (int duration = 90; duration < 450; duration += 90) {
         vector3d position;
-        position = target->render.position;
+        position = target->placement.position;
         int dx = std::ranges::max(std::rand() % 3, 0) * 5;
         int dz = std::ranges::max(std::rand() % 3, 0) * 5;
         const int direction = std::ranges::max(std::rand() % 4, 0);
@@ -4614,19 +4686,18 @@ void CGameMode::ReceiveItem1748List(const unsigned char* packet) {
 // OFFSET: 0x00D5F5C0
 // FUNCTION: fn_21970
 void CGameMode::ReceiveActorStatusValue(std::uint32_t aid, int status, std::int64_t amount) {
-  const volatile std::uint32_t& actorId = aid;
   CGameActor* actor;
-  if (actorId == g_session.m_aid) {
+  if (aid == g_session.m_aid) {
     actor = this->scene->player;
   } else {
-    actor = this->scene->GetGameActorByAID(actorId);
+    actor = this->scene->GetGameActorByAID(aid);
   }
   if (actor == nullptr) {
     return;
   }
 
   if (status == EF_HPTIME) {
-    if (actorId == g_session.m_aid) {
+    if (aid == g_session.m_aid) {
       g_session.UpdateRandomStats();
       const int hp = g_session.hp + static_cast<int>(amount);
       if (g_session.hp != hp) {
@@ -4636,7 +4707,7 @@ void CGameMode::ReceiveActorStatusValue(std::uint32_t aid, int status, std::int6
     }
     actor->SendMsg(nullptr, AM_MAKE_NUMBER, amount, 0xFF00FF00, MET_NUMBER_HEAL, 0, 0, 0);
   } else if (status == EF_SPTIME) {
-    if (actorId == g_session.m_aid) {
+    if (aid == g_session.m_aid) {
       g_session.UpdateRandomStats();
       int& sp = g_session.m_sp;
       const int value = sp + static_cast<int>(amount);
@@ -4665,7 +4736,7 @@ void CGameMode::ReceiveActorStatusValue(std::uint32_t aid, int status, std::int6
   }
 
   EffectLists* effects = g_effectMgr;
-  CEffect* effect = effects->Spawn(actor->render.accountId, status, actor->render.position, 0, 0xFFFFFFFF, 0, 0);
+  CEffect* effect = effects->Spawn(actor->render.accountId, status, actor->placement.position, 0, 0xFFFFFFFF, 0, 0);
   if (effect == nullptr) {
     actor->LaunchEffect(status, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
   }
@@ -4716,16 +4787,16 @@ void CGameMode::ReceiveTradeItems(int count, const TradeItemRecord* records) {
     const TradeItemRecord& record = records[i];
     ITEM_INFO item;
     item.SetItemId(record.itemId);
-    item.quantity = record.quantity;
+    item.identity[0] = record.type;
     item.prices[0] = record.price;
     item.prices[1] = record.price;
-    item.identity[0] = record.type;
     item.priceFactor = record.weight / 10;
     item.refiningLevel = record.refine;
     item.cards[0] = record.card0;
     item.cards[1] = record.card1;
     item.cards[2] = record.card2;
     item.cards[3] = record.card3;
+    item.quantity = record.quantity;
     item.identity[1] = record.index;
     item.identified = 1;
     item.uniqueItem = 1;
@@ -4857,7 +4928,6 @@ void CGameMode::Zc_Spirits2(const unsigned char* data) {
 // OFFSET: 0x00D7A920
 // FUNCTION: fn_22192
 void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
-  volatile std::int16_t& countRef = count;
   if (!aid) {
     return;
   }
@@ -4874,7 +4944,7 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
   case JT_DRAGON_KNIGHT_CHICKEN:
     break;
   case JT_ABYSS_CHASER:
-    if (0 == countRef) {
+    if (0 == count) {
       g_effectMgr->Retire(actor->render.accountId, EF_FROM_THE_ABYSS_EFFECT);
       return;
     }
@@ -4882,13 +4952,13 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
   case JT_GUNSLINGER:
   case JT_GUNSLINGER_B:
     actor->SendMsg(nullptr, AM_DELETE_EFFECT, EF_CHOOKGI3, 0, 0, 0, 0, 0);
-    if (countRef == 0) {
+    if (count == 0) {
       return;
     }
     break;
   case JT_MONK_B:
     actor->SendMsg(nullptr, AM_DELETE_EFFECT, EF_CHOOKGI2, 0, 0, 0, 0, 0);
-    if (countRef == 0) {
+    if (count == 0) {
       return;
     }
     break;
@@ -4896,13 +4966,13 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
   case JT_REBELLION_B:
   case JT_NIGHT_WATCH:
     g_effectMgr->Retire(actor->render.accountId, EF_RL_B_TRAP);
-    if (countRef == 0) {
+    if (count == 0) {
       return;
     }
     break;
   default:
     actor->SendMsg(nullptr, AM_DELETE_EFFECT, EF_CHOOKGI, 0, 0, 0, 0, 0);
-    if (countRef == 0) {
+    if (count == 0) {
       return;
     }
     break;
@@ -4933,11 +5003,11 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
   case JT_REBELLION:
   case JT_REBELLION_B:
   case JT_NIGHT_WATCH: {
-    CEffect* coins = g_effectMgr->Spawn(actor->render.accountId, EF_RL_B_TRAP, actor->render.position, 0, -1, 0, 0);
+    CEffect* coins = g_effectMgr->Spawn(actor->render.accountId, EF_RL_B_TRAP, actor->placement.position, 0, -1, 0, 0);
     if (!coins) {
       return;
     }
-    static_cast<CRichsCoinEffect*>(coins)->coinCount = countRef;
+    static_cast<CRichsCoinEffect*>(coins)->coinCount = count;
     coins->Open();
     return;
   }
@@ -4950,7 +5020,7 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
       return;
     }
     const int current = static_cast<int>(weapons->emitters.size());
-    const int wanted = countRef;
+    const int wanted = count;
     if (current < wanted) {
       int remaining = wanted - current;
       do {
@@ -4969,7 +5039,7 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
     if (!abyss) {
       abyss = g_effectMgr->Spawn(actor->render.accountId, EF_FROM_THE_ABYSS_EFFECT, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     }
-    const std::int16_t level = countRef;
+    const std::int16_t level = count;
     if (abyss) {
       static_cast<CFromTheAbyssEffect*>(abyss)->SetLevel(level);
     }
@@ -4989,7 +5059,8 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
     case EF_CHOOKGI:
     case EF_CHOOKGI2:
     case EF_CHOOKGI3: {
-      vector3d value{static_cast<float>(countRef), 0.0f, 0.0f};
+      const std::int16_t& spirits = count;
+      vector3d value{static_cast<float>(spirits), 0.0f, 0.0f};
       effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&value), 0, 0, 0, 0);
       break;
     }
@@ -10164,6 +10235,7 @@ void CGameMode::ReceiveEquipItemDamaged(const unsigned char* packet) {
   }
 
   std::string text;
+  EquipSlots slots;
   const std::uint32_t aid = p->gid;
   if (aid != g_session.m_aid) {
     MessengerMember member = g_session.PartyByAccount(aid);
@@ -10184,7 +10256,7 @@ void CGameMode::ReceiveEquipItemDamaged(const unsigned char* packet) {
       }
     }
   } else {
-    const EquipSlots slots = g_session.GetEquipSlots(p->equipLocation);
+    slots = g_session.GetEquipSlots(p->equipLocation);
     ITEM_INFO item = g_session.GetEquippedItemAt(std::get<0>(slots));
     if (item.identity[1] > 0) {
       text = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_DAMAGED_EQUIP), item.DisplayName(0).c_str()));
@@ -11462,7 +11534,7 @@ void CGameMode::ReceiveEffectNumber(const unsigned char* data) {
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 0, 0, 0);
       }
       CPlayer* player = sceneRef->player;
-      g_soundMgr->PlayWave("effect\\number_change.wav", player->render.position.x, 0.0f, player->render.position.z, 250, 40, 1.0f, 0);
+      g_soundMgr->PlayWave("effect\\number_change.wav", player->placement.position.x, 0.0f, player->placement.position.z, 250, 40, 1.0f, 0);
     }
     sceneRef->player->pkTotal = packet->value;
     sceneRef->player->pkRank = packet->count;
@@ -11667,7 +11739,8 @@ void CGameMode::ReceiveActorAction(
 
   if (actor->render.state == ST_STAND && static_cast<CGameActor*>(actor)->hitTargetAid != targetAid && act.type != DMG_PICKUP_ITEM && act.type != DMG_SIT_DOWN && act.type != DMG_STAND_UP) {
     if (sourceAid == g_session.m_aid) {
-      if (this->scene->GetGameActorByAID(g_session.petGid)) {
+      CGameActor* const pet = this->scene->GetGameActorByAID(g_session.petGid);
+      if (pet != nullptr) {
         const int hungerLevel = g_session.GetPetHungryState(g_session.petHunger);
         const int friendlyState = g_session.GetPetFriendlyState(g_session.m_petFriendly);
         const int action = g_session.GetPetActionNumber(hungerLevel, friendlyState, 1);
@@ -11798,7 +11871,7 @@ void CGameMode::ReceiveActorDisappear(const unsigned char* data) {
   }
   case CLR_RESPAWN:
     if (CRenderObject* actor = this->scene->GetGameActorByAID(packet->aid)) {
-      this->LaunchDummyEffect(&actor->render.position, EF_EXIT2, 600, 0);
+      this->LaunchDummyEffect(&actor->placement.position, EF_EXIT2, 600, 0);
     }
     if (g_windowMgr.merchantItemShopWnd && g_windowMgr.merchantItemShopWnd->ownerAid == static_cast<int>(packet->aid)) {
       this->SendMsg(MM_RELEASE_QUEST_SH, 0, 0, 0, 0);
@@ -11811,7 +11884,7 @@ void CGameMode::ReceiveActorDisappear(const unsigned char* data) {
   case CLR_TELEPORT:
     if (CGameActor* actor = this->scene->GetGameActorByAID(packet->aid)) {
       if (!IsInvisible(actor->GetStateFlags())) {
-        this->LaunchDummyEffect(&actor->render.position, EF_TELEPORTATION2, 300, 0);
+        this->LaunchDummyEffect(&actor->placement.position, EF_TELEPORTATION2, 300, 0);
       }
     }
     if (this->scene->RemoveItem(packet->aid) == true) {
@@ -12557,7 +12630,7 @@ void LaunchSkillCastEffect(CGameMode* mode, CGameActor* source, CGameActor* targ
   }
 
   source->hitTargetAid = targetAid;
-  source->Face(target->render.position.x, target->render.position.z);
+  source->Face(target->placement.position.x, target->placement.position.z);
 
   CEffect* effect;
   if (skillId == CD_FRAMEN) {
@@ -12597,7 +12670,7 @@ void LaunchSkillCastEffect(CGameMode* mode, CGameActor* source, CGameActor* targ
       break;
     case NC_FLAMELAUNCHER:
       if (CRagEffect* ragEffect = source->LaunchEffect(EF_FIRETHROW, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = target->render.position;
+        vector3d position = target->placement.position;
         ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
       }
       return;
@@ -12754,7 +12827,7 @@ void CGameMode::NotifySkillCasting(
   if (delay == 0 && skillId == RL_FALLEN_ANGEL) {
     CEffect* effect = g_effectMgr->Find(source->render.accountId, EF_FALLEN_ANGEL);
     if (effect == nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_FALLEN_ANGEL, source->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_FALLEN_ANGEL, source->placement.position, 0, -1, 0, 0);
     } else {
       effect->Open();
     }
@@ -12771,7 +12844,7 @@ void CGameMode::NotifySkillCasting(
   if (MO_EXTREMITYFIST != skillId) {
     if (PR_KYRIE == skillId) {
       if (target && source != target) {
-        source->Face(target->render.position.x, target->render.position.z);
+        source->Face(target->placement.position.x, target->placement.position.z);
       }
       g_modeMgr.GetGameMode()->SendMsg(MM_MAKE_SKILL_USED_MSG, PR_KYRIE, reinterpret_cast<std::intptr_t>(source), 0, 0);
     } else if (skillId == IQ_OLEUM_SANCTUM) {
@@ -13278,6 +13351,8 @@ void CGameMode::ReceiveGuildMemberAdd4(const unsigned char* data) {
 }
 
 struct ActorStandEntry {
+  // OFFSET: 0x00D042F0
+  // FUNCTION: fn_21558
   ActorStandEntry()
       : job(0), appearanceVariant(0), cellX(0), cellY(0), direction(0), speed(0), xSize(0), ySize(0), weapon(0), shield(0),
         accessory(0), state(0), bodyState(0), effectState(0), stateFlags(0), pkMode(0), shieldAppearance(0), accessory2(0), accessory3(0),
@@ -13417,8 +13492,7 @@ static_assert(sizeof(MirrorSkillSpawnData) == 0x1C);
 // OFFSET: 0x00D60D70
 // FUNCTION: fn_21975
 void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x, short y) {
-  volatile std::uint32_t& ownerRef = owner;
-  if (ownerRef == g_session.m_aid) {
+  if (owner == g_session.m_aid) {
     CGameActor* actor = this->scene->GetGameActorByAID(aid);
     if (!actor) {
       ActorStandEntry entry;
@@ -13426,14 +13500,14 @@ void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x
       entry.aid = aid;
       entry.cellY = y;
       entry.job = g_session.GetDisplayJob();
-      entry.appearanceVariant = g_session.GetCurrentSex();
       entry.head = g_session.m_head;
+      entry.appearanceVariant = g_session.GetCurrentSex();
       entry.bodyCostume = g_session.m_bodyCostume;
       entry.headPalette = g_session.m_headPalette;
       entry.bodyPalette = g_session.m_bodyStyle;
       entry.weapon = g_session.m_weapon;
-      entry.shieldAppearance = g_session.m_shield;
       entry.accessory = g_session.m_accessory;
+      entry.shieldAppearance = g_session.m_shield;
       entry.accessory2 = g_session.m_accessory2;
       entry.accessory3 = g_session.m_accessory3;
       entry.robe = g_session.m_robe;
@@ -13451,8 +13525,8 @@ void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x
       return;
     }
 
-    this->CellCenter(x, y, actor->render.position.x, actor->render.position.z);
-    actor->render.position.y = this->scene->terrain->Height(actor->render.position.x, actor->render.position.z);
+    this->CellCenter(x, y, actor->placement.position.x, actor->placement.position.z);
+    actor->placement.position.y = this->scene->terrain->Height(actor->placement.position.x, actor->placement.position.z);
     return;
   }
 
@@ -13461,8 +13535,8 @@ void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x
   }
 
   MirrorSkillSpawnData data;
+  data.owner = owner;
   data.aid = aid;
-  data.owner = ownerRef;
   data.type = UNT_SHINKIROU;
   data.x = x;
   data.y = y;
@@ -13839,8 +13913,7 @@ void CGameMode::ReceiveActorStandEntry(const unsigned char* data) {
         actor->SetActionName(g_session.GetPetAccActName(entry.accessory));
       }
     }
-    const std::int64_t value = reinterpret_cast<std::intptr_t>(&entry);
-    actor->SendMsg(nullptr, AM_STANDENTRY2, value, 0, 0, 0, 0, 0);
+    actor->SendMsg(nullptr, AM_STANDENTRY2, static_cast<std::int64_t>(reinterpret_cast<std::intptr_t>(&entry)), 0, 0, 0, 0, 0);
     if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
       if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
         if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
@@ -13877,8 +13950,7 @@ void CGameMode::ReceiveActorStandEntry(const unsigned char* data) {
     this->scene->objects.push_back(actor);
     this->scene->actors.push_back(actor);
     if (actor) {
-      const std::int64_t value = reinterpret_cast<std::intptr_t>(&entry);
-      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, value, 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
       if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
         if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
           if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
@@ -14339,8 +14411,9 @@ void CGameMode::ReceiveActorMoveEntryBody(const unsigned char* data) {
   const ActorMoveEntryBodyPacket* packet = reinterpret_cast<const ActorMoveEntryBodyPacket*>(data);
   const char* nameBegin = reinterpret_cast<const char*>(packet + 1);
   const std::string name(nameBegin, reinterpret_cast<const char*>(packet) + packet->packetLength);
+  const std::uint32_t gid = packet->gid;
   this->SpawnMovingActor(
-    packet->objectType, packet->aid, packet->gid, packet->speed, packet->bodyState, packet->healthState, packet->effectState, packet->job, packet->head,
+    packet->objectType, packet->aid, gid, packet->speed, packet->bodyState, packet->healthState, packet->effectState, packet->job, packet->head,
     packet->weapon, packet->accessory, packet->moveStartTime, packet->accessory2, packet->accessory3, packet->headPalette,
     packet->bodyPalette, packet->headDir, packet->robe, packet->guildId, packet->guildVersion, packet->honor, packet->virtue, packet->pkMode, packet->sex,
     packet->moveData, packet->xSize, packet->ySize, packet->level, packet->font, packet->maxHp, packet->hp, packet->isBoss, name, packet->body
@@ -14604,7 +14677,7 @@ void CGameMode::SpawnMovingActor(
   }
 
   if (objectType == PC_TYPE) {
-    this->scene->AddPcPosUnindexed(aid, CellFloatPos(actor->render.position.x, actor->render.position.z));
+    this->scene->AddPcPosUnindexed(aid, CellFloatPos(actor->placement.position.x, actor->placement.position.z));
   }
 }
 
@@ -14850,11 +14923,7 @@ void CGameMode::ReceiveActorMoveEntryOld2(const unsigned char* data) {
       }
     }
   } else {
-    const int job = packet->job;
-    if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && (JT_MON_BEGIN >= packet->job || JT_MONSTER_LAST <= packet->job) &&
-        static_cast<unsigned short>(packet->job - JT_EXTENDED_JOB_NAME_START) > JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1 &&
-        !g_session.IsCompanionJob(job) &&
-        packet->objectType != NPC_MERSOL_TYPE) {
+    if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && !IsMonsterOrCompanionJob(packet->job) && packet->objectType != NPC_MERSOL_TYPE) {
       actor = new CPc;
     } else {
       if (g_session.IsHomunAid(packet->aid)) {
@@ -14972,11 +15041,7 @@ void CGameMode::ReceiveActorMoveEntryNamed(const unsigned char* data) {
       }
     }
   } else {
-    const short job = packet->job;
-    if ((JT_WARPNPC > job || JT_MON_BEGIN <= job) && (JT_MON_BEGIN >= job || JT_MONSTER_LAST <= job) &&
-        static_cast<unsigned short>(job - JT_EXTENDED_JOB_NAME_START) > JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1 &&
-        !g_session.IsCompanionJob(job) &&
-        packet->objectType != NPC_MERSOL_TYPE) {
+    if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && !IsMonsterOrCompanionJob(packet->job) && packet->objectType != NPC_MERSOL_TYPE) {
       actor = new CPc;
     } else {
       if (g_session.IsHomunAid(packet->aid)) {
@@ -15680,8 +15745,8 @@ void CGameMode::ReceiveActorStandEntryOld(const unsigned char* data) {
   entry.virtue = packet->virtue;
   entry.shield = static_cast<int>(weapon >> 32);
   entry.aid = packet->aid;
-  DecodePosDir(packet->posDir, &entry.cellX, &entry.cellY, &entry.direction);
   entry.state = 0;
+  DecodePosDir(packet->posDir, &entry.cellX, &entry.cellY, &entry.direction);
 
   CGameActor* actor = this->scene->GetGameActorByAID(packet->aid);
   if (actor) {
@@ -15694,14 +15759,19 @@ void CGameMode::ReceiveActorStandEntryOld(const unsigned char* data) {
       }
     }
     actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
-    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr &&
-        (g_session.IsPlayerJobId(actor->GetEffectiveJob(-1)) || g_session.IsGuardianJob(actor->GetEffectiveJob(-1)))) {
-      this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
+      if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
+        if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
+          this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+        }
+      } else {
+        this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+      }
     }
   } else {
     int isPc = 0;
     const int job = packet->job;
-    if ((packet->job < JT_WARPNPC || packet->job >= JT_MON_BEGIN) && (packet->job <= JT_MON_BEGIN || packet->job >= JT_MONSTER_LAST) &&
+    if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && (JT_MON_BEGIN >= packet->job || JT_MONSTER_LAST <= packet->job) &&
         static_cast<unsigned short>(packet->job - JT_EXTENDED_JOB_NAME_START) > JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1 &&
         !g_session.IsCompanionJob(job)) {
       isPc = 1;
@@ -15731,9 +15801,14 @@ void CGameMode::ReceiveActorStandEntryOld(const unsigned char* data) {
     if (isPc && !IsAdminAccount(packet->aid) && !IsInvisible(packet->effectState)) {
       actor->LaunchEffect(EF_ENTRY2, ZeroVector3d(), 0.0f);
     }
-    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr &&
-        (g_session.IsPlayerJobId(actor->GetEffectiveJob(-1)) || g_session.IsGuardianJob(actor->GetEffectiveJob(-1)))) {
-      this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
+      if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
+        if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
+          this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+        }
+      } else {
+        this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+      }
     }
     if (this->partyPosList.find(packet->aid) != this->partyPosList.end() || this->guildPosList.find(packet->aid) != this->guildPosList.end()) {
       actor->SetGroupMemberVisible(1);
@@ -15804,8 +15879,8 @@ void CGameMode::ReceiveActorStandEntryOld2(const unsigned char* data) {
   entry.honor = packet->honor;
   entry.virtue = packet->virtue;
   entry.shield = static_cast<int>(weapon >> 32);
-  DecodePosDir(packet->posDir, &entry.cellX, &entry.cellY, &entry.direction);
   entry.state = 0;
+  DecodePosDir(packet->posDir, &entry.cellX, &entry.cellY, &entry.direction);
 
   CGameActor* actor = this->scene->GetGameActorByAID(entry.aid);
   if (actor) {
@@ -15819,9 +15894,14 @@ void CGameMode::ReceiveActorStandEntryOld2(const unsigned char* data) {
     }
     actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     actor->characterLevel = packet->level;
-    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr &&
-        (g_session.IsPlayerJobId(actor->GetEffectiveJob(-1)) || g_session.IsGuardianJob(actor->GetEffectiveJob(-1)))) {
-      this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
+      if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
+        if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
+          this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+        }
+      } else {
+        this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+      }
     }
   } else {
     int isPc = 0;
@@ -15857,9 +15937,14 @@ void CGameMode::ReceiveActorStandEntryOld2(const unsigned char* data) {
     if (isPc && !IsAdminAccount(packet->aid) && !IsInvisible(packet->effectState)) {
       actor->LaunchEffect(EF_ENTRY2, ZeroVector3d(), 0.0f);
     }
-    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr &&
-        (g_session.IsPlayerJobId(actor->GetEffectiveJob(-1)) || g_session.IsGuardianJob(actor->GetEffectiveJob(-1)))) {
-      this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
+      if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
+        if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
+          this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+        }
+      } else {
+        this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+      }
     }
     if (this->partyPosList.find(packet->aid) != this->partyPosList.end() || this->guildPosList.find(packet->aid) != this->guildPosList.end()) {
       actor->SetGroupMemberVisible(1);
@@ -15931,8 +16016,8 @@ void CGameMode::ReceiveActorStandEntryOld3(const unsigned char* data) {
   entry.honor = packet->honor;
   entry.virtue = packet->virtue;
   entry.shield = static_cast<int>(weapon >> 32);
-  DecodePosDir(packet->posDir, &entry.cellX, &entry.cellY, &entry.direction);
   entry.state = 0;
+  DecodePosDir(packet->posDir, &entry.cellX, &entry.cellY, &entry.direction);
 
   CGameActor* actor = this->scene->GetGameActorByAID(entry.aid);
   if (actor) {
@@ -15947,9 +16032,14 @@ void CGameMode::ReceiveActorStandEntryOld3(const unsigned char* data) {
       }
     }
     actor->SendMsg(nullptr, AM_STANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
-    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr &&
-        (g_session.IsPlayerJobId(actor->GetEffectiveJob(-1)) || g_session.IsGuardianJob(actor->GetEffectiveJob(-1)))) {
-      this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
+      if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
+        if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
+          this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+        }
+      } else {
+        this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+      }
     }
   } else {
     int isPc = 0;
@@ -15988,9 +16078,14 @@ void CGameMode::ReceiveActorStandEntryOld3(const unsigned char* data) {
         actor->LaunchEffect(EF_ENTRY2, ZeroVector3d(), 0.0f);
       }
     }
-    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr &&
-        (g_session.IsPlayerJobId(actor->GetEffectiveJob(-1)) || g_session.IsGuardianJob(actor->GetEffectiveJob(-1)))) {
-      this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+    if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
+      if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
+        if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
+          this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+        }
+      } else {
+        this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+      }
     }
     if (this->partyPosList.find(packet->aid) != this->partyPosList.end() || this->guildPosList.find(packet->aid) != this->guildPosList.end()) {
       actor->SetGroupMemberVisible(1);
@@ -16062,8 +16157,8 @@ void CGameMode::ReceiveActorStandEntryOld0(const unsigned char* data) {
   entry.honor = packet->honor;
   entry.virtue = packet->virtue;
   entry.aid = packet->aid;
-  DecodePosDir(packet->posDir, &entry.cellX, &entry.cellY, &entry.direction);
   entry.state = 0;
+  DecodePosDir(packet->posDir, &entry.cellX, &entry.cellY, &entry.direction);
 
   CGameActor* actor = this->scene->GetGameActorByAID(packet->aid);
   if (actor) {
@@ -16071,12 +16166,13 @@ void CGameMode::ReceiveActorStandEntryOld0(const unsigned char* data) {
     if ((actorJob > JT_WARPNPC && actorJob < JT_MON_BEGIN) || (actorJob > JT_MON_BEGIN && actorJob < JT_MONSTER_LAST) ||
         static_cast<unsigned int>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
       const std::uint32_t emblem = (packet->accessory2 << 16) | packet->accessory3;
+      const int shield = packet->shield;
       if (emblem > 0 && !actor->GetGdid()) {
-        actor->SetGuildInfo(emblem, packet->shield);
+        actor->SetGuildInfo(emblem, shield);
       }
     }
     if (entry.head == 0x2E) {
-      if (packet->aid == g_session.petGid) {
+      if (g_session.petGid == packet->aid) {
         g_session.petAccessory = entry.accessory;
       }
       if (entry.accessory) {
@@ -16090,10 +16186,7 @@ void CGameMode::ReceiveActorStandEntryOld0(const unsigned char* data) {
     }
   } else {
     int isPc = 0;
-    const int job = packet->job;
-    if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && (JT_MON_BEGIN >= packet->job || JT_MONSTER_LAST <= packet->job) &&
-        static_cast<unsigned short>(packet->job - JT_EXTENDED_JOB_NAME_START) > JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1 &&
-        !g_session.IsCompanionJob(job)) {
+    if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && !IsMonsterOrCompanionJob(packet->job)) {
       isPc = 1;
       actor = new CPc;
     } else {
@@ -16535,8 +16628,9 @@ void CGameMode::ReceiveActorStateEntryNamedBody(const unsigned char* data) {
   const ActorStateEntryNamedBodyPacket* packet = reinterpret_cast<const ActorStateEntryNamedBodyPacket*>(data);
   const char* nameBegin = reinterpret_cast<const char*>(packet + 1);
   const std::string name(nameBegin, reinterpret_cast<const char*>(packet) + packet->packetLength);
+  const std::uint32_t gid = packet->gid;
   this->SpawnStateActor(
-    packet->objectType, packet->aid, packet->gid, packet->speed, packet->bodyState, packet->healthState, packet->effectState, packet->job, packet->head,
+    packet->objectType, packet->aid, gid, packet->speed, packet->bodyState, packet->healthState, packet->effectState, packet->job, packet->head,
     packet->weapon, packet->accessory, packet->accessory2, packet->accessory3, packet->headPalette, packet->bodyPalette, packet->headDir,
     packet->robe, packet->guildId, packet->guildVersion, packet->honor, packet->virtue, packet->pkMode, packet->sex, packet->posDir, packet->xSize,
     packet->ySize, packet->state, packet->level, packet->font, packet->maxHp, packet->hp, packet->isBoss, name, packet->body
@@ -17444,7 +17538,7 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
   }
 
   if (g_effectMgr->HasAllocator(effectId)) {
-    g_effectMgr->Spawn(actor->render.accountId, effectId, actor->render.position, 0, -1, 0, 0);
+    g_effectMgr->Spawn(actor->render.accountId, effectId, actor->placement.position, 0, -1, 0, 0);
   } else {
     actor->SendMsg(nullptr, AM_MAKE_BEGIN_SPELL, effectId, delay / 16, 0, 0, 0, 0);
   }
@@ -17599,7 +17693,7 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     g_soundMgr->PlayWave("_heal_effect.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     CRagEffect* ragEffect = actor->LaunchEffect(EF_BLOODDRAIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     if (ragEffect) {
-      vector3d position = actor->render.position;
+      vector3d position = actor->placement.position;
       ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
     }
     return;
@@ -17608,11 +17702,8 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     vector3d position{0.0f, 0.0f, 0.0f};
     g_modeMgr.GetGameMode()->CellCenter(x, y, position.x, position.z);
     position.y = g_modeMgr.GetGameMode()->scene->terrain->Height(position.x, position.z);
-    if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-      effect = g_effectMgr->Spawn(0, EF_MINEFFECT_DIAMONDDUST_CAST, position, 0, -1, 0, 0);
-    } else {
-      effect = g_effectMgr->Spawn(0, EF_NEW_DIAMONDDUST_CAST, position, 0, -1, 0, 0);
-    }
+    const int castEffect = g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF) ? EF_MINEFFECT_DIAMONDDUST_CAST : EF_NEW_DIAMONDDUST_CAST;
+    effect = g_effectMgr->Spawn(0, castEffect, position, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
@@ -17623,11 +17714,8 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     vector3d position{0.0f, 0.0f, 0.0f};
     g_modeMgr.GetGameMode()->CellCenter(x, y, position.x, position.z);
     position.y = g_modeMgr.GetGameMode()->scene->terrain->Height(position.x, position.z);
-    if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-      effect = g_effectMgr->Spawn(0, EF_MINEFFECT_PSYCHICWAVE_CAST, position, 0, -1, 0, 0);
-    } else {
-      effect = g_effectMgr->Spawn(0, EF_NEW_PSYCHICWAVE_CAST, position, 0, -1, 0, 0);
-    }
+    const int castEffect = g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF) ? EF_MINEFFECT_PSYCHICWAVE_CAST : EF_NEW_PSYCHICWAVE_CAST;
+    effect = g_effectMgr->Spawn(0, castEffect, position, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
@@ -17942,7 +18030,7 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     return;
   case CD_COMPETENTIA: {
     if (!g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_COMPETENTIA_EFFECT, actor->render.position, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_COMPETENTIA_EFFECT, actor->placement.position, 0, -1, 0, 0);
       if (effect) {
         effect->SetLifeTime(delay);
       }
@@ -17955,7 +18043,7 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
 
     int column;
     int row;
-    g_modeMgr.GetGameMode()->WorldCell(actor->render.position.x, actor->render.position.z, column, row);
+    g_modeMgr.GetGameMode()->WorldCell(actor->placement.position.x, actor->placement.position.z, column, row);
     scope->SendMsg(nullptr, AM_SETMASTERGID, static_cast<std::uint32_t>(actor->render.accountId), 0, 0, 0, 0, 0);
     scope->SendMsg(nullptr, AM_SETPOS, column, row, 0, 0, 0, 0);
     scope->SendMsg(nullptr, AM_SETTIME, static_cast<std::uint32_t>(timeGetTime() + delay), 0, 0, 0, 0, 0);
@@ -18317,7 +18405,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case HT_SPRINGTRAP:
     if (CRenderObject* skill = this->scene->GetSkillByAID(targetAid)) {
       if (source != nullptr) {
-        source->Face(skill->render.position.x, skill->render.position.z);
+        source->Face(skill->placement.position.x, skill->placement.position.z);
       }
     }
     break;
@@ -18336,14 +18424,14 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case NPC_RANDOMBREAK:
     if (target != nullptr) {
       if (CRagEffect* effect = target->LaunchEffect(EF_RG_COIN_BLUE_2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->placement.position), 0, 0, 0, 0);
       }
     }
     break;
   case NPC_STRIP_SHADOW:
     if (target != nullptr) {
       if (CRagEffect* effect = target->LaunchEffect(EF_RG_COIN_BLUE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->placement.position), 0, 0, 0, 0);
       }
     }
     break;
@@ -18372,7 +18460,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   default:
     if (source != nullptr && target != nullptr && source != target) {
-      source->Face(target->render.position.x, target->render.position.z);
+      source->Face(target->placement.position.x, target->placement.position.z);
     }
     break;
   }
@@ -18385,1022 +18473,42 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   if (level < 1) {
     effectLevel = 1;
   } else if (level > 10) {
-    effectLevel = skillId != MG_SRECOVERY ? 10 : level;
+    effectLevel = MG_SRECOVERY != skillId ? 10 : level;
   }
 
-  switch (skillId) {
-  case PR_GLORIA:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_GLORIA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PR_SLOWPOISON:
-    if (g_serviceType == ServiceKorea && target != nullptr) {
-      target->LaunchEffect(EF_SLOWPOISON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BS_WEAPONPERFECT:
+  switch (skill) {
+  case SR_FLASHCOMBO:
     if (target != nullptr) {
-      target->LaunchEffect(EF_PERFECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_SR_FLASHCOMBO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case BS_MAXIMIZE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_MAXPOWER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AS_ENCHANTPOISON:
-  case AS_SPLASHER:
+  case ABC_UNLUCKY_RUSH:
     if (target != nullptr) {
-      target->LaunchEffect(EF_ENCHANTPOISON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
+      g_soundMgr->PlayWave("effect\\ABC_UNLUCKY_RUSH.wav", player->placement.position.x - target->placement.position.x, 0.0f, player->placement.position.z - target->placement.position.z, 250, 40, 1.0f, 0);
     }
     break;
-  case AS_POISONREACT:
+  case IQ_SECOND_JUDGEMENT:
     if (target != nullptr) {
-      target->LaunchEffect(EF_POISONREACT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
+      g_soundMgr->PlayWave("effect\\IQ_SECOND_JUDGEMENT.wav", player->placement.position.x - target->placement.position.x, 0.0f, player->placement.position.z - target->placement.position.z, 250, 40, 1.0f, 0);
     }
     break;
-  case KN_TWOHANDQUICKEN:
-  case KN_ONEHAND:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_TWOHANDQUICKEN, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_TWOHANDQUICKEN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case KN_AUTOCOUNTER:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_MAKE_SKILL_RECHARGEGAGE, level * 400, 0, 0, 0, 0, 0);
-      source->SetState(ST_AUTOCOUNTER, 1);
-      if (sourceAid != g_session.m_aid) {
-        source->SendMsg(nullptr, AM_DELETE_SKILL_RECHARGEGAGE, 0, 0, 0, 0, 0, 0);
-      }
-    }
-    break;
-  case PR_IMPOSITIO:
+  case SU_LUNATICCARROTBEAT:
     if (target != nullptr) {
-      target->LaunchEffect(EF_IMPOSITIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_effectMgr->Spawn(0, EF_SU_LUNATIC_CARROT_BEAT_METEOR_SHOWER, target->placement.position, 0, level, 0, 0);
     }
     break;
-  case PR_SUFFRAGIUM:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_SUFFRAGIUM, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PR_ASPERSIO:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_ASPERSIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AL_CURE:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_CURE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PR_STRECOVERY:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_RECOVERY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PR_LEXAETERNA:
-  case NPC_LEX_AETERNA:
-  case AB_VITUPERATUM:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_LEXAETERNA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case WZ_SIGHTRASHER:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_SIGHTRASHER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case WZ_FROSTNOVA:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_FROSTDIVER2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case HT_SPRINGTRAP:
-    if (source != nullptr) {
-      if (CRenderObject* skill = this->scene->GetSkillByAID(targetAid)) {
-        static_cast<EffectActor*>(skill)->LaunchEffect(EF_SPRINGTRAP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-        if (source->statusEffects[0] != 0) {
-          const std::intptr_t address = reinterpret_cast<std::intptr_t>(&skill->render.position);
-          source->statusEffects[0]->SendMsg(nullptr, AM_REQ_ATTACK, address, 0, 0, 0, 0, 0);
-        }
-      }
-    }
-    break;
-  case HT_REMOVETRAP:
-    if (CRenderObject* skill = this->scene->GetSkillByAID(targetAid)) {
-      static_cast<EffectActor*>(skill)->LaunchEffect(EF_REMOVETRAP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case ALL_RESURRECTION:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_RESURRECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      if (g_session.IsPlayerJob(target->GetEffectiveJob(-1))) {
-        target->LaunchEffect(EF_REVIVE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      }
-    }
-    break;
-  case TF_DETOXIFY:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_DETOXICATION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case TF_STEAL:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_STEAL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case MG_STONECURSE:
-    if (target != nullptr && skillId == MG_STONECURSE) {
-      target->LaunchEffect(EF_STONECURSE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("_stonecurse.wav", target->render.position.x - this->scene->player->render.position.x, 0.0f, target->render.position.z - this->scene->player->render.position.z, 250, 40, 1.0f, 0);
-    }
-    break;
-  case AL_DECAGI:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_DECAGILITY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AL_HOLYWATER:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_AQUA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AL_CRUCIS:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_SIGNUM, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AL_ANGELUS:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_ANGELUS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SM_ENDURE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_ENDURE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SM_PROVOKE:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_PROVOKE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AC_CONCENTRATION:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_CONCENTRATION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case MG_ENERGYCOAT:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_ENERGYCOAT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_CHANGEWATER:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_CHANGECOLD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_CHANGEGROUND:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_CHANGEEARTH, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_CHANGEFIRE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_CHANGEFIRE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_CHANGEWIND:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_CHANGEWIND, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_CHANGEPOISON:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_CHANGEPOISON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_CHANGEHOLY:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_CHAINGEHOLY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_CHANGEDARKNESS:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_CHANGEDARK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_CHANGETELEKINESIS:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_CHANGEFLAME, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_SUICIDE:
-    if (source != nullptr) {
-      if (CRagEffect* effect = this->scene->player->LaunchEffect(EF_SUICIDE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&source->render.position), 0, 0, 0, 0);
-      }
-    }
-    break;
-  case NPC_SUMMONSLAVE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_SUMMONSLAVE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_KEEPING:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_KEEPING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_DEFENDER:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_DEFFENDER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case CR_REFLECTSHIELD:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_REFLECTSHIELD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case MC_LOUD:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_LOUD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case RG_STEALCOIN:
-    if (target != nullptr) {
-      if (sourceAid == g_session.m_aid) {
-        char notice[504];
-        std::sprintf(notice, LookupMessage(MSI_NOTIFY_STEAL_COIN), g_modeMgr.GetGameMode()->ActorName(target->render.accountId).c_str(), level);
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(notice), 0xC8C8FF, 0x10, 0, 0);
-      }
-      if (CRagEffect* effect = target->LaunchEffect(EF_RG_COIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = target->render.position;
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-      }
-      target->LaunchEffect(EF_STEALCOIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case RG_RAID:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_TEIHIT3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case RG_STRIPSHIELD:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_STRIPSHIELD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case RG_STRIPARMOR:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_STRIPARMOR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case RG_STRIPHELM:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_STRIPHELM, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AM_CP_WEAPON:
-  case AM_CP_SHIELD:
-  case AM_CP_ARMOR:
-  case AM_CP_HELM:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_CHEMICALPROTECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AM_POTIONPITCHER:
-    this->LaunchTargetEffect(EF_THROWITEM2, source, target, effectLevel);
-    break;
-  case MG_SRECOVERY:
-    if (target != nullptr) {
-      target->SendMsg(nullptr, AM_MAKE_NUMBER, effectLevel, 0xFF0000FFu, MET_NUMBER_HEAL, 0, 0, 0);
-    }
-    break;
-  case CR_DEVOTION:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_DEVOTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SA_SPELLBREAKER:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_SPELLBREAKER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SA_DISPELL:
-  case NPC_WIDEDISPEL:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_DISPELL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SA_MAGICROD:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_MAGICROD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case CR_PROVIDENCE:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_PROVIDENCE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case CR_SPEARQUICKEN:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_SPEARQUICKEN, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_SPEARQUICKEN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case MO_ABSORBSPIRITS:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_ABSORBSPIRITS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case MO_BLADESTOP:
-    if (source != nullptr) {
-      source->SetFrameSequence(0x60, 3, 3, 0x60, 3, 1, 3000, 0);
-    }
-    break;
-  case MO_EXPLOSIONSPIRITS:
-    if (source != nullptr) {
-      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-      g_soundMgr->PlayWave("effect\\mon_폭기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_GUMGANG, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_GUMGANG, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->LaunchEffect(EF_GUMGANG2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->SetSequenceInterval(30);
-      source->SetFrameSequence(0x60, 1, 2, 0x60, 2, 1, 1000, 0);
-    }
-    break;
-  case MO_STEELBODY:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\mon_맹룡과강.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-      source->LaunchEffect(EF_GUMGANG2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->SetFrameSequence(0x60, 0, 0, 0x60, 0, 1, 20, 0);
-    }
-    break;
-  case BS_ADRENALINE:
-  case BS_ADRENALINE2:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_HASTEUP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BS_OVERTHRUST:
-  case WS_OVERTHRUSTMAX:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_OVERTHRUST, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_OVERTHRUST, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_STOP:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_NPC_STOP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case WE_FEMALE:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_ABSORBSPIRITS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->SendMsg(nullptr, AM_MAKE_NUMBER, level, 0xFF0000FFu, MET_NUMBER_HEAL, 0, 0, 0);
-    }
-    break;
-  case WE_BABY:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_BABY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case LK_AURABLADE:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_AURABLADE, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_AURABLADE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_AURABLADE2, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_AURABLADE2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->SetFrameSequence(0x20, 0, 5, 0x20, 5, 1, 1000, 0);
-      g_soundMgr->PlayWave("effect\\오라 블레이드.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case LK_CONCENTRATION:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_LKCONCENTRATION, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_LKCONCENTRATION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case ST_FULLSTRIP:
-    if (target != nullptr) {
-      if (CRagEffect* effect = target->LaunchEffect(EF_RG_COIN2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = target->render.position;
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-      }
-    }
-    break;
-  case ST_PRESERVE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_GUARD2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_POWERUP:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\mon_폭기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      source->LaunchEffect(EF_GUMGANGNPC, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case RG_STRIPWEAPON:
-  case NPC_WEAPONBRAKER:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_STRIPWEAPON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case DC_SCREAM:
-    if (source != nullptr) {
-      source->SetFrameSequence(0x60, 0, 0, 0x60, 0, 1, 1200, 0);
-      if (source == this->scene->player) {
-        source->LaunchEffect(EF_TALK_SCREAM, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      }
-    }
-    break;
-  case BA_FROSTJOKE:
-    if (source != nullptr) {
-      source->SetSequenceInterval(10);
-      source->SetFrameSequence(0x60, 4, 5, 0x60, 4, 1, 1800, 1);
-      if (source == this->scene->player) {
-        source->LaunchEffect(EF_TALK_FROSTJOKE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      }
-    }
-    break;
-  case BA_ASSASSINCROSS:
-    g_soundMgr->PlayWave("effect\\석양의 어쌔신.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BA_POEMBRAGI:
-    g_soundMgr->PlayWave("effect\\브라기의 시.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BA_APPLEIDUN:
-    g_soundMgr->PlayWave("effect\\이둔의 사과.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case DC_HUMMING:
-    g_soundMgr->PlayWave("effect\\흥얼거림.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N7, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case DC_DONTFORGETME:
-    g_soundMgr->PlayWave("effect\\나를잊지말아요.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N7, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case DC_SERVICEFORYOU:
-    g_soundMgr->PlayWave("effect\\당신을 위한 서비스.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BD_LULLABY:
-    g_soundMgr->PlayWave("effect\\자장가.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N8, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case CG_HERMODE:
-    g_soundMgr->PlayWave("effect\\헤르모드의 지팡이.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    break;
-  case CG_TAROTCARD:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\priest_slowpoison.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      target->LaunchEffect(EF_CHEMICALBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BD_RICHMANKIM:
-    g_soundMgr->PlayWave("effect\\김서방돈.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BD_ETERNALCHAOS:
-    g_soundMgr->PlayWave("effect\\영원의 혼돈.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N7, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BD_DRUMBATTLEFIELD:
-    g_soundMgr->PlayWave("effect\\전장의.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BD_RINGNIBELUNGEN:
-    g_soundMgr->PlayWave("effect\\니벨룽겐의 반지.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BD_ROKISWEIL:
-    g_soundMgr->PlayWave("effect\\로키.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N8, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BD_INTOABYSS:
-    g_soundMgr->PlayWave("effect\\심연속으로.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BD_SIEGFRIED:
-    g_soundMgr->PlayWave("effect\\불사신.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BA_WHISTLE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N7, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case DC_FORTUNEKISS:
-    g_soundMgr->PlayWave("effect\\행운의.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_AGIUP:
-  case GS_INCREASING:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_AGIUP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case HW_SOULDRAIN:
-    if (source != nullptr && target != nullptr) {
-      source->SetFrameSequence(0x58, 0, 3, 0x58, 3, 1, 1000, 0);
-      if (CRagEffect* effect = source->LaunchEffect(EF_ENERGYDRAIN2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = target->render.position;
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-      }
-      target->LaunchEffect(EF_TRANSBLUEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case HW_MAGICPOWER:
-    if (target != nullptr) {
-      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_LIGHTBLADE, 0, 0, 0, 0, 0);
-      target->LaunchEffect(EF_LIGHTBLADE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\마법력 증폭.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case PF_HPCONVERSION:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_ENERGYDRAIN3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PF_SOULCHANGE:
-    if (source != nullptr && target != nullptr) {
-      vector3d offset{0.0f, static_cast<float>(target->render.accountId), 0.0f};
-      if (CRagEffect* effect = source->LaunchEffect(EF_LINELINK2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&offset), 0, 0, 0, 0);
-      }
-      source->LaunchEffect(EF_LINKLIGHT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_LINKLIGHT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->LaunchEffect(EF_SOULCHANGE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_SOULCHANGE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PF_SOULBURN:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_SOULBURN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_MAGICCRASHER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case ASC_EDP:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_EDP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SN_SIGHT:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_TRUESIGHT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SN_WINDWALK:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_PORTAL4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case WS_MELTDOWN:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_MELTDOWN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case WS_CARTBOOST:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\EF_IncAgility.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      source->LaunchEffect(EF_CARTBOOST, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case ST_CHASEWALK:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_MAKE_SMOKE_FFECT, 0, 0, 0, 0, 0, 0);
-    }
-    break;
-  case ST_REJECTSWORD:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_REJECTSWORD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case CG_MOONLIT:
-    if (source != nullptr && !source->HasId(EF_SPHEREWIND2)) {
-      source->LaunchEffect(EF_SPHEREWIND2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    g_soundMgr->PlayWave("effect\\달빛.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    break;
-  case CG_MARIONETTE:
-    if (source != nullptr && target != nullptr) {
-      vector3d offset{0.0f, static_cast<float>(target->render.accountId), 0.0f};
-      if (CRagEffect* effect = source->LaunchEffect(EF_LINELINK3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&offset), 0, 0, 0, 0);
-      }
-      source->LaunchEffect(EF_PINKBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_PINKBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PF_MINDBREAKER:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_MAGICCRASHER2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PF_MEMORIZE:
-  case HLIF_CHANGE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_MEMORIZE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case ASC_METEORASSAULT:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_SOULBREAKER2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case TK_RUN:
-    if (source != nullptr) {
-      if (source->HasId(EF_STOPRUN)) {
-        source->LaunchEffect(EF_STOPEFFECT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      } else if (!source->HasId(EF_RUN)) {
-        source->LaunchEffect(EF_RUN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      }
-    }
-    break;
-  case TK_STORMKICK:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_STORMKICK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case TK_DODGE:
-    g_soundMgr->PlayWave("effect\\T_낙법.wav", 0.0f, -150.0f, 0.0f, 250, 40, 1.0f, 0);
-    break;
-  case TK_SEVENWIND:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\T_바람방출.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      while (source->HasId(EF_STORMKICK3)) {
-        source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_STORMKICK3, 0, 0, 0, 0, 0);
-      }
-      source->LaunchEffect(EF_STORMKICK3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      const int effectId = effectLevel + 0x1D2;
-      while (source->HasId(effectId)) {
-        source->SendMsg(nullptr, AM_DELETE_EFFECT, effectId, 0, 0, 0, 0, 0);
-      }
-      source->LaunchEffect(effectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case TK_HIGHJUMP:
-    if (source != nullptr) {
-      if (source->HasId(EF_LANDBODY)) {
-        source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_LANDBODY, 0, 0, 0, 0, 0);
-      }
-      source->LaunchEffect(EF_LANDBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      while (source->HasId(EF_JUMPBODY)) {
-        source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_JUMPBODY, 0, 0, 0, 0, 0);
-      }
-    }
-    break;
-  case SG_SUN_WARM:
-  case SG_MOON_WARM:
-  case SG_STAR_WARM:
-    if (source != nullptr && target != nullptr) {
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_DOUBLEGUMGANG, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_DOUBLEGUMGANG, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_REDLIGHTBODY, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_REDLIGHTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->LaunchEffect(EF_HATED2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SG_SUN_COMFORT:
-  case SG_MOON_COMFORT:
-  case SG_STAR_COMFORT:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_FLOWERCAST, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_FLOWERCAST, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->LaunchEffect(EF_HATED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SG_HATE:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\T_등록.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_HATED, 0, 0, 0, 0, 0);
-      target->LaunchEffect(EF_HATED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SG_FUSION:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\T_변신.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-    }
-    break;
-  case AM_BERSERKPITCHER:
-    if (source != nullptr && target != nullptr) {
-      this->LaunchTargetEffect(EF_THROWITEM5, source, target, 4);
-      target->LaunchEffect(EF_POTION_BERSERK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SL_KAIZEL:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\priest_resurrection.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      target->LaunchEffect(EF_HATED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_KAIZEL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SL_KAAHI:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\T_보조마법.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      target->LaunchEffect(EF_HATED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SL_KAUPE:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\T_치잉.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      target->LaunchEffect(EF_BLUEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SL_KAITE:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\T_마법반사.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_REFLECTBODY, 0, 0, 0, 0, 0);
-      target->LaunchEffect(EF_REFLECTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_BLUEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SL_SWOO:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\T_슈웃.wav", 0.0f, -50.0f, 0.0f, 250, 40, 1.0f, 0);
-      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_BABYBODY, 0, 0, 0, 0, 0);
-      target->LaunchEffect(EF_BABYBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_M07, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SL_SKE:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\T_공격력.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_ASURABODY_MONSTER, 0, 0, 0, 0, 0);
-      target->LaunchEffect(EF_ASURABODY_MONSTER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SL_SKA:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\T_방어형.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_STEELBODY, 0, 0, 0, 0, 0);
-      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_SU_STOOP, 0, 0, 0, 0, 0);
-      target->LaunchEffect(EF_STEELBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_SU_STOOP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_GUMGANG2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case CR_FULLPROTECTION:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_CHEMICALPROTECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_CHEMICALBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PF_DOUBLECASTING:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_DOUBLECASTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\마법력 증폭.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case CG_LONGINGFREEDOM:
-    g_soundMgr->PlayWave("effect\\ac_concentration.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case TK_MISSION:
-    g_soundMgr->PlayWave("effect\\T_피링.wav", 0.0f, -100.0f, 0.0f, 250, 40, 1.0f, 0);
-    break;
-  case GS_GLITTERING:
-    g_soundMgr->PlayWave("effect\\플립.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    break;
-  case GS_MADNESSCANCEL:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_MADNESS_BLUE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case GS_ADJUSTMENT:
-  case GS_GATLINGFEVER:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_MADNESS_RED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case GS_CRACKER:
-    g_soundMgr->PlayWave("effect\\크래커.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    break;
-  case GS_DISARM:
-    if (target != nullptr) {
-      if (CRagEffect* effect = target->LaunchEffect(EF_RG_COIN3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = target->render.position;
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-      }
-    }
-    break;
-  case GS_DESPERADO:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_DESPERADO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NJ_TATAMIGAESHI:
-    g_soundMgr->PlayWave("effect\\다다미뒤집기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    break;
-  case NJ_BAKUENRYU:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_BAKU, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NJ_HYOUSYOURAKU:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_HYOUSYOURAKU, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NJ_RAIGEKISAI:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_THUNDERSTORM2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case MB_M_TELEPORT:
+  case SP_KAUTE:
     if (source != nullptr) {
-      source->SendMsg(nullptr, AM_MAKE_SMOKE_FFECT, 0, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_ENERGYDRAIN_BLACK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     if (target != nullptr) {
-      target->SendMsg(nullptr, AM_MAKE_SMOKE_FFECT, 0, 0, 0, 0, 0, 0);
-      target->LaunchEffect(EF_ENTRY2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NV_FIRSTAID:
-  case RK_VITALITYACTIVATION:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_FIRSTAID, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SA_FLAMELAUNCHER:
-  case SA_ELEMENTFIRE:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_FLAMELAUNCHER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SA_FROSTWEAPON:
-  case SA_ELEMENTWATER:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_FROSTWEAPON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SA_LIGHTNINGLOADER:
-  case SA_ELEMENTWIND:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_LIGHTNINGLOADER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SA_SEISMICWEAPON:
-  case SA_ELEMENTGROUND:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_SEISMICWEAPON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BA_DISSONANCE:
-  case DC_UGLYDANCE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BEGINSPELL_N6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case HP_ASSUMPTIO:
-  case CASH_ASSUMPTIO:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_ASSUMPTIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_ASSUMPTIO2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SL_ALCHEMIST:
-  case SL_MONK:
-  case SL_STAR:
-  case SL_SAGE:
-  case SL_CRUSADER:
-  case SL_SUPERNOVICE:
-  case SL_KNIGHT:
-  case SL_WIZARD:
-  case SL_PRIEST:
-  case SL_BARDDANCER:
-  case SL_ROGUE:
-  case SL_ASSASIN:
-  case SL_BLACKSMITH:
-  case SL_HUNTER:
-  case SL_SOULLINKER:
-  case SL_HIGH:
-  case SL_DEATHKNIGHT:
-  case SL_COLLECTOR:
-  case SL_NINJA:
-  case SL_GUNNER:
-    if (target != nullptr) {
-      vector3d offset{0.0f, static_cast<float>(target->render.accountId), 0.0f};
-      if (CRagEffect* effect = target->LaunchEffect(EF_SOULLINK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&offset), 0, 0, 0, 0);
-      }
-      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_ASURABODY, 0, 0, 0, 0, 0);
-      target->LaunchEffect(EF_ASURABODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case DE_BERSERKAIZER:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_POTION_BERSERK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case ALL_CATCRY:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\2008cat.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case ALL_PARTYFLEE:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_FLOWERLEAF, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case ALL_ANGEL_PROTECT:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_BENEDICTIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case ALL_DREAM_SUMMERNIGHT:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("dream_device_edq.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case ALL_WEWISH:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\wewish.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      source->LaunchEffect(EF_WEWISH, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_MAXPAIN:
-  case NPC_MAXPAIN_ATK:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_MAXPAIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_DEATHSUMMON:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_DEATHSUMMON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_HELLBURNING:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_FIREWALL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_WIDEWEB:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_NPC_WIDEWEB, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_WIDESUCK:
-    if (source != nullptr && target != nullptr) {
-      if (CRagEffect* effect = target->LaunchEffect(EF_BLOODDRAIN2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = source->render.position;
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-      }
-    }
-    break;
-  case NPC_SR_CURSEDCIRCLE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\SR_CURSEDCIRCLE.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case NPC_MANDRAGORA:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-      g_soundMgr->PlayWave("effect\\G하울링오브만드라고라.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      g_soundMgr->PlayWave(
+        "effect\\흡기.wav", target->placement.position.x - this->scene->player->placement.position.x, 0.0f,
+        target->placement.position.z - this->scene->player->placement.position.z, 250, 40, 1.0f, 0
+      );
+      target->LaunchEffect(EF_PEONG_BLACK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
   case NPC_VENOMIMPRESS:
@@ -19410,279 +18518,26 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       g_soundMgr->PlayWave("effect\\수둔.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
-  case NPC_IGNITIONBREAK:
-    g_soundMgr->PlayWave("effect\\wl_jackfrost.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    source->LaunchEffect(EF_IGN_STR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    break;
-  case NPC_HALLUCINATIONWALK:
-  case GC_HALLUCINATIONWALK:
+  case AG_FROZEN_SLASH:
     if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\HALLUCINATIONWALK.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      source->SetFrameSequence(0x60, 1, 3, 0x60, 3, 1, 500, 0);
+      g_effectMgr->Spawn(
+        source->render.accountId, EF_FROZEN_SLASH, source->placement.position, 0, -1, 0, 0
+      );
+      for (int i = 0; i < 8; ++i) {
+        g_effectMgr->Spawn(
+          source->render.accountId, i + EF_FROZEN_SLASH_ICE_01, source->placement.position, 0, -1, 0, 0
+        );
+      }
     }
     break;
-  case NPC_LEASH:
-  case NPC_WIDELEASH:
+  case SP_SOULREVOLVE:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_HEAL_PURPLE, target->render.position, 0, -1, 0, 0);
-    }
-    if (source != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_HEAL_PURPLE, source->render.position, 0, -1, 0, 0);
-    }
-    break;
-  case NPC_RELIEVE_ON:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_GUARD5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case All_EVENT_20TH_ANNIVERSARY:
-    if (source != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_20TH_FIREWORK, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    }
-    break;
-  case CR_SHRINK:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_SHRINK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case RG_CLOSECONFINE:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_QUAKEBODY4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case BA_PANGVOICE:
-    if (source != nullptr && target != nullptr) {
-      source->SetFrameSequence(0x60, 4, 5, 0x60, 4, 1, 0x708, 1);
-      g_soundMgr->PlayWave("amon_ra_die01.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      if (CRagEffect* effect = source->LaunchEffect(EF_FVOICE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = target->render.position;
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-      }
-    }
-    break;
-  case DC_WINKCHARM:
-    if (source != nullptr && target != nullptr) {
-      const std::int64_t emotion = g_cashEmotionMgr->GetSpecialEmotion(CashEmotionSpecial::Chup);
-      source->SendMsg(nullptr, AM_CASH_EMOTION, 0, emotion, 0, 0, 0, 0);
-      g_soundMgr->PlayWave("effect\\vallentine.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      if (CRagEffect* effect = source->LaunchEffect(EF_WINK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = target->render.position;
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-      }
-    }
-    break;
-  case BS_GREED:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\ef_entry.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case RK_ENCHANTBLADE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_POTION_BERSERK2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\닌자_던지기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case GC_ANTIDOTE:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_DETOXICATION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_PURPLEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case GC_POISONINGWEAPON:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_POISONWAV, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case GC_WEAPONBLOCKING:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_PURPLEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\t_낙법.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case GC_COUNTERSLASH:
-    if (source != nullptr) {
-      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-      g_soundMgr->PlayWave("effect\\mon_맹룡과강.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      g_effectMgr->Spawn(source->render.accountId, EF_NEW_COUNTER_SLASH, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      if (!g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-        g_effectMgr->Spawn(source->render.accountId, EF_NEW_COUNTER_SLASH_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      }
-    }
-    break;
-  case GC_ROLLINGCUTTER:
-    if (source != nullptr) {
-      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-        g_effectMgr->Spawn(source->render.accountId, EF_MINEFFECT_ROLLINGCUTTER_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        LaunchRollingCutterEffect(source);
-      } else {
-        g_effectMgr->Spawn(source->render.accountId, EF_NEW_ROLLINGCUTTER, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        LaunchRollingCutterEffect(source);
-      }
-    }
-    break;
-  case WL_TETRAVORTEX_FIRE:
-    if (target != nullptr) {
-      if (source != nullptr) {
-        g_soundMgr->PlayWave("effect\\wizard_meteo.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-        g_soundMgr->PlayWave("effect\\hunter_blastmine.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-        g_soundMgr->PlayWave("effect\\wl_tetravortex.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-      }
-      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_FIRE_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_FIRE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      } else {
-        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_FIRE_GROUND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_FIRE_EXP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      }
-      for (int i = 0; i < 4; ++i) {
-        vector3d position = target->render.position;
-        position.z -= g_fireflyModeFive;
-        if (i == 0) {
-          position.x += static_cast<float>(RandomScatterOffset());
-          position.z += static_cast<float>(RandomScatterOffset());
-        } else if (i == 1) {
-          position.x += static_cast<float>(RandomScatterOffset());
-          position.z -= static_cast<float>(RandomScatterOffset());
-        } else if (i == 2) {
-          position.x -= static_cast<float>(RandomScatterOffset());
-          position.z -= static_cast<float>(RandomScatterOffset());
-        } else if (i == 3) {
-          position.x -= static_cast<float>(RandomScatterOffset());
-          position.z += static_cast<float>(RandomScatterOffset());
-        }
-        g_effectMgr->Spawn(0, EF_TETRA_VORTEX_FIRE_SUB, position, 0, -1, 0, 0);
-      }
-    }
-    break;
-  case WL_TETRAVORTEX_WATER:
-    if (target != nullptr) {
-      if (source != nullptr) {
-        g_soundMgr->PlayWave("effect\\wizard_meteo.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-        g_soundMgr->PlayWave("effect\\hunter_blastmine.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-        g_soundMgr->PlayWave("effect\\wl_tetravortex.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-      }
-      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_WATER_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_WATER, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      } else {
-        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_WATER_GROUND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_WATER_EXP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      }
-      for (int i = 0; i < 4; ++i) {
-        vector3d position = target->render.position;
-        position.z -= g_fireflyModeFive;
-        if (i == 0) {
-          position.x += static_cast<float>(RandomScatterOffset());
-          position.z += static_cast<float>(RandomScatterOffset());
-        } else if (i == 1) {
-          position.x += static_cast<float>(RandomScatterOffset());
-          position.z -= static_cast<float>(RandomScatterOffset());
-        } else if (i == 2) {
-          position.x -= static_cast<float>(RandomScatterOffset());
-          position.z -= static_cast<float>(RandomScatterOffset());
-        } else if (i == 3) {
-          position.x -= static_cast<float>(RandomScatterOffset());
-          position.z += static_cast<float>(RandomScatterOffset());
-        }
-        g_effectMgr->Spawn(0, EF_TETRA_VORTEX_WATER_SUB, position, 0, -1, 0, 0);
-      }
-    }
-    break;
-  case WL_TETRAVORTEX_WIND:
-    if (target != nullptr) {
-      if (source != nullptr) {
-        g_soundMgr->PlayWave("effect\\wizard_meteo.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-        g_soundMgr->PlayWave("effect\\hunter_blastmine.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-        g_soundMgr->PlayWave("effect\\wl_tetravortex.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-      }
-      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_WIND_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_WIND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      } else {
-        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_WIND_GROUND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_WIND_EXP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      }
-      for (int i = 0; i < 4; ++i) {
-        vector3d position = target->render.position;
-        position.z -= g_fireflyModeFive;
-        if (i == 0) {
-          position.x += static_cast<float>(RandomScatterOffset());
-          position.z += static_cast<float>(RandomScatterOffset());
-        } else if (i == 1) {
-          position.x += static_cast<float>(RandomScatterOffset());
-          position.z -= static_cast<float>(RandomScatterOffset());
-        } else if (i == 2) {
-          position.x -= static_cast<float>(RandomScatterOffset());
-          position.z -= static_cast<float>(RandomScatterOffset());
-        } else if (i == 3) {
-          position.x -= static_cast<float>(RandomScatterOffset());
-          position.z += static_cast<float>(RandomScatterOffset());
-        }
-        g_effectMgr->Spawn(0, EF_TETRA_VORTEX_WIND_SUB, position, 0, -1, 0, 0);
-      }
-    }
-    break;
-  case WL_TETRAVORTEX_GROUND:
-    if (target != nullptr) {
-      if (source != nullptr) {
-        g_soundMgr->PlayWave("effect\\wizard_meteo.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-        g_soundMgr->PlayWave("effect\\hunter_blastmine.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-        g_soundMgr->PlayWave("effect\\wl_tetravortex.wav", target->render.position.x - source->render.position.x, 0.0f, target->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-      }
-      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_EARTH_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_EARTH, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      } else {
-        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_EARTH_GROUND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_EARTH_EXP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      }
-      for (int i = 0; i < 4; ++i) {
-        vector3d position = target->render.position;
-        position.z -= g_fireflyModeFive;
-        if (i == 0) {
-          position.x += static_cast<float>(RandomScatterOffset());
-          position.z += static_cast<float>(RandomScatterOffset());
-        } else if (i == 1) {
-          position.x += static_cast<float>(RandomScatterOffset());
-          position.z -= static_cast<float>(RandomScatterOffset());
-        } else if (i == 2) {
-          position.x -= static_cast<float>(RandomScatterOffset());
-          position.z -= static_cast<float>(RandomScatterOffset());
-        } else if (i == 3) {
-          position.x -= static_cast<float>(RandomScatterOffset());
-          position.z += static_cast<float>(RandomScatterOffset());
-        }
-        g_effectMgr->Spawn(0, EF_TETRA_VORTEX_EARTH_SUB, position, 0, -1, 0, 0);
-      }
-    }
-    break;
-  case WL_RELEASE:
-    if (source != nullptr && target != nullptr) {
-      if (CRagEffect* effect = source->LaunchEffect(EF_FIREBALL2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = target->render.position;
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-      }
-    }
-    break;
-  case AL_INCAGI:
-  case CASH_INCAGI:
-  case AB_CANTO:
-  case MER_INCAGI:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_INCAGILITY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AL_BLESSING:
-  case CASH_BLESSING:
-  case AB_CLEMENTIA:
-  case MER_BLESSING:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_BLESSING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PR_LEXDIVINA:
-  case AB_SILENTIUM:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_LEXDIVINA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_effectMgr->Spawn(target->render.accountId, EF_SOUL_REVOLVE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      g_soundMgr->PlayWave(
+        "effect\\t_방어형.wav", target->placement.position.x - this->scene->player->placement.position.x, 0.0f,
+        target->placement.position.z - this->scene->player->placement.position.z, 250, 40, 1.0f, 0
+      );
     }
     break;
   case NPC_MILLENNIUMSHIELD:
@@ -19693,217 +18548,96 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       g_soundMgr->PlayWave("effect\\ef_soulstrike.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
-  case NPC_JACKFROST:
-  case WL_JACKFROST:
-    if (source != nullptr && target != nullptr) {
-      for (int count = 0; count < 10; ++count) {
-        CRagEffect* effect = source->LaunchEffect(EF_FROSTDIVER3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-        if (effect) {
-          vector3d position = source->render.position;
-          const short index = static_cast<short>(std::max(std::rand() % 36, 0) + count * 36);
-          position.x += g_cosTable[index] * 80.0f;
-          position.z += g_sinTable[index] * 80.0f;
-          effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-        }
-      }
-      g_soundMgr->PlayWave("jack_frost.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case NPC_PHANTOMTHRUST:
-  case RK_PHANTOMTHRUST:
-    if (source != nullptr && target != nullptr) {
-      source->LaunchEffect(EF_GREENBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_GREENBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case RK_DEATHBOUND:
+  case NV_FIRSTAID:
+  case RK_VITALITYACTIVATION:
     if (source != nullptr) {
-      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_FIRSTAID, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case RK_WINDCUTTER:
+  case GC_POISONINGWEAPON:
     if (source != nullptr) {
-      float angle = g_modeMgr.GetGameMode()->CameraDesiredYaw() + source->render.angle;
-      if (angle >= g_fullCircleAngle) {
-        angle -= g_fullCircleAngle;
-      }
-      int effectId;
-      if (angle > 0.0f && angle < g_cameraYawOffset) {
-        effectId = EF_NEW_WINDCUTTER_BOTTOM_05;
-      } else if (angle >= g_cameraYawOffset && angle < g_angleDivisor) {
-        effectId = EF_NEW_WINDCUTTER_BOTTOM_01;
-      } else if (angle >= g_angleDivisor && angle < 270.0f) {
-        effectId = EF_NEW_WINDCUTTER_BOTTOM_05;
-      } else {
-        effectId = EF_NEW_WINDCUTTER_BOTTOM_01;
-      }
-      g_effectMgr->Spawn(source->render.accountId, EF_NEW_WINDCUTTER, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      g_effectMgr->Spawn(source->render.accountId, effectId, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      source->LaunchEffect(EF_POISONWAV, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case RK_IGNITIONBREAK:
-    g_soundMgr->PlayWave("effect\\wl_jackfrost.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+  case MH_SILENT_BREEZE:
     if (source != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_NEW_IGNITIONBREAK, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      g_effectMgr->Spawn(source->render.accountId, EF_NEW_IGNITIONBREAK_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      source->LaunchEffect(EF_SILENT_BREEZE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case RK_DRAGONHOWLING:
+  case MH_MAGMA_FLOW:
     if (source != nullptr) {
-      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-      source->LaunchEffect(EF_DHOWL_STR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("dragon_h.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      source->LaunchEffect(EF_MAGMA_FLOW, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case RK_REFRESH:
+  case NPC_SELFDESTRUCTION:
+  case NPC_FIRESTORM:
+  case NC_SELFDESTRUCTION:
+  case HVAN_EXPLOSION:
     if (source != nullptr) {
-      source->LaunchEffect(EF_GREENBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("_heal_effect.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      source->LaunchEffect(EF_SUI_EXPLOSION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case RK_GIANTGROWTH:
+  case PR_MAGNIFICAT:
+  case MER_MAGNIFICAT:
     if (source != nullptr) {
-      source->LaunchEffect(EF_POTION_BERSERK2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\닌자_던지기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      source->LaunchEffect(EF_MAGNIFICAT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case RK_STONEHARDSKIN:
-  case RK_FIGHTINGSPIRIT:
+  case PR_KYRIE:
+  case MER_KYRIE:
     if (source != nullptr) {
-      source->LaunchEffect(EF_POTION_BERSERK2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_KYRIE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case RK_STORMBLAST:
+  case SM_MAGNUM:
+  case MS_MAGNUM:
     if (source != nullptr) {
       source->LaunchEffect(EF_MAGNUMBREAK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
-    if (target != nullptr) {
+    break;
+  case CR_AUTOGUARD:
+  case LK_PARRYING:
+  case MS_PARRYING:
+  case ML_AUTOGUARD:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_MAKE_GUARD, 0, 0, 0, 0, 0, 0);
+    }
+    break;
+  case LK_BERSERK:
+  case LK_FURY:
+  case MS_BERSERK:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_REDBODY, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_REDBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-      g_soundMgr->PlayWave("effect\\mon_맹룡과강.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      target->LaunchEffect(EF_GUMGANG3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_HITLINE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\버서크.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
-  case RK_ABUNDANCE:
+  case GN_WALLOFTHORN:
+    g_soundMgr->PlayWave("effect\\G가시나무덫.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    break;
+  case SO_STRIKING:
     if (source != nullptr) {
-      source->LaunchEffect(EF_GREENBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\흡기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      g_soundMgr->PlayWave("effect\\S스트라이킹.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case AB_ANCILLA:
+  case SO_EL_ACTION:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GUMGANG6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SO_ARRULLO:
     if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\AB_ancilla.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       target->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AB_PRAEFATIO:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_KYRIE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AB_ORATIO:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_DETECT2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AB_LAUDAAGNUS:
-  case AB_LAUDARAMUS:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_CURE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("lauagnus.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case AB_RENOVATIO:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\AB_renovatio.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      target->LaunchEffect(EF_FORESTLIGHT5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AB_CLEARANCE:
-    if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_NEW_CLEARANCE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      g_effectMgr->Spawn(target->render.accountId, EF_NEW_CLEARANCE_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    }
-    break;
-  case AB_EXPIATIO:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\바실리카.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case AB_DUPLELIGHT:
-    if (target != nullptr) {
-      g_soundMgr->PlayWave("effect\\AB_duplelight.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      if (!target->HasId(EF_CHOOKGI_N)) {
-        CRagEffect* effect = target->LaunchEffect(EF_CHOOKGI_N, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-        vector3d scale{2.0f, 0.0f, 0.0f};
-        if (effect) {
-          effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&scale), 0, 0, 0, 0);
-        }
+      g_soundMgr->PlayWave("effect\\S포이즌버스터.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      vector3d position{0.0f, 0.0f, 0.0f};
+      position.y = static_cast<float>(target->render.accountId);
+      if (CRagEffect* effect = target->LaunchEffect(EF_LINKPARTICLE2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
       }
-    }
-    break;
-  case WL_MARSHOFABYSS:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_SPR_MASH, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_SPINEDBODY2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case WL_RECOGNIZEDSPELL:
-    if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\wl_recognizedspell.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case WL_SIENNAEXECRATE:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_STONERING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case WL_STASIS:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_STASIS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case RA_FEARBREEZE:
-    if (source != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_NEW_FEARBREEZE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    }
-    break;
-  case RA_WUGMASTERY:
-    g_soundMgr->PlayWave("wolf_attack.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    break;
-  case RA_WUGRIDER:
-    g_soundMgr->PlayWave("wolf_stand.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    break;
-  case NC_ACCELERATION:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_AGIUP2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case LG_SHIELDSPELL:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\LG_SHIELDSPELL.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case LG_PRESTIGE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_PRIMECHARGE2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\LG_PRESTIGE.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case LG_INSPIRATION:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_PRIMECHARGE4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SR_WINDMILL:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_STORMKICK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\SR_WINDMILL.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
   case SO_SPELLFIST:
@@ -19913,27 +18647,64 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       g_soundMgr->PlayWave("effect\\S일렉트릭워크.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
-  case SO_STRIKING:
+  case GN_CHANGEMATERIAL:
     if (source != nullptr) {
-      g_soundMgr->PlayWave("effect\\S스트라이킹.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_GREENCASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case SO_ARRULLO:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\S포이즌버스터.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      vector3d position{0.0f, static_cast<float>(target->render.accountId), 0.0f};
-      if (CRagEffect* effect = target->LaunchEffect(EF_LINKPARTICLE2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+  case GN_MIX_COOKING:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GREENCASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case GN_MAKEBOMB:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GREENCASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case GN_S_PHARMACY:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GREENCASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case GN_SLINGITEM:
+    if (source != nullptr && target != nullptr) {
+      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      if (CRagEffect* effect = source->LaunchEffect(EF_CHEMICAL3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        vector3d position = target->placement.position;
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+        g_soundMgr->PlayWave("effect\\G스포어익스플로젼.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      }
+    }
+    break;
+  case GN_MANDRAGORA:
+    if (source != nullptr) {
+      g_effectMgr->Spawn(source->render.accountId, EF_NEW_MANDRAGORA, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_NEW_MANDRAGORA_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
+      g_soundMgr->PlayWave("effect\\G하울링오브만드라고라.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case GN_BLOOD_SUCKER:
+    if (source != nullptr && target != nullptr) {
+      g_soundMgr->PlayWave("effect\\S바큠익스트림.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      if (CRagEffect* effect = target->LaunchEffect(EF_BLOODDRAIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        vector3d position = source->placement.position;
         effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
       }
     }
     break;
-  case SO_EL_ACTION:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_GUMGANG6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+  case GN_SPORE_EXPLOSION:
+    this->LaunchTargetEffect(EF_THROWITEM11, source, target, 4);
+    break;
+  case GN_CARTCANNON:
+    if (source != nullptr && target != nullptr) {
+      const std::uint32_t accountId = target->render.accountId;
+      CEffect* effect = g_effectMgr->Spawn(accountId, EF_NEW_CART_CANNON, source->placement.position, accountId, -1, 0, 0);
+      if (effect) {
+        effect->SetDelay(200);
+      }
+      g_soundMgr->PlayWave("effect\\mon_침투경.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
   case GN_CART_TORNADO:
@@ -19948,58 +18719,36 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       }
     }
     break;
-  case GN_CARTCANNON:
-    if (source != nullptr && target != nullptr) {
-      const std::uint32_t accountId = target->render.accountId;
-      CEffect* effect = g_effectMgr->Spawn(accountId, EF_NEW_CART_CANNON, source->render.position, accountId, -1, 0, 0);
-      if (effect) {
-        effect->SetDelay(200);
-      }
-      g_soundMgr->PlayWave("effect\\mon_침투경.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case GN_BLOOD_SUCKER:
-    if (source != nullptr && target != nullptr) {
-      g_soundMgr->PlayWave("effect\\S바큠익스트림.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      if (CRagEffect* effect = target->LaunchEffect(EF_BLOODDRAIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = source->render.position;
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-      }
-    }
-    break;
-  case GN_SPORE_EXPLOSION:
-    this->LaunchTargetEffect(EF_THROWITEM11, source, target, 4);
-    break;
-  case GN_WALLOFTHORN:
-    g_soundMgr->PlayWave("effect\\G가시나무덫.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    break;
-  case GN_MANDRAGORA:
+  case SR_WINDMILL:
     if (source != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_NEW_MANDRAGORA, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      g_effectMgr->Spawn(source->render.accountId, EF_NEW_MANDRAGORA_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-      g_soundMgr->PlayWave("effect\\G하울링오브만드라고라.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case GN_SLINGITEM:
-    if (source != nullptr && target != nullptr) {
+      source->LaunchEffect(EF_STORMKICK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      if (CRagEffect* effect = source->LaunchEffect(EF_CHEMICAL3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d position = target->render.position;
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
-        g_soundMgr->PlayWave("effect\\G스포어익스플로젼.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      }
+      g_soundMgr->PlayWave("effect\\SR_WINDMILL.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
-  case GN_CHANGEMATERIAL:
-  case GN_MIX_COOKING:
-  case GN_MAKEBOMB:
-  case GN_S_PHARMACY:
+  case LG_SHIELDSPELL:
     if (source != nullptr) {
-      source->LaunchEffect(EF_GREENCASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\LG_SHIELDSPELL.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case LG_INSPIRATION:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_PRIMECHARGE4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case LG_PRESTIGE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_PRIMECHARGE2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\LG_PRESTIGE.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
   case LG_REFLECTDAMAGE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\LG_REFLECTDAMAGE.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
   case LG_FORCEOFVANGUARD:
     if (source != nullptr) {
       source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
@@ -20069,7 +18818,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       CRagEffect* effect = source->LaunchEffect(EF_TRIPLEATTACK4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       if (effect != nullptr) {
-        vector3d position = target->render.position;
+        vector3d position = target->placement.position;
         effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
         g_soundMgr->PlayWave("effect\\SR_CRESCENTELBOW.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
       }
@@ -20206,7 +18955,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (target != nullptr) {
       CRagEffect* effect = target->LaunchEffect(EF_RG_COIN5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       if (effect != nullptr) {
-        vector3d position = target->render.position;
+        vector3d position = target->placement.position;
         effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
       }
     }
@@ -20346,7 +19095,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   case LG_EARTHDRIVE:
     if (source != nullptr) {
-      vector3d position = source->render.position;
+      vector3d position = source->placement.position;
       float scale = g_projectionDepthNumerator;
       if (effectLevel == 1 || effectLevel == 2) {
         scale = g_depthAverageHalf;
@@ -20355,7 +19104,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       } else if (effectLevel == 5) {
         scale = 0.9f;
       }
-      CEffect* effect = g_effectMgr->Spawn(0, EF_NEW_EARTHDRIVE, source->render.position, 0, -1, 0, 0);
+      CEffect* effect = g_effectMgr->Spawn(0, EF_NEW_EARTHDRIVE, source->placement.position, 0, -1, 0, 0);
       if (effect) {
         effect->SetScale(scale);
       }
@@ -20369,15 +19118,1327 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (target != nullptr) {
       if (source != nullptr) {
         g_soundMgr->PlayWave(
-          "effect\\priest_suffragium.wav", source->render.position.x - target->render.position.x, 0.0f,
-          source->render.position.z - target->render.position.z, 250, 40, 1.0f, 0
+          "effect\\priest_suffragium.wav", source->placement.position.x - target->placement.position.x, 0.0f,
+          source->placement.position.z - target->placement.position.z, 250, 40, 1.0f, 0
         );
       }
       if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_SECRAMENT, target->render.position, target->render.accountId, effectLevel, 0, 0);
+        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_SECRAMENT, target->placement.position, target->render.accountId, effectLevel, 0, 0);
       } else {
-        g_effectMgr->Spawn(target->render.accountId, EF_NEW_SECRAMENT, target->render.position, target->render.accountId, effectLevel, 0, 0);
+        g_effectMgr->Spawn(target->render.accountId, EF_NEW_SECRAMENT, target->placement.position, target->render.accountId, effectLevel, 0, 0);
       }
+    }
+    break;
+  case ALL_FULL_THROTTLE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_ALL_FULL_THROTTLE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case EVT_FULL_THROTTLE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_ALL_FULL_THROTTLE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RK_LUXANIMA:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_RK_LUXANIMA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AB_OFFERTORIUM:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_AB_OFFERTORIUM, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SC_ESCAPE:
+    if (source != nullptr && !source->HasId(EF_ESCAPE)) {
+      vector3d position = source->placement.position;
+      if (CRagEffect* effect = source->LaunchEffect(EF_ESCAPE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        const std::int64_t value = reinterpret_cast<std::intptr_t>(&position);
+        effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_SC_ESCAPE, 0, static_cast<int>(value), static_cast<int>(value >> 32));
+      }
+    }
+    break;
+  case WM_FRIGG_SONG:
+    if (source != nullptr && g_effectMgr->HasAllocator(EF_WM_FRIGG_SONG)) {
+      const float spacing = static_cast<float>(this->scene->terrain->cellSize) * static_cast<float>(level + 2);
+      for (int row = 1; row >= -1; --row) {
+        for (int column = -1; column <= 1; ++column) {
+          vector3d position = source->placement.position;
+          position.z += static_cast<float>(row) * spacing;
+          position.x += static_cast<float>(column) * spacing;
+          g_effectMgr->Spawn(0, EF_WM_FRIGG_SONG, position, 0, -1, 0, 0);
+        }
+      }
+    }
+    break;
+  case SA_SPELLBREAKER:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_SPELLBREAKER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SA_DISPELL:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_DISPELL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SA_MAGICROD:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MAGICROD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case CR_PROVIDENCE:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_PROVIDENCE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case CR_SPEARQUICKEN:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_SPEARQUICKEN, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_SPEARQUICKEN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case MO_ABSORBSPIRITS:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_ABSORBSPIRITS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case MO_BLADESTOP:
+    if (source != nullptr) {
+      source->SetFrameSequence(0x60, 3, 3, 0x60, 3, 1, 3000, 0);
+    }
+    break;
+  case MO_EXPLOSIONSPIRITS:
+    if (source != nullptr) {
+      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
+      g_soundMgr->PlayWave("effect\\mon_폭기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_GUMGANG, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_GUMGANG, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_GUMGANG2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->SetSequenceInterval(30);
+      source->SetFrameSequence(0x60, 1, 2, 0x60, 2, 1, 1000, 0);
+    }
+    break;
+  case MO_STEELBODY:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\mon_맹룡과강.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
+      source->LaunchEffect(EF_GUMGANG2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->SetFrameSequence(0x60, 0, 0, 0x60, 0, 1, 20, 0);
+    }
+    break;
+  case BS_ADRENALINE:
+  case BS_ADRENALINE2:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_HASTEUP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BS_OVERTHRUST:
+  case WS_OVERTHRUSTMAX:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_OVERTHRUST, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_OVERTHRUST, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_STOP:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_NPC_STOP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AL_HEAL:
+  case WE_MALE:
+  case NPC_CHEAL:
+  case AB_CHEAL:
+  case AB_HIGHNESSHEAL:
+  case HLIF_HEAL:
+    if (target != nullptr) {
+      if (level >= 4000) {
+        target->LaunchEffect(EF_HEAL4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      } else if (level >= 2000) {
+        target->LaunchEffect(EF_HEAL2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      } else if (level >= 200) {
+        target->LaunchEffect(EF_HEAL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      } else {
+        target->LaunchEffect(EF_EXIT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      }
+      target->SendMsg(nullptr, AM_MAKE_NUMBER, level, 0xFF00FF00u, MET_NUMBER_HEAL, 0, 0, 0);
+    }
+    break;
+  case WE_FEMALE:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_ABSORBSPIRITS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->SendMsg(nullptr, AM_MAKE_NUMBER, level, 0xFF0000FFu, MET_NUMBER_HEAL, 0, 0, 0);
+    }
+    break;
+  case WE_BABY:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_BABY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case LK_AURABLADE:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_AURABLADE, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_AURABLADE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_AURABLADE2, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_AURABLADE2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->SetFrameSequence(0x20, 0, 5, 0x20, 5, 1, 1000, 0);
+      g_soundMgr->PlayWave("effect\\오라 블레이드.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case LK_CONCENTRATION:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_LKCONCENTRATION, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_LKCONCENTRATION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case ST_FULLSTRIP:
+    if (target != nullptr) {
+      if (CRagEffect* effect = target->LaunchEffect(EF_RG_COIN2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        vector3d position = target->placement.position;
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+      }
+    }
+    break;
+  case ST_PRESERVE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GUARD2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_POWERUP:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\mon_폭기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      source->LaunchEffect(EF_GUMGANGNPC, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RG_STRIPWEAPON:
+  case NPC_WEAPONBRAKER:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_STRIPWEAPON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case DC_SCREAM:
+    if (source != nullptr) {
+      source->SetFrameSequence(0x60, 0, 0, 0x60, 0, 1, 1200, 0);
+      if (source == this->scene->player) {
+        source->LaunchEffect(EF_TALK_SCREAM, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      }
+    }
+    break;
+  case BA_FROSTJOKE:
+    if (source != nullptr) {
+      source->SetSequenceInterval(10);
+      source->SetFrameSequence(0x60, 4, 5, 0x60, 4, 1, 1800, 1);
+      if (source == this->scene->player) {
+        source->LaunchEffect(EF_TALK_FROSTJOKE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      }
+    }
+    break;
+  case BA_ASSASSINCROSS:
+    g_soundMgr->PlayWave("effect\\석양의 어쌔신.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BA_POEMBRAGI:
+    g_soundMgr->PlayWave("effect\\브라기의 시.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BA_APPLEIDUN:
+    g_soundMgr->PlayWave("effect\\이둔의 사과.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case DC_HUMMING:
+    g_soundMgr->PlayWave("effect\\흥얼거림.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N7, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case DC_DONTFORGETME:
+    g_soundMgr->PlayWave("effect\\나를잊지말아요.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N7, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case DC_SERVICEFORYOU:
+    g_soundMgr->PlayWave("effect\\당신을 위한 서비스.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BD_LULLABY:
+    g_soundMgr->PlayWave("effect\\자장가.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N8, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case CG_HERMODE:
+    g_soundMgr->PlayWave("effect\\헤르모드의 지팡이.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    break;
+  case CG_TAROTCARD:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\priest_slowpoison.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->LaunchEffect(EF_CHEMICALBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case CG_LONGINGFREEDOM:
+    g_soundMgr->PlayWave("effect\\ac_concentration.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BD_ETERNALCHAOS:
+    g_soundMgr->PlayWave("effect\\영원의 혼돈.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N7, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BD_DRUMBATTLEFIELD:
+    g_soundMgr->PlayWave("effect\\전장의.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BD_RINGNIBELUNGEN:
+    g_soundMgr->PlayWave("effect\\니벨룽겐의 반지.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BD_INTOABYSS:
+    g_soundMgr->PlayWave("effect\\심연속으로.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BD_SIEGFRIED:
+    g_soundMgr->PlayWave("effect\\불사신.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BD_RICHMANKIM:
+    g_soundMgr->PlayWave("effect\\김서방돈.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BD_ROKISWEIL:
+    g_soundMgr->PlayWave("effect\\로키.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N8, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BA_WHISTLE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N7, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case DC_FORTUNEKISS:
+    g_soundMgr->PlayWave("effect\\행운의.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case CR_FULLPROTECTION:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_CHEMICALPROTECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_CHEMICALBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AM_BERSERKPITCHER:
+    if (source != nullptr && target != nullptr) {
+      this->LaunchTargetEffect(EF_THROWITEM5, source, target, 4);
+      target->LaunchEffect(EF_POTION_BERSERK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case HW_SOULDRAIN:
+    if (source != nullptr && target != nullptr) {
+      source->SetFrameSequence(0x58, 0, 3, 0x58, 3, 1, 1000, 0);
+      if (CRagEffect* effect = source->LaunchEffect(EF_ENERGYDRAIN2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        vector3d position = target->placement.position;
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+      }
+      target->LaunchEffect(EF_TRANSBLUEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case HW_MAGICPOWER:
+    if (target != nullptr) {
+      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_LIGHTBLADE, 0, 0, 0, 0, 0);
+      target->LaunchEffect(EF_LIGHTBLADE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\마법력 증폭.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case PF_HPCONVERSION:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_ENERGYDRAIN3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case PF_SOULCHANGE:
+    if (source != nullptr && target != nullptr) {
+      vector3d offset{0.0f, 0.0f, 0.0f};
+      offset.y = static_cast<float>(target->render.accountId);
+      if (CRagEffect* effect = source->LaunchEffect(EF_LINELINK2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&offset), 0, 0, 0, 0);
+      }
+      source->LaunchEffect(EF_LINKLIGHT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_LINKLIGHT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_SOULCHANGE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_SOULCHANGE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case PF_DOUBLECASTING:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_DOUBLECASTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\마법력 증폭.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case PF_SOULBURN:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_SOULBURN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_MAGICCRASHER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case PF_MINDBREAKER:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_MAGICCRASHER2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case PF_MEMORIZE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MEMORIZE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SN_SIGHT:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_TRUESIGHT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case ASC_METEORASSAULT:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_SOULBREAKER2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case ASC_EDP:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_EDP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SN_WINDWALK:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_PORTAL4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case WS_MELTDOWN:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MELTDOWN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case WS_CARTBOOST:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\EF_IncAgility.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      source->LaunchEffect(EF_CARTBOOST, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_AGIUP:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_AGIUP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case GS_INCREASING:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_AGIUP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case ST_REJECTSWORD:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_REJECTSWORD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case ST_CHASEWALK:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_MAKE_SMOKE_FFECT, 0, 0, 0, 0, 0, 0);
+    }
+    break;
+  case CG_MOONLIT:
+    if (source != nullptr && !source->HasId(EF_SPHEREWIND2)) {
+      source->LaunchEffect(EF_SPHEREWIND2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    g_soundMgr->PlayWave("effect\\달빛.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    break;
+  case CG_MARIONETTE:
+    if (source != nullptr && target != nullptr) {
+      vector3d offset{0.0f, 0.0f, 0.0f};
+      offset.y = static_cast<float>(target->render.accountId);
+      if (CRagEffect* effect = source->LaunchEffect(EF_LINELINK3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&offset), 0, 0, 0, 0);
+      }
+      source->LaunchEffect(EF_PINKBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_PINKBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case TK_RUN:
+    if (source != nullptr) {
+      if (source->HasId(EF_STOPRUN)) {
+        source->LaunchEffect(EF_STOPEFFECT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      } else if (!source->HasId(EF_RUN)) {
+        source->LaunchEffect(EF_RUN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      }
+    }
+    break;
+  case TK_HIGHJUMP:
+    if (source != nullptr) {
+      if (source->HasId(EF_LANDBODY)) {
+        source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_LANDBODY, 0, 0, 0, 0, 0);
+      }
+      source->LaunchEffect(EF_LANDBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      while (source->HasId(EF_JUMPBODY)) {
+        source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_JUMPBODY, 0, 0, 0, 0, 0);
+      }
+    }
+    break;
+  case TK_STORMKICK:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_STORMKICK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case TK_DODGE:
+    g_soundMgr->PlayWave("effect\\T_낙법.wav", 0.0f, -150.0f, 0.0f, 250, 40, 1.0f, 0);
+    break;
+  case TK_SEVENWIND:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\T_바람방출.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      while (source->HasId(EF_STORMKICK3)) {
+        source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_STORMKICK3, 0, 0, 0, 0, 0);
+      }
+      source->LaunchEffect(EF_STORMKICK3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      const int effectId = effectLevel + 0x1D2;
+      while (source->HasId(effectId)) {
+        source->SendMsg(nullptr, AM_DELETE_EFFECT, effectId, 0, 0, 0, 0, 0);
+      }
+      source->LaunchEffect(effectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case TK_MISSION:
+    g_soundMgr->PlayWave("effect\\T_피링.wav", 0.0f, -100.0f, 0.0f, 250, 40, 1.0f, 0);
+    break;
+  case SG_FUSION:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\T_변신.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
+    }
+    break;
+  case SG_SUN_WARM:
+    if (source != nullptr && target != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_DOUBLEGUMGANG, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_DOUBLEGUMGANG, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_REDLIGHTBODY, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_REDLIGHTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_HATED2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SG_MOON_WARM:
+    if (source != nullptr && target != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_DOUBLEGUMGANG, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_DOUBLEGUMGANG, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_REDLIGHTBODY, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_REDLIGHTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_HATED2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SG_STAR_WARM:
+    if (source != nullptr && target != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_DOUBLEGUMGANG, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_DOUBLEGUMGANG, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_REDLIGHTBODY, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_REDLIGHTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_HATED2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SG_HATE:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\T_등록.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_HATED, 0, 0, 0, 0, 0);
+      target->LaunchEffect(EF_HATED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SG_SUN_COMFORT:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_FLOWERCAST, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_FLOWERCAST, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_HATED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SG_MOON_COMFORT:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_FLOWERCAST, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_FLOWERCAST, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_HATED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SG_STAR_COMFORT:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_FLOWERCAST, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_FLOWERCAST, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_HATED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case MER_INCAGI:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_INCAGILITY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case MER_BLESSING:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_BLESSING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SL_SWOO:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\T_슈웃.wav", 0.0f, -50.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_BABYBODY, 0, 0, 0, 0, 0);
+      target->LaunchEffect(EF_BABYBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_M07, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SL_SKE:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\T_공격력.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_ASURABODY_MONSTER, 0, 0, 0, 0, 0);
+      target->LaunchEffect(EF_ASURABODY_MONSTER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SL_SKA:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\T_방어형.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
+      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_STEELBODY, 0, 0, 0, 0, 0);
+      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_SU_STOOP, 0, 0, 0, 0, 0);
+      target->LaunchEffect(EF_STEELBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_SU_STOOP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_GUMGANG2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SL_KAIZEL:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\priest_resurrection.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->LaunchEffect(EF_HATED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_KAIZEL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SL_KAAHI:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\T_보조마법.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->LaunchEffect(EF_HATED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SL_KAUPE:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\T_치잉.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->LaunchEffect(EF_BLUEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SL_KAITE:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\T_마법반사.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_REFLECTBODY, 0, 0, 0, 0, 0);
+      target->LaunchEffect(EF_REFLECTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_BLUEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NJ_RAIGEKISAI:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_THUNDERSTORM2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NJ_BAKUENRYU:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_BAKU, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NJ_HYOUSYOURAKU:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_HYOUSYOURAKU, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case HLIF_CHANGE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MEMORIZE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NJ_TATAMIGAESHI:
+    g_soundMgr->PlayWave("effect\\다다미뒤집기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    break;
+  case GS_CRACKER:
+    g_soundMgr->PlayWave("effect\\크래커.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    break;
+  case GS_MADNESSCANCEL:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MADNESS_BLUE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case GS_ADJUSTMENT:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MADNESS_RED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case GS_GATLINGFEVER:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MADNESS_RED, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case GS_DISARM:
+    if (target != nullptr) {
+      if (CRagEffect* effect = target->LaunchEffect(EF_RG_COIN3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        vector3d position = target->placement.position;
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+      }
+    }
+    break;
+  case GS_GLITTERING:
+    g_soundMgr->PlayWave("effect\\플립.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    break;
+  case GS_DESPERADO:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_DESPERADO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case MB_M_TELEPORT:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_MAKE_SMOKE_FFECT, 0, 0, 0, 0, 0, 0);
+    }
+    if (target != nullptr) {
+      target->SendMsg(nullptr, AM_MAKE_SMOKE_FFECT, 0, 0, 0, 0, 0, 0);
+      target->LaunchEffect(EF_ENTRY2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BS_GREED:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\ef_entry.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case SA_FLAMELAUNCHER:
+  case SA_ELEMENTFIRE:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_FLAMELAUNCHER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SA_FROSTWEAPON:
+  case SA_ELEMENTWATER:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_FROSTWEAPON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SA_LIGHTNINGLOADER:
+  case SA_ELEMENTWIND:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_LIGHTNINGLOADER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BA_DISSONANCE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case DC_UGLYDANCE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BEGINSPELL_N6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_MANDRAGORA:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
+      g_soundMgr->PlayWave("effect\\G하울링오브만드라고라.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case NPC_SR_CURSEDCIRCLE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GUMGANG5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\SR_CURSEDCIRCLE.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case ALL_CATCRY:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\2008cat.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case ALL_WEWISH:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\wewish.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      source->LaunchEffect(EF_WEWISH, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case ALL_DREAM_SUMMERNIGHT:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("dream_device_edq.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case ALL_PARTYFLEE:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_FLOWERLEAF, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case ALL_ANGEL_PROTECT:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_BENEDICTIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case DE_BERSERKAIZER:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_POTION_BERSERK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case HP_ASSUMPTIO:
+  case CASH_ASSUMPTIO:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_ASSUMPTIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_ASSUMPTIO2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SL_ALCHEMIST:
+  case SL_MONK:
+  case SL_STAR:
+  case SL_SAGE:
+  case SL_CRUSADER:
+  case SL_SUPERNOVICE:
+  case SL_KNIGHT:
+  case SL_WIZARD:
+  case SL_PRIEST:
+  case SL_BARDDANCER:
+  case SL_ROGUE:
+  case SL_ASSASIN:
+  case SL_BLACKSMITH:
+  case SL_HUNTER:
+  case SL_SOULLINKER:
+  case SL_HIGH:
+  case SL_DEATHKNIGHT:
+  case SL_COLLECTOR:
+  case SL_NINJA:
+  case SL_GUNNER:
+    if (target != nullptr) {
+      vector3d offset{0.0f, 0.0f, 0.0f};
+      offset.y = static_cast<float>(target->render.accountId);
+      if (CRagEffect* effect = target->LaunchEffect(EF_SOULLINK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&offset), 0, 0, 0, 0);
+      }
+      target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_ASURABODY, 0, 0, 0, 0, 0);
+      target->LaunchEffect(EF_ASURABODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_DEATHSUMMON:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_DEATHSUMMON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_MAXPAIN:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MAXPAIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_MAXPAIN_ATK:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MAXPAIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_HELLBURNING:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_FIREWALL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_WIDESUCK:
+    if (source != nullptr && target != nullptr) {
+      if (CRagEffect* effect = target->LaunchEffect(EF_BLOODDRAIN2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        vector3d position = source->placement.position;
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+      }
+    }
+    break;
+  case NPC_WIDEWEB:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_NPC_WIDEWEB, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_LEASH:
+    if (target != nullptr) {
+      g_effectMgr->Spawn(target->render.accountId, EF_HEAL_PURPLE, target->placement.position, 0, -1, 0, 0);
+    }
+    if (source != nullptr) {
+      g_effectMgr->Spawn(source->render.accountId, EF_HEAL_PURPLE, source->placement.position, 0, -1, 0, 0);
+    }
+    break;
+  case NPC_WIDELEASH:
+    if (target != nullptr) {
+      g_effectMgr->Spawn(target->render.accountId, EF_HEAL_PURPLE, target->placement.position, 0, -1, 0, 0);
+    }
+    if (source != nullptr) {
+      g_effectMgr->Spawn(source->render.accountId, EF_HEAL_PURPLE, source->placement.position, 0, -1, 0, 0);
+    }
+    break;
+  case GC_WEAPONBLOCKING:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_PURPLEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\t_낙법.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case NPC_IGNITIONBREAK:
+    g_soundMgr->PlayWave("effect\\wl_jackfrost.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    source->LaunchEffect(EF_IGN_STR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    break;
+  case NPC_RELIEVE_ON:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_GUARD5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case All_EVENT_20TH_ANNIVERSARY:
+    if (source != nullptr) {
+      g_effectMgr->Spawn(source->render.accountId, EF_20TH_FIREWORK, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    }
+    break;
+  case NPC_WIDEDISPEL:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_DISPELL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case CR_SHRINK:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_SHRINK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SA_SEISMICWEAPON:
+  case SA_ELEMENTGROUND:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_SEISMICWEAPON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RG_CLOSECONFINE:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_QUAKEBODY4, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case DC_WINKCHARM:
+    if (source != nullptr && target != nullptr) {
+      const std::int64_t emotion = g_cashEmotionMgr->GetSpecialEmotion(CashEmotionSpecial::Chup);
+      source->SendMsg(nullptr, AM_CASH_EMOTION, 0, emotion, 0, 0, 0, 0);
+      g_soundMgr->PlayWave("effect\\vallentine.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      if (CRagEffect* effect = source->LaunchEffect(EF_WINK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        vector3d position = target->placement.position;
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+      }
+    }
+    break;
+  case BA_PANGVOICE:
+    if (source != nullptr && target != nullptr) {
+      source->SetFrameSequence(0x60, 4, 5, 0x60, 4, 1, 0x708, 1);
+      g_soundMgr->PlayWave("amon_ra_die01.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      if (CRagEffect* effect = source->LaunchEffect(EF_FVOICE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        vector3d position = target->placement.position;
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+      }
+    }
+    break;
+  case RK_ENCHANTBLADE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_POTION_BERSERK2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\닌자_던지기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case NPC_HALLUCINATIONWALK:
+  case GC_HALLUCINATIONWALK:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\HALLUCINATIONWALK.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case GC_COUNTERSLASH:
+    if (source != nullptr) {
+      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
+      g_soundMgr->PlayWave("effect\\mon_맹룡과강.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_NEW_COUNTER_SLASH, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      if (!g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
+        g_effectMgr->Spawn(source->render.accountId, EF_NEW_COUNTER_SLASH_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      }
+    }
+    break;
+  case GC_ANTIDOTE:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_DETOXICATION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_PURPLEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case GC_ROLLINGCUTTER:
+    if (source != nullptr) {
+      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
+        g_effectMgr->Spawn(source->render.accountId, EF_MINEFFECT_ROLLINGCUTTER_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        LaunchRollingCutterEffect(source);
+      } else {
+        g_effectMgr->Spawn(source->render.accountId, EF_NEW_ROLLINGCUTTER, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        LaunchRollingCutterEffect(source);
+      }
+    }
+    break;
+  case WL_RELEASE:
+    if (source != nullptr && target != nullptr) {
+      if (CRagEffect* effect = source->LaunchEffect(EF_FIREBALL2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        vector3d position = target->placement.position;
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+      }
+    }
+    break;
+  case WL_TETRAVORTEX_FIRE:
+    if (target != nullptr) {
+      if (source != nullptr) {
+        g_soundMgr->PlayWave("effect\\wizard_meteo.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+        g_soundMgr->PlayWave("effect\\hunter_blastmine.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+        g_soundMgr->PlayWave("effect\\wl_tetravortex.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+      }
+      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
+        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_FIRE_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_FIRE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      } else {
+        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_FIRE_GROUND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_FIRE_EXP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      }
+      for (int i = 0; i < 4; ++i) {
+        vector3d position = target->placement.position;
+        position.z -= g_fireflyModeFive;
+        if (i == 0) {
+          position.x += static_cast<float>(RandomScatterOffset());
+          position.z += static_cast<float>(RandomScatterOffset());
+        } else if (i == 1) {
+          position.x += static_cast<float>(RandomScatterOffset());
+          position.z -= static_cast<float>(RandomScatterOffset());
+        } else if (i == 2) {
+          position.x -= static_cast<float>(RandomScatterOffset());
+          position.z -= static_cast<float>(RandomScatterOffset());
+        } else if (i == 3) {
+          position.x -= static_cast<float>(RandomScatterOffset());
+          position.z += static_cast<float>(RandomScatterOffset());
+        }
+        g_effectMgr->Spawn(0, EF_TETRA_VORTEX_FIRE_SUB, position, 0, -1, 0, 0);
+      }
+    }
+    break;
+  case WL_TETRAVORTEX_WATER:
+    if (target != nullptr) {
+      if (source != nullptr) {
+        g_soundMgr->PlayWave("effect\\wizard_meteo.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+        g_soundMgr->PlayWave("effect\\hunter_blastmine.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+        g_soundMgr->PlayWave("effect\\wl_tetravortex.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+      }
+      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
+        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_WATER_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_WATER, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      } else {
+        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_WATER_GROUND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_WATER_EXP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      }
+      for (int i = 0; i < 4; ++i) {
+        vector3d position = target->placement.position;
+        position.z -= g_fireflyModeFive;
+        if (i == 0) {
+          position.x += static_cast<float>(RandomScatterOffset());
+          position.z += static_cast<float>(RandomScatterOffset());
+        } else if (i == 1) {
+          position.x += static_cast<float>(RandomScatterOffset());
+          position.z -= static_cast<float>(RandomScatterOffset());
+        } else if (i == 2) {
+          position.x -= static_cast<float>(RandomScatterOffset());
+          position.z -= static_cast<float>(RandomScatterOffset());
+        } else if (i == 3) {
+          position.x -= static_cast<float>(RandomScatterOffset());
+          position.z += static_cast<float>(RandomScatterOffset());
+        }
+        g_effectMgr->Spawn(0, EF_TETRA_VORTEX_WATER_SUB, position, 0, -1, 0, 0);
+      }
+    }
+    break;
+  case WL_TETRAVORTEX_WIND:
+    if (target != nullptr) {
+      if (source != nullptr) {
+        g_soundMgr->PlayWave("effect\\wizard_meteo.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+        g_soundMgr->PlayWave("effect\\hunter_blastmine.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+        g_soundMgr->PlayWave("effect\\wl_tetravortex.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+      }
+      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
+        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_WIND_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_WIND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      } else {
+        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_WIND_GROUND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_WIND_EXP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      }
+      for (int i = 0; i < 4; ++i) {
+        vector3d position = target->placement.position;
+        position.z -= g_fireflyModeFive;
+        if (i == 0) {
+          position.x += static_cast<float>(RandomScatterOffset());
+          position.z += static_cast<float>(RandomScatterOffset());
+        } else if (i == 1) {
+          position.x += static_cast<float>(RandomScatterOffset());
+          position.z -= static_cast<float>(RandomScatterOffset());
+        } else if (i == 2) {
+          position.x -= static_cast<float>(RandomScatterOffset());
+          position.z -= static_cast<float>(RandomScatterOffset());
+        } else if (i == 3) {
+          position.x -= static_cast<float>(RandomScatterOffset());
+          position.z += static_cast<float>(RandomScatterOffset());
+        }
+        g_effectMgr->Spawn(0, EF_TETRA_VORTEX_WIND_SUB, position, 0, -1, 0, 0);
+      }
+    }
+    break;
+  case WL_TETRAVORTEX_GROUND:
+    if (target != nullptr) {
+      if (source != nullptr) {
+        g_soundMgr->PlayWave("effect\\wizard_meteo.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+        g_soundMgr->PlayWave("effect\\hunter_blastmine.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+        g_soundMgr->PlayWave("effect\\wl_tetravortex.wav", target->placement.position.x - source->placement.position.x, 0.0f, target->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
+      }
+      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
+        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_EARTH_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        g_effectMgr->Spawn(target->render.accountId, EF_MINEFFECT_TETRA_EARTH, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      } else {
+        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_EARTH_GROUND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        g_effectMgr->Spawn(target->render.accountId, EF_TETRA_VORTEX_EARTH_EXP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      }
+      for (int i = 0; i < 4; ++i) {
+        vector3d position = target->placement.position;
+        position.z -= g_fireflyModeFive;
+        if (i == 0) {
+          position.x += static_cast<float>(RandomScatterOffset());
+          position.z += static_cast<float>(RandomScatterOffset());
+        } else if (i == 1) {
+          position.x += static_cast<float>(RandomScatterOffset());
+          position.z -= static_cast<float>(RandomScatterOffset());
+        } else if (i == 2) {
+          position.x -= static_cast<float>(RandomScatterOffset());
+          position.z -= static_cast<float>(RandomScatterOffset());
+        } else if (i == 3) {
+          position.x -= static_cast<float>(RandomScatterOffset());
+          position.z += static_cast<float>(RandomScatterOffset());
+        }
+        g_effectMgr->Spawn(0, EF_TETRA_VORTEX_EARTH_SUB, position, 0, -1, 0, 0);
+      }
+    }
+    break;
+  case WL_MARSHOFABYSS:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_SPR_MASH, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_SPINEDBODY2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RA_WUGMASTERY:
+    g_soundMgr->PlayWave("wolf_attack.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    break;
+  case RA_WUGRIDER:
+    g_soundMgr->PlayWave("wolf_stand.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    break;
+  case WL_RECOGNIZEDSPELL:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\wl_recognizedspell.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case WL_SIENNAEXECRATE:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_STONERING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case WL_STASIS:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_STASIS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_JACKFROST:
+  case WL_JACKFROST:
+    if (source != nullptr && target != nullptr) {
+      for (int count = 0; count < 10; ++count) {
+        CRagEffect* effect = source->LaunchEffect(EF_FROSTDIVER3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+        if (effect) {
+          vector3d position = source->placement.position;
+          const short index = static_cast<short>(std::max(std::rand() % 36, 0) + count * 36);
+          position.x += g_cosTable[index] * 80.0f;
+          position.z += g_sinTable[index] * 80.0f;
+          effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+        }
+      }
+      g_soundMgr->PlayWave("jack_frost.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case RK_DEATHBOUND:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RK_REFRESH:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GREENBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("_heal_effect.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case RK_GIANTGROWTH:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_POTION_BERSERK2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\닌자_던지기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case RK_STONEHARDSKIN:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_POTION_BERSERK2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RK_FIGHTINGSPIRIT:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_POTION_BERSERK2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RK_ABUNDANCE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GREENBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\흡기.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case NPC_PHANTOMTHRUST:
+  case RK_PHANTOMTHRUST:
+    if (source != nullptr && target != nullptr) {
+      source->LaunchEffect(EF_GREENBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_GREENBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RK_DRAGONHOWLING:
+    if (source != nullptr) {
+      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
+      source->LaunchEffect(EF_DHOWL_STR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("dragon_h.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case RK_STORMBLAST:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MAGNUMBREAK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    if (target != nullptr) {
+      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
+      g_soundMgr->PlayWave("effect\\mon_맹룡과강.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->LaunchEffect(EF_GUMGANG3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      target->LaunchEffect(EF_HITLINE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AB_DUPLELIGHT:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\AB_duplelight.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      if (!target->HasId(EF_CHOOKGI_N)) {
+        CRagEffect* effect = target->LaunchEffect(EF_CHOOKGI_N, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+        vector3d scale{2.0f, 0.0f, 0.0f};
+        if (effect) {
+          effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&scale), 0, 0, 0, 0);
+        }
+      }
+    }
+    break;
+  case AB_LAUDAAGNUS:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_CURE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("lauagnus.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case AB_LAUDARAMUS:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_CURE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("lauagnus.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case AB_RENOVATIO:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\AB_renovatio.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->LaunchEffect(EF_FORESTLIGHT5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AB_CLEARANCE:
+    if (target != nullptr) {
+      g_effectMgr->Spawn(target->render.accountId, EF_NEW_CLEARANCE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_NEW_CLEARANCE_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    }
+    break;
+  case AB_EXPIATIO:
+    if (source != nullptr) {
+      g_soundMgr->PlayWave("effect\\바실리카.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
+  case PR_LEXDIVINA:
+  case AB_SILENTIUM:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_LEXDIVINA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AB_PRAEFATIO:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_KYRIE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AL_INCAGI:
+  case CASH_INCAGI:
+  case AB_CANTO:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_INCAGILITY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AL_BLESSING:
+  case CASH_BLESSING:
+  case AB_CLEMENTIA:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_BLESSING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AB_ANCILLA:
+    if (target != nullptr) {
+      g_soundMgr->PlayWave("effect\\AB_ancilla.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+      target->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AB_ORATIO:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_DETECT2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RK_IGNITIONBREAK:
+    g_soundMgr->PlayWave("effect\\wl_jackfrost.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    if (source != nullptr) {
+      g_effectMgr->Spawn(source->render.accountId, EF_NEW_IGNITIONBREAK, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_NEW_IGNITIONBREAK_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    }
+    break;
+  case RA_FEARBREEZE:
+    if (source != nullptr) {
+      g_effectMgr->Spawn(source->render.accountId, EF_NEW_FEARBREEZE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    }
+    break;
+  case RK_WINDCUTTER:
+    if (source != nullptr) {
+      float angle = g_modeMgr.GetGameMode()->CameraDesiredYaw() + source->render.angle;
+      if (angle >= g_fullCircleAngle) {
+        angle -= g_fullCircleAngle;
+      }
+      int effectId;
+      if (angle > 0.0f && angle < g_cameraYawOffset) {
+        effectId = EF_NEW_WINDCUTTER_BOTTOM_05;
+      } else if (angle >= g_cameraYawOffset && angle < g_angleDivisor) {
+        effectId = EF_NEW_WINDCUTTER_BOTTOM_01;
+      } else if (angle >= g_angleDivisor && angle < 270.0f) {
+        effectId = EF_NEW_WINDCUTTER_BOTTOM_05;
+      } else {
+        effectId = EF_NEW_WINDCUTTER_BOTTOM_01;
+      }
+      g_effectMgr->Spawn(source->render.accountId, EF_NEW_WINDCUTTER, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, effectId, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    }
+    break;
+  case NC_ACCELERATION:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_AGIUP2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
   case SR_HOWLINGOFLION:
@@ -20389,12 +20450,12 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   case RL_MASS_SPIRAL:
     if (target != nullptr) {
-      g_effectMgr->Spawn(0, EF_MASS_SPIRAL, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(0, EF_MASS_SPIRAL, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case RL_QD_SHOT:
     if (target != nullptr) {
-      g_effectMgr->Spawn(0, EF_QD_SHOT, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(0, EF_QD_SHOT, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case RL_FALLEN_ANGEL:
@@ -20408,12 +20469,12 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case RL_R_TRIP:
     if (source != nullptr) {
       source->LaunchEffect(EF_DESPERADO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_effectMgr->Spawn(0, EF_STORMKICK, source->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(0, EF_STORMKICK, source->placement.position, 0, -1, 0, 0);
     }
     break;
   case RL_B_FLICKER_ATK:
     if (CRenderObject* skill = this->scene->GetSkillByAID(targetAid)) {
-      g_effectMgr->Spawn(0, EF_RL_EXPLOSION, skill->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(0, EF_RL_EXPLOSION, skill->placement.position, 0, -1, 0, 0);
     }
     break;
   case RL_P_ALTER:
@@ -20430,22 +20491,11 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       }
     }
     break;
-  case SP_KAUTE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_ENERGYDRAIN_BLACK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    if (target != nullptr) {
-      g_soundMgr->PlayWave(
-        "effect\\흡기.wav", target->render.position.x - this->scene->player->render.position.x, 0.0f,
-        target->render.position.z - this->scene->player->render.position.z, 250, 40, 1.0f, 0
-      );
-      target->LaunchEffect(EF_PEONG_BLACK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
   case SP_SOULUNITY:
     if (target != nullptr) {
       if (source != nullptr) {
-        vector3d data{0.0f, static_cast<float>(source->render.accountId), 0.0f};
+        vector3d data{0.0f, 0.0f, 0.0f};
+        data.y = static_cast<float>(source->render.accountId);
         if (CRagEffect* effect = target->LaunchEffect(EF_LINELINK5, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
           effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&data), 0, 0, 0, 0);
         }
@@ -20459,7 +20509,8 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case SP_SOULFAIRY:
     if (target != nullptr) {
       if (CRagEffect* effect = target->LaunchEffect(EF_SOULLINK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        vector3d data{0.0f, static_cast<float>(target->render.accountId), 0.0f};
+        vector3d data{0.0f, 0.0f, 0.0f};
+        data.y = static_cast<float>(target->render.accountId);
         effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&data), 0, 0, 0, 0);
       }
       target->SendMsg(nullptr, AM_DELETE_EFFECT, EF_ASURABODY, 0, 0, 0, 0, 0);
@@ -20490,63 +20541,11 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       g_effectMgr->Spawn(target->render.accountId, EF_SOUL_CURSE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     }
     break;
-  case SP_SOULREVOLVE:
-    if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SOUL_REVOLVE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      g_soundMgr->PlayWave(
-        "effect\\t_방어형.wav", target->render.position.x - this->scene->player->render.position.x, 0.0f,
-        target->render.position.z - this->scene->player->render.position.z, 250, 40, 1.0f, 0
-      );
-    }
-    break;
   case KO_HUUMARANKA:
     if (target != nullptr) {
       g_effectMgr->Spawn(target->render.accountId, EF_ROTATE_HUUMARANKA, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       g_effectMgr->Spawn(target->render.accountId, EF_ROTATE_LINE_BLUE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       g_effectMgr->Spawn(target->render.accountId, EF_KO_HUUMARANKA, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    }
-    break;
-  case ALL_FULL_THROTTLE:
-  case EVT_FULL_THROTTLE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_ALL_FULL_THROTTLE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SR_FLASHCOMBO:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_SR_FLASHCOMBO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case RK_LUXANIMA:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_RK_LUXANIMA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case AB_OFFERTORIUM:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_AB_OFFERTORIUM, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SC_ESCAPE:
-    if (source != nullptr && !source->HasId(EF_ESCAPE)) {
-      vector3d position = source->render.position;
-      if (CRagEffect* effect = source->LaunchEffect(EF_ESCAPE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        const std::int64_t value = reinterpret_cast<std::intptr_t>(&position);
-        effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_SC_ESCAPE, 0, static_cast<int>(value), static_cast<int>(value >> 32));
-      }
-    }
-    break;
-  case WM_FRIGG_SONG:
-    if (source != nullptr && g_effectMgr->HasAllocator(EF_WM_FRIGG_SONG)) {
-      const float spacing = static_cast<float>(this->scene->terrain->cellSize) * static_cast<float>(level + 2);
-      for (int row = 1; row >= -1; --row) {
-        for (int column = -1; column <= 1; ++column) {
-          vector3d position = source->render.position;
-          position.z += static_cast<float>(row) * spacing;
-          position.x += static_cast<float>(column) * spacing;
-          g_effectMgr->Spawn(0, EF_WM_FRIGG_SONG, position, 0, -1, 0, 0);
-        }
-      }
     }
     break;
   case SO_ELEMENTAL_SHIELD:
@@ -20558,54 +20557,49 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (source != nullptr) {
       CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
       g_soundMgr->PlayWave(
-        "effect\\Wl_Telekinesis_Intense.wav", player->render.position.x - source->render.position.x, 0.0f,
-        player->render.position.z - source->render.position.z, 250, 40, 1.0f, 0
+        "effect\\Wl_Telekinesis_Intense.wav", player->placement.position.x - source->placement.position.x, 0.0f,
+        player->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0
       );
     }
     break;
   case SU_FRESHSHRIMP:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_FRESHSHRIMP, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_FRESHSHRIMP, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_TUNABELLY:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SU_TUNABELLY, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_TUNABELLY, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_SCRATCH:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SU_SCRATCH, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_SCRATCH, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_BITE:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SU_BITE, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_BITE, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_SCAROFTAROU:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SU_SCAROFTAROU, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_SCAROFTAROU, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_ARCLOUSEDASH:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SU_ARCLOUSEDASH, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_ARCLOUSEDASH, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_PICKYPECK:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SU_PICKYPECK, target->render.position, 0, -1, 0, 0);
-    }
-    break;
-  case SU_LUNATICCARROTBEAT:
-    if (target != nullptr) {
-      g_effectMgr->Spawn(0, EF_SU_LUNATIC_CARROT_BEAT_METEOR_SHOWER, target->render.position, 0, level, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_PICKYPECK, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_LUNATICCARROTBEAT2:
     if (target != nullptr) {
-      g_effectMgr->Spawn(0, EF_SU_LUNATIC_CARROT_BEAT_METEOR_SHOWER2, target->render.position, 0, level, 0, 0);
+      g_effectMgr->Spawn(0, EF_SU_LUNATIC_CARROT_BEAT_METEOR_SHOWER2, target->placement.position, 0, level, 0, 0);
     }
     break;
   case SU_LOPE:
@@ -20619,36 +20613,40 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   case SU_BUNCHOFSHRIMP:
     if (source != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_SU_BUNCHOFSHRIMP, source->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_SU_BUNCHOFSHRIMP, source->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_GROOMING:
+    if (target != nullptr) {
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_GROOMING, target->placement.position, 0, -1, 0, 0);
+    }
+    break;
   case SU_PURRING:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SU_GROOMING, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_GROOMING, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_CHATTERING:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SU_CHATTERING, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_CHATTERING, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_HISS:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SU_HISS, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_HISS, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case SU_POWEROFFLOCK:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SU_POWEROFFLOCK, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_SU_POWEROFFLOCK, target->placement.position, 0, -1, 0, 0);
     }
     break;
   case WE_ONEFOREVER:
     if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_WE_ONEFOREVER, target->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(target->render.accountId, EF_WE_ONEFOREVER, target->placement.position, 0, -1, 0, 0);
     }
     if (source != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_WE_ONEFOREVER, source->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_WE_ONEFOREVER, source->placement.position, 0, -1, 0, 0);
     }
     break;
   case WE_CHEERUP:
@@ -20656,7 +20654,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       target->LaunchEffect(EF_BABY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     if (source != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_WE_CHEERUP, source->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_WE_CHEERUP, source->placement.position, 0, -1, 0, 0);
     }
     break;
   case BD_ADAPTATION:
@@ -20687,6 +20685,10 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     }
     break;
   case AG_DEADLY_PROJECTION:
+    if (source != nullptr) {
+      source->SetFrameSequence(96, 1, 1, 96, 1, 1, 500, 0);
+    }
+    break;
   case AG_SOUL_VC_STRIKE:
     if (source != nullptr) {
       source->SetFrameSequence(96, 1, 1, 96, 1, 1, 500, 0);
@@ -20779,7 +20781,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   case IQ_MASSIVE_F_BLASTER:
     if (source != nullptr) {
-      g_effectMgr->Spawn(0, EF_MASSIVE_FLAME_BLASTER, source->render.position, 0, -1, 0, 0);
+      g_effectMgr->Spawn(0, EF_MASSIVE_FLAME_BLASTER, source->placement.position, 0, -1, 0, 0);
       source->SetSequenceInterval(5);
       source->SetFrameSequence(0x60, 1, 2, 0x60, 2, 1, 1100, 0);
     }
@@ -20855,21 +20857,8 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case AG_STORM_CANNON:
     if (source != nullptr && target != nullptr) {
       g_effectMgr->Spawn(
-        0, EF_STORM_CANNON, source->render.position, target->render.accountId, -1, 0, 0
+        0, EF_STORM_CANNON, source->placement.position, target->render.accountId, -1, 0, 0
       );
-    }
-    break;
-  case AG_FROZEN_SLASH:
-    if (source != nullptr) {
-      source->SetFrameSequence(0x60, 1, 3, 0x60, 3, 1, 500, 0);
-      g_effectMgr->Spawn(
-        source->render.accountId, EF_FROZEN_SLASH, source->render.position, 0, -1, 0, 0
-      );
-      for (int i = 0; i < 8; ++i) {
-        g_effectMgr->Spawn(
-          source->render.accountId, i + EF_FROZEN_SLASH_ICE_01, source->render.position, 0, -1, 0, 0
-        );
-      }
     }
     break;
   case AG_DESTRUCTIVE_HURRICANE_CLIMAX:
@@ -20878,7 +20867,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case AG_CRIMSON_ARROW:
     if (source != nullptr && target != nullptr) {
       g_effectMgr->Spawn(
-        source->render.accountId, EF_CRIMSONARROW, source->render.position,
+        source->render.accountId, EF_CRIMSONARROW, source->placement.position,
         target->render.accountId, -1, 0, 0
       );
     }
@@ -21013,7 +21002,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case SHC_SAVAGE_IMPACT:
     if (source != nullptr && target != nullptr) {
       g_effectMgr->Spawn(
-        source->render.accountId, EF_SAVAGE_IMPACT, source->render.position,
+        source->render.accountId, EF_SAVAGE_IMPACT, source->placement.position,
         target->render.accountId, -1, 0, 0
       );
     }
@@ -21078,7 +21067,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case WH_HAWKBOOMERANG:
     if (source != nullptr && target != nullptr) {
       g_effectMgr->Spawn(
-        0, EF_HAWK_BOOMERANG_START, source->render.position, target->render.accountId, -1, 0, 0
+        0, EF_HAWK_BOOMERANG_START, source->placement.position, target->render.accountId, -1, 0, 0
       );
     }
     break;
@@ -21096,14 +21085,14 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (target != nullptr) {
       if (source != nullptr) {
         g_effectMgr->Spawn(
-          source->render.accountId, EF_CHAIN_REACTION_SHOT, source->render.position,
+          source->render.accountId, EF_CHAIN_REACTION_SHOT, source->placement.position,
           target->render.accountId, -1, 0, 0
         );
       }
       CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
       g_soundMgr->PlayWave(
-        "effect\\ABC_CHAIN_REACTION_SHOT.wav", player->render.position.x - target->render.position.x, 0.0f,
-        player->render.position.z - target->render.position.z, 250, 40, 1.0f, 0
+        "effect\\ABC_CHAIN_REACTION_SHOT.wav", player->placement.position.x - target->placement.position.x, 0.0f,
+        player->placement.position.z - target->placement.position.z, 250, 40, 1.0f, 0
       );
     }
     break;
@@ -21125,7 +21114,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   case ABC_FRENZY_SHOT:
     if (source != nullptr && target != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_FRENZY_SHOT, source->render.position, target->render.accountId, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_FRENZY_SHOT, source->placement.position, target->render.accountId, -1, 0, 0);
     }
     break;
   case EM_ELEMENTAL_BUSTER_FIRE:
@@ -21176,17 +21165,17 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   case BO_ACIDIFIED_ZONE_FIRE:
     if (source != nullptr && target != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_ACIDIFIED_ZONE_FIRE, source->render.position, target->render.accountId, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_ACIDIFIED_ZONE_FIRE, source->placement.position, target->render.accountId, -1, 0, 0);
     }
     break;
   case NPC_BO_THROWROCK:
     if (source != nullptr && target != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_WOODEN_WARRIOR_THROWROCK, source->render.position, target->render.accountId, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_WOODEN_WARRIOR_THROWROCK, source->placement.position, target->render.accountId, -1, 0, 0);
     }
     break;
   case NPC_BO_WOODEN_ATTACK:
     if (source != nullptr && target != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_WOODEN_WARRIOR_ATTACK, source->render.position, target->render.accountId, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_WOODEN_WARRIOR_ATTACK, source->placement.position, target->render.accountId, -1, 0, 0);
     }
     break;
   case NPC_BO_FAIRY_DUSTY:
@@ -21196,17 +21185,17 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   case BO_ACIDIFIED_ZONE_WATER:
     if (source != nullptr && target != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_ACIDIFIED_ZONE_WATER, source->render.position, target->render.accountId, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_ACIDIFIED_ZONE_WATER, source->placement.position, target->render.accountId, -1, 0, 0);
     }
     break;
   case BO_ACIDIFIED_ZONE_WIND:
     if (source != nullptr && target != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_ACIDIFIED_ZONE_WIND, source->render.position, target->render.accountId, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_ACIDIFIED_ZONE_WIND, source->placement.position, target->render.accountId, -1, 0, 0);
     }
     break;
   case BO_ACIDIFIED_ZONE_GROUND:
     if (source != nullptr && target != nullptr) {
-      g_effectMgr->Spawn(source->render.accountId, EF_ACIDIFIED_ZONE_GROUND, source->render.position, target->render.accountId, -1, 0, 0);
+      g_effectMgr->Spawn(source->render.accountId, EF_ACIDIFIED_ZONE_GROUND, source->placement.position, target->render.accountId, -1, 0, 0);
     }
     break;
   case BO_RESEARCHREPORT:
@@ -21217,7 +21206,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case ABC_STRIP_SHADOW:
     if (target != nullptr) {
       if (CRagEffect* effect = target->LaunchEffect(EF_RG_COIN2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->placement.position), 0, 0, 0, 0);
       }
     }
     break;
@@ -21226,103 +21215,16 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       source->LaunchEffect(EF_BEGINSPELL6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
-  case IQ_SECOND_JUDGEMENT:
-    if (target != nullptr) {
-      CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
-      g_soundMgr->PlayWave("effect\\IQ_SECOND_JUDGEMENT.wav", player->render.position.x - target->render.position.x, 0.0f, player->render.position.z - target->render.position.z, 250, 40, 1.0f, 0);
-    }
-    break;
-  case ABC_UNLUCKY_RUSH:
-    if (target != nullptr) {
-      CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
-      g_soundMgr->PlayWave("effect\\ABC_UNLUCKY_RUSH.wav", player->render.position.x - target->render.position.x, 0.0f, player->render.position.z - target->render.position.z, 250, 40, 1.0f, 0);
-    }
-    break;
   case ABC_ABYSS_SLAYER:
     if (source != nullptr) {
       CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
-      g_soundMgr->PlayWave("effect\\ABC_ABYSS_SLAYER.wav", player->render.position.x - source->render.position.x, 0.0f, player->render.position.z - source->render.position.z, 250, 40, 1.0f, 0);
-    }
-    break;
-  case AL_HEAL:
-  case WE_MALE:
-  case NPC_CHEAL:
-  case AB_CHEAL:
-  case AB_HIGHNESSHEAL:
-  case HLIF_HEAL:
-    if (target != nullptr) {
-      int effectId;
-      if (level >= 4000) {
-        effectId = EF_HEAL4;
-      } else if (level >= 2000) {
-        effectId = EF_HEAL2;
-      } else if (level >= 200) {
-        effectId = EF_HEAL;
-      } else {
-        effectId = EF_EXIT;
-      }
-      target->LaunchEffect(effectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      target->SendMsg(nullptr, AM_MAKE_NUMBER, level, 0xFF00FF00u, MET_NUMBER_HEAL, 0, 0, 0);
-    }
-    break;
-  case MH_SILENT_BREEZE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_SILENT_BREEZE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case MH_MAGMA_FLOW:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_MAGMA_FLOW, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_SELFDESTRUCTION:
-  case NPC_FIRESTORM:
-  case NC_SELFDESTRUCTION:
-  case HVAN_EXPLOSION:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_SUI_EXPLOSION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PR_MAGNIFICAT:
-  case MER_MAGNIFICAT:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_MAGNIFICAT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case PR_KYRIE:
-  case MER_KYRIE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_KYRIE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case SM_MAGNUM:
-  case MS_MAGNUM:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_MAGNUMBREAK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case CR_AUTOGUARD:
-  case LK_PARRYING:
-  case MS_PARRYING:
-  case ML_AUTOGUARD:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_MAKE_GUARD, 0, 0, 0, 0, 0, 0);
+      g_soundMgr->PlayWave("effect\\ABC_ABYSS_SLAYER.wav", player->placement.position.x - source->placement.position.x, 0.0f, player->placement.position.z - source->placement.position.z, 250, 40, 1.0f, 0);
     }
     break;
   case CR_DEFENDER:
   case ML_DEFENDER:
     if (source != nullptr) {
       source->LaunchEffect(EF_DEFENDER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case LK_BERSERK:
-  case LK_FURY:
-  case MS_BERSERK:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_REDBODY, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_REDBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-      g_soundMgr->PlayWave("effect\\버서크.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
   case HLIF_AVOID:
@@ -21334,6 +21236,10 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     }
     break;
   case HFLI_FLEET:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_HOMUNCASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
   case HFLI_SPEED:
     if (source != nullptr) {
       source->LaunchEffect(EF_HOMUNCASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
@@ -21420,7 +21326,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (summoner != nullptr) {
       g_effectMgr->Spawn(summoner->render.accountId, EF_SERPENS_SHIELD, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
-      g_soundMgr->PlayWave("effect\\EM_SUMMON_ELEMENTAL_SERPENS_1.wav", player->render.position.x - summoner->render.position.x, 0.0f, player->render.position.z - summoner->render.position.z, 250, 40, 1.0f, 0);
+      g_soundMgr->PlayWave("effect\\EM_SUMMON_ELEMENTAL_SERPENS_1.wav", player->placement.position.x - summoner->placement.position.x, 0.0f, player->placement.position.z - summoner->placement.position.z, 250, 40, 1.0f, 0);
     }
     break;
   }
@@ -21438,7 +21344,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (summoner != nullptr) {
       g_effectMgr->Spawn(summoner->render.accountId, EF_DILUVIO_ARMOR, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
-      g_soundMgr->PlayWave("effect\\EM_SUMMON_ELEMENTAL_DILUVIO_1.wav", player->render.position.x - summoner->render.position.x, 0.0f, player->render.position.z - summoner->render.position.z, 250, 40, 1.0f, 0);
+      g_soundMgr->PlayWave("effect\\EM_SUMMON_ELEMENTAL_DILUVIO_1.wav", player->placement.position.x - summoner->placement.position.x, 0.0f, player->placement.position.z - summoner->placement.position.z, 250, 40, 1.0f, 0);
     }
     break;
   }
@@ -21456,7 +21362,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (summoner != nullptr) {
       g_effectMgr->Spawn(summoner->render.accountId, EF_ARDOR_FLAMEARMOR, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
-      g_soundMgr->PlayWave("effect\\EM_SUMMON_ELEMENTAL_ARDOR_1.wav", player->render.position.x - summoner->render.position.x, 0.0f, player->render.position.z - summoner->render.position.z, 250, 40, 1.0f, 0);
+      g_soundMgr->PlayWave("effect\\EM_SUMMON_ELEMENTAL_ARDOR_1.wav", player->placement.position.x - summoner->placement.position.x, 0.0f, player->placement.position.z - summoner->placement.position.z, 250, 40, 1.0f, 0);
     }
     break;
   }
@@ -21468,7 +21374,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (summoner != nullptr) {
       g_effectMgr->Spawn(summoner->render.accountId, EF_PROCELLA_STORM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
-      g_soundMgr->PlayWave("effect\\EM_SUMMON_ELEMENTAL_PROCELLA_1.wav", player->render.position.x - summoner->render.position.x, 0.0f, player->render.position.z - summoner->render.position.z, 250, 40, 1.0f, 0);
+      g_soundMgr->PlayWave("effect\\EM_SUMMON_ELEMENTAL_PROCELLA_1.wav", player->placement.position.x - summoner->placement.position.x, 0.0f, player->placement.position.z - summoner->placement.position.z, 250, 40, 1.0f, 0);
     }
     break;
   }
@@ -21486,7 +21392,7 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (summoner != nullptr) {
       g_effectMgr->Spawn(summoner->render.accountId, EF_TERREMOTUS_PROTECT, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
-      g_soundMgr->PlayWave("effect\\EM_SUMMON_ELEMENTAL_TERREMOTUS_1.wav", player->render.position.x - summoner->render.position.x, 0.0f, player->render.position.z - summoner->render.position.z, 250, 40, 1.0f, 0);
+      g_soundMgr->PlayWave("effect\\EM_SUMMON_ELEMENTAL_TERREMOTUS_1.wav", player->placement.position.x - summoner->placement.position.x, 0.0f, player->placement.position.z - summoner->placement.position.z, 250, 40, 1.0f, 0);
     }
     break;
   }
@@ -21494,6 +21400,331 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (target != nullptr) {
       g_effectMgr->Spawn(target->render.accountId, EF_TERREMOTUS_EARTH_CARE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       g_effectMgr->Spawn(target->render.accountId, EF_TERREMOTUS_EARTH_CARE_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    }
+    break;
+  case PR_GLORIA:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_GLORIA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case PR_SLOWPOISON:
+    if (g_serviceType == ServiceKorea && target != nullptr) {
+      target->LaunchEffect(EF_SLOWPOISON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BS_WEAPONPERFECT:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_PERFECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case BS_MAXIMIZE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_MAXPOWER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AS_ENCHANTPOISON:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_ENCHANTPOISON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AS_SPLASHER:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_ENCHANTPOISON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AS_POISONREACT:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_POISONREACT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case KN_TWOHANDQUICKEN:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_TWOHANDQUICKEN, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_TWOHANDQUICKEN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case KN_AUTOCOUNTER:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_MAKE_SKILL_RECHARGEGAGE, level * 400, 0, 0, 0, 0, 0);
+      source->SetState(ST_AUTOCOUNTER, 1);
+      if (sourceAid != g_session.m_aid) {
+        source->SendMsg(nullptr, AM_DELETE_SKILL_RECHARGEGAGE, 0, 0, 0, 0, 0, 0);
+      }
+    }
+    break;
+  case PR_IMPOSITIO:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_IMPOSITIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case PR_SUFFRAGIUM:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_SUFFRAGIUM, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case PR_ASPERSIO:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_ASPERSIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AL_CURE:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_CURE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case PR_STRECOVERY:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_RECOVERY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case PR_LEXAETERNA:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_LEXAETERNA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case WZ_SIGHTRASHER:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_SIGHTRASHER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case WZ_FROSTNOVA:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_FROSTDIVER2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case HT_SPRINGTRAP:
+    if (source != nullptr) {
+      if (CRenderObject* skill = this->scene->GetSkillByAID(targetAid)) {
+        static_cast<EffectActor*>(skill)->LaunchEffect(EF_SPRINGTRAP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+        if (source->statusEffects[0] != 0) {
+          const std::intptr_t address = reinterpret_cast<std::intptr_t>(&skill->placement.position);
+          source->statusEffects[0]->SendMsg(nullptr, AM_REQ_ATTACK, address, 0, 0, 0, 0, 0);
+        }
+      }
+    }
+    break;
+  case HT_REMOVETRAP:
+    if (CRenderObject* skill = this->scene->GetSkillByAID(targetAid)) {
+      static_cast<EffectActor*>(skill)->LaunchEffect(EF_REMOVETRAP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case ALL_RESURRECTION:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_RESURRECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      if (g_session.IsPlayerJob(target->GetEffectiveJob(-1))) {
+        target->LaunchEffect(EF_REVIVE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      }
+    }
+    break;
+  case TF_DETOXIFY:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_DETOXICATION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case TF_STEAL:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_STEAL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case MG_STONECURSE:
+    if (target != nullptr && skillId == MG_STONECURSE) {
+      target->LaunchEffect(EF_STONECURSE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("_stonecurse.wav", target->placement.position.x - this->scene->player->placement.position.x, 0.0f, target->placement.position.z - this->scene->player->placement.position.z, 250, 40, 1.0f, 0);
+    }
+    break;
+  case AL_DECAGI:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_DECAGILITY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AB_VITUPERATUM:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_LEXAETERNA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AL_HOLYWATER:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_AQUA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AL_CRUCIS:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_SIGNUM, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AL_ANGELUS:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_ANGELUS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SM_ENDURE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_ENDURE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case SM_PROVOKE:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_PROVOKE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AC_CONCENTRATION:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_CONCENTRATION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case MG_ENERGYCOAT:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_ENERGYCOAT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_CHANGEWATER:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_CHANGECOLD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_CHANGEGROUND:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_CHANGEEARTH, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_CHANGEFIRE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_CHANGEFIRE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_CHANGEWIND:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_CHANGEWIND, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_CHANGEPOISON:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_CHANGEPOISON, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_CHANGEHOLY:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_CHAINGEHOLY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_CHANGEDARKNESS:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_CHANGEDARK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_CHANGETELEKINESIS:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_CHANGEFLAME, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_SUICIDE:
+    if (source != nullptr) {
+      if (CRagEffect* effect = this->scene->player->LaunchEffect(EF_SUICIDE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&source->placement.position), 0, 0, 0, 0);
+      }
+    }
+    break;
+  case NPC_SUMMONSLAVE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_SUMMONSLAVE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_KEEPING:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_KEEPING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_DEFENDER:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_DEFFENDER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case CR_REFLECTSHIELD:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_REFLECTSHIELD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case MC_LOUD:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_LOUD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RG_STEALCOIN:
+    if (target != nullptr) {
+      if (sourceAid == g_session.m_aid) {
+        char notice[504];
+        std::sprintf(notice, LookupMessage(MSI_NOTIFY_STEAL_COIN), g_modeMgr.GetGameMode()->ActorName(target->render.accountId).c_str(), level);
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(notice), 0xC8C8FF, 0x10, 0, 0);
+      }
+      if (CRagEffect* effect = target->LaunchEffect(EF_RG_COIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
+        vector3d position = target->placement.position;
+        effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+      }
+      target->LaunchEffect(EF_STEALCOIN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RG_RAID:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_TEIHIT3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RG_STRIPSHIELD:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_STRIPSHIELD, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RG_STRIPARMOR:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_STRIPARMOR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case RG_STRIPHELM:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_STRIPHELM, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AM_CP_WEAPON:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_CHEMICALPROTECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AM_CP_SHIELD:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_CHEMICALPROTECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AM_CP_ARMOR:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_CHEMICALPROTECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AM_CP_HELM:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_CHEMICALPROTECTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case AM_POTIONPITCHER:
+    this->LaunchTargetEffect(EF_THROWITEM2, source, target, effectLevel);
+    break;
+  case MG_SRECOVERY:
+    if (target != nullptr) {
+      target->SendMsg(nullptr, AM_MAKE_NUMBER, effectLevel, 0xFF0000FFu, MET_NUMBER_HEAL, 0, 0, 0);
+    }
+    break;
+  case CR_DEVOTION:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_DEVOTION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case KN_ONEHAND:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_TWOHANDQUICKEN, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_TWOHANDQUICKEN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_LEX_AETERNA:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_LEXAETERNA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
   case MG_SAFETYWALL:
@@ -21683,6 +21914,172 @@ struct SkillListRecord {
 };
 #pragma pack(pop)
 
+// OFFSET: 0x00D24980
+// FUNCTION: fn_48420
+void CGameMode::ReceiveItem1740BasicListOld(const unsigned char* data) {
+  const PacketLengthHeader* packet = reinterpret_cast<const PacketLengthHeader*>(data);
+  const int count = (packet->length - sizeof(PacketLengthHeader)) / sizeof(Item1740LegacyRecord);
+  const Item1740LegacyRecord* records = reinterpret_cast<const Item1740LegacyRecord*>(packet + 1);
+  for (int i = 0; i < count; ++i) {
+    const Item1740LegacyRecord* record = &records[i];
+    ITEM_INFO item;
+    item.identity[0] = record->type;
+    item.identity[2] = record->location;
+    item.identity[1] = record->index;
+    item.identity[3] = record->wearState;
+    item.quantity = 1;
+    item.cards[0] = record->card0;
+    item.cards[1] = record->card1;
+    item.cards[2] = record->card2;
+    item.cards[3] = record->card3;
+    item.SetItemId(record->itemId);
+    item.identified = record->identified;
+    item.damaged = record->damaged;
+    item.refiningLevel = record->refine;
+    g_session.AddMerchantShopItem(item);
+  }
+
+  g_session.RefreshItem1740Window();
+}
+
+// OFFSET: 0x00D24AD0
+// FUNCTION: fn_48421
+__declspec(noinline) void CGameMode::ReceiveItem1740EquipFlags(const unsigned char* packet) {
+  const PacketLengthHeader* header = reinterpret_cast<const PacketLengthHeader*>(packet);
+  const int count = (header->length - sizeof(PacketLengthHeader)) / sizeof(Item1740EquipFlagsRecord);
+  const Item1740EquipFlagsRecord* records = reinterpret_cast<const Item1740EquipFlagsRecord*>(header + 1);
+  for (int i = 0; i < count; ++i) {
+    const Item1740EquipFlagsRecord* record = &records[i];
+    ITEM_INFO item;
+    item.identity[0] = record->type;
+    item.identity[2] = record->location;
+    item.identity[1] = record->index;
+    item.identity[3] = record->wearState;
+    item.quantity = 1;
+    std::memcpy(item.cards, record->cards, sizeof(record->cards));
+    item.SetItemId(record->itemId);
+    item.identified = record->identified;
+    item.damaged = record->damaged;
+    item.refiningLevel = record->refine;
+    item.expireTime = record->expireTime;
+    item.bindOnEquip = record->bindOnEquip;
+    item.sprite = record->sprite;
+    item.placeEtcTab = record->placeEtcTab;
+    g_session.AddMerchantShopItem(item);
+  }
+
+  g_session.RefreshItem1740Window();
+}
+
+// OFFSET: 0x00D251D0
+// FUNCTION: fn_48422
+__declspec(noinline) void CGameMode::ReceiveItem1740Flags(const unsigned char* packet) {
+  const PacketLengthHeader* header = reinterpret_cast<const PacketLengthHeader*>(packet);
+  const int count = (header->length - sizeof(PacketLengthHeader)) / sizeof(Item1740FlagsRecord);
+  const Item1740FlagsRecord* records = reinterpret_cast<const Item1740FlagsRecord*>(header + 1);
+  for (int i = 0; i < count; ++i) {
+    const Item1740FlagsRecord* record = &records[i];
+    ITEM_INFO item;
+    item.identity[0] = record->type;
+    item.identity[1] = record->index;
+    item.identity[2] = 0;
+    item.identity[3] = record->wearState;
+    item.quantity = record->quantity;
+    std::memcpy(item.cards, record->cards, sizeof(record->cards));
+    item.SetItemId(record->itemId);
+    item.damaged = 0;
+    item.identified = record->identified;
+    item.refiningLevel = 0;
+    item.expireTime = record->expireTime;
+    item.placeEtcTab = record->placeEtcTab;
+    g_session.AddMerchantShopItem(item);
+  }
+
+  g_session.RefreshItem1740Window();
+}
+
+// OFFSET: 0x00D25460
+// FUNCTION: fn_48423
+__declspec(noinline) void CGameMode::ReceiveItem1740ListCard(const unsigned char* packet) {
+  const PacketLengthHeader* header = reinterpret_cast<const PacketLengthHeader*>(packet);
+  const int count = (header->length - sizeof(PacketLengthHeader)) / sizeof(Item1740ListCardRecord);
+  const Item1740ListCardRecord* records = reinterpret_cast<const Item1740ListCardRecord*>(header + 1);
+  for (int i = 0; i < count; ++i) {
+    const Item1740ListCardRecord* record = &records[i];
+    ITEM_INFO item;
+    item.identity[0] = record->type;
+    item.identity[2] = 0;
+    item.identity[1] = record->index;
+    item.identity[3] = record->wearState;
+    item.quantity = record->quantity;
+    item.cards[0] = record->card0;
+    item.cards[1] = record->card1;
+    item.cards[2] = record->card2;
+    item.cards[3] = record->card3;
+    item.SetItemId(record->itemId);
+    item.identified = record->identified;
+    item.damaged = 0;
+    item.refiningLevel = 0;
+    g_session.AddMerchantShopItem(item);
+  }
+
+  g_session.RefreshItem1740Window();
+}
+
+// OFFSET: 0x00D255B0
+// FUNCTION: fn_48424
+__declspec(noinline) void CGameMode::ReceiveItem1740ListCardExpiry(const unsigned char* packet) {
+  const PacketLengthHeader* header = reinterpret_cast<const PacketLengthHeader*>(packet);
+  const int count = (header->length - sizeof(PacketLengthHeader)) / sizeof(Item1740ListCardExpiryRecord);
+  const Item1740ListCardExpiryRecord* records = reinterpret_cast<const Item1740ListCardExpiryRecord*>(header + 1);
+  for (int i = 0; i < count; ++i) {
+    const Item1740ListCardExpiryRecord* record = &records[i];
+    ITEM_INFO item;
+    item.identity[0] = record->type;
+    item.identity[2] = 0;
+    item.identity[1] = record->index;
+    item.identity[3] = record->wearState;
+    item.quantity = record->quantity;
+    item.cards[0] = record->card0;
+    item.cards[1] = record->card1;
+    item.cards[2] = record->card2;
+    item.cards[3] = record->card3;
+    item.SetItemId(record->itemId);
+    item.identified = record->identified;
+    item.damaged = 0;
+    item.refiningLevel = 0;
+    item.expireTime = record->expireTime;
+    g_session.AddMerchantShopItem(item);
+  }
+
+  g_session.RefreshItem1740Window();
+}
+
+// OFFSET: 0x00D25700
+// FUNCTION: fn_48425
+void CGameMode::ReceiveItem1740ListNormal(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PacketLengthHeader*>(data);
+  const int count = static_cast<unsigned int>(packet->length - 4) / sizeof(NormalItemRecord);
+  const NormalItemRecord* records = reinterpret_cast<const NormalItemRecord*>(packet + 1);
+  for (int i = 0; i < count; ++i) {
+    const NormalItemRecord* record = &records[i];
+    ITEM_INFO item;
+    item.identity[0] = record->type;
+    item.identity[2] = 0;
+    item.identity[1] = record->index;
+    item.identity[3] = record->location;
+    item.quantity = record->amount;
+    std::memset(item.cards, 0, sizeof(item.cards));
+    item.SetItemId(record->itemId);
+    item.identified = record->identified;
+    item.damaged = 0;
+    item.refiningLevel = 0;
+    g_session.AddMerchantShopItem(item);
+  }
+
+  g_session.RefreshItem1740Window();
+}
+
 struct ActorMoveRoute {
   /* 0000 */ std::uint32_t tick;
   /* 0004 */ int srcX;
@@ -21700,21 +22097,6 @@ struct ItemSlotOptions {
   /* 0000 */ ItemSlotOption options[5];
 };
 #pragma pack(pop)
-
-struct ChatRoomMemberUpdateInfo {
-  /* 0000 */ std::string title;
-  /* 0018 */ std::string padding_0018;
-  /* 0030 */ int type;
-  /* 0034 */ int memberCount;
-  /* 0038 */ int memberLimit;
-  /* 003C */ int id;
-};
-
-#if defined(_WIN32) && !defined(_WIN64)
-static_assert(sizeof(ChatRoomMemberUpdateInfo) == 0x40);
-static_assert(offsetof(ChatRoomMemberUpdateInfo, padding_0018) == 0x18);
-static_assert(offsetof(ChatRoomMemberUpdateInfo, type) == 0x30);
-#endif
 
 namespace {
 #pragma pack(push, 1)
@@ -23398,6 +23780,374 @@ void CGameMode::ProcessVendingSalePacket(const unsigned char* packet) {
   this->ProcessVendingSale(p.time, p.index, p.amount, p.totalPrice, p.price);
 }
 
+// OFFSET: 0x00D211E0
+// FUNCTION: fn_48413
+void CGameMode::ReceiveAddSkill(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_ADD_SKILL*>(data);
+  this->ReceiveLearnedSkill(packet->id, packet->level, packet->inf, packet->upFlag, packet->sp, packet->range, packet->level);
+}
+
+// OFFSET: 0x00D21540
+// FUNCTION: fn_48410
+void CGameMode::ReceiveBabyMessage(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const ValuePacket*>(data);
+  switch (packet->value) {
+  case ADOPT_REPLY_MORE_CHILDREN:
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BABY1)), 0x9B9BFF, 0, 0, 0);
+    break;
+  case ADOPT_REPLY_LEVEL_70:
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BABY2)), 0x9B9BFF, 0, 0, 0);
+    break;
+  case ADOPT_REPLY_MARRIED:
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BABY3)), 0x9B9BFF, 0, 0, 0);
+    break;
+  }
+}
+
+// OFFSET: 0x00D26660
+// FUNCTION: fn_48416
+void CGameMode::ReceiveConcludeExchangeItem(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_CONCLUDE_EXCHANGE_ITEM*>(data);
+  if (UIWindow* window = g_windowMgr.LookupWindow(WID_EXCHANGEUI)) {
+    switch (packet->who) {
+    case EXI_CONCLUDE_ME:
+      window->SendMsg(nullptr, UM_MYDRAGCLOSED, 0, 0, 0, 0);
+      break;
+    case EXI_CONCLUDE_OTHER:
+      window->SendMsg(nullptr, UM_OTHERDRAGCLOSED, 0, 0, 0, 0);
+      break;
+    }
+  }
+}
+
+// OFFSET: 0x00D2AF50
+// FUNCTION: fn_48408
+void CGameMode::ReceiveFriendState(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_FRIENDS_STATE*>(data);
+  g_session.UpdateFriendName(packet->cid, packet->name);
+  if (g_session.SetFriendOffline(packet->aid, packet->cid, packet->offline)) {
+    g_session.RefreshMessengerGroupWindow();
+  }
+}
+
+// OFFSET: 0x00D2DB50
+// FUNCTION: fn_48409
+void CGameMode::ReceiveItemDisappear(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const DispelPacket*>(data);
+  this->scene->RemoveGroundItem(packet->aid);
+  this->RemovePendingItemPickup(packet->aid);
+}
+
+// OFFSET: 0x00D393E0
+// FUNCTION: fn_48417
+void CGameMode::ReceiveStoreItemCountInfo(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_NOTIFY_STOREITEM_COUNTINFO*>(data);
+  g_windowMgr.EnsureWindow(WID_ITEMSTOREWND)->SendMsg(nullptr, UM_SETCOUNTINFO, packet->amount, packet->maxAmount, 0, 0);
+}
+
+// OFFSET: 0x00D3A720
+// FUNCTION: fn_48418
+void CGameMode::ReceiveOpenEditDialogString(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const DispelPacket*>(data);
+  if (this->scene->GetGameActorByAID(packet->aid) || packet->aid == 0) {
+    g_windowMgr.EnsureWindow(WID_NPCTEXTEDITDIALOGWND)->SendMsg(nullptr, UM_SETNAID, static_cast<int>(packet->aid), 0, 0, 0);
+  }
+}
+
+// OFFSET: 0x00D4CEE0
+// FUNCTION: fn_48411
+void CGameMode::ReceiveDeleteRelatedGuild(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_DELETE_RELATED_GUILD*>(data);
+  if (g_guildInfo.infoRequested) {
+    g_guildInfo.RemoveRelatedGuild(packet->relatedGuildId, packet->relation);
+  }
+}
+
+// OFFSET: 0x00D4CF10
+
+// OFFSET: 0x00D4CF50
+// FUNCTION: fn_48414
+void CGameMode::ReceiveDisappearEntry(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const DispelPacket*>(data);
+  if (CRenderObject* actor = this->scene->GetGameActorByAID(packet->aid)) {
+    actor->SendMsg(nullptr, AM_DELETE_SHOP_TITLE, 0, 0, 0, 0, 0, 0);
+  }
+}
+
+// OFFSET: 0x00D21BD0
+// FUNCTION: fn_48438
+void CGameMode::ReceiveBattlefieldCampInfo(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_BATTLEFIELD_NOTIFY_CAMPINFO*>(data);
+  if (packet->aid == g_session.m_aid) {
+    g_session.playerTeam = packet->camp;
+    return;
+  }
+  if (CGameActor *actor = static_cast<CGameActor *>(this->scene->GetGameActorByAID(packet->aid))) {
+    const unsigned char team = packet->camp;
+    actor->render.battleTeam = team;
+    if (team != g_session.playerTeam) {
+      OpenWordDisplay(actor);
+    } else if (actor->actorTitleWindow) {
+      g_windowMgr.Schedule(actor->actorTitleWindow);
+      actor->actorTitleWindow = nullptr;
+    }
+  }
+}
+
+// OFFSET: 0x00D21C50
+// FUNCTION: fn_48483
+void CGameMode::ReceiveBattlefieldHp(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_BATTLEFIELD_NOTIFY_HP*>(data);
+  if (g_session.IsCompanionAid(packet->aid)) {
+    return;
+  }
+  if (CRenderObject *actor = this->scene->GetGameActorByAID(packet->aid)) {
+    const int x = packet->hp;
+    const int y = packet->maxHp;
+    actor->SendMsg(nullptr, AM_UPDATEGAGE, x, y, 0, 0, 0, 0);
+  }
+}
+
+// OFFSET: 0x00D21CB0
+// FUNCTION: fn_48484
+void CGameMode::ReceiveBattlefieldPoint(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_BATTLEFIELD_NOTIFY_POINT*>(data);
+  g_session.m_score1 = packet->point1;
+  g_session.m_score2 = packet->point2;
+}
+
+// OFFSET: 0x00D21CD0
+// FUNCTION: fn_48485
+void CGameMode::ReceiveBattlefieldPosition(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_BATTLEFIELD_NOTIFY_POSITION*>(data);
+  if (packet->aid != g_session.m_aid) {
+    this->SendMsg(MM_ADDPARTYPOS, static_cast<int>(packet->aid), packet->xPos,
+                  packet->yPos, 0);
+  }
+}
+
+// OFFSET: 0x00D376A0
+// FUNCTION: fn_48505
+void CGameMode::ReceiveGroupMemberPosition(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_NOTIFY_POSITION_TO_GROUPM*>(data);
+  this->SendMsg(MM_ADDPARTYPOS, static_cast<int>(packet->aid), packet->xPos,
+                packet->yPos, 0);
+}
+
+// OFFSET: 0x00D376D0
+// FUNCTION: fn_48507
+void CGameMode::ReceiveGuildMemberPosition(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_NOTIFY_POSITION_TO_GROUPM*>(data);
+  if (packet->aid != g_session.m_aid) {
+    this->SendMsg(MM_ADDGUILDPOS, static_cast<int>(packet->aid), packet->xPos,
+                  packet->yPos, 0);
+  }
+}
+
+// OFFSET: 0x00D4B770
+// FUNCTION: fn_48517
+void CGameMode::ReceiveAttackRange(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_ATTACK_RANGE*>(data);
+  g_session.storeItemLimit = packet->range;
+}
+
+// OFFSET: 0x00D34250
+// FUNCTION: fn_48519
+void CGameMode::ReceiveNotifyFont(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_NOTIFY_FONT*>(data);
+  if (packet->aid == g_session.m_aid) {
+    g_session.chatFont = static_cast<unsigned char>(packet->font);
+  } else if (CRenderObject *actor = this->scene->GetGameActorByAID(packet->aid)) {
+    actor->render.font = packet->font;
+  }
+}
+
+// OFFSET: 0x00D25A90
+// FUNCTION: fn_48533
+void CGameMode::ReceiveChangeGuild(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_CHANGE_GUILD*>(data);
+  if (CGameActor *actor = static_cast<CGameActor *>(this->scene->GetGameActorByAID(packet->aid))) {
+    actor->SetGuildInfo(packet->guildId, packet->emblemVersion);
+  }
+}
+
+// OFFSET: 0x00D39AB0
+// FUNCTION: fn_48534
+void CGameMode::ReceiveNpcSpriteChange(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_NPCSPRITE_CHANGE*>(data);
+  if (CGameActor *actor = static_cast<CGameActor *>(this->scene->GetGameActorByAID(packet->gid))) {
+    actor->SetSprAct(packet->job, 0, 0);
+  }
+}
+
+// OFFSET: 0x00D4FCE0
+// FUNCTION: fn_48550
+void CGameMode::ReceiveMonsterInfo(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_MONSTER_INFO*>(data);
+  const std::uint16_t id = packet->monsterId;
+  if (id != JT_ARCHER_GUARDIAN && id != JT_KNIGHT_GUARDIAN && id != JT_SOLDIER_GUARDIAN && id != JT_SWORD_GUARDIAN && id != JT_BOW_GUARDIAN) {
+    g_windowMgr.EnsureWindow(WID_MONSTERINFOWND)->SendMsg(nullptr, UM_SET_MONSTER_INFO, reinterpret_cast<std::intptr_t>(data), 0, 0, 0);
+  }
+}
+
+// OFFSET: 0x00D50460
+// FUNCTION: fn_48551
+void CGameMode::ReceiveOpenEditDialog(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const DispelPacket*>(data);
+  if (this->scene->GetGameActorByAID(packet->aid)) {
+    g_windowMgr.EnsureWindow(WID_NPCEDITDIALOGWND)->SendMsg(nullptr, UM_SETNAID, packet->aid, 0, 0, 0);
+  }
+}
+
+// OFFSET: 0x00D21410
+// FUNCTION: fn_48575
+void CGameMode::ReceiveCloseDialog2(const unsigned char* data) {
+  this->ReceiveNpcDialogEnd(data);
+  this->miniMapIllustration.id = ILLUSTRATION_CLEAR;
+  this->miniMapIllustration.text.assign("", 0);
+  g_windowMgr.CloseWindow(WID_ILLUSTWND);
+  g_windowMgr.RestoreHiddenWindows();
+  this->miniMapTooltipWindows.clear();
+}
+
+// OFFSET: 0x00D21480
+
+// OFFSET: 0x00D243A0
+
+// OFFSET: 0x00D25C90
+
+// OFFSET: 0x00D26DC0
+// FUNCTION: fn_48603
+void CGameMode::ReceiveDestroyRoom(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_DESTROY_ROOM*>(data);
+  if (CRenderObject *actor = this->scene->GetGameActorByAID(this->chatRoomActorIds[packet->chatId])) {
+    actor->SendMsg(nullptr, AM_DELETE_CHAT_TITLE, 0, 0, 0, 0, 0, 0);
+  }
+  if (g_windowMgr.chatRoomWnd && g_windowMgr.chatRoomWnd->info.id == static_cast<int>(packet->chatId)) {
+    g_windowMgr.CloseWindow(WID_CHATROOMWND);
+    g_windowMgr.CloseWindow(WID_CHATROOMCHANGEWND);
+  }
+}
+
+// OFFSET: 0x00D27220
+
+// OFFSET: 0x00D273C0
+
+// OFFSET: 0x00D29990
+// FUNCTION: fn_48611
+void CGameMode::ReceiveExecExchangeItem(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_EXEC_EXCHANGE_ITEM*>(data);
+  this->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
+  g_windowMgr.CloseWindow(WID_EXCHANGEUI);
+  g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+  switch (packet->result) {
+  case EXITEM_EXCHANGE_SUCCEED:
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_DEAL_SUCCESS)), 0xFFFF00, 0, 0, 0);
+    break;
+  case EXITEM_EXCHANGE_FAILED:
+    this->isWaitingCancelExchangeItem = 0;
+    g_session.ResetSlots();
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_DEAL_FAILED)), 0xFF, 0, 0, 0);
+    break;
+  }
+}
+
+// OFFSET: 0x00D29F80
+// FUNCTION: fn_48612
+void CGameMode::ReceiveCashEmotionUseResult(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_CASH_EMOTION_USE_RESULT*>(data);
+  switch (packet->result) {
+  case CASH_EMOTION_USE_EXPIRED:
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_EXPANTION_USE_FAIL_DATE")), 0xFF, 0, 0, 0);
+    g_cashEmotionMgr->RemoveOwnedPack(packet->packId, true, true);
+    this->RefreshEmotionPurchaseSchedule();
+    break;
+  case CASH_EMOTION_USE_NOT_PURCHASED:
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_EXPANTION_USE_FAIL_UNPURCHASED")), 0xFF, 0, 0, 0);
+    break;
+  case CASH_EMOTION_USE_SKILL_LEVEL_TOO_LOW:
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_USE_FAIL_SKILL_LEVEL")), 0xFF, 0, 0, 0);
+    break;
+  default:
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_EXPANTION_USE_FAIL_UNKNOWN")), 0xFF, 0, 0, 0);
+    break;
+  }
+  this->isEmotionRequested = 0;
+}
+
+// OFFSET: 0x00D2BFF0
+// FUNCTION: fn_48616
+void CGameMode::ReceiveGuildMemberMapChange(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_GUILD_MEMBER_MAP_CHANGE*>(data);
+  if (strcmp(g_session.m_navigationPlayerMap, packet->mapName)) {
+    this->SendMsg(MM_DELETEGUILDPOS, static_cast<int>(packet->aid), 0, 0, 0);
+    if (CGameActor *actor =
+            static_cast<CGameActor *>(this->scene->GetGameActorByAID(packet->aid))) {
+      actor->SetGroupMemberVisible(0);
+    }
+  } else if (CGameActor *actor =
+                 static_cast<CGameActor *>(this->scene->GetGameActorByAID(packet->aid))) {
+    actor->SetGroupMemberVisible(1);
+  }
+}
+
+// OFFSET: 0x00D31930
+
+// OFFSET: 0x00D319B0
+
+// OFFSET: 0x00D32980
+// FUNCTION: fn_48621
+void CGameMode::ReceiveMsgSkill(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_MSG_SKILL*>(data);
+  char text[256];
+  sprintf(text, LookupMessage(packet->msgId));
+  char message[256];
+  sprintf(message, "[%s] %s", CSkillInfo::DisplayName(packet->skillId),
+          text);
+  g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFCDCD, 11, 0, 0);
+}
+
+// OFFSET: 0x00D4D340
+// FUNCTION: fn_48439
+void CGameMode::ReceiveGuildEmblemImage(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_GUILD_EMBLEM_IMG*>(data);
+  g_session.SetCompressedEmblemImage(reinterpret_cast<const unsigned char*>(packet + 1), packet->length - 12, packet->guildId, packet->emblemVersion);
+  if (g_guildInfo.m_guildId == packet->guildId) {
+    this->scene->player->SetGuildInfo(packet->guildId, packet->emblemVersion);
+    if (g_windowMgr.guildInfoManageWnd) {
+      g_windowMgr.guildInfoManageWnd->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
+    }
+  }
+}
+
+// OFFSET: 0x00D4CFA0
+// FUNCTION: fn_48426
+void CGameMode::ReceiveEquipArrow(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_EQUIP_ARROW*>(data);
+  if (packet->index == 0 && g_session.equippedArrowIndex != 0) {
+    int location = EQP_AMMO;
+    EquipmentProperties::CEquipmentPropertiesMgr *properties = EquipmentProperties::CEquipmentPropertiesMgr::GetInstance();
+    const int index = GetEquipLocationIndex(location);
+    if (properties->FindProperty1(index)) {
+      EquipmentProperties::CEquipmentPropertiesMgr *manager = EquipmentProperties::CEquipmentPropertiesMgr::GetInstance();
+      location = EQP_AMMO;
+      manager->UnequipWearable(location);
+    }
+  }
+  g_session.SetEquippedArrowIndex(packet->index);
+  this->waitingWearEquipAck = timeGetTime() - 2000;
+}
+
+// OFFSET: 0x00D51B10
+// FUNCTION: fn_48415
+void CGameMode::ReceiveTalkboxChatContents(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_TALKBOX_CHATCONTENTS*>(data);
+  if (CRenderObject* skill = this->scene->GetSkillByAID(packet->aid)) {
+    const std::intptr_t textAddress = reinterpret_cast<std::intptr_t>(packet->text);
+    skill->SendMsg(nullptr, AM_CHAT, textAddress, 0, 0, 0, 0, 0);
+  }
+}
+
 // OFFSET: 0x00D08910
 // FUNCTION: fn_21595
 void CGameMode::ProcessIncomingPackets() {
@@ -23447,7 +24197,7 @@ void CGameMode::ProcessIncomingPackets() {
   for (;;) {
     bool received;
     if (!g_replayAnimationScaling) {
-      received = GetRagConnection().ReadPacket(g_gameModePacketBuffer, &size, g_packetLengths);
+      received = GetRagConnection().ReadPacket(g_gameModePacketBuffer, &size);
       if (received) {
         type = GetRagConnection().GetPacketType(reinterpret_cast<const char *>(g_gameModePacketBuffer));
         if (replayState == REPLAY_STATE_RECORDING) {
@@ -24225,12 +24975,12 @@ void CGameMode::ProcessIncomingPackets() {
       if (packet->aid == g_session.m_aid) {
         this->scene->player->damageDestX = position.x;
         this->scene->player->damageDestZ = position.z;
-        this->scene->player->render.position = position;
+        this->scene->player->placement.position = position;
       } else if (CGameActor *actor =
                      static_cast<CGameActor *>(this->scene->GetGameActorByAID(packet->aid))) {
         actor->damageDestX = position.x;
         actor->damageDestZ = position.z;
-        actor->render.position = position;
+        actor->placement.position = position;
       }
       break;
     }
@@ -24260,7 +25010,10 @@ void CGameMode::ProcessIncomingPackets() {
       switch (packet->result) {
       case ACK_REQ_EQUIP_FAILURE:
       case ACK_REQ_EQUIP_FAILURE_LEVEL:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CAN_NOT_EQUIP_ITEM)), 0xFF, 7, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_CAN_NOT_EQUIP_ITEM);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFF, 7, 0, 0);
+        }
         break;
       case ACK_REQ_EQUIP_SUCCESS: {
         ITEM_INFO item = g_session.LookupClientItemByIdentity(packet->index);
@@ -24705,7 +25458,7 @@ void CGameMode::ProcessIncomingPackets() {
         item.amount = record->weight / 10;
         item.flag_38 = record->amount == -1;
         item.id = record->index;
-        g_barterMarketItemMgr->items.push_back(item);
+        g_barterMarketItemMgr->PushItem(item);
       }
       g_windowMgr.EnsureWindow(WID_BARTERMARKETWND)->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
       g_windowMgr.EnsureWindow(WID_BARTERITEMPURCHASEWND)->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
@@ -24800,11 +25553,10 @@ void CGameMode::ProcessIncomingPackets() {
       break;
     case ID_ZC_DESTROY_ROOM: {
       const auto* packet = reinterpret_cast<const PACKET_ZC_DESTROY_ROOM*>(g_gameModePacketBuffer);
-      const std::uint32_t roomId = packet->chatId;
-      if (CRenderObject *actor = this->scene->GetGameActorByAID(this->chatRoomActorIds[roomId])) {
+      if (CRenderObject *actor = this->scene->GetGameActorByAID(this->chatRoomActorIds[packet->chatId])) {
         actor->SendMsg(nullptr, AM_DELETE_CHAT_TITLE, 0, 0, 0, 0, 0, 0);
       }
-      if (g_windowMgr.chatRoomWnd && g_windowMgr.chatRoomWnd->info.id == static_cast<int>(roomId)) {
+      if (g_windowMgr.chatRoomWnd && g_windowMgr.chatRoomWnd->info.id == static_cast<int>(packet->chatId)) {
         g_windowMgr.CloseWindow(WID_CHATROOMWND);
         g_windowMgr.CloseWindow(WID_CHATROOMCHANGEWND);
       }
@@ -24820,8 +25572,7 @@ void CGameMode::ProcessIncomingPackets() {
       name[24] = '\0';
       g_session.DecodePlayerName();
       UIChatRoomWnd *window = static_cast<UIChatRoomWnd *>(g_windowMgr.EnsureWindow(WID_CHATROOMWND));
-      ChatRoomMemberUpdateInfo info{window->info.title, window->info.password, window->info.type, window->info.memberCount,
-                             window->info.memberLimit, window->info.id};
+      ChatRoomTitleInfo info = window->info;
       info.memberCount = packet->count;
       window->SendMsg(nullptr, UM_SETINFO, reinterpret_cast<std::intptr_t>(&info), 0, 0, 0);
       window->SendMsg(nullptr, UM_ADDMEMBER, reinterpret_cast<std::intptr_t>(name), CHAT_ROOM_ROLE_MEMBER, 0, 0);
@@ -24842,8 +25593,7 @@ void CGameMode::ProcessIncomingPackets() {
       }
 
       UIChatRoomWnd *window = static_cast<UIChatRoomWnd *>(g_windowMgr.EnsureWindow(WID_CHATROOMWND));
-      ChatRoomMemberUpdateInfo info{window->info.title, window->info.password, window->info.type, window->info.memberCount,
-                             window->info.memberLimit, window->info.id};
+      ChatRoomTitleInfo info = window->info;
       info.memberCount = packet->count;
       window->SendMsg(nullptr, UM_SETINFO, reinterpret_cast<std::intptr_t>(&info), 0, 0, 0);
       window->SendMsg(nullptr, UM_MEMBER_EXIT, reinterpret_cast<std::intptr_t>(name), 0, 0, 0);
@@ -26205,7 +26955,10 @@ void CGameMode::ProcessIncomingPackets() {
       const auto* packet = reinterpret_cast<const PACKET_ZC_RESULT_MAKE_GUILD*>(g_gameModePacketBuffer);
       switch (packet->result) {
       case GM_SUCCESS:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_GUILD_MAKE_SUCCESS)), 0xFFFF00, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_GUILD_MAKE_SUCCESS);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF00, 4, 0, 0);
+        }
         g_windowMgr.CloseWindow(WID_GUILDTIPWND);
         g_windowMgr.CloseWindow(WID_CREATEGUILDWND_MODE_0);
         g_windowMgr.CloseWindow(WID_GUILDHELPERWND);
@@ -26220,7 +26973,10 @@ void CGameMode::ProcessIncomingPackets() {
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_GUILD_MAKE_GUILD_NONE_ITEM)), 0xFFFF, 4, 0, 0);
         break;
       case GM_NOT_PERMITTED_MAP:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_GUILD_MAKE_GUILD_NOT_PERMITTED_MAP)), 0xFFFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_GUILD_MAKE_GUILD_NOT_PERMITTED_MAP);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 4, 0, 0);
+        }
         break;
       }
       break;
@@ -26230,19 +26986,34 @@ void CGameMode::ProcessIncomingPackets() {
       g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
       switch (packet->answer) {
       case REQJOINGUILD_ALREADY_OTHERGUILDM:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CHARACTER_IS_ALREADY_IN_GUILD)), 0xFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_CHARACTER_IS_ALREADY_IN_GUILD);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFF, 4, 0, 0);
+        }
         break;
       case REQJOINGUILD_REJECT:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CHARACTER_REJECT_JOIN_GUILD)), 0xFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_CHARACTER_REJECT_JOIN_GUILD);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFF, 4, 0, 0);
+        }
         break;
       case REQJOINGUILD_ACCEPT:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CHARACTER_ACCEPT_JOIN_GUILD)), 0xFFFF00, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_CHARACTER_ACCEPT_JOIN_GUILD);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF00, 4, 0, 0);
+        }
         break;
       case REQJOINGUILD_OVERSIZE:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_TOO_MANY_PEOPLE_IN_GUILD)), 0xFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_TOO_MANY_PEOPLE_IN_GUILD);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFF, 4, 0, 0);
+        }
         break;
       case REQJOINGUILD_NOTEXIST_USER:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_JOINGUILD_NOTEXIST_USER)), 0xFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_JOINGUILD_NOTEXIST_USER);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFF, 4, 0, 0);
+        }
         break;
       }
       break;
@@ -26299,7 +27070,10 @@ void CGameMode::ProcessIncomingPackets() {
         g_session.ClearAdditionalShortcutSkills();
         g_guildInfo.Init();
         g_windowMgr.CloseWindow(WID_GUILDWND);
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_DISORGANIZE_GUILD_SUCCESS)), 0xFFFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_DISORGANIZE_GUILD_SUCCESS);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 4, 0, 0);
+        }
         break;
       case DISRESULT_INVALIDKEY:
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_DISORGANIZE_GUILD_INVALIDKEY)), 0xFFFF, 0, 0, 0);
@@ -26447,22 +27221,37 @@ void CGameMode::ProcessIncomingPackets() {
       const auto* packet = reinterpret_cast<const PACKET_ZC_ACK_REQ_ALLY_GUILD*>(g_gameModePacketBuffer);
       switch (packet->answer) {
       case REQALLYGUILD_ALREADY_ALLIED:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_REQALLYGUILD_ALREADY_ALLIED)), 0xFFFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_REQALLYGUILD_ALREADY_ALLIED);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 4, 0, 0);
+        }
         break;
       case REQALLYGUILD_REJECT:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_REQALLYGUILD_REJECT)), 0xFFFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_REQALLYGUILD_REJECT);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 4, 0, 0);
+        }
         break;
       case REQALLYGUILD_ACCEPT:
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_REQALLYGUILD_ACCEPT)), 0xFFFF00, 4, 0, 0);
         break;
       case REQALLYGUILD_OVERSIZE:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_REQALLYGUILD_OVERSIZE)), 0xFFFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_REQALLYGUILD_OVERSIZE);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 4, 0, 0);
+        }
         break;
       case REQMYGUILD_OVERSIZE:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_REQALLYMYGUILD_OVERSIZE)), 0xFFFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_REQALLYMYGUILD_OVERSIZE);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 4, 0, 0);
+        }
         break;
       case REQALLYGUILD_DISABLE:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_GUILD_ALLY_REQUEST_DISABLE)), 0xFFFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_GUILD_ALLY_REQUEST_DISABLE);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 4, 0, 0);
+        }
         break;
       }
       break;
@@ -26524,16 +27313,28 @@ void CGameMode::ProcessIncomingPackets() {
       const auto* packet = reinterpret_cast<const PACKET_ZC_ACK_REQ_HOSTILE_GUILD*>(g_gameModePacketBuffer);
       switch (packet->result) {
       case RESULT_HOSTILE_SUCCESS:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_HOSTILE_GUILD_SUCCEESS)), 0xFFFF00, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_HOSTILE_GUILD_SUCCEESS);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF00, 4, 0, 0);
+        }
         break;
       case RESULT_HOSTILE_OVERSIZE:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_TOO_MANY_HOSTILE_GUILD)), 0xFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_TOO_MANY_HOSTILE_GUILD);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFF, 4, 0, 0);
+        }
         break;
       case RESULT_HOSTILE_ALREADY_HOSTILE:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_ALREADY_REGISTERED_HOSTILE_GUILD)), 0xFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_ALREADY_REGISTERED_HOSTILE_GUILD);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFF, 4, 0, 0);
+        }
         break;
       case RESULT_HOSTILE_DISABLE:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_GUILD_HOSTILE_REQUEST_DISABLE)), 0xFF, 4, 0, 0);
+        {
+          const char* text = LookupMessage(MSI_GUILD_HOSTILE_REQUEST_DISABLE);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFF, 4, 0, 0);
+        }
         break;
       }
       break;
@@ -26737,21 +27538,17 @@ void CGameMode::ProcessIncomingPackets() {
     case ID_ZC_NOTIFY_MAPPROPERTY: {
       const auto* packet = reinterpret_cast<const PACKET_ZC_NOTIFY_MAPPROPERTY*>(g_gameModePacketBuffer);
       g_serviceOptions.Set(TT_MIN_EFFECT_ON_OFF, g_session.m_serviceOption229 != 0);
-      switch (packet->property) {
-      case MAPPROPERTY_FREEPVPZONE:
-      case MAPPROPERTY_PVPSERVERZONE:
+      if (packet->property == MAPPROPERTY_FREEPVPZONE) {
         this->scene->isPKZone = 1;
-        break;
-      case MAPPROPERTY_EVENTPVPZONE:
+      } else if (packet->property == MAPPROPERTY_EVENTPVPZONE) {
         this->scene->isEventPVPMode = 1;
-        break;
-      case MAPPROPERTY_AGITZONE:
+      } else if (packet->property == MAPPROPERTY_PKSERVERZONE) {
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_PKZONE)), 0x9B9BFF, 0, 0, 0);
+      } else if (packet->property == MAPPROPERTY_PVPSERVERZONE) {
+        this->scene->isPKZone = 1;
+      } else if (packet->property == MAPPROPERTY_AGITZONE) {
         this->scene->isSiegeMode = 1;
         g_serviceOptions.Set(TT_MIN_EFFECT_ON_OFF, 1);
-        break;
-      case MAPPROPERTY_PKSERVERZONE:
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_PKZONE)), 0x9B9BFF, 0, 0, 0);
-        break;
       }
       if (g_session.GetMapProperty0F()) {
         g_serviceOptions.Set(TT_MIN_EFFECT_ON_OFF, 1);

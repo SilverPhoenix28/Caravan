@@ -318,6 +318,8 @@ public:
   CNavi_Link* FindLinkTo(int x, int y) override;
 };
 
+// OFFSET: 0x00B8CB90
+// FUNCTION: fn_48383
 // OFFSET: 0x00B8D8D0
 // FUNCTION: fn_19436
 __forceinline CNavi_Link::~CNavi_Link() {
@@ -443,6 +445,13 @@ struct NavigationTarget {
     this->cell.second = y;
     this->name = name;
   }
+
+  // OFFSET: 0x00B92A00
+  // FUNCTION: fn_19553
+  NavigationTarget(const NavigationTarget& other) = default;
+  // OFFSET: 0x00B93050
+  // FUNCTION: fn_19560
+  NavigationTarget& operator=(const NavigationTarget& other) = default;
 
   ~NavigationTarget();
 

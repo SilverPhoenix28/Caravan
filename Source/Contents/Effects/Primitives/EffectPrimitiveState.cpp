@@ -22,16 +22,16 @@ CEffectPrim::~CEffectPrim() {
 // OFFSET: 0x00BAE460
 // FUNCTION: fn_19765
 void CEffectPrim::GetColorOverride(unsigned char* red, unsigned char* green, unsigned char* blue) {
-  if (this->state.master->state.colorChannels[0] != -1) {
-    *red = static_cast<unsigned char>(this->state.master->state.colorChannels[0]);
+  if (this->state.master->scene.colorChannels[0] != -1) {
+    *red = static_cast<unsigned char>(this->state.master->scene.colorChannels[0]);
   }
 
-  if (this->state.master->state.colorChannels[1] != -1) {
-    *green = static_cast<unsigned char>(this->state.master->state.colorChannels[1]);
+  if (this->state.master->scene.colorChannels[1] != -1) {
+    *green = static_cast<unsigned char>(this->state.master->scene.colorChannels[1]);
   }
 
-  if (this->state.master->state.colorChannels[2] != -1) {
-    *blue = static_cast<unsigned char>(this->state.master->state.colorChannels[2]);
+  if (this->state.master->scene.colorChannels[2] != -1) {
+    *blue = static_cast<unsigned char>(this->state.master->scene.colorChannels[2]);
   }
 }
 
@@ -64,7 +64,7 @@ void CEffectPrim::Initialize(CRagEffect& master, int type, vector3d deltaPos) {
   this->state.deltaPos.x = deltaPos.x + this->state.deltaPos.x;
   this->state.deltaPos.y = deltaPos.y + this->state.deltaPos.y;
   this->state.deltaPos.z = deltaPos.z + this->state.deltaPos.z;
-  this->state.orgPos = master.render.position;
-  this->render.position = this->state.orgPos;
+  this->state.orgPos = master.placement.position;
+  this->placement.position = this->state.orgPos;
   this->state.isChangeProcessed = 0;
 }

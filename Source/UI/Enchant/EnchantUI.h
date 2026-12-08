@@ -11,6 +11,8 @@
 #include <map>
 #include <optional>
 
+void CloseEnchantWindow();
+
 class CUIRadioButton;
 class CUIStaticText;
 class CUITextViewer;
@@ -53,7 +55,6 @@ public:
   void SetEnchantGroup(uint64_t group);
   void OnSelectTarget(EnchantUI::CUITargetItem* item, const ITEM_INFO& info);
   void UpdateTargetItem(EnchantUI::CUITargetItem* item, const ITEM_INFO& info);
-  void OnClickClose();
 };
 
 namespace EnchantUI {
@@ -92,6 +93,7 @@ public:
   void SetSelected(bool selected) override;
 
   ITEM_INFO* GetItemInfo();
+  void Update(const ITEM_INFO& info);
 };
 
 class CUIIngredient : public CUIControl {
@@ -113,6 +115,9 @@ public:
 class CUIEnchantPage : public CUIControl {
 public:
   CUIEnchantPage();
+  // OFFSET: 0x009F7EB0
+  // FUNCTION: fn_14778
+  ~CUIEnchantPage() override {}
 
   /* 0080 */ CUIStaticImage* background;
   /* 0084 */ CUIGameItem* gameItem;

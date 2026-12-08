@@ -31,9 +31,10 @@ unsigned char g_multitexture = 1;
 // The DX7 display mode cache; the port has none.
 void ClearDirectDrawModes() {}
 
-// --- Math helpers (Source/Render/DX7/RendererFogDX7.cpp) ----------------------------
-// The originals call the CRT's sinf / cosf / sqrtss through a volatile float,
-// so results are single precision.
+// --- Math helpers (Source/Utility/Math/ClientAngles.cpp) ----------------------------
+// The originals are x87 inline assembly (fsin / fcos / fsqrt) that stores the
+// result back into a float, so results are single precision. ClientAngles.cpp
+// keeps them inside #if !defined(RODECOMP_PORT); these are the port's copies.
 float ClientSin(float radians) { return std::sin(radians); }
 
 float ClientCos(float radians) { return std::cos(radians); }
@@ -74,35 +75,4 @@ std::uint32_t CRenderer::BlendColor(std::uint32_t base, std::uint32_t overlay) {
   channels[1] = static_cast<unsigned char>(static_cast<int>(static_cast<float>(static_cast<unsigned char>(overlay >> 8)) * alpha + static_cast<float>(channels[1]) * inverse));
   channels[0] = static_cast<unsigned char>(static_cast<int>(static_cast<float>(channels[0]) * inverse + static_cast<float>(static_cast<unsigned char>(overlay)) * alpha));
   return result;
-}
-
-// --- Source/Render/DX7/TextureDX7.cpp ------------------------------------------------
-// Decodes an RLE sprite into 16-bit pixels (the palette is already in the
-// texture's format); CTextureDX9::UploadSprite uses it.
-void DecodeSprite(const SpriteRleImage& image, const std::uint32_t* palette, void* pixels, int pitch) {
-  const auto* input = image.runs;
-  auto* output = static_cast<unsigned char*>(pixels);
-  int remaining = 0;
-  for (int y = 0; y < image.height; ++y) {
-    auto* row = output;
-    for (int x = 0; x < image.width; ++x) {
-      if (remaining) {
-        const std::uint16_t value = 0;
-        std::memcpy(row + x * sizeof(value), &value, sizeof(value));
-        --remaining;
-      } else {
-        if (*input) {
-          const std::uint16_t value = palette[*input];
-          std::memcpy(row + x * sizeof(value), &value, sizeof(value));
-        } else {
-          ++input;
-          const std::uint16_t value = 0;
-          std::memcpy(row + x * sizeof(value), &value, sizeof(value));
-          remaining = static_cast<unsigned>(*input) - 1;
-        }
-        ++input;
-      }
-    }
-    output += pitch;
-  }
 }

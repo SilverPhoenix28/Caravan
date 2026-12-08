@@ -27,6 +27,16 @@ struct ItemReformInfo {
   /* 0050 */ bool preserveSocketItem;
   /* 0051 */ bool preserveGrade;
   /* 0054 */ std::string informationString;
+
+  // OFFSET: 0x005F9B30
+  // FUNCTION: fn_48568
+  ~ItemReformInfo() = default;
+  ItemReformInfo(const ItemReformInfo& other) = default;
+  ItemReformInfo(ItemReformInfo&& other) = default;
+  // OFFSET: 0x005F9BA0
+  // FUNCTION: fn_04078
+  ItemReformInfo& operator=(const ItemReformInfo& other) = default;
+  ItemReformInfo& operator=(ItemReformInfo&& other) = default;
 };
 
 class CItemReformMgr {

@@ -343,13 +343,9 @@ std::string RenewQuestOngoingInfo::GetHuntText(int index) const {
     text = static_cast<const std::string&>(g_renewQuestMgr->GetMonsterConditionText(this->m_huntConditionFlags[index], minLevel, maxLevel));
   } else {
     const char* name = this->m_huntName[index];
-    if (-1 < minLevel && -1 < maxLevel) {
+    if (-1 < minLevel && -1 < maxLevel && (0 != minLevel || 0 != maxLevel)) {
       if (0 == minLevel) {
-        if (0 == maxLevel) {
-          text = name;
-        } else {
-          text = std::format("{} Lv.{}▼", name, maxLevel);
-        }
+        text = std::format("{} Lv.{}▼", name, maxLevel);
       } else if (0 == maxLevel) {
         text = std::format("{} Lv.{}▲", name, minLevel);
       } else {
@@ -619,7 +615,7 @@ int CRenewQuestMgr::L_AddQuestFilterInfo(lua_State* state) {
   }
 
   CRenewQuestMgr* manager = g_renewQuestMgr;
-  RenewQuestFilter filter{std::string(name.c_str(), name.size()), std::move(icons)};
+  RenewQuestFilter filter(name.c_str(), name.size(), std::move(icons));
   const int filterId = static_cast<int>(id);
   manager->m_filters.emplace(filterId, std::move(filter));
   return 0;
@@ -713,7 +709,7 @@ bool CRenewQuestMgr::SetOngoingQuestState(unsigned int id, unsigned char state) 
 bool CRenewQuestMgr::SetRecommendedQuestActive(unsigned int id, bool active) {
   const auto found = this->m_recommendedQuests.find(id);
   if (this->m_recommendedQuests.end() != found) {
-    found->second.m_active = active;
+    found->second.m_state = active;
     return true;
   }
 
@@ -839,7 +835,7 @@ void CRenewQuestMgr::SaveRecommendedActiveList() {
   file.Write(text.c_str(), text.size());
 
   for (auto it = this->m_recommendedQuests.begin(); this->m_recommendedQuests.end() != it; ++it) {
-    if (!it->second.m_active) {
+    if (!it->second.m_state) {
       text = '\t' + IntToString(it->first, 0) + ",\r\n";
       file.Write(text.c_str(), text.size());
     }
@@ -886,7 +882,7 @@ int CRenewQuestMgr::L_AddRecommendedQuestInfo(lua_State* state) {
 int CRenewQuestMgr::L_InsertRecommendedQuestInfo(lua_State* state) {
   RenewQuestRecommendedInfo info;
   const unsigned int id = static_cast<unsigned int>(luaL_checknumber(state, 1));
-  info.m_active = true;
+  info.m_state = true;
   info.m_title = luaL_checkstring(state, 2);
   info.m_icon = luaL_checkstring(state, 3);
   info.summary = luaL_checkstring(state, 4);
@@ -907,7 +903,7 @@ int CRenewQuestMgr::L_SetRecommendedQuestActive(lua_State* state) {
   CRenewQuestMgr* manager = g_renewQuestMgr;
   const auto found = manager->m_recommendedQuests.find(id);
   if (manager->m_recommendedQuests.end() != found) {
-    found->second.m_active = false;
+    found->second.m_state = false;
   }
 
   return 0;

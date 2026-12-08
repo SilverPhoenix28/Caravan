@@ -40,10 +40,12 @@ struct ReplayOptions {
     /* 0000 */ unsigned char values[30];
   };
 
+  // INLINED
   unsigned char Get(ReplayRecordOption option) const {
     return this->values[static_cast<std::size_t>(option)];
   }
 
+  // INLINED
   void Set(ReplayRecordOption option, unsigned char value) {
     this->values[static_cast<std::size_t>(option)] = value;
   }
@@ -237,7 +239,27 @@ public:
   int Open(int mode, int argument1, int argument2);
 };
 
+#pragma pack(push, 1)
+struct ReplayTaggedRecordHeader {
+  /* 0000 */ std::uint16_t id;
+  /* 0002 */ std::uint32_t bytes;
+};
+#pragma pack(pop)
+
 std::vector<unsigned char> BuildReplayTaggedRecord(std::uint16_t id, const void* data, std::uint32_t bytes);
+
+// INLINED
+inline std::vector<unsigned char> MakeReplayTaggedRecord(std::uint16_t id, const void* data, std::uint32_t bytes) {
+  std::vector<unsigned char> record(bytes + sizeof(ReplayTaggedRecordHeader), 0);
+  ReplayTaggedRecordHeader* header = reinterpret_cast<ReplayTaggedRecordHeader*>(record.data());
+  header->id = id;
+  header->bytes = bytes;
+  if (bytes != 0) {
+    std::memcpy(record.data() + sizeof(ReplayTaggedRecordHeader), data, bytes);
+  }
+  return record;
+}
+
 std::vector<unsigned char> MakeFramedMessage(std::uint16_t type, const std::vector<unsigned char>& body);
 std::vector<unsigned char> SerializeItems(const std::list<ITEM_INFO>& items);
 

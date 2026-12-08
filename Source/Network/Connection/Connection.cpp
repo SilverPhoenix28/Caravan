@@ -2,7 +2,6 @@
 #include "Client/Session/Session.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Connection/ConnectionRuntime.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Network/Packets/PacketId.h"
 #include "Render/DeviceContext/DCSurface.h"
 #include "Security/ReassemblyPacketMgr.h"
@@ -125,11 +124,6 @@ bool CRagConnection::CheckConnectionRuntime() {
 void Cleanup() {
   WSACleanup();
   FreeLibrary(ws2Module);
-}
-
-// INLINED
-bool CConnection::ReadPacket(void* output, unsigned short* bytes, const PacketLengths& lengths) {
-  return this->ReadPacket(output, bytes);
 }
 
 // OFFSET: 0x00C7C4D0
@@ -474,10 +468,13 @@ void ReleaseConnectionBlocks(int, ConnectionBlockList& list) noexcept {
 // FUNCTION: fn_20411
 int PacketCodecStub(void* data, std::size_t size, std::size_t* outSize, int) {
   unsigned char buffer[0x400];
+  std::size_t* out = outSize;
+  volatile int result;
+  result = 0;
   std::memcpy(buffer, data, size);
   std::memcpy(data, buffer, size);
-  *outSize = size;
-  return 0;
+  *out = size;
+  return result;
 }
 
 // OFFSET: 0x00C7E030

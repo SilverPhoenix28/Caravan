@@ -29,18 +29,22 @@ static const DWORD* FindHash(const DWORD* table, DWORD count, DWORD value) {
 // OFFSET: 0x004016E0
 // FUNCTION: fn_46728
 __declspec(noinline) const GGHashEntry* __fastcall FindEntry(const GGHashEntry* table, DWORD count, DWORD nameHash, DWORD fileHash) {
-  while (count != 0) {
-    const GGHashEntry* mid = table + (count >> 1);
-    const DWORD midNameHash = mid->nameHash;
-    const DWORD midFileHash = mid->fileHash;
+  DWORD remaining = count;
+  const GGHashEntry* base = table;
+
+  while (remaining > 0) {
+    const DWORD half = remaining >> 1;
+    const DWORD midNameHash = base[half].nameHash;
+    const DWORD midFileHash = base[half].fileHash;
+    const GGHashEntry* mid = &base[half];
     if (nameHash == midNameHash && fileHash == midFileHash) {
       return mid;
     }
     if (fileHash >= midFileHash && (fileHash > midFileHash || nameHash > midNameHash)) {
-      table = mid + 1;
-      --count;
+      base = mid + 1;
+      --remaining;
     }
-    count >>= 1;
+    remaining >>= 1;
   }
   return NULL;
 }

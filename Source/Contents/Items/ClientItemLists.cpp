@@ -24,6 +24,7 @@
 #include "Contents/Messenger/EquipmentPropertiesMgr.h"
 #include "Contents/Messenger/MessengerMember.h"
 #include "Contents/Pet/PetEvolutionMgr.h"
+#include "Contents/Quest/RenewQuestMgr.h"
 #include "Contents/World/World.h"
 #include "UI/Items/UIEquipWnd.h"
 #include "UI/Items/UIItemStoreWnd.h"
@@ -145,6 +146,7 @@ namespace {
   };
 #pragma pack(pop)
 
+  // INLINED
   bool IsSameItem(const ITEM_INFO& value, const ITEM_INFO& item) {
     const auto* valueCards = value.cards;
     const auto* itemCards = item.cards;
@@ -174,7 +176,7 @@ namespace {
   }
 
   // INLINED
-  void CountSameNameChar(const char* left, short leftIndex, const char* right, short rightIndex, short& matched) {
+  void CountSameNameChar(const char* left, int leftIndex, const char* right, short rightIndex, short& matched) {
     if (left[leftIndex] == 'I' || left[leftIndex] == 'l') {
       if (right[rightIndex] == 'I' || right[rightIndex] == 'l') {
         ++matched;
@@ -291,6 +293,22 @@ static __forceinline void AddMerchantShopPacketItem(std::int16_t index, int amou
   }
   item.grade = grade;
   g_session.AddMerchantShopItem(item);
+}
+
+#pragma pack(push, 1)
+struct ActiveQuestPacket {
+  /* 0000 */ std::int16_t packetType;
+  /* 0002 */ std::uint32_t questId;
+  /* 0006 */ unsigned char active;
+};
+#pragma pack(pop)
+
+// OFFSET: 0x00D1F570
+// FUNCTION: fn_48645
+void CGameMode::ReceiveActiveQuest(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const ActiveQuestPacket*>(data);
+  g_renewQuestMgr->SetOngoingQuestState(packet->questId, packet->active);
+  g_renewQuestMgr->UpdateQuestWindows();
 }
 
 // OFFSET: 0x00D1F5A0
@@ -1457,6 +1475,18 @@ void CSession::ClearPurchaseItems() {
   this->m_purchaseItems.erase(this->m_purchaseItems.begin(), this->m_purchaseItems.end());
 }
 
+// OFFSET: 0x00DD8C30
+// FUNCTION: fn_48661
+void CSession::ClearStorageItems() {
+  this->m_storageItems.erase(this->m_storageItems.begin(), this->m_storageItems.end());
+}
+
+// OFFSET: 0x00DD8C50
+// FUNCTION: fn_48662
+void CSession::ClearShopItems() {
+  this->m_shopItems.erase(this->m_shopItems.begin(), this->m_shopItems.end());
+}
+
 // OFFSET: 0x00DD8C70
 // FUNCTION: fn_23328
 void CSession::ResetHotkeyDescriptions() {
@@ -1525,9 +1555,8 @@ __declspec(noinline) int CSession::IsDifferentName(const char* name, const char*
 
   if (firstLength >= secondLength + 2 && firstLength <= secondLength + 4) {
     short matched = 0;
-    for (short index = 0; index < length; ++index) {
-      volatile short indexCopy = index;
-      CountSameNameChar(first + 2, indexCopy, second, indexCopy, matched);
+    for (unsigned short index = 0; static_cast<short>(index) < length; ++index) {
+      CountSameNameChar(first + 2, index, second, index, matched);
     }
 
     if (matched == length) {
@@ -1537,9 +1566,8 @@ __declspec(noinline) int CSession::IsDifferentName(const char* name, const char*
 
   if (firstLength >= secondLength + 1 && firstLength <= secondLength + 4) {
     short matched = 0;
-    for (short index = 0; index < length; ++index) {
-      volatile short indexCopy = index;
-      CountSameNameChar(first + 1, indexCopy, second, indexCopy, matched);
+    for (unsigned short index = 0; static_cast<short>(index) < length; ++index) {
+      CountSameNameChar(first + 1, index, second, index, matched);
     }
 
     if (matched == length) {
@@ -1564,10 +1592,9 @@ __declspec(noinline) int CSession::IsDifferentName(const char* name, const char*
   char skip = 1;
   short position = 0;
   for (unsigned short index = 0; static_cast<short>(index) < length; ++index) {
-    volatile int indexCopy = index;
-    CountSameNameChar(first, indexCopy, second, position, matched);
+    CountSameNameChar(first, index, second, position, matched);
 
-    if (matched != indexCopy + 1 && skip == 1) {
+    if (matched != index + 1 && skip == 1) {
       skip = 2;
       --position;
     }

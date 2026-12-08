@@ -25,6 +25,14 @@ struct GuildPositionEntry {
   /* 0024 */ int canExpel;
   /* 0028 */ int tax;
   /* 002C */ int canStorage;
+
+  GuildPositionEntry() = default;
+  GuildPositionEntry(const GuildPositionEntry& other) = default;
+  GuildPositionEntry(GuildPositionEntry&& other) = default;
+  // OFFSET: 0x00955450
+  // FUNCTION: fn_13015
+  GuildPositionEntry& operator=(const GuildPositionEntry& other) = default;
+  GuildPositionEntry& operator=(GuildPositionEntry&& other) = default;
 };
 
 struct GuildMemberManageEntry {
@@ -51,6 +59,18 @@ public:
     /* 006C */ int exp;
     /* 0070 */ int online;
     /* 0074 */ __time32_t lastOfflineTime;
+
+    // OFFSET: 0x00953710
+    // FUNCTION: fn_12991
+    Member() = default;
+    // OFFSET: 0x00953640
+    // FUNCTION: fn_12990
+    Member(const Member& other) = default;
+    Member(Member&& other) = default;
+    // OFFSET: 0x009553A0
+    // FUNCTION: fn_13014
+    Member& operator=(const Member& other) = default;
+    Member& operator=(Member&& other) = default;
   };
 
   struct RelatedGuild {
@@ -64,6 +84,16 @@ public:
     /* 0004 */ std::string name;
     /* 001C */ std::string accountName;
     /* 0034 */ std::string reason;
+
+    // OFFSET: 0x00D04200
+    // FUNCTION: fn_21556
+    Unknown00ECEntry() = default;
+    // OFFSET: 0x00D04180
+    // FUNCTION: fn_21555
+    Unknown00ECEntry(const Unknown00ECEntry& other) = default;
+    Unknown00ECEntry(Unknown00ECEntry&& other) = default;
+    Unknown00ECEntry& operator=(const Unknown00ECEntry& other) = default;
+    Unknown00ECEntry& operator=(Unknown00ECEntry&& other) = default;
   };
 
   /* 0000 */ std::string guildName;

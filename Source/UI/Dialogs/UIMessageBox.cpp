@@ -24,6 +24,7 @@
 #include "UI/Buttons/UIBmpTextButton.h"
 #include "UI/Login/UILoginWnd.h"
 #include "UI/Dialogs/UIMessageBox.h"
+#include "UI/Acceptance/UIJoinPartyAcceptWnd.h"
 #include "UI/Dialogs/UINoticeWnd.h"
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Replay/UIReplayListBox.h"
@@ -643,6 +644,70 @@ void UIFrameWnd::DrawBorder(int x, int y, int width, int height) {
   }
 }
 
+// OFFSET: 0x008A9480
+// FUNCTION: fn_48386
+void UIFrameWnd::DrawSkinBox(const char* name, int x, int y, int width, int height, std::uint32_t color, bool customColor) {
+  std::string prefix("유저인터페이스\\sysbox_");
+  if (name) {
+    prefix = name;
+  }
+  if (width == 0) {
+    width = this->geometry.width;
+  }
+  if (height == 0) {
+    height = this->geometry.height;
+  }
+
+  const int innerWidth = width - 28;
+  const int columns = TileCount(innerWidth, 14);
+  std::string path = prefix + "mu.bmp";
+  for (int i = 0; i < columns; ++i) {
+    auto* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
+    this->DrawBitmap(x + 14 + i * 14, y, bitmap, false);
+  }
+
+  path = prefix + "lu.bmp";
+  auto* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
+  this->DrawBitmap(x, y, bitmap, false);
+  path = prefix + "ru.bmp";
+  bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
+  this->DrawBitmap(x - bitmap->image.width + width, y, bitmap, false);
+
+  path = prefix + "lm.bmp";
+  const int innerHeight = height - 28;
+  const int rows = TileCount(innerHeight, 14);
+  for (int i = 0; i < rows; ++i) {
+    bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
+    this->DrawBitmap(x, y + 14 + i * 14, bitmap, false);
+  }
+  path = prefix + "rm.bmp";
+  for (int i = 0; i < rows; ++i) {
+    bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
+    this->DrawBitmap(x - bitmap->image.width + width, y + 14 + i * 14, bitmap, false);
+  }
+  path = prefix + "md.bmp";
+  for (int i = 0; i < columns; ++i) {
+    bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
+    this->DrawBitmap(x + 14 + i * 14, y - bitmap->image.height + height, bitmap, false);
+  }
+
+  path = prefix + "ld.bmp";
+  bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
+  this->DrawBitmap(x, y - bitmap->image.height + height, bitmap, false);
+  path = prefix + "rd.bmp";
+  bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
+  this->DrawBitmap(x - bitmap->image.width + width, y - bitmap->image.height + height, bitmap, false);
+
+  this->FillRegion(x + 14, y + 14, innerWidth, innerHeight, bitmap->Pixel(1, 1));
+  if (customColor) {
+    this->FillRegion(x + 14, y + 14, innerWidth, innerHeight, color);
+  } else {
+    unsigned red, green, blue;
+    g_skinInfo.PaletteChannels(2, 2, red, green, blue);
+    this->FillRegion(x + 14, y + 14, innerWidth, innerHeight, RGB(red, green, blue));
+  }
+}
+
 // INLINED
 __forceinline void UIMessageBox::FormatCountdown() {
   char text[512];
@@ -655,7 +720,6 @@ __forceinline void UIMessageBox::FormatCountdown() {
 void UIMessageBox::Configure(
   const char* text, int type, int defaultAccept, int timeout, const char* title, int width, int height, int modalValue, const char* icon
 ) {
-  volatile int accept = defaultAccept;
   this->caption = title;
   this->messageText = text;
   this->format = text;
@@ -716,8 +780,8 @@ void UIMessageBox::Configure(
     break;
   }
   case MESSAGE_BOX_OK: {
-    int x = width - 46;
     auto* button = new UIBitmapButton();
+    int x = width - 46;
     button->SetBitmap((prefix + names[0][0] + ".bmp").c_str(), 0, 0);
     button->SetBitmap((prefix + names[0][1] + ".bmp").c_str(), 1, 0);
     button->SetBitmap((prefix + names[0][2] + ".bmp").c_str(), 2, 0);
@@ -732,18 +796,19 @@ void UIMessageBox::Configure(
     int x = width - 91;
 
     for (int index = 1; index < 3; ++index) {
+      positions[index][0] = x;
       auto* button = new UIBitmapButton();
       button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
       button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
       button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), 2, 0);
       button->SetSize(button->BitmapWidth(), button->BitmapHeight());
-      button->Move(x, positions[index][1]);
+      button->Move(positions[index][0], positions[index][1]);
       button->SetId(ids[index]);
       this->AddChild(button);
       x += 45;
     }
 
-    if (accept) {
+    if (defaultAccept) {
       this->m_message0 = ID_YES;
     } else {
       this->m_message0 = ID_NO;
@@ -883,10 +948,9 @@ int UIMonsterInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, st
 // OFFSET: 0x008C1DB0
 // FUNCTION: fn_11817
 int UITalkboxTrapInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
-  volatile std::intptr_t& arg = a;
   switch (message) {
   case UM_COMMAND:
-    switch (arg) {
+    switch (a) {
     case ID_OK: {
       TalkboxTrapRequest request;
       request.target.skillId = this->target.skillId;
@@ -903,7 +967,7 @@ int UITalkboxTrapInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
     return 0;
   case UM_SET_SKILL_INFO:
   {
-    const auto* target = reinterpret_cast<const TalkboxTrapTarget*>(arg);
+    const auto* target = reinterpret_cast<const TalkboxTrapTarget*>(a);
     this->target.skillId = target->skillId;
     this->target.cellX = target->cellX;
     this->target.cellY = target->cellY;
@@ -3293,6 +3357,10 @@ UISelectServerWnd::UISelectServerWnd()
 UITalkboxTrapInputWnd::UITalkboxTrapInputWnd()
     : UIFrameWnd(0) {
 }
+
+// OFFSET: 0x008A4BD0
+// FUNCTION: fn_48610
+UIAllyGuildAcceptWnd::~UIAllyGuildAcceptWnd() = default;
 
 // OFFSET: 0x008A5CC0
 // FUNCTION: fn_11686

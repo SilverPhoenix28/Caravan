@@ -380,7 +380,7 @@ void CSkillAction_KR_GROUND_BLOOM::OnSkillDamage(CGameActor* source, CGameActor*
   }
 
   if (CRagEffect* effect = target->LaunchEffect(EF_HIT1, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->placement.position), 0, 0, 0, 0);
   }
 }
 
@@ -670,9 +670,9 @@ void CSkillAction_KR_SHARPEN_HAIL::OnSkillEffect(int level, CGameActor* source, 
 
   const auto aroundTarget = [&](int offsetX, int offsetY) {
     return vector3d{
-      target->render.position.x + static_cast<float>(offsetX * 4),
-      target->render.position.y + static_cast<float>(offsetY * 4),
-      target->render.position.z + 0.0f,
+      target->placement.position.x + static_cast<float>(offsetX * 4),
+      target->placement.position.y + static_cast<float>(offsetY * 4),
+      target->placement.position.z + 0.0f,
     };
   };
 
@@ -893,7 +893,7 @@ void CEfstAction_CHOP_CHOP::OnEfstEnd(int efstId, int argument2, int argument3, 
 void CWhirlwindEffect::Init(EffectActor* parent, int id, vector3d deltaPos) {
   if (parent && !parent->HasId(EF_KR_CHOP_CHOP_WHIRLWIND)) {
     const std::int64_t angle = static_cast<std::int64_t>(parent->render.angle * 1000.0f);
-    parent->render.instant.Values()[25] = angle;
+    parent->instant.Values()[25] = angle;
   }
 
   this->CRagEffect::Init(parent, id, deltaPos);
@@ -906,7 +906,7 @@ bool CWhirlwindEffect::OnProcess() {
     return false;
   }
 
-  this->render.position = this->state.parent->render.position;
+  this->placement.position = this->state.parent->placement.position;
 
   const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
   const int remaining = std::max(std::chrono::duration_cast<std::chrono::duration<int, std::milli>>(this->endTime - now).count(), 0);
@@ -916,7 +916,7 @@ bool CWhirlwindEffect::OnProcess() {
   }
 
   EffectActor* parent = this->state.parent;
-  const std::map<int, std::int64_t>& values = parent->render.instant.Values();
+  const std::map<int, std::int64_t>& values = parent->instant.Values();
   const auto entry = values.find(25);
   const std::int64_t angle = entry == values.end() ? 0 : entry->second;
   parent->render.angle = static_cast<float>(static_cast<int>(angle)) / 1000.0f;
@@ -942,7 +942,7 @@ void CSkillAction_KR_NASTY_SLASH::OnSkillEffect(int level, CGameActor* source, C
     return;
   }
 
-  const float angle = ScreenAngle(&source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+  const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
   EffectLists* effects = g_effectMgr;
   if (CEffect* effect = effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT_NAMED("nasty_slash", 0x2FF3C5036D070127ULL, effectName)), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
     effect->SetAngle(angle);
@@ -971,7 +971,7 @@ void CSkillAction_KR_SHARPEN_GUST::OnSkillEffect(int level, CGameActor* source, 
     return;
   }
 
-  const float angle = ScreenAngle(&source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+  const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
   EffectLists* effects = g_effectMgr;
   if (CEffect* effect = effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("sharpen_gust", 0x3F557BE333F95F6DULL)), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
     effect->SetAngle(angle);
@@ -1018,10 +1018,16 @@ void CSkillAction_SKID_KR_CHOP_CHOP::OnSkillEffect(int level, CGameActor* source
   }
 }
 
+// OFFSET: 0x0040E6F0
+// FUNCTION: fn_47912
 // GLOBAL: gl_25660
 static EfstActionRegistrar s_efstActionChopChop{EFST_TASK_CHOP_CHOP, NewAction<CEfstAction_CHOP_CHOP, CEfstAction>};
+// OFFSET: 0x0040E770
+// FUNCTION: fn_47913
 // GLOBAL: gl_25661
 static EfstActionRegistrar s_efstActionIronHowling{EFST_IRON_HOWLING, NewAction<CEfstAction_IRON_HOWLING, CEfstAction>};
+// OFFSET: 0x0040E7F0
+// FUNCTION: fn_47914
 // GLOBAL: gl_25662
 static EfstActionRegistrar s_efstActionWindVeil{EFST_WIND_VEIL, NewAction<CEfstAction_WIND_VEIL, CEfstAction>};
 
@@ -1036,45 +1042,87 @@ struct SkillObjectActionRegistration {
 // FUNCTION: fn_45561
 static SkillObjectActionRegistration s_skillObjectActionRegistered313(313, NewAction<CSkillObjectAction_KR_ICE_PILLAR, CSkillObjectAction>);
 
+// OFFSET: 0x0040E940
+// FUNCTION: fn_47915
 // GLOBAL: gl_25663
 static SkillActionRegistrar s_skillActionKrClawWave{KR_CLAW_WAVE, NewAction<CSkillAction_KR_CLAW_WAVE, CSkillAction>};
+// OFFSET: 0x0040E9C0
+// FUNCTION: fn_47916
 // GLOBAL: gl_25664
 static SkillActionRegistrar s_skillActionKrDoubleSlash{KR_DOUBLE_SLASH, NewAction<CSkillAction_KR_DOUBLE_SLASH, CSkillAction>};
+// OFFSET: 0x0040EA40
+// FUNCTION: fn_47917
 // GLOBAL: gl_25665
 static SkillActionRegistrar s_skillActionKrEarthDrill{KR_EARTH_DRILL, NewAction<CSkillAction_KR_EARTH_DRILL, CSkillAction>};
+// OFFSET: 0x0040EAC0
+// FUNCTION: fn_47918
 // GLOBAL: gl_25666
 static SkillActionRegistrar s_skillActionKrEarthStamp{KR_EARTH_STAMP, NewAction<CSkillAction_KR_EARTH_STAMP, CSkillAction>};
+// OFFSET: 0x0040EB40
+// FUNCTION: fn_47919
 // GLOBAL: gl_25667
 static SkillActionRegistrar s_skillActionKrFeatherSprinkle{KR_FEATHER_SPRINKLE, NewAction<CSkillAction_KR_FEATHER_SPRINKLE, CSkillAction>};
+// OFFSET: 0x0040EBC0
+// FUNCTION: fn_47920
 // GLOBAL: gl_25668
 static SkillActionRegistrar s_skillActionKrGroundBloom{KR_GROUND_BLOOM, NewAction<CSkillAction_KR_GROUND_BLOOM, CSkillAction>};
+// OFFSET: 0x0040EC40
+// FUNCTION: fn_47921
 // GLOBAL: gl_25669
 static SkillActionRegistrar s_skillActionKrIcePillar{KR_ICE_PILLAR, NewAction<CSkillAction_KR_ICE_PILLAR, CSkillAction>};
+// OFFSET: 0x0040ECC0
+// FUNCTION: fn_47922
 // GLOBAL: gl_25670
 static SkillActionRegistrar s_skillActionKrIceSplash{KR_ICE_SPLASH, NewAction<CSkillAction_KR_ICE_SPLASH, CSkillAction>};
+// OFFSET: 0x0040ED40
+// FUNCTION: fn_47923
 // GLOBAL: gl_25671
 static SkillActionRegistrar s_skillActionKrIronHowling{KR_IRON_HOWLING, NewAction<CSkillAction_KR_IRON_HOWLING, CSkillAction>};
+// OFFSET: 0x0040EDC0
+// FUNCTION: fn_47924
 // GLOBAL: gl_25672
 static SkillActionRegistrar s_skillActionKrNastySlash{KR_NASTY_SLASH, NewAction<CSkillAction_KR_NASTY_SLASH, CSkillAction>};
+// OFFSET: 0x0040EE40
+// FUNCTION: fn_47925
 // GLOBAL: gl_25673
 static SkillActionRegistrar s_skillActionKrSharpenGust{KR_SHARPEN_GUST, NewAction<CSkillAction_KR_SHARPEN_GUST, CSkillAction>};
+// OFFSET: 0x0040EEC0
+// FUNCTION: fn_47926
 // GLOBAL: gl_25674
 static SkillActionRegistrar s_skillActionKrSharpenHail{KR_SHARPEN_HAIL, NewAction<CSkillAction_KR_SHARPEN_HAIL, CSkillAction>};
+// OFFSET: 0x0040EF40
+// FUNCTION: fn_47927
 // GLOBAL: gl_25675
 static SkillActionRegistrar s_skillActionKrThunderingCall{KR_THUNDERING_CALL, NewAction<CSkillAction_KR_THUNDERING_CALL, CSkillAction>};
+// OFFSET: 0x0040EFC0
+// FUNCTION: fn_47928
 // GLOBAL: gl_25676
 static SkillActionRegistrar s_skillActionKrThunderingCallS{KR_THUNDERING_CALL_S, NewAction<CSkillAction_KR_THUNDERING_CALL_S, CSkillAction>};
+// OFFSET: 0x0040F040
+// FUNCTION: fn_47929
 // GLOBAL: gl_25677
 static SkillActionRegistrar s_skillActionKrThunderingFocus{KR_THUNDERING_FOCUS, NewAction<CSkillAction_KR_THUNDERING_FOCUS, CSkillAction>};
+// OFFSET: 0x0040F0C0
+// FUNCTION: fn_47930
 // GLOBAL: gl_25678
 static SkillActionRegistrar s_skillActionKrThunderingFocusS{KR_THUNDERING_FOCUS_S, NewAction<CSkillAction_KR_THUNDERING_FOCUS_S, CSkillAction>};
+// OFFSET: 0x0040F140
+// FUNCTION: fn_47931
 // GLOBAL: gl_25679
 static SkillActionRegistrar s_skillActionKrThunderingOrb{KR_THUNDERING_ORB, NewAction<CSkillAction_KR_THUNDERING_ORB, CSkillAction>};
+// OFFSET: 0x0040F1C0
+// FUNCTION: fn_47932
 // GLOBAL: gl_25680
 static SkillActionRegistrar s_skillActionKrThunderingOrbS{KR_THUNDERING_ORB_S, NewAction<CSkillAction_KR_THUNDERING_ORB_S, CSkillAction>};
+// OFFSET: 0x0040F240
+// FUNCTION: fn_47957
 // GLOBAL: gl_25681
 static SkillActionRegistrar s_skillActionKrTyphoonWing{KR_TYPHOON_WING, NewAction<CSkillAction_KR_TYPHOON_WING, CSkillAction>};
+// OFFSET: 0x0040F2C0
+// FUNCTION: fn_47958
 // GLOBAL: gl_25682
 static SkillActionRegistrar s_skillActionKrWindVeil{KR_WIND_VEIL, NewAction<CSkillAction_KR_WIND_VEIL, CSkillAction>};
+// OFFSET: 0x0040F340
+// FUNCTION: fn_47959
 // GLOBAL: gl_25683
 static SkillActionRegistrar s_skillActionKrChopChop{KR_CHOP_CHOP, NewAction<CSkillAction_SKID_KR_CHOP_CHOP, CSkillAction>};

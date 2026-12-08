@@ -278,14 +278,13 @@ std::string NavigationLinkParser::ExpandMessages(const std::string text) {
     }
 
     const std::size_t begin = FindParserTag(work, g_parserMessageTag);
-    if (begin == std::string::npos) {
+    const bool found = begin != std::string::npos;
+    if (!found) {
       break;
     } else {
       work = work.substr(begin + std::strlen(g_parserMessageTag.c_str()));
       const std::size_t end = FindParserTag(work, g_parserMessageCloseTag);
-      if (end == std::string::npos) {
-        break;
-      } else {
+      if (end != std::string::npos) {
         work = work.substr(0, end);
         int messageId;
         if (FindParserTag(work, g_parserMessageIdPrefix) != std::string::npos) {
@@ -312,6 +311,8 @@ std::string NavigationLinkParser::ExpandMessages(const std::string text) {
         if (FindParserTag(expanded, g_parserMessageTag) == std::string::npos) {
           return expanded;
         }
+      } else {
+        break;
       }
     }
   }
@@ -853,14 +854,16 @@ int CCreateLineInfo::LayoutEmotion(int x, const std::string& text) {
           emotion->Invalidate();
           emotion->m_maxLoops = loops;
           emotion->m_loops = 1;
-          if (emotion->geometry.width + x > this->m_width) {
+          int position = x;
+          if (emotion->geometry.width + position > this->m_width) {
             this->NewLine();
             this->AddWindow(emotion);
-            x = emotion->geometry.width;
+            position = emotion->geometry.width;
           } else {
             this->AddWindow(emotion);
-            x += emotion->geometry.width;
+            position += emotion->geometry.width;
           }
+          x = position;
         }
       }
     }

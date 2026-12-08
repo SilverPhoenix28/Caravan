@@ -28,7 +28,8 @@ CCURLMgr::CCURLMgr() : m_module(nullptr) {
   }
 }
 
-// INLINED
+// OFFSET: 0x005E8F10
+// FUNCTION: fn_48567
 CCURLMgr::~CCURLMgr() {
   this->globalCleanup();
   if (this->m_module) {

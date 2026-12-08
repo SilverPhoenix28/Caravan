@@ -98,23 +98,22 @@ void CWhisperBlockMgr::Reset() {
 
 #if !defined(RODECOMP_PORT)
 struct SpriteLayerResourcesMapDtor {
-  /* 0000 */ std::map<int, SpriteLayerResources> m_layers;
+  /* 0000 */ std::map<int, std::pair<CSprRes*, CActRes*>> m_layers;
   ~SpriteLayerResourcesMapDtor();
 };
 
 // OFFSET: 0x007D46A0
 // FUNCTION: fn_47693
 SpriteLayerResourcesMapDtor::~SpriteLayerResourcesMapDtor() {
+  this->m_layers.clear();
 }
 
-struct TreeStringIntDtor {
-  /* 0000 */ std::map<std::string, int>::_Mybase m_tree;
-  ~TreeStringIntDtor();
-};
-
+template <>
 // OFFSET: 0x00518F90
 // FUNCTION: fn_47696
-TreeStringIntDtor::~TreeStringIntDtor() {
+inline std::map<std::string, int>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
 }
 
 struct MapStringIntDtor {
@@ -127,14 +126,13 @@ struct MapStringIntDtor {
 MapStringIntDtor::~MapStringIntDtor() {
 }
 
-struct AllocConstructPtrDtor {
-  /* 0000 */ std::_Alloc_construct_ptr<AllocTreeNodeStringInt> m_ptr;
-  ~AllocConstructPtrDtor();
-};
-
+template <>
 // OFFSET: 0x00518BB0
 // FUNCTION: fn_47699
-AllocConstructPtrDtor::~AllocConstructPtrDtor() {
+constexpr std::_Alloc_construct_ptr<AllocTreeNodeStringInt>::~_Alloc_construct_ptr() {
+  if (this->_Ptr) {
+    this->_Al.deallocate(this->_Ptr, 1);
+  }
 }
 
 struct TreeTempNodeAllocDtor {
@@ -147,14 +145,17 @@ struct TreeTempNodeAllocDtor {
 TreeTempNodeAllocDtor::~TreeTempNodeAllocDtor() {
 }
 
-struct TreeTempNodeDtor {
-  /* 0000 */ std::_Tree_temp_node<AllocTreeNodeStringInt> m_node;
-  ~TreeTempNodeDtor();
-};
-
+template <>
 // OFFSET: 0x00519440
 // FUNCTION: fn_47701
-TreeTempNodeDtor::~TreeTempNodeDtor() {
+inline std::_Tree_temp_node<AllocTreeNodeStringInt>::~_Tree_temp_node() {
+  if (this->_Ptr) {
+    std::_Destroy_in_place(this->_Ptr->_Left);
+    std::_Destroy_in_place(this->_Ptr->_Parent);
+    std::_Destroy_in_place(this->_Ptr->_Right);
+    std::allocator_traits<AllocTreeNodeStringInt>::destroy(this->_Al, std::addressof(this->_Ptr->_Myval));
+  }
 }
+template __declspec(noinline) std::_Tree_temp_node<AllocTreeNodeStringInt>::~_Tree_temp_node();
 #endif
 

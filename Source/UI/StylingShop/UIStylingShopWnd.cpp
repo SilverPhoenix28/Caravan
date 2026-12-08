@@ -24,6 +24,10 @@
 #include <mbstring.h>
 #include "Resource/MSGSTRINGID.h"
 
+// OFFSET: 0x00823BA0
+// FUNCTION: fn_48541
+UIStylingShopButton::~UIStylingShopButton() = default;
+
 // OFFSET: 0x00823C90
 // FUNCTION: fn_47478
 UIStylingshopTabParentWnd::~UIStylingshopTabParentWnd() = default;
@@ -680,7 +684,7 @@ bool UIStylingshopTabParentWnd::IsBuyable() const {
 
 // OFFSET: 0x00827750
 // FUNCTION: fn_10329
-void UIStylingShopWnd::SetBuyEnabled(bool enabled) {
+__declspec(noinline) void UIStylingShopWnd::SetBuyEnabled(bool enabled) {
   if (!enabled) {
     this->m_buyButton->m_argument = 1;
     this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", 0, 0);
@@ -995,9 +999,11 @@ bool UIShowInfoWnd::CheckPayment(const int& index, const int& zeny, const int& i
     if (g_session.m_zeny >= zeny) {
       this->m_checks[index]->SetTooltip("");
       enough = true;
+    } else if (g_session.m_zeny + g_session.m_bankBalance >= zeny) {
+      this->m_checks[index]->SetTooltip(LookupMessage(MSI_STYLING_SHOP_SUGGEST_TO_GO_TO_BANK));
+      enough = false;
     } else {
-      this->m_checks[index]->SetTooltip(
-          LookupMessage(g_session.m_zeny + g_session.m_bankBalance >= zeny ? MSI_STYLING_SHOP_SUGGEST_TO_GO_TO_BANK : MSI_BANK_0_MINI));
+      this->m_checks[index]->SetTooltip(LookupMessage(MSI_BANK_0_MINI));
       enough = false;
     }
     return enough;
@@ -1317,6 +1323,10 @@ void UIShowInfoWnd::DrawPaymentItem(const int& type, const int& zeny, const int&
     this->DrawBitmap(this->m_paymentLayout.iconX, this->geometry.height / 8 * row + this->m_paymentLayout.iconYOffset, bitmap, false);
   }
 }
+
+// OFFSET: 0x008237F0
+// FUNCTION: fn_48540
+UIAccBitmapButton::~UIAccBitmapButton() = default;
 
 // OFFSET: 0x00823AA0
 // FUNCTION: fn_10297
@@ -2078,12 +2088,12 @@ void UIMyStyleWnd::LoadLikeList() {
         display->middleAccessory = style.midAccNum;
         display->bottomAccessory = style.bottomAccNum;
 
-        int goods = 0;
         int count = 0;
+        int goods = 0;
         if (style.topAccNum != 0) {
-          g_session.m_hotkeyScript->Call(std::string("StylingShop_GetSizeInTable", 26), "s>d", "TopAccessory", &count);
+          g_session.m_hotkeyScript->Call("StylingShop_GetSizeInTable", "s>d", "TopAccessory", &count);
           for (int index = 1; index < count + 1; ++index) {
-            g_session.m_hotkeyScript->Call(std::string("StylingShop_GetGoods", 20), "sd>d", "TopAccessory", index, &goods);
+            g_session.m_hotkeyScript->Call("StylingShop_GetGoods", "sd>d", "TopAccessory", index, &goods);
             ITEM_DESC description = FindItemDescription(goods);
             if (style.topAccNum == description.viewId) {
               display->topAccessoryItemId = goods;
@@ -2092,9 +2102,9 @@ void UIMyStyleWnd::LoadLikeList() {
           }
         }
         if (style.midAccNum != 0) {
-          g_session.m_hotkeyScript->Call(std::string("StylingShop_GetSizeInTable", 26), "s>d", "MidAccessory", &count);
+          g_session.m_hotkeyScript->Call("StylingShop_GetSizeInTable", "s>d", "MidAccessory", &count);
           for (int index = 1; index < count + 1; ++index) {
-            g_session.m_hotkeyScript->Call(std::string("StylingShop_GetGoods", 20), "sd>d", "MidAccessory", index, &goods);
+            g_session.m_hotkeyScript->Call("StylingShop_GetGoods", "sd>d", "MidAccessory", index, &goods);
             ITEM_DESC description = FindItemDescription(goods);
             if (style.midAccNum == description.viewId) {
               display->middleAccessoryItemId = goods;
@@ -2103,9 +2113,9 @@ void UIMyStyleWnd::LoadLikeList() {
           }
         }
         if (style.bottomAccNum != 0) {
-          g_session.m_hotkeyScript->Call(std::string("StylingShop_GetSizeInTable", 26), "s>d", "BottomAccessory", &count);
+          g_session.m_hotkeyScript->Call("StylingShop_GetSizeInTable", "s>d", "BottomAccessory", &count);
           for (int index = 1; index < count + 1; ++index) {
-            g_session.m_hotkeyScript->Call(std::string("StylingShop_GetGoods", 20), "sd>d", "BottomAccessory", index, &goods);
+            g_session.m_hotkeyScript->Call("StylingShop_GetGoods", "sd>d", "BottomAccessory", index, &goods);
             ITEM_DESC description(ITEM_DESC::InlineCopy, FindItemDescription(goods));
             if (style.bottomAccNum == description.viewId) {
               display->bottomAccessoryItemId = goods;

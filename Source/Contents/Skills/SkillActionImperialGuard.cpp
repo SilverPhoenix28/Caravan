@@ -313,7 +313,7 @@ void CSkillAction_IG_JUDGEMENT_CROSS::OnSkillCast(int level, CGameActor* source)
 // FUNCTION: fn_08605
 void CSkillAction_IG_JUDGEMENT_CROSS::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (source && target) {
-    const vector3d position = source->render.position;
+    const vector3d position = source->placement.position;
     EffectLists* effects = g_effectMgr;
     effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("new_judgement_cross_shot"), position,
                    target->render.accountId, -1, 0, 0);
@@ -325,9 +325,9 @@ void CSkillAction_IG_JUDGEMENT_CROSS::OnSkillEffect(int level, CGameActor* sourc
 void CSkillAction_IG_JUDGEMENT_CROSS::OnSkillHit(CGameActor* source, CGameActor* target, CRenderObject* targetSkill) {
   if (target) {
     EffectLists* effects = g_effectMgr;
-    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("new_judgement_cross_bottom"), target->render.position, 0, -1, 0, 0);
+    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("new_judgement_cross_bottom"), target->placement.position, 0, -1, 0, 0);
     effects = g_effectMgr;
-    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("new_judgement_cross"), target->render.position, 0, -1, 0, 0);
+    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("new_judgement_cross"), target->placement.position, 0, -1, 0, 0);
   }
 }
 
@@ -522,12 +522,12 @@ void CSkillAction_IG_RADIANT_SPEAR::OnSkillEffect(int level, CGameActor* source,
     return;
   }
 
-  const float angle = ScreenAngle(&source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+  const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
   const std::string side = angle > 90.0f && angle < 270.0f ? "right" : "left";
   EffectLists* effects = g_effectMgr;
-  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(std::format("radiant_spear_{}down_bottom", side)), target->render.position, 0, -1, 0, 0);
+  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(std::format("radiant_spear_{}down_bottom", side)), target->placement.position, 0, -1, 0, 0);
   effects = g_effectMgr;
-  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(std::format("radiant_spear_{}down", side)), target->render.position, 0, -1, 0, 0);
+  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(std::format("radiant_spear_{}down", side)), target->placement.position, 0, -1, 0, 0);
 }
 
 // OFFSET: 0x0078AC80
@@ -598,11 +598,11 @@ void CSkillAction_IG_SHIELD_SHOOTING::OnSkillEffect(int level, CGameActor* sourc
     return;
   }
 
-  const vector3d position = source->render.position;
+  const vector3d position = source->placement.position;
   g_effectMgr->Spawn(source->render.accountId, EF_SHIELD_SHOOTING, position, target->render.accountId, -1, 0, 0);
 
-  const vector3d& listener = g_modeMgr.GetGameMode()->scene->player->render.position;
-  const vector3d soundPosition = {target->render.position.x - listener.x, 0.0f, target->render.position.z - listener.z};
+  const vector3d& listener = g_modeMgr.GetGameMode()->scene->player->placement.position;
+  const vector3d soundPosition = {target->placement.position.x - listener.x, 0.0f, target->placement.position.z - listener.z};
   g_soundMgr->PlayWave("effect\\IG_SHIELD_SHOOTING.wav", soundPosition.x, soundPosition.y, soundPosition.z, 250, 40, 1.0f, 0);
 }
 
@@ -766,12 +766,160 @@ public:
   void OnSkillEffect(int level, CGameActor* source, CGameActor* target) override;
 };
 
+
 class CEfstAction_IG_GRAND_JUDGEMENT : public CEfstAction {
 public:
   void OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6) override;
   void OnEfstEnd(int efstId, int argument2, int argument3, int argument4, CRenderObject* actor) override;
   void OnEfstUpdate(int efstId, int value, int argument3, int argument4, CRenderObject* actor) override;
 };
+
+// OFFSET: 0x0078C980
+// FUNCTION: fn_47886
+template <>
+CEfstAction* NewAction<CEfstAction_IG_ATTACK_STANCE, CEfstAction>() {
+  return new CEfstAction_IG_ATTACK_STANCE;
+}
+
+// OFFSET: 0x0078C9A0
+// FUNCTION: fn_47887
+template <>
+CEfstAction* NewAction<CEfstAction_IG_GRAND_JUDGEMENT, CEfstAction>() {
+  return new CEfstAction_IG_GRAND_JUDGEMENT;
+}
+
+// OFFSET: 0x0078C9C0
+// FUNCTION: fn_47888
+template <>
+CEfstAction* NewAction<CEfstAction_IG_GUARDIAN_SHIELD, CEfstAction>() {
+  return new CEfstAction_IG_GUARDIAN_SHIELD;
+}
+
+// OFFSET: 0x0078C9E0
+// FUNCTION: fn_47889
+template <>
+CEfstAction* NewAction<CEfstAction_IG_GUARD_STANCE, CEfstAction>() {
+  return new CEfstAction_IG_GUARD_STANCE;
+}
+
+// OFFSET: 0x0078CA00
+// FUNCTION: fn_47890
+template <>
+CEfstAction* NewAction<CEfstAction_IG_HOLY_SHIELD, CEfstAction>() {
+  return new CEfstAction_IG_HOLY_SHIELD;
+}
+
+// OFFSET: 0x0078CA20
+// FUNCTION: fn_47891
+template <>
+CEfstAction* NewAction<CEfstAction_IG_ULTIMATE_SACRIFICE, CEfstAction>() {
+  return new CEfstAction_IG_ULTIMATE_SACRIFICE;
+}
+
+// OFFSET: 0x0078CA40
+// FUNCTION: fn_47892
+template <>
+CEfstAction* NewAction<CEfstAction_REBOUND_S, CEfstAction>() {
+  return new CEfstAction_REBOUND_S;
+}
+
+// OFFSET: 0x0078CA60
+// FUNCTION: fn_47893
+template <>
+CSkillAction* NewAction<CSkillAction_IG_ATTACK_STANCE, CSkillAction>() {
+  return new CSkillAction_IG_ATTACK_STANCE;
+}
+
+// OFFSET: 0x0078CA80
+// FUNCTION: fn_47894
+template <>
+CSkillAction* NewAction<CSkillAction_IG_CROSS_RAIN, CSkillAction>() {
+  return new CSkillAction_IG_CROSS_RAIN;
+}
+
+// OFFSET: 0x0078CAA0
+// FUNCTION: fn_47895
+template <>
+CSkillAction* NewAction<CSkillAction_IG_GRAND_JUDGEMENT, CSkillAction>() {
+  return new CSkillAction_IG_GRAND_JUDGEMENT;
+}
+
+// OFFSET: 0x0078CAC0
+// FUNCTION: fn_47896
+template <>
+CSkillAction* NewAction<CSkillAction_IG_GUARDIAN_SHIELD, CSkillAction>() {
+  return new CSkillAction_IG_GUARDIAN_SHIELD;
+}
+
+// OFFSET: 0x0078CAE0
+// FUNCTION: fn_47897
+template <>
+CSkillAction* NewAction<CSkillAction_IG_GUARD_STANCE, CSkillAction>() {
+  return new CSkillAction_IG_GUARD_STANCE;
+}
+
+// OFFSET: 0x0078CB00
+// FUNCTION: fn_47898
+template <>
+CSkillAction* NewAction<CSkillAction_IG_HOLY_SHIELD, CSkillAction>() {
+  return new CSkillAction_IG_HOLY_SHIELD;
+}
+
+// OFFSET: 0x0078CB20
+// FUNCTION: fn_47899
+template <>
+CSkillAction* NewAction<CSkillAction_IG_IMPERIAL_CROSS, CSkillAction>() {
+  return new CSkillAction_IG_IMPERIAL_CROSS;
+}
+
+// OFFSET: 0x0078CB40
+// FUNCTION: fn_47900
+template <>
+CSkillAction* NewAction<CSkillAction_IG_IMPERIAL_PRESSURE, CSkillAction>() {
+  return new CSkillAction_IG_IMPERIAL_PRESSURE;
+}
+
+// OFFSET: 0x0078CB60
+// FUNCTION: fn_47901
+template <>
+CSkillAction* NewAction<CSkillAction_IG_JUDGEMENT_CROSS, CSkillAction>() {
+  return new CSkillAction_IG_JUDGEMENT_CROSS;
+}
+
+// OFFSET: 0x0078CB80
+// FUNCTION: fn_47906
+template <>
+CSkillAction* NewAction<CSkillAction_IG_OVERSLASH, CSkillAction>() {
+  return new CSkillAction_IG_OVERSLASH;
+}
+
+// OFFSET: 0x0078CBA0
+// FUNCTION: fn_47907
+template <>
+CSkillAction* NewAction<CSkillAction_IG_RADIANT_SPEAR, CSkillAction>() {
+  return new CSkillAction_IG_RADIANT_SPEAR;
+}
+
+// OFFSET: 0x0078CBC0
+// FUNCTION: fn_47908
+template <>
+CSkillAction* NewAction<CSkillAction_IG_REBOUND_SHIELD, CSkillAction>() {
+  return new CSkillAction_IG_REBOUND_SHIELD;
+}
+
+// OFFSET: 0x0078CBE0
+// FUNCTION: fn_47909
+template <>
+CSkillAction* NewAction<CSkillAction_IG_SHIELD_SHOOTING, CSkillAction>() {
+  return new CSkillAction_IG_SHIELD_SHOOTING;
+}
+
+// OFFSET: 0x0078CC00
+// FUNCTION: fn_47911
+template <>
+CSkillAction* NewAction<CSkillAction_IG_ULTIMATE_SACRIFICE, CSkillAction>() {
+  return new CSkillAction_IG_ULTIMATE_SACRIFICE;
+}
 
 // OFFSET: 0x00786F20
 // FUNCTION: fn_08582
@@ -816,7 +964,7 @@ void CSkillObjectAction_IG_CROSS_RAIN::OnSkillObjectCreate(int argument, CRender
   if (object && source) {
     EffectLists* effects = g_effectMgr;
     effects->Spawn(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("new_cross_rain_bottom"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    g_effectMgr->Spawn(object->render.accountId, EF_IG_CROSS_RAIN, object->render.position, 0, argument, 0, 0);
+    g_effectMgr->Spawn(object->render.accountId, EF_IG_CROSS_RAIN, object->placement.position, 0, argument, 0, 0);
   }
 }
 
@@ -867,7 +1015,7 @@ void CSkillAction_IG_GRAND_JUDGEMENT::OnSkillEffect(int level, CGameActor* sourc
   effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("new_grand_judgement_bottom"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   const int subEffectId = CEZ2STREffectMgr::GetInstance()->EffectId("new_grand_judgement_sub");
   for (int index = 0; index < 8; ++index) {
-    vector3d position = {target->render.position.x, target->render.position.y, target->render.position.z};
+    vector3d position = {target->placement.position.x, target->placement.position.y, target->placement.position.z};
     const int quadrant = index & 3;
     if (quadrant == 1) {
       position.x += static_cast<float>(RandomInRange(0, 8));
@@ -946,18 +1094,32 @@ EfstActionMessage CEfstAction_IG_GUARD_STANCE::GetEfstEndMessage() {
   return {LookupMessage(MSI_IG_GUARD_STANCE_OFF), 0xFF};
 }
 
+// OFFSET: 0x0045A460
+// FUNCTION: fn_47870
 // GLOBAL: gl_25794
 static EfstActionRegistrar s_efstActionIgAttackStance{EFST_ATTACK_STANCE, NewAction<CEfstAction_IG_ATTACK_STANCE, CEfstAction>};
+// OFFSET: 0x0045A4E0
+// FUNCTION: fn_47871
 // GLOBAL: gl_25795
 static EfstActionRegistrar s_efstActionIgGrandJudgement{EFST_SPEAR_SCAR, NewAction<CEfstAction_IG_GRAND_JUDGEMENT, CEfstAction>};
+// OFFSET: 0x0045A560
+// FUNCTION: fn_47872
 // GLOBAL: gl_25796
 static EfstActionRegistrar s_efstActionIgGuardianShield{EFST_GUARDIAN_S, NewAction<CEfstAction_IG_GUARDIAN_SHIELD, CEfstAction>};
+// OFFSET: 0x0045A5E0
+// FUNCTION: fn_47873
 // GLOBAL: gl_25797
 static EfstActionRegistrar s_efstActionIgGuardStance{EFST_GUARD_STANCE, NewAction<CEfstAction_IG_GUARD_STANCE, CEfstAction>};
+// OFFSET: 0x0045A660
+// FUNCTION: fn_47874
 // GLOBAL: gl_25798
 static EfstActionRegistrar s_efstActionIgHolyShield{EFST_HOLY_S, NewAction<CEfstAction_IG_HOLY_SHIELD, CEfstAction>};
+// OFFSET: 0x0045A6E0
+// FUNCTION: fn_47875
 // GLOBAL: gl_25799
 static EfstActionRegistrar s_efstActionIgUltimateSacrifice{EFST_ULTIMATE_S, NewAction<CEfstAction_IG_ULTIMATE_SACRIFICE, CEfstAction>};
+// OFFSET: 0x0045A760
+// FUNCTION: fn_47876
 // GLOBAL: gl_25800
 static EfstActionRegistrar s_efstActionReboundS{EFST_REBOUND_S, NewAction<CEfstAction_REBOUND_S, CEfstAction>};
 
@@ -972,31 +1134,59 @@ struct SkillObjectActionRegistration {
 // FUNCTION: fn_45565
 static SkillObjectActionRegistration s_skillObjectActionRegistered275(275, NewAction<CSkillObjectAction_IG_CROSS_RAIN, CSkillObjectAction>);
 
+// OFFSET: 0x0045A8B0
+// FUNCTION: fn_47877
 // GLOBAL: gl_25801
 static SkillActionRegistrar s_skillActionIgAttackStance{IG_ATTACK_STANCE, NewAction<CSkillAction_IG_ATTACK_STANCE, CSkillAction>};
+// OFFSET: 0x0045A930
+// FUNCTION: fn_47878
 // GLOBAL: gl_25802
 static SkillActionRegistrar s_skillActionIgCrossRain{IG_CROSS_RAIN, NewAction<CSkillAction_IG_CROSS_RAIN, CSkillAction>};
+// OFFSET: 0x0045A9B0
+// FUNCTION: fn_47879
 // GLOBAL: gl_25803
 static SkillActionRegistrar s_skillActionIgGrandJudgement{IG_GRAND_JUDGEMENT, NewAction<CSkillAction_IG_GRAND_JUDGEMENT, CSkillAction>};
+// OFFSET: 0x0045AA30
+// FUNCTION: fn_47880
 // GLOBAL: gl_25804
 static SkillActionRegistrar s_skillActionIgGuardianShield{IG_GUARDIAN_SHIELD, NewAction<CSkillAction_IG_GUARDIAN_SHIELD, CSkillAction>};
+// OFFSET: 0x0045AAB0
+// FUNCTION: fn_47881
 // GLOBAL: gl_25805
 static SkillActionRegistrar s_skillActionIgGuardStance{IG_GUARD_STANCE, NewAction<CSkillAction_IG_GUARD_STANCE, CSkillAction>};
+// OFFSET: 0x0045AB30
+// FUNCTION: fn_47882
 // GLOBAL: gl_25806
 static SkillActionRegistrar s_skillActionIgHolyShield{IG_HOLY_SHIELD, NewAction<CSkillAction_IG_HOLY_SHIELD, CSkillAction>};
+// OFFSET: 0x0045ABB0
+// FUNCTION: fn_47883
 // GLOBAL: gl_25807
 static SkillActionRegistrar s_skillActionIgImperialCross{IG_IMPERIAL_CROSS, NewAction<CSkillAction_IG_IMPERIAL_CROSS, CSkillAction>};
+// OFFSET: 0x0045AC30
+// FUNCTION: fn_47884
 // GLOBAL: gl_25808
 static SkillActionRegistrar s_skillActionIgImperialPressure{IG_IMPERIAL_PRESSURE, NewAction<CSkillAction_IG_IMPERIAL_PRESSURE, CSkillAction>};
+// OFFSET: 0x0045ACB0
+// FUNCTION: fn_47885
 // GLOBAL: gl_25809
 static SkillActionRegistrar s_skillActionIgJudgementCross{IG_JUDGEMENT_CROSS, NewAction<CSkillAction_IG_JUDGEMENT_CROSS, CSkillAction>};
+// OFFSET: 0x0045AD30
+// FUNCTION: fn_47902
 // GLOBAL: gl_25810
 static SkillActionRegistrar s_skillActionIgOverslash{IG_OVERSLASH, NewAction<CSkillAction_IG_OVERSLASH, CSkillAction>};
+// OFFSET: 0x0045ADB0
+// FUNCTION: fn_47903
 // GLOBAL: gl_25811
 static SkillActionRegistrar s_skillActionIgRadiantSpear{IG_RADIANT_SPEAR, NewAction<CSkillAction_IG_RADIANT_SPEAR, CSkillAction>};
+// OFFSET: 0x0045AE30
+// FUNCTION: fn_47904
 // GLOBAL: gl_25812
 static SkillActionRegistrar s_skillActionIgReboundShield{IG_REBOUND_SHIELD, NewAction<CSkillAction_IG_REBOUND_SHIELD, CSkillAction>};
+// OFFSET: 0x0045AEB0
+// FUNCTION: fn_47905
 // GLOBAL: gl_25813
 static SkillActionRegistrar s_skillActionIgShieldShooting{IG_SHIELD_SHOOTING, NewAction<CSkillAction_IG_SHIELD_SHOOTING, CSkillAction>};
+// OFFSET: 0x0045AF30
+// FUNCTION: fn_47910
 // GLOBAL: gl_25814
 static SkillActionRegistrar s_skillActionIgUltimateSacrifice{IG_ULTIMATE_SACRIFICE, NewAction<CSkillAction_IG_ULTIMATE_SACRIFICE, CSkillAction>};

@@ -43,7 +43,7 @@ extern "C" {
 
 // OFFSET: 0x00910BE0
 // FUNCTION: fn_12509
-SubChatWndInfo::SubChatWndInfo() {
+SubChatWndInfo::SubChatWndInfo() noexcept {
 }
 
 // OFFSET: 0x00914AD0
@@ -68,9 +68,13 @@ struct MiniMapPosition {
   /* 0004 */ float y;
 };
 
+// OFFSET: 0x0047F5D0
+// FUNCTION: fn_48390
 // GLOBAL: gl_24913
 std::map<std::string, MiniMapPosition> g_exceptionMiniMapPosList;
 
+// OFFSET: 0x0047F630
+// FUNCTION: fn_48391
 // GLOBAL: gl_24914
 std::map<std::string, std::vector<std::string>> g_kafraServiceMapList;
 
@@ -1322,6 +1326,8 @@ int LuaScript::TableInteger(std::string table, int keyType, const void* key) {
 
   return value;
 }
+
+// OFFSET: 0x00AFD9E0
 
 // OFFSET: 0x00A91200
 // FUNCTION: fn_17157

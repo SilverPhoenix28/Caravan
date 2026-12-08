@@ -1,4 +1,5 @@
 #include "UI/Chat/UINewChatWnd.h"
+#include "Resource/Json/JsonCppLoader.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
@@ -55,7 +56,7 @@ void UIQuestDisplay::Paint() {
   for (auto it = manager->m_ongoingQuests.begin(); manager->m_ongoingQuests.end() != it; ++it) {
     const unsigned int questId = it->first;
     const RenewQuestOngoingInfo& info = it->second;
-    if (info.m_active != true || info.m_simpleView != true) {
+    if (info.m_state != true || info.m_simpleView != true) {
       continue;
     }
 
@@ -74,7 +75,7 @@ void UIQuestDisplay::Paint() {
     description = static_cast<const std::string&>(DisplayItemTextTag(description));
     description = static_cast<const std::string&>(RemoveTextLinkInfo(description));
     if (g_windowMgr.chatWnd) {
-      description = g_windowMgr.chatWnd->ConvertChat(std::move(description));
+      description = g_windowMgr.chatWnd->ConvertChat(description);
     }
     NavigationLinkParser* parser = g_navigationLinkParser;
     description = parser->DisplayNavigationLink(description);
@@ -117,7 +118,7 @@ void UIQuestDisplay::Paint() {
         description = static_cast<const std::string&>(DisplayItemTextTag(description));
         description = static_cast<const std::string&>(RemoveTextLinkInfo(description));
         if (g_windowMgr.chatWnd) {
-          description = g_windowMgr.chatWnd->ConvertChat(std::move(description));
+          description = g_windowMgr.chatWnd->ConvertChat(description);
         }
         NavigationLinkParser* linkParser = g_navigationLinkParser;
         description = linkParser->DisplayNavigationLink(description);
@@ -148,38 +149,6 @@ void UIQuestDisplay::Paint() {
   }
 }
 
-// INLINED
-static __forceinline int FindDisplayQuestAt(int y) {
-  int none = 0;
-  int multiple = 0;
-  int single = 0;
-  int index = 0;
-  const auto end = g_renewQuestMgr->m_ongoingQuests.cend();
-  for (auto it = g_renewQuestMgr->m_ongoingQuests.cbegin(); end != it; ++it, ++index) {
-    if (single + multiple + none >= 5) {
-      break;
-    }
-
-    const int top = single * 50 + (none + multiple * 2) * 40;
-    const RenewQuestOngoingInfo& info = it->second;
-    if (info.m_active && info.m_simpleView) {
-      if (y >= top && y <= top + 10) {
-        return index;
-      }
-
-      if (info.m_huntCount == 0) {
-        ++none;
-      } else if (info.m_huntCount > 1) {
-        ++multiple;
-      } else {
-        ++single;
-      }
-    }
-  }
-
-  return -1;
-}
-
 // OFFSET: 0x00949AB0
 // FUNCTION: fn_45700
 void UIQuestDisplay::SelectQuestAt(int x, int y) {
@@ -195,7 +164,7 @@ void UIQuestDisplay::SelectQuestAt(int x, int y) {
 
     const int top = single * 50 + (none + multiple * 2) * 40;
     const RenewQuestOngoingInfo& info = it->second;
-    if (info.m_active && info.m_simpleView) {
+    if (info.m_state && info.m_simpleView) {
       if (y >= top && y <= top + 10) {
         this->m_selectedIndex = index;
         return;
@@ -218,7 +187,7 @@ void UIQuestDisplay::SelectQuestAt(int x, int y) {
 // FUNCTION: fn_12934
 void UIQuestDisplay::OnRBtnUp(int x, int y) {
   const int previous = this->m_selectedIndex;
-  this->m_selectedIndex = FindDisplayQuestAt(y);
+  this->SelectQuestAt(x, y);
   auto& selectedIndex = this->m_selectedIndex;
   if (previous != selectedIndex) {
     this->Invalidate();
@@ -240,7 +209,6 @@ void UIQuestDisplay::StoreInfo() {
 // OFFSET: 0x00950BC0
 // FUNCTION: fn_12947
 int UIQuestDisplay::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
-  PACKET_CZ_ACTIVE_QUEST packet;
   switch (message) {
   case UM_SETINFO: {
     this->m_info = reinterpret_cast<QuestDisplayInfo*>(argument1);
@@ -257,9 +225,10 @@ int UIQuestDisplay::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
       if (index == this->m_selectedIndex) {
         switch (this->m_menuItems[argument1].value) {
         case MENUID_TOGGLE_QUEST_ACTIVE: {
+          PACKET_CZ_ACTIVE_QUEST packet;
           packet.packetType = ID_CZ_ACTIVE_QUEST;
           packet.questId = it->first;
-          packet.active = !it->second.m_active;
+          packet.active = !it->second.m_state;
           GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
           this->Invalidate();
           break;

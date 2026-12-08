@@ -1493,6 +1493,17 @@ void CUIIngredient::SetMaterial(int itemId, int required) {
   this->requiredText->SetOutline(enough, 0x965532);
 }
 
+// OFFSET: 0x00A07DB0
+// FUNCTION: fn_48488
+void CUITargetItem::Update(const ITEM_INFO& info) {
+  this->itemIcon->SetItem(info);
+  if (0 < info.grade) {
+    this->targetIcon->SetImage(std::format("유저인터페이스\\grade_enchant\\grade_icon{}.bmp", info.grade));
+  }
+  this->targetIcon->Show(0 < info.grade);
+  this->targetText->SetText(info.DisplayName(0));
+}
+
 // OFFSET: 0x00A07F00
 // FUNCTION: fn_15016
 void CUIEnchantPage::SetCost(const EnchantPerfectInfo& info) {
@@ -1840,7 +1851,7 @@ void CUIEnchantUI::OnCreate(int width, int height) {
   CUIImageButton* closeButton = new CUIImageButton;
   closeButton->SetSize(11, 11);
   closeButton->Move(676, 3);
-  closeButton->SetOnClick([this]() { this->OnClickClose(); });
+  closeButton->SetOnClick([this]() { CloseEnchantWindow(); });
   closeButton->disabled = 0;
   closeButton->Invalidate();
   {
@@ -2007,8 +2018,4 @@ void CUIEnchantUI::OnCreate(int width, int height) {
   upgradeButton->page = this->upgradePage;
   resetButton->page = this->resetPage;
   this->tab->Select(normalButton);
-}
-
-void CUIEnchantUI::OnClickClose() {
-  g_windowMgr.CloseWindow(WID_ENCHANTUI);
 }

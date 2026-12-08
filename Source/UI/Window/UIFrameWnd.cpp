@@ -103,6 +103,14 @@ UIPetInfoWnd::~UIPetInfoWnd() {
   }
 }
 
+// OFFSET: 0x008A5580
+// FUNCTION: fn_48546
+UIReplayButton::~UIReplayButton() = default;
+
+// OFFSET: 0x008A5660
+// FUNCTION: fn_48547
+UIReplayListBox::~UIReplayListBox() = default;
+
 // OFFSET: 0x008A56B0
 // FUNCTION: fn_46403
 __declspec(noinline) UIReplayRECControlWnd::~UIReplayRECControlWnd() {
@@ -1085,7 +1093,8 @@ int UIChatRoomWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
     if (a != 7) {
       break;
     }
-    int width = b <= 512 ? b : 512;
+    const bool widthFits = b <= 512;
+    int width = widthFits ? b : 512;
     int height = c <= 384 ? c : 384;
     if (width < 280) {
       width = 280;

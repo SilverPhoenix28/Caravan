@@ -265,6 +265,13 @@ void CMercenaryAI::RegisterFunctions() {
   lua_register(this->state, "TraceValue", AiTraceValue);
 }
 
+// OFFSET: 0x00D9EAB0
+// FUNCTION: fn_48649
+void CMercenaryAI::SetMyEnemy(int id) {
+  lua_pushnumber(this->state, id);
+  lua_setglobal(this->state, "MyEnumy");
+}
+
 // OFFSET: 0x00D9EAF0
 // FUNCTION: fn_22335
 int AiHomunAttack(lua_State* state) {
@@ -406,7 +413,7 @@ int AiHomunGetV(lua_State* state) {
     }
 
     int cellX, cellY;
-    mode->WorldCell(actor->render.position.x, actor->render.position.z, cellX, cellY);
+    mode->WorldCell(actor->placement.position.x, actor->placement.position.z, cellX, cellY);
 
     int skillId = 0;
     int skillLevel = 0;
@@ -420,7 +427,7 @@ int AiHomunGetV(lua_State* state) {
       int targetX, targetY;
       CGameActor* targetActor = g_modeMgr.GetGameMode()->scene->GetGameActorByAID(homunAid);
       if (targetActor) {
-        g_modeMgr.GetGameMode()->WorldCell(targetActor->render.position.x, targetActor->render.position.z, targetX, targetY);
+        g_modeMgr.GetGameMode()->WorldCell(targetActor->placement.position.x, targetActor->placement.position.z, targetX, targetY);
 
         int range = 0;
         if (skillId != 0) {
@@ -593,7 +600,7 @@ int AiMercenaryGetV(lua_State* state) {
     }
 
     int cellX, cellY;
-    mode->WorldCell(actor->render.position.x, actor->render.position.z, cellX, cellY);
+    mode->WorldCell(actor->placement.position.x, actor->placement.position.z, cellX, cellY);
 
     int skillId = 0;
     int skillLevel = 0;
@@ -607,7 +614,7 @@ int AiMercenaryGetV(lua_State* state) {
       int targetX, targetY;
       CGameActor* targetActor = g_modeMgr.GetGameMode()->scene->GetGameActorByAID(mercAid);
       if (targetActor) {
-        g_modeMgr.GetGameMode()->WorldCell(targetActor->render.position.x, targetActor->render.position.z, targetX, targetY);
+        g_modeMgr.GetGameMode()->WorldCell(targetActor->placement.position.x, targetActor->placement.position.z, targetX, targetY);
 
         int range = 0;
         if (skillId != 0) {
@@ -839,7 +846,7 @@ int AiTraceValue(lua_State* state) {
 
 // OFFSET: 0x00DA0D90
 // FUNCTION: fn_22351
-void AiSetTableNumber(lua_State* state, int key, int value) {
+__declspec(noinline) void AiSetTableNumber(lua_State* state, int key, int value) {
   lua_pushnumber(state, key);
   lua_pushnumber(state, value);
   lua_settable(state, -3);
@@ -975,7 +982,7 @@ int AiIsMonster(lua_State* state) {
   std::uint32_t aid = static_cast<std::uint32_t>(luaL_checknumber(state, 1));
   CGameMode* mode = g_modeMgr.GetGameMode();
   CGameActor* actor = mode->scene->GetGameActorByAID(aid);
-  volatile double result = 0.0;
+  double result = 0.0;
   if (actor) {
     int job = actor->GetEffectiveJob(-1);
     bool checkState = false;
@@ -1046,7 +1053,7 @@ int AiMove(lua_State* state) {
 
   int actorX, actorY;
   MoveNpcPacket packet;
-  mode->WorldCell(actor->render.position.x, actor->render.position.z, actorX, actorY);
+  mode->WorldCell(actor->placement.position.x, actor->placement.position.z, actorX, actorY);
 
   if (std::abs(x - actorX) + std::abs(y - actorY) > 24) {
     return 0;

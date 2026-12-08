@@ -87,6 +87,10 @@ UITextButton::UITextButton() : UIButton() {
 // FUNCTION: fn_11110
 UITextButton::~UITextButton() = default;
 
+// OFFSET: 0x00871BA0
+// FUNCTION: fn_48577
+UITVBitmapButton::~UITVBitmapButton() = default;
+
 namespace {
   // INLINED
   void SetButtonLabel(UIButton& button, std::string text) {
@@ -487,26 +491,6 @@ void UITabControl::OnMouseHover(int x, int y) {
   }
 }
 
-// OFFSET: 0x00822660
-// FUNCTION: fn_10280
-std::string SkillUseTextPercent(const char* name, int level, int sp, int ap) {
-  if (ap != 0) {
-    return FormatOwnedString("%s Use Lv %d (Sp : %d%%, Ap : %d)", name, level, sp, ap);
-  }
-
-  return FormatOwnedString("%s Use Lv %d (Sp : %d%%)", name, level, sp);
-}
-
-// OFFSET: 0x008226F0
-// FUNCTION: fn_10281
-std::string SkillUseTextFlat(const char* name, int level, int sp, int ap) {
-  if (ap != 0) {
-    return FormatOwnedString("%s Use Lv %d (Sp : %d, Ap : %d)", name, level, sp, ap);
-  }
-
-  return FormatOwnedString("%s Use Lv %d (Sp : %d)", name, level, sp);
-}
-
 // OFFSET: 0x00891350
 // FUNCTION: fn_11448
 void UIBasicItemCtrl::OnMouseHover(int, int) {
@@ -597,12 +581,13 @@ void UIServerListBox::OnMouseHover(int x, int y) {
 // OFFSET: 0x00891BC0
 // FUNCTION: fn_11456
 void UIMemberListBox::OnMouseHover(int, int y) {
+  const int first = this->topLine;
   const unsigned count = static_cast<unsigned>(this->lines.size());
   auto& lineHeightRef = this->lineHeight;
   const int lineHeight = lineHeightRef;
-  const unsigned end = this->geometry.height / lineHeight - this->bottomMargin + this->topLine;
-  const int line = this->topLine + y / lineHeight;
-  if (line < this->topLine) {
+  const unsigned end = this->geometry.height / lineHeight - this->bottomMargin + first;
+  const int line = y / lineHeight + first;
+  if (line < first) {
     return;
   }
 
@@ -1393,32 +1378,24 @@ void UIComboBoxID::Resize(int width, int height) {
 // FUNCTION: fn_11514
 void UIListBoxID::Refresh() {
   const int visible = this->geometry.height / this->lineHeight;
-  const int count = static_cast<int>(this->lines.size());
-  int overflow = count - visible;
-
+  int overflow = static_cast<int>(this->lines.size()) - visible;
   if (overflow < 0) {
     overflow = 0;
   }
-
-  this->verticalOverflow = overflow != 0;
-  if (overflow != 0) {
-    this->verticalBar->maximum = this->bottomMargin + overflow;
+  if (overflow) {
+    this->verticalOverflow = 1;
   } else {
-    this->verticalBar->maximum = 0;
+    this->verticalOverflow = 0;
   }
 
-  auto* bar = this->verticalBar;
-
-  bar->total = count;
-  bar->visible = visible;
-  bar->Invalidate();
-
-  if (bar->position > bar->maximum) {
-    bar->position = bar->maximum;
+  if (this->verticalOverflow) {
+    SetBarRange(this->verticalBar, this->bottomMargin + overflow, visible, static_cast<int>(this->lines.size()));
+  } else {
+    SetBarRange(this->verticalBar, 0, visible, static_cast<int>(this->lines.size()));
   }
-
   this->verticalBar->Invalidate();
 }
+
 
 // OFFSET: 0x00895D80
 // FUNCTION: fn_11511
@@ -2893,8 +2870,8 @@ void UIItemTagOnMail::PlaceTagButton(UIWindow* button, const std::string& name, 
     return;
   }
 
-  const int left = g_windowMgr.rodexComposeWnd->m_contents->geometry.x;
   const int top = g_windowMgr.rodexComposeWnd->m_contents->geometry.y;
+  const int left = g_windowMgr.rodexComposeWnd->m_contents->geometry.x;
   const int lineHeight = g_windowMgr.rodexComposeWnd->m_contents->lineHeight;
   unsigned line = 0;
   int consumed = 0;
@@ -3021,12 +2998,12 @@ void UIComboBoxID::OnLBtnUp(int x, int y) {
     } else {
       target->SendMsg(nullptr, UM_COMBOBOX_SELECTED, this->lines[this->selected].id, 0, 0, 0);
     }
-  } else if (UIWindow* parent = this->parent) {
+  } else if (this->parent) {
     const auto found = this->lineData.find(this->selected);
     if (found != this->lineData.end()) {
-      parent->SendMsg(nullptr, UM_COMBOBOX_SELECTED, this->lines[this->selected].id, found->second, 0, 0);
+      this->parent->SendMsg(nullptr, UM_COMBOBOX_SELECTED, this->lines[this->selected].id, found->second, 0, 0);
     } else {
-      parent->SendMsg(nullptr, UM_COMBOBOX_SELECTED, this->lines[this->selected].id, 0, 0, 0);
+      this->parent->SendMsg(nullptr, UM_COMBOBOX_SELECTED, this->lines[this->selected].id, 0, 0, 0);
     }
   }
 

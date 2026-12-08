@@ -524,8 +524,8 @@ void UIEditCtrl3::PaintText() {
         endX = end != 0 ? this->TextWidth(this->wrappedLines[line].c_str(), end, 0, 12, 0, 0) : 0;
       }
 
-      int left = x + startX;
       int span = endX - startX;
+      int left = x + startX;
       if (left < 3) {
         span += left - 3;
         left = 3;
@@ -593,18 +593,18 @@ void UIEditCtrl3::PaintText() {
 
   if (g_windowMgr.GetHoverWindow() == this) {
     const std::vector<std::string>& lines = this->wrappedLines;
+    int before = 0;
+    int wrapped = 0;
     int caretLine = this->textY;
     if (this->caretLineLength != static_cast<int>(std::strlen(lines[caretLine].c_str()))) {
       this->manualScroll = 0;
       this->caretLineLength = static_cast<int>(std::strlen(lines[caretLine].c_str()));
     }
 
-    int before = 0;
     for (int index = 0; index < caretLine; ++index) {
       before += static_cast<int>(std::strlen(lines[index].c_str()));
     }
 
-    int wrapped = 0;
     if (column >= before) {
       column -= before;
     }

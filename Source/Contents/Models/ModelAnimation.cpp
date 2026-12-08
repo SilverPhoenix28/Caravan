@@ -6,22 +6,6 @@
 #include <cmath>
 #include <cstring>
 
-// OFFSET: 0x00554340
-// FUNCTION: fn_02022
-__declspec(noinline) ModelRotationKey matrix::GetRotation() const {
-  ModelRotationKey result{0, {0, 0, 0, 1}};
-  const float trace = ((this->values[0] + g_projectionDepthNumerator) + this->values[4]) + this->values[8];
-  const float root = sqrtf(trace);
-  const float w = root * g_depthAverageHalf;
-  result.rotation[3] = w;
-  const float divisor = w * g_effectIconRadius;
-  result.rotation[0] = (this->values[7] - this->values[5]) / divisor;
-  result.rotation[1] = (this->values[2] - this->values[6]) / divisor;
-  result.rotation[2] = (this->values[3] - this->values[1]) / divisor;
-
-  return result;
-}
-
 // OFFSET: 0x00540370
 // FUNCTION: fn_01721
 void LegacyPositionTrack::Sample(int frame, matrix& output) const {
@@ -170,12 +154,11 @@ void ModelScaleTrack::Sample(float frame, matrix& output) const {
     amount = (frame - static_cast<float>(first.frame)) / static_cast<float>((second.frame - first.frame));
   }
 
-  const float previous = 1.0f - amount;
-  scale.SetScale(
-    previous * first.rotation[0] + second.rotation[0] * amount,
-    previous * first.rotation[1] + second.rotation[1] * amount,
-    first.rotation[2] * previous + second.rotation[2] * amount
-  );
+  const vector3d factors{
+    first.rotation[0] * (1.0f - amount) + second.rotation[0] * amount, first.rotation[1] * (1.0f - amount) + second.rotation[1] * amount,
+    first.rotation[2] * (1.0f - amount) + second.rotation[2] * amount
+  };
+  scale.SetScale(factors.x, factors.y, factors.z);
   output = scale;
 }
 
@@ -279,19 +262,13 @@ void ModelRotationTrack::Sample(float frame, const matrix& base, matrix& output)
       amount = (frame - static_cast<float>(a.frame)) / static_cast<float>((b.frame - a.frame));
     }
 
-    float ax = a.rotation[0];
-    float ay = a.rotation[1];
-    float az = a.rotation[2];
-    float aw = a.rotation[3];
-    float by = b.rotation[1];
-    float bw = b.rotation[3];
-    float dot = ((b.rotation[0] * ax + by * ay) + b.rotation[2] * az) + bw * aw;
+    float dot = ((b.rotation[0] * a.rotation[0] + b.rotation[1] * a.rotation[1]) + b.rotation[2] * a.rotation[2]) + b.rotation[3] * a.rotation[3];
 
     if (dot < 0.0f) {
-      ay = -ay;
-      ax = -ax;
-      az = -az;
-      aw = -aw;
+      a.rotation[1] = -a.rotation[1];
+      a.rotation[0] = -a.rotation[0];
+      a.rotation[2] = -a.rotation[2];
+      a.rotation[3] = -a.rotation[3];
       dot = -dot;
     }
 
@@ -312,19 +289,18 @@ void ModelRotationTrack::Sample(float frame, const matrix& base, matrix& output)
         secondWeight = ClientSin(angle * amount) / denominator;
       }
     } else {
-      b.rotation[0] = -ay;
-      b.rotation[2] = -aw;
-      bw = az;
-      by = ax;
+      b.rotation[0] = -a.rotation[1];
+      b.rotation[1] = a.rotation[0];
+      b.rotation[2] = -a.rotation[3];
+      b.rotation[3] = a.rotation[2];
       firstWeight = ClientSin((g_depthAverageHalf - amount) * 3.141592f);
       secondWeight = ClientSin(amount * 3.141592f);
     }
 
-    auto& rotationRef = result.rotation;
-    rotationRef[0] = b.rotation[0] * secondWeight + firstWeight * ax;
-    rotationRef[1] = by * secondWeight + firstWeight * ay;
-    rotationRef[2] = b.rotation[2] * secondWeight + az * firstWeight;
-    rotationRef[3] = bw * secondWeight + aw * firstWeight;
+    result.rotation[0] = b.rotation[0] * secondWeight + firstWeight * a.rotation[0];
+    result.rotation[2] = b.rotation[2] * secondWeight + a.rotation[2] * firstWeight;
+    result.rotation[1] = b.rotation[1] * secondWeight + firstWeight * a.rotation[1];
+    result.rotation[3] = b.rotation[3] * secondWeight + a.rotation[3] * firstWeight;
 
     rotation.MakeRotation(result);
   }

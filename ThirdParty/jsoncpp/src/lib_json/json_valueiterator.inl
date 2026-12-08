@@ -46,6 +46,8 @@ ValueIteratorBase::ValueIteratorBase( const ValueInternalMap::IteratorState &sta
 }
 #endif
 
+// OFFSET: 0x006E2700
+// FUNCTION: fn_06729
 Value &
 ValueIteratorBase::deref() const
 {
@@ -59,6 +61,8 @@ ValueIteratorBase::deref() const
 }
 
 
+// OFFSET: 0x006E2F40
+// FUNCTION: fn_06739
 void 
 ValueIteratorBase::increment()
 {
@@ -281,6 +285,8 @@ ValueIterator::ValueIterator( const ValueConstIterator &other )
 {
 }
 
+// OFFSET: 0x006E04C0
+// FUNCTION: fn_06681
 ValueIterator::ValueIterator( const ValueIterator &other )
    : ValueIteratorBase( other )
 {

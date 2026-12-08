@@ -1,5 +1,21 @@
 #pragma once
 
+#include "UI/Window/FrameTextCache.h"
+
+template <>
+// OFFSET: 0x008A47F0
+// FUNCTION: fn_11674
+std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const FrameTextKey, FrameTextLines>>>>>>::~_Hash_vec() {
+  this->_Tidy();
+}
+
+template <>
+// OFFSET: 0x008A49B0
+// FUNCTION: fn_11675
+std::list<std::pair<const FrameTextKey, FrameTextLines>>::~list() noexcept {
+  this->_Tidy();
+}
+
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -116,3 +132,21 @@ template __declspec(noinline) void std::vector<unsigned char>::_Buy_raw(size_typ
 template __declspec(noinline) std::string::size_type std::string::find(const char* const, const std::string::size_type) const noexcept;
 template __declspec(noinline) bool std::_Traits_equal<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
 template __declspec(noinline) std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const std::string, int>>>, std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const std::string, int>>>, std::_Iterator_base0>::operator++() noexcept;
+
+template <>
+// OFFSET: 0x008A5C60
+// FUNCTION: fn_11685
+inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>> const,int>>>,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>> const,int>>>,std::_Iterator_base0>::operator++() noexcept {
+  if (_Ptr->_Right->_Isnil) {
+    _Nodeptr _Pnode;
+    while (!(_Pnode = _Ptr->_Parent)->_Isnil && _Ptr == _Pnode->_Right) {
+      _Ptr = _Pnode;
+    }
+
+    _Ptr = _Pnode;
+  } else {
+    _Ptr = std::_Tree_val<std::_Tree_simple_types<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>> const,int>>>::_Min(_Ptr->_Right);
+  }
+
+  return *this;
+}

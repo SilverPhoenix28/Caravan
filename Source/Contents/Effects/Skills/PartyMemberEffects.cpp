@@ -67,12 +67,12 @@ bool CRollingCutterRagEffect::OnProcess() {
     this->state.parent->render.flagsResetPending = 0;
   }
 
-  const vector3d& parentPosition = this->state.parent->render.position;
-  this->render.position = parentPosition;
+  const vector3d& parentPosition = this->state.parent->placement.position;
+  this->placement.position = parentPosition;
 
   if (this->elapsed == 0) {
-    const vector3d& player = g_modeMgr.GetGameMode()->scene->player->render.position;
-    const vector3d soundPosition = {this->render.position.x - player.x, -100.0f, this->render.position.z - player.z};
+    const vector3d& player = g_modeMgr.GetGameMode()->scene->player->placement.position;
+    const vector3d soundPosition = {this->placement.position.x - player.x, -100.0f, this->placement.position.z - player.z};
     g_soundMgr->PlayWave("effect\\EF_BeginSpell.wav", soundPosition.x, soundPosition.y, soundPosition.z, 250, 40, 1.0f, 0);
   }
 
@@ -85,7 +85,7 @@ bool CRollingCutterRagEffect::OnProcess() {
   if (this->elapsed >= this->GetDuration()) {
     CGameActor* actor = dynamic_cast<CGameActor*>(static_cast<CRenderObject*>(this->state.parent));
     if (actor) {
-      actor->render.instant.Values()[1] = static_cast<int>(actor->GetInstant(1)) - 1;
+      actor->instant.Values()[1] = static_cast<int>(actor->GetInstant(1)) - 1;
       if (static_cast<int>(actor->GetInstant(1)) <= 0) {
         actor->render.angle = static_cast<int>(actor->GetInstant(0)) / 1000.0f;
       }
@@ -130,7 +130,7 @@ CRagEffect* EffectActor::LaunchEffect(int effectId, vector3d deltaPos, float rot
   }
 
   g_session.m_hotkeyScript->Call("IsForceRenderEffect", "d>b", effectId, &force);
-  effect->state.forceRender = force;
+  effect->scene.forceRender = force;
 
   const int degrees = static_cast<int>(rotation);
   const float sine = ClientSine(degrees);
@@ -171,7 +171,7 @@ CRagEffect* EffectActor::LaunchEffect(int effectId, int duration) {
 CRagEffect* EffectActor::LaunchTaggedEffect(int effectId, std::uint32_t tag) {
   CRagEffect* effect = this->LaunchEffect(effectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
   if (effect) {
-    effect->state.tag = tag;
+    effect->scene.tag = tag;
   }
 
   return effect;

@@ -35,7 +35,7 @@ struct ShuffledSequence {
 }
 
 struct SkillEffectNameArray {
-  /* 0000 */ std::array<std::string, 4> values;
+  /* 0000 */ std::string values[4];
 
   ~SkillEffectNameArray();
 };
@@ -211,9 +211,9 @@ void CSkillAction_SS_KINRYUUHOU::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_08794
 void CSkillAction_SS_KINRYUUHOU::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (source && target) {
-    const float angle = ScreenAngle(&source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+    const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
     EffectLists* effects = g_effectMgr;
-    if (CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kinryuuhou"), source->render.position, 0, -1, 0, 0)) {
+    if (CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kinryuuhou"), source->placement.position, 0, -1, 0, 0)) {
       effect->SetAngle(angle);
     }
   }
@@ -253,7 +253,7 @@ void CSkillAction_SS_ANTENPOU::OnSkillCast(int level, CGameActor* source) {
 void CSkillAction_SS_ANTENPOU::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (source) {
     EffectLists* effects = g_effectMgr;
-    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("antenpou"), source->render.position, 0, -1, 0, 0);
+    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("antenpou"), source->placement.position, 0, -1, 0, 0);
   }
 }
 
@@ -316,7 +316,7 @@ void CSkillAction_SS_HITOUAKUMU::OnSkillEffect(int level, CGameActor* source, CG
   }
 
   EffectLists* effects = g_effectMgr;
-  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("hitouakumu"), source->render.position, 0, -1, 0, 0);
+  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("hitouakumu"), source->placement.position, 0, -1, 0, 0);
 
   ShuffledSequence shuffle;
   for (int ring = 0; ring < 3; ++ring) {
@@ -326,7 +326,7 @@ void CSkillAction_SS_HITOUAKUMU::OnSkillEffect(int level, CGameActor* source, CG
     const std::vector<int> order = shuffle(count);
     for (int index = 0; index < count; ++index) {
       effects = g_effectMgr;
-      CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(FormatOwnedString("hitouakumu_%02d", ring)), source->render.position, 0, -1, 0, 0);
+      CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(FormatOwnedString("hitouakumu_%02d", ring)), source->placement.position, 0, -1, 0, 0);
       if (effect) {
         effect->SetAngle(index * step + RandomBelow(static_cast<int>(step)));
         effect->SetDelay((order[index] + ring * 10) * 32);
@@ -540,6 +540,182 @@ public:
   void OnSkillEffect(int level, CGameActor* source, CGameActor* target) override;
 };
 
+// OFFSET: 0x00797280
+// FUNCTION: fn_48022
+template <>
+CEfstAction* NewAction<CEfstAction_SHADOW_CLOCK, CEfstAction>() {
+  return new CEfstAction_SHADOW_CLOCK;
+}
+
+// OFFSET: 0x007972A0
+// FUNCTION: fn_48047
+template <>
+CSkillAction* NewAction<CSkillAction_SS_AKUMUKESU, CSkillAction>() {
+  return new CSkillAction_SS_AKUMUKESU;
+}
+
+// OFFSET: 0x007972C0
+// FUNCTION: fn_48048
+template <>
+CSkillAction* NewAction<CSkillAction_SS_ANKOKURYUUAKUMU, CSkillAction>() {
+  return new CSkillAction_SS_ANKOKURYUUAKUMU;
+}
+
+// OFFSET: 0x007972E0
+// FUNCTION: fn_48049
+template <>
+CSkillAction* NewAction<CSkillAction_SS_ANTENPOU, CSkillAction>() {
+  return new CSkillAction_SS_ANTENPOU;
+}
+
+// OFFSET: 0x00797300
+// FUNCTION: fn_48050
+template <>
+CSkillAction* NewAction<CSkillAction_SS_FOUR_CHARM, CSkillAction>() {
+  return new CSkillAction_SS_FOUR_CHARM;
+}
+
+// OFFSET: 0x00797320
+// FUNCTION: fn_48051
+template <>
+CSkillAction* NewAction<CSkillAction_SS_FUUMAKOUCHIKU, CSkillAction>() {
+  return new CSkillAction_SS_FUUMAKOUCHIKU;
+}
+
+// OFFSET: 0x00797340
+// FUNCTION: fn_48052
+template <>
+CSkillAction* NewAction<CSkillAction_SS_FUUMASHOUAKU, CSkillAction>() {
+  return new CSkillAction_SS_FUUMASHOUAKU;
+}
+
+// OFFSET: 0x00797360
+// FUNCTION: fn_48053
+template <>
+CSkillAction* NewAction<CSkillAction_SS_FUUMASHOUAKU_HIT, CSkillAction>() {
+  return new CSkillAction_SS_FUUMASHOUAKU_HIT;
+}
+
+// OFFSET: 0x00797380
+// FUNCTION: fn_48054
+template <>
+CSkillAction* NewAction<CSkillAction_SS_HITOUAKUMU, CSkillAction>() {
+  return new CSkillAction_SS_HITOUAKUMU;
+}
+
+// OFFSET: 0x007973A0
+// FUNCTION: fn_48055
+template <>
+CSkillAction* NewAction<CSkillAction_SS_KAGEAKUMU, CSkillAction>() {
+  return new CSkillAction_SS_KAGEAKUMU;
+}
+
+// OFFSET: 0x007973C0
+// FUNCTION: fn_48056
+template <>
+CSkillAction* NewAction<CSkillAction_SS_KAGEGARI, CSkillAction>() {
+  return new CSkillAction_SS_KAGEGARI;
+}
+
+// OFFSET: 0x007973E0
+// FUNCTION: fn_48057
+template <>
+CSkillAction* NewAction<CSkillAction_SS_KAGEGISSEN, CSkillAction>() {
+  return new CSkillAction_SS_KAGEGISSEN;
+}
+
+// OFFSET: 0x00797400
+// FUNCTION: fn_48058
+template <>
+CSkillAction* NewAction<CSkillAction_SS_KAGENOMAI, CSkillAction>() {
+  return new CSkillAction_SS_KAGENOMAI;
+}
+
+// OFFSET: 0x00797420
+// FUNCTION: fn_48059
+template <>
+CSkillAction* NewAction<CSkillAction_SS_KINRYUUHOU, CSkillAction>() {
+  return new CSkillAction_SS_KINRYUUHOU;
+}
+
+// OFFSET: 0x00797440
+// FUNCTION: fn_48060
+template <>
+CSkillAction* NewAction<CSkillAction_SS_KUNAIKAITEN, CSkillAction>() {
+  return new CSkillAction_SS_KUNAIKAITEN;
+}
+
+// OFFSET: 0x00797460
+// FUNCTION: fn_48061
+template <>
+CSkillAction* NewAction<CSkillAction_SS_KUNAIKUSSETSU, CSkillAction>() {
+  return new CSkillAction_SS_KUNAIKUSSETSU;
+}
+
+// OFFSET: 0x00797480
+// FUNCTION: fn_48062
+template <>
+CSkillAction* NewAction<CSkillAction_SS_KUNAIWAIKYOKU, CSkillAction>() {
+  return new CSkillAction_SS_KUNAIWAIKYOKU;
+}
+
+// OFFSET: 0x007974A0
+// FUNCTION: fn_48063
+template <>
+CSkillAction* NewAction<CSkillAction_SS_RAIDENPOU, CSkillAction>() {
+  return new CSkillAction_SS_RAIDENPOU;
+}
+
+// OFFSET: 0x007974C0
+// FUNCTION: fn_48064
+template <>
+CSkillAction* NewAction<CSkillAction_SS_REIKETSUHOU, CSkillAction>() {
+  return new CSkillAction_SS_REIKETSUHOU;
+}
+
+// OFFSET: 0x007974E0
+// FUNCTION: fn_48065
+template <>
+CSkillAction* NewAction<CSkillAction_SS_SEKIENHOU, CSkillAction>() {
+  return new CSkillAction_SS_SEKIENHOU;
+}
+
+// OFFSET: 0x00797500
+// FUNCTION: fn_48068
+template <>
+CSkillAction* NewAction<CSkillAction_SS_SHINKIROU, CSkillAction>() {
+  return new CSkillAction_SS_SHINKIROU;
+}
+
+// OFFSET: 0x00797520
+// FUNCTION: fn_48069
+template <>
+CSkillAction* NewAction<CSkillAction_SS_TOKEDASU, CSkillAction>() {
+  return new CSkillAction_SS_TOKEDASU;
+}
+
+// OFFSET: 0x00797540
+// FUNCTION: fn_48023
+template <>
+CSkillObjectAction* NewAction<CSkillObjectAction_NPC_FUUMA, CSkillObjectAction>() {
+  return new CSkillObjectAction_NPC_FUUMA;
+}
+
+// OFFSET: 0x00797560
+// FUNCTION: fn_48045
+template <>
+CSkillObjectAction* NewAction<CSkillObjectAction_SS_KUNAITRAP, CSkillObjectAction>() {
+  return new CSkillObjectAction_SS_KUNAITRAP;
+}
+
+// OFFSET: 0x00797580
+// FUNCTION: fn_48046
+template <>
+CSkillObjectAction* NewAction<CSkillObjectAction_SS_SBUNSHIN, CSkillObjectAction>() {
+  return new CSkillObjectAction_SS_SBUNSHIN;
+}
+
+
 // OFFSET: 0x00793A40
 // FUNCTION: fn_08757
 int CSkillAction_SS_KAGENOMAI::GetSkillAttackMotion() {
@@ -580,7 +756,7 @@ void CEfstAction_NIGHTMARE::OnEfstUpdate(int efstId, int value, int argument3, i
 // FUNCTION: fn_08741
 void CEfstAction_SHADOW_CLOCK::OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6) {
   EffectLists* effects = g_effectMgr;
-  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kagekakusi"), actor->render.position, 0, -1, 0, 0);
+  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kagekakusi"), actor->placement.position, 0, -1, 0, 0);
   static_cast<EffectActor*>(actor)->LaunchEffect(EF_GRAYBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
 }
 
@@ -622,7 +798,7 @@ void CSkillObjectAction_SS_SBUNSHIN::OnSkillObjectRemove(CRenderObject* object) 
     effects = g_effectMgr;
     effects->Retire(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("shinkirou_idle_loop"));
     effects = g_effectMgr;
-    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("shinkirou_idle_end"), object->render.position, 0, -1, 0, 0);
+    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("shinkirou_idle_end"), object->placement.position, 0, -1, 0, 0);
   }
 }
 
@@ -644,7 +820,7 @@ void CSkillObjectAction_SS_KUNAITRAP::OnSkillObjectRemove(CRenderObject* object)
     EffectLists* effects = g_effectMgr;
     effects->Retire(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("kunaiarea_01_loop"));
     effects = g_effectMgr;
-    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kunaiarea_01_end"), object->render.position, 0, -1, 0, 0);
+    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kunaiarea_01_end"), object->placement.position, 0, -1, 0, 0);
   }
 }
 
@@ -787,7 +963,7 @@ void CSkillAction_SS_FUUMASHOUAKU::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_08765
 void CSkillObjectAction_NPC_FUUMA::OnSkillObjectCreate(int argument, CRenderObject* object, CGameActor* source) {
   if (object && source) {
-    g_effectMgr->Spawn(object->render.accountId, EF_SS_FUUMASHOUAKU, source->render.position,
+    g_effectMgr->Spawn(object->render.accountId, EF_SS_FUUMASHOUAKU, source->placement.position,
                        object->render.accountId, -1, 0, 0);
   }
 }
@@ -822,7 +998,7 @@ void CSkillAction_SS_FUUMAKOUCHIKU::OnGroundSkillEffect(vector3d position, int a
 void CSkillAction_SS_FUUMASHOUAKU_HIT::OnSkillHit(CGameActor* source, CGameActor* target, CRenderObject* targetSkill) {
   if (targetSkill) {
     EffectLists* effects = g_effectMgr;
-    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("fuumakouchiku_blasting"), targetSkill->render.position, 0, -1, 0, 0);
+    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("fuumakouchiku_blasting"), targetSkill->placement.position, 0, -1, 0, 0);
   }
 }
 
@@ -846,8 +1022,8 @@ void CSkillAction_SS_KUNAIWAIKYOKU::OnSkillCast(int level, CGameActor* source) {
 void CSkillAction_SS_KUNAIWAIKYOKU::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   CGameActor* shadow = reinterpret_cast<CGameActor*>(argument3);
   if (shadow) {
-    const float angle = ScreenAngle(&shadow->render.position.x, &position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
-    const vector3d spot = shadow->render.position;
+    const float angle = ScreenAngle(&shadow->placement.position.x, &position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+    const vector3d spot = shadow->placement.position;
     EffectLists* effects = g_effectMgr;
     if (CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kunaiwaikyoku"), spot, 0, -1, 0, 0)) {
       effect->SetAngle(angle);
@@ -869,7 +1045,7 @@ void CSkillAction_SS_KUNAIKAITEN::OnSkillEffect(int level, CGameActor* source, C
     for (int wave = 0; wave < 4; ++wave) {
       std::for_each(std::begin(names), std::end(names), [&](const std::string& name) {
         EffectLists* effects = g_effectMgr;
-        CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(name), source->render.position, 0, -1, 0, 0);
+        CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(name), source->placement.position, 0, -1, 0, 0);
         if (effect) {
           effect->SetDelay(wave * 480);
         }
@@ -934,8 +1110,8 @@ void CSkillAction_SS_SEKIENHOU::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_08781
 void CSkillAction_SS_SEKIENHOU::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (target) {
-    g_effectMgr->Spawn(0, EF_TETRA_VORTEX_FIRE_GROUND, target->render.position, 0, -1, 0, 0);
-    const vector3d position = target->render.position;
+    g_effectMgr->Spawn(0, EF_TETRA_VORTEX_FIRE_GROUND, target->placement.position, 0, -1, 0, 0);
+    const vector3d position = target->placement.position;
     EffectLists* effects = g_effectMgr;
     if (CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("new_sekienhou"), position, 0, -1, 0, 0)) {
       effect->SetAngle(270.0f);
@@ -963,55 +1139,107 @@ void CSkillAction_SS_REIKETSUHOU::OnSkillCast(int level, CGameActor* source) {
   }
 }
 
+// OFFSET: 0x0045DFB0
+// FUNCTION: fn_48018
 // GLOBAL: gl_25844
 static EfstActionRegistrar s_efstActionNightmare{EFST_NIGHTMARE, NewAction<CEfstAction_NIGHTMARE, CEfstAction>};
+// OFFSET: 0x0045E030
+// FUNCTION: fn_48019
 // GLOBAL: gl_25845
 static EfstActionRegistrar s_efstActionShadowClock{EFST_SHADOW_CLOCK, NewAction<CEfstAction_SHADOW_CLOCK, CEfstAction>};
+// OFFSET: 0x0045E0B0
+// FUNCTION: fn_48020
 // GLOBAL: gl_25846
 static CSkillObjectActionRegistration s_skillObjectAction290(290, NewAction<CSkillObjectAction_NPC_FUUMA, CSkillObjectAction>);
+// OFFSET: 0x0045E130
+// FUNCTION: fn_48024
 // GLOBAL: gl_25847
 static CSkillObjectActionRegistration s_skillObjectAction298(298, NewAction<CSkillObjectAction_SS_KUNAITRAP, CSkillObjectAction>);
+// OFFSET: 0x0045E1B0
+// FUNCTION: fn_48025
 // GLOBAL: gl_25848
 static CSkillObjectActionRegistration s_skillObjectAction294(294, NewAction<CSkillObjectAction_SS_SBUNSHIN, CSkillObjectAction>);
+// OFFSET: 0x0045E230
+// FUNCTION: fn_48026
 // GLOBAL: gl_25849
 static SkillActionRegistrar s_skillActionSsAkumukesu{SS_AKUMUKESU, NewAction<CSkillAction_SS_AKUMUKESU, CSkillAction>};
+// OFFSET: 0x0045E2B0
+// FUNCTION: fn_48027
 // GLOBAL: gl_25850
 static SkillActionRegistrar s_skillActionSsAnkokuryuuakumu{SS_ANKOKURYUUAKUMU, NewAction<CSkillAction_SS_ANKOKURYUUAKUMU, CSkillAction>};
+// OFFSET: 0x0045E330
+// FUNCTION: fn_48028
 // GLOBAL: gl_25851
 static SkillActionRegistrar s_skillActionSsAntenpou{SS_ANTENPOU, NewAction<CSkillAction_SS_ANTENPOU, CSkillAction>};
+// OFFSET: 0x0045E3B0
+// FUNCTION: fn_48029
 // GLOBAL: gl_25852
 static SkillActionRegistrar s_skillActionSsFourCharm{SS_FOUR_CHARM, NewAction<CSkillAction_SS_FOUR_CHARM, CSkillAction>};
+// OFFSET: 0x0045E430
+// FUNCTION: fn_48030
 // GLOBAL: gl_25853
 static SkillActionRegistrar s_skillActionSsFuumakouchiku{SS_FUUMAKOUCHIKU, NewAction<CSkillAction_SS_FUUMAKOUCHIKU, CSkillAction>};
+// OFFSET: 0x0045E4B0
+// FUNCTION: fn_48031
 // GLOBAL: gl_25854
 static SkillActionRegistrar s_skillActionSsFuumashouaku{SS_FUUMASHOUAKU, NewAction<CSkillAction_SS_FUUMASHOUAKU, CSkillAction>};
+// OFFSET: 0x0045E530
+// FUNCTION: fn_48032
 // GLOBAL: gl_25855
 static SkillActionRegistrar s_skillActionSsFuumashouakuHit(5498, NewAction<CSkillAction_SS_FUUMASHOUAKU_HIT, CSkillAction>);
+// OFFSET: 0x0045E5B0
+// FUNCTION: fn_48033
 // GLOBAL: gl_25856
 static SkillActionRegistrar s_skillActionSsHitouakumu{SS_HITOUAKUMU, NewAction<CSkillAction_SS_HITOUAKUMU, CSkillAction>};
+// OFFSET: 0x0045E630
+// FUNCTION: fn_48034
 // GLOBAL: gl_25857
 static SkillActionRegistrar s_skillActionSsKageakumu{SS_KAGEAKUMU, NewAction<CSkillAction_SS_KAGEAKUMU, CSkillAction>};
+// OFFSET: 0x0045E6B0
+// FUNCTION: fn_48035
 // GLOBAL: gl_25858
 static SkillActionRegistrar s_skillActionSsKagegari{SS_KAGEGARI, NewAction<CSkillAction_SS_KAGEGARI, CSkillAction>};
+// OFFSET: 0x0045E730
+// FUNCTION: fn_48036
 // GLOBAL: gl_25859
 static SkillActionRegistrar s_skillActionSsKagegissen{SS_KAGEGISSEN, NewAction<CSkillAction_SS_KAGEGISSEN, CSkillAction>};
+// OFFSET: 0x0045E7B0
+// FUNCTION: fn_48037
 // GLOBAL: gl_25860
 static SkillActionRegistrar s_skillActionSsKagenomai{SS_KAGENOMAI, NewAction<CSkillAction_SS_KAGENOMAI, CSkillAction>};
+// OFFSET: 0x0045E830
+// FUNCTION: fn_48038
 // GLOBAL: gl_25861
 static SkillActionRegistrar s_skillActionSsKinryuuhou{SS_KINRYUUHOU, NewAction<CSkillAction_SS_KINRYUUHOU, CSkillAction>};
+// OFFSET: 0x0045E8B0
+// FUNCTION: fn_48039
 // GLOBAL: gl_25862
 static SkillActionRegistrar s_skillActionSsKunaikaiten{SS_KUNAIKAITEN, NewAction<CSkillAction_SS_KUNAIKAITEN, CSkillAction>};
+// OFFSET: 0x0045E930
+// FUNCTION: fn_48040
 // GLOBAL: gl_25863
 static SkillActionRegistrar s_skillActionSsKunaikussetsu{SS_KUNAIKUSSETSU, NewAction<CSkillAction_SS_KUNAIKUSSETSU, CSkillAction>};
+// OFFSET: 0x0045E9B0
+// FUNCTION: fn_48041
 // GLOBAL: gl_25864
 static SkillActionRegistrar s_skillActionSsKunaiwaikyoku{SS_KUNAIWAIKYOKU, NewAction<CSkillAction_SS_KUNAIWAIKYOKU, CSkillAction>};
+// OFFSET: 0x0045EA30
+// FUNCTION: fn_48042
 // GLOBAL: gl_25865
 static SkillActionRegistrar s_skillActionSsRaidenpou{SS_RAIDENPOU, NewAction<CSkillAction_SS_RAIDENPOU, CSkillAction>};
+// OFFSET: 0x0045EAB0
+// FUNCTION: fn_48043
 // GLOBAL: gl_25866
 static SkillActionRegistrar s_skillActionSsReiketsuhou{SS_REIKETSUHOU, NewAction<CSkillAction_SS_REIKETSUHOU, CSkillAction>};
+// OFFSET: 0x0045EB30
+// FUNCTION: fn_48044
 // GLOBAL: gl_25867
 static SkillActionRegistrar s_skillActionSsSekienhou{SS_SEKIENHOU, NewAction<CSkillAction_SS_SEKIENHOU, CSkillAction>};
+// OFFSET: 0x0045EBB0
+// FUNCTION: fn_48066
 // GLOBAL: gl_25868
 static SkillActionRegistrar s_skillActionSsShinkirou{SS_SHINKIROU, NewAction<CSkillAction_SS_SHINKIROU, CSkillAction>};
+// OFFSET: 0x0045EC30
+// FUNCTION: fn_48067
 // GLOBAL: gl_25869
 static SkillActionRegistrar s_skillActionSsTokedasu{SS_TOKEDASU, NewAction<CSkillAction_SS_TOKEDASU, CSkillAction>};

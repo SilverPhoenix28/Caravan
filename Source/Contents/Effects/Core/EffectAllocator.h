@@ -72,7 +72,7 @@ namespace {
 
 template <class T>
 struct CEffectAllocator : CAllocator {
-  CEffectAllocator() {}
+  CEffectAllocator();
   CEffect* Create() override;
 };
 
@@ -170,7 +170,7 @@ template <>
 CEffect* CEffectAllocator<CDancingKnifeEffect>::Create();
 
 template <>
-CEffect* CEffectAllocator<CEZ2STRScreenEffect>::Create();
+CEffect* CEffectAllocator<CEZ2STREffect>::Create();
 
 template <>
 CEffect* CEffectAllocator<CEZ2STREffectEx>::Create();
@@ -227,7 +227,7 @@ template <>
 CEffect* CEffectAllocator<CHealEffect>::Create();
 
 template <>
-CEffect* CEffectAllocator<CDropItemEffect>::Create();
+CEffect* CEffectAllocator<CItemDropEffect>::Create();
 
 template <>
 CEffect* CEffectAllocator<CJupitelThunderHit>::Create();

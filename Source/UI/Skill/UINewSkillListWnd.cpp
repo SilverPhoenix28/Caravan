@@ -524,15 +524,12 @@ std::list<CSkillInfo>& UINewSkillListWnd::SkillList(int tab, bool live) {
 // FUNCTION: fn_13810
 void UINewSkillListWnd::InitTabs() {
   const bool noInitialTabs = this->m_tabs->labels.size() == 0;
-  const char* func = OBFUSCATE_BYTES_TEXT("JobSkillTab_GetTabName", 0x03772763F96D9DA5ULL);
-
   const char* defaultTabs[4] = {};
-  const char* jobTabs[4] = {};
+  const char* func = OBFUSCATE_ARRAY_TEXT("JobSkillTab_GetTabName", 0x03772763F96D9DA5ULL, char);
   g_session.m_hotkeyScript->Call(func, "d>ssss", 0, &defaultTabs[0], &defaultTabs[1], &defaultTabs[2], &defaultTabs[3]);
 
-  const int baseJob = g_session.BaseJob(g_session.GetDisplayJob());
-  int jobKey = baseJob;
-  switch (baseJob) {
+  int jobKey = g_session.BaseJob(g_session.GetDisplayJob());
+  switch (jobKey) {
   case JT_NOVICE:
   case JT_NOVICE_H:
   case JT_NOVICE_B:
@@ -743,6 +740,7 @@ void UINewSkillListWnd::InitTabs() {
     break;
   }
 
+  const char* jobTabs[4] = {};
   g_session.m_hotkeyScript->Call(func, "d>ssss", jobKey, &jobTabs[0], &jobTabs[1], &jobTabs[2], &jobTabs[3]);
 
   for (int i = this->m_tabs->labels.size(); i < 4; ++i) {
@@ -1226,7 +1224,6 @@ void UINewSkillListWnd::UpdateScrollBar() {
 
   this->m_scrollBar->Move(this->geometry.width - 15, 20);
 
-  volatile int visibleRowsSpill = this->m_visibleRows;
   const std::list<CSkillInfo>& list = this->SkillList(this->m_tab, false);
   int total = 0;
   if (g_session.m_simplifiedSkillList != 0) {
@@ -1236,14 +1233,14 @@ void UINewSkillListWnd::UpdateScrollBar() {
     for (auto skillIt = list.begin(); skillIt != list.end(); ++skillIt) {
       const CSkillInfo& skill = *skillIt;
       const int key = static_cast<int>(skill.treePosition);
-      maxKey = key > maxKey ? key : maxKey;
+      maxKey = (std::max)(key, maxKey);
     }
 
     const int count = maxKey + 1;
     total = count / this->m_columns + (count % this->m_columns != 0);
   }
 
-  const int visibleRows = visibleRowsSpill;
+  const int visibleRows = this->m_visibleRows;
   int maxScroll = total - visibleRows;
   if (maxScroll < 0) {
     maxScroll = 0;
