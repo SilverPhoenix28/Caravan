@@ -49,6 +49,10 @@ public:
   /* 0014 */ std::string name;
   /* 002C */ std::string fieldName;
   /* 0044 */ std::string description;
+
+  // OFFSET: 0x00613550
+  // FUNCTION: fn_48501
+  ~CWorldViewField() = default;
 };
 
 class CWorldViewMap {
@@ -109,28 +113,23 @@ struct WorldViewRecord {
   /* 0000 */ int worldIndex;
   /* 0004 */ int mapIndex;
   /* 0008 */ int level;
-  union {
-    /* 000C */ WorldViewArea screenArea = {0, 0, 0, 0, 0};
-    struct {
-      /* 000C */ int screenLeft;
-      /* 0010 */ int screenTop;
-      /* 0014 */ int screenRight;
-      /* 0018 */ int screenBottom;
-      /* 001C */ int screenAreaFlags;
-    };
-  };
+  /* 000C */ WorldViewArea screenArea = {0, 0, 0, 0, 0};
   /* 0020 */ std::string name;
-  union {
-    /* 0038 */ WorldViewArea area = {0, 0, 0, 0, 0};
-    struct {
-      /* 0038 */ int left;
-      /* 003C */ int top;
-      /* 0040 */ int right;
-      /* 0044 */ int bottom;
-      /* 0048 */ int areaFlags;
-    };
-  };
+  /* 0038 */ WorldViewArea area = {0, 0, 0, 0, 0};
   /* 004C */ std::list<std::string> relatedNames;
+
+  // OFFSET: 0x00615030
+  // FUNCTION: fn_04370
+  WorldViewRecord() = default;
+  // OFFSET: 0x00614E70
+  // FUNCTION: fn_04369
+  WorldViewRecord(const WorldViewRecord& other) = default;
+  WorldViewRecord(WorldViewRecord&& other) = default;
+  WorldViewRecord& operator=(const WorldViewRecord& other) = default;
+  WorldViewRecord& operator=(WorldViewRecord&& other) = default;
+  // OFFSET: 0x006153F0
+  // FUNCTION: fn_48502
+  ~WorldViewRecord() = default;
 };
 
 class CWorldViewMgr {
@@ -194,7 +193,7 @@ public:
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(WorldViewRecord) == 0x54);
 static_assert(offsetof(WorldViewRecord, name) == 0x20);
-static_assert(offsetof(WorldViewRecord, left) == 0x38);
+static_assert(offsetof(WorldViewRecord, area) == 0x38);
 static_assert(offsetof(WorldViewRecord, relatedNames) == 0x4C);
 static_assert(offsetof(CWorldViewMgr, selection) == 0x18);
 static_assert(offsetof(CWorldViewMgr, currentWorld) == 0x6C);

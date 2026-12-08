@@ -1,4 +1,9 @@
 #pragma once
+#include <vector>
+struct TownInfo;
+template <>
+template <>
+constexpr auto std::vector<TownInfo,std::allocator<TownInfo> >::_Emplace_reallocate<TownInfo const &>(const pointer _Whereptr, TownInfo const & _Val0) -> pointer;
 
 #include <cstddef>
 #include <string>
@@ -16,7 +21,189 @@ extern "C" {
 #include <new>
 #include <utility>
 
+#include <memory>
+#include <vector>
+
+template <>
+// OFFSET: 0x00AE2DB0
+// FUNCTION: fn_18014
+constexpr void std::vector<TownInfo,std::allocator<TownInfo> >::_Tidy() noexcept {
+  auto& _My_data = _Mypair._Myval2;
+  pointer& _Myfirst = _My_data._Myfirst;
+  pointer& _Mylast = _My_data._Mylast;
+  pointer& _Myend = _My_data._Myend;
+
+  _My_data._Orphan_all();
+
+  if (_Myfirst) {
+    _Destroy(_Myfirst, _Mylast);
+    _Getal().deallocate(_Myfirst, static_cast<size_type>(_Myend - _Myfirst));
+
+    _Myfirst = nullptr;
+    _Mylast = nullptr;
+    _Myend = nullptr;
+  }
+}
+
+template <>
+// OFFSET: 0x00AE2E80
+// FUNCTION: fn_18016
+constexpr __declspec(allocator) TownInfo * std::allocator<TownInfo>::allocate(const size_t _Count) {
+  return static_cast<TownInfo *>(std::_Allocate<std::_New_alignof<value_type>>(std::_Get_size_of_n<sizeof(value_type)>(_Count)));
+}
+
+template <>
+// OFFSET: 0x00AE32F0
+// FUNCTION: fn_18019
+constexpr void std::vector<TownInfo,std::allocator<TownInfo> >::push_back(const value_type& _Val) {
+  emplace_back(_Val);
+}
+
 extern template int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
 template __declspec(noinline) std::string std::operator+(std::string&&, const char* const);
 template __forceinline std::_Tree<std::_Tmap_traits<std::string, std::vector<TownInfo>, std::less<std::string>, std::allocator<std::pair<const std::string, std::vector<TownInfo>>>, false>>::iterator
 std::_Tree<std::_Tmap_traits<std::string, std::vector<TownInfo>, std::less<std::string>, std::allocator<std::pair<const std::string, std::vector<TownInfo>>>, false>>::find(const std::string&);
+
+template <>
+// OFFSET: 0x00AE2BA0
+// FUNCTION: fn_18013
+std::_Tree_val<std::_Tree_simple_types<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>> const,std::vector<TownInfo,std::allocator<TownInfo>>>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>> const,std::vector<TownInfo,std::allocator<TownInfo>>>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
+  ++_Mysize;
+  const auto _Head = _Myhead;
+  _Newnode->_Parent = _Loc._Parent;
+  if (_Loc._Parent == _Head) {
+    _Head->_Left = _Newnode;
+    _Head->_Parent = _Newnode;
+    _Head->_Right = _Newnode;
+    _Newnode->_Color = _Black;
+    return _Newnode;
+  }
+
+  if (_Loc._Child == _Tree_child::_Right) {
+    _Loc._Parent->_Right = _Newnode;
+    if (_Loc._Parent == _Head->_Right) {
+      _Head->_Right = _Newnode;
+    }
+  } else {
+    _Loc._Parent->_Left = _Newnode;
+    if (_Loc._Parent == _Head->_Left) {
+      _Head->_Left = _Newnode;
+    }
+  }
+
+  for (_Nodeptr _Pnode = _Newnode; _Pnode->_Parent->_Color == _Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      const auto _Parent_sibling = _Pnode->_Parent->_Parent->_Right;
+      if (_Parent_sibling->_Color == _Red) {
+        _Pnode->_Parent->_Color = _Black;
+        _Parent_sibling->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _Lrotate(_Pnode);
+        }
+
+        _Pnode->_Parent->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      const auto _Parent_sibling = _Pnode->_Parent->_Parent->_Left;
+      if (_Parent_sibling->_Color == _Red) {
+        _Pnode->_Parent->_Color = _Black;
+        _Parent_sibling->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _Rrotate(_Pnode);
+        }
+
+        _Pnode->_Parent->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+
+  _Head->_Parent->_Color = _Black;
+  return _Newnode;
+}
+
+template <>
+template <>
+// OFFSET: 0x00AE1300
+// FUNCTION: fn_17993
+constexpr auto std::vector<TownInfo,std::allocator<TownInfo> >::_Emplace_reallocate<TownInfo const &>(const pointer _Whereptr, TownInfo const & _Val0) -> pointer {
+  _Alty& _Al = _Getal();
+  auto& _My_data = _Mypair._Myval2;
+  pointer& _Myfirst = _My_data._Myfirst;
+  pointer& _Mylast = _My_data._Mylast;
+
+  const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
+  const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
+
+  if (_Oldsize == max_size()) {
+    _Xlength();
+  }
+
+  const size_type _Newsize = _Oldsize + 1;
+  const size_type _Newcapacity = _Calculate_growth(_Newsize);
+
+  const pointer _Newvec = _Al.allocate(_Newcapacity);
+  const pointer _Constructed_last = _Newvec + _Whereoff + 1;
+  pointer _Constructed_first = _Constructed_last;
+
+  _TRY_BEGIN
+  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<TownInfo const &>(_Val0));
+  _Constructed_first = _Newvec + _Whereoff;
+
+  if (_Whereptr == _Mylast) {
+    _Umove_if_noexcept(_Myfirst, _Mylast, _Newvec);
+  } else {
+    _Umove(_Myfirst, _Whereptr, _Newvec);
+    _Constructed_first = _Newvec;
+    _Umove(_Whereptr, _Mylast, _Newvec + _Whereoff + 1);
+  }
+  _CATCH_ALL
+  _Destroy(_Constructed_first, _Constructed_last);
+  _Al.deallocate(_Newvec, _Newcapacity);
+  _RERAISE;
+  _CATCH_END
+
+  _Change_array(_Newvec, _Newsize, _Newcapacity);
+  return _Newvec + _Whereoff;
+}
+
+template <>
+template <>
+// OFFSET: 0x00AE1600
+// FUNCTION: fn_17996
+inline auto std::_Tree<std::_Tmap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::vector<TownInfo,std::allocator<TownInfo> >,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::vector<TownInfo,std::allocator<TownInfo> > > >,0> >::_Find_lower_bound<std::basic_string<char,std::char_traits<char>,std::allocator<char> >>(std::basic_string<char,std::char_traits<char>,std::allocator<char> > const& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
+  const auto _Scary = _Get_scary();
+  std::_Tree_find_result<_Nodeptr> _Result{{_Scary->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary->_Myhead};
+  _Nodeptr _Trynode = _Result._Location._Parent;
+  while (!_Trynode->_Isnil) {
+    _Result._Location._Parent = _Trynode;
+    if (_Getcomp()(std::_Tmap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::vector<TownInfo,std::allocator<TownInfo> >,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::vector<TownInfo,std::allocator<TownInfo> > > >,0>::_Kfn(_Trynode->_Myval), _Keyval)) {
+      _Result._Location._Child = std::_Tree_child::_Right;
+      _Trynode = _Trynode->_Right;
+    } else {
+      _Result._Location._Child = std::_Tree_child::_Left;
+      _Result._Bound = _Trynode;
+      _Trynode = _Trynode->_Left;
+    }
+  }
+
+  return _Result;
+}
+
+// OFFSET: 0x00AE17F0
+// FUNCTION: fn_18000
+template <>
+template <>
+constexpr std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::vector<TownInfo,std::allocator<TownInfo> > >::pair(std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::vector<TownInfo,std::allocator<TownInfo> >>&& _Right) noexcept(std::is_nothrow_constructible_v<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const, std::basic_string<char,std::char_traits<char>,std::allocator<char> >> && std::is_nothrow_constructible_v<std::vector<TownInfo,std::allocator<TownInfo> >, std::vector<TownInfo,std::allocator<TownInfo> >>)
+    : first(std::forward<std::basic_string<char,std::char_traits<char>,std::allocator<char> >>(_Right.first)), second(std::forward<std::vector<TownInfo,std::allocator<TownInfo> >>(_Right.second)) {}

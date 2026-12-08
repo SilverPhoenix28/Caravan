@@ -437,7 +437,7 @@ void CSkillAction_ThunderingExpand::PlayThunderEffect(CGameActor* source) {
 // FUNCTION: fn_03160
 void CSkillAction_DamageWereRaptorForm::SpawnDirectionalEffect(CGameActor* source, CGameActor* target, std::string_view name) {
   const float angle = ScreenAngle(
-    &source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
+    &source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
   );
   const int direction = this->GetDirection(angle);
   if (!this->IsValidDirection(direction)) {
@@ -545,7 +545,7 @@ void CSkillAction_Earthing::OnSkillDamage(CGameActor* source, CGameActor* target
   }
 
   if (CRagEffect* effect = target->LaunchEffect(EF_HIT1, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->placement.position), 0, 0, 0, 0);
   }
 }
 
@@ -748,7 +748,7 @@ void CSkillAction_AT_FRENZY_FANG::OnSkillEffect(int level, CGameActor* source, C
   EffectLists* effects = g_effectMgr;
   if (CEffect* effect = effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("frenzy_fang", 0x17359BF953C367B3ULL)), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
     const float angle = ScreenAngle(
-      &source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
+      &source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
     );
     bool flip;
     if (angle >= 90.0f && angle <= 270.0f) {
@@ -794,7 +794,7 @@ void CSkillAction_AT_PINION_SHOT::OnSkillEffect(int level, CGameActor* source, C
   EffectLists* effects = g_effectMgr;
   if (CEffect* effect = effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("pinion_shot", 0xC52FB5FBB94FF917ULL)), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
     const float angle = ScreenAngle(
-      &source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
+      &source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
     );
     effect->SetAngle(angle);
   }
@@ -836,11 +836,11 @@ void CSkillAction_AT_QUILL_SPEAR::OnSkillEffect(int level, CGameActor* source, C
   const int effectId = CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_ARRAY_TEXT("quill_spear_3x7", 0x93E7A3A1F587CDC5ULL, char));
   if (CEffect* effect = g_effectMgr->Spawn(source->render.accountId, effectId, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0)) {
     const float angle = ScreenAngle(
-      &source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
+      &source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
     );
     effect->SetAngle(angle);
     if (CRagEffect* ragEffect = source->LaunchEffect(EF_QUILL_SPEAR_LINE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
+      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->placement.position), 0, 0, 0, 0);
     }
   }
 }
@@ -855,11 +855,11 @@ void CSkillAction_AT_QUILL_SPEAR_S::OnSkillEffect(int level, CGameActor* source,
   const int effectId = CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_ARRAY_TEXT("quill_spear_5x7", 0x3FAF85D995034FD7ULL, char));
   if (CEffect* effect = g_effectMgr->Spawn(source->render.accountId, effectId, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0)) {
     const float angle = ScreenAngle(
-      &source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
+      &source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
     );
     effect->SetAngle(angle);
     if (CRagEffect* ragEffect = source->LaunchEffect(EF_QUILL_SPEAR_LINE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
+      ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->placement.position), 0, 0, 0, 0);
     }
   }
 }
@@ -930,7 +930,7 @@ void CSkillAction_AT_GRAVITY_HOLE::OnSkillCast(int level, CGameActor* source) {
 void CSkillAction_AT_GRAVITY_HOLE::OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex) {
   if (target) {
     if (CRagEffect* effect = target->LaunchEffect(EF_HIT1, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
+      effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->placement.position), 0, 0, 0, 0);
     }
   }
 }
@@ -1010,9 +1010,9 @@ void CSkillObjectAction_AT_GLACIER_MONOLITH::OnSkillObjectRemove(CRenderObject* 
   effects->Retire(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("glacier_monolith_loop_bottom", 0x2D3B15774149D5DDULL)));
 
   effects = g_effectMgr;
-  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("glacier_monolith_end", 0x61FF87ED7BF39BE1ULL)), object->render.position, 0, -1, 0, 0);
+  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("glacier_monolith_end", 0x61FF87ED7BF39BE1ULL)), object->placement.position, 0, -1, 0, 0);
   effects = g_effectMgr;
-  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("glacier_monolith_end_bottom", 0x7D993F650D2785FFULL)), object->render.position, 0, -1, 0, 0);
+  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("glacier_monolith_end_bottom", 0x7D993F650D2785FFULL)), object->placement.position, 0, -1, 0, 0);
 }
 
 // OFFSET: 0x005A8FC0
@@ -1114,7 +1114,7 @@ void CSkillAction_AT_ROARING_PIERCER::OnSkillEffect(int level, CGameActor* sourc
   const int effectId = CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("roaring_piercer_g", 0x078333BB9725B7C9ULL));
   if (CEffect* effect = g_effectMgr->Spawn(source->render.accountId, effectId, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0)) {
     const float angle = ScreenAngle(
-      &target->render.position.x, &source->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
+      &target->placement.position.x, &source->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
     );
     effect->SetAngle(angle);
   }
@@ -1134,7 +1134,7 @@ void CSkillAction_AT_ROARING_PIERCER_S::OnSkillEffect(int level, CGameActor* sou
   const int effectId = CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("roaring_piercer_y", 0x8F1B5BFD5F6175B5ULL));
   if (CEffect* effect = g_effectMgr->Spawn(source->render.accountId, effectId, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0)) {
     const float angle = ScreenAngle(
-      &target->render.position.x, &source->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
+      &target->placement.position.x, &source->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
     );
     effect->SetAngle(angle);
   }
@@ -1315,9 +1315,9 @@ void CSkillAction_AT_AERO_SYNC::OnSkillEffect(int level, CGameActor* source, CGa
     EffectLists* effects = g_effectMgr;
     effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("aero_sync_sync", 0x01FF9313695DD9DFULL)), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     effects = g_effectMgr;
-    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("aero_sync_main", 0x6DED3DD1CF75AD9BULL)), source->render.position, 0, -1, 0, 0);
+    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("aero_sync_main", 0x6DED3DD1CF75AD9BULL)), source->placement.position, 0, -1, 0, 0);
     effects = g_effectMgr;
-    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("aero_sync_main_bottom", 0x49C3759B77DBD3C1ULL)), source->render.position, 0, -1, 0, 0);
+    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("aero_sync_main_bottom", 0x49C3759B77DBD3C1ULL)), source->placement.position, 0, -1, 0, 0);
   }
 }
 
@@ -1552,12 +1552,12 @@ void CSkillAction_AT_SAVAGE_LUNGE::OnSkillEffect(int level, CGameActor* source, 
   }
 
   if (CRagEffect* effect = source->LaunchEffect(EF_CRUEL_BITE_LINE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
+    effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->placement.position), 0, 0, 0, 0);
   }
   EffectLists* effects = g_effectMgr;
-  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("savage_lunge", 0xE50B2935073DD3E9ULL)), target->render.position, 0, -1, 0, 0);
+  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("savage_lunge", 0xE50B2935073DD3E9ULL)), target->placement.position, 0, -1, 0, 0);
   effects = g_effectMgr;
-  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("savage_lunge_bottom", 0x7D750DADBDE9C3F1ULL)), target->render.position, 0, -1, 0, 0);
+  effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("savage_lunge_bottom", 0x7D750DADBDE9C3F1ULL)), target->placement.position, 0, -1, 0, 0);
 }
 
 // OFFSET: 0x005AC990
@@ -1759,8 +1759,8 @@ void CSkillAction_DamageWereRaptorForm::SpawnAttack02Effect(CGameActor* source, 
     return;
   }
 
-  const vector3d& targetPosition = target->render.position;
-  const vector3d& sourcePosition = source->render.position;
+  const vector3d& targetPosition = target->placement.position;
+  const vector3d& sourcePosition = source->placement.position;
   const float angle = ScreenAngle(
     &sourcePosition.x, &targetPosition.x, g_modeMgr.GetGameMode()->camera->frame.view.values
   );
@@ -1786,9 +1786,9 @@ void CSkillAction_DamageWereRaptorForm::SpawnAttack02Effect(CGameActor* source, 
   for (int alpha = 150; alpha < 525; alpha += 125) {
     const float advance = static_cast<float>(row + 1) / g_masterReachDistance;
     const float shift = static_cast<float>(row);
-    const float baseX = (forward.x * advance + source->render.position.x) - right.x * shift;
-    const float baseY = (forward.y * advance + source->render.position.y) - right.y * shift;
-    const float baseZ = (forward.z * advance + source->render.position.z) - right.z * shift;
+    const float baseX = (forward.x * advance + source->placement.position.x) - right.x * shift;
+    const float baseY = (forward.y * advance + source->placement.position.y) - right.y * shift;
+    const float baseZ = (forward.z * advance + source->placement.position.z) - right.z * shift;
 
     for (int column = 0; column < count; ++column) {
       const int skip = std::rand() % 2;
@@ -1800,9 +1800,15 @@ void CSkillAction_DamageWereRaptorForm::SpawnAttack02Effect(CGameActor* source, 
       const float offset = g_featherOffsets[pick >= 0 ? pick : 0];
       const float step = static_cast<float>(column);
       const vector3d position = {right.x * step + baseX + offset * forward.x, right.y * step + baseY + offset * forward.y, right.z * step + baseZ + offset * forward.z};
-      const int jitter = std::rand() % 101;
-      const int fade = (jitter > -1 ? jitter : 0) + alpha;
-      const int scale = std::max(std::rand() % 11, 7);
+      int jitter = std::rand() % 101;
+      if (jitter < 0) {
+        jitter = 0;
+      }
+      const int fade = jitter + alpha;
+      int scale = std::rand() % 11;
+      if (scale < 7) {
+        scale = 7;
+      }
       if (CEffect* effect = g_effectMgr->Spawn(0, effectId, position, 0, -1, 0, 0)) {
         effect->SetFlipX(flipped);
         effect->SetDelay(fade);
@@ -1815,28 +1821,52 @@ void CSkillAction_DamageWereRaptorForm::SpawnAttack02Effect(CGameActor* source, 
   }
 }
 
+// OFFSET: 0x0040CBD0
+// FUNCTION: fn_47714
 // GLOBAL: gl_25618
 static EfstActionRegistrar s_efstActionAlphaPhase{EFST_ALPHA_PHASE, NewAction<CEfstAction_ALPHA_PHASE, CEfstAction>};
+// OFFSET: 0x0040CC50
+// FUNCTION: fn_47715
 // GLOBAL: gl_25619
 static EfstActionRegistrar s_efstActionAtApexPhase{EFST_APEX_PHASE, NewAction<CEfstAction_AT_APEX_PHASE, CEfstAction>};
+// OFFSET: 0x0040CCD0
+// FUNCTION: fn_47716
 // GLOBAL: gl_25620
 static EfstActionRegistrar s_efstActionFlipFlap{EFST_FLIP_FLAP, NewAction<CEfstAction_FLIP_FLAP, CEfstAction>};
+// OFFSET: 0x0040CD50
+// FUNCTION: fn_47717
 // GLOBAL: gl_25621
 static EfstActionRegistrar s_efstActionFlipFlapTarget{EFST_FLIP_FLAP_TARGET, NewAction<CEfstAction_FLIP_FLAP_TARGET, CEfstAction>};
+// OFFSET: 0x0040CDD0
+// FUNCTION: fn_47718
 // GLOBAL: gl_25622
 static EfstActionRegistrar s_efstActionFuriosStorm{EFST_TASK_FURIOS_STORM, NewAction<CEfstAction_FURIOS_STORM, CEfstAction>};
+// OFFSET: 0x0040CE50
+// FUNCTION: fn_47719
 // GLOBAL: gl_25623
 static EfstActionRegistrar s_efstActionInsane2{EFST_INSANE2, NewAction<CEfstAction_INSANE2, CEfstAction>};
+// OFFSET: 0x0040CED0
+// FUNCTION: fn_47720
 // GLOBAL: gl_25624
 static EfstActionRegistrar s_efstActionInsane3{EFST_INSANE3, NewAction<CEfstAction_INSANE3, CEfstAction>};
+// OFFSET: 0x0040CF50
+// FUNCTION: fn_47721
 // GLOBAL: gl_25625
 static EfstActionRegistrar s_efstActionInsane{EFST_INSANE, NewAction<CEfstAction_INSANE, CEfstAction>};
+// OFFSET: 0x0040CFD0
+// FUNCTION: fn_47722
 // GLOBAL: gl_25626
 static EfstActionRegistrar s_efstActionNatureHarmony{EFST_NATURE_HARMONY, NewAction<CEfstAction_NATURE_HARMONY, CEfstAction>};
+// OFFSET: 0x0040D050
+// FUNCTION: fn_47723
 // GLOBAL: gl_25627
 static EfstActionRegistrar s_efstActionPulseOfMadness{EFST_PULSE_OF_MADNESS, NewAction<CEfstAction_PULSE_OF_MADNESS, CEfstAction>};
+// OFFSET: 0x0040D0D0
+// FUNCTION: fn_47724
 // GLOBAL: gl_25628
 static EfstActionRegistrar s_efstActionSolidStomp{EFST_SOLID_STOMP, NewAction<CEfstAction_SOLID_STOMP, CEfstAction>};
+// OFFSET: 0x0040D150
+// FUNCTION: fn_47725
 // GLOBAL: gl_25629
 static EfstActionRegistrar s_efstActionZephyrLink{EFST_ZEPHYR_LINK, NewAction<CEfstAction_ZEPHYR_LINK, CEfstAction>};
 
@@ -1858,63 +1888,123 @@ CSkillObjectAction* NewAction<CSkillObjectAction_AT_GLACIER_MONOLITH, CSkillObje
 // FUNCTION: fn_45560
 static SkillObjectActionRegistration s_skillObjectActionRegistered314(314, NewAction<CSkillObjectAction_AT_GLACIER_MONOLITH, CSkillObjectAction>);
 
+// OFFSET: 0x0040D2A0
+// FUNCTION: fn_47726
 // GLOBAL: gl_25630
 static SkillActionRegistrar s_skillActionAtAeroSync{AT_AERO_SYNC, NewAction<CSkillAction_AT_AERO_SYNC, CSkillAction>};
+// OFFSET: 0x0040D320
+// FUNCTION: fn_47727
 // GLOBAL: gl_25631
 static SkillActionRegistrar s_skillActionAtAlphaClaw{AT_ALPHA_CLAW, NewAction<CSkillAction_AT_ALPHA_CLAW, CSkillAction>};
+// OFFSET: 0x0040D3A0
+// FUNCTION: fn_47728
 // GLOBAL: gl_25632
 static SkillActionRegistrar s_skillActionAtAlphaPhase{AT_ALPHA_PHASE, NewAction<CSkillAction_AT_ALPHA_PHASE, CSkillAction>};
+// OFFSET: 0x0040D420
+// FUNCTION: fn_47729
 // GLOBAL: gl_25633
 static SkillActionRegistrar s_skillActionAtApexPhase{AT_APEX_PHASE, NewAction<CSkillAction_AT_APEX_PHASE, CSkillAction>};
+// OFFSET: 0x0040D4A0
+// FUNCTION: fn_47730
 // GLOBAL: gl_25634
 static SkillActionRegistrar s_skillActionAtChillingBlast{AT_CHILLING_BLAST, NewAction<CSkillAction_AT_CHILLING_BLAST, CSkillAction>};
+// OFFSET: 0x0040D520
+// FUNCTION: fn_47731
 // GLOBAL: gl_25635
 static SkillActionRegistrar s_skillActionAtFeralClaw{AT_FERAL_CLAW, NewAction<CSkillAction_AT_FERAL_CLAW, CSkillAction>};
+// OFFSET: 0x0040D5A0
+// FUNCTION: fn_47732
 // GLOBAL: gl_25636
 static SkillActionRegistrar s_skillActionAtFlipFlap{AT_FLIP_FLAP, NewAction<CSkillAction_AT_FLIP_FLAP, CSkillAction>};
+// OFFSET: 0x0040D620
+// FUNCTION: fn_47733
 // GLOBAL: gl_25637
 static SkillActionRegistrar s_skillActionAtFrenzyFang{AT_FRENZY_FANG, NewAction<CSkillAction_AT_FRENZY_FANG, CSkillAction>};
+// OFFSET: 0x0040D6A0
+// FUNCTION: fn_47734
 // GLOBAL: gl_25638
 static SkillActionRegistrar s_skillActionAtFuriosStorm{AT_FURIOS_STORM, NewAction<CSkillAction_AT_FURIOS_STORM, CSkillAction>};
+// OFFSET: 0x0040D720
+// FUNCTION: fn_47735
 // GLOBAL: gl_25639
 static SkillActionRegistrar s_skillActionAtGlacierMonolith{AT_GLACIER_MONOLITH, NewAction<CSkillAction_AT_GLACIER_MONOLITH, CSkillAction>};
+// OFFSET: 0x0040D7A0
+// FUNCTION: fn_47736
 // GLOBAL: gl_25640
 static SkillActionRegistrar s_skillActionAtGlacierNova{AT_GLACIER_NOVA, NewAction<CSkillAction_AT_GLACIER_NOVA, CSkillAction>};
+// OFFSET: 0x0040D820
+// FUNCTION: fn_47737
 // GLOBAL: gl_25641
 static SkillActionRegistrar s_skillActionAtGlacierShard{AT_GLACIER_SHARD, NewAction<CSkillAction_AT_GLACIER_SHARD, CSkillAction>};
+// OFFSET: 0x0040D8A0
+// FUNCTION: fn_47738
 // GLOBAL: gl_25642
 static SkillActionRegistrar s_skillActionAtGlacierStomp{AT_GLACIER_STOMP, NewAction<CSkillAction_AT_GLACIER_STOMP, CSkillAction>};
+// OFFSET: 0x0040D920
+// FUNCTION: fn_47739
 // GLOBAL: gl_25643
 static SkillActionRegistrar s_skillActionAtGravityHole{AT_GRAVITY_HOLE, NewAction<CSkillAction_AT_GRAVITY_HOLE, CSkillAction>};
+// OFFSET: 0x0040D9A0
+// FUNCTION: fn_47740
 // GLOBAL: gl_25644
 static SkillActionRegistrar s_skillActionAtNatureHarmony{AT_NATURE_HARMONY, NewAction<CSkillAction_AT_NATURE_HARMONY, CSkillAction>};
+// OFFSET: 0x0040DA20
+// FUNCTION: fn_47741
 // GLOBAL: gl_25645
 static SkillActionRegistrar s_skillActionAtPinionShot{AT_PINION_SHOT, NewAction<CSkillAction_AT_PINION_SHOT, CSkillAction>};
+// OFFSET: 0x0040DAA0
+// FUNCTION: fn_47742
 // GLOBAL: gl_25646
 static SkillActionRegistrar s_skillActionAtPrimalClaw{AT_PRIMAL_CLAW, NewAction<CSkillAction_AT_PRIMAL_CLAW, CSkillAction>};
+// OFFSET: 0x0040DB20
+// FUNCTION: fn_47743
 // GLOBAL: gl_25647
 static SkillActionRegistrar s_skillActionAtPulseOfMadness{AT_PULSE_OF_MADNESS, NewAction<CSkillAction_AT_PULSE_OF_MADNESS, CSkillAction>};
+// OFFSET: 0x0040DBA0
+// FUNCTION: fn_47744
 // GLOBAL: gl_25648
 static SkillActionRegistrar s_skillActionAtQuillSpear{AT_QUILL_SPEAR, NewAction<CSkillAction_AT_QUILL_SPEAR, CSkillAction>};
+// OFFSET: 0x0040DC20
+// FUNCTION: fn_47745
 // GLOBAL: gl_25649
 static SkillActionRegistrar s_skillActionAtQuillSpearS{AT_QUILL_SPEAR_S, NewAction<CSkillAction_AT_QUILL_SPEAR_S, CSkillAction>};
+// OFFSET: 0x0040DCA0
+// FUNCTION: fn_47746
 // GLOBAL: gl_25650
 static SkillActionRegistrar s_skillActionAtRoaringCharge{AT_ROARING_CHARGE, NewAction<CSkillAction_AT_ROARING_CHARGE, CSkillAction>};
+// OFFSET: 0x0040DD20
+// FUNCTION: fn_47747
 // GLOBAL: gl_25651
 static SkillActionRegistrar s_skillActionAtRoaringChargeS{AT_ROARING_CHARGE_S, NewAction<CSkillAction_AT_ROARING_CHARGE_S, CSkillAction>};
+// OFFSET: 0x0040DDA0
+// FUNCTION: fn_47748
 // GLOBAL: gl_25652
 static SkillActionRegistrar s_skillActionAtRoaringPiercer{AT_ROARING_PIERCER, NewAction<CSkillAction_AT_ROARING_PIERCER, CSkillAction>};
+// OFFSET: 0x0040DE20
+// FUNCTION: fn_47749
 // GLOBAL: gl_25653
 static SkillActionRegistrar s_skillActionAtRoaringPiercerS{AT_ROARING_PIERCER_S, NewAction<CSkillAction_AT_ROARING_PIERCER_S, CSkillAction>};
+// OFFSET: 0x0040DEA0
+// FUNCTION: fn_47750
 // GLOBAL: gl_25654
 static SkillActionRegistrar s_skillActionAtSavageLunge{AT_SAVAGE_LUNGE, NewAction<CSkillAction_AT_SAVAGE_LUNGE, CSkillAction>};
+// OFFSET: 0x0040DF20
+// FUNCTION: fn_47751
 // GLOBAL: gl_25655
 static SkillActionRegistrar s_skillActionAtSolidStomp{AT_SOLID_STOMP, NewAction<CSkillAction_AT_SOLID_STOMP, CSkillAction>};
+// OFFSET: 0x0040DFA0
+// FUNCTION: fn_47752
 // GLOBAL: gl_25656
 static SkillActionRegistrar s_skillActionAtTempestFlap{AT_TEMPEST_FLAP, NewAction<CSkillAction_AT_TEMPEST_FLAP, CSkillAction>};
+// OFFSET: 0x0040E020
+// FUNCTION: fn_47753
 // GLOBAL: gl_25657
 static SkillActionRegistrar s_skillActionAtTerraHarvest{AT_TERRA_HARVEST, NewAction<CSkillAction_AT_TERRA_HARVEST, CSkillAction>};
+// OFFSET: 0x0040E0A0
+// FUNCTION: fn_47754
 // GLOBAL: gl_25658
 static SkillActionRegistrar s_skillActionAtTerraWave{AT_TERRA_WAVE, NewAction<CSkillAction_AT_TERRA_WAVE, CSkillAction>};
+// OFFSET: 0x0040E120
+// FUNCTION: fn_47755
 // GLOBAL: gl_25659
 static SkillActionRegistrar s_skillActionAtZephyrLink{AT_ZEPHYR_LINK, NewAction<CSkillAction_AT_ZEPHYR_LINK, CSkillAction>};

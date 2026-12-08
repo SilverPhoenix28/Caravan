@@ -21,6 +21,14 @@ struct ChatRoomTitleInfo {
   /* 0034 */ int memberCount;
   /* 0038 */ int memberLimit;
   /* 003C */ int id;
+
+  ChatRoomTitleInfo() = default;
+  // OFFSET: 0x00D03D40
+  // FUNCTION: fn_21549
+  ChatRoomTitleInfo(const ChatRoomTitleInfo& other) = default;
+  // OFFSET: 0x00D05410
+  // FUNCTION: fn_21565
+  ChatRoomTitleInfo& operator=(const ChatRoomTitleInfo& other) = default;
 };
 
 class UIChatRoomTitle : public UIWindow {

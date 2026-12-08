@@ -56,7 +56,8 @@ struct BlockedCharacter {
 };
 
 struct GuildStorageLogEntry {
-  // INLINED
+  // OFFSET: 0x00D04000
+  // FUNCTION: fn_21553
   GuildStorageLogEntry() : logId(0), quantity(0), operation(0), identified(0), itemType(0), refineLevel(0), category(0), grade(0) {
     SecureZeroMemory(this->characterName, sizeof(this->characterName));
     SecureZeroMemory(this->timestamp, sizeof(this->timestamp));
@@ -80,6 +81,13 @@ struct GuildStorageLogEntry {
   /* 0060 */ unsigned char cards[16];
   /* 0070 */ unsigned char category;
   /* 0072 */ std::int16_t grade;
+
+  // OFFSET: 0x00D03F40
+  // FUNCTION: fn_21552
+  GuildStorageLogEntry(const GuildStorageLogEntry& other) = default;
+  GuildStorageLogEntry(GuildStorageLogEntry&& other) = default;
+  GuildStorageLogEntry& operator=(const GuildStorageLogEntry& other) = default;
+  GuildStorageLogEntry& operator=(GuildStorageLogEntry&& other) = default;
 };
 
 struct SessionRecord6144 {
@@ -87,6 +95,8 @@ struct SessionRecord6144 {
   SessionRecord6144() : registered(0), completed(0), completedAt(0), rewarded(0) {
     std::memset(this->objectives, 0, sizeof(this->objectives));
   }
+
+  SessionRecord6144(const struct AchievementRecordPacket& packet);
 
   /* 0000 */ unsigned char registered;
   /* 0001 */ unsigned char completed;
@@ -110,6 +120,15 @@ struct AchievementRecordPacket {
   /* 0031 */ unsigned char rewarded;
 };
 #pragma pack(pop)
+
+// INLINED
+inline SessionRecord6144::SessionRecord6144(const AchievementRecordPacket& packet) {
+  std::memcpy(this->objectives, packet.objectives, sizeof(this->objectives));
+  this->registered = 1;
+  this->completed = packet.completed;
+  this->completedAt = packet.completedAt;
+  this->rewarded = packet.rewarded;
+}
 
 struct MapPosRect {
   /* 0000 */ int left;
@@ -194,6 +213,14 @@ struct SearchStoreResult {
   /* 0058 */ int price;
   /* 005C */ std::uint16_t quantity;
   /* 0060 */ ITEM_INFO item;
+
+  // OFFSET: 0x00D04460
+  // FUNCTION: fn_21560
+  SearchStoreResult() = default;
+  SearchStoreResult(const SearchStoreResult& other) = default;
+  SearchStoreResult(SearchStoreResult&& other) = default;
+  SearchStoreResult& operator=(const SearchStoreResult& other) = default;
+  SearchStoreResult& operator=(SearchStoreResult&& other) = default;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
@@ -209,7 +236,7 @@ struct SubChatWndInfo {
   /* 003C */ int width;
   /* 0040 */ int height;
 
-  SubChatWndInfo();
+  SubChatWndInfo() noexcept;
   SubChatWndInfo& operator=(const SubChatWndInfo& other);
 };
 
@@ -1066,6 +1093,18 @@ public:
   ITEM_INFO GetMerchantMirrorItemInfoBySequence(int index) const;
   bool HasShopItemIdentity(std::uint32_t id) const;
   bool HasExchangeItem(std::uint32_t id) const;
+  int GetMerchantPurchaseItemNum(std::uint32_t id) const;
+  int GetMerchantMirrorItemNum(std::uint32_t id) const;
+  bool HasMerchantPurchaseItem(std::uint32_t id) const;
+  bool HasMiniPartyRecords() const;
+  bool IsPlayerSkillMode() const;
+  void SetExtendedSkillLevel(int skillId, int level);
+  void ClearStorageItems();
+  void ClearShopItems();
+  void ClearSellItems();
+  void DeleteSkill(std::uint32_t id);
+  int IsNpcStartJob(int job) const;
+  bool IsHyperNoviceJob(int job) const;
   int CountSelectionItems() const;
   int CountDistinctCostumeItems() const;
   int CountDistinctEquippedItems() const;

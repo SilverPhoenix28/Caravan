@@ -31,6 +31,7 @@
 #include "Utility/Math/ClientAngles.h"
 #include "Utility/Text/FormatString.h"
 #include "Contents/Effects/Core/EffectTypes.h"
+#include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Contents/Effects/Particles/EZ2STREffectEx.h"
 #include "Resource/World/TerrainResource.h"
 #include "Script/LuaScript.h"
@@ -807,27 +808,13 @@ void CWarningPlaneEffect::Render() {
 // FUNCTION: fn_07196
 void CCylinderEffect::Render() {
   for (auto it = this->emitters.begin(); it != this->emitters.end(); ++it) {
-    CParticle* particle = *it;
-    if (!particle) {
-      continue;
-    }
-
-    const int texPart = particle->columnIndex;
-    ParticleQuad quad;
-    quad.billboard = false;
-    quad.unused = false;
-    quad.depth = true;
-    quad.top = 0.0f;
-    quad.bottom = 1.0f;
-    quad.left = static_cast<float>(texPart / 21.0);
-    quad.right = static_cast<float>((texPart + 1) / 21.0);
-    particle->Render(quad);
+    this->RenderParticle(*it);
   }
 }
 
 // OFFSET: 0x00710050
 // FUNCTION: fn_46303
-void CCylinderEffect::RenderParticle(CParticle* particle) {
+__forceinline void CCylinderEffect::RenderParticle(CParticle* particle) {
   if (!particle) {
     return;
   }
@@ -864,15 +851,19 @@ bool CDancingKnifeEffect::IsAlive() {
 // FUNCTION: fn_07205
 void CDancingKnifeEffect::Render() {
   for (auto it = this->emitters.begin(); it != this->emitters.end(); ++it) {
-    if (*it) {
-      (*it)->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
-    }
+    this->RenderEmitter(*it);
   }
 
   for (auto it = this->secondStrikeEmitters.begin(); it != this->secondStrikeEmitters.end(); ++it) {
-    if (*it) {
-      (*it)->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
-    }
+    this->RenderEmitter(*it);
+  }
+}
+
+// OFFSET: 0x00710AB0
+// FUNCTION: fn_48441
+__forceinline void CDancingKnifeEffect::RenderEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
 }
 
@@ -932,10 +923,12 @@ void CEternalSlashAttackEffect::OnProcess() {
       continue;
     }
 
-    const vector3d base = {this->position[0], this->position[1], this->position[2]};
-    emitter->position.x = base.x + emitter->offset.x;
-    emitter->position.y = base.y + emitter->offset.y;
-    emitter->position.z = base.z + emitter->offset.z;
+    const float baseX = this->position[0];
+    const float baseY = this->position[1];
+    const float baseZ = this->position[2];
+    emitter->position.z = baseZ + emitter->offset.z;
+    emitter->position.y = baseY + emitter->offset.y;
+    emitter->position.x = baseX + emitter->offset.x;
     emitter->Process(0.0f, 0.0f, 0.0f);
   }
 }
@@ -944,9 +937,15 @@ void CEternalSlashAttackEffect::OnProcess() {
 // FUNCTION: fn_07212
 void CEternalSlashAttackEffect::Render() {
   for (auto it = this->emitters.begin(); it != this->emitters.end(); ++it) {
-    if (*it) {
-      (*it)->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
-    }
+    this->RenderEmitter(*it);
+  }
+}
+
+// OFFSET: 0x007110F0
+// FUNCTION: fn_48443
+__forceinline void CEternalSlashAttackEffect::RenderEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
 }
 
@@ -1063,15 +1062,27 @@ void CFallenAngelEffect::OnProcess() {
   CEZ2STRParticle* emitter = this->emitter;
   emitter->position = vector3d{start.x + dx * speed * 0.09f, start.y + speed * 0.0f, start.z + dz * speed * 0.09f};
 
-  emitter->Process(0.0f, -80.0f, 0.0f);
+  this->ProcessEmitter(emitter);
   this->emitter->elapsedFrames++;
+}
+
+// OFFSET: 0x007117C0
+// FUNCTION: fn_48444
+__forceinline void CFallenAngelEffect::ProcessEmitter(CEZ2STRParticle* emitter) {
+  emitter->Process(0.0f, -80.0f, 0.0f);
 }
 
 // OFFSET: 0x007117F0
 // FUNCTION: fn_07226
 void CFallenAngelEffect::Render() {
-  if (this->emitter) {
-    this->emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
+  this->RenderEmitter(this->emitter);
+}
+
+// OFFSET: 0x00711820
+// FUNCTION: fn_48445
+__forceinline void CFallenAngelEffect::RenderEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
 }
 
@@ -1126,16 +1137,12 @@ bool CFloralFlareRoad::IsAlive() {
 // OFFSET: 0x00711DB0
 // FUNCTION: fn_07233
 void CFloralFlareRoad::OnProcess() {
-  if (this->emitter) {
-    this->emitter->Process(0.0f, -80.0f, 0.0f);
-  }
+  this->ProcessEmitter(this->emitter);
 
   for (auto it = this->emitters.begin(); it != this->emitters.end();) {
     CEZ2STRParticle* emitter = *it;
     if (IsEmitterAlive(emitter) == true) {
-      if (*it) {
-        emitter->Process(0.0f, -80.0f, 0.0f);
-      }
+      this->ProcessEmitter(*it);
       ++it;
     } else {
       FreeParticle(emitter);
@@ -1144,18 +1151,29 @@ void CFloralFlareRoad::OnProcess() {
   }
 }
 
+// OFFSET: 0x00711EA0
+// FUNCTION: fn_48446
+__forceinline void CFloralFlareRoad::ProcessEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->Process(0.0f, -80.0f, 0.0f);
+  }
+}
+
 // OFFSET: 0x00711ED0
 // FUNCTION: fn_07234
 void CFloralFlareRoad::Render() {
-  if (this->emitter) {
-    this->emitter
-      ->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
-  }
+  this->RenderEmitter(this->emitter);
 
   for (auto it = this->emitters.begin(); it != this->emitters.end(); ++it) {
-    if (*it) {
-      (*it)->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
-    }
+    this->RenderEmitter(*it);
+  }
+}
+
+// OFFSET: 0x00711F50
+// FUNCTION: fn_48447
+__forceinline void CFloralFlareRoad::RenderEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
 }
 
@@ -1379,7 +1397,7 @@ void CFootprintStrEffect::SpawnFootprint() {
   direction.x = this->position[0] - this->lastPosition.x;
   direction.y = 0.0f;
   direction.z = this->position[2] - this->lastPosition.z;
-  const float inverse = 1.0f / SquareRoot(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  const float inverse = 1.0f / SquareRoot(direction.x * direction.x + g_zeroValue + direction.z * direction.z);
   direction.x = inverse * direction.x;
   direction.y = inverse * direction.y;
   direction.z = inverse * direction.z;
@@ -1451,24 +1469,30 @@ void CFootprintStrEffect::OnProcess() {
   }
 
   for (auto it = this->emitters.begin(); it != this->emitters.end();) {
-    CEZ2STRParticle* particle = *it;
-    if (particle->Process(0.0f, 0.0f, 0.0f)) {
+    if (this->ProcessEmitter(*it)) {
       ++it;
     } else {
-      FreeParticle(particle);
       it = this->emitters.erase(it);
     }
   }
 
   for (auto it = this->topEmitters.begin(); it != this->topEmitters.end();) {
-    CEZ2STRParticle* particle = *it;
-    if (particle->Process(0.0f, 0.0f, 0.0f)) {
+    if (this->ProcessEmitter(*it)) {
       ++it;
     } else {
-      FreeParticle(particle);
       it = this->topEmitters.erase(it);
     }
   }
+}
+
+// OFFSET: 0x00713F30
+// FUNCTION: fn_48461
+__forceinline bool CFootprintStrEffect::ProcessEmitter(CEZ2STRParticle* emitter) {
+  if (emitter->Process(0.0f, 0.0f, 0.0f)) {
+    return true;
+  }
+  FreeParticle(emitter);
+  return false;
 }
 
 // OFFSET: 0x00713F70
@@ -1579,8 +1603,8 @@ void CFromTheAbyssEffect::UpdateParticle(std::pair<long long, AbyssParticle> par
       }
 
       AbyssParticle& entry = this->particles[id];
-      entry.kind = ABYSS_PARTICLE_LOOP;
       entry.emitter = dying;
+      entry.kind = ABYSS_PARTICLE_LOOP;
       return;
     }
     FollowAbyssOwner(this, emitter);
@@ -1596,10 +1620,15 @@ void CFromTheAbyssEffect::UpdateParticle(std::pair<long long, AbyssParticle> par
 // FUNCTION: fn_07270
 void CFromTheAbyssEffect::Render() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
-    CEZ2STRParticle* emitter = it->second.emitter;
-    if (emitter) {
-      emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
-    }
+    this->RenderEmitter(it->second.emitter);
+  }
+}
+
+// OFFSET: 0x00715D00
+// FUNCTION: fn_48462
+__forceinline void CFromTheAbyssEffect::RenderEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
 }
 
@@ -1670,7 +1699,7 @@ CFullScreenEffect::CFullScreenEffect() : CEffect(EF_NONE), loaded(1) {
 void CFullScreenEffect::Open() {
   std::string texture;
   if (this->id == EF_FROSTBITE_SCREEN) {
-    texture = "effect\\state_effect\\frostbite\\frostbite_screen\\frostbite_screen.tga";
+    texture.assign("effect\\state_effect\\frostbite\\frostbite_screen\\frostbite_screen.tga", 67);
     this->retained = 1;
     for (long long i = 0; i < 4; ++i) {
       CParticle* particle = CreateParticle(&this->positionVector, 0x201);
@@ -1755,6 +1784,54 @@ void CFullScreenEffect::Render() {
   }
 }
 
+// OFFSET: 0x00717180
+// FUNCTION: fn_48460
+void CFullScreenEffect::RenderParticle(CParticle* particle) {
+  if (!particle) {
+    return;
+  }
+
+  RenderPrimitive& primitive = particle->primitive;
+  primitive.texture = particle->texture;
+  const float left = g_textureOffsetX / primitive.texture->TextureWidth();
+  const float right = (primitive.texture->Width() + g_textureOffsetX) / primitive.texture->TextureWidth();
+  const float top = g_textureOffsetY / primitive.texture->TextureHeight();
+  const float bottom = (primitive.texture->Height() + g_textureOffsetY) / primitive.texture->TextureHeight();
+  const std::uint32_t color = ((particle->alpha << 8 | particle->red) << 8 | particle->green) << 8 | particle->blue;
+
+  RenderVertex* vertices = primitive.quad;
+  switch (particle->columnIndex) {
+  case FULL_SCREEN_EFFECT_TOP_LEFT:
+    SetScreenVertex(vertices[0], 0.0f, 0.0f, color, right, top);
+    SetScreenVertex(vertices[1], static_cast<float>(g_renderer->viewport.centerX), 0.0f, color, left, top);
+    SetScreenVertex(vertices[2], 0.0f, static_cast<float>(g_renderer->viewport.centerY), color, right, bottom);
+    SetScreenVertex(vertices[3], static_cast<float>(g_renderer->viewport.centerX), static_cast<float>(g_renderer->viewport.centerY), color, left, bottom);
+    break;
+  case FULL_SCREEN_EFFECT_TOP_RIGHT:
+    SetScreenVertex(vertices[0], static_cast<float>(g_renderer->viewport.centerX), 0.0f, color, left, top);
+    SetScreenVertex(vertices[1], static_cast<float>(g_renderer->viewport.width), 0.0f, color, right, top);
+    SetScreenVertex(vertices[2], static_cast<float>(g_renderer->viewport.centerX), static_cast<float>(g_renderer->viewport.centerY), color, left, bottom);
+    SetScreenVertex(vertices[3], static_cast<float>(g_renderer->viewport.width), static_cast<float>(g_renderer->viewport.centerY), color, right, bottom);
+    break;
+  case FULL_SCREEN_EFFECT_BOTTOM_LEFT:
+    SetScreenVertex(vertices[0], 0.0f, static_cast<float>(g_renderer->viewport.centerY), color, right, bottom);
+    SetScreenVertex(vertices[1], static_cast<float>(g_renderer->viewport.centerX), static_cast<float>(g_renderer->viewport.centerY), color, left, bottom);
+    SetScreenVertex(vertices[2], 0.0f, static_cast<float>(g_renderer->viewport.height), color, right, top);
+    SetScreenVertex(vertices[3], static_cast<float>(g_renderer->viewport.centerX), static_cast<float>(g_renderer->viewport.height), color, left, top);
+    break;
+  case FULL_SCREEN_EFFECT_BOTTOM_RIGHT:
+    SetScreenVertex(vertices[0], static_cast<float>(g_renderer->viewport.centerX), static_cast<float>(g_renderer->viewport.centerY), color, left, bottom);
+    SetScreenVertex(vertices[1], static_cast<float>(g_renderer->viewport.width), static_cast<float>(g_renderer->viewport.centerY), color, right, bottom);
+    SetScreenVertex(vertices[2], static_cast<float>(g_renderer->viewport.centerX), static_cast<float>(g_renderer->viewport.height), color, left, top);
+    SetScreenVertex(vertices[3], static_cast<float>(g_renderer->viewport.width), static_cast<float>(g_renderer->viewport.height), color, right, top);
+    break;
+  }
+
+  primitive.sourceBlend = particle->sourceBlend;
+  primitive.destinationBlend = particle->destinationBlend;
+  g_renderer->Submit(&primitive, particle->flags);
+}
+
 // OFFSET: 0x007176E0
 // FUNCTION: fn_07280
 CGaleStorm::CGaleStorm() : CEffect(EF_GALE_STORM), countLow(5), countHigh(0) {
@@ -1787,9 +1864,15 @@ bool CGaleStorm::IsAlive() {
 // FUNCTION: fn_07288
 void CGaleStorm::Render() {
   for (auto it = this->emitters.begin(); it != this->emitters.end(); ++it) {
-    if (*it) {
-      (*it)->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
-    }
+    this->RenderEmitter(*it);
+  }
+}
+
+// OFFSET: 0x00718090
+// FUNCTION: fn_48449
+__forceinline void CGaleStorm::RenderEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
 }
 
@@ -1885,16 +1968,21 @@ void CHawkVumerangEffect::OnProcess() {
 // FUNCTION: fn_07301
 void CHawkVumerangEffect::Render() {
   for (auto it = this->emitters.begin(); it != this->emitters.end(); ++it) {
-    CEZ2STRParticle* particle = *it;
-    if (particle) {
-      particle->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
-    }
+    this->RenderEmitter(*it);
+  }
+}
+
+// OFFSET: 0x00718EC0
+// FUNCTION: fn_48463
+__forceinline void CHawkVumerangEffect::RenderEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
 }
 
 // OFFSET: 0x00719030
 // FUNCTION: fn_07303
-CDropItemEffect::CDropItemEffect()
+CItemDropEffect::CItemDropEffect()
     : CEffect(EF_NONE), emitterCount(2), soundPath("wav\\effect\\") {
   this->position = vector3d{};
   this->emitters.reserve(this->emitterCount);
@@ -1902,7 +1990,7 @@ CDropItemEffect::CDropItemEffect()
 
 // OFFSET: 0x00719400
 // FUNCTION: fn_07307
-void CDropItemEffect::Open() {
+void CItemDropEffect::Open() {
   if (!g_modeMgr.GetGameMode()->scene) {
     return;
   }
@@ -1933,7 +2021,7 @@ void CDropItemEffect::Open() {
 
 // OFFSET: 0x00719520
 // FUNCTION: fn_07308
-void CDropItemEffect::InitEvents() {
+void CItemDropEffect::InitEvents() {
   for (std::size_t i = 0; i < this->emitters.size(); ++i) {
     if (this->emitters[i]) {
       this->emitters[i]->m_loop = 1;
@@ -1946,7 +2034,7 @@ void CDropItemEffect::InitEvents() {
 
 // OFFSET: 0x00719660
 // FUNCTION: fn_07309
-bool CDropItemEffect::IsAlive() {
+bool CItemDropEffect::IsAlive() {
   if (this->actor == 0) {
     return false;
   }
@@ -1960,7 +2048,7 @@ bool CDropItemEffect::IsAlive() {
 
 // OFFSET: 0x00719690
 // FUNCTION: fn_07310
-void CDropItemEffect::OpenEmitters() {
+void CItemDropEffect::OpenEmitters() {
   switch (this->id) {
   case EF_DROPITEM_BLUE:
     this->emitters[0]->Open("new_dropitem\\dropitem_blue\\dropitem_blue\\dropitem_blue.str");
@@ -1997,7 +2085,7 @@ void CDropItemEffect::OpenEmitters() {
 
 // OFFSET: 0x00719C30
 // FUNCTION: fn_07311
-void CDropItemEffect::OnProcess() {
+void CItemDropEffect::OnProcess() {
   for (std::size_t i = 0; i < this->emitters.size(); ++i) {
     if (this->emitters[i]) {
       this->emitters[i]->Process(0.0f, 0.0f, 0.0f);
@@ -2008,7 +2096,7 @@ void CDropItemEffect::OnProcess() {
 
 // OFFSET: 0x00719CA0
 // FUNCTION: fn_07312
-void CDropItemEffect::Render() {
+void CItemDropEffect::Render() {
   for (std::size_t i = 0; i < this->emitters.size(); ++i) {
     if (this->emitters[i]) {
       this->emitters[i]->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
@@ -2325,8 +2413,8 @@ void CNewCloudKillEffect::OnProcess() {
     }
 
     const float fall = particle->speedParameter * g_projectionDepthNumerator;
-    particle->offsetY -= fall;
     particle->offsetX += 0.0f;
+    particle->offsetY -= fall;
     particle->offsetZ += 0.0f;
 
     particle->position.z = particle->offsetZ + this->position[2];
@@ -2413,8 +2501,8 @@ void CNewCloudKillEffect::OnProcess() {
     }
 
     const float fall = particle->speedParameter * g_projectionDepthNumerator;
-    particle->offsetY -= fall;
     particle->offsetX += 0.0f;
+    particle->offsetY -= fall;
     particle->offsetZ += 0.0f;
 
     particle->position.z = particle->offsetZ + this->position[2];
@@ -2483,15 +2571,17 @@ bool CPetitioEffect::IsAlive() {
 // FUNCTION: fn_07349
 void CPetitioEffect::OnProcess() {
   for (auto it = this->emitters.begin(); it != this->emitters.end(); ++it) {
-    CEZ2STRParticle* emitter = *it;
-    if (!emitter) {
-      continue;
-    }
+    this->ProcessEmitter(*it);
+  }
+}
 
-    CEZ2STRParticle* particle = emitter;
+// OFFSET: 0x0071FB10
+// FUNCTION: fn_48467
+__forceinline void CPetitioEffect::ProcessEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
     const vector3d position = {this->position[0] + 0.0f, this->position[1] - 12.0f, this->position[2] + 0.0f};
-    particle->position = position;
-    particle->Process(0.0f, 0.0f, 0.0f);
+    emitter->position = position;
+    emitter->Process(0.0f, 0.0f, 0.0f);
   }
 }
 
@@ -2499,9 +2589,15 @@ void CPetitioEffect::OnProcess() {
 // FUNCTION: fn_07350
 void CPetitioEffect::Render() {
   for (auto it = this->emitters.begin(); it != this->emitters.end(); ++it) {
-    if (*it) {
-      (*it)->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
-    }
+    this->RenderEmitter(*it);
+  }
+}
+
+// OFFSET: 0x0071FBC0
+// FUNCTION: fn_48464
+__forceinline void CPetitioEffect::RenderEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
 }
 
@@ -2984,10 +3080,15 @@ bool CSavageImpactEffect::IsAlive() {
 // OFFSET: 0x007224A0
 // FUNCTION: fn_07386
 void CSavageImpactEffect::OnProcess() {
-  CEZ2STRParticle* particle = this->emitter;
+  this->ProcessEmitter(this->emitter);
+}
+
+// OFFSET: 0x00722500
+// FUNCTION: fn_48465
+__forceinline void CSavageImpactEffect::ProcessEmitter(CEZ2STRParticle* emitter) {
   const vector3d position = {this->position[0] + 0.0f, this->position[1] - 12.0f, this->position[2] + 0.0f};
-  particle->position = position;
-  particle->Process(0.0f, 0.0f, 0.0f);
+  emitter->position = position;
+  emitter->Process(0.0f, 0.0f, 0.0f);
 }
 
 // OFFSET: 0x00722560
@@ -3625,7 +3726,7 @@ void CSavageImpactEffect::Close() {
 
 // OFFSET: 0x007193B0
 // FUNCTION: fn_07306
-void CDropItemEffect::Close() {
+void CItemDropEffect::Close() {
   for (std::size_t i = 0; i < this->emitters.size(); ++i) {
     if (this->emitters[i] != nullptr) {
       FreeParticle(this->emitters[i]);
@@ -3829,9 +3930,9 @@ void CSevereRainStorm::SpawnGrenades() {
   const long long ranges[5] = {11, 11, 11, 9, 9};
   const long long spread = ranges[std::min(static_cast<unsigned int>(this->effectLevel), 5u) - 1] * 50;
   for (int count = 0; count < (this->effectLevel + 1) / 2; ++count) {
-    const float half = static_cast<float>(spread) * 0.5f;
     vector3d position = Add(this->positionVector, vector3d{0.0f, -15.0f, 0.0f});
     const int randomRange = static_cast<int>(spread) + 1;
+    const float half = static_cast<float>(spread) * 0.5f;
     position.x = (static_cast<float>(ClampedRandom(randomRange)) - half) * 0.1f + position.x;
     position.z = (static_cast<float>(ClampedRandom(randomRange)) - half) * 0.1f + position.z;
 
@@ -4091,9 +4192,7 @@ void CSevereRainStorm::OnProcess() {
         FollowGalaxyOwner(this, *it);
       }
 
-      if (*it) {
-        (*it)->Process(0.0f, 0.0f, 0.0f);
-      }
+      this->ProcessEmitter(*it);
       ++it;
     } else {
       FreeParticle(*it);
@@ -4101,6 +4200,14 @@ void CSevereRainStorm::OnProcess() {
     }
   }
   ++this->elapsedFrames;
+}
+
+// OFFSET: 0x00727C40
+// FUNCTION: fn_48466
+__forceinline void CSevereRainStorm::ProcessEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->Process(0.0f, 0.0f, 0.0f);
+  }
 }
 
 // OFFSET: 0x00727C70
@@ -4453,12 +4560,7 @@ void CDancingKnifeEffect::Open() {
 void CDancingKnifeEffect::OnProcess() {
   for (auto it = this->emitters.begin(); it != this->emitters.end();) {
     if (IsEmitterAlive(*it) == true) {
-      CEZ2STRParticle* emitter = *it;
-      if (emitter) {
-        const vector3d position = {this->position[0] + 0.0f, this->position[1] - 12.0f, this->position[2] + 0.0f};
-        emitter->position = position;
-        emitter->Process(0.0f, 0.0f, 0.0f);
-      }
+      this->ProcessEmitter(*it);
       ++it;
     } else {
       FreeParticle(*it);
@@ -4471,12 +4573,17 @@ void CDancingKnifeEffect::OnProcess() {
   }
 
   for (auto it = this->secondStrikeEmitters.begin(); it != this->secondStrikeEmitters.end(); ++it) {
-    CEZ2STRParticle* emitter = *it;
-    if (emitter) {
-      const vector3d position = {this->position[0] + 0.0f, this->position[1] - 12.0f, this->position[2] + 0.0f};
-      emitter->position = position;
-      emitter->Process(0.0f, 0.0f, 0.0f);
-    }
+    this->ProcessEmitter(*it);
+  }
+}
+
+// OFFSET: 0x007109C0
+// FUNCTION: fn_48440
+__forceinline void CDancingKnifeEffect::ProcessEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    const vector3d position = {this->position[0] + 0.0f, this->position[1] - 12.0f, this->position[2] + 0.0f};
+    emitter->position = position;
+    emitter->Process(0.0f, 0.0f, 0.0f);
   }
 }
 
@@ -4733,14 +4840,14 @@ void CGravityControlEffect::Close() {
     return;
   }
 
-  actor->render.position.y = g_modeMgr.GetGameMode()->scene->terrain->Height(actor->render.position.x, actor->render.position.z);
+  actor->placement.position.y = g_modeMgr.GetGameMode()->scene->terrain->Height(actor->placement.position.x, actor->placement.position.z);
   actor->positionDelta.x = 0.0f;
   actor->positionDelta.y = 0.0f;
   actor->positionDelta.z = 0.0f;
 
   if (this->id == EF_GRAVITY_CONTROL) {
     CRenderObject* player = g_modeMgr.GetGameMode()->scene->player;
-    const vector3d playerPosition = player->render.position;
+    const vector3d playerPosition = player->placement.position;
     g_soundMgr->PlayWave("effect\\t_공격력.wav", this->position[0] - playerPosition.x, 0.0f, this->position[2] - playerPosition.z, 250, 40, 1.0f, 0);
   }
 }
@@ -4756,15 +4863,15 @@ void CGravityControlEffect::OnProcess() {
   this->heightOffset = std::max(this->heightOffset - g_depthAverageHalf, this->minimumHeightOffset);
 
   CGameMode* mode = g_modeMgr.GetGameMode();
-  const float z = actor->render.position.z;
-  const float x = actor->render.position.x;
+  const float z = actor->placement.position.z;
+  const float x = actor->placement.position.x;
   const float height = mode->scene->terrain->Height(x, z);
   const int offset = static_cast<int>(this->heightOffset);
   const vector3d vectorValue = {0.0f, static_cast<float>(offset), 0.0f};
   actor->positionDelta.x = vectorValue.x;
   actor->positionDelta.z = vectorValue.z;
   actor->positionDelta.y = vectorValue.y;
-  actor->render.position.y = height + this->heightOffset;
+  actor->placement.position.y = height + this->heightOffset;
 
   if (this->target) {
     this->target->Process(0.0f, 0.0f, 0.0f);
@@ -4833,14 +4940,20 @@ void CGaleStorm::OnProcess() {
   for (auto it = this->emitters.begin(); it != this->emitters.end();) {
     CEZ2STRParticle* emitter = *it;
     if (IsEmitterAlive(emitter) == true) {
-      if (*it) {
-        emitter->Process(0.0f, 0.0f, 0.0f);
-      }
+      this->ProcessEmitter(*it);
       ++it;
     } else {
       FreeParticle(emitter);
       it = this->emitters.erase(it);
     }
+  }
+}
+
+// OFFSET: 0x00718010
+// FUNCTION: fn_48448
+__forceinline void CGaleStorm::ProcessEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    emitter->Process(0.0f, 0.0f, 0.0f);
   }
 }
 

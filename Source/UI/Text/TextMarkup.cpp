@@ -1,4 +1,5 @@
 #include "UI/Text/ColoredText.h"
+#include "Resource/Json/JsonCppLoader.h"
 #include "UI/Text/TextMarkup.h"
 #include "UI/Buttons/UITextButton.h"
 #include "UI/Text/UITextViewer.h"
@@ -162,10 +163,12 @@ const std::string UIWindow::RemoveTextLinkInfo(const std::string& source) {
 
     const int close = static_cast<int>(text.find(g_infoTagEnd.data(), 0, g_infoTagEnd.size()));
 
-    if (close != -1) {
-      text = text.substr(close + g_infoTagEnd.size());
-      position = static_cast<int>(text.find(g_infoTagBegin.data(), 0, g_infoTagBegin.size()));
+    if (close == -1) {
+      continue;
     }
+
+    text = text.substr(g_infoTagEnd.size() + close);
+    position = static_cast<int>(text.find(g_infoTagBegin.data(), 0, g_infoTagBegin.size()));
   } while (position != -1);
 
   return result + text;

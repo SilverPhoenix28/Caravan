@@ -58,6 +58,18 @@ namespace {
   DWORD g_locationTick;
 }
 
+// OFFSET: 0x00B89940
+// FUNCTION: fn_19387
+__declspec(noinline) bool CNaviData::SetDestination(CNaviInfo* info, int cellX, int cellY) {
+  if (info == nullptr) {
+    return false;
+  }
+  this->info = info;
+  this->cellX = cellX;
+  this->cellY = cellY;
+  return true;
+}
+
 // OFFSET: 0x00B99890
 // FUNCTION: fn_19614
 void CNavigationManager::DrawRoute(const float* matrix) {
@@ -626,7 +638,6 @@ bool CNavigationManager::StartNavigation(std::string name, int type, unsigned ch
     }
   }
 
-  bool succeeded = false;
   NavigationTarget target(type, nullptr);
   std::string text = info->GetName();
   if (type == NAVIGATION_TARGET_MAP) {
@@ -634,7 +645,8 @@ bool CNavigationManager::StartNavigation(std::string name, int type, unsigned ch
   } else if (type == NAVIGATION_TARGET_NPC) {
     CNavi_Object* npc = info->FindNpcAt(x, y);
     if (!npc) {
-      goto missingObject;
+      this->ShowRouteResult(NAVIGATION_RESULT_NO_DATA, NAVIGATION_RESULT_DISPLAY_CHAT);
+      return false;
     }
     text.push_back(' ');
     text += npc->GetName();
@@ -642,7 +654,8 @@ bool CNavigationManager::StartNavigation(std::string name, int type, unsigned ch
   } else if (type == NAVIGATION_TARGET_MOB) {
     CNavi_Object* mob = info->FindMobByIndex(id);
     if (!mob) {
-      goto missingObject;
+      this->ShowRouteResult(NAVIGATION_RESULT_NO_DATA, NAVIGATION_RESULT_DISPLAY_CHAT);
+      return false;
     }
     text.push_back(' ');
     text += mob->GetName();
@@ -650,7 +663,7 @@ bool CNavigationManager::StartNavigation(std::string name, int type, unsigned ch
   } else if (type == NAVIGATION_TARGET_CELL) {
     target.object = info;
   } else {
-    goto cleanup;
+    return false;
   }
 
   this->currentTarget = this->savedTarget = target;
@@ -668,7 +681,7 @@ bool CNavigationManager::StartNavigation(std::string name, int type, unsigned ch
     const int result = this->Navigate(x, y);
     this->ShowRouteResult(result, NAVIGATION_RESULT_DISPLAY_CHAT);
     if (result < NAVIGATION_RESULT_SUCCESS) {
-      goto cleanup;
+      return false;
     }
   }
 
@@ -709,13 +722,7 @@ bool CNavigationManager::StartNavigation(std::string name, int type, unsigned ch
       Replay::Instance().Record(static_cast<std::uint16_t>(record.length), packet, 0x29, 0);
     }
   }
-  succeeded = true;
-  goto cleanup;
-
-missingObject:
-  this->ShowRouteResult(NAVIGATION_RESULT_NO_DATA, NAVIGATION_RESULT_DISPLAY_CHAT);
-cleanup:
-  return succeeded;
+  return true;
 }
 
 // OFFSET: 0x00B995D0
@@ -772,13 +779,10 @@ void CNavigationManager::SaveSettings() {
   }
 }
 
+__forceinline std::vector<unsigned char> MakeReplayTaggedRecord(std::uint16_t id, const void* data, std::uint32_t bytes);
+
 namespace {
 #pragma pack(push, 1)
-struct ReplayTaggedRecordHeader {
-  /* 0000 */ std::uint16_t id;
-  /* 0002 */ std::uint32_t bytes;
-};
-
 struct NaviStateListRecord {
   /* 0000 */ int count;
 };
@@ -793,18 +797,6 @@ struct NaviStateDataRecord {
 
 static_assert(sizeof(NaviStateListRecord) == 4);
 static_assert(sizeof(NaviStateDataRecord) == 0x20);
-
-// INLINED
-__forceinline std::vector<unsigned char> MakeReplayTaggedRecord(std::uint16_t id, const void* data, std::uint32_t bytes) {
-  std::vector<unsigned char> record(bytes + sizeof(ReplayTaggedRecordHeader), 0);
-  ReplayTaggedRecordHeader* header = reinterpret_cast<ReplayTaggedRecordHeader*>(record.data());
-  header->id = id;
-  header->bytes = bytes;
-  if (bytes != 0) {
-    std::memcpy(record.data() + sizeof(ReplayTaggedRecordHeader), data, bytes);
-  }
-  return record;
-}
 
 // INLINED
 __forceinline std::vector<char> WriteLink(CNavi_Link* link) {
@@ -1684,8 +1676,8 @@ bool CNavigationManager::RouteToSavedTarget(int cellX, int cellY) {
   std::vector<NaviLink>& endLinks = this->data.endLinks;
   endLinks.clear();
   const int type = this->savedTarget.type;
-  volatile int x = -1;
-  volatile int y = -1;
+  int x = -1;
+  int y = -1;
   CNaviInfo* info;
   if (type == NAVIGATION_TARGET_NPC) {
     CNavi_Object* object = static_cast<CNavi_Object*>(this->savedTarget.object);
@@ -2039,15 +2031,7 @@ int CNavigationManager::LoadReplayState(const std::vector<unsigned char>& data) 
         offset += header.size;
         break;
       case NAVIGATION_REPLAY_END:
-        if (this->viewMode == NAVIGATION_VIEW_SEARCH) {
-          this->LoadTargetPreview();
-          g_windowMgr.EnsureWindow(WID_NAVIGATIONV4WND);
-        } else if (this->viewMode == NAVIGATION_VIEW_ROUTE) {
-          this->ShowRouteResult(this->RouteFromPlayer(), NAVIGATION_RESULT_DISPLAY_CHAT);
-          if (!this->hideWindow) {
-            g_windowMgr.EnsureWindow(WID_NAVIGATIONV4WND);
-          }
-        }
+        this->ResumeRoute();
         return static_cast<int>(offset);
       default:
         offset += header.size;

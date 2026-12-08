@@ -721,32 +721,9 @@ std::pair<unsigned int, int> UITagListBox::FindTagPosition(int offset, int lineC
     bytes += length;
     if (bytes > offset) {
       const int prefixLength = length - bytes + offset;
-      const std::string* const volatile& line = text;
-      const std::string stripped = StripColorTokens(std::string_view(line[index].c_str(), prefixLength));
+      const std::string stripped = StripColorTokens(TextSpan{text[index].c_str(), static_cast<std::size_t>(prefixLength)});
       position.first = index;
       position.second = this->TextWidth(stripped.substr(0, prefixLength).c_str(), 0, 0, 12, 0, 0) + 2;
-      break;
-    }
-  }
-  return position;
-}
-
-// INLINED
-static __forceinline std::pair<unsigned int, int> FindTagPositionInlined(UITagListBox* self, int offset, int lineCount) {
-  std::pair<unsigned int, int> position;
-  position.second = 0;
-  position.first = 0;
-  const std::string* text = self->lines.data();
-  const unsigned int count = static_cast<unsigned int>(self->lines.size());
-  int bytes = 0;
-  for (unsigned int index = count - lineCount; index < count; ++index) {
-    const int length = static_cast<int>(text[index].size());
-    bytes += length;
-    if (bytes > offset) {
-      const int prefixLength = length - bytes + offset;
-      const std::string stripped = StripColorTokens(std::string_view(text[index].c_str(), prefixLength));
-      position.first = index;
-      position.second = self->TextWidth(stripped.substr(0, prefixLength).c_str(), 0, 0, 12, 0, 0) + 2;
       break;
     }
   }
@@ -815,11 +792,60 @@ void UITagListBox::AddTagButton(STagInfoV2 tag, int lineCount) {
     }
   }
 
-  const auto position = FindTagPositionInlined(this, tag.startOffset, lineCount);
+  const auto position = this->FindTagPosition(tag.startOffset, lineCount);
   button->m_value = position.first;
   button->Move(position.second, -100);
   this->AddChild(button);
   this->m_tagWindows.push_back(button);
+}
+
+// OFFSET: 0x009BBB90
+// FUNCTION: fn_48549
+void UITagListBox::SetTagButtonData(UITagButton* button, std::string data, int type) {
+  if (button == nullptr || data.empty()) {
+    return;
+  }
+
+  switch (type) {
+  case LINE_SEGMENT_NAVI: {
+    std::string remaining = data;
+    std::size_t separator = remaining.find(",");
+    while (separator != std::string::npos) {
+      const std::string field = remaining.substr(0, separator);
+      button->AddString(field);
+      remaining = remaining.substr(separator + 1);
+      separator = remaining.find(",");
+    }
+    button->AddString(remaining);
+    break;
+  }
+  case LINE_SEGMENT_ITEM: {
+    std::string remaining = data;
+    std::size_t separator = remaining.find(",");
+    while (separator != std::string::npos) {
+      const std::string field = remaining.substr(0, separator);
+      button->AddString(field);
+      remaining = remaining.substr(separator + 1);
+      separator = remaining.find(",");
+    }
+    button->AddString(remaining);
+    int id = 0;
+    if (!button->GetString(1).empty()) {
+      id = std::atoi(button->GetString(1).c_str());
+    }
+    button->item.identity[0] = id;
+    button->item.identified = 1;
+    button->item.refiningLevel = 0;
+    button->item.itemId = static_cast<const std::string&>(button->GetString(0));
+    break;
+  }
+  case LINE_SEGMENT_ITEM_LINK: {
+    std::vector<int> fields;
+    this->DecodeItemFields(data, fields);
+    this->ItemFromFields(fields, button->item);
+    break;
+  }
+  }
 }
 
 // OFFSET: 0x009B7320

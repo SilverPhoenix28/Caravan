@@ -1,4 +1,5 @@
 #include "Client/Mode/GameModeEnums.h"
+#include "Resource/Json/JsonCppLoader.h"
 #include "UI/Items/UIIllustWnd.h"
 #include <new>
 #include "UI/Window/WindowId.h"
@@ -264,8 +265,8 @@ void CGameMode::DrawMiniMap() {
     const int width = this->scene->terrain->width;
     const int height = this->scene->terrain->height;
     const CPlayer* player = this->scene->player;
-    const float worldX = player->render.position.x;
-    const float worldZ = player->render.position.z;
+    const float worldX = player->placement.position.x;
+    const float worldZ = player->placement.position.z;
     int row;
     int column;
     this->WorldCell(worldX, worldZ, column, row);
@@ -472,6 +473,7 @@ void CGameMode::DrawMiniMapMarker(
   }
 
   RECT rect;
+  RECT vertical;
   rect.left = static_cast<int>(drawX - size);
   rect.top = static_cast<int>(drawY - size);
   rect.right = static_cast<int>(size + drawX);
@@ -511,7 +513,6 @@ void CGameMode::DrawMiniMapMarker(
     horizontal.top = rect.top;
     horizontal.right = static_cast<int>(arm + drawX);
     horizontal.bottom = rect.bottom;
-    RECT vertical;
     vertical.left = rect.left;
     vertical.top = static_cast<int>(drawY - arm);
     vertical.right = rect.right;
@@ -856,10 +857,11 @@ void CGameMode::RefreshMiniMapTooltips() {
       }
       this->miniMapTooltipWindows.clear();
     } else {
-      for (auto it = this->miniMapTooltipWindows.begin(), end = this->miniMapTooltipWindows.end(); it != end; ++it) {
+      auto& windows = this->miniMapTooltipWindows;
+      for (auto it = windows.begin(), end = windows.end(); it != end; ++it) {
         if (it->second.text == this->miniMapIllustration.text) {
           g_windowMgr.CloseWindow(it->first);
-          this->miniMapTooltipWindows.erase(it);
+          windows.erase(it);
           return;
         }
       }

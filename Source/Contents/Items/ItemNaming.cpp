@@ -16,13 +16,6 @@
 #include <vector>
 #include "Resource/MSGSTRINGID.h"
 
-#pragma pack(push, 1)
-struct ReplayTaggedRecordHeader {
-  /* 0000 */ std::uint16_t id;
-  /* 0002 */ std::uint32_t bytes;
-};
-#pragma pack(pop)
-
 static_assert(sizeof(ReplayTaggedRecordHeader) == 6);
 
 // GLOBAL: gl_24725
@@ -293,15 +286,15 @@ int ITEM_INFO::Slots(char* output, int& capacity, unsigned char consume) const {
   }
 
   const int bytes = StringFormat(output, capacity, _TRUNCATE, " [%d]", slots);
-  if (bytes <= 0) {
-    return 0;
+  if (bytes > 0) {
+    if (consume) {
+      capacity -= bytes;
+    }
+
+    return bytes;
   }
 
-  if (consume) {
-    capacity -= bytes;
-  }
-
-  return bytes;
+  return 0;
 }
 
 namespace {

@@ -170,8 +170,8 @@ void FuncDrawWNDChar::Draw(bool option) {
         }
       }
 
-      int x = this->m_x + cell.x + offset.x;
       int y = cell.y + this->m_y + offset.y;
+      int x = this->m_x + cell.x + offset.x;
       int clip = y;
       int top = 0;
       if (y >= 0) {
@@ -255,6 +255,69 @@ std::list<int> FuncDrawWNDChar::DrawOrder() {
     }
   }
   return layers;
+}
+
+// OFFSET: 0x007E4D40
+// FUNCTION: fn_48406
+void FuncDrawWNDChar::DrawLayer(int layer, const std::pair<CSprRes*, CActRes*>& resource, const ActionFrame* frame, const std::uint32_t* palette, FuncDrawOffset offset) {
+  const SpriteFrameCell& cell = frame->Cell(this->IsSpecialLayer(layer));
+  if (cell.image == -1) {
+    return;
+  }
+
+  SpriteAtlasRecord record{};
+  record.u0 = 0.0f;
+  record.v0 = 0.0f;
+  const SpriteRleImage* image = resource.first->images[cell.imageType][cell.image];
+  CTexture* texture;
+  if (cell.imageType == 0) {
+    texture = g_renderer->atlas.Find(image, palette, record);
+    if (!texture) {
+      texture = g_renderer->atlas.Insert(image, palette, record);
+    }
+  } else {
+    texture = static_cast<CTexture*>(const_cast<void*>(image->surface));
+  }
+
+  int y = cell.y + this->m_y + offset.y;
+  int x = this->m_x + cell.x + offset.x;
+  int clip = y;
+  int top = 0;
+  if (y >= 0) {
+    clip = 0;
+    top = y;
+  }
+  if (clip <= top) {
+    this->m_window->geometry.surface->DrawSurface(
+      x, top, texture, static_cast<int>(record.u0 * 256.0f), static_cast<int>(record.v0 * 256.0f - static_cast<float>(clip)), image->width,
+      image->height + clip, cell.mirrored, image->doubleWidth + 1, image->doubleHeight + 1, 0
+    );
+  }
+}
+
+// OFFSET: 0x007E4E80
+// FUNCTION: fn_48407
+void FuncDrawWNDChar::DrawLayerOverlay(int layer, const std::pair<CSprRes*, CActRes*>& resource, const ActionFrame* frame, const std::uint32_t* palette, FuncDrawOffset offset) {
+  const SpriteFrameCell& cell = frame->Cell(this->IsSpecialLayer(layer));
+  if (cell.image == -1) {
+    return;
+  }
+
+  SpriteAtlasRecord record{};
+  record.u0 = 0.0f;
+  record.v0 = 0.0f;
+  const SpriteRleImage* image = resource.first->images[cell.imageType][cell.image];
+  if (cell.imageType == 0 && !g_renderer->atlas.Find(image, palette, record)) {
+    g_renderer->atlas.Insert(image, palette, record);
+  }
+
+  float scale = g_session.GetSkillFactor(this->m_job);
+  UIWindow* window = this->m_window;
+  window->AddSpriteCellOverlay(
+    this->m_x + static_cast<int>(static_cast<float>(offset.x) * scale), this->m_y + static_cast<int>(static_cast<float>(offset.y) * scale),
+    reinterpret_cast<std::intptr_t>(resource.second), reinterpret_cast<std::intptr_t>(resource.first), image, &cell, scale, static_cast<float>(cell.rotation), window->Color(),
+    palette, 1.0f
+  );
 }
 
 // OFFSET: 0x007E4FB0

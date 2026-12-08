@@ -120,7 +120,7 @@ void CSaintCastingEffect::Close() {
 // FUNCTION: fn_19163
 void CSaintCastingEffect::Open() {
   CWorld* world = g_modeMgr.GetGameMode()->scene;
-  const vector3d& player = world->player->render.position;
+  const vector3d& player = world->player->placement.position;
 
   switch (this->id) {
   case EF_BEGINSPELL:
@@ -359,7 +359,9 @@ void CSaintCastingEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
     vector3d& position = (*it)->position;
-    position = vector3d{this->position[0], this->position[1], this->position[2]};
+    position.x = this->position[0];
+    position.y = this->position[1];
+    position.z = this->position[2];
     UpdateParticleInlined(this, particle);
 
     ++particle->elapsedFrames;

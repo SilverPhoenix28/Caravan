@@ -537,8 +537,9 @@ void CSession::RefreshTrackedAchievement(int id) {
   }
 
   const SessionRecord6144 progress = [](int key) -> SessionRecord6144 {
+    const auto end = g_session.achievements.end();
     const auto foundRecord = g_session.achievements.find(key);
-    if (foundRecord != g_session.achievements.end()) {
+    if (foundRecord != end) {
       return foundRecord->second;
     }
 
@@ -872,11 +873,7 @@ bool CSession::InitFogParameterTable() {
       start = cursor + 1;
     }
 
-    std::sort(this->m_fogParameters.begin(), this->m_fogParameters.end(),
-              [](const std::pair<std::string, std::vector<std::string>>& left,
-                 const std::pair<std::string, std::vector<std::string>>& right) {
-                return std::strcmp(left.first.c_str(), right.first.c_str()) < 0;
-              });
+    std::sort(this->m_fogParameters.begin(), this->m_fogParameters.end(), SessionParameterNameLess());
     result = true;
     file.Close();
   }

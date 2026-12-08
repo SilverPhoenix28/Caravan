@@ -139,6 +139,8 @@ namespace GPakEx {
 
   class CBC_Encryption : public CipherModeBase {
   public:
+    // OFFSET: 0x0064AA50
+    // FUNCTION: fn_48473
     ~CBC_Encryption() override = default;
     void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) override;
   };
@@ -152,6 +154,8 @@ namespace GPakEx {
     /* 0020 */ SecureByteBuffer m_temp;
 
     CBC_Decryption();
+    // OFFSET: 0x0064A9D0
+    // FUNCTION: fn_48472
     ~CBC_Decryption() override = default;
     void ResizeBuffers() override;
     void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) override;
@@ -166,6 +170,8 @@ namespace GPakEx {
     /* 0020 */ SecureByteBuffer m_temp;
 
     CFB_Decryption();
+    // OFFSET: 0x0064AAA0
+    // FUNCTION: fn_48474
     ~CFB_Decryption() override = default;
     void ResizeBuffers() override;
     void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) override;
@@ -178,6 +184,8 @@ namespace GPakEx {
   class OFB_Base : public CipherModeBase {
   public:
     OFB_Base();
+    // OFFSET: 0x0064AD40
+    // FUNCTION: fn_48481
     ~OFB_Base() override = default;
     void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) override;
   };
@@ -250,6 +258,8 @@ namespace GPakEx {
     public:
       /* 0004 */ FixedSecureBlock<std::uint32_t, 6 * ROUNDS + 4> m_key{};
 
+      // OFFSET: 0x0064A970
+      // FUNCTION: fn_48471
       ~Base() override = default;
       unsigned int BlockSize() const override;
       unsigned int KeyLength() const override;
@@ -285,6 +295,8 @@ namespace GPakEx {
 
     class Enc : public Base {
     public:
+      // OFFSET: 0x0064AB80
+      // FUNCTION: fn_48476
       ~Enc() override = default;
       void ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const override;
     };
@@ -314,6 +326,8 @@ namespace GPakEx {
 
     class Enc : public Base {
     public:
+      // OFFSET: 0x0064AC90
+      // FUNCTION: fn_48479
       ~Enc() override = default;
       void ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const override;
     };
@@ -333,6 +347,8 @@ namespace GPakEx {
     public:
       /* 0004 */ FixedSecureBlock<std::uint32_t, 4> m_k{};
 
+      // OFFSET: 0x0064A7C0
+      // FUNCTION: fn_48468
       ~Base() override = default;
       unsigned int BlockSize() const override;
       unsigned int KeyLength() const override;
@@ -341,6 +357,8 @@ namespace GPakEx {
 
     class Enc : public Base {
     public:
+      // OFFSET: 0x0064ABD0
+      // FUNCTION: fn_48477
       ~Enc() override = default;
       void ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const override;
     };
@@ -360,6 +378,8 @@ namespace GPakEx {
     public:
       /* 0004 */ FixedSecureBlock<std::uint32_t, 4> m_k{};
 
+      // OFFSET: 0x0064A910
+      // FUNCTION: fn_48470
       ~Base() override = default;
       unsigned int BlockSize() const override;
       unsigned int KeyLength() const override;
@@ -368,6 +388,8 @@ namespace GPakEx {
 
     class Enc : public Base {
     public:
+      // OFFSET: 0x0064ACE0
+      // FUNCTION: fn_48480
       ~Enc() override = default;
       void ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const override;
     };
@@ -387,6 +409,8 @@ namespace GPakEx {
     public:
       /* 0004 */ FixedSecureBlock<std::uint32_t, 3> m_k{};
 
+      // OFFSET: 0x0064A820
+      // FUNCTION: fn_48469
       ~Base() override = default;
       unsigned int BlockSize() const override;
       unsigned int KeyLength() const override;
@@ -395,12 +419,16 @@ namespace GPakEx {
 
     class Enc : public Base {
     public:
+      // OFFSET: 0x0064AC30
+      // FUNCTION: fn_48478
       ~Enc() override = default;
       void ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const override;
     };
 
     class Dec : public Base {
     public:
+      // OFFSET: 0x0064AB20
+      // FUNCTION: fn_48475
       ~Dec() override = default;
       void ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const override;
     };

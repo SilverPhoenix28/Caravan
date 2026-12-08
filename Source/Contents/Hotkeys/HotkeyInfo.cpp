@@ -2,6 +2,7 @@
 #include "Client/Session/Session.h"
 #include "Contents/Skills/SkillId.h"
 #include "Script/LuaScript.h"
+#include "UI/Window/UIBasicCtrl.h"
 
 // OFFSET: 0x009109E0
 // FUNCTION: fn_12506
@@ -16,20 +17,6 @@ HotkeyInfo CSession::GetHotkeyInfo(int tab, int index) const {
   const char* description = nullptr;
 
   if (g_session.m_hotkeyScript->Call("GetHotKey", "dd>ddss", tab + 1, index, &value.key1, &value.key2, &text, &description)) {
-    value.text = text;
-    value.description = description;
-  }
-
-  return value;
-}
-
-// INLINED
-HotkeyInfo GetHotkeyInfo(LuaScript& script, int tab, int index) {
-  HotkeyInfo value;
-  const char* text = nullptr;
-  const char* description = nullptr;
-
-  if (script.Call("GetHotKey", "dd>ddss", tab + 1, index, &value.key1, &value.key2, &text, &description)) {
     value.text = text;
     value.description = description;
   }
@@ -61,6 +48,26 @@ std::string SkillTooltipFlat(const char* hotkey, const char* name, int level, in
   }
 
   return FormatOwnedString("%s %s Use Lv %d (Sp : %d)", hotkey, name, level, sp);
+}
+
+// OFFSET: 0x00822660
+// FUNCTION: fn_10280
+std::string SkillUseTextPercent(const char* name, int level, int sp, int ap) {
+  if (ap != 0) {
+    return FormatOwnedString("%s Use Lv %d (Sp : %d%%, Ap : %d)", name, level, sp, ap);
+  }
+
+  return FormatOwnedString("%s Use Lv %d (Sp : %d%%)", name, level, sp);
+}
+
+// OFFSET: 0x008226F0
+// FUNCTION: fn_10281
+std::string SkillUseTextFlat(const char* name, int level, int sp, int ap) {
+  if (ap != 0) {
+    return FormatOwnedString("%s Use Lv %d (Sp : %d, Ap : %d)", name, level, sp, ap);
+  }
+
+  return FormatOwnedString("%s Use Lv %d (Sp : %d)", name, level, sp);
 }
 
 // INLINED

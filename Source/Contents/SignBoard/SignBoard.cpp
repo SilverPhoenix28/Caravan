@@ -70,8 +70,7 @@ void CSignBoardMgr::Initialize() {
   if (g_modeMgr.GetGameMode() != nullptr) {
     mapName = std::string(g_modeMgr.GetGameMode()->mapName);
   }
-  const char* extension = std::strstr(mapName.c_str(), ".rsw");
-  mapName.resize(extension != nullptr ? static_cast<std::size_t>(extension - mapName.c_str()) : mapName.size());
+  mapName = mapName.substr(0, mapName.find(".rsw"));
 
   for (std::vector<SignBoardInfo>::iterator it = this->m_entries.begin(); it != this->m_entries.end(); ++it) {
     std::string entryMap(it->map);
@@ -79,23 +78,24 @@ void CSignBoardMgr::Initialize() {
     LowercaseText(mapName);
     if (entryMap == mapName) {
       switch (it->type) {
-      case SIGNBOARD_BITMAP: {
+      case SIGNBOARD_TEXT: {
         C3DCooRendering* object = new C3DCooRendering();
         object->type = it->type;
         object->Create();
         std::string image;
         if (_mbsstr(reinterpret_cast<const unsigned char*>(it->image), reinterpret_cast<const unsigned char*>("유저인터페이스")) == nullptr) {
-          image = std::string("유저인터페이스\\");
+          image.assign(g_uiTexturePathPrefix);
         }
         image += it->image;
         object->SetWindowImage(image);
+        object->SetBoard(std::string(it->text), std::string(it->color));
 
         vector3d position = {0.0f, 0.0f, 0.0f};
         g_modeMgr.GetGameMode()->CellCenter(it->column, it->row, position.x, position.z);
         float offset = static_cast<float>(it->offset);
         float height = g_modeMgr.GetGameMode()->scene->terrain->Height(position.x, position.z);
         position.y = height - offset;
-        object->render.position = position;
+        object->placement.position = position;
         g_modeMgr.GetGameMode()->scene->objects.push_back(object);
         break;
       }
@@ -107,30 +107,29 @@ void CSignBoardMgr::Initialize() {
         float offset = static_cast<float>(it->offset);
         float height = g_modeMgr.GetGameMode()->scene->terrain->Height(position.x, position.z);
         position.y = height - offset;
-        icon->render.position = position;
+        icon->placement.position = position;
         image = it->image;
         icon->Load(image);
         g_modeMgr.GetGameMode()->scene->objects.push_back(icon);
         break;
       }
-      case SIGNBOARD_TEXT: {
+      case SIGNBOARD_BITMAP: {
         C3DCooRendering* object = new C3DCooRendering();
         object->type = it->type;
         object->Create();
         std::string image;
         if (_mbsstr(reinterpret_cast<const unsigned char*>(it->image), reinterpret_cast<const unsigned char*>("유저인터페이스")) == nullptr) {
-          image = std::string("유저인터페이스\\");
+          image.assign(g_uiTexturePathPrefix);
         }
         image += it->image;
         object->SetWindowImage(image);
-        object->SetBoard(std::string(it->text), std::string(it->color));
 
         vector3d position = {0.0f, 0.0f, 0.0f};
         g_modeMgr.GetGameMode()->CellCenter(it->column, it->row, position.x, position.z);
         float offset = static_cast<float>(it->offset);
         float height = g_modeMgr.GetGameMode()->scene->terrain->Height(position.x, position.z);
         position.y = height - offset;
-        object->render.position = position;
+        object->placement.position = position;
         g_modeMgr.GetGameMode()->scene->objects.push_back(object);
         break;
       }
@@ -338,7 +337,7 @@ void C3DCooRendering::Render(std::intptr_t argument) {
   float x;
   float y;
   float reciprocalDepth;
-  g_renderer->ProjectViewport(&this->render.position.x, reinterpret_cast<const float*>(argument), &x, &y, &reciprocalDepth);
+  g_renderer->ProjectViewport(&this->placement.position.x, reinterpret_cast<const float*>(argument), &x, &y, &reciprocalDepth);
   const float distance = g_renderer->ScaleDistance(reciprocalDepth);
   this->render.distanceScale = distance / g_heightScale;
   this->SetTlvert(x, y);

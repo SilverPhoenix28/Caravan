@@ -249,11 +249,11 @@ void CPlayerSkillBundle::ClearGroups() {
 // OFFSET: 0x00771D50
 // FUNCTION: fn_08290
 CSkillInfo* CPlayerSkillBundle::FindGrouped(std::uint32_t id) {
-  const auto end = this->groups.end();
-  for (auto group = this->groups.begin(); group != end; ++group) {
-    for (CSkillInfo& value : group->second) {
-      if (id == value.id) {
-        return &value;
+  for (auto group = this->groups.begin(); group != this->groups.end(); ++group) {
+    auto& skills = group->second;
+    for (auto skill = skills.begin(); skill != skills.end(); ++skill) {
+      if (id == skill->id) {
+        return &*skill;
       }
     }
   }
@@ -336,13 +336,12 @@ void CPlayerSkillBundle::ApplyLevelChange(CSkillInfo& value) {
     }
   }
 
-  const auto removedEnd = this->removals.end();
-  for (auto removedIt = this->removals.begin(); removedIt != removedEnd; ++removedIt) {
+  for (auto removedIt = this->removals.begin(); removedIt != this->removals.end(); ++removedIt) {
     const int removed = *removedIt;
-    const auto change = this->levelChanges.find(static_cast<int>(*removedIt));
+    const auto change = this->levelChanges.find(removed);
     if (change != this->levelChanges.end()) {
       this->levelChanges.erase(change);
-      const auto flag = this->changed.find(static_cast<int>(*removedIt));
+      const auto flag = this->changed.find(removed);
       if (flag != this->changed.end()) {
         this->changed.erase(flag);
       }

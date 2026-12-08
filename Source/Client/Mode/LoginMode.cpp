@@ -236,6 +236,10 @@ struct IntValuePacket {
   /* 0002 */ int value;
 };
 
+struct PacketIdOnly {
+  /* 0000 */ std::int16_t id;
+};
+
 struct LoginErrorCodePacket {
   /* 0000 */ std::int16_t id;
   /* 0002 */ int code;
@@ -777,6 +781,16 @@ __declspec(noinline) void CLoginMode::ReceiveCharacterList(const CharacterListPa
   g_session.characterSlotState = this->characterCount;
   memcpy_s(this->characters, sizeof(this->characters), packet->characters, this->characterCount * sizeof(CharacterInfo));
   this->pendingCursorType = LOGIN_STATE_SELECT_CHARACTER;
+}
+
+// OFFSET: 0x00D8F9B0
+// FUNCTION: fn_48648
+void CLoginMode::ReceiveCharlistNotify(const unsigned char* data) {
+  for (int i = 1; i <= reinterpret_cast<const IntValuePacket*>(data)->value; ++i) {
+    PacketIdOnly request;
+    request.id = ID_CH_CHARLIST_REQ;
+    GetRagConnection().Send(sizeof(request), &request);
+  }
 }
 
 // OFFSET: 0x00D8FA00
@@ -2293,6 +2307,13 @@ void CLoginMode::ReceiveAcceptLogin(const AcceptLoginPacket* packet, int version
 
 void IgnoreRemovedPacket(const unsigned char* packet);
 
+// OFFSET: 0x00D8CD40
+// FUNCTION: fn_48646
+void CLoginMode::ReceiveMobileOtpRequest(const unsigned char* packet) {
+  this->authChallengeId = reinterpret_cast<const IntValuePacket*>(packet)->value;
+  this->pendingCursorType = LOGIN_STATE_MOBILE_OTP;
+}
+
 // OFFSET: 0x00D98470
 // FUNCTION: fn_22309
 void CLoginMode::PollNetworkStatus() {
@@ -2475,6 +2496,76 @@ void CLoginMode::PollNetworkStatus() {
         this->pendingCursorType = LOGIN_STATE_LOGIN;
       }
       break;
+    case ID_AC_REFUSE_LOGIN3: {
+      const LoginErrorTimePacket* packet = reinterpret_cast<const LoginErrorTimePacket*>(g_gameModePacketBuffer);
+      if (packet->code != REFUSE_WARNING) {
+        GetRagConnection().Close();
+      }
+      this->remainingLoginSeconds = packet->remaining;
+      this->ShowLoginError(packet->code, reinterpret_cast<std::intptr_t>(""));
+      break;
+    }
+    case ID_AC_REQ_MOBILE_OTP:
+      this->ReceiveMobileOtpRequest(g_gameModePacketBuffer);
+      break;
+    case ID_HC_CHARLIST_NOTIFY:
+      for (int i = 1; i <= reinterpret_cast<const IntValuePacket*>(g_gameModePacketBuffer)->value; ++i) {
+        std::int16_t request = ID_CH_CHARLIST_REQ;
+        GetRagConnection().Send(sizeof(request), &request);
+      }
+      break;
+    case ID_TC_RESULT:
+      this->ReceiveLoginError(reinterpret_cast<const LoginErrorPacket*>(g_gameModePacketBuffer));
+      break;
+    case ID_AC_LOGIN_TAREN_ACCEPT:
+      this->ReceiveAcceptLogin(reinterpret_cast<const AcceptLoginPacket*>(g_gameModePacketBuffer), 4);
+      break;
+    case ID_AC_LOGIN_TAREN_REFUSE2:
+      this->ReceiveRefuseLogin(reinterpret_cast<const RefuseLoginPacket*>(g_gameModePacketBuffer));
+      break;
+    case ID_AC_LOGIN_TAREN_REFUSE: {
+      const ResultPacket* packet = reinterpret_cast<const ResultPacket*>(g_gameModePacketBuffer);
+      int message = 0xC82;
+      switch (packet->result) {
+      case TAREN_LOGIN_ACCOUNT_NOT_FOUND:
+        message = MSI_TAREN_LOGINREFUSE_FAIL_ACCOUNT_NOTEXIST;
+        break;
+      case TAREN_LOGIN_INVALID_PASSWORD:
+        message = MSI_TAREN_LOGINREFUSE_FAIL_PASSWORD;
+        break;
+      case TAREN_LOGIN_INVALID_IP:
+        message = MSI_TAREN_LOGINREFUSE_FAIL_IP;
+        break;
+      case TAREN_LOGIN_INVALID_PERSONAL_NUMBER:
+        message = MSI_TAREN_LOGINREFUSE_FAIL_PERSONALNUMBER;
+        break;
+      case TAREN_LOGIN_ACCOUNT_BLOCKED:
+        message = MSI_TAREN_LOGINREFUSE_FAIL_ACCOUNT_BLOCK;
+        break;
+      case TAREN_LOGIN_SYSTEM_FAILURE:
+        message = MSI_TAREN_LOGINREFUSE_FAIL_SYSTEM;
+        break;
+      case TAREN_LOGIN_NOT_ACTIVATED:
+        message = MSI_TAREN_LOGINREFUSE_FAIL_NOTACTIVATED;
+        break;
+      case TAREN_LOGIN_TEENAGER_BLOCKED:
+        message = MSI_BAN_TEENAGER;
+        break;
+      }
+      GetRagConnection().Close();
+      const int code = packet->result;
+      const char* text = LookupMessage(message);
+      g_windowMgr.Confirm(FormatString(OBFUSCATE_BYTES_TEXT("%s(%d)", 0xDD3913D5D7F97BE1ULL), text, code), 0, true, false, 0, "메시지", 280, 120, 0);
+      g_charServerAccountIdPending = 0;
+      this->pendingCursorType = LOGIN_STATE_LOGIN;
+      break;
+    }
+    case ID_AC_REFUSE_LOGIN_EX: {
+      const LoginErrorCodePacket* packet = reinterpret_cast<const LoginErrorCodePacket*>(g_gameModePacketBuffer);
+      const std::string text(packet->text, sizeof(packet->text));
+      this->ShowLoginError(packet->code, reinterpret_cast<std::intptr_t>(text.c_str()));
+      break;
+    }
     case ID_SC_ACK_ENCRYPTION: {
       ShowErrorDialog(OBFUSCATE_BYTES_TEXT("No Packet Encryption !!!", 0xB195637DAFCB0D59ULL), 0);
       break;
@@ -2710,77 +2801,6 @@ void CLoginMode::PollNetworkStatus() {
         static_cast<std::int64_t>(startTime) * 10000000LL, static_cast<std::int64_t>(3600000), SCHEDULE_FIXED_INTERVAL);
       schedule->SetPeriod(endTime, startTime);
       g_timeScheduler->AddSchedule(schedule);
-      break;
-    }
-    case ID_AC_REFUSE_LOGIN3: {
-      const LoginErrorTimePacket* packet = reinterpret_cast<const LoginErrorTimePacket*>(g_gameModePacketBuffer);
-      if (packet->code != REFUSE_WARNING) {
-        GetRagConnection().Close();
-      }
-      this->remainingLoginSeconds = packet->remaining;
-      this->ShowLoginError(packet->code, reinterpret_cast<std::intptr_t>(""));
-      break;
-    }
-    case ID_AC_REQ_MOBILE_OTP:
-      this->authChallengeId = reinterpret_cast<const IntValuePacket*>(g_gameModePacketBuffer)->value;
-      this->pendingCursorType = LOGIN_STATE_MOBILE_OTP;
-      break;
-    case ID_HC_CHARLIST_NOTIFY:
-      for (int i = 1; i <= reinterpret_cast<const IntValuePacket*>(g_gameModePacketBuffer)->value; ++i) {
-        std::int16_t request = ID_CH_CHARLIST_REQ;
-        GetRagConnection().Send(sizeof(request), &request);
-      }
-      break;
-    case ID_TC_RESULT:
-      this->ReceiveLoginError(reinterpret_cast<const LoginErrorPacket*>(g_gameModePacketBuffer));
-      break;
-    case ID_AC_LOGIN_TAREN_ACCEPT:
-      this->ReceiveAcceptLogin(reinterpret_cast<const AcceptLoginPacket*>(g_gameModePacketBuffer), 4);
-      break;
-    case ID_AC_LOGIN_TAREN_REFUSE2:
-      this->ReceiveRefuseLogin(reinterpret_cast<const RefuseLoginPacket*>(g_gameModePacketBuffer));
-      break;
-    case ID_AC_LOGIN_TAREN_REFUSE: {
-      const ResultPacket* packet = reinterpret_cast<const ResultPacket*>(g_gameModePacketBuffer);
-      int message = 0xC82;
-      switch (packet->result) {
-      case TAREN_LOGIN_ACCOUNT_NOT_FOUND:
-        message = MSI_TAREN_LOGINREFUSE_FAIL_ACCOUNT_NOTEXIST;
-        break;
-      case TAREN_LOGIN_INVALID_PASSWORD:
-        message = MSI_TAREN_LOGINREFUSE_FAIL_PASSWORD;
-        break;
-      case TAREN_LOGIN_INVALID_IP:
-        message = MSI_TAREN_LOGINREFUSE_FAIL_IP;
-        break;
-      case TAREN_LOGIN_INVALID_PERSONAL_NUMBER:
-        message = MSI_TAREN_LOGINREFUSE_FAIL_PERSONALNUMBER;
-        break;
-      case TAREN_LOGIN_ACCOUNT_BLOCKED:
-        message = MSI_TAREN_LOGINREFUSE_FAIL_ACCOUNT_BLOCK;
-        break;
-      case TAREN_LOGIN_SYSTEM_FAILURE:
-        message = MSI_TAREN_LOGINREFUSE_FAIL_SYSTEM;
-        break;
-      case TAREN_LOGIN_NOT_ACTIVATED:
-        message = MSI_TAREN_LOGINREFUSE_FAIL_NOTACTIVATED;
-        break;
-      case TAREN_LOGIN_TEENAGER_BLOCKED:
-        message = MSI_BAN_TEENAGER;
-        break;
-      }
-      GetRagConnection().Close();
-      const int code = packet->result;
-      const char* text = LookupMessage(message);
-      g_windowMgr.Confirm(FormatString(OBFUSCATE_BYTES_TEXT("%s(%d)", 0xDD3913D5D7F97BE1ULL), text, code), 0, true, false, 0, "메시지", 280, 120, 0);
-      g_charServerAccountIdPending = 0;
-      this->pendingCursorType = LOGIN_STATE_LOGIN;
-      break;
-    }
-    case ID_AC_REFUSE_LOGIN_EX: {
-      const LoginErrorCodePacket* packet = reinterpret_cast<const LoginErrorCodePacket*>(g_gameModePacketBuffer);
-      const std::string text(packet->text, sizeof(packet->text));
-      this->ShowLoginError(packet->code, reinterpret_cast<std::intptr_t>(text.c_str()));
       break;
     }
     case ID_HC_NOTIFY_ZONESVR_DOMAIN:
@@ -3139,7 +3159,7 @@ std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intpt
 
     ServerAddress2* servers = this->serverList;
     if (servers[argument1].address.state != SERVER_ACCESS_PAY) {
-      g_session.m_accountName = servers[argument1].address.name;
+      g_session.m_accountName.assign(servers[argument1].address.name, std::strlen(servers[argument1].address.name));
       const int selected = this->selectedServer;
       ConnectionEndpoint endpoint;
       wsprintfA(endpoint.address, OBFUSCATE_BYTES_TEXT("%d.%d.%d.%d", 0xF161095D0DE18F95ULL), servers[selected].address.ip & 0xFF, (servers[selected].address.ip >> 8) & 0xFF,
@@ -3147,8 +3167,8 @@ std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intpt
       endpoint.port = servers[this->selectedServer].address.port;
       StringFormat(endpoint.overrideAddress, sizeof(endpoint.overrideAddress), static_cast<std::size_t>(-1), OBFUSCATE_BYTES_TEXT("%s", 0x2BAD156DE3E1F9D9ULL), servers[this->selectedServer].domain);
       g_charServerEndpoint = endpoint;
-      g_charServerIp = servers[this->selectedServer].address.ip;
       g_session.m_serverName = servers[this->selectedServer].address.name;
+      g_charServerIp = servers[this->selectedServer].address.ip;
       CCheckAttendanceMgr* attendanceMgr = g_checkAttendanceMgr;
       attendanceMgr->LoadLocal(g_session.m_serverName);
       this->pendingCursorType = LOGIN_STATE_CONNECT_CHARACTER_SERVER;
@@ -3889,7 +3909,7 @@ void CLoginMode::OnChangeState(int value) {
     break;
   }
   case LOGIN_STATE_PLAY_REPLAY: {
-    std::string key = GenerateRandomKey(47, std::_Random_device());
+    std::string key = GenerateRandomKey(47, std::random_device{}());
     unsigned char digest[16] = {};
     ComputeLoginDigest(digest, std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(key.data()), key.size()));
     g_pakRegistry.ApplyAuxiliary(digest, sizeof(digest));

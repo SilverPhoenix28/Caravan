@@ -1617,3 +1617,54 @@ TranslateText, AllowMultipleInstances).
   folder ahead of the shape's `-I`, so the replacement's unchanged
   `#include` line finds the copy. Check: the object holds the CP949 bytes of
   the literal and no UTF-8 `유저인터페이스`.
+
+## rodecomp sync up to 27030b56b (2026-12-08)
+
+664 upstream commits (c19c57a34..27030b56b).
+
+- **Conflicts.** Upstream renamed `CRenderObject::render.position` to
+  `placement.position` across the skill / effect code, so nearly every
+  conflict was a `SendMsg(..., reinterpret_cast<std::intptr_t>(&...render.position))`
+  line: upstream's line with the `intptr_t` cast applied again. Upstream also
+  moved whole functions to new units (`CGameMode::HandleActorPick` to
+  `GameModeActorPick.cpp`, packet handlers inside `GameModePackets.cpp` /
+  `LoginMode.cpp`), so the port's edits came back without a conflict. After
+  the merge every `reinterpret_cast<int>(` in `Source/` was rewritten, and
+  three locals that hold the result became `std::intptr_t`. A script checked
+  that every line the port had added since c19c57a34 still exists in the
+  merged tree. Other port edits applied again: `CEZ2STRScreenEffect` became
+  `CEZ2STREffect` (`SetResource(std::intptr_t)`), the `static_cast<int>`
+  narrowing of minimap quest-mark arguments (`UIEditctrlWnd.cpp`), and the
+  `RODECOMP_PORT` guard around `vector3d::operator=` (upstream added
+  `// INLINED`).
+- **MSVC STL internals written directly in game units.** Upstream now
+  decompiles some STL instantiations as explicit specializations inside
+  the units, not in `Source/Linkage` preludes: `std::_Sort_unchecked`
+  (`Session.cpp`, `SessionAchievements.cpp`), `std::lower_bound` written with
+  `_Adl_verify_range` (`Session.cpp`), `vector::_Emplace_reallocate`
+  (`ColoredText.cpp`, `EffectMemoryMgr.cpp`), `vector::_Resize_reallocate` /
+  `~vector` (`MessengerMember.cpp`), `vector::operator=` /
+  `_Clear_and_reserve_geometric` (`ModelKeyframes.cpp`),
+  `_Tree_head_scoped_ptr` / `_Tree_temp_node` (`ClientMessenger.cpp`,
+  `WhisperBlockMgr.cpp`), and explicit instantiations of `std::_...`
+  helpers. These are now inside `#if !defined(RODECOMP_PORT)`. The port's
+  STL has its own equivalents, and the callers (`std::sort`,
+  `push_back`, ...) are unchanged.
+- **Functions moved out of excluded DX7 units.** `ClientSin`, `ClientCos`
+  and `SquareRoot` moved from `Render/DX7/RendererFogDX7.cpp` to
+  `Utility/Math/ClientAngles.cpp` as x87 `__asm` (fsin / fcos / fsqrt).
+  They are now guarded there, and `render/RenderSupport.cpp` keeps the port's
+  `std::sin` / `std::cos` / `std::sqrt` copies. `DecodeSprite` moved from
+  `Render/DX7/TextureDX7.cpp` to `Render/Textures/SpriteAtlas.cpp`
+  as portable C++. The port's copy in `RenderSupport.cpp` was a duplicate
+  symbol and has been removed.
+- `AES.h` gained `CAES::DecryptECB`, which throws `std::exception(const char*)`
+  (MSVC only). It now throws `CipherException`, like `Encrypt` (see
+  `Utility/Cipher/CipherException.h`).
+- `ConcurrencyResourceManager.h` uses `__declspec(nothrow)`.
+  `compat/msvc/MsvcExtensions.h` maps it to `__attribute__((nothrow))`.
+- `Connection.cpp` lost its `#include "Network/Packets/PacketLengths.h"`
+  (upstream's prelude provides it). The port prelude
+  `client/linkage/Source/Network/Connection/Connection.cpp.h` adds the
+  include again. New preludes are picked up at configure time, so re-run
+  `cmake --preset ...`.

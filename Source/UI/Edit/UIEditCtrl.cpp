@@ -1105,7 +1105,7 @@ std::string UIEditCtrl3::PlaceLineLinks(const char* line, std::string& text, con
       UIItemTagButton* button = new (std::nothrow) UIItemTagButton();
       button->item = item;
       button->Configure(name.c_str(), 0x82F2E1, 0, 12, 0, 0);
-      button->SetTooltip(item.DisplayName(0).c_str());
+      button->m_tooltip = item.DisplayName(0).c_str();
       button->m_hoverColor = 0x82F2E1;
       button->SetId(ID_ITEM_TAG);
       button->ResizeToTextClipped(this->TextWidth(name.c_str(), 0, 0, 12, 0, 0) + 1, button->geometry.height);
@@ -1247,7 +1247,7 @@ void UIEditCtrl3::WrapLines(std::vector<std::string>& lines) {
 
         if (index + 1 < lines.size() && lines[index + 1].find(close) != std::string::npos) {
           remaining += lines[index + 1];
-          lines[index + 1].swap(remaining);
+          (lines.begin() + index + 1)->swap(remaining);
           lines[index] = lines[index].substr(0, position);
         }
       }
@@ -1424,19 +1424,24 @@ void UIEditCtrl3::DecodeLinkFields(const std::string& link, std::vector<int>& fi
   }
 
   fields[6] = -1;
-  value = std::string(text, 5);
-  fields[0] = this->DecodeLinkNumber(std::move(value));
-  value = "";
+  value += text[0];
+  value += text[1];
+  value += text[2];
+  value += text[3];
+  value += text[4];
+  fields[0] = this->DecodeLinkNumber(value);
+  value.clear();
   value += text[5];
   fields[1] = this->DecodeLinkNumber(value);
   value.clear();
 
   int field = 2;
   for (int position = 6; static_cast<unsigned>(position) < link.size() + 1; ++position) {
-    const char byte = text[position];
-    if (byte < '0') {
+    if (text[position] >= '0') {
+      value += text[position];
+    } else {
     for (unsigned int kind = 0; kind < 14; ++kind) {
-      if (delimiters[kind] != byte) {
+      if (delimiters[kind] != text[position]) {
         continue;
       }
 
@@ -1471,8 +1476,6 @@ void UIEditCtrl3::DecodeLinkFields(const std::string& link, std::vector<int>& fi
       field = kind;
       break;
     }
-    } else {
-      value += byte;
     }
   }
 
@@ -1536,18 +1539,19 @@ bool UIEditCtrl3::ExtractItemLink(std::string& text, std::string& link, int& pos
     close = text.find(g_itemLinkClose);
     if (open != std::string::npos) {
       do {
+        const std::size_t openLength = g_itemLinkOpen.size();
         position += open;
-        text = text.substr(open + g_itemLinkOpen.size());
+        text = text.substr(open + openLength);
         open = text.find(g_itemLinkOpen);
         close = text.find(g_itemLinkClose);
         if (open != std::string::npos) {
-          position += g_itemLinkOpen.size();
+          position += openLength;
         }
       } while (open != std::string::npos);
 
       link = text;
       text = source;
-      std::string name(g_itemLinkClose.c_str(), 0);
+      std::string name("");
       if (!this->LinkDisplayName(link, name)) {
         position += link.size() + g_itemLinkClose.size() + g_itemLinkOpen.size();
         text = text.substr(position);

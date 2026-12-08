@@ -28,6 +28,7 @@
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Contents/Items/ItemDescription.h"
 #include "Contents/Tables/MessageTable.h"
+#include "UI/Items/ThreadFormatBuffer.h"
 #include "UI/Shop/ItemDrawing.h"
 #include "Utility/Text/FormatString.h"
 #include "UI/Window/InputFocus.h"
@@ -195,10 +196,6 @@ UIEditCtrlWheel::~UIEditCtrlWheel() = default;
 
 struct ItemTypeNameLess {
   bool operator()(const ITEM_INFO& left, const ITEM_INFO& right) const;
-};
-
-struct ThreadFormatBuffer {
-  char text[0x800];
 };
 
 // INLINED
@@ -1037,9 +1034,11 @@ int UIItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
         std::string confirm;
         const int price = g_session.GetPurchaseItemTotalPrice();
         if (amount > 0) {
-          confirm = FormatOwnedString(LookupMessage(MSI_BUY_RECONFIRM2_2019), price - amount, amount);
+          const std::string text = FormatOwnedString(LookupMessage(MSI_BUY_RECONFIRM2_2019), price - amount, amount);
+          confirm = text;
         } else {
-          confirm = FormatOwnedString(LookupMessage(MSI_BUY_RECONFIRM1_2019), price);
+          const std::string text = FormatOwnedString(LookupMessage(MSI_BUY_RECONFIRM1_2019), price);
+          confirm = text;
         }
 
         if (g_windowMgr.Confirm(confirm.c_str(), 2, true, true, 0, "메시지", 280, 120, 0) == ID_YES) {
@@ -1129,8 +1128,8 @@ int UIItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
     break;
   case UM_REFRESHITEM: {
     this->items.erase(this->items.begin(), this->items.end());
-    int total = 0;
     const int size = g_session.GetNumPurchaseItems();
+    int total = 0;
     for (int i = 0; i < size; ++i) {
       ITEM_INFO item = g_session.GetPurchaseItemInfoBySequence(i);
       if (item.itemIndex > 0) {
@@ -4880,7 +4879,7 @@ int UISkillListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std:
           ++upgradable;
         }
         if (CSkillInfo::UsesLevel(skill.id) && skill.level != 0) {
-          int current = 0;
+          int current;
           if (this->skillTab == SKILL_LIST_TAB_HOMUNCULUS) {
             current = g_session.HomunSkillLevel(skill.id);
           } else if (this->skillTab == SKILL_LIST_TAB_MERCENARY) {
@@ -4910,7 +4909,7 @@ int UISkillListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std:
     break;
   }
   case UM_MAKEMENU:
-    this->contextMenuEntries.clear();
+    this->contextMenuEntries.erase(this->contextMenuEntries.begin(), this->contextMenuEntries.end());
     if (g_windowMgr.menuWnd) {
       g_windowMgr.CloseWindow(WID_MENUWND);
     }
@@ -4933,8 +4932,18 @@ int UISkillListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std:
       menu->SendMsg(nullptr, UM_ADJUSTSIZE, 0, 0, 0, 0);
       int x = g_mouse.x + 1;
       int y = g_mouse.y + 1;
-      x = std::min(std::max(x, 1), g_renderer->viewport.width - menu->geometry.width);
-      y = std::min(std::max(y, 1), g_renderer->viewport.height - menu->geometry.height);
+      if (x < 1) {
+        x = 1;
+      }
+      if (x > g_renderer->viewport.width - menu->geometry.width) {
+        x = g_renderer->viewport.width - menu->geometry.width;
+      }
+      if (y < 1) {
+        y = 1;
+      }
+      if (y > g_renderer->viewport.height - menu->geometry.height) {
+        y = g_renderer->viewport.height - menu->geometry.height;
+      }
       menu->Move(x, y);
     }
     break;
@@ -4942,11 +4951,13 @@ int UISkillListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std:
     if (this->hovered != -1) {
       CSkillInfo skill = this->GetSkillByIndex(this->hovered);
       if (skill.available != 0) {
-        const int kind = this->contextMenuEntries[a].value;
-        if (kind == MENUID_QUERYINFO) {
+        switch (this->contextMenuEntries[a].value) {
+        case MENUID_QUERYINFO:
           g_windowMgr.EnsureWindow(WID_SKILLDESCRIBEWND)->SendMsg(nullptr, UM_SKILLDESCRIBE, skill.id, 0, 0, 0);
-        } else if (kind == MENUID_CHANGE_SKILL_NAME) {
+          break;
+        case MENUID_CHANGE_SKILL_NAME:
           g_windowMgr.EnsureWindow(WID_SKILLNAMECHANGEWND)->SendMsg(nullptr, UM_SET_SKILL_INFO, skill.id, 0, 0, 0);
+          break;
         }
       }
     }
@@ -8851,8 +8862,8 @@ void UIMerchantShopMakeWnd::Paint() {
     this->DrawTextAt(5, this->geometry.height - 43, LookupMessage(MSI_WARNING_METCHANT_SHOP_SELL), 0, 0, 12, 0xFF, 0, 0);
   }
 
-  int index = 0;
   int visible = 0;
+  int index = 0;
   for (auto it = this->items.begin(); it != this->items.end(); ++it, ++index) {
     if (index < this->scroll * this->columns) {
       continue;
@@ -8862,14 +8873,15 @@ void UIMerchantShopMakeWnd::Paint() {
       continue;
     }
 
-    const int y = visible / this->columns * 42 + 48;
-    const int x = visible % this->columns * 42 + 7;
-    this->DrawItemAndQuantity(x, y, *it, 0, 0);
-    this->DrawWrappedItemName(x + 32, y + 9, 100, &*it, 0, 0, 12);
+    const int column = visible % this->columns * 42;
+    const int top = visible / this->columns * 42;
+    const int x = column + 7;
+    this->DrawItemAndQuantity(x, top + 48, *it, 0, 0);
+    this->DrawWrappedItemName(column + 39, top + 57, 100, &*it, 0, 0, 12);
 
     if (0 < it->grade) {
       this->DrawBitmap(
-        x, y + 12,
+        x, top + 60,
         static_cast<CBitmapRes*>(
           ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", it->grade).c_str()))
         ),
@@ -8934,11 +8946,10 @@ int UIItemWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intp
         over = "유저인터페이스\\inventory\\bt_itemDeal_lock_on_over.bmp";
         normal = "유저인터페이스\\inventory\\bt_itemDeal_lock_on.bmp";
       }
-      UIBitmapButton* dealLock = this->dealLockButton;
       this->dealLockButton->SetBitmap(normal, 0, 0);
-      dealLock->SetBitmap(over, 1, 0);
+      this->dealLockButton->SetBitmap(over, 1, 0);
       this->dealLockButton->SetBitmap(press, 2, 0);
-      dealLock->Invalidate();
+      this->dealLockButton->Invalidate();
       this->Invalidate();
       break;
     }
@@ -8995,8 +9006,8 @@ int UIItemWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intp
     if (a != 7) {
       break;
     }
-    int width = std::min<int>(b, 320);
-    int height = std::min<int>(c, 240);
+    int width = b <= 320 ? b : 320;
+    int height = c <= 240 ? c : 240;
     if (width < 232) {
       width = 232;
     }
@@ -9004,7 +9015,9 @@ int UIItemWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intp
       height = 102;
     }
     const int tabHeight = this->tabs->geometry.height;
-    height = std::max<int>(height, tabHeight + 38);
+    if (height < tabHeight + 38) {
+      height = tabHeight + 38;
+    }
     const int rowsHeight = tabHeight + (height - tabHeight - 38) / 32 * 32;
     const int newWidth = (width - 280) / 32 * 32 + 280;
     if (newWidth != this->geometry.width || rowsHeight + 38 != this->geometry.height) {
@@ -9042,80 +9055,79 @@ int UIItemWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intp
     const int count = g_session.GetNumInventoryItems();
     for (int i = 0; i < count; ++i) {
       ITEM_INFO item = g_session.GetInventoryItemAt(i);
-      if (item.itemIndex <= 0) {
-        continue;
-      }
-      const unsigned type = item.itemType;
-      bool include = false;
-      if (item.placeEtcTab != 0) {
-        include = this->categoryFilter == INVENTORY_ITEM_TAB_PRIVATE;
-      } else {
-        switch (this->categoryFilter) {
-        case INVENTORY_ITEM_TAB_USABLE:
-          if (type == TYPE_HEAL || type == TYPE_SCHANGE || type == TYPE_SPECIAL || type == TYPE_CASH_POINT_ITEM) {
-            switch (this->usableFilter) {
-            case INVENTORY_USABLE_FILTER_HEAL:
-              include = type == TYPE_HEAL;
-              break;
-            case INVENTORY_USABLE_FILTER_OTHER:
-              include = type == TYPE_SCHANGE || type == TYPE_SPECIAL;
-              break;
-            case INVENTORY_USABLE_FILTER_ALL:
-              include = true;
-              break;
-            default:
-              break;
+      if (item.itemIndex > 0) {
+        const unsigned type = item.itemType;
+        bool include = false;
+        if (item.placeEtcTab != 0) {
+          include = this->categoryFilter == INVENTORY_ITEM_TAB_PRIVATE;
+        } else {
+          switch (this->categoryFilter) {
+          case INVENTORY_ITEM_TAB_USABLE:
+            if (type == TYPE_HEAL || type == TYPE_SCHANGE || type == TYPE_SPECIAL || type == TYPE_CASH_POINT_ITEM) {
+              switch (this->usableFilter) {
+              case INVENTORY_USABLE_FILTER_HEAL:
+                include = type == TYPE_HEAL;
+                break;
+              case INVENTORY_USABLE_FILTER_OTHER:
+                include = type == TYPE_SCHANGE || type == TYPE_SPECIAL;
+                break;
+              case INVENTORY_USABLE_FILTER_ALL:
+                include = true;
+                break;
+              default:
+                break;
+              }
             }
-          }
-          break;
-        case INVENTORY_ITEM_TAB_EQUIPMENT:
-          switch (type) {
-          case TYPE_ARMOR:
-          case TYPE_WEAPON:
-          case TYPE_BOW:
-          case TYPE_BOTHHAND:
-          case TYPE_ARMORTM:
-          case TYPE_ARMORTB:
-          case TYPE_ARMORMB:
-          case TYPE_ARMORTMB:
-          case TYPE_GUN:
-            switch (this->equipmentFilter) {
-            case INVENTORY_EQUIPMENT_FILTER_WEAPON:
-              include = type == TYPE_WEAPON || type == TYPE_BOTHHAND || type == TYPE_BOW;
-              break;
-            case INVENTORY_EQUIPMENT_FILTER_ARMOR:
-              switch (type) {
-              case TYPE_ARMOR:
-              case TYPE_ARMORTM:
-              case TYPE_ARMORTB:
-              case TYPE_ARMORMB:
-              case TYPE_ARMORTMB:
+            break;
+          case INVENTORY_ITEM_TAB_EQUIPMENT:
+            switch (type) {
+            case TYPE_ARMOR:
+            case TYPE_WEAPON:
+            case TYPE_BOW:
+            case TYPE_BOTHHAND:
+            case TYPE_ARMORTM:
+            case TYPE_ARMORTB:
+            case TYPE_ARMORMB:
+            case TYPE_ARMORTMB:
+            case TYPE_GUN:
+              switch (this->equipmentFilter) {
+              case INVENTORY_EQUIPMENT_FILTER_WEAPON:
+                include = type == TYPE_WEAPON || type == TYPE_BOTHHAND || type == TYPE_BOW;
+                break;
+              case INVENTORY_EQUIPMENT_FILTER_ARMOR:
+                switch (type) {
+                case TYPE_ARMOR:
+                case TYPE_ARMORTM:
+                case TYPE_ARMORTB:
+                case TYPE_ARMORMB:
+                case TYPE_ARMORTMB:
+                  include = true;
+                  break;
+                default:
+                  break;
+                }
+                break;
+              case INVENTORY_EQUIPMENT_FILTER_ALL:
                 include = true;
                 break;
               default:
                 break;
               }
               break;
-            case INVENTORY_EQUIPMENT_FILTER_ALL:
-              include = true;
-              break;
             default:
               break;
             }
             break;
-          default:
+          case INVENTORY_ITEM_TAB_MISC:
+            if (type == TYPE_CARD || type == TYPE_EVENT || type == TYPE_PETEGG || type == TYPE_ARROW || type == TYPE_AMMO || type == TYPE_THROWWEAPON || type == TYPE_CANNONBALL) {
+              include = this->miscFilter == INVENTORY_MISC_FILTER_ALL;
+            }
             break;
           }
-          break;
-        case INVENTORY_ITEM_TAB_MISC:
-          if (type == TYPE_CARD || type == TYPE_EVENT || type == TYPE_PETEGG || type == TYPE_ARROW || type == TYPE_AMMO || type == TYPE_THROWWEAPON || type == TYPE_CANNONBALL) {
-            include = this->miscFilter == INVENTORY_MISC_FILTER_ALL;
-          }
-          break;
         }
-      }
-      if (include) {
-        this->items.push_back(item);
+        if (include) {
+          this->items.push_back(item);
+        }
       }
     }
     this->Invalidate();
@@ -10092,13 +10104,14 @@ void UIItemWnd::Paint() {
       continue;
     }
 
-    const int x = visible % this->columns * 32 + 44;
-    const int y = visible / this->columns * 32 + 21;
-    this->DrawItemAndQuantity(x, y, *it, 0, 0);
+    const int column = visible % this->columns * 32;
+    const int top = visible / this->columns * 32;
+    const int x = column + 44;
+    this->DrawItemAndQuantity(x, top + 21, *it, 0, 0);
 
     if (0 < it->grade) {
       this->DrawBitmap(
-        x, y + 12,
+        x, top + 33,
         static_cast<CBitmapRes*>(
           ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", it->grade).c_str()))
         ),
@@ -10110,14 +10123,14 @@ void UIItemWnd::Paint() {
       CTexture* background = g_texMgr.Load("유저인터페이스\\swap_equipment\\bg_change.bmp", 0, false, true, false);
       if (background) {
         this->geometry.surface->DrawScaledSurface(
-          x, y, 24, 24, background, background->Width(), background->Height(), 1.0f, 1.0f, 0x22FFFFFF, false, 0, 0, 0, 0
+          x, top + 21, 24, 24, background, background->Width(), background->Height(), 1.0f, 1.0f, 0x22FFFFFF, false, 0, 0, 0, 0
         );
       }
 
       CTexture* icon = g_texMgr.Load("유저인터페이스\\swap_equipment\\ico_change.bmp", 0, false, true, false);
       if (icon) {
         this->geometry.surface->DrawScaledSurface(
-          x, y, icon->Width(), icon->Height(), icon, icon->Width(), icon->Height(), 1.0f, 1.0f, 0xFFFFFFFF, false, 0, 0, 0, 0
+          x, top + 21, icon->Width(), icon->Height(), icon, icon->Width(), icon->Height(), 1.0f, 1.0f, 0xFFFFFFFF, false, 0, 0, 0, 0
         );
       }
     }
@@ -10732,7 +10745,13 @@ int UIMerchantShopMakeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
           g_windowMgr.Confirm(LookupMessage(MSI_CAN_INPUT_NUMBER_ONLY), 0, true, false, 0, "메시지", 280, 120, 0);
           return 0;
         }
-        const std::int64_t price = std::max(std::min(_atoi64(text), static_cast<std::int64_t>(0x7FFFFFFF)), static_cast<std::int64_t>(0));
+        std::int64_t price = _atoi64(text);
+        if (price > 0x7FFFFFFF) {
+          price = 0x7FFFFFFF;
+        }
+        if (price < 0) {
+          price = 0;
+        }
         if (this->mode != MERCHANT_SHOP_VENDING) {
           if (static_cast<unsigned>(i) >= this->items.size()) {
             break;
@@ -10794,7 +10813,10 @@ int UIMerchantShopMakeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
           if (static_cast<unsigned>(i) >= this->items.size()) {
             break;
           }
-          const int quantity = std::max(std::atoi(text), 0);
+          int quantity = std::atoi(text);
+          if (quantity < 0) {
+            quantity = 0;
+          }
           if (quantity == 0) {
             const std::string& name = current->DisplayName(0);
             const std::string message = FormatOwnedString(LookupMessage(MSI_BUYINGSTORE_MAKEWND_INPUTNUM), name.c_str());
@@ -10824,7 +10846,7 @@ int UIMerchantShopMakeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
         return 0;
       }
       if (!g_forbiddenWords.Allows(this->titleEdit->Text())) {
-        g_windowMgr.Confirm(LookupMessage(14), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_BAD_SENTANGE), 0, true, false, 0, "메시지", 280, 120, 0);
         return 0;
       }
       for (int i = 0; i < this->slotCount; ++i) {

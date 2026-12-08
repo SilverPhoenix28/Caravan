@@ -170,7 +170,7 @@ public:
 // FUNCTION: fn_08815
 void CSkillObjectAction_SKE_STAR_CANNON::OnSkillObjectCreate(int argument, CRenderObject* object, CGameActor* source) {
   if (object) {
-    g_effectMgr->Spawn(object->render.accountId, EF_SKE_STAR_CANNON, object->render.position, 0, argument, 0, 0);
+    g_effectMgr->Spawn(object->render.accountId, EF_SKE_STAR_CANNON, object->placement.position, 0, argument, 0, 0);
   }
 }
 
@@ -252,7 +252,7 @@ void CSkillAction_SKE_SKY_SUN::OnSkillEffect(int level, CGameActor* source, CGam
 
   for (int index = 0; index < 6; ++index) {
     effects = g_effectMgr;
-    CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("sky_sun_small"), target->render.position, 0, -1, 0, 0);
+    CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("sky_sun_small"), target->placement.position, 0, -1, 0, 0);
     if (!effect) {
       return;
     }
@@ -261,7 +261,7 @@ void CSkillAction_SKE_SKY_SUN::OnSkillEffect(int level, CGameActor* source, CGam
     const int offsetZ = 15 - (rollZ >= 0 ? rollZ : 0);
     const int rollX = std::rand() % 30;
     const int offsetX = 15 - (rollX >= 0 ? rollX : 0);
-    effect->positionVector = vector3d{target->render.position.x + offsetX, target->render.position.y + 0.0f, target->render.position.z + offsetZ};
+    effect->positionVector = vector3d{target->placement.position.x + offsetX, target->placement.position.y + 0.0f, target->placement.position.z + offsetZ};
     effect->SetDelay(index * 32);
   }
 }
@@ -475,7 +475,7 @@ void CSkillAction_SKE_SUNSET_BLAST::OnSkillEffect(int level, CGameActor* source,
 
   for (int index = 0; index < 6; ++index) {
     effects = g_effectMgr;
-    CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("sunset_blast_small"), target->render.position, 0, -1, 0, 0);
+    CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("sunset_blast_small"), target->placement.position, 0, -1, 0, 0);
     if (!effect) {
       return;
     }
@@ -484,7 +484,7 @@ void CSkillAction_SKE_SUNSET_BLAST::OnSkillEffect(int level, CGameActor* source,
     const int offsetZ = 15 - (rollZ >= 0 ? rollZ : 0);
     const int rollX = std::rand() % 30;
     const int offsetX = 15 - (rollX >= 0 ? rollX : 0);
-    effect->positionVector = vector3d{target->render.position.x + offsetX, target->render.position.y + 0.0f, target->render.position.z + offsetZ};
+    effect->positionVector = vector3d{target->placement.position.x + offsetX, target->placement.position.y + 0.0f, target->placement.position.z + offsetZ};
     effect->SetDelay(index * 32);
   }
 }
@@ -652,7 +652,7 @@ void CSkillAction_SKE_TWINKLING_GALAXY::OnSkillCast(int level, CGameActor* sourc
 // FUNCTION: fn_08865
 void CSkillObjectAction_SKE_TWINKLING_GALAXY::OnSkillObjectCreate(int argument, CRenderObject* object, CGameActor* source) {
   if (object) {
-    g_effectMgr->Spawn(object->render.accountId, EF_SKE_TWINKLING_GALAXY_STAR, object->render.position, 0, argument, 0, 0);
+    g_effectMgr->Spawn(object->render.accountId, EF_SKE_TWINKLING_GALAXY_STAR, object->placement.position, 0, argument, 0, 0);
   }
 }
 
@@ -712,51 +712,99 @@ void CSkillAction_SKE_STAR_CANNON::OnSkillCast(int level, CGameActor* source) {
   }
 }
 
+// OFFSET: 0x0045F2D0
+// FUNCTION: fn_48070
 // GLOBAL: gl_25870
 static EfstActionRegistrar s_efstActionDawnMoon{EFST_DAWN_MOON, NewAction<CEfstAction_DAWN_MOON, CEfstAction>};
+// OFFSET: 0x0045F350
+// FUNCTION: fn_48071
 // GLOBAL: gl_25871
 static EfstActionRegistrar s_efstActionMidnightMoon{EFST_MIDNIGHT_MOON, NewAction<CEfstAction_MIDNIGHT_MOON, CEfstAction>};
+// OFFSET: 0x0045F3D0
+// FUNCTION: fn_48072
 // GLOBAL: gl_25872
 static EfstActionRegistrar s_efstActionNoonSun{EFST_NOON_SUN, NewAction<CEfstAction_NOON_SUN, CEfstAction>};
+// OFFSET: 0x0045F450
+// FUNCTION: fn_48073
 // GLOBAL: gl_25873
 static EfstActionRegistrar s_efstActionRisingMoon{EFST_RISING_MOON, NewAction<CEfstAction_RISING_MOON, CEfstAction>};
+// OFFSET: 0x0045F4D0
+// FUNCTION: fn_48074
 // GLOBAL: gl_25874
 static EfstActionRegistrar s_efstActionRisingSun{EFST_RISING_SUN, NewAction<CEfstAction_RISING_SUN, CEfstAction>};
+// OFFSET: 0x0045F550
+// FUNCTION: fn_48075
 // GLOBAL: gl_25875
 static EfstActionRegistrar s_efstActionSkyEnchant{EFST_SKY_ENCHANT, NewAction<CEfstAction_SKY_ENCHANT, CEfstAction>};
+// OFFSET: 0x0045F5D0
+// FUNCTION: fn_48076
 // GLOBAL: gl_25876
 static EfstActionRegistrar s_efstActionStarBurst{EFST_STAR_BURST, NewAction<CEfstAction_STAR_BURST, CEfstAction>};
+// OFFSET: 0x0045F650
+// FUNCTION: fn_48077
 // GLOBAL: gl_25877
 static EfstActionRegistrar s_efstActionSunsetSun{EFST_SUNSET_SUN, NewAction<CEfstAction_SUNSET_SUN, CEfstAction>};
+// OFFSET: 0x0045F6D0
+// FUNCTION: fn_48078
 // GLOBAL: gl_25878
 static CSkillObjectActionRegistration s_skillObjectAction287(287, NewAction<CSkillObjectAction_SKE_STAR_CANNON, CSkillObjectAction>);
+// OFFSET: 0x0045F750
+// FUNCTION: fn_48079
 // GLOBAL: gl_25879
 static CSkillObjectActionRegistration s_skillObjectAction286(286, NewAction<CSkillObjectAction_SKE_TWINKLING_GALAXY, CSkillObjectAction>);
+// OFFSET: 0x0045F7D0
+// FUNCTION: fn_48080
 // GLOBAL: gl_25880
 static SkillActionRegistrar s_skillActionSkeAllInTheSky{SKE_ALL_IN_THE_SKY, NewAction<CSkillAction_SKE_ALL_IN_THE_SKY, CSkillAction>};
+// OFFSET: 0x0045F850
+// FUNCTION: fn_48081
 // GLOBAL: gl_25881
 static SkillActionRegistrar s_skillActionSkeDawnBreak{SKE_DAWN_BREAK, NewAction<CSkillAction_SKE_DAWN_BREAK, CSkillAction>};
+// OFFSET: 0x0045F8D0
+// FUNCTION: fn_48082
 // GLOBAL: gl_25882
 static SkillActionRegistrar s_skillActionSkeEnchantingSky{SKE_ENCHANTING_SKY, NewAction<CSkillAction_SKE_ENCHANTING_SKY, CSkillAction>};
+// OFFSET: 0x0045F950
+// FUNCTION: fn_48083
 // GLOBAL: gl_25883
 static SkillActionRegistrar s_skillActionSkeMidnightKick{SKE_MIDNIGHT_KICK, NewAction<CSkillAction_SKE_MIDNIGHT_KICK, CSkillAction>};
+// OFFSET: 0x0045F9D0
+// FUNCTION: fn_48084
 // GLOBAL: gl_25884
 static SkillActionRegistrar s_skillActionSkeNoonBlast{SKE_NOON_BLAST, NewAction<CSkillAction_SKE_NOON_BLAST, CSkillAction>};
+// OFFSET: 0x0045FA50
+// FUNCTION: fn_48085
 // GLOBAL: gl_25885
 static SkillActionRegistrar s_skillActionSkeRisingMoon{SKE_RISING_MOON, NewAction<CSkillAction_SKE_RISING_MOON, CSkillAction>};
+// OFFSET: 0x0045FAD0
+// FUNCTION: fn_48086
 // GLOBAL: gl_25886
 static SkillActionRegistrar s_skillActionSkeRisingSun{SKE_RISING_SUN, NewAction<CSkillAction_SKE_RISING_SUN, CSkillAction>};
+// OFFSET: 0x0045FB50
+// FUNCTION: fn_48111
 // GLOBAL: gl_25887
 static SkillActionRegistrar s_skillActionSkeSkyMoon{SKE_SKY_MOON, NewAction<CSkillAction_SKE_SKY_MOON, CSkillAction>};
+// OFFSET: 0x0045FBD0
+// FUNCTION: fn_48112
 // GLOBAL: gl_25888
 static SkillActionRegistrar s_skillActionSkeSkySun{SKE_SKY_SUN, NewAction<CSkillAction_SKE_SKY_SUN, CSkillAction>};
+// OFFSET: 0x0045FC50
+// FUNCTION: fn_48113
 // GLOBAL: gl_25889
 static SkillActionRegistrar s_skillActionSkeStarBurst{SKE_STAR_BURST, NewAction<CSkillAction_SKE_STAR_BURST, CSkillAction>};
+// OFFSET: 0x0045FCD0
+// FUNCTION: fn_48114
 // GLOBAL: gl_25890
 static SkillActionRegistrar s_skillActionSkeStarCannon{SKE_STAR_CANNON, NewAction<CSkillAction_SKE_STAR_CANNON, CSkillAction>};
+// OFFSET: 0x0045FD50
+// FUNCTION: fn_48115
 // GLOBAL: gl_25891
 static SkillActionRegistrar s_skillActionSkeStarLightKick{SKE_STAR_LIGHT_KICK, NewAction<CSkillAction_SKE_STAR_LIGHT_KICK, CSkillAction>};
+// OFFSET: 0x0045FDD0
+// FUNCTION: fn_48116
 // GLOBAL: gl_25892
 static SkillActionRegistrar s_skillActionSkeSunsetBlast{SKE_SUNSET_BLAST, NewAction<CSkillAction_SKE_SUNSET_BLAST, CSkillAction>};
+// OFFSET: 0x0045FE50
+// FUNCTION: fn_48117
 // GLOBAL: gl_25893
 static SkillActionRegistrar s_skillActionSkeTwinklingGalaxy{SKE_TWINKLING_GALAXY, NewAction<CSkillAction_SKE_TWINKLING_GALAXY, CSkillAction>};

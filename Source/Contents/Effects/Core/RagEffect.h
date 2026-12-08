@@ -163,6 +163,7 @@ struct CRagEffect : CRenderObject {
   bool ProcessEZ2STRC159D0();
   __declspec(noinline) bool ShieldCharge();
   void GrimToothAtk();
+  void PoisonDrip();
   void Snow();
   void Entry();
   bool CartRevolution();
@@ -215,6 +216,7 @@ struct CRagEffect : CRenderObject {
   void LineStreakKind(std::int16_t kind);
   void LineStreak(std::int16_t kind);
   void TexturedScatterArc(const char* name, std::int16_t angle, char phase);
+  void TexturedLateDrop(const char* name);
   void TexturedGlow(const char* name, char size);
   void TexturedCrossKind(const char* name, char level);
   __declspec(noinline) void ThunderSparks();
@@ -290,6 +292,7 @@ struct CRagEffect : CRenderObject {
   __declspec(noinline) void Bubble_Drop();
   void Ghost(char type);
   void Bottom_Out(const char* name, char kind);
+  __declspec(noinline) void RingSpinBurst();
   __declspec(noinline) void POISON(char flag);
   __declspec(noinline) void Rainbow(const char* name, int unused);
   __declspec(noinline) void BLIND(char flag);
@@ -482,12 +485,16 @@ struct CRagEffect : CRenderObject {
   virtual void SetStateDuration(int duration);
 
   /* 0138 */ RagEffectState state;
+  /* 01A4 */ std::list<CEffectPrim*> primList;
+  /* 01AC */ RagEffectScene scene;
 };
 
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CRagEffect) == 0x11CA8);
 static_assert(offsetof(CRagEffect, state) == 0x138);
+static_assert(offsetof(CRagEffect, primList) == 0x1A4);
+static_assert(offsetof(CRagEffect, scene) == 0x1AC);
 #endif
 
 #endif

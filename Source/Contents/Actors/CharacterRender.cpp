@@ -198,8 +198,8 @@ std::list<CharacterRenderDrawItem> CCharacterRender::BuildDrawList(unsigned char
       continue;
     }
 
-    const int cellIndex = GetSlotLayer(g_session.IsSpecialMonsterJob(this->layerViews[type]) ? SPRITE_LAYER_HEAD : type);
     const int frameIndex = this->frameIndex;
+    const int cellIndex = GetSlotLayer(g_session.IsSpecialMonsterJob(this->layerViews[type]) ? SPRITE_LAYER_HEAD : type);
     if (frameIndex >= static_cast<int>(actions[type]->FrameCount(this->actionIndex))) {
       continue;
     }
@@ -412,14 +412,14 @@ std::list<CharacterRenderDrawItem> CCharacterRender::BuildDrawList(unsigned char
   float maxTop = depthBias;
   const auto first = quads.begin();
   for (auto it = first; it != quads.end(); ++it) {
-    const float bottom = it->second.quad.bottomRhw;
-    const float top = it->second.quad.topRhw;
-    if (it == first || bottom > maxBottom) {
-      maxBottom = bottom;
+    float bottom = it->second.quad.bottomRhw;
+    float top = it->second.quad.topRhw;
+    if (it != first) {
+      bottom = bottom < maxBottom ? maxBottom : bottom;
+      top = top < maxTop ? maxTop : top;
     }
-    if (it == first || top > maxTop) {
-      maxTop = top;
-    }
+    maxBottom = bottom;
+    maxTop = top;
   }
 
   for (auto it = first; it != quads.end(); ++it) {

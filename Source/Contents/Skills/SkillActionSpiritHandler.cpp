@@ -137,6 +137,133 @@ public:
   void OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex) override;
 };
 
+// OFFSET: 0x007A1E90
+// FUNCTION: fn_48174
+template <>
+CEfstAction* NewAction<CEfstAction_HOGOGONG, CEfstAction>() {
+  return new CEfstAction_HOGOGONG;
+}
+
+// OFFSET: 0x007A1EB0
+// FUNCTION: fn_48175
+template <>
+CEfstAction* NewAction<CEfstAction_MARINE_FESTIVAL, CEfstAction>() {
+  return new CEfstAction_MARINE_FESTIVAL;
+}
+
+// OFFSET: 0x007A1ED0
+// FUNCTION: fn_48176
+template <>
+CEfstAction* NewAction<CEfstAction_SANDY_FESTIVAL, CEfstAction>() {
+  return new CEfstAction_SANDY_FESTIVAL;
+}
+
+// OFFSET: 0x007A1EF0
+// FUNCTION: fn_48177
+template <>
+CEfstAction* NewAction<CEfstAction_TEMPORARY_COMMUNION, CEfstAction>() {
+  return new CEfstAction_TEMPORARY_COMMUNION;
+}
+
+// OFFSET: 0x007A1F10
+// FUNCTION: fn_48178
+template <>
+CSkillAction* NewAction<CSkillAction_SH_BLESSING_OF_MYSTICAL_CREATURES, CSkillAction>() {
+  return new CSkillAction_SH_BLESSING_OF_MYSTICAL_CREATURES;
+}
+
+// OFFSET: 0x007A1F30
+// FUNCTION: fn_48179
+template <>
+CSkillAction* NewAction<CSkillAction_SH_CHUL_HO_BATTERING, CSkillAction>() {
+  return new CSkillAction_SH_CHUL_HO_BATTERING;
+}
+
+// OFFSET: 0x007A1F50
+// FUNCTION: fn_48181
+template <>
+CSkillAction* NewAction<CSkillAction_SH_CHUL_HO_SONIC_CLAW, CSkillAction>() {
+  return new CSkillAction_SH_CHUL_HO_SONIC_CLAW;
+}
+
+// OFFSET: 0x007A1F70
+// FUNCTION: fn_48182
+template <>
+CSkillAction* NewAction<CSkillAction_SH_COLORS_OF_HYUN_ROK, CSkillAction>() {
+  return new CSkillAction_SH_COLORS_OF_HYUN_ROK;
+}
+
+// OFFSET: 0x007A1F90
+// FUNCTION: fn_48183
+template <>
+CSkillAction* NewAction<CSkillAction_SH_HOGOGONG_STRIKE, CSkillAction>() {
+  return new CSkillAction_SH_HOGOGONG_STRIKE;
+}
+
+// OFFSET: 0x007A1FB0
+// FUNCTION: fn_48184
+template <>
+CSkillAction* NewAction<CSkillAction_SH_HOWLING_OF_CHUL_HO, CSkillAction>() {
+  return new CSkillAction_SH_HOWLING_OF_CHUL_HO;
+}
+
+// OFFSET: 0x007A1FD0
+// FUNCTION: fn_48185
+template <>
+CSkillAction* NewAction<CSkillAction_SH_HYUN_ROKS_BREEZE, CSkillAction>() {
+  return new CSkillAction_SH_HYUN_ROKS_BREEZE;
+}
+
+// OFFSET: 0x007A1FF0
+// FUNCTION: fn_48186
+template <>
+CSkillAction* NewAction<CSkillAction_SH_HYUN_ROK_CANNON, CSkillAction>() {
+  return new CSkillAction_SH_HYUN_ROK_CANNON;
+}
+
+// OFFSET: 0x007A2010
+// FUNCTION: fn_48187
+template <>
+CSkillAction* NewAction<CSkillAction_SH_HYUN_ROK_SPIRIT_POWER, CSkillAction>() {
+  return new CSkillAction_SH_HYUN_ROK_SPIRIT_POWER;
+}
+
+// OFFSET: 0x007A2030
+// FUNCTION: fn_48188
+template <>
+CSkillAction* NewAction<CSkillAction_SH_KI_SUL_RAMPAGE, CSkillAction>() {
+  return new CSkillAction_SH_KI_SUL_RAMPAGE;
+}
+
+// OFFSET: 0x007A2050
+// FUNCTION: fn_48189
+template <>
+CSkillAction* NewAction<CSkillAction_SH_KI_SUL_WATER_SPRAYING, CSkillAction>() {
+  return new CSkillAction_SH_KI_SUL_WATER_SPRAYING;
+}
+
+// OFFSET: 0x007A2070
+// FUNCTION: fn_48191
+template <>
+CSkillAction* NewAction<CSkillAction_SH_MARINE_FESTIVAL_OF_KI_SUL, CSkillAction>() {
+  return new CSkillAction_SH_MARINE_FESTIVAL_OF_KI_SUL;
+}
+
+// OFFSET: 0x007A2090
+// FUNCTION: fn_48192
+template <>
+CSkillAction* NewAction<CSkillAction_SH_SANDY_FESTIVAL_OF_KI_SUL, CSkillAction>() {
+  return new CSkillAction_SH_SANDY_FESTIVAL_OF_KI_SUL;
+}
+
+// OFFSET: 0x007A20B0
+// FUNCTION: fn_48193
+template <>
+CSkillAction* NewAction<CSkillAction_SH_TEMPORARY_COMMUNION, CSkillAction>() {
+  return new CSkillAction_SH_TEMPORARY_COMMUNION;
+}
+
+
 // OFFSET: 0x0079EB70
 // FUNCTION: fn_08931
 int CSkillAction_SH_CHUL_HO_SONIC_CLAW::GetSkillAttackMotion() {
@@ -156,7 +283,7 @@ void CSkillAction_SH_CHUL_HO_SONIC_CLAW::OnSkillEffect(int level, CGameActor* so
     return;
   }
 
-  const float angle = ScreenAngle(&source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+  const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
   const std::array<int, 12> waves = {12, 1, 1, 3, 5, 5, 6, 7, 7, 9, 11, 11};
   const int index = static_cast<int>(angle + 105.0f) % 360 / 30;
   if (index >= 0 && static_cast<std::size_t>(index) < waves.size()) {
@@ -418,11 +545,11 @@ void CSkillAction_SH_HYUN_ROK_CANNON::OnSkillEffect(int level, CGameActor* sourc
   }
 
   const float angle = ScreenAngle(
-    &source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
+    &source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
   );
   EffectLists* effects = g_effectMgr;
   if (CEffect* effect =
-        effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("hyun_rok_cannon"), source->render.position, 0, -1, 0, 0)) {
+        effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("hyun_rok_cannon"), source->placement.position, 0, -1, 0, 0)) {
     effect->SetAngle(angle);
   }
 }
@@ -588,12 +715,20 @@ void CSkillAction_SH_HYUN_ROK_SPIRIT_POWER::OnSkillDamage(CGameActor* source, CG
   }
 }
 
+// OFFSET: 0x004614C0
+// FUNCTION: fn_48160
 // GLOBAL: gl_25915
 static EfstActionRegistrar s_efstActionHogogong{EFST_HOGOGONG, NewAction<CEfstAction_HOGOGONG, CEfstAction>};
+// OFFSET: 0x00461540
+// FUNCTION: fn_48161
 // GLOBAL: gl_25916
 static EfstActionRegistrar s_efstActionMarineFestival{EFST_MARINE_FESTIVAL, NewAction<CEfstAction_MARINE_FESTIVAL, CEfstAction>};
+// OFFSET: 0x004615C0
+// FUNCTION: fn_48162
 // GLOBAL: gl_25917
 static EfstActionRegistrar s_efstActionSandyFestival{EFST_SANDY_FESTIVAL, NewAction<CEfstAction_SANDY_FESTIVAL, CEfstAction>};
+// OFFSET: 0x00461640
+// FUNCTION: fn_48163
 // GLOBAL: gl_25918
 static EfstActionRegistrar s_efstActionTemporaryCommunion{EFST_TEMPORARY_COMMUNION, NewAction<CEfstAction_TEMPORARY_COMMUNION, CEfstAction>};
 
@@ -615,31 +750,59 @@ CSkillObjectAction* NewAction<CSkillObjectAction_SH_HYUN_ROKS_BREEZE, CSkillObje
 // FUNCTION: fn_45567
 static SkillObjectActionRegistration s_skillObjectActionRegistered293(293, NewAction<CSkillObjectAction_SH_HYUN_ROKS_BREEZE, CSkillObjectAction>);
 
+// OFFSET: 0x00461790
+// FUNCTION: fn_48164
 // GLOBAL: gl_25919
 static SkillActionRegistrar s_skillActionShBlessingOfMysticalCreatures{SH_BLESSING_OF_MYSTICAL_CREATURES, NewAction<CSkillAction_SH_BLESSING_OF_MYSTICAL_CREATURES, CSkillAction>};
+// OFFSET: 0x00461810
+// FUNCTION: fn_48165
 // GLOBAL: gl_25920
 static SkillActionRegistrar s_skillActionShChulHoBattering{SH_CHUL_HO_BATTERING, NewAction<CSkillAction_SH_CHUL_HO_BATTERING, CSkillAction>};
+// OFFSET: 0x00461890
+// FUNCTION: fn_48166
 // GLOBAL: gl_25921
 static SkillActionRegistrar s_skillActionShChulHoSonicClaw{SH_CHUL_HO_SONIC_CLAW, NewAction<CSkillAction_SH_CHUL_HO_SONIC_CLAW, CSkillAction>};
+// OFFSET: 0x00461910
+// FUNCTION: fn_48167
 // GLOBAL: gl_25922
 static SkillActionRegistrar s_skillActionShColorsOfHyunRok{SH_COLORS_OF_HYUN_ROK, NewAction<CSkillAction_SH_COLORS_OF_HYUN_ROK, CSkillAction>};
+// OFFSET: 0x00461990
+// FUNCTION: fn_48168
 // GLOBAL: gl_25923
 static SkillActionRegistrar s_skillActionShHogogongStrike{SH_HOGOGONG_STRIKE, NewAction<CSkillAction_SH_HOGOGONG_STRIKE, CSkillAction>};
+// OFFSET: 0x00461A10
+// FUNCTION: fn_48169
 // GLOBAL: gl_25924
 static SkillActionRegistrar s_skillActionShHowlingOfChulHo{SH_HOWLING_OF_CHUL_HO, NewAction<CSkillAction_SH_HOWLING_OF_CHUL_HO, CSkillAction>};
+// OFFSET: 0x00461A90
+// FUNCTION: fn_48170
 // GLOBAL: gl_25925
 static SkillActionRegistrar s_skillActionShHyunRoksBreeze{SH_HYUN_ROKS_BREEZE, NewAction<CSkillAction_SH_HYUN_ROKS_BREEZE, CSkillAction>};
+// OFFSET: 0x00461B10
+// FUNCTION: fn_48171
 // GLOBAL: gl_25926
 static SkillActionRegistrar s_skillActionShHyunRokCannon{SH_HYUN_ROK_CANNON, NewAction<CSkillAction_SH_HYUN_ROK_CANNON, CSkillAction>};
+// OFFSET: 0x00461B90
+// FUNCTION: fn_48172
 // GLOBAL: gl_25927
 static SkillActionRegistrar s_skillActionShHyunRokSpiritPower{SH_HYUN_ROK_SPIRIT_POWER, NewAction<CSkillAction_SH_HYUN_ROK_SPIRIT_POWER, CSkillAction>};
+// OFFSET: 0x00461C10
+// FUNCTION: fn_48173
 // GLOBAL: gl_25928
 static SkillActionRegistrar s_skillActionShKiSulRampage{SH_KI_SUL_RAMPAGE, NewAction<CSkillAction_SH_KI_SUL_RAMPAGE, CSkillAction>};
+// OFFSET: 0x00461C90
+// FUNCTION: fn_48180
 // GLOBAL: gl_25929
 static SkillActionRegistrar s_skillActionShKiSulWaterSpraying{SH_KI_SUL_WATER_SPRAYING, NewAction<CSkillAction_SH_KI_SUL_WATER_SPRAYING, CSkillAction>};
+// OFFSET: 0x00461D10
+// FUNCTION: fn_48190
 // GLOBAL: gl_25930
 static SkillActionRegistrar s_skillActionShMarineFestivalOfKiSul{SH_MARINE_FESTIVAL_OF_KI_SUL, NewAction<CSkillAction_SH_MARINE_FESTIVAL_OF_KI_SUL, CSkillAction>};
+// OFFSET: 0x00461D90
+// FUNCTION: fn_48194
 // GLOBAL: gl_25931
 static SkillActionRegistrar s_skillActionShSandyFestivalOfKiSul{SH_SANDY_FESTIVAL_OF_KI_SUL, NewAction<CSkillAction_SH_SANDY_FESTIVAL_OF_KI_SUL, CSkillAction>};
+// OFFSET: 0x00461E10
+// FUNCTION: fn_48195
 // GLOBAL: gl_25932
 static SkillActionRegistrar s_skillActionShTemporaryCommunion{SH_TEMPORARY_COMMUNION, NewAction<CSkillAction_SH_TEMPORARY_COMMUNION, CSkillAction>};

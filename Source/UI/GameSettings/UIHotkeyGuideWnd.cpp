@@ -64,7 +64,8 @@ HotkeyGuideKey::HotkeyGuideKey() : valid(false), x(0), y(0) {
 HotkeyGuideLabel::~HotkeyGuideLabel() {
 }
 
-// INLINED
+// OFFSET: 0x00966A20
+// FUNCTION: fn_13161
 HotkeyGuideLabel& HotkeyGuideLabel::operator=(const HotkeyGuideLabel& other) {
   this->text = other.text;
   this->key = other.key;
@@ -197,11 +198,17 @@ void UIHotkeyGuideWnd::OnCreate(int, int) {
   int hotkeys[18] = {47, 1, 2, 9, 5, 10, 3, 8, 42, -1, 46, 38, 51, 49, 6, 37, 17, 12};
   for (int i = 0; i < 18; ++i) {
     HotkeyInfo hotkey = g_session.GetHotkeyInfo(1, hotkeys[i]);
-    if (messages[i] == 265) {
-      this->m_entries.push_back(HotkeyGuideEntry(messages[i], 27, 0));
+    const int message = messages[i];
+    int firstKey;
+    int secondKey;
+    if (message == 265) {
+      firstKey = 27;
+      secondKey = 0;
     } else {
-      this->m_entries.push_back(HotkeyGuideEntry(messages[i], hotkey.key1, hotkey.key2));
+      firstKey = hotkey.key1;
+      secondKey = hotkey.key2;
     }
+    this->m_entries.push_back(HotkeyGuideEntry(message, firstKey, secondKey));
   }
 
   int index = 0;

@@ -207,7 +207,10 @@ bool sub_E916F0(LogWriter* writer, const char* format, ...) {
     ++writer->lineCount;
   }
 
-  ScopedTimerLock guard(&writer->lock);
+  TimerLock* lock = &writer->lock;
+  if (lock->initialized != 0) {
+    EnterCriticalSection(lock);
+  }
 
   va_list arguments;
   va_start(arguments, format);
@@ -230,6 +233,10 @@ bool sub_E916F0(LogWriter* writer, const char* format, ...) {
 
   DWORD written;
   WriteFile(writer->file, writer->buffer, length, &written, nullptr);
+
+  if (lock->initialized != 0) {
+    LeaveCriticalSection(lock);
+  }
   return true;
 }
 
@@ -255,7 +262,10 @@ static __forceinline void DecodeText(char* text) {
 // OFFSET: 0x00E939D0
 // FUNCTION: fn_25555
 char* sub_E939D0(char* text) {
-  ScopedTimerLock guard(sub_E94520());
+  TimerLock* lock = sub_E94520();
+  if (lock->initialized != 0) {
+    EnterCriticalSection(lock);
+  }
 
   if (text != nullptr && *text == 1) {
     DecodeText(text);
@@ -305,15 +315,24 @@ char* sub_E939D0(char* text) {
       }
     }
   }
+  if (lock->initialized != 0) {
+    LeaveCriticalSection(lock);
+  }
   return text;
 }
 
 // OFFSET: 0x00E93D70
 // FUNCTION: fn_25557
 __declspec(noinline) char* sub_E93D70(char* text) {
-  ScopedTimerLock guard(sub_E94520());
+  TimerLock* lock = sub_E94520();
+  if (lock->initialized != 0) {
+    EnterCriticalSection(lock);
+  }
   if (text != nullptr && *text == 1) {
     DecodeText(text);
+  }
+  if (lock->initialized != 0) {
+    LeaveCriticalSection(lock);
   }
   return text;
 }
@@ -343,16 +362,57 @@ void sub_E97C60(Rc4State* key, unsigned int length, const unsigned char* input, 
   unsigned int x = key->x;
   unsigned int y = key->y;
 
-  for (unsigned int blocks = length >> 3; blocks != 0; --blocks) {
-    for (int index = 0; index < 8; ++index) {
-      output[index] = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[index]);
+  unsigned int blocks = length >> 3;
+  if (blocks != 0) {
+    for (;;) {
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[0]);
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[1]);
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[2]);
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[3]);
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[4]);
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[5]);
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[6]);
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[7]);
+      input += 8;
+      if (--blocks == 0) {
+        break;
+      }
     }
-    input += 8;
-    output += 8;
   }
 
-  for (unsigned int remaining = length & 7; remaining != 0; --remaining) {
-    *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ *input++);
+  length &= 7;
+  if (length != 0) {
+    for (;;) {
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[0]);
+      if (--length == 0) {
+        break;
+      }
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[1]);
+      if (--length == 0) {
+        break;
+      }
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[2]);
+      if (--length == 0) {
+        break;
+      }
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[3]);
+      if (--length == 0) {
+        break;
+      }
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[4]);
+      if (--length == 0) {
+        break;
+      }
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[5]);
+      if (--length == 0) {
+        break;
+      }
+      *output++ = static_cast<unsigned char>(Rc4Next(key, x, y) ^ input[6]);
+      if (--length == 0) {
+        break;
+      }
+      input += 7;
+    }
   }
 
   key->y = y;

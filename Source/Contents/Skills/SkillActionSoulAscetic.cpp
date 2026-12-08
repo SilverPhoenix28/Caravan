@@ -255,7 +255,7 @@ void CSkillAction_SOA_TALISMAN_OF_BLUE_DRAGON::OnSkillEffect(int level, CGameAct
 void CEfstAction_T_FIRST_GOD::OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6) {
   if (actor) {
     g_effectMgr->Retire(actor->render.accountId, EF_TALISMAN_MARK);
-    g_effectMgr->Spawn(actor->render.accountId, EF_TALISMAN_MARK, actor->render.position, 0, 1, 0, 0);
+    g_effectMgr->Spawn(actor->render.accountId, EF_TALISMAN_MARK, actor->placement.position, 0, 1, 0, 0);
   }
 }
 
@@ -297,7 +297,7 @@ void CSkillAction_SOA_TALISMAN_OF_WHITE_TIGER::OnSkillEffect(int level, CGameAct
 void CEfstAction_T_SECOND_GOD::OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6) {
   if (actor) {
     g_effectMgr->Retire(actor->render.accountId, EF_TALISMAN_MARK);
-    g_effectMgr->Spawn(actor->render.accountId, EF_TALISMAN_MARK, actor->render.position, 0, 2, 0, 0);
+    g_effectMgr->Spawn(actor->render.accountId, EF_TALISMAN_MARK, actor->placement.position, 0, 2, 0, 0);
   }
 }
 
@@ -341,7 +341,7 @@ void CSkillAction_SOA_TALISMAN_OF_RED_PHOENIX::OnSkillEffect(int level, CGameAct
 void CEfstAction_T_THIRD_GOD::OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6) {
   if (actor) {
     g_effectMgr->Retire(actor->render.accountId, EF_TALISMAN_MARK);
-    g_effectMgr->Spawn(actor->render.accountId, EF_TALISMAN_MARK, actor->render.position, 0, 3, 0, 0);
+    g_effectMgr->Spawn(actor->render.accountId, EF_TALISMAN_MARK, actor->placement.position, 0, 3, 0, 0);
   }
 }
 
@@ -399,7 +399,7 @@ int CSkillAction_SOA_TALISMAN_OF_BLACK_TORTOISE::GetSkillScopeType() {
 void CEfstAction_T_FOURTH_GOD::OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6) {
   if (actor) {
     g_effectMgr->Retire(actor->render.accountId, EF_TALISMAN_MARK);
-    g_effectMgr->Spawn(actor->render.accountId, EF_TALISMAN_MARK, actor->render.position, 0, 4, 0, 0);
+    g_effectMgr->Spawn(actor->render.accountId, EF_TALISMAN_MARK, actor->placement.position, 0, 4, 0, 0);
   }
 }
 
@@ -648,24 +648,36 @@ void CSkillObjectAction_SOA_TOTEM_OF_TUTELARY::OnSkillObjectRemove(CRenderObject
     EffectLists* effects = g_effectMgr;
     effects->Retire(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("totem_of_tutelary_bottom_loop"));
     effects = g_effectMgr;
-    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("totem_of_tutelary_bottom_end"), object->render.position, 0, -1, 0, 0);
+    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("totem_of_tutelary_bottom_end"), object->placement.position, 0, -1, 0, 0);
     effects = g_effectMgr;
     effects->Retire(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("totem_of_tutelary_loop"));
     effects = g_effectMgr;
-    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("totem_of_tutelary_end"), object->render.position, 0, -1, 0, 0);
+    effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("totem_of_tutelary_end"), object->placement.position, 0, -1, 0, 0);
   }
 }
 
+// OFFSET: 0x00460420
+// FUNCTION: fn_48118
 // GLOBAL: gl_25894
 static EfstActionRegistrar s_efstActionHeavenAndEarth{EFST_HEAVEN_AND_EARTH, NewAction<CEfstAction_HEAVEN_AND_EARTH, CEfstAction>};
+// OFFSET: 0x004604A0
+// FUNCTION: fn_48119
 // GLOBAL: gl_25895
 static EfstActionRegistrar s_efstActionTFirstGod{EFST_T_FIRST_GOD, NewAction<CEfstAction_T_FIRST_GOD, CEfstAction>};
+// OFFSET: 0x00460520
+// FUNCTION: fn_48120
 // GLOBAL: gl_25896
 static EfstActionRegistrar s_efstActionTFivethGod{EFST_T_FIVETH_GOD, NewAction<CEfstAction_T_FIVETH_GOD, CEfstAction>};
+// OFFSET: 0x004605A0
+// FUNCTION: fn_48121
 // GLOBAL: gl_25897
 static EfstActionRegistrar s_efstActionTFourthGod{EFST_T_FOURTH_GOD, NewAction<CEfstAction_T_FOURTH_GOD, CEfstAction>};
+// OFFSET: 0x00460620
+// FUNCTION: fn_48122
 // GLOBAL: gl_25898
 static EfstActionRegistrar s_efstActionTSecondGod{EFST_T_SECOND_GOD, NewAction<CEfstAction_T_SECOND_GOD, CEfstAction>};
+// OFFSET: 0x004606A0
+// FUNCTION: fn_48123
 // GLOBAL: gl_25899
 static EfstActionRegistrar s_efstActionTThirdGod{EFST_T_THIRD_GOD, NewAction<CEfstAction_T_THIRD_GOD, CEfstAction>};
 
@@ -680,33 +692,63 @@ struct SkillObjectActionRegistration {
 // FUNCTION: fn_45566
 static SkillObjectActionRegistration s_skillObjectActionRegistered292(292, NewAction<CSkillObjectAction_SOA_TOTEM_OF_TUTELARY, CSkillObjectAction>);
 
+// OFFSET: 0x004607F0
+// FUNCTION: fn_48124
 // GLOBAL: gl_25900
 static SkillActionRegistrar s_skillActionSoaCircleOfDirectionsAndElementals{SOA_CIRCLE_OF_DIRECTIONS_AND_ELEMENTALS, NewAction<CSkillAction_SOA_CIRCLE_OF_DIRECTIONS_AND_ELEMENTALS, CSkillAction>};
+// OFFSET: 0x00460870
+// FUNCTION: fn_48125
 // GLOBAL: gl_25901
 static SkillActionRegistrar s_skillActionSoaExorcismOfMaliciousSoul{SOA_EXORCISM_OF_MALICIOUS_SOUL, NewAction<CSkillAction_SOA_EXORCISM_OF_MALICIOUS_SOUL, CSkillAction>};
+// OFFSET: 0x004608F0
+// FUNCTION: fn_48126
 // GLOBAL: gl_25902
 static SkillActionRegistrar s_skillActionSoaSoulGathering{SOA_SOUL_GATHERING, NewAction<CSkillAction_SOA_SOUL_GATHERING, CSkillAction>};
+// OFFSET: 0x00460970
+// FUNCTION: fn_48127
 // GLOBAL: gl_25903
 static SkillActionRegistrar s_skillActionSoaSoulOfHeavenAndEarth{SOA_SOUL_OF_HEAVEN_AND_EARTH, NewAction<CSkillAction_SOA_SOUL_OF_HEAVEN_AND_EARTH, CSkillAction>};
+// OFFSET: 0x004609F0
+// FUNCTION: fn_48128
 // GLOBAL: gl_25904
 static SkillActionRegistrar s_skillActionSoaTalismanOfBlackTortoise{SOA_TALISMAN_OF_BLACK_TORTOISE, NewAction<CSkillAction_SOA_TALISMAN_OF_BLACK_TORTOISE, CSkillAction>};
+// OFFSET: 0x00460A70
+// FUNCTION: fn_48129
 // GLOBAL: gl_25905
 static SkillActionRegistrar s_skillActionSoaTalismanOfBlueDragon{SOA_TALISMAN_OF_BLUE_DRAGON, NewAction<CSkillAction_SOA_TALISMAN_OF_BLUE_DRAGON, CSkillAction>};
+// OFFSET: 0x00460AF0
+// FUNCTION: fn_48130
 // GLOBAL: gl_25906
 static SkillActionRegistrar s_skillActionSoaTalismanOfFiveElements{SOA_TALISMAN_OF_FIVE_ELEMENTS, NewAction<CSkillAction_SOA_TALISMAN_OF_FIVE_ELEMENTS, CSkillAction>};
+// OFFSET: 0x00460B70
+// FUNCTION: fn_48131
 // GLOBAL: gl_25907
 static SkillActionRegistrar s_skillActionSoaTalismanOfFourBearingGod{SOA_TALISMAN_OF_FOUR_BEARING_GOD, NewAction<CSkillAction_SOA_TALISMAN_OF_FOUR_BEARING_GOD, CSkillAction>};
+// OFFSET: 0x00460BF0
+// FUNCTION: fn_48132
 // GLOBAL: gl_25908
 static SkillActionRegistrar s_skillActionSoaTalismanOfMagician{SOA_TALISMAN_OF_MAGICIAN, NewAction<CSkillAction_SOA_TALISMAN_OF_MAGICIAN, CSkillAction>};
+// OFFSET: 0x00460C70
+// FUNCTION: fn_48133
 // GLOBAL: gl_25909
 static SkillActionRegistrar s_skillActionSoaTalismanOfProtection{SOA_TALISMAN_OF_PROTECTION, NewAction<CSkillAction_SOA_TALISMAN_OF_PROTECTION, CSkillAction>};
+// OFFSET: 0x00460CF0
+// FUNCTION: fn_48134
 // GLOBAL: gl_25910
 static SkillActionRegistrar s_skillActionSoaTalismanOfRedPhoenix{SOA_TALISMAN_OF_RED_PHOENIX, NewAction<CSkillAction_SOA_TALISMAN_OF_RED_PHOENIX, CSkillAction>};
+// OFFSET: 0x00460D70
+// FUNCTION: fn_48156
 // GLOBAL: gl_25911
 static SkillActionRegistrar s_skillActionSoaTalismanOfSoulStealing{SOA_TALISMAN_OF_SOUL_STEALING, NewAction<CSkillAction_SOA_TALISMAN_OF_SOUL_STEALING, CSkillAction>};
+// OFFSET: 0x00460DF0
+// FUNCTION: fn_48157
 // GLOBAL: gl_25912
 static SkillActionRegistrar s_skillActionSoaTalismanOfWarrior{SOA_TALISMAN_OF_WARRIOR, NewAction<CSkillAction_SOA_TALISMAN_OF_WARRIOR, CSkillAction>};
+// OFFSET: 0x00460E70
+// FUNCTION: fn_48158
 // GLOBAL: gl_25913
 static SkillActionRegistrar s_skillActionSoaTalismanOfWhiteTiger{SOA_TALISMAN_OF_WHITE_TIGER, NewAction<CSkillAction_SOA_TALISMAN_OF_WHITE_TIGER, CSkillAction>};
+// OFFSET: 0x00460EF0
+// FUNCTION: fn_48159
 // GLOBAL: gl_25914
 static SkillActionRegistrar s_skillActionSoaTotemOfTutelary{SOA_TOTEM_OF_TUTELARY, NewAction<CSkillAction_SOA_TOTEM_OF_TUTELARY, CSkillAction>};

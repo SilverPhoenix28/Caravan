@@ -29,5 +29,19 @@ template __declspec(noinline) std::_Tree_find_result<std::_Tree_node<std::pair<c
 template __declspec(noinline) bool std::_Traits_equal<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
 template __declspec(noinline) int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
 template __declspec(noinline) void std::list<int>::push_back(const int&);
-template __declspec(noinline) std::vector<int>::~vector() noexcept;
+template std::vector<int>::~vector() noexcept;
 template std::list<ITEM_INFO>::iterator std::list<ITEM_INFO>::erase(std::list<ITEM_INFO>::const_iterator) noexcept;
+
+template <>
+// OFFSET: 0x006D4F20
+// FUNCTION: fn_06565
+inline std::list<int,std::allocator<int> >::~list() noexcept {
+  this->_Tidy();
+}
+
+template <>
+// OFFSET: 0x006DA290
+// FUNCTION: fn_06622
+inline void std::list<int,std::allocator<int> >::push_back(const value_type& _Val) {
+  _Emplace(_Mypair._Myval2._Myhead, _Val);
+}

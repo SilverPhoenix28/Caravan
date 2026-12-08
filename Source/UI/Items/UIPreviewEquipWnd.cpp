@@ -30,6 +30,8 @@ UIPreviewEquipWnd::UIPreviewEquipWnd()
     : UIFrameWnd(1), saved(nullptr), m_render(nullptr), m_leftButton(nullptr), m_rightButton(nullptr), m_actionButton(0) {
 }
 
+// OFFSET: 0x007F3020
+// FUNCTION: fn_48396
 // OFFSET: 0x007F3090
 // FUNCTION: fn_09880
 UIPreviewEquipWnd::~UIPreviewEquipWnd() {
@@ -64,7 +66,7 @@ void UIPreviewEquipWnd::DrawCharacter() {
   eye.z = offset.x * view.values[2] + offset.y * view.values[5] + offset.z * view.values[8] + view.values[11];
 
   vector3d up = this->m_render->cameraUp;
-  view.LookAt(&eye.x, &this->m_render->position.x, &up.x);
+  view.LookAt(eye, this->m_render->position, up);
 
   float screenX = 0.0f;
   float screenY = 0.0f;

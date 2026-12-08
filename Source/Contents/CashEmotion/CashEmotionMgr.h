@@ -72,6 +72,10 @@ struct CashEmotionData {
   /* 0024 */ int frameIndex;
   /* 0028 */ int actId;
   /* 002C */ int sprId;
+
+  // OFFSET: 0x005984D0
+  // FUNCTION: fn_48494
+  ~CashEmotionData() = default;
 };
 
 struct CashEmotionPack {
@@ -91,10 +95,7 @@ struct CashEmotionPack {
     if (now >= this->startTime && end == 0) {
       return true;
     }
-    if (this->startTime == 0 && now < end) {
-      return true;
-    }
-    return now >= this->startTime && now < end;
+    return (this->startTime == 0 && now < end) || (now >= this->startTime && now < end);
   }
 
   /* 0000 */ std::string name;
@@ -208,6 +209,7 @@ public:
   bool IsChatProhibitEmotion(int emotionId);
   __declspec(noinline) bool IsPackAvailable(unsigned int now, int packId);
   bool IsOwnedPack(int packId);
+  bool IsUnownedPack(int packId);
   void RemoveOwnedPack(int packId, bool refresh, bool clearExpiry);
   CashEmotionPackRefresh RefreshUnownedPacks();
   void SetServerTime(int param);

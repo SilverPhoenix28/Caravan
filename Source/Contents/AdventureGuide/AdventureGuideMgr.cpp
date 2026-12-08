@@ -1,4 +1,5 @@
 #include "Contents/AdventureGuide/AdventureGuideMgr.h"
+#include "Resource/Json/JsonCppLoader.h"
 
 #include "Client/Session/Session.h"
 #include "Contents/Items/JobCodeForItem.h"
@@ -51,11 +52,11 @@ int InsertIntro(lua_State* state) {
   if (!result.ok) {
     lua_pushboolean(state, 0);
     lua_pushstring(state, FormatString("InsertInfo : %s", result.message.c_str()));
-  } else {
-    lua_pushboolean(state, 1);
-    lua_pushstring(state, "good");
+    return 2;
   }
 
+  lua_pushboolean(state, 1);
+  lua_pushstring(state, "good");
   return 2;
 }
 
@@ -1161,6 +1162,17 @@ CAdventureGuideMgr::CAdventureGuideMgr() : m_initialized(true) {
 void CAdventureGuideMgr::Init() {
 }
 
+union AdventureGuideEpisodeListDtor {
+  /* 0000 */ std::list<AdventureGuideEpisode> m_list;
+  ~AdventureGuideEpisodeListDtor();
+};
+
+// OFFSET: 0x00662140
+// FUNCTION: fn_48405
+AdventureGuideEpisodeListDtor::~AdventureGuideEpisodeListDtor() {
+  this->m_list.~list();
+}
+
 // OFFSET: 0x006629D0
 // FUNCTION: fn_05227
 CAdventureGuideMgr::~CAdventureGuideMgr() {
@@ -1504,7 +1516,8 @@ AdventureGuideResult CAdventureGuideMgr::InsertMonsterReward(std::string_view na
     return FailedResult(FormatOwnedString("[%s] cannot be find", name));
   }
 
-  episode.info.values.emplace_back(text.data());
+  auto& values = episode.info.values;
+  values.emplace_back(text.data());
   return AdventureGuideResult(true, "good");
 }
 
@@ -1619,11 +1632,10 @@ bool CAdventureGuideMgr::Load() {
   m_lua.SetGlobal("InsertArmorContents", ::InsertArmorContents);
   m_lua.SetGlobal("InsertArmorObtainGuide", ::InsertArmorObtainGuide);
 
-  bool loaded = m_lua.LoadFile("luafiles514\\Lua Files\\AdventureGuide\\AdventureGuide_F.lub");
-  if (loaded) {
-    loaded = m_lua.LoadFile("luafiles514\\Lua Files\\AdventureGuide\\Guide_Intro.lub");
+  if (!m_lua.LoadFile("luafiles514\\Lua Files\\AdventureGuide\\AdventureGuide_F.lub")) {
+    return false;
   }
-  if (!loaded) {
+  if (!m_lua.LoadFile("luafiles514\\Lua Files\\AdventureGuide\\Guide_Intro.lub")) {
     return false;
   }
   if (!m_lua.LoadFile("luafiles514\\Lua Files\\AdventureGuide\\Guide_Episode.lub")) {

@@ -264,13 +264,14 @@ static_assert(sizeof(CEffectPrim) == 0xFA18);
 static_assert(offsetof(CEffectPrim, state) == 0x138);
 #endif
 
+extern float g_zeroValue;
 extern int g_overrideColor;
 extern float g_effectIconOuterRadius;
 extern float g_effectIconRadius;
 extern float g_effectHoverColorScale;
 extern float g_effectHoverLowerY;
 extern float g_effectHoverBaseAlpha;
-extern const volatile float g_jupitelThunderStormHeightOffset;
+extern const float g_jupitelThunderStormHeightOffset;
 extern float g_effectHoverUpperY;
 extern float g_effectHoverAlphaScale;
 extern float g_heightSpeedSign;
@@ -279,5 +280,8 @@ extern float g_masterReachDistance;
 extern float g_unshadedColorScale;
 extern float g_fogDepthOffset;
 extern float g_foldingRibbonHalfWidth;
+extern float g_fireflyModeTwelve;
+extern float g_ribbonNegativeTwelve;
+extern float g_attackMotionTimeMultiplier;
 
 #endif

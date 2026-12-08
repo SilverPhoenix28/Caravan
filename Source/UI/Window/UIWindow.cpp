@@ -658,12 +658,13 @@ bool UIWindow::Update(int redraw) {
     }
 
     if (this->m_clip != 0) {
-      const int x = this->geometry.x >= 0 ? this->geometry.x : 0;
+      int x = this->geometry.x;
       int width = this->geometry.width;
       int sourceX;
-      if (this->geometry.x < 0) {
-        width += this->geometry.x;
-        sourceX = -this->geometry.x;
+      if (x < 0) {
+        width += x;
+        sourceX = -x;
+        x = 0;
       } else {
         sourceX = 0;
       }
@@ -672,7 +673,7 @@ bool UIWindow::Update(int redraw) {
         width = (parentWindow->geometry.width - x);
       }
 
-      const int y = this->geometry.y >= 0 ? this->geometry.y : 0;
+      const int y = this->geometry.y < 0 ? 0 : this->geometry.y;
       int height = this->geometry.height;
       int sourceY;
       if (this->geometry.y < 0) {
@@ -686,7 +687,7 @@ bool UIWindow::Update(int redraw) {
         height = (parentWindow->geometry.height - y);
       }
 
-      if (width >= 1 && height > 0) {
+      if (width > 0 && height > 0) {
         parentWindow->geometry.surface->CopyFrom(x, y, sourceX, sourceY, width, height, *static_cast<CDCBitmap*>(this->geometry.surface));
       }
     } else {
@@ -1802,10 +1803,7 @@ std::string UIWindow::FitDisplayText(int width, const char* text, int family, in
     const std::string label = DisplayItemTextTag(display);
     display = label;
   }
-  {
-    const std::string label = RemoveTextLinkInfo(display);
-    display = label;
-  }
+  display = RemoveTextLinkInfo(display);
 
   if (g_windowMgr.chatWnd) {
     display = g_windowMgr.chatWnd->ConvertChat(display);
@@ -1823,12 +1821,11 @@ std::string UIWindow::FitDisplayText(int width, const char* text, int family, in
   if (width >= extent) {
     return display;
   } else {
-    std::string fitted(display);
     std::wstring remaining(ATL::CA2WEX<128>(display.c_str(), CP_THREAD_ACP));
 
     while (width < extent) {
       if (remaining.size() <= 1) {
-        fitted = std::string(ATL::CW2AEX<128>(remaining.c_str(), CP_THREAD_ACP)) + "...";
+        display = std::string(ATL::CW2AEX<128>(remaining.c_str(), CP_THREAD_ACP)) + "...";
         break;
       }
 
@@ -1843,11 +1840,11 @@ std::string UIWindow::FitDisplayText(int width, const char* text, int family, in
         remaining.resize(length);
       }
 
-      fitted = std::string(ATL::CW2AEX<128>(remaining.c_str(), CP_THREAD_ACP)) + "...";
-      extent = this->TextWidth(fitted.c_str(), 0, family, height, bold, 0);
+      display = std::string(ATL::CW2AEX<128>(remaining.c_str(), CP_THREAD_ACP)) + "...";
+      extent = this->TextWidth(display.c_str(), 0, family, height, bold, 0);
     }
 
-    return fitted;
+    return display;
   }
 }
 
@@ -1956,8 +1953,8 @@ void UIWindow::WrapTextWithBreaks(const char* text, std::vector<std::string>* li
   }
 
   for (int offset = 0; offset < length;) {
-    int bytes = 0;
     int lineWidth = 0;
+    int bytes = 0;
     const char* start = text + offset;
     const std::size_t remaining = std::strlen(start);
     const char* end = text + remaining + offset;
@@ -2023,12 +2020,12 @@ void UIWindow::WrapPixelText(const char* text, std::vector<std::string>& lines, 
     }
     ++row;
 
-    int extent = 0;
     int step = 0;
+    int extent = 0;
     int count = 0;
     const char* begin = text + offset;
-    const char* end = text + std::strlen(begin) + offset;
     const char* current = begin;
+    const char* end = text + std::strlen(begin) + offset;
     bool newline = false;
 
     for (; current < end;) {

@@ -612,12 +612,7 @@ void CSession::UpdateAchievementRecord(const AchievementRecordPacket& packet) {
     return;
   }
 
-  SessionRecord6144 record;
-  std::memcpy(record.objectives, packet.objectives, sizeof(record.objectives));
-  record.registered = 1;
-  record.completed = packet.completed;
-  record.completedAt = packet.completedAt;
-  record.rewarded = packet.rewarded;
+  SessionRecord6144 record(packet);
   ::SplitDate(packet.completedAt, record.year, record.month, record.day);
   this->achievements.insert(std::make_pair(packet.id, record));
 }
@@ -791,6 +786,15 @@ float CSession::GetSkillFactor(int job) const {
   }
 
   return 0.82f;
+}
+
+// OFFSET: 0x00E08480
+// FUNCTION: fn_48666
+void CSession::DeleteSkill(std::uint32_t id) {
+  this->m_skillBundle.Remove(id);
+  if (this->m_skillBundle.RemoveExtra(id) == true) {
+    this->NotifySkillWindows();
+  }
 }
 
 // OFFSET: 0x00E084B0

@@ -403,8 +403,8 @@ __declspec(safebuffers) void CEffectPrim::RenderSegmentSprites(matrix& wtm) {
         quad.right = right;
         quad.image = image;
         short alpha = static_cast<short>(cell.colorChannels.alpha * g_segmentSpriteAlphaScale);
-        quad.bottomRhw = g_projectionDepthNumerator / ((bottom - screenY) * g_tangent + depth) + g_changeEpsilon;
-        quad.topRhw = g_projectionDepthNumerator / ((top - screenY) * g_tangent + depth) + g_changeEpsilon;
+        quad.bottomRhw = g_projectionDepthNumerator / ((bottom - screenY) * g_tangent + depth) + 0.0001f;
+        quad.topRhw = g_projectionDepthNumerator / ((top - screenY) * g_tangent + depth) + 0.0001f;
         if ((this->state.pattern & 0x200) != 0) {
           if (this->state.slots[ec].flag1[0] == 0) {
             quad.color = (((((alpha << 8) + cell.colorChannels.red) << 8) + cell.colorChannels.green) << 8) + cell.colorChannels.blue;
@@ -419,8 +419,8 @@ __declspec(safebuffers) void CEffectPrim::RenderSegmentSprites(matrix& wtm) {
 
         quad.top -= g_effectIconRadius;
         quad.bottom += g_effectIconRadius;
-        quad.left -= g_effectIconRadius;
         quad.right += g_effectIconRadius;
+        quad.left -= g_effectIconRadius;
         alpha = static_cast<short>(cell.colorChannels.alpha * g_depthAverageHalf);
         quad.bottomRhw = g_projectionDepthNumerator / ((bottom - screenY) * g_tangent + depth) + g_trailGlowBias;
         quad.topRhw = g_projectionDepthNumerator / ((top - screenY) * g_tangent + depth) + g_trailGlowBias;
@@ -825,8 +825,8 @@ void CEffectPrim::RenderFanTrail(matrix& wtm) {
     vector3d right;
     right.z = size * g_sinTable[rightAngle];
     const float rightX = size * g_cosTable[rightAngle];
-    right.y = rightX * rotSin + this->state.slots[ec].height[0];
     right.x = rightX * rotCos;
+    right.y = rightX * rotSin + this->state.slots[ec].height[0];
 
     const int backRightAngle = side[1] - 180 < 0 ? side[1] - 180 + 360 : side[1] - 180;
     vector3d backRight;
@@ -847,17 +847,15 @@ void CEffectPrim::RenderFanTrail(matrix& wtm) {
 
     for (short step = 0; step < 6; ++step) {
       const float dist = step * this->state.slots[ec].maxHeight + this->state.slots[ec].distance;
-      vector3d offset;
-      offset.x = dist * dirCos;
-      offset.y = 0.0f;
-      offset.z = dist * dirSin;
+      const float offX = dist * dirCos;
+      const float offZ = dist * dirSin;
       if (dist > 100.0f) {
         break;
       }
 
       if (dist > 0.0f) {
         this->RenderTeiRect(
-          &rpCnt, this->state.slots[ec].alphaB, backRight + offset, left + offset, right + offset, backLeft + offset, wtm, 0,
+          &rpCnt, this->state.slots[ec].alphaB, vector3d{backRight.x + offX, backRight.y + 0.0f, backRight.z + offZ}, vector3d{left.x + offX, left.y + 0.0f, left.z + offZ}, vector3d{right.x + offX, right.y + 0.0f, right.z + offZ}, vector3d{backLeft.x + offX, backLeft.y + 0.0f, backLeft.z + offZ}, wtm, 0,
           static_cast<unsigned char>(this->state.slots[ec].height[1]), 0, 105, 105, 255, 0.0f, 1.0f, 0.0f, 1.0f, 0
         );
       }
@@ -1067,8 +1065,8 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
       const int high = angle + 25;
       const int low = angle - 25;
       const int backRightAngle = high < 180 ? high + 180 : high - 180;
-      const int backLeftAngle = low + 180 >= 360 ? low + 180 - 360 : low + 180;
       const float base = this->state.slots[ec].height[0];
+      const int backLeftAngle = low + 180 >= 360 ? low + 180 - 360 : low + 180;
       vector3d left;
       left.z = size * g_sinTable[leftAngle];
       const float rotCos = g_cosTable[this->state.slots[ec].rotStart];

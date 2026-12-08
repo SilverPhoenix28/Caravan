@@ -71,10 +71,9 @@ struct ModeDragState {
   /* 03B8 */ std::uint32_t equipmentLocation;
   /* 03C0 */ std::int64_t viewId;
 
-  void Clear();
-  void BeginSkill(WindowManagerWindows& windows, ResourceMgr& resources, int source, std::uint32_t id, const char* name, int level, int slot);
-  void BeginBarterItem(int source, const BarterMarketItem& item, int quantity, int slot);
-  void BeginBarterEntry(int source, const BarterMarketEntry& entry, int quantity, int slot);
+  // OFFSET: 0x00CCDF50
+  // FUNCTION: fn_21218
+  ModeDragState() = default;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

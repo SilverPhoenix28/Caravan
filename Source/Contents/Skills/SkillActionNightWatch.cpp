@@ -308,7 +308,7 @@ void CSkillAction_NW_THE_VIGILANTE_AT_NIGHT_GUN_GATLING::OnSkillEffect(int level
   }
 
   for (int index = 0; index < 7; ++index) {
-    const vector3d position = target->render.position;
+    const vector3d position = target->placement.position;
     EffectLists* effects = g_effectMgr;
     CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("the_vigilante_at_night_crack"), position, 0, -1, 0, 0);
     if (!effect) {
@@ -317,7 +317,7 @@ void CSkillAction_NW_THE_VIGILANTE_AT_NIGHT_GUN_GATLING::OnSkillEffect(int level
 
     const int first = rand() % 15;
     const int second = rand() % 15;
-    effect->positionVector = vector3d{static_cast<float>(index % 2 * 15 - (second >= 0 ? second : 0)) + target->render.position.x, static_cast<float>(index % 4 / 2 * 15 - (first >= 0 ? first : 0)) + target->render.position.y, target->render.position.z + 0.0f};
+    effect->positionVector = vector3d{static_cast<float>(index % 2 * 15 - (second >= 0 ? second : 0)) + target->placement.position.x, static_cast<float>(index % 4 / 2 * 15 - (first >= 0 ? first : 0)) + target->placement.position.y, target->placement.position.z + 0.0f};
     effect->SetDelay(index * 32);
     effect->SetScale(static_cast<float>(ClampedRandom(51) + 50) * 0.01f);
   }
@@ -342,7 +342,7 @@ void CSkillAction_NW_THE_VIGILANTE_AT_NIGHT_GUN_SHOTGUN::OnSkillEffect(int level
   }
 
   for (int index = 0; index < 4; ++index) {
-    const vector3d position = target->render.position;
+    const vector3d position = target->placement.position;
     EffectLists* effects = g_effectMgr;
     CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("the_vigilante_at_night_crack"), position, 0, -1, 0, 0);
     if (!effect) {
@@ -351,7 +351,7 @@ void CSkillAction_NW_THE_VIGILANTE_AT_NIGHT_GUN_SHOTGUN::OnSkillEffect(int level
 
     const int first = rand() % 10;
     const int second = rand() % 10;
-    effect->positionVector = vector3d{static_cast<float>(index % 2 * 10 - (second >= 0 ? second : 0)) + target->render.position.x, static_cast<float>(index % 4 / 2 * 10 - (first >= 0 ? first : 0)) + target->render.position.y, target->render.position.z + 0.0f};
+    effect->positionVector = vector3d{static_cast<float>(index % 2 * 10 - (second >= 0 ? second : 0)) + target->placement.position.x, static_cast<float>(index % 4 / 2 * 10 - (first >= 0 ? first : 0)) + target->placement.position.y, target->placement.position.z + 0.0f};
     effect->SetDelay(index * 32);
     effect->SetScale(static_cast<float>(ClampedRandom(31) + 70) * 0.01f);
   }
@@ -387,7 +387,7 @@ void CSkillAction_NW_ONLY_ONE_BULLET::OnSkillDamage(CGameActor* source, CGameAct
     return;
   }
 
-  const float angle = ScreenAngle(&source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+  const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
   EffectLists* effects = g_effectMgr;
   CEffect* effect = effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("only_one_bullet_hit"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   if (effect) {
@@ -597,7 +597,7 @@ int CSkillAction_NW_GRENADES_DROPPING::GetSkillScopeType() {
 // FUNCTION: fn_08713
 void CSkillObjectAction_NW_GRENADES_DROPPING::OnSkillObjectCreate(int argument, CRenderObject* object, CGameActor* source) {
   if (object) {
-    g_effectMgr->Spawn(object->render.accountId, EF_NW_GRENADES_DROPPING, object->render.position, 0, argument, 0, 0);
+    g_effectMgr->Spawn(object->render.accountId, EF_NW_GRENADES_DROPPING, object->placement.position, 0, argument, 0, 0);
   }
 }
 
@@ -709,7 +709,7 @@ void CSkillObjectAction_NW_MISSION_BOMBARD::OnSkillObjectCreate(int argument, CR
     effects->Spawn(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("mission_bombard_fire"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     effects = g_effectMgr;
     effects->Spawn(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("mission_bombard_fire_bottom"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    g_effectMgr->Spawn(object->render.accountId, EF_NW_MISSION_BOMBARD, object->render.position, 0, -1, 0, 0);
+    g_effectMgr->Spawn(object->render.accountId, EF_NW_MISSION_BOMBARD, object->placement.position, 0, -1, 0, 0);
   }
 }
 
@@ -753,7 +753,7 @@ void CSkillAction_NW_WILD_SHOT::OnSkillEffect(int level, CGameActor* source, CGa
       second = 3;
     }
     const float offsetX = ClientSin(radians) * static_cast<float>(second * 5);
-    const vector3d spawn = Add(vector3d{offsetX, 0.0f, offsetZ}, target->render.position);
+    const vector3d spawn = Add(vector3d{offsetX, 0.0f, offsetZ}, target->placement.position);
     EffectLists* effects = g_effectMgr;
     CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("wild_shot"), vector3d{spawn.x, spawn.y, spawn.z}, 0, -1, 0, 0);
     if (effect) {
@@ -843,47 +843,91 @@ int CSkillAction_NW_MIDNIGHT_FALLEN::GetSkillScopeType() {
   return 7;
 }
 
+// OFFSET: 0x0045C3F0
+// FUNCTION: fn_47974
 // GLOBAL: gl_25822
 static EfstActionRegistrar s_efstActionHiddenCard{EFST_HIDDEN_CARD, NewAction<CEfstAction_HIDDEN_CARD, CEfstAction>};
+// OFFSET: 0x0045C470
+// FUNCTION: fn_47975
 // GLOBAL: gl_25823
 static EfstActionRegistrar s_efstActionIntensiveAim{EFST_INTENSIVE_AIM, NewAction<CEfstAction_INTENSIVE_AIM, CEfstAction>};
+// OFFSET: 0x0045C4F0
+// FUNCTION: fn_47976
 // GLOBAL: gl_25824
 static EfstActionRegistrar s_efstActionIntensiveAimCount{EFST_INTENSIVE_AIM_COUNT, NewAction<CEfstAction_INTENSIVE_AIM_COUNT, CEfstAction>};
+// OFFSET: 0x0045C570
+// FUNCTION: fn_47977
 // GLOBAL: gl_25825
 static CSkillObjectActionRegistration s_skillObjectAction288(288, NewAction<CSkillObjectAction_NW_GRENADES_DROPPING, CSkillObjectAction>);
+// OFFSET: 0x0045C5F0
+// FUNCTION: fn_47978
 // GLOBAL: gl_25826
 static CSkillObjectActionRegistration s_skillObjectAction291(291, NewAction<CSkillObjectAction_NW_MISSION_BOMBARD, CSkillObjectAction>);
+// OFFSET: 0x0045C670
+// FUNCTION: fn_47979
 // GLOBAL: gl_25827
 static SkillActionRegistrar s_skillActionNwAutoFiringLauncher{NW_AUTO_FIRING_LAUNCHER, NewAction<CSkillAction_NW_AUTO_FIRING_LAUNCHER, CSkillAction>};
+// OFFSET: 0x0045C6F0
+// FUNCTION: fn_48002
 // GLOBAL: gl_25828
 static SkillActionRegistrar s_skillActionNwBasicGrenade{NW_BASIC_GRENADE, NewAction<CSkillAction_NW_BASIC_GRENADE, CSkillAction>};
+// OFFSET: 0x0045C770
+// FUNCTION: fn_48003
 // GLOBAL: gl_25829
 static SkillActionRegistrar s_skillActionNwGrenadesDropping{NW_GRENADES_DROPPING, NewAction<CSkillAction_NW_GRENADES_DROPPING, CSkillAction>};
+// OFFSET: 0x0045C7F0
+// FUNCTION: fn_48004
 // GLOBAL: gl_25830
 static SkillActionRegistrar s_skillActionNwGrenadeFragment{NW_GRENADE_FRAGMENT, NewAction<CSkillAction_NW_GRENADE_FRAGMENT, CSkillAction>};
+// OFFSET: 0x0045C870
+// FUNCTION: fn_48005
 // GLOBAL: gl_25831
 static SkillActionRegistrar s_skillActionNwHastyFireInTheHole{NW_HASTY_FIRE_IN_THE_HOLE, NewAction<CSkillAction_NW_HASTY_FIRE_IN_THE_HOLE, CSkillAction>};
+// OFFSET: 0x0045C8F0
+// FUNCTION: fn_48006
 // GLOBAL: gl_25832
 static SkillActionRegistrar s_skillActionNwHiddenCard{NW_HIDDEN_CARD, NewAction<CSkillAction_NW_HIDDEN_CARD, CSkillAction>};
+// OFFSET: 0x0045C970
+// FUNCTION: fn_48007
 // GLOBAL: gl_25833
 static SkillActionRegistrar s_skillActionNwIntensiveAim{NW_INTENSIVE_AIM, NewAction<CSkillAction_NW_INTENSIVE_AIM, CSkillAction>};
+// OFFSET: 0x0045C9F0
+// FUNCTION: fn_48008
 // GLOBAL: gl_25834
 static SkillActionRegistrar s_skillActionNwMagazineForOne{NW_MAGAZINE_FOR_ONE, NewAction<CSkillAction_NW_MAGAZINE_FOR_ONE, CSkillAction>};
+// OFFSET: 0x0045CA70
+// FUNCTION: fn_48009
 // GLOBAL: gl_25835
 static SkillActionRegistrar s_skillActionNwMidnightFallen{NW_MIDNIGHT_FALLEN, NewAction<CSkillAction_NW_MIDNIGHT_FALLEN, CSkillAction>};
+// OFFSET: 0x0045CAF0
+// FUNCTION: fn_48010
 // GLOBAL: gl_25836
 static SkillActionRegistrar s_skillActionNwMissionBombard{NW_MISSION_BOMBARD, NewAction<CSkillAction_NW_MISSION_BOMBARD, CSkillAction>};
+// OFFSET: 0x0045CB70
+// FUNCTION: fn_48011
 // GLOBAL: gl_25837
 static SkillActionRegistrar s_skillActionNwOnlyOneBullet{NW_ONLY_ONE_BULLET, NewAction<CSkillAction_NW_ONLY_ONE_BULLET, CSkillAction>};
+// OFFSET: 0x0045CBF0
+// FUNCTION: fn_48012
 // GLOBAL: gl_25838
 static SkillActionRegistrar s_skillActionNwSpiralShooting{NW_SPIRAL_SHOOTING, NewAction<CSkillAction_NW_SPIRAL_SHOOTING, CSkillAction>};
+// OFFSET: 0x0045CC70
+// FUNCTION: fn_48013
 // GLOBAL: gl_25839
 static SkillActionRegistrar s_skillActionNwTheVigilanteAtNight{NW_THE_VIGILANTE_AT_NIGHT, NewAction<CSkillAction_NW_THE_VIGILANTE_AT_NIGHT, CSkillAction>};
+// OFFSET: 0x0045CCF0
+// FUNCTION: fn_48014
 // GLOBAL: gl_25840
 static SkillActionRegistrar s_skillActionNwTheVigilanteAtNightGunGatling{NW_THE_VIGILANTE_AT_NIGHT_GUN_GATLING, NewAction<CSkillAction_NW_THE_VIGILANTE_AT_NIGHT_GUN_GATLING, CSkillAction>};
+// OFFSET: 0x0045CD70
+// FUNCTION: fn_48015
 // GLOBAL: gl_25841
 static SkillActionRegistrar s_skillActionNwTheVigilanteAtNightGunShotgun{NW_THE_VIGILANTE_AT_NIGHT_GUN_SHOTGUN, NewAction<CSkillAction_NW_THE_VIGILANTE_AT_NIGHT_GUN_SHOTGUN, CSkillAction>};
+// OFFSET: 0x0045CDF0
+// FUNCTION: fn_48016
 // GLOBAL: gl_25842
 static SkillActionRegistrar s_skillActionNwWildFire{NW_WILD_FIRE, NewAction<CSkillAction_NW_WILD_FIRE, CSkillAction>};
+// OFFSET: 0x0045CE70
+// FUNCTION: fn_48017
 // GLOBAL: gl_25843
 static SkillActionRegistrar s_skillActionNwWildShot{NW_WILD_SHOT, NewAction<CSkillAction_NW_WILD_SHOT, CSkillAction>};

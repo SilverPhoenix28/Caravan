@@ -42,7 +42,7 @@ void CView::Refresh() {
     this->frame.eye.y = height;
   }
 
-  this->frame.view.LookAt(&this->frame.eye.x, &this->camera.target.x, &this->frame.up.x);
+  this->frame.view.LookAt(this->frame.eye, this->camera.target, this->frame.up);
   this->frame.inverse.MakeInverse(this->frame.view);
   g_renderer->SetCamera(&this->frame.eye.x, &this->camera.target.x, &this->frame.up.x);
 }
@@ -50,7 +50,7 @@ void CView::Refresh() {
 // OFFSET: 0x00ADBF60
 // FUNCTION: fn_17927
 void CView::Update() {
-  const vector3d& position = this->scene->player->render.position;
+  const vector3d& position = this->scene->player->placement.position;
   this->camera.desiredTarget = position;
   this->Smooth();
   this->Apply();

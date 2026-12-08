@@ -83,6 +83,10 @@ UIItemTagCtrl::~UIItemTagCtrl() {
   this->ClearTags();
 }
 
+// OFFSET: 0x00870EB0
+// FUNCTION: fn_48615
+UIItemTagOnChat::~UIItemTagOnChat() = default;
+
 // OFFSET: 0x00879830
 // FUNCTION: fn_11218
 bool UIItemTagOnChat::CanInsertTag(const std::string& name, int width) {
@@ -414,12 +418,13 @@ void UIItemTagCtrl::UpdateItemTags() {
         const int bytes = static_cast<int>(std::strlen(fitted.c_str()));
         if (!g_windowMgr.rodexComposeWnd || g_windowMgr.rodexComposeWnd->m_contents == g_windowMgr.GetHoverWindow()) {
           const int cursor = g_serverLanguage->cursor;
-          if (cursor > static_cast<int>(prefix.size()) && cursor < static_cast<int>(prefix.size()) + bytes + 2) {
-            int position = static_cast<int>(prefix.size()) + bytes + 2;
-            if (cursor >= static_cast<int>(prefix.size()) + bytes / 2 + 1) {
-              position = static_cast<int>(prefix.size());
+          int position = static_cast<int>(prefix.size()) + bytes + 2;
+          if (cursor > static_cast<int>(prefix.size()) && cursor < position) {
+            if (static_cast<int>(prefix.size()) + bytes / 2 + 1 > cursor) {
+              g_serverLanguage->Select(position, position);
+            } else {
+              g_serverLanguage->Select(static_cast<int>(prefix.size()), static_cast<int>(prefix.size()));
             }
-            g_serverLanguage->Select(position, position);
           }
         }
 

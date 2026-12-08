@@ -18,6 +18,8 @@
 #define RODECOMP_PORT_DECLSPEC_dllexport
 #define RODECOMP_PORT_DECLSPEC_noreturn __attribute__((noreturn))
 #define RODECOMP_PORT_DECLSPEC_novtable
+// A promise that the function does not throw; same meaning as GCC's attribute.
+#define RODECOMP_PORT_DECLSPEC_nothrow __attribute__((nothrow))
 #if defined(__cplusplus)
 #define RODECOMP_PORT_DECLSPEC_align(bytes) alignas(bytes)
 #else

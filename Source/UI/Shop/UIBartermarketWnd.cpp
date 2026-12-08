@@ -337,46 +337,6 @@ void UIBartermarketWnd::OnRBtnDown(int x, int y) {
   }
 }
 
-// INLINED
-__forceinline int UIExpandedBarterItemPurchaseWnd::GetEntryIndexAt(int x, int y) {
-  if (x < 40 || x >= this->geometry.width - 20 || y < 17 || this->rowCount * 64 + 17 <= y) {
-    return -1;
-  }
-
-  const int row = (y - 17) / 64;
-  int index = 0;
-  int visible = 0;
-  for (std::list<BarterMarketEntry>::iterator it = this->entries.begin(); it != this->entries.end(); ++it, ++index) {
-    if (index >= this->firstRow) {
-      if (visible == row) {
-        return index;
-      }
-      ++visible;
-    }
-  }
-  return -1;
-}
-
-// INLINED
-__forceinline int UIExpandedBartermarketWnd::GetEntryIndexAt(int x, int y) {
-  if (x < 40 || x >= this->geometry.width - 20 || y < 17 || this->rowCount * 64 + 17 <= y) {
-    return -1;
-  }
-
-  const int row = (y - 17) / 64;
-  int index = 0;
-  int visible = 0;
-  for (std::list<BarterMarketEntry>::iterator it = this->entries.begin(); it != this->entries.end(); ++it, ++index) {
-    if (index >= this->firstRow) {
-      if (visible == row) {
-        return index;
-      }
-      ++visible;
-    }
-  }
-  return -1;
-}
-
 // OFFSET: 0x00843420
 // FUNCTION: fn_10558
 void UIBarterItemPurchaseWnd::OnMouseHover(int x, int y) {
@@ -428,9 +388,11 @@ void UIPurchaseButton::OnMouseHover(int x, int y) {
   std::string text;
   std::map<int, int> totals = *g_barterMarketItemMgr->GetTotals();
   int count = 0;
-  for (std::map<int, int>::iterator it = totals.begin(); it != totals.end();) {
+  std::map<int, int>::iterator it = totals.begin();
+  while (it != totals.end()) {
     const int amount = it->second;
     ITEM_DESC description(ITEM_DESC::InlineCopy, FindItemDescription(it->first));
+    const char* name = description.identifiedName;
     ++it;
     ++count;
     if (count == 30) {
@@ -438,10 +400,10 @@ void UIPurchaseButton::OnMouseHover(int x, int y) {
       break;
     }
     if (it == totals.end()) {
-      text += FormatOwnedString(LookupMessage(MSI_BARTERITEM_NAME_COUNT), description.identifiedName, amount);
+      text += FormatOwnedString(LookupMessage(MSI_BARTERITEM_NAME_COUNT), name, amount);
     } else {
       text += static_cast<const std::string&>(
-        FormatOwnedString(LookupMessage(MSI_BARTERITEM_NAME_COUNT), description.identifiedName, amount)) + "\n";
+        FormatOwnedString(LookupMessage(MSI_BARTERITEM_NAME_COUNT), name, amount)) + "\n";
     }
   }
   int tooltipX = 0;
@@ -835,18 +797,6 @@ void UIBartermarketWnd::OnCreate(int width, int height) {
   this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
 }
 
-// INLINED
-static int CountInventoryItem(int itemId) {
-  const int count = g_session.GetNumInventoryItems();
-  for (int i = 0; i < count; ++i) {
-    ITEM_INFO item = g_session.GetInventoryItemAt(i);
-    if (std::atoi(item.itemId.c_str()) == itemId) {
-      return item.quantity;
-    }
-  }
-  return 0;
-}
-
 // OFFSET: 0x008426E0
 // FUNCTION: fn_10554
 void UIBarterItemPurchaseWnd::Paint() {
@@ -1035,3 +985,19 @@ struct PairStringIntDtor {
 // FUNCTION: fn_47698
 PairStringIntDtor::~PairStringIntDtor() {
 }
+
+// OFFSET: 0x008402F0
+// FUNCTION: fn_48542
+UIBarterItemPurchaseWnd::~UIBarterItemPurchaseWnd() = default;
+
+// OFFSET: 0x00840340
+// FUNCTION: fn_48543
+UIBartermarketWnd::~UIBartermarketWnd() = default;
+
+// OFFSET: 0x00840390
+// FUNCTION: fn_48544
+UIPurchaseButton::~UIPurchaseButton() = default;
+
+// OFFSET: 0x00844F70
+// FUNCTION: fn_48605
+UIExpandedBarterPurchaseButton::~UIExpandedBarterPurchaseButton() = default;

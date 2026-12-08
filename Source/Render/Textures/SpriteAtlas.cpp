@@ -2,12 +2,12 @@
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Render/RenderSystemBase.h"
 #include "Render/Textures/SpriteAtlas.h"
-#include "Render/Textures/SpriteAtlasDtorTypes.h"
 #include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
 #include "Resource/ResourceMgr.h"
 
 #include <bit>
+#include <cstring>
 #include <utility>
 #include <list>
 #include <windows.h>
@@ -29,69 +29,7 @@ namespace {
     {256, 32}, {256, 64}, {256, 128}, {256, 256}, {256, 512},
     {512, 32}, {512, 64}, {512, 128}, {512, 256}, {512, 512},
   };
-
-  // INLINED
-  unsigned Category(std::int16_t dimension) {
-    if (dimension <= 32) {
-      return 0;
-    }
-
-    if (dimension <= 64) {
-      return 1;
-    }
-
-    if (dimension <= 128) {
-      return 2;
-    }
-
-    if (dimension <= 256) {
-      return 3;
-    }
-
-    return 4;
-  }
 }
-
-struct SpriteAtlasLookupDtor {
-  /* 0000 */ std::unordered_map<SpriteAtlasKeyDtor, SpriteAtlasRecord*, SpriteAtlasHashDtor> m_lookup;
-
-  ~SpriteAtlasLookupDtor();
-};
-
-// OFFSET: 0x00561CD0
-// FUNCTION: fn_47690
-SpriteAtlasLookupDtor::~SpriteAtlasLookupDtor() {
-}
-
-struct AtlasKey {
-  /* 0000 */ const SpriteRleImage* image;
-  /* 0004 */ const std::uint32_t* palette;
-  bool operator==(const AtlasKey&) const = default;
-};
-
-struct AtlasHash {
-  std::size_t operator()(const AtlasKey& key) const;
-};
-
-struct AtlasPages {
-  /* 0000 */ std::forward_list<SpriteAtlasPage> pages[25];
-  ~AtlasPages();
-};
-
-struct AtlasMapStorage {
-  /* 0000 */ std::unordered_map<AtlasKey, SpriteAtlasRecord*, AtlasHash> lookup;
-  ~AtlasMapStorage();
-};
-
-struct AtlasLookup {
-  /* 0000 */ AtlasMapStorage storage;
-  ~AtlasLookup();
-};
-
-struct AtlasList {
-  /* 0000 */ std::list<std::pair<const AtlasKey, SpriteAtlasRecord*>> entries;
-  ~AtlasList();
-};
 
 // OFFSET: 0x0056F280
 // FUNCTION: fn_02403
@@ -155,6 +93,40 @@ void SpriteAtlas::ClearSpare() {
   }
 
   this->m_spare.clear();
+}
+
+// OFFSET: 0x0056FCE0
+// FUNCTION: fn_02410
+void DecodeSprite(const SpriteRleImage& image, const std::uint32_t* palette, void* pixels, int pitch) {
+  const auto* input = image.runs;
+  auto* output = static_cast<unsigned char*>(pixels);
+  int remaining = 0;
+
+  for (int y = 0; y < image.height; ++y) {
+    auto* row = output;
+
+    for (int x = 0; x < image.width; ++x) {
+      if (remaining) {
+        const std::uint16_t value = 0;
+        std::memcpy(row + x * sizeof(value), &value, sizeof(value));
+        --remaining;
+      } else {
+        if (*input) {
+          const std::uint16_t value = palette[*input];
+          std::memcpy(row + x * sizeof(value), &value, sizeof(value));
+        } else {
+          ++input;
+          const std::uint16_t value = 0;
+          std::memcpy(row + x * sizeof(value), &value, sizeof(value));
+          remaining = static_cast<unsigned>(*input) - 1;
+        }
+
+        ++input;
+      }
+    }
+
+    output += pitch;
+  }
 }
 
 // OFFSET: 0x0056FBB0
@@ -230,7 +202,33 @@ CTexture* SpriteAtlas::Insert(const SpriteRleImage* image, const std::uint32_t* 
     height = (image->height / 256 + 1) * 256.0f;
   }
 
-  const unsigned category = Category(image->width) * 5 + Category(image->height);
+  int sector;
+  int offset;
+  if (image->width <= 32) {
+    sector = 0;
+  } else if (image->width <= 64) {
+    sector = 5;
+  } else if (image->width <= 128) {
+    sector = 10;
+  } else if (image->width <= 256) {
+    sector = 15;
+  } else {
+    sector = 20;
+  }
+
+  if (image->height <= 32) {
+    offset = 0;
+  } else if (image->height <= 64) {
+    offset = 1;
+  } else if (image->height <= 128) {
+    offset = 2;
+  } else if (image->height <= 256) {
+    offset = 3;
+  } else {
+    offset = 4;
+  }
+
+  const int category = sector + offset;
   SpriteAtlasRecord* selected = nullptr;
   bool found = false;
 
@@ -257,22 +255,21 @@ CTexture* SpriteAtlas::Insert(const SpriteRleImage* image, const std::uint32_t* 
   SpriteAtlasRecord& record = *selected;
   record.image = image;
   record.palette = palette;
-  float u1 = static_cast<float>(record.x + image->width) / width;
   if (g_serviceType != ServiceGermany) {
-    record.u1 = u1;
+    record.u1 = static_cast<float>(record.x + image->width) / width;
     record.v1 = static_cast<float>(record.y + image->height) / height;
   } else {
     if (image->width > 64) {
-      u1 -= 0.005f;
+      record.u1 = static_cast<float>(record.x + image->width) / width - 0.005f;
+    } else {
+      record.u1 = static_cast<float>(record.x + image->width) / width;
     }
 
-    float v1 = static_cast<float>(record.y + image->height) / height;
-    record.u1 = u1;
     if (image->height > 64) {
-      v1 -= 0.005f;
+      record.v1 = static_cast<float>(record.y + image->height) / height - 0.005f;
+    } else {
+      record.v1 = static_cast<float>(record.y + image->height) / height;
     }
-
-    record.v1 = v1;
   }
 
   SpriteAtlasPage* page = record.page;
@@ -316,23 +313,4 @@ void SpriteAtlas::ClearExpired() {
       }
     }
   }
-}
-
-// OFFSET: 0x00561850
-// FUNCTION: fn_47689
-AtlasPages::~AtlasPages() {
-}
-
-// INLINED
-__declspec(noinline) AtlasMapStorage::~AtlasMapStorage() {
-}
-
-// OFFSET: 0x00561C60
-// FUNCTION: fn_47691
-AtlasList::~AtlasList() {
-}
-
-// OFFSET: 0x00561CD0
-// FUNCTION: fn_47690
-AtlasLookup::~AtlasLookup() {
 }

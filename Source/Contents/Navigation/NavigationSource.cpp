@@ -725,30 +725,26 @@ void CNaviInfo::SearchMap(const std::vector<std::string>& keywords, std::vector<
   const std::wstring wideText(buffer);
 
   const char* mapName = this->name.c_str();
-  if (std::strcmp(mapName, "gl_in01") != 0 && std::strstr(mapName, "_in") != nullptr) {
-    return;
-  }
+  if (std::strcmp(mapName, "gl_in01") == 0 || std::strstr(mapName, "_in") == nullptr) {
+    bool matched = true;
+    for (std::vector<std::wstring>::iterator it = wideKeywords.begin(); it != wideKeywords.end(); ++it) {
+      matched &= StrStrIW(wideText.c_str(), it->c_str()) != nullptr;
+    }
+    if (matched) {
+      target.name = this->name;
+      target.object = this;
+      out.push_back(target);
 
-  bool matched = true;
-  for (std::vector<std::wstring>::iterator it = wideKeywords.begin(); it != wideKeywords.end(); ++it) {
-    matched &= StrStrIW(wideText.c_str(), it->c_str()) != nullptr;
-  }
-  if (!matched) {
-    return;
-  }
-
-  target.name = this->name;
-  target.object = this;
-  out.push_back(target);
-
-  target.type = NAVIGATION_TARGET_MOB;
-  for (std::vector<CNavi_Object*>::iterator it = this->mobs.begin(); it != this->mobs.end(); ++it) {
-    CNavi_Object* mob = *it;
-    target.cell.first = -1000;
-    target.cell.second = -1000;
-    target.name = mob->GetName();
-    target.object = *it;
-    out.push_back(target);
+      target.type = NAVIGATION_TARGET_MOB;
+      for (std::vector<CNavi_Object*>::iterator it = this->mobs.begin(); it != this->mobs.end(); ++it) {
+        CNavi_Object* mob = *it;
+        target.cell.first = -1000;
+        target.cell.second = -1000;
+        target.name = mob->GetName();
+        target.object = *it;
+        out.push_back(target);
+      }
+    }
   }
 }
 
@@ -756,8 +752,7 @@ void CNaviInfo::SearchMap(const std::vector<std::string>& keywords, std::vector<
 // FUNCTION: fn_19566
 CNavi_Link* CNavigationManager::ReadObject(const char* record) {
   const NaviObjectRecord* header = reinterpret_cast<const NaviObjectRecord*>(record);
-  volatile int type = header->type;
-  if (static_cast<unsigned int>(type - NAVIGATION_OBJECT_LINK_RECORD_MIN) > 100) {
+  if (static_cast<unsigned int>(header->type - NAVIGATION_OBJECT_LINK_RECORD_MIN) > 100) {
     return nullptr;
   }
 
@@ -791,7 +786,7 @@ CNavi_Link* CNavigationManager::ReadObject(const char* record) {
     CNaviInfo* linkedInfo = this->FindObject(linkedMap.c_str());
     if (linkedInfo != nullptr) {
       CNavi_Link* link = info->FindMatchingLink(
-        CNavi_Link(type, index, name.c_str(), title.c_str(), cellX, cellY, info, linkedInfo, linkedCellX, linkedCellY)
+        CNavi_Link(header->type, index, name.c_str(), title.c_str(), cellX, cellY, info, linkedInfo, linkedCellX, linkedCellY)
       );
       if (link != nullptr) {
         return link;

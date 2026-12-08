@@ -28,11 +28,16 @@ struct PartyBookingEntry {
   /* 0078 */ std::string leaderName;
   /* 0090 */ bool isEnd;
 
+  // OFFSET: 0x00B15B90
+  // FUNCTION: fn_18431
   PartyBookingEntry() = default;
   PartyBookingEntry(const PartyBookingEntry& other);
   PartyBookingEntry(PartyBookingEntry&& other) = default;
   PartyBookingEntry& operator=(const PartyBookingEntry& other) = default;
   PartyBookingEntry& operator=(PartyBookingEntry&& other) = default;
+  // OFFSET: 0x00913E60
+  // FUNCTION: fn_12540
+  ~PartyBookingEntry() = default;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
@@ -44,6 +49,7 @@ public:
   PartyBookingMgr();
 
   void Reset();
+  void LoadMapList();
   void Clear();
   void SetFilter(int level, int mapId, int job);
   void Remove(int index);

@@ -282,11 +282,19 @@ UIExchangeAcceptWnd::UIExchangeAcceptWnd()
     : UIChooseSellBuyWnd(), saved(nullptr) {
 }
 
+// OFFSET: 0x008CAAE0
+// FUNCTION: fn_11996
+UIExchangeAcceptWnd::~UIExchangeAcceptWnd() = default;
+
 // OFFSET: 0x008C8240
 // FUNCTION: fn_11950
 UIJoinPartyAcceptWnd::UIJoinPartyAcceptWnd()
     : UIExchangeAcceptWnd() {
 }
+
+// OFFSET: 0x008CAFD0
+// FUNCTION: fn_48512
+UIJoinPartyAcceptWnd::~UIJoinPartyAcceptWnd() = default;
 
 // OFFSET: 0x008C6FA0
 // FUNCTION: fn_11926
@@ -301,6 +309,10 @@ UIBookWnd::UIBookWnd()
   this->m_balloon = nullptr;
   this->m_bookName[0] = 0;
 }
+
+// OFFSET: 0x008CA4D0
+// FUNCTION: fn_48606
+UIBookWnd::~UIBookWnd() = default;
 
 // OFFSET: 0x008C7860
 // FUNCTION: fn_11940
@@ -376,6 +388,10 @@ UIChooseWarpWnd::UIChooseWarpWnd()
     : UIFrameWnd(0), m_choices() {
   this->m_choices.reserve(6);
 }
+
+// OFFSET: 0x008CA6E0
+// FUNCTION: fn_48574
+UIChooseWarpWnd::~UIChooseWarpWnd() = default;
 
 // OFFSET: 0x008DD290
 // FUNCTION: fn_12162
@@ -992,8 +1008,8 @@ void UIMonsterDisplayWnd::Paint() {
   const ActionFrame& frame = action->Frame(0, 0);
   const auto* palette = sprite->palette;
   SpriteAtlasRecord record{};
-  int top = 0;
   int offsetX = 0;
+  int top = 0;
   int offsetY = 0;
   int left = 0;
   int index;
@@ -1033,10 +1049,16 @@ void UIMonsterDisplayWnd::Paint() {
       texture = static_cast<CTexture*>(const_cast<void*>(image->surface));
     }
 
-    const int x = std::max(0, left + cell.x + offsetX);
-    const int y = std::max(0, cell.y + offsetY + top);
-    const int drawHeight = y + image->height <= 125 ? image->height : 125 - y;
-    const int drawWidth = x + image->width <= 75 ? image->width : 75 - x;
+    int x = cell.x + offsetX + left;
+    if (x < 0) {
+      x = 0;
+    }
+    int y = cell.y + offsetY + top;
+    if (y < 0) {
+      y = 0;
+    }
+    const int drawHeight = y + image->height > 125 ? 125 - y : image->height;
+    const int drawWidth = x + image->width > 75 ? 75 - x : image->width;
     this->geometry.surface->DrawSurface(
       x, y, texture, static_cast<int>(record.u0 * 256.0f), static_cast<int>(record.v0 * 256.0f),
       drawWidth, drawHeight,
@@ -1859,6 +1881,7 @@ void UIPetTamingDeceiveWnd::Paint() {
   const auto* sprite = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_slotMachineSpr));
   const int frame = this->m_tick / this->m_delay;
   const ActionFrame& current = action->Frame(this->m_state, frame);
+  const std::uint32_t* palette = sprite->palette;
   SpriteAtlasRecord record{};
 
   for (int index = 0; index < current.cellCount; ++index) {
@@ -1868,9 +1891,9 @@ void UIPetTamingDeceiveWnd::Paint() {
     }
 
     const SpriteRleImage* image = sprite->images[0][cell.image];
-    CTexture* texture = g_renderer->atlas.Find(image, sprite->palette, record);
+    CTexture* texture = g_renderer->atlas.Find(image, palette, record);
     if (!texture) {
-      texture = g_renderer->atlas.Insert(image, sprite->palette, record);
+      texture = g_renderer->atlas.Insert(image, palette, record);
     }
     this->geometry.surface->DrawSurface(
       this->geometry.width / 2 + cell.x, this->geometry.height / 2 + cell.y, texture, static_cast<int>(record.u0 * 256.0f),
@@ -2048,14 +2071,19 @@ void UIItemCollection_ComparisonWnd::OnLBtnUp(int, int) {
 // OFFSET: 0x008F3C60
 // FUNCTION: fn_12285
 void UIMenuWnd::OnLBtnUp(int x, int y) {
-  const int index = this->ItemAt(x, y);
-  this->m_selected = index;
+  this->m_selected = this->ItemAt(x, y);
+  const int index = this->m_selected;
   if (index == -1 || this->IsSeparator(index)) {
     return;
   }
 
   const int count = static_cast<int>(this->m_items.size());
-  const int last = count == 0 ? 0 : std::min(count - 1, index);
+  int last = index;
+  if (count == 0) {
+    last = 0;
+  } else if (last >= count) {
+    last = count - 1;
+  }
   int separators = 0;
   for (int i = 0; i < last; ++i) {
     if (this->IsSeparator(i)) {
@@ -3261,8 +3289,8 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
         menu->SendMsg(nullptr, UM_SET_CALLER_WID, WID_EQUIPWND, 0, 0, 0);
         menu->SendMsg(nullptr, UM_ADJUSTSIZE, 0, 0, 0, 0);
         static_cast<UIMenuWnd*>(menu)->m_menuFlags = 1;
-        const int mouseX = g_mouse.x + 1;
         const int mouseY = g_mouse.y + 1;
+        const int mouseX = g_mouse.x + 1;
         const int x = std::min(std::max(mouseX, 1), g_renderer->viewport.width - menu->geometry.width);
         const int y = std::min(std::max(mouseY, 1), g_renderer->viewport.height - menu->geometry.height);
         menu->Move(x, y);
@@ -3313,30 +3341,6 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
         g_windowMgr.EnsureWindow(WID_MERCHANTITEMWND);
       }
       break;
-    case ID_APPLY: {
-      if (this->m_hoverSlot >= 0) {
-        g_session.m_damageSkinIndex = this->m_hoverSlot;
-      }
-      g_session.m_damageSkinMode = this->damageSkinMode;
-      const char* resourceName = nullptr;
-      const char* damageSpriteName = nullptr;
-      const char* damageSkinAuxiliaryName = nullptr;
-      g_session.m_hotkeyScript->Call("GetDamageResourceName", "d>sss", this->m_hoverSlot, &resourceName, &damageSpriteName, &damageSkinAuxiliaryName);
-      g_session.m_damageResourceName = resourceName;
-      g_session.damageSpriteName = damageSpriteName;
-      g_session.damageSkinAuxiliaryName = damageSkinAuxiliaryName;
-      int millionUnit = 0;
-      g_session.m_hotkeyScript->Call("GetDamageMillionUnit", "d>d", this->m_hoverSlot, &millionUnit);
-      g_session.m_damageMillionUnit = millionUnit;
-      break;
-    }
-    case ID_TITLE_LIST: {
-      ChangeTitlePacket packet;
-      packet.packetType = ID_CZ_REQ_CHANGE_TITLE;
-      packet.titleId = b;
-      GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
-      break;
-    }
     case ID_SWAP_EQUIPMENT: {
       const int height = this->contentOffset + 167;
       this->Resize(this->geometry.width, height + 158);
@@ -3363,6 +3367,30 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
       swap->Move(-1000, -1000);
       this->swapWindow->geometry.state = 0;
       this->Resize(this->geometry.width, height);
+      break;
+    }
+    case ID_APPLY: {
+      if (this->m_hoverSlot >= 0) {
+        g_session.m_damageSkinIndex = this->m_hoverSlot;
+      }
+      g_session.m_damageSkinMode = this->damageSkinMode;
+      const char* resourceName = nullptr;
+      const char* damageSpriteName = nullptr;
+      const char* damageSkinAuxiliaryName = nullptr;
+      g_session.m_hotkeyScript->Call("GetDamageResourceName", "d>sss", this->m_hoverSlot, &resourceName, &damageSpriteName, &damageSkinAuxiliaryName);
+      g_session.m_damageResourceName = resourceName;
+      g_session.damageSpriteName = damageSpriteName;
+      g_session.damageSkinAuxiliaryName = damageSkinAuxiliaryName;
+      int millionUnit = 0;
+      g_session.m_hotkeyScript->Call("GetDamageMillionUnit", "d>d", this->m_hoverSlot, &millionUnit);
+      g_session.m_damageMillionUnit = millionUnit;
+      break;
+    }
+    case ID_TITLE_LIST: {
+      ChangeTitlePacket packet;
+      packet.packetType = ID_CZ_REQ_CHANGE_TITLE;
+      packet.titleId = b;
+      GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
       break;
     }
     case ID_TAKEOFF_ALL: {
@@ -6394,6 +6422,7 @@ void UIItemCollectionWnd::SetHeight(int height) {
 class UIAutoMessageWnd : public UIFrameWnd {
 public:
   UIAutoMessageWnd();
+  ~UIAutoMessageWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
@@ -6757,6 +6786,7 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
         GetRagConnection().Send(static_cast<short>(length), buffer);
         return 0;
       }
+      return 0;
     }
 
     case ID_CLOSE: {
@@ -7345,8 +7375,9 @@ ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
   int top = this->m_listTop;
   if (x < 252) {
     int index = 0;
+    const int rowHeight = this->m_rowHeight;
     for (int row = 0; row < 4; ++row) {
-      if (y >= top && y <= top + this->m_rowHeight) {
+      if (y >= top && y <= top + rowHeight) {
         index = row + (this->m_page - 1) * 8;
         int count = lists.GetInventoryCategorySize(this->m_tab);
         if (this->m_tab == NCASH_BUTTON_TAB_BARGAIN) {
@@ -7358,7 +7389,7 @@ ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
         this->m_selected = row;
         break;
       }
-      top += this->m_rowHeight;
+      top += rowHeight;
     }
     std::list<ITEM_INFO>::iterator it = this->items.begin();
     for (int step = 0; step < index; ++step) {
@@ -7447,11 +7478,19 @@ UIAutoMessageWnd::UIAutoMessageWnd()
     : UIFrameWnd(0) {
 }
 
+// OFFSET: 0x008CA3A0
+// FUNCTION: fn_48428
+UIAutoMessageWnd::~UIAutoMessageWnd() = default;
+
 // OFFSET: 0x008C6E80
 // FUNCTION: fn_11924
 UIBabyAcceptWnd2::UIBabyAcceptWnd2()
     : UIExchangeAcceptWnd() {
 }
+
+// OFFSET: 0x008CA3F0
+// FUNCTION: fn_48506
+UIBabyAcceptWnd2::~UIBabyAcceptWnd2() = default;
 
 // OFFSET: 0x008C6F10
 // FUNCTION: fn_11925
@@ -7459,11 +7498,19 @@ UIBabyAcceptWnd::UIBabyAcceptWnd()
     : UIExchangeAcceptWnd() {
 }
 
+// OFFSET: 0x008CA460
+// FUNCTION: fn_48508
+UIBabyAcceptWnd::~UIBabyAcceptWnd() = default;
+
 // OFFSET: 0x008C7630
 // FUNCTION: fn_11935
 UIComboBoxIDWnd::UIComboBoxIDWnd()
     : UIFrameWnd(0), m_list(nullptr), m_owner(nullptr) {
 }
+
+// OFFSET: 0x008CA870
+// FUNCTION: fn_48429
+UIComboBoxIDWnd::~UIComboBoxIDWnd() = default;
 
 // OFFSET: 0x008C76A0
 // FUNCTION: fn_11936
@@ -7471,11 +7518,27 @@ UIComboBoxWnd::UIComboBoxWnd()
     : UIFrameWnd(0), m_list(nullptr), m_owner(nullptr) {
 }
 
+// OFFSET: 0x008CA8C0
+// FUNCTION: fn_48430
+UIComboBoxWnd::~UIComboBoxWnd() = default;
+
 // OFFSET: 0x008C77A0
 // FUNCTION: fn_11938
 UIDisconnectedServerMsgWnd::UIDisconnectedServerMsgWnd()
     : UIFrameWnd(0), m_viewer(nullptr) {
 }
+
+// OFFSET: 0x008CA980
+// FUNCTION: fn_48431
+UIDisconnectedServerMsgWnd::~UIDisconnectedServerMsgWnd() = default;
+
+// OFFSET: 0x008CA9D0
+// FUNCTION: fn_48458
+UIEmailAddressWnd::~UIEmailAddressWnd() = default;
+
+// OFFSET: 0x008CABF0
+// FUNCTION: fn_48459
+UIGraffiStrboxWnd::~UIGraffiStrboxWnd() = default;
 
 // OFFSET: 0x008C82D0
 // FUNCTION: fn_11951
@@ -7483,11 +7546,19 @@ UILoadingWnd::UILoadingWnd()
     : UIFrameWnd(0), m_progressBar(nullptr) {
 }
 
+// OFFSET: 0x008CB040
+// FUNCTION: fn_48432
+UILoadingWnd::~UILoadingWnd() = default;
+
 // OFFSET: 0x008C8650
 // FUNCTION: fn_11957
 UINoticeConfirmWnd::UINoticeConfirmWnd()
     : UIFrameWnd(0), m_event(28) {
 }
+
+// OFFSET: 0x008CB2F0
+// FUNCTION: fn_48433
+UINoticeConfirmWnd::~UINoticeConfirmWnd() = default;
 
 // OFFSET: 0x008C8770
 // FUNCTION: fn_11959
@@ -7495,11 +7566,19 @@ UINotifyLevelUpWnd::UINotifyLevelUpWnd()
     : UIFrameWnd(0) {
 }
 
+// OFFSET: 0x008CB3E0
+// FUNCTION: fn_48434
+UINotifyLevelUpWnd::~UINotifyLevelUpWnd() = default;
+
 // OFFSET: 0x008C87D0
 // FUNCTION: fn_11960
 UINotifyQuestWnd::UINotifyQuestWnd()
     : UIFrameWnd(0) {
 }
+
+// OFFSET: 0x008CB430
+// FUNCTION: fn_48435
+UINotifyQuestWnd::~UINotifyQuestWnd() = default;
 
 // OFFSET: 0x008C8830
 // FUNCTION: fn_11961
@@ -7523,11 +7602,19 @@ UIProhibitListWnd::UIProhibitListWnd()
     : UIFrameWnd(0), m_count(0) {
 }
 
+// OFFSET: 0x008CB730
+// FUNCTION: fn_48437
+UIProhibitListWnd::~UIProhibitListWnd() = default;
+
 // OFFSET: 0x008C8BB0
 // FUNCTION: fn_11969
 UIQuitWnd::UIQuitWnd()
     : UIFrameWnd(0) {
 }
+
+// OFFSET: 0x008CB780
+// FUNCTION: fn_48450
+UIQuitWnd::~UIQuitWnd() = default;
 
 // OFFSET: 0x008C8C10
 // FUNCTION: fn_11970
@@ -7535,11 +7622,19 @@ UIRestartWnd::UIRestartWnd()
     : UIFrameWnd(0) {
 }
 
+// OFFSET: 0x008CB7D0
+// FUNCTION: fn_48451
+UIRestartWnd::~UIRestartWnd() = default;
+
 // OFFSET: 0x008C93D0
 // FUNCTION: fn_11980
 UITipOfTheDayWnd::UITipOfTheDayWnd()
     : UIFrameWnd(0) {
 }
+
+// OFFSET: 0x008CBC10
+// FUNCTION: fn_48452
+UITipOfTheDayWnd::~UITipOfTheDayWnd() = default;
 
 // OFFSET: 0x008C9560
 // FUNCTION: fn_11982
@@ -7547,17 +7642,29 @@ UIToolTipWnd::UIToolTipWnd()
     : UIFrameWnd(0) {
 }
 
+// OFFSET: 0x008CBCD0
+// FUNCTION: fn_48453
+UIToolTipWnd::~UIToolTipWnd() = default;
+
 // OFFSET: 0x008C95C0
 // FUNCTION: fn_11983
 UIWaitWnd::UIWaitWnd()
     : UIFrameWnd(0), m_button(nullptr) {
 }
 
+// OFFSET: 0x008CBD20
+// FUNCTION: fn_48454
+UIWaitWnd::~UIWaitWnd() = default;
+
 // OFFSET: 0x008C9990
 // FUNCTION: fn_11987
 UInCash_CallWnd::UInCash_CallWnd()
     : UIFrameWnd(0) {
 }
+
+// OFFSET: 0x008CBEF0
+// FUNCTION: fn_48455
+UInCash_CallWnd::~UInCash_CallWnd() = default;
 
 // OFFSET: 0x008C8F00
 // FUNCTION: fn_11973
@@ -7619,11 +7726,19 @@ UITipboxWnd::UITipboxWnd()
   this->m_titleTexts[1] = 0;
 }
 
+// OFFSET: 0x008CBC60
+// FUNCTION: fn_48601
+UITipboxWnd::~UITipboxWnd() = default;
+
 // OFFSET: 0x008C86B0
 // FUNCTION: fn_11958
 UINotifyItemObtainWnd::UINotifyItemObtainWnd()
     : UIFrameWnd(0), m_identified(false) {
 }
+
+// OFFSET: 0x008CB340
+// FUNCTION: fn_48600
+UINotifyItemObtainWnd::~UINotifyItemObtainWnd() = default;
 
 // OFFSET: 0x008C7CB0
 // FUNCTION: fn_11943
@@ -7657,11 +7772,19 @@ UICombinedCardItemCollection_ComparisonWnd::UICombinedCardItemCollection_Compari
     : UIItemCollectionWnd() {
 }
 
+// OFFSET: 0x008CA820
+// FUNCTION: fn_48457
+UICombinedCardItemCollection_ComparisonWnd::~UICombinedCardItemCollection_ComparisonWnd() = default;
+
 // OFFSET: 0x008C7E40
 // FUNCTION: fn_11944
 UIItemCollection_ComparisonWnd::UIItemCollection_ComparisonWnd()
     : UIItemCollectionWnd() {
 }
+
+// OFFSET: 0x008CAD20
+// FUNCTION: fn_48456
+UIItemCollection_ComparisonWnd::~UIItemCollection_ComparisonWnd() = default;
 
 // OFFSET: 0x008C7070
 // FUNCTION: fn_11927
@@ -7678,6 +7801,10 @@ __declspec(noinline) UICardItemIllustWnd::~UICardItemIllustWnd() = default;
 UIMenuWnd::UIMenuWnd()
     : UIFrameWnd(0), m_menuId(10041), m_selected(-1), m_itemHeight(14), m_targetWindowId(0), m_menuFlags(0) {
 }
+
+// OFFSET: 0x008CB120
+// FUNCTION: fn_48582
+UIMenuWnd::~UIMenuWnd() = default;
 
 // OFFSET: 0x008C85A0
 // FUNCTION: fn_11956
@@ -7810,11 +7937,19 @@ UIPetTamingDeceiveWnd::UIPetTamingDeceiveWnd()
   this->m_finishTime = 0xFFFFFFFF;
 }
 
+// OFFSET: 0x008CB6E0
+// FUNCTION: fn_48436
+UIPetTamingDeceiveWnd::~UIPetTamingDeceiveWnd() = default;
+
 // OFFSET: 0x008C9060
 // FUNCTION: fn_11975
 UISkillNameChangeWnd::UISkillNameChangeWnd()
     : UIFrameWnd(0) {
 }
+
+// OFFSET: 0x008CB9F0
+// FUNCTION: fn_48589
+UISkillNameChangeWnd::~UISkillNameChangeWnd() = default;
 
 // OFFSET: 0x008C7710
 // FUNCTION: fn_11937
@@ -7822,17 +7957,29 @@ UICoupleAcceptWnd::UICoupleAcceptWnd()
     : UIExchangeAcceptWnd() {
 }
 
+// OFFSET: 0x008CA910
+// FUNCTION: fn_48509
+UICoupleAcceptWnd::~UICoupleAcceptWnd() = default;
+
 // OFFSET: 0x008C8120
 // FUNCTION: fn_11948
 UIJoinFriendAcceptWnd::UIJoinFriendAcceptWnd()
     : UIExchangeAcceptWnd() {
 }
 
+// OFFSET: 0x008CAEF0
+// FUNCTION: fn_48510
+UIJoinFriendAcceptWnd::~UIJoinFriendAcceptWnd() = default;
+
 // OFFSET: 0x008C81B0
 // FUNCTION: fn_11949
 UIJoinGuildAcceptWnd::UIJoinGuildAcceptWnd()
     : UIExchangeAcceptWnd() {
 }
+
+// OFFSET: 0x008CAF60
+// FUNCTION: fn_48511
+UIJoinGuildAcceptWnd::~UIJoinGuildAcceptWnd() = default;
 
 // OFFSET: 0x008FE310
 // FUNCTION: fn_12352
@@ -7913,17 +8060,29 @@ UIMixAcceptWnd::UIMixAcceptWnd()
     : UIExchangeAcceptWnd() {
 }
 
+// OFFSET: 0x008CB210
+// FUNCTION: fn_48513
+UIMixAcceptWnd::~UIMixAcceptWnd() = default;
+
 // OFFSET: 0x008C9160
 // FUNCTION: fn_11977
 UIStarPlaceAcceptWnd::UIStarPlaceAcceptWnd()
     : UIExchangeAcceptWnd() {
 }
 
+// OFFSET: 0x008CBB00
+// FUNCTION: fn_48514
+UIStarPlaceAcceptWnd::~UIStarPlaceAcceptWnd() = default;
+
 // OFFSET: 0x008C97F0
 // FUNCTION: fn_11985
 UIYourItemWnd::UIYourItemWnd()
     : UIExchangeAcceptWnd() {
 }
+
+// OFFSET: 0x008CBE00
+// FUNCTION: fn_48516
+UIYourItemWnd::~UIYourItemWnd() = default;
 
 // OFFSET: 0x008C8C70
 // FUNCTION: fn_11971
@@ -9389,25 +9548,6 @@ int UISelectCartWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std
 }
 
 namespace {
-#pragma pack(push, 1)
-struct ReplayTaggedRecordHeader {
-  /* 0000 */ std::uint16_t id;
-  /* 0002 */ std::uint32_t bytes;
-};
-#pragma pack(pop)
-
-// INLINED
-inline std::vector<unsigned char> MakeReplayTaggedRecord(std::uint16_t id, const void* data, std::uint32_t bytes) {
-  std::vector<unsigned char> record(bytes + 6u, 0);
-  ReplayTaggedRecordHeader* header = reinterpret_cast<ReplayTaggedRecordHeader*>(record.data());
-  header->id = id;
-  header->bytes = bytes;
-  if (bytes != 0) {
-    std::memcpy(record.data() + sizeof(ReplayTaggedRecordHeader), data, bytes);
-  }
-  return record;
-}
-
 // INLINED
 template <class Record> inline void AppendReplayRecord(std::vector<unsigned char>& records, const Record& record) {
   records.insert(records.end(), record.begin(), record.end());
@@ -12460,12 +12600,7 @@ __forceinline void UITipboxWnd::SetPageButtonEnabled(PageButton pageButton, int 
 // OFFSET: 0x0090B3E0
 // FUNCTION: fn_45760
 __forceinline void UITipboxWnd::SaveStartupPreference() const {
-  HKEY key;
-  DWORD disposition = 0;
-  if (RegCreateKeyExA(HKEY_LOCAL_MACHINE, g_subKey, 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &key, &disposition) == ERROR_SUCCESS) {
-    RegSetValueExA(key, "SHOWTIPSATSTARTUP", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&this->showAtStartup), sizeof(this->showAtStartup));
-    RegCloseKey(key);
-  }
+  WriteShowTipsAtStartup(this->showAtStartup);
 }
 
 // OFFSET: 0x00907050
@@ -13021,7 +13156,8 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
     char text[260];
     if (this->m_item.expireTime != 0) {
       char date[128];
-      std::strftime(date, sizeof(date), LookupMessage(MSI_TIME_TYPE2), _localtime32(&this->m_item.expireTime));
+      const std::tm* expiration = _localtime32(&this->m_item.expireTime);
+      std::strftime(date, sizeof(date), LookupMessage(MSI_TIME_TYPE2), expiration);
       int color = 32;
       std::memset(text, 0, sizeof(text));
       if (g_inlineCharset) {

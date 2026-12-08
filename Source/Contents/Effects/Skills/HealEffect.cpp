@@ -509,8 +509,8 @@ void CHealEffect::UpdateConeParticle(CParticle* particle) {
   const float baseAngle = particle->angle;
   const int angle = static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / g_fireflyGroundOffset) * segment) + baseAngle) % 360;
   const float tiltCos = g_cosTable[particle->phaseParameter];
-  const float cosine = g_cosTable[angle];
   const float sine = g_sinTable[angle];
+  const float cosine = g_cosTable[angle];
   const float tiltSin = g_sinTable[particle->phaseParameter];
   const float reach = height * tiltCos;
   const float reachX = reach * cosine;
@@ -584,12 +584,7 @@ void CHealEffect::ProcessCone(CParticle* particle) {
 template <bool kCacheFrames>
 static __forceinline void UpdateSparkParticle(CParticle* particle, const int& effectId) {
   const int cachedFrames = particle->elapsedFrames;
-  if constexpr (kCacheFrames) {
-    volatile int step = -5;
-    particle->angleParameter += particle->angleParameter - 5 >= 0 ? step : 355;
-  } else {
-    particle->angleParameter += particle->angleParameter - 5 >= 0 ? -5 : 355;
-  }
+  particle->angleParameter += particle->angleParameter - 5 >= 0 ? -5 : 355;
 
   int alpha = particle->alpha;
   if ((kCacheFrames ? cachedFrames : particle->elapsedFrames) <= 10) {
@@ -771,8 +766,7 @@ void CHealEffect::OnProcess() {
     particlePosition.y = this->position[1];
     particlePosition.z = this->position[2];
     if (particle) {
-      const int effectId = this->id;
-      UpdateSparkParticle<false>(particle, effectId);
+      UpdateSparkParticle<false>(particle, this->id);
     }
     this->UpdateParticleVertices(particle);
     ++particle->elapsedFrames;

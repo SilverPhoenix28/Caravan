@@ -18,6 +18,7 @@ struct vector3d {
 };
 
 #if !defined(RODECOMP_PORT)
+// INLINED
 inline vector3d& vector3d::operator=(const vector3d& rhs) {
   x = rhs.x;
   y = rhs.y;
@@ -26,6 +27,7 @@ inline vector3d& vector3d::operator=(const vector3d& rhs) {
 }
 #endif
 
+// INLINED
 inline vector3d& vector3d::operator+=(const vector3d& rhs) {
   x += rhs.x;
   y += rhs.y;
@@ -33,6 +35,7 @@ inline vector3d& vector3d::operator+=(const vector3d& rhs) {
   return *this;
 }
 
+// INLINED
 inline vector3d& vector3d::operator-=(const vector3d& rhs) {
   x -= rhs.x;
   y -= rhs.y;
@@ -40,6 +43,7 @@ inline vector3d& vector3d::operator-=(const vector3d& rhs) {
   return *this;
 }
 
+// INLINED
 inline vector3d& vector3d::operator*=(const float& f) {
   x *= f;
   y *= f;
@@ -47,6 +51,7 @@ inline vector3d& vector3d::operator*=(const float& f) {
   return *this;
 }
 
+// INLINED
 inline vector3d vector3d::operator*(const float& f) {
   return vector3d{x * f, y * f, z * f};
 }

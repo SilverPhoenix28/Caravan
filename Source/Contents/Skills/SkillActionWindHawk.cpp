@@ -74,7 +74,7 @@ void CSkillAction_WH_GALESTORM::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_09024
 void CSkillAction_WH_GALESTORM::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (source && target) {
-    g_effectMgr->Spawn(target->render.accountId, EF_GALE_STORM, target->render.position, 0, level, 0, 0);
+    g_effectMgr->Spawn(target->render.accountId, EF_GALE_STORM, target->placement.position, 0, level, 0, 0);
   }
 }
 
@@ -186,7 +186,7 @@ void CSkillAction_WH_CRESCIVE_BOLT::OnSkillHit(CGameActor* source, CGameActor* t
   if (source && target) {
     EffectLists* effects = g_effectMgr;
     if (CEffect* effect = effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("crescivebolt"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
-      const float angle = ScreenAngle(&source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+      const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
       effect->SetAngle(angle + 180.0f);
       effect->SetDelay(static_cast<int>(source->attackMotion * source->render.speed * 16.0f));
     }
@@ -234,7 +234,7 @@ void CSkillAction_WH_WILD_WALK::OnSkillDamage(CGameActor* source, CGameActor* ta
   if (source && target) {
     EffectLists* effects = g_effectMgr;
     if (CEffect* effect = effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("wild_walk_hit"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
-      const float angle = ScreenAngle(&source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+      const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
       effect->SetAngle(angle);
     }
   }
@@ -258,11 +258,19 @@ CEfstAction* NewAction<CEfstAction_CALAMITYGALE, CEfstAction>() {
 // FUNCTION: fn_45568
 static EfstActionRegistration s_efstActionRegistered1252(EFST_CALAMITYGALE, NewAction<CEfstAction_CALAMITYGALE, CEfstAction>);
 
+// OFFSET: 0x00463300
+// FUNCTION: fn_47706
 // GLOBAL: gl_25951
 static SkillActionRegistrar s_skillActionWhCalamitygale{WH_CALAMITYGALE, NewAction<CSkillAction_WH_CALAMITYGALE, CSkillAction>};
+// OFFSET: 0x00463380
+// FUNCTION: fn_47707
 // GLOBAL: gl_25952
 static SkillActionRegistrar s_skillActionWhCresciveBolt{WH_CRESCIVE_BOLT, NewAction<CSkillAction_WH_CRESCIVE_BOLT, CSkillAction>};
+// OFFSET: 0x00463400
+// FUNCTION: fn_47708
 // GLOBAL: gl_25953
 static SkillActionRegistrar s_skillActionWhGalestorm{WH_GALESTORM, NewAction<CSkillAction_WH_GALESTORM, CSkillAction>};
+// OFFSET: 0x00463480
+// FUNCTION: fn_47709
 // GLOBAL: gl_25954
 static SkillActionRegistrar s_skillActionWhWildWalk{WH_WILD_WALK, NewAction<CSkillAction_WH_WILD_WALK, CSkillAction>};

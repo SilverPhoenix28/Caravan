@@ -8,6 +8,8 @@
 #include "features/CaravanHooks.h"
 #endif
 
+// OFFSET: 0x004AA9F0
+// FUNCTION: fn_48379
 // STATIC: 0x016D5688
 // GLOBAL: gl_24380
 PakRegistry g_pakRegistry;

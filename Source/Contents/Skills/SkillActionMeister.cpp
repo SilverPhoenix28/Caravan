@@ -175,9 +175,9 @@ void CSkillAction_MT_ENERGY_CANNONADE::OnSkillEffect(int level, CGameActor* sour
     return;
   }
 
-  const float angle = ScreenAngle(&source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+  const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
   EffectLists* effects = g_effectMgr;
-  CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("energy_cannonade"), source->render.position, 0, -1, 0, 0);
+  CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("energy_cannonade"), source->placement.position, 0, -1, 0, 0);
   if (effect) {
     effect->SetAngle(angle + 180.0f);
   }
@@ -215,7 +215,7 @@ void CSkillAction_MT_RUSH_STRIKE::OnSkillEffect(int level, CGameActor* source, C
   }
 
   if (CRagEffect* ragEffect = static_cast<EffectActor*>(source)->LaunchEffect(EF_NEW_CROSSIMPACT_HIT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
-    ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->render.position), 0, 0, 0, 0);
+    ragEffect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&target->placement.position), 0, 0, 0, 0);
   }
   EffectLists* effects = g_effectMgr;
   effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("rush_strike_bottom"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
@@ -252,7 +252,7 @@ void CSkillAction_MT_POWERFUL_SWING::OnSkillEffect(int level, CGameActor* source
     EffectLists* effects = g_effectMgr;
     CEffect* effect = effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("powerful_swing_bottom"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     if (effect) {
-      const float angle = ScreenAngle(&source->render.position.x, &target->render.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
+      const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
       effect->SetAngle(angle + 180.0f);
     }
   }
@@ -296,17 +296,31 @@ void CEfstAction_GRADUAL_GRAVITY::OnEfstUpdate(int efstId, int value, int argume
   this->OnEfstBegin(efstId, value, 0, 0, actor, false);
 }
 
+// OFFSET: 0x0045B500
+// FUNCTION: fn_47960
 // GLOBAL: gl_25815
 static SkillActionRegistrar s_skillActionMtEnergyCannonade{MT_ENERGY_CANNONADE, NewAction<CSkillAction_MT_ENERGY_CANNONADE, CSkillAction>};
+// OFFSET: 0x0045B580
+// FUNCTION: fn_47961
 // GLOBAL: gl_25816
 static SkillActionRegistrar s_skillActionMtMightySmash{MT_MIGHTY_SMASH, NewAction<CSkillAction_MT_MIGHTY_SMASH, CSkillAction>};
+// OFFSET: 0x0045B600
+// FUNCTION: fn_47962
 // GLOBAL: gl_25817
 static SkillActionRegistrar s_skillActionMtPowerfulSwing{MT_POWERFUL_SWING, NewAction<CSkillAction_MT_POWERFUL_SWING, CSkillAction>};
+// OFFSET: 0x0045B680
+// FUNCTION: fn_47963
 // GLOBAL: gl_25818
 static SkillActionRegistrar s_skillActionMtRushStrike{MT_RUSH_STRIKE, NewAction<CSkillAction_MT_RUSH_STRIKE, CSkillAction>};
+// OFFSET: 0x0045B700
+// FUNCTION: fn_47964
 // GLOBAL: gl_25819
 static SkillActionRegistrar s_skillActionMtSparkBlaster{MT_SPARK_BLASTER, NewAction<CSkillAction_MT_SPARK_BLASTER, CSkillAction>};
+// OFFSET: 0x0045B780
+// FUNCTION: fn_47965
 // GLOBAL: gl_25820
 static SkillActionRegistrar s_skillActionMtTripleLaser{MT_TRIPLE_LASER, NewAction<CSkillAction_MT_TRIPLE_LASER, CSkillAction>};
+// OFFSET: 0x0045BE20
+// FUNCTION: fn_47966
 // GLOBAL: gl_25821
 static EfstActionRegistrar s_efstActionGradualGravity{EFST_GRADUAL_GRAVITY, NewAction<CEfstAction_GRADUAL_GRAVITY, CEfstAction>};

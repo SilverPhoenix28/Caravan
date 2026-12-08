@@ -895,10 +895,14 @@ UIWindowMgr::UIWindowMgr()
     this->loginGridX = 0;
     this->loginGridY = 0;
   }
-  this->loginSidePanelOffset = {};
-  this->loginBottomPanelOffset = {};
-  this->loginButtonPanelOffset = {};
-  this->loginExtraPanelOffset = {};
+  this->loginSidePanelOffset.x = 0;
+  this->loginSidePanelOffset.y = 0;
+  this->loginBottomPanelOffset.x = 0;
+  this->loginBottomPanelOffset.y = 0;
+  this->loginButtonPanelOffset.x = 0;
+  this->loginButtonPanelOffset.y = 0;
+  this->loginExtraPanelOffset.x = 0;
+  this->loginExtraPanelOffset.y = 0;
   this->loginDragRegion = 0;
   this->gradeImageWidth = 203;
   this->gradeImageHeight = 115;
@@ -1065,19 +1069,19 @@ void UIWindowMgr::ClearMapWindows() {
       }
     }
 
+    UINewChatWnd* savedChatWnd = nullptr;
     UISubChatHisWnd* savedSubChatHistoryWnd = nullptr;
+    UISubChatMiniWnd* savedSubChatMiniWnd = nullptr;
+    UISubChatHisWnd* savedSecondSubChatHistoryWnd = nullptr;
     if (this->subChatHistoryWnd) {
       savedSubChatHistoryWnd = this->subChatHistoryWnd;
     }
-    UISubChatHisWnd* savedSecondSubChatHistoryWnd = nullptr;
     if (this->secondSubChatHistoryWnd) {
       savedSecondSubChatHistoryWnd = this->secondSubChatHistoryWnd;
     }
-    UISubChatMiniWnd* savedSubChatMiniWnd = nullptr;
     if (this->subChatMiniWnd) {
       savedSubChatMiniWnd = this->subChatMiniWnd;
     }
-    UINewChatWnd* savedChatWnd = nullptr;
     if (this->chatWnd) {
       savedChatWnd = this->chatWnd;
     }
@@ -1435,14 +1439,17 @@ struct ReplaySettingHeader {
   /* 0000 */ std::int16_t tag;
   /* 0002 */ int size;
 
+  // INLINED
   ReplaySettingHeader() : tag(0), size(0) {
   }
 
+  // INLINED
   ~ReplaySettingHeader() {
     this->tag = 0;
     this->size = 0;
   }
 
+  // INLINED
   void Read(const unsigned char* source) {
     this->tag = 0;
     this->size = 0;
@@ -2387,11 +2394,11 @@ void UIWindowMgr::DrawLoginOverlay() {
 
   if (g_mouse.buttons[0] == 2 && !this->inputWindow) {
     if (this->loginDragRegion == 1) {
-      this->loginGridX += static_cast<short>(g_mouse.deltaX);
       this->loginGridY += static_cast<short>(g_mouse.deltaY);
+      this->loginGridX += static_cast<short>(g_mouse.deltaX);
     } else if (this->loginDragRegion == 2) {
-      this->loginButtonPanelOffset.x += static_cast<short>(g_mouse.deltaX);
       this->loginButtonPanelOffset.y += static_cast<short>(g_mouse.deltaY);
+      this->loginButtonPanelOffset.x += static_cast<short>(g_mouse.deltaX);
     } else if (this->loginDragRegion == 3) {
       this->gradeImageX += g_mouse.deltaX;
       this->gradeImageY += g_mouse.deltaY;
@@ -4305,7 +4312,7 @@ bool UIWindowMgr::ProcessShortcutKey(int action) {
     }
   }
 
-  if (static_cast<int>(g_session.m_options.Get(5)) > 0) {
+  if (static_cast<int>(g_modalFrameOptions.Get(5)) > 0) {
     return false;
   }
 
@@ -4774,8 +4781,8 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
       this->basicInfoWnd->SendMsg(this->basicInfoWnd, UM_SETINFO, reinterpret_cast<std::intptr_t>(&this->basicInfoWndInfo), 0, 0, 0);
       g_snapMgr.SetRoot(window);
       if (UIWindow* navigation = g_windowMgr.EnsureWindow(WID_MENUICONWND)) {
-        int x = 0;
         int y = 0;
+        int x = 0;
         window->ToScreen(x, y);
         navigation->Move(x, window->geometry.height + y);
       }
@@ -6391,8 +6398,8 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
     break;
   case WID_NAVIGATIONRUIDEWND:
     if (this->LookupWindow(WID_NAVIGATIONRUIDEWND) == nullptr) {
-      int x = 200;
       int y = 200;
+      int x = 200;
       if (this->navigationWnd) {
         x = this->navigationWnd->geometry.x;
         y = this->navigationWnd->geometry.y;
@@ -7497,8 +7504,8 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
     this->keyboardCommandRootWnd = findRoot();
   }
 
-  bool notify = false;
   auto transientEntry = std::find(this->rendered.begin(), this->rendered.end(), this->privateAirplaneWnd);
+  bool notify = false;
   if (transientEntry != this->rendered.end()) {
     this->rendered.erase(transientEntry);
     this->rendered.push_back(this->privateAirplaneWnd);
