@@ -11,9 +11,9 @@ struct ModelVectorKey {
 
 static_assert(sizeof(ModelVectorKey) == 20);
 
+#if !defined(RODECOMP_PORT)
 template __declspec(noinline) ModelQuaternionKey* std::allocator<ModelQuaternionKey>::allocate(const std::size_t);
 
-#if !defined(RODECOMP_PORT)
 template <>
 // OFFSET: 0x0053FDA0
 // FUNCTION: fn_01713

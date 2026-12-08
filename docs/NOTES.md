@@ -1647,7 +1647,12 @@ TranslateText, AllowMultipleInstances).
   `_Clear_and_reserve_geometric` (`ModelKeyframes.cpp`),
   `_Tree_head_scoped_ptr` / `_Tree_temp_node` (`ClientMessenger.cpp`,
   `WhisperBlockMgr.cpp`), and explicit instantiations of `std::_...`
-  helpers. These are now inside `#if !defined(RODECOMP_PORT)`. The port's
+  helpers. These are now inside `#if !defined(RODECOMP_PORT)`. The same
+  goes for two linkage-only instantiations that libc++ accepts but
+  libstdc++ rejects (linux-clang CI): `vector<unsigned char>::assign<const
+  unsigned char*, 0>` (`Replay.cpp`; the `0` is MSVC's `enable_if`
+  parameter) and `allocator<ModelQuaternionKey>::allocate`
+  (`ModelKeyframes.cpp`). The port's
   STL has its own equivalents, and the callers (`std::sort`,
   `push_back`, ...) are unchanged.
 - **Functions moved out of excluded DX7 units.** `ClientSin`, `ClientCos`

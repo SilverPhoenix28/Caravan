@@ -1496,4 +1496,6 @@ ReplayCachedPacket::~ReplayCachedPacket() {
   this->bytes.clear();
 }
 
+#if !defined(RODECOMP_PORT)
 template __declspec(noinline) void std::vector<unsigned char>::assign<const unsigned char*, 0>(const unsigned char*, const unsigned char*);
+#endif
