@@ -41,6 +41,7 @@
 #include "features/FlagEmotes.h"
 #include "features/InventoryTabs.h"
 #include "features/PluginSettings.h"
+#include "features/plugins/PluginHooks.h"
 #include "features/TextPatterns.h"
 #include "net/ServerRedirect.h"
 #include "platform/Log.h"
@@ -742,7 +743,8 @@ int CaravanExternalSettingsService(int serviceType) {
 bool CaravanAllowNonAsciiText() {
   // The server still has the last word (rAthena: char_name_option, and its
   // own checks on chat); the client only stops refusing the text itself.
-  return kTextCodePage != 0;
+  // CARAVAN_INPUT_LIMITS' NonAsciiNames makes the same decision.
+  return kTextCodePage != 0 || caravan::InputLimitsAllowNonAsciiNames();
 }
 
 bool CaravanSkipMessageRot() {

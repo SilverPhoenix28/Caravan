@@ -1,0 +1,26 @@
+# Caravan's default InputLimits settings, built into the client when
+# CARAVAN_INPUT_LIMITS is on and CARAVAN_INPUT_LIMITS_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the InputLimits plugin's
+# plugins/InputLimits.toml. These are the plugin's defaults.
+
+# The login window accepts an account ID shorter than 4 characters.
+[settings.Username]
+value = true
+
+# The login window accepts a password shorter than 6 characters.
+[settings.Password]
+value = true
+
+# Character creation and rename accept names of 1 to 3 characters; empty
+# names are still refused.
+[settings.CharacterName]
+value = true
+
+# Creating a guild accepts a name containing spaces.
+[settings.GuildNameSpaces]
+value = true
+
+# On langtype 1 (America), character names, chat room and shop titles may
+# contain bytes 0x80 and up instead of being refused.
+[settings.NonAsciiNames]
+value = true

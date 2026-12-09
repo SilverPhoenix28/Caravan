@@ -4265,7 +4265,11 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         invalid = true;
       }
       const std::size_t length = std::strlen(name);
+#if defined(RODECOMP_PORT)
+      if (invalid || (std::strchr(name, ' ') && !CaravanAllowGuildNameSpaces())) {
+#else
       if (invalid || std::strchr(name, ' ')) {
+#endif
         std::sprintf(text, LookupMessage(MSI_GUILDNAME_CHECK));
         if (std::strstr(text, "NO MSG")) {
           std::sprintf(text, "Can NOT use space in Guild Name !!");

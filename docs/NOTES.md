@@ -1955,3 +1955,17 @@ Caravan's hook at the two cases shows a text that does not fit itself, from
 a 4096-byte buffer, cut to `NpcDialog - 1` bytes, and leaves shorter text to
 the client. Caravan's default chat box is 200 characters (the server may
 still cut a longer line); the other boxes stay at 70.
+
+### InputLimits
+
+The plugin raises what `UIEditCtrl::Length` returns while the login,
+character creation and rename handlers run; Caravan's hooks are the tests
+themselves: `CaravanLoginLengthsOk(id, password)` replaces UILoginWnd's
+`password >= 6 && id >= 4`, `CaravanNameTooShort(length)` the `< 4` / `>= 4`
+name tests, and `MM_REQ_MAKE_GUILD`'s space test gets
+`&& !CaravanAllowGuildNameSpaces()`. With `Username` on but `Password` off, a
+short ID and a short password show the ID message, not the password one (the
+client's `else if` order). `NonAsciiNames` shares the hook of
+`CARAVAN_TEXT_CODE_PAGE`: `CaravanAllowNonAsciiText` asks
+`caravan::InputLimitsAllowNonAsciiNames()` (features/plugins/PluginHooks.h),
+so `ValidateCharacterName` keeps one hook call.

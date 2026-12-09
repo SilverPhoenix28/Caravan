@@ -33,6 +33,9 @@
 #include <new>
 #include <string>
 #include <timeapi.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_25613
 static const std::string s_makeCharItemLinkOpen = "<ITEML>";
@@ -563,7 +566,11 @@ int UINewMakeCharWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argum
       }
     }
 
+#if defined(RODECOMP_PORT)
+    if (CaravanNameTooShort(this->m_nameEdit->Length())) {
+#else
     if (this->m_nameEdit->Length() < 4) {
+#endif
       g_windowMgr.Confirm(LookupMessage(MSI_ENTER_NAME_MORE_THAN_4_CHAR), 0, true, false, 0, "메시지", 280, 120, 0);
     } else if (_mbsstr(reinterpret_cast<const unsigned char*>(this->m_nameEdit->Text()), reinterpret_cast<const unsigned char*>(s_makeCharItemLinkOpen.c_str())) != nullptr ||
         _mbsstr(reinterpret_cast<const unsigned char*>(this->m_nameEdit->Text()), reinterpret_cast<const unsigned char*>(s_makeCharItemLinkClose.c_str())) != nullptr) {

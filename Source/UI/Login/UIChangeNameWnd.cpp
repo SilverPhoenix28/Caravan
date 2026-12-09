@@ -26,6 +26,9 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 #pragma pack(push, 1)
 struct CharacterRenamePacket {
@@ -116,7 +119,11 @@ int UIChangeNameWnd::SendMsg(UIWindow*, int message, std::intptr_t a, std::intpt
         break;
       }
 
+#if defined(RODECOMP_PORT)
+      if (!CaravanNameTooShort(this->m_edit->Length())) {
+#else
       if (this->m_edit->Length() >= 4) {
+#endif
         const int allowed = g_forbiddenWords.Allows(this->m_edit->Text());
         const int blank = g_session.IsBlankString(this->m_edit->Text());
         if (allowed && !blank) {

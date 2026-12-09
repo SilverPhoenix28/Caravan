@@ -274,6 +274,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "a 200-character chat box, longer NPC dialogs",
                      "Raises the 70-character limit of the chat (200 in Caravan's default), chat room, whisper and "
                      "NPC input boxes, and the size of NPC dialog text."),
+    PluginCapability("input-limits", "CARAVAN_INPUT_LIMITS", "InputLimits", "Input limits",
+                     "short IDs, passwords and names; spaces in guild names",
+                     "The login window accepts short account IDs and passwords, character names may have 1-3 "
+                     "characters, guild names may contain spaces, and langtype 1 accepts non-ASCII names."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

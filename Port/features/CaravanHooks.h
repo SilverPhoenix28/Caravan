@@ -45,6 +45,9 @@
 //   ChatBoxLimits        UI/Shortcuts/UIShortCutWnd.cpp, UI/Dialogs/UIMessageBox.cpp,
 //   ChatBoxLimits        UI/Acceptance/UIChooseSellBuyWnd.cpp: the four input boxes' maximum = 70;
 //   ChatBoxLimits        Client/Mode/GameModePackets.cpp: ZC_SAY_DIALOG / ZC_SAY_DIALOG2
+//   InputLimits          UI/Dialogs/UIMessageBox.cpp: UILoginWnd's ID_LOGIN lengths;
+//   InputLimits          UI/Login/UINewMakeCharWnd.cpp, UI/Login/UIChangeNameWnd.cpp: name lengths;
+//   InputLimits          Client/Mode/GameMode.cpp: MM_REQ_MAKE_GUILD's space test
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -255,5 +258,13 @@ struct CaravanOptionLookupScope {
 enum CaravanInputBox { CaravanChatBox, CaravanChatRoomBox, CaravanWhisperBox, CaravanNpcInputBox };
 int CaravanInputBoxLimit(int box, int maximum);
 bool CaravanShowSayDialog(CGameMode& mode, const unsigned char* packet, bool overlay);
+
+// CARAVAN_INPUT_LIMITS: whether UILoginWnd's ID_LOGIN accepts these lengths
+// (the client's test: password >= 6 and ID >= 4); whether a character name
+// of `length` is too short (the client's: < 4); true lets a guild name
+// contain spaces. NonAsciiNames goes through CaravanAllowNonAsciiText.
+bool CaravanLoginLengthsOk(int idLength, int passwordLength);
+bool CaravanNameTooShort(int length);
+bool CaravanAllowGuildNameSpaces();
 
 #endif  // __cplusplus
