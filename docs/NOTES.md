@@ -2015,3 +2015,16 @@ changes: the plugin has to suspend its forced answer in
 `GetMaxBaseLevel` / `GetMaxJobLevel`, and here those are never affected.
 `Reset` is also forced when it runs outside `EnsureWindow` (the defaults
 reset), so the reset size always matches what `IsValid` accepts.
+
+### VSync
+
+Port-side only: the client's DeviceOwnerDX9 leaves
+`D3DPRESENT_INTERVAL_DEFAULT` and the port's `Device9` turns that into
+FIFO. `vk::PresentModeFor(vsync)` (render/vulkan/Swapchain.h) now gives
+that answer unless `vk::SetPresentModeOverride` chose another, which
+`caravan::VSyncStarting()` does from `CaravanAfterServiceStrings`, before
+InitApp creates the device; every swapchain rebuild asks again, so the
+choice survives a resize or an out-of-date surface. The DirectX plugin's
+"off" is a sync interval of 0 (tearing allowed), which is IMMEDIATE;
+Caravan prefers MAILBOX by default (no tearing, still uncapped) and falls
+back to IMMEDIATE, which is all MoltenVK offers besides FIFO.

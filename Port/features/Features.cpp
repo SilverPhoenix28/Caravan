@@ -672,6 +672,9 @@ void CaravanAfterServiceStrings() {
   const auto language = static_cast<std::uint16_t>(reinterpret_cast<std::uintptr_t>(GetKeyboardLayout(0)));
   port::SetClientTextCodePage(kTextCodePage != 0 ? kTextCodePage : g_inlineCharset ? LanguageCodePage(language) : g_textCodePage);
 #endif
+  // Plugin capabilities that set the port up before InitApp creates the
+  // window and the device (features/plugins/PluginHooks.h).
+  caravan::VSyncStarting();
   if (kCustomPaths && !CustomPaths().licence.empty()) {
     g_licenceFileName = CustomPaths().licence.c_str();
   }

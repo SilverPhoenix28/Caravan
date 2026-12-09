@@ -198,6 +198,8 @@ caravan_plugin_capability(CARAVAN_AP_BAR_ALL_JOBS ApBarAllJobs
   "AP bar in the basic info window and player gauge for every job (or for none)")
 caravan_plugin_capability(CARAVAN_NETWORK_TWEAKS NetworkTweaks
   "TCP_NODELAY, proxy mode, the client's MD5 at login, packet id keys (each a setting)")
+caravan_plugin_capability(CARAVAN_VSYNC VSync
+  "Vertical sync off: a MAILBOX (or IMMEDIATE) Vulkan swapchain instead of FIFO")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

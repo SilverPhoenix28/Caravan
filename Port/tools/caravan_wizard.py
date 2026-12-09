@@ -290,6 +290,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "TCP_NODELAY; optional proxy mode, MD5 hash, packet keys",
                      "Sets TCP_NODELAY on the game's sockets; optionally sends char and map connections to the "
                      "login server's address (proxies), sends the client's MD5 at login, and loads packet id keys."),
+    PluginCapability("vsync", "CARAVAN_VSYNC", "VSync", "VSync off",
+                     "frames shown as soon as drawn (MAILBOX)",
+                     "Turns vertical sync off: the Vulkan swapchain uses MAILBOX (no tearing, uncapped frame rate) "
+                     "or IMMEDIATE instead of FIFO; Enabled = true keeps the game's vsync."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

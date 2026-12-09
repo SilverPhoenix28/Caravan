@@ -18,4 +18,8 @@ bool InputLimitsAllowNonAsciiNames();
 // (NoNagle), before connect().
 void NetworkTweaksConnecting(sockaddr_in* address, std::uintptr_t socket);
 
+// CARAVAN_VSYNC: chooses the swapchain present mode, from
+// CaravanAfterServiceStrings.
+void VSyncStarting();
+
 }  // namespace caravan

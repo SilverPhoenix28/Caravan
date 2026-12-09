@@ -26,6 +26,13 @@ VkSurfaceFormatKHR ChooseSurfaceFormat(std::span<const VkSurfaceFormatKHR> avail
 // to each other before falling back to FIFO.
 VkPresentModeKHR ChoosePresentMode(std::span<const VkPresentModeKHR> available, PresentModePreference preference);
 
+// The present mode the D3D9 device asks for: FIFO when the client wants vsync
+// (it leaves D3DPRESENT_INTERVAL_DEFAULT), IMMEDIATE otherwise, unless
+// SetPresentModeOverride chose one (CARAVAN_VSYNC, at startup, before the
+// device exists).
+PresentModePreference PresentModeFor(bool vsync);
+void SetPresentModeOverride(PresentModePreference preference);
+
 // Clamps the window's pixel size to the surface limits.
 VkExtent2D ChooseExtent(const VkSurfaceCapabilitiesKHR& capabilities, VkExtent2D desired);
 
