@@ -249,6 +249,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Client fixes | `CARAVAN_CLIENT_FIXES` | plugin ClientFixes: `ItemDescBrackets` wraps text with an unclosed `[` at the right place; `TetraVortexBlack` stops Tetra Vortex from darkening the screen (the primitive is made transparent, see NOTES.md). Both on in Caravan's default (the plugin's are off) |
 | Korean notices off | `CARAVAN_KOREAN_NOTICES` | plugin KoreanNotices: the Korean hourly banner is never drawn; `PlayTimeNotice` off (Caravan's default; on in the plugin) removes the hourly Korean "%d hours have passed" notice shown on every langtype; `HelpMessage` (default off) keeps Korea's help lines and play-time request after login |
 | Hide features | `CARAVAN_HIDE_FEATURES` | plugin HideFeatures: `CashShop` (no Cash Shop window or call button, the hotkey does nothing), `Roulette` (no Roulette window or open button), `GravityImages` (no Gravity logo, age rating or ads on the login screen), all on; `ShowRoulette` (needs `Roulette` off) brings the Roulette open button back |
+| Slash commands | `CARAVAN_SLASH_COMMANDS` | plugin SlashCommands: `Who` (/w and /who show the player count on every service type, as a number), `HideBuildInfo` (/buildinfo without the build date), both on; `UnknownCommands` (off, experimental) sends an unknown /command as chat |
 
 Rows that start with "plugin <Name>" are one rodecomp-plugin each and take
 that plugin's settings from a `<Name>.toml` built into the client, in the

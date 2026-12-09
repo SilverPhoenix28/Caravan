@@ -9925,6 +9925,11 @@ void CGameMode::InitializeChatLog() {
 void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
   std::string defaults[3];
   std::string* parts = arguments ? arguments : defaults;
+#if defined(RODECOMP_PORT)
+  if (CaravanExecuteTalkType(*this, talkType)) {
+    return;
+  }
+#endif
   if (g_serviceType == ServiceTaiwan && talkType == TT_REQ_NUM_USER) {
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_INVALID_COMMAND)), 0xFFFF, 0, 0, 0);
     return;

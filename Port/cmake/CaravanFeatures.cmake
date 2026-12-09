@@ -186,6 +186,8 @@ caravan_plugin_capability(CARAVAN_KOREAN_NOTICES KoreanNotices
   "No Korean hourly banner; optionally no hourly play-time notice and no Korean help lines after login")
 caravan_plugin_capability(CARAVAN_HIDE_FEATURES HideFeatures
   "No Cash Shop, no Roulette, no Gravity images on the login screen (each a setting)")
+caravan_plugin_capability(CARAVAN_SLASH_COMMANDS SlashCommands
+  "/who on every service type, no build date in /buildinfo, optionally unknown /commands sent as chat")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

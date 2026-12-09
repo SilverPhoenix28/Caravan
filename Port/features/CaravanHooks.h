@@ -38,6 +38,10 @@
 //   HideFeatures         UI/Window/UIWindowMgr.cpp: EnsureWindow, ProcessShortcutKey's Cash Shop hotkey;
 //   HideFeatures         Render/Textures/TextureCache.cpp: TextureCache::Load;
 //   HideFeatures         Client/Mode/GameMode.cpp: end of CGameMode::InitializeState
+//   SlashCommands        Client/Mode/GameMode.cpp: CGameMode::ExecuteTalkType;
+//   SlashCommands        Client/Mode/LoginMode.cpp: GetUserCountText;
+//   SlashCommands        Client/Session/Session.cpp: end of CSession::GetTalkType;
+//   SlashCommands        Contents/Configuration/ServiceOptions.cpp: SetOption, FindServiceOption
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -223,5 +227,22 @@ bool CaravanSuppressWindow(int id);
 bool CaravanSwallowCashShopHotkey();
 const char* CaravanTextureName(const char* name);
 void CaravanMapLoaded(CGameMode& mode);
+
+// CARAVAN_SLASH_COMMANDS: true when CGameMode::ExecuteTalkType's `talkType`
+// was handled here (Who, HideBuildInfo); GetUserCountText's text, or null
+// for the client's; the offset CSession::GetTalkType returns, given its own,
+// with *talkType possibly rewritten (UnknownCommands). SetOption and
+// FindServiceOption hold a CaravanOptionLookupScope while they run.
+bool CaravanExecuteTalkType(CGameMode& mode, int talkType);
+const char* CaravanUserCountText(unsigned short userCount);
+int CaravanTalkTypeOffset(const char* text, int* talkType, int offset);
+void CaravanBeginOptionLookup();
+void CaravanEndOptionLookup();
+struct CaravanOptionLookupScope {
+  CaravanOptionLookupScope() { CaravanBeginOptionLookup(); }
+  ~CaravanOptionLookupScope() { CaravanEndOptionLookup(); }
+  CaravanOptionLookupScope(const CaravanOptionLookupScope&) = delete;
+  CaravanOptionLookupScope& operator=(const CaravanOptionLookupScope&) = delete;
+};
 
 #endif  // __cplusplus

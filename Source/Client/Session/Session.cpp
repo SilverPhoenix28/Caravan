@@ -1505,6 +1505,9 @@ int CSession::GetTalkType(const char* text, int* talkType, std::string* parts) {
     }
   }
 
+#if defined(RODECOMP_PORT)
+  offset = CaravanTalkTypeOffset(text, talkType, offset);
+#endif
   return offset;
 }
 // OFFSET: 0x00DDF890

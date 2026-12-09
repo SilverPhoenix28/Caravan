@@ -266,6 +266,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "no Cash Shop, Roulette or Gravity login images",
                      "The Cash Shop and the Roulette are never created (their buttons and hotkey do nothing) and the "
                      "login screen shows no Gravity logo, age rating or ads; each is a setting."),
+    PluginCapability("slash-commands", "CARAVAN_SLASH_COMMANDS", "SlashCommands", "Slash commands",
+                     "/who everywhere, no build date in /buildinfo",
+                     "/w and /who show the online player count on every service type, /buildinfo hides the build "
+                     "date, and optionally unknown /commands are sent to the server as chat."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

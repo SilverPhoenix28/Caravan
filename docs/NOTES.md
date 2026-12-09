@@ -1929,3 +1929,15 @@ crash `DrawLoginOverlay`). `ShowRoulette` calls
 `EnsureWindow(WID_OPENROULLETTEWND)` from a hook at the end of
 `InitializeState`; the client's own case shows the button when the game
 option is on.
+
+### SlashCommands
+
+Hooks at the start of `CGameMode::ExecuteTalkType` (`Who` on Taiwan, China,
+Malaysia and Singapore; `HideBuildInfo` prints the lines itself, the build
+line empty), at the start of `GetUserCountText` (the `MSI_NUMPEOPLE` number
+line) and at the end of `CSession::GetTalkType` (`UnknownCommands`).
+`SetOption` and `FindServiceOption` look option names up through
+`GetTalkType` and test for `TT_UNKNOWN`; they hold a
+`CaravanOptionLookupScope` (CaravanHooks.h) so the rewrite stays off for
+them, as the plugin counts its own detours of both. WARP's EnableShowName is
+`CARAVAN_SERVICE_FIXES`' `ServiceFlags`.

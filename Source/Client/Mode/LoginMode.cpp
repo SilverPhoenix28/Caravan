@@ -599,6 +599,11 @@ int CLoginMode::GetMaxCharacterSlot() {
 // OFFSET: 0x00D8E770
 // FUNCTION: fn_22273
 const char* GetUserCountText(unsigned short userCount) {
+#if defined(RODECOMP_PORT)
+  if (const char* text = CaravanUserCountText(userCount)) {
+    return text;
+  }
+#endif
   if (userCount <= 1000) {
     return LookupMessage(MSI_LITTLEUSER);
   }
