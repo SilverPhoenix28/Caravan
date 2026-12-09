@@ -1878,3 +1878,13 @@ re-enabling (invalidating) the button and the window. The hook drops a
 command that would leave the button exactly as it is (shown at that place,
 or hidden), or that names no button; the client's own code handles the rest.
 Read through the public `UIButton::Disabled()` and `geometry`.
+
+### CamAngle
+
+`Pitch`: at the end of `CGameMode::InitializeCamera`, a map without view
+parameters gets `g_cameraPitch`, `camera.pitch` and `camera.desiredPitch` set
+to it. `Range`: `ProcessRightButtonDrag` sets `range = 20.0f` on rotatable
+maps and clamps the Shift+right-drag tilt with it; the hook replaces that
+value, which gives exactly the plugin's re-clamp (lower `-45 - range`, upper
+`range - 45` with Ctrl inside the zoom cap, else `range - 70`) without
+redoing the tilt after the original.

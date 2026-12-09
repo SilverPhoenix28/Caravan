@@ -6430,6 +6430,9 @@ void CGameMode::InitializeCamera() {
   this->camera->camera.desiredPitch = g_cameraPitch;
   this->camera->camera.distance = g_cameraDistance;
   this->camera->camera.desiredDistance = g_cameraDistance;
+#if defined(RODECOMP_PORT)
+  CaravanCameraInitialized(*this);
+#endif
 }
 
 #include "Contents/Schedule/Schedule.h"
@@ -8343,6 +8346,9 @@ void CGameMode::ProcessRightButtonDrag() {
       float range = g_projectionDepthOffset;
       if (this->canRotateView) {
         range = 20.0f;
+#if defined(RODECOMP_PORT)
+        range = CaravanCameraTiltRange(range);
+#endif
       }
       g_cameraPitch = this->camera->camera.desiredPitch - static_cast<float>(delta);
       if (this->hasViewParameters) {

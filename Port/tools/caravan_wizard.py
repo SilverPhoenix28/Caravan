@@ -249,6 +249,11 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "Minimap window FPS fix", "the minimap repaints only when it changes",
                      "Stops the minimap window from repainting itself on every frame on maps with town buttons: it "
                      "is redrawn only when your position or one of its buttons changes."),
+    PluginCapability("cam-angle", "CARAVAN_CAM_ANGLE", "CamAngle", "Camera angle",
+                     "starting camera angle and tilt range",
+                     "Sets the camera angle every map without view parameters starts at, and how far "
+                     "Shift+right-drag can tilt the camera. Caravan's default keeps the game's values; give your own "
+                     "CamAngle.toml."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

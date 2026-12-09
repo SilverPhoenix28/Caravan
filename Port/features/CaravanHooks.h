@@ -29,6 +29,7 @@
 //   ChatFilters          Contents/Items/ClientItemLists.cpp: CSession::IsDifferentName
 //   ChatRepeat           Client/Mode/GameMode.cpp: CGameMode::ShowRestrictedNotice
 //   FixMinimapWindowFps  UI/Acceptance/UIChooseSellBuyWnd.cpp: UIMinimapZoomWnd::SendMsg
+//   CamAngle             Client/Mode/GameMode.cpp: end of InitializeCamera, ProcessRightButtonDrag's range
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -183,5 +184,12 @@ int CaravanChatRepeatGrade(int grade);
 // a town-button show / hide that would change nothing (returning 0).
 bool CaravanSkipMinimapButtonCommand(UIMinimapZoomWnd& window, int message, std::intptr_t argument1,
                                      std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4);
+
+// CARAVAN_CAM_ANGLE: CaravanCameraInitialized runs at the end of
+// CGameMode::InitializeCamera (the starting pitch); CaravanCameraTiltRange is
+// the Shift+right-drag tilt range ProcessRightButtonDrag uses, given the
+// client's `range` (20).
+void CaravanCameraInitialized(CGameMode& mode);
+float CaravanCameraTiltRange(float range);
 
 #endif  // __cplusplus
