@@ -26,4 +26,8 @@ void VSyncStarting();
 // CreateWindowExA shims, from CaravanAfterServiceStrings.
 void WindowFrameStarting();
 
+// CARAVAN_IGNORE_ERRORS: installs the message box filter, from
+// CaravanAfterServiceStrings.
+void IgnoreErrorsStarting();
+
 }  // namespace caravan

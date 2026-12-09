@@ -202,6 +202,8 @@ caravan_plugin_capability(CARAVAN_VSYNC VSync
   "Vertical sync off: a MAILBOX (or IMMEDIATE) Vulkan swapchain instead of FIFO")
 caravan_plugin_capability(CARAVAN_WINDOW_FRAME WindowFrame
   "Main window: custom title, minimize/close buttons, small title bar, borderless full screen")
+caravan_plugin_capability(CARAVAN_IGNORE_ERRORS IgnoreErrors
+  "Lua, palette, quest, resource (and entry queue) error boxes only logged, not shown")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

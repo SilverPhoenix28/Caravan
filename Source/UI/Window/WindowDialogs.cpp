@@ -7,6 +7,9 @@
 #include "UI/Dialogs/UIMessageBox.h"
 #include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Window/UIWindowMgr.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 #include "UI/Shortcuts/UIShortCutWnd.h"
 
 // OFFSET: 0x00A90950
@@ -204,6 +207,11 @@ static __forceinline int WaitModal(UIWindowMgr* manager) {
 int UIWindowMgr::Confirm(
   const char* text, int type, int defaultAccept, int replace, int timeout, const char* caption, int width, int height, unsigned char protect
 ) {
+#if defined(RODECOMP_PORT)
+  if (CaravanSuppressConfirm(text)) {
+    return 0;
+  }
+#endif
   CGameMode* gameMode = g_modeMgr.GetGameMode();
   if (gameMode && static_cast<CGameMode*>(gameMode)->isInitializing == 1) {
     return ID_CANCEL;

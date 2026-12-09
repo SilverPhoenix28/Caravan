@@ -2046,3 +2046,23 @@ for its dependent plugins; Caravan's renderer does not follow a resized
 window, so only WS_SYSMENU is added (InitApp's style already has
 WS_MINIMIZEBOX, which shows only with it). The client already passes
 SC_MINIMIZE and SC_CLOSE to DefWindowProcA in a window.
+
+### IgnoreErrors
+
+Every message box already goes through the port's MessageBoxA shims, which
+log it. They now ask `port::MessageBoxFiltered(text, caption)`
+(platform/MessageBoxFilter.h) and return the default button without showing
+the box when the filter says so. `caravan::IgnoreErrorsStarting()` installs
+the filter at startup. It sorts a box by caption and text: Lua (inside
+`LuaScript::Error`, marked by a `CaravanLuaErrorScope` hook point since its
+caption is a script or function name; "Lua error", "Lua Error",
+"CLuaInstance", a `.lua` / `.lub` caption, "Fail to load HatEffectInfo\..."),
+Palette, Quest ("not found quest info", any case), EntryQueue ("Load
+Failed" naming EntryQueue), then Resource (any other "Error" caption). The
+plugin reimplements the functions that show these boxes; this covers the
+same boxes without copies of client code. The quest windows' in-game
+confirm boxes have one more hook at the start of `UIWindowMgr::Confirm`.
+Differences from the plugin: Resource also drops the inlined
+ShowErrorDialog copies (the plugin keeps those), and the HatEffectInfo loads
+still report failure; `LoadLuaDataFiles` only shows a box for those and
+goes on.

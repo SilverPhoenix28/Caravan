@@ -28,6 +28,7 @@
 #include "platform/VulkanLibrary.h"
 #include "platform/Log.h"
 #include "platform/MainWindowFrame.h"
+#include "platform/MessageBoxFilter.h"
 #include "platform/NoDestroy.h"
 
 namespace port::win32 {
@@ -1126,7 +1127,8 @@ int MessageBoxA(HWND, LPCSTR text, LPCSTR caption, UINT type) {
       break;
   }
   const char* noDialogs = std::getenv("RODECOMP_NO_DIALOGS");
-  if ((noDialogs != nullptr && noDialogs[0] == '1') || !g_sdlReady) {
+  // A filtered box (CARAVAN_IGNORE_ERRORS) is only logged, as above.
+  if ((noDialogs != nullptr && noDialogs[0] == '1') || !g_sdlReady || port::MessageBoxFiltered(text, caption)) {
     return defaultButton;
   }
   std::vector<SDL_MessageBoxButtonData> buttons;

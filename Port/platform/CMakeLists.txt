@@ -6,6 +6,8 @@ add_library(port_platform STATIC
   Log.h
   MainWindowFrame.cpp
   MainWindowFrame.h
+  MessageBoxFilter.cpp
+  MessageBoxFilter.h
   NoDestroy.h
   VulkanLibrary.cpp
   VulkanLibrary.h

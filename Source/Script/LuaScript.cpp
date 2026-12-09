@@ -40,6 +40,9 @@ extern "C" {
 #include <utility>
 #include <vector>
 #include <windows.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // OFFSET: 0x00910BE0
 // FUNCTION: fn_12509
@@ -1017,6 +1020,9 @@ bool LuaScript::Load(const char* name, bool resourcePath, bool looseOnly) {
 // OFFSET: 0x00AFD1D0
 // FUNCTION: fn_18328
 void LuaScript::Error(const char* caption, const char* format, ...) {
+#if defined(RODECOMP_PORT)
+  CaravanLuaErrorScope luaError;
+#endif
   char text[500];
   va_list arguments;
   va_start(arguments, format);

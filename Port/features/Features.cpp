@@ -676,6 +676,7 @@ void CaravanAfterServiceStrings() {
   // window and the device (features/plugins/PluginHooks.h).
   caravan::VSyncStarting();
   caravan::WindowFrameStarting();
+  caravan::IgnoreErrorsStarting();
   if (kCustomPaths && !CustomPaths().licence.empty()) {
     g_licenceFileName = CustomPaths().licence.c_str();
   }

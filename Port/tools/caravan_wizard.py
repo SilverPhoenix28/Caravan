@@ -298,6 +298,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "custom title, minimize/close buttons, borderless",
                      "Main window tweaks: a custom title, minimize and close buttons on Windows, a small title bar, "
                      "and a borderless window covering the screen when the window is screen-sized."),
+    PluginCapability("ignore-errors", "CARAVAN_IGNORE_ERRORS", "IgnoreErrors", "Ignore errors",
+                     "Lua, palette, quest and resource errors only logged",
+                     "The client's Lua, palette, quest and resource error message boxes (and optionally the entry "
+                     "queue one) are written to the log instead of being shown."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

@@ -58,6 +58,8 @@
 //   NetworkTweaks        Network/Connection/Connection.cpp: CConnection::Connect (shared);
 //   NetworkTweaks        Network/Packets/ExecutableDigestPacket.cpp: SendExecutableDigest;
 //   NetworkTweaks        Security/ReassemblyPacketMgr.cpp: CReassemblyPacketImpl::Notify
+//   IgnoreErrors         Script/LuaScript.cpp: LuaScript::Error;
+//   IgnoreErrors         UI/Window/WindowDialogs.cpp: UIWindowMgr::Confirm
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -304,5 +306,17 @@ bool CaravanApBar(bool fourthJob);
 // through CaravanRedirectConnection.
 bool CaravanSendExecutableDigest();
 void CaravanPacketKeys(unsigned int* seed, unsigned int* multiplier, unsigned int* increment);
+
+// CARAVAN_IGNORE_ERRORS: a CaravanLuaErrorScope lives while LuaScript::Error
+// shows its box, which marks the box as a Lua error for the message box
+// filter; true makes UIWindowMgr::Confirm drop the box `text` and answer 0
+// (the quest windows' "not found" boxes, with Quest on).
+struct CaravanLuaErrorScope {
+  CaravanLuaErrorScope();
+  ~CaravanLuaErrorScope();
+  CaravanLuaErrorScope(const CaravanLuaErrorScope&) = delete;
+  CaravanLuaErrorScope& operator=(const CaravanLuaErrorScope&) = delete;
+};
+bool CaravanSuppressConfirm(const char* text);
 
 #endif  // __cplusplus

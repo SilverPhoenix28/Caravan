@@ -1,0 +1,25 @@
+# Caravan's default IgnoreErrors settings, built into the client when
+# CARAVAN_IGNORE_ERRORS is on and CARAVAN_IGNORE_ERRORS_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the IgnoreErrors plugin's
+# plugins/IgnoreErrors.toml. These are the plugin's defaults.
+# Every message box is written to the log in any case.
+
+# Lua script errors and the HatEffectInfo load failures.
+[settings.Lua]
+value = true
+
+# "CPaletteRes :: Cannot find File" for a missing .pal file.
+[settings.Palette]
+value = true
+
+# The "Not found Quest Info" popups of the quest windows.
+[settings.Quest]
+value = true
+
+# Every other box captioned "Error" (the generic resource errors).
+[settings.Resource]
+value = true
+
+# The "Load Failed" box when Data\Table\EntryQueue is missing or broken.
+[settings.EntryQueue]
+value = false

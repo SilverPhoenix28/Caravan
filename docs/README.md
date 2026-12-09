@@ -257,6 +257,7 @@ purpose, built in at compile time instead of hooked at run time:
 | AP bar for all jobs | `CARAVAN_AP_BAR_ALL_JOBS` | plugin ApBarAllJobs: `Mode` `AllJobs` (default) shows the AP bar of the basic info window and player gauge for every job, `Never` for none; the game shows it for 4th jobs |
 | VSync off | `CARAVAN_VSYNC` | plugin VSync, for Vulkan: `Enabled` (off in Caravan's default, on in the plugin's) and Caravan's `PresentMode`, `Mailbox` (default: no tearing, uncapped) or `Immediate` (tearing, lowest latency); each falls back to the other, then to FIFO |
 | Window frame | `CARAVAN_WINDOW_FRAME` | plugin WindowFrame: `Title` (empty: the game's), `MiniTitle` (Windows: small title bar), `SysMenu` (on; Windows: minimize and close buttons, not the plugin's resizable frame), `Borderless` (a screen-sized window covers the screen without borders) |
+| Ignore errors | `CARAVAN_IGNORE_ERRORS` | plugin IgnoreErrors: the `Lua`, `Palette`, `Quest` and `Resource` error boxes (on) and `EntryQueue` (off) are only logged; `Resource` is every remaining box captioned "Error" |
 
 Rows that start with "plugin <Name>" are one rodecomp-plugin each and take
 that plugin's settings from a `<Name>.toml` built into the client, in the
