@@ -12,6 +12,9 @@
 #include <intrin.h>
 #include <mbstring.h>
 #include <windows.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // OFFSET: 0x009B43C0
 // FUNCTION: fn_13830
@@ -149,7 +152,11 @@ void WrapRichText(
       breakAt = current;
     }
 
+#if defined(RODECOMP_PORT)
+    while (*current == '[' && !CaravanIgnoreTextBrackets()) {
+#else
     while (*current == '[') {
+#endif
       const unsigned char* bracket = _mbsstr(reinterpret_cast<const unsigned char*>(current), reinterpret_cast<const unsigned char*>("]"));
       const std::intptr_t extent = reinterpret_cast<std::intptr_t>(bracket) - reinterpret_cast<std::intptr_t>(current) + 1;
 

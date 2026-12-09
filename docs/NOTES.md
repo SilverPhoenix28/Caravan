@@ -1888,3 +1888,16 @@ maps and clamps the Shift+right-drag tilt with it; the hook replaces that
 value, which gives exactly the plugin's re-clamp (lower `-45 - range`, upper
 `range - 45` with Ctrl inside the zoom cap, else `range - 70`) without
 redoing the tilt after the original.
+
+### ClientFixes
+
+`ItemDescBrackets`: `WrapRichText`'s `while (*current == '[')` loop gets
+`&& !CaravanIgnoreTextBrackets()`, the same as the plugin's copy of the
+function without that loop (NEMO's `jnz -> jmp`). `TetraVortexBlack`: the
+plugin sets the frame-fade primitive's `totalTexture` from 8 to 0, but then
+`PrimFrameFade` clamps the frame index to `frames - 1 = -1` and
+`RenderTeiRect` reads `textures[-1]` (and before the first step still draws
+`tv-1.bmp`). Caravan sets the primitive's slots' `alphaB` to 0 instead:
+`RenderTeiFacingSlots` skips a slot with alpha <= 0 and `PrimFrameFade` only
+lowers it, so nothing of it is drawn while the effect keeps its timing.
+Both are on in Caravan's default file (off in the plugin's).

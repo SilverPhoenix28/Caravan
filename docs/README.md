@@ -246,6 +246,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Chat repeat limit | `CARAVAN_CHAT_REPEAT` | plugin ChatRepeat: `Mode` `Default` / `Unlimited` / `Custom` with `Limit` (0-127, the game's 2) decides how often the same chat line may be sent in a row. Caravan's default: `Unlimited` |
 | Minimap window FPS fix | `CARAVAN_FIX_MINIMAP_WINDOW_FPS` | plugin FixMinimapWindowFps: on maps with town buttons the minimap window repaints only when your position or a button changes, not every frame. No settings |
 | Camera angle | `CARAVAN_CAM_ANGLE` | plugin CamAngle: `Pitch` (-65 to -35, the game's -45) is the camera angle a map without view parameters starts at; `Range` (10 to 65, the game's 20) how far Shift+right-drag tilts it. The default file keeps the game's values |
+| Client fixes | `CARAVAN_CLIENT_FIXES` | plugin ClientFixes: `ItemDescBrackets` wraps text with an unclosed `[` at the right place; `TetraVortexBlack` stops Tetra Vortex from darkening the screen (the primitive is made transparent, see NOTES.md). Both on in Caravan's default (the plugin's are off) |
 
 Rows that start with "plugin <Name>" are one rodecomp-plugin each and take
 that plugin's settings from a `<Name>.toml` built into the client, in the

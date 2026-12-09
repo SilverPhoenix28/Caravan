@@ -30,6 +30,8 @@
 //   ChatRepeat           Client/Mode/GameMode.cpp: CGameMode::ShowRestrictedNotice
 //   FixMinimapWindowFps  UI/Acceptance/UIChooseSellBuyWnd.cpp: UIMinimapZoomWnd::SendMsg
 //   CamAngle             Client/Mode/GameMode.cpp: end of InitializeCamera, ProcessRightButtonDrag's range
+//   ClientFixes          UI/Text/TextWrapping.cpp: WrapRichText's "[...]" loop;
+//   ClientFixes          Contents/Effects/Core/RagEffect.cpp: end of CRagEffect::TetraVortexPillar
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -191,5 +193,11 @@ bool CaravanSkipMinimapButtonCommand(UIMinimapZoomWnd& window, int message, std:
 // client's `range` (20).
 void CaravanCameraInitialized(CGameMode& mode);
 float CaravanCameraTiltRange(float range);
+
+// CARAVAN_CLIENT_FIXES: true makes WrapRichText skip its "[...]"
+// keep-together loop (ItemDescBrackets); CaravanTetraVortexPillar runs at the
+// end of CRagEffect::TetraVortexPillar (TetraVortexBlack).
+bool CaravanIgnoreTextBrackets();
+void CaravanTetraVortexPillar(CRagEffect& effect, char kind);
 
 #endif  // __cplusplus

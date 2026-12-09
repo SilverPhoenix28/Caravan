@@ -180,6 +180,8 @@ caravan_plugin_capability(CARAVAN_FIX_MINIMAP_WINDOW_FPS FixMinimapWindowFps
   "The minimap window repaints only when something on it changes, not every frame on maps with town buttons")
 caravan_plugin_capability(CARAVAN_CAM_ANGLE CamAngle
   "Starting camera angle and Shift+right-drag tilt range")
+caravan_plugin_capability(CARAVAN_CLIENT_FIXES ClientFixes
+  "Fix item description wrapping with an unclosed '[' and the Tetra Vortex black screen")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

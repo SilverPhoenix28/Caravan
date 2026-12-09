@@ -254,6 +254,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "Sets the camera angle every map without view parameters starts at, and how far "
                      "Shift+right-drag can tilt the camera. Caravan's default keeps the game's values; give your own "
                      "CamAngle.toml."),
+    PluginCapability("client-fixes", "CARAVAN_CLIENT_FIXES", "ClientFixes", "Client fixes",
+                     "item description wrapping, Tetra Vortex black screen",
+                     "Item descriptions and tooltips with an unclosed '[' wrap at the right place, and Tetra Vortex "
+                     "no longer darkens the whole screen."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:
