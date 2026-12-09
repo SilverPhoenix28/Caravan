@@ -245,6 +245,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "the same chat line can be sent again and again",
                      "Changes how often the same chat line may be sent in a row before the client refuses it: "
                      "unlimited by default, or a limit of your own."),
+    PluginCapability("fix-minimap-window-fps", "CARAVAN_FIX_MINIMAP_WINDOW_FPS", "FixMinimapWindowFps",
+                     "Minimap window FPS fix", "the minimap repaints only when it changes",
+                     "Stops the minimap window from repainting itself on every frame on maps with town buttons: it "
+                     "is redrawn only when your position or one of its buttons changes."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

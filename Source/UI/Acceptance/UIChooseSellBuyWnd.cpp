@@ -181,6 +181,9 @@
 
 #include "Resource/MSGSTRINGID.h"
 #include "UI/Edit/ItemDropCountMode.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // STRING: st_03510
 static const char g_slotMachineAct[] = "SlotMachine.act";
@@ -884,6 +887,11 @@ void UIMinimapZoomWnd::OnCreate(int, int) {
 // OFFSET: 0x008FF130
 // FUNCTION: fn_12357
 int UIMinimapZoomWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+#if defined(RODECOMP_PORT)
+  if (CaravanSkipMinimapButtonCommand(*this, message, argument1, argument2, argument3, argument4)) {
+    return 0;
+  }
+#endif
   if (message != UM_COMMAND) {
     return this->UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }

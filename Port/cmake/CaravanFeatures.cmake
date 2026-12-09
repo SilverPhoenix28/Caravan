@@ -176,6 +176,8 @@ caravan_plugin_capability(CARAVAN_CHAT_FILTERS ChatFilters
   "No manner.txt swear filter; optionally no look-alike name warnings on whispers")
 caravan_plugin_capability(CARAVAN_CHAT_REPEAT ChatRepeat
   "Change how often the same chat line may be sent in a row (unlimited by default)")
+caravan_plugin_capability(CARAVAN_FIX_MINIMAP_WINDOW_FPS FixMinimapWindowFps
+  "The minimap window repaints only when something on it changes, not every frame on maps with town buttons")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

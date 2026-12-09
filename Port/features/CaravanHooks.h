@@ -28,6 +28,7 @@
 //   ChatFilters          Contents/Tables/ForbiddenWords.cpp: ForbiddenWords::Load;
 //   ChatFilters          Contents/Items/ClientItemLists.cpp: CSession::IsDifferentName
 //   ChatRepeat           Client/Mode/GameMode.cpp: CGameMode::ShowRestrictedNotice
+//   FixMinimapWindowFps  UI/Acceptance/UIChooseSellBuyWnd.cpp: UIMinimapZoomWnd::SendMsg
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -177,5 +178,10 @@ bool CaravanNamesAlwaysDifferent();
 // CARAVAN_CHAT_REPEAT: the repeat count CGameMode::ShowRestrictedNotice
 // judges (it refuses the line at 2 or more), given the client's `grade`.
 int CaravanChatRepeatGrade(int grade);
+
+// CARAVAN_FIX_MINIMAP_WINDOW_FPS: true makes UIMinimapZoomWnd::SendMsg drop
+// a town-button show / hide that would change nothing (returning 0).
+bool CaravanSkipMinimapButtonCommand(UIMinimapZoomWnd& window, int message, std::intptr_t argument1,
+                                     std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4);
 
 #endif  // __cplusplus

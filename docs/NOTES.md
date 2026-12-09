@@ -1869,3 +1869,12 @@ so the game's own exceptions (service mode 3, Germany) and notice stay, as
 the plugin's detour calling the original with `max(grade, 2)`. Caravan's
 default `Mode` is `Unlimited` (the plugin's is `Default`, which does
 nothing).
+
+### FixMinimapWindowFps
+
+Each frame `CGameMode::DrawMiniMapMarker` sends the minimap window a
+show / hide for every town button, and `UIMinimapZoomWnd::SendMsg` answers by
+re-enabling (invalidating) the button and the window. The hook drops a
+command that would leave the button exactly as it is (shown at that place,
+or hidden), or that names no button; the client's own code handles the rest.
+Read through the public `UIButton::Disabled()` and `geometry`.
