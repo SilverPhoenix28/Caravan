@@ -63,6 +63,7 @@ commands; `make` lists them:
 ```sh
 make test                               # configure, build, run the tests (plain build)
 make wizard                             # choose the capabilities, build build/port/caravan-<preset>
+make wizard-gui                         # the same in a browser page
 make run DATA=~/RO-copy ACCOUNT=<account> PASSWORD=<password>   # log in to 127.0.0.1
 ```
 
@@ -97,6 +98,12 @@ capabilities (all off in a plain build):
 - skip the EULA screen
 - skip SSO login: log in with the password typed in the login window
 - multiple instances
+- the rodecomp-plugins themselves, one capability each, with their own TOML
+  settings built in: chat (filters, repeat, box limits, slash commands, flag
+  emotes), interface (hide features, AP bar for all jobs, minimap FPS fix),
+  camera and graphics (aura limits, camera angle, free indoor camera, client
+  fixes, VSync for Vulkan), login (input limits, character deletion, no
+  Doram), network tweaks, window frame, no Korean notices, ignore errors
 
 The wizard asks which ones you want, builds into
 `build/port/caravan-<preset>` and, on macOS, packs `caravan.app` and can copy
@@ -110,6 +117,30 @@ python3 Port/tools/caravan_wizard.py --yes --all --data ~/RO
 make wizard                                       # the same, through make
 make wizard-save SELECTION=my-server.json         # keep the choices for later
 make wizard-load SELECTION=my-server.json         # rebuild them, no questions
+```
+
+### The wizard in a browser page
+
+`caravan_wizard_gui.py` is the same wizard as a page in your browser,
+served on your own machine only (127.0.0.1); nothing needs installing.
+Besides choosing the capabilities and building (the output shows in the
+page, with Stop), it:
+
+- edits the settings files (the plugins' TOML files, DATA.INI) with a
+  TOML check as you type; Caravan's defaults stay untouched, your copy is
+  saved in `import/`, a folder git ignores, and built in from there;
+- saves a backup, a zip of your choices and `import/`, into a folder you
+  pick, and restores one (on another machine or clone too).
+
+```sh
+python3 Port/tools/caravan_wizard_gui.py          # macOS / Linux (or: make wizard-gui)
+```
+
+On Windows, the PowerShell script loads Visual Studio's compiler
+environment for the build, finds Python and starts it:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Port\tools\caravan_wizard_gui.ps1
 ```
 
 Each capability is also a CMake option (`-DCARAVAN_CLIENTINFO=ON`, ...).

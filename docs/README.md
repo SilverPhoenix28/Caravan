@@ -114,7 +114,13 @@ function vsdev {
 }
 ```
 
-then `vsdev; python Port/tools/caravan_wizard.py`. The environment puts
+then `vsdev; python Port/tools/caravan_wizard.py`. For the graphical wizard,
+`Port\tools\caravan_wizard_gui.ps1` does both: it loads that environment
+when the terminal has no `cl` / `clang-cl` (`-NoVsDev` skips it), finds
+Python 3.9+ (the `py` launcher, else `python`, not the Microsoft Store
+stub) and starts the page (`-Load`, `-Port`, `-NoBrowser`; run it with
+`powershell -ExecutionPolicy Bypass -File ...` when scripts are blocked).
+The environment puts
 Visual Studio's clang-cl on PATH as well (`clang-cl --version` to check).
 If a configure failed because the compiler was not found, delete that build
 folder before trying again: CMake keeps the failed compiler check in its
@@ -335,7 +341,8 @@ build (its output in the page, with Stop), it has:
 
 Its file picker is the page's own (a browser cannot hand a file's path to a
 page). Options: `--port N`, `--no-browser` (print the address),
-`--load FILE`. Keep the terminal open while you use it; Quit on the page or
+`--load FILE`. On Windows, `Port\tools\caravan_wizard_gui.ps1` starts it
+with the compiler environment loaded ("Windows prerequisites"). Keep the terminal open while you use it; Quit on the page or
 Ctrl+C stops it.
 
 A selection file (`--save`, or the wizard's last question) keeps the
