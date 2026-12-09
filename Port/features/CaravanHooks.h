@@ -25,6 +25,8 @@
 // Plugin capabilities (Port/features/plugins/<Plugin>.cpp, one per plugin):
 //   DisableDoram         Client/Session/Session.cpp: end of CSession::LoadExternalSettings
 //   FreeIndoorCamera     Client/Session/Session.cpp: CSession::IsIndoorMapName
+//   ChatFilters          Contents/Tables/ForbiddenWords.cpp: ForbiddenWords::Load;
+//   ChatFilters          Contents/Items/ClientItemLists.cpp: CSession::IsDifferentName
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -164,5 +166,11 @@ void CaravanExternalSettingsLoaded(CSession& session);
 // CARAVAN_FREE_INDOOR_CAMERA: true makes CSession::IsIndoorMapName answer
 // false, so every map gets the outdoor camera.
 bool CaravanAllMapsOutdoor();
+
+// CARAVAN_CHAT_FILTERS: true makes ForbiddenWords::Load refuse `name`
+// (NoSwearFilter: manner.txt); true makes CSession::IsDifferentName answer
+// "clearly different" (NoLookalikeWarning).
+bool CaravanSkipForbiddenWords(const char* name);
+bool CaravanNamesAlwaysDifferent();
 
 #endif  // __cplusplus

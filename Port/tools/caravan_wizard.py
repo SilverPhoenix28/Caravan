@@ -237,6 +237,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "outdoor camera on indoor maps too",
                      "Maps listed in indoorRswTable.txt get the outdoor camera (free rotation, outdoor zoom and "
                      "pitch) instead of the fixed indoor one."),
+    PluginCapability("chat-filters", "CARAVAN_CHAT_FILTERS", "ChatFilters", "Chat filters off",
+                     "no swear filter (manner.txt)",
+                     "No word is censored (manner.txt is never loaded); optionally, whispers no longer warn about "
+                     "names that only look like a friend's or guild member's."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

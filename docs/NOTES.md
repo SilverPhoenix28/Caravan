@@ -1852,3 +1852,10 @@ loaded" point) clears it, as the plugin's after-detour does.
 (called once, from `CGameMode::InitializeCamera`); the hook makes it answer
 false, so every map gets `canRotateView` and the outdoor pitch and distance
 limits.
+
+### ChatFilters
+
+`NoSwearFilter`: `ForbiddenWords::Load` refuses `manner.txt` (compared without
+case, as the plugin's `_stricmp`), its only file, so `g_forbiddenWords` stays
+empty. `NoLookalikeWarning`: `CSession::IsDifferentName` answers 1; its only
+callers gate the `MSI_ID_WARNING(_GUILD)` lines of incoming whispers.

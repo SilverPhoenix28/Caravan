@@ -10,6 +10,9 @@
 #include <malloc.h>
 #include <mbstring.h>
 #include <windows.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24641
 ForbiddenWords g_forbiddenWords;
@@ -50,6 +53,11 @@ namespace {
 // OFFSET: 0x00AE6F30
 // FUNCTION: fn_18064
 bool ForbiddenWords::Load(const char* name) {
+#if defined(RODECOMP_PORT)
+  if (CaravanSkipForbiddenWords(name)) {
+    return false;
+  }
+#endif
   std::vector<char*> tokens;
   const bool loaded = g_forbiddenWordsObject.LoadTokens(tokens, name, COMMON_OBJECT_TOKENS_HASH_OR_LINE);
 

@@ -242,6 +242,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Flag emotes | `CARAVAN_FLAG_EMOTES` | chooses the flag emoticon each flag hotkey (Ctrl+1..9) shows, as the `Flags` list of a FlagEmotes.toml (the FlagEmotes plugin's format: `ET_FLAG`, `ET_BR_FLAG`, ... for hotkeys 1, 2, ...; an empty entry keeps the client's flag) built into the client says; the client otherwise picks them per service type and most (America, Japan, ...) show none. `CARAVAN_FLAG_EMOTES_FILE=<file>` picks the file (wizard: `--flag-emotes-file`); empty builds in `Port/features/defaults/FlagEmotes.toml`, the Korean client's nine flags. Not in the wizard's recommended set |
 | Disable Doram | `CARAVAN_DISABLE_DORAM` | plugin DisableDoram: the character creation screen shows the Doram race as "coming soon" and refuses it, as if the server's ExternalSettings had `MakeableRace.Doram = false`. No settings |
 | Free indoor camera | `CARAVAN_FREE_INDOOR_CAMERA` | plugin FreeIndoorCamera: the maps of `indoorRswTable.txt` get the outdoor camera (free rotation, outdoor zoom and pitch). No settings |
+| Chat filters off | `CARAVAN_CHAT_FILTERS` | plugin ChatFilters: `NoSwearFilter` (default on) never loads `manner.txt`, so no word is censored; `NoLookalikeWarning` (default off) drops the whisper warnings about names that only look like a friend's or guild member's |
 
 Rows that start with "plugin <Name>" are one rodecomp-plugin each and take
 that plugin's settings from a `<Name>.toml` built into the client, in the

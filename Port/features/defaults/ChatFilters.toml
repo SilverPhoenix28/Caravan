@@ -1,0 +1,13 @@
+# Caravan's default ChatFilters settings, built into the client when
+# CARAVAN_CHAT_FILTERS is on and CARAVAN_CHAT_FILTERS_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the ChatFilters plugin's
+# plugins/ChatFilters.toml; these are the plugin's defaults.
+
+# manner.txt (the swear-word list) is never loaded: no word is censored.
+[settings.NoSwearFilter]
+value = true
+
+# Incoming whispers no longer warn "not your guildsman" / "not in your
+# Friend List" for names that only look alike.
+[settings.NoLookalikeWarning]
+value = false

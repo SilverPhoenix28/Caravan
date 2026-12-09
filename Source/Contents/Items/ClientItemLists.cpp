@@ -50,6 +50,9 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 namespace {
   struct EquipSlotDecoder {
@@ -1538,6 +1541,11 @@ std::pair<bool, ITEM_INFO> CSession::FindMerchantMyShopItem(const ITEM_INFO& ite
 // OFFSET: 0x00DD91C0
 // FUNCTION: fn_23333
 __declspec(noinline) int CSession::IsDifferentName(const char* name, const char* other) {
+#if defined(RODECOMP_PORT)
+  if (CaravanNamesAlwaysDifferent()) {
+    return 1;
+  }
+#endif
   if (std::strlen(other) == 0) {
     return 1;
   }
