@@ -37,9 +37,73 @@ and Korean IME composition.
 
 ## Quick start
 
-Requirements: CMake ≥ 3.25, Ninja, a C++20 compiler and network access on
-the first configure (dependencies are downloaded and pinned by hash).
-Running needs a Vulkan 1.2 driver; building does not need the Vulkan SDK.
+### 1. Install the tools
+
+Building needs CMake ≥ 3.25, Ninja, a C++20 compiler, Python 3.9 or newer
+(for the build wizard) and network access on the first configure
+(dependencies are downloaded and pinned by hash). Running needs a Vulkan 1.2
+driver; building does not need the Vulkan SDK.
+
+- **Windows**: Visual Studio 2022 or 2026 (Community is enough) with the
+  workload "Desktop development with C++", which brings CMake and Ninja,
+  and Python from [python.org](https://www.python.org/downloads/) (or
+  `winget install Python.Python.3.12`).
+- **Linux**: CMake, Ninja, GCC ≥ 13 or Clang ≥ 17, Python 3 and the
+  libraries listed in [`docs/README.md`](docs/README.md).
+- **macOS**: `brew install cmake ninja freetype fontconfig molten-vk vulkan-loader`
+  (Python 3 comes with the Xcode command line tools).
+
+### 2. Start the build wizard
+
+The wizard opens as a page in your browser, served on your own machine
+only; keep its terminal open while you use it.
+
+```sh
+# macOS / Linux, from the repository
+make wizard-gui                  # or: python3 Port/tools/caravan_wizard_gui.py
+```
+
+```powershell
+# Windows, from the repository (loads Visual Studio's compiler environment itself)
+powershell -ExecutionPolicy Bypass -File Port\tools\caravan_wizard_gui.ps1
+```
+
+### 3. Choose and build
+
+1. **Capabilities**: the page starts from the recommended set (★), the
+   client setup most private servers need: read `clientinfo.xml`, skip the
+   EULA and SSO login, English texts, and so on. Tick what your server wants
+   from the other groups (chat, interface, camera, ...); click one to read
+   what it does.
+2. **Settings**: the `clientinfo.xml` name, the text code page and, for the
+   capabilities that have one, their settings file. **Edit…** opens it;
+   **Save** keeps your copy in `import/` (ignored by git), which is then
+   built in.
+3. **Build**: keep the compiler preset the page suggests and press
+   **Build**; the output shows in the page. The client lands in
+   `build/port/caravan-<preset>/bin/`. On macOS the page can also copy
+   `caravan.app` into your RO folder.
+4. **Save backup…** keeps your choices and `import/` in a zip;
+   **Restore backup…** brings them back later, or on another machine.
+
+### 4. Run
+
+Use a **copy** of your RO folder: the client writes to its data folder, like
+the original.
+
+```sh
+build/port/caravan-<preset>/bin/caravan --data <RO folder> \
+    -t:<password> <account> <M|F> "<server name>"
+```
+
+With "Read clientinfo.xml" (recommended) the server and port come from your
+RO folder's `data/clientinfo.xml`; without it, add `--server <host>`
+(default 127.0.0.1). On macOS, with `caravan.app` copied into the RO folder:
+`open -n <RO folder>/caravan.app --args -t:<password> <account> M "<server name>"`.
+
+### Without the wizard
+
+The plain build has every capability off (the client's own behaviour):
 
 ```sh
 # Windows, from an "x64 Native Tools" prompt
@@ -52,27 +116,19 @@ cmake --preset linux-gcc          # or linux-clang
 cmake --build --preset linux-gcc
 
 # macOS (Apple Silicon; on an Intel Mac use the preset macos-clang-x64)
-brew install cmake ninja freetype fontconfig molten-vk vulkan-loader
 cmake --preset macos-clang
 cmake --build --preset macos-clang --target caravan_app   # bin/caravan.app
 ```
 
+It runs as `build/port/<preset>/bin/caravan --data <RO folder> --server 127.0.0.1 -t:<password> <account> <M|F> "<server name>"`.
 On macOS and Linux the `Makefile` wraps these and the other everyday
 commands; `make` lists them:
 
 ```sh
 make test                               # configure, build, run the tests (plain build)
-make wizard                             # choose the capabilities, build build/port/caravan-<preset>
-make wizard-gui                         # the same in a browser page
+make wizard                             # the wizard's questions in the terminal
+make wizard-gui                         # the wizard in a browser page
 make run DATA=~/RO-copy ACCOUNT=<account> PASSWORD=<password>   # log in to 127.0.0.1
-```
-
-Then run it against your server, with a **copy** of your RO folder (the
-client writes to its data folder, like the original):
-
-```sh
-build/port/<preset>/bin/caravan --data <RO folder> --server 127.0.0.1 \
-    -t:<password> <account> <M|F> "<server name>"
 ```
 
 A local rAthena for testing is in [`scripts/rathena`](scripts/rathena)
