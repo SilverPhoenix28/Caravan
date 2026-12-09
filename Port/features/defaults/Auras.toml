@@ -10,11 +10,15 @@
 # client's "hide aura" option still wins. Empty: the game's rules (each job
 # group's aura only at exactly its maximum base level).
 #
-# Examples (job ids as the server sends them):
+# Examples (job ids as the server sends them; 4th jobs as in rAthena's
+# src/common/mmo.hpp):
 #   value = ["4053-4113 : 150-159 = 150"]
 #   value = [
-#     "4252-4319 : 200-275 = 4th",  # fourth jobs from 200 up
-#     "0-4319 : 99-275 = 99",       # everyone else from 99 up
+#     "4252-4264 : 200-275 = 4th",  # Dragon Knight .. Trouvere
+#     "4278-4281 : 200-275 = 4th",  # mounted Windhawk, Meister, Dragon Knight, Imperial Guard
+#     "4302-4308 : 200-275 = 4th",  # Sky Emperor .. Spirit Handler
+#     "4316 : 200-275 = 4th",       # mounted Sky Emperor
+#     "0-4316 : 99-275 = 99",       # everyone else from 99 up
 #   ]
 [settings.AuraLimits]
 value = []
