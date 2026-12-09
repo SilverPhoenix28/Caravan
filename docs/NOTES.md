@@ -1911,3 +1911,21 @@ plugin resets the banner's state every frame instead), `InitializeState`'s
 hook stores `elapsedHours` there, as the plugin does, so the notice counts as
 shown. The play-time notice is a Korean literal on every langtype, which is
 why Caravan's default turns it off (the plugin keeps it).
+
+### HideFeatures
+
+`UIWindowMgr::EnsureWindow` returns no window for a suppressed id. Every
+caller of these ids either ignores the result (`EnsureWindow(WID_NCASH_CALLWND)`
+in `InitializeState`, `WID_ROULLETTEWND` in the notices) or tests it, and so
+do the callers that pass an id from data (`UIMiniBtnWnd`, replay chunks,
+item tabs). The plugin creates the Cash Shop call button and hides it;
+Caravan does not create it, since nothing needs it to exist. The Cash Shop
+hotkey case of `ProcessShortcutKey` breaks out before it asks the server for
+the shop. `GravityImages`: `TextureCache::Load` takes `CaravanTextureName(name)`,
+which turns `유저인터페이스\T_GameGrade.tga`, `T_R<n>.tga`, `T_중력성인.tga` and
+`T_테입<n>.tga` into the folder name `유저인터페이스\`. No file has that name, so
+`Create` makes a 1x1 transparent texture and `Load` caches it (null would
+crash `DrawLoginOverlay`). `ShowRoulette` calls
+`EnsureWindow(WID_OPENROULLETTEWND)` from a hook at the end of
+`InitializeState`; the client's own case shows the button when the game
+option is on.

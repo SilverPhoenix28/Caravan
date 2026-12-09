@@ -35,6 +35,9 @@
 //   KoreanNotices        Render/Renderer.cpp: CRenderer::DrawHourlyBanner;
 //   KoreanNotices        Client/Mode/GameMode.cpp: InitializeState's Korean help block;
 //   KoreanNotices        Client/Mode/GameModePackets.cpp: ProcessIncomingPackets' play-time notice
+//   HideFeatures         UI/Window/UIWindowMgr.cpp: EnsureWindow, ProcessShortcutKey's Cash Shop hotkey;
+//   HideFeatures         Render/Textures/TextureCache.cpp: TextureCache::Load;
+//   HideFeatures         Client/Mode/GameMode.cpp: end of CGameMode::InitializeState
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -210,5 +213,15 @@ void CaravanTetraVortexPillar(CRagEffect& effect, char kind);
 bool CaravanHideHourlyBanner();
 bool CaravanSkipLoginHelp();
 bool CaravanSkipPlayTimeNotice();
+
+// CARAVAN_HIDE_FEATURES: true makes UIWindowMgr::EnsureWindow create no
+// window `id` (Cash Shop, Roulette); true makes ProcessShortcutKey swallow
+// the Cash Shop hotkey; CaravanTextureName is the name TextureCache::Load
+// loads in place of `name` (GravityImages); CaravanMapLoaded runs at the end
+// of CGameMode::InitializeState (ShowRoulette).
+bool CaravanSuppressWindow(int id);
+bool CaravanSwallowCashShopHotkey();
+const char* CaravanTextureName(const char* name);
+void CaravanMapLoaded(CGameMode& mode);
 
 #endif  // __cplusplus

@@ -8278,6 +8278,9 @@ void CGameMode::InitializeState() {
 
   g_guildInfo.ClearAgitIds();
   this->menuTargetName = "";
+#if defined(RODECOMP_PORT)
+  CaravanMapLoaded(*this);
+#endif
 }
 
 // OFFSET: 0x00CE46B0

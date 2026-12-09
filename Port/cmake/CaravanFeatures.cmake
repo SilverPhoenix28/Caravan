@@ -184,6 +184,8 @@ caravan_plugin_capability(CARAVAN_CLIENT_FIXES ClientFixes
   "Fix item description wrapping with an unclosed '[' and the Tetra Vortex black screen")
 caravan_plugin_capability(CARAVAN_KOREAN_NOTICES KoreanNotices
   "No Korean hourly banner; optionally no hourly play-time notice and no Korean help lines after login")
+caravan_plugin_capability(CARAVAN_HIDE_FEATURES HideFeatures
+  "No Cash Shop, no Roulette, no Gravity images on the login screen (each a setting)")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

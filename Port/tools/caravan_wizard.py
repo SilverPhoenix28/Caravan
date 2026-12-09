@@ -262,6 +262,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "no hourly banner or Korean play-time notice",
                      "Removes the Korean hourly banner and, in Caravan's default, the hourly Korean play-time notice "
                      "(shown on every langtype) and the help lines printed after login on Korea."),
+    PluginCapability("hide-features", "CARAVAN_HIDE_FEATURES", "HideFeatures", "Hide features",
+                     "no Cash Shop, Roulette or Gravity login images",
+                     "The Cash Shop and the Roulette are never created (their buttons and hotkey do nothing) and the "
+                     "login screen shows no Gravity logo, age rating or ads; each is a setting."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:
