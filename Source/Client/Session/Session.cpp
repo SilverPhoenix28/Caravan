@@ -1877,6 +1877,11 @@ int CSession::IsGuildMemberName(const char* name) const {
 // OFFSET: 0x00DFA160
 // FUNCTION: fn_23571
 bool CSession::IsIndoorMapName(const char* name) const {
+#if defined(RODECOMP_PORT)
+  if (CaravanAllMapsOutdoor()) {
+    return false;
+  }
+#endif
   std::string value(name);
   const std::size_t position = value.rfind("@");
   if (position != std::string::npos && position >= 4) {

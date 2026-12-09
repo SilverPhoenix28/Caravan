@@ -1845,3 +1845,10 @@ wait for a measurement of whether the port has their per-frame cost.
 (`MakeableRace.Doram`); the character creation windows read it. A hook at the
 end of that function (`CaravanExternalSettingsLoaded`, a general "settings
 loaded" point) clears it, as the plugin's after-detour does.
+
+### FreeIndoorCamera
+
+`CSession::IsIndoorMapName` is the only reader of `indoorRswTable.txt`
+(called once, from `CGameMode::InitializeCamera`); the hook makes it answer
+false, so every map gets `canRotateView` and the outdoor pitch and distance
+limits.

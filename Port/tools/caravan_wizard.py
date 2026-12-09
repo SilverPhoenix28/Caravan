@@ -233,6 +233,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "no Doram race at character creation",
                      "The character creation screen shows the Doram race as 'coming soon' and refuses it, as if "
                      "the server's ExternalSettings had MakeableRace.Doram = false."),
+    PluginCapability("free-indoor-camera", "CARAVAN_FREE_INDOOR_CAMERA", "FreeIndoorCamera", "Free indoor camera",
+                     "outdoor camera on indoor maps too",
+                     "Maps listed in indoorRswTable.txt get the outdoor camera (free rotation, outdoor zoom and "
+                     "pitch) instead of the fixed indoor one."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

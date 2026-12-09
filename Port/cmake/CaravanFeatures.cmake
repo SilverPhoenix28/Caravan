@@ -170,6 +170,8 @@ endmacro()
 
 caravan_plugin_capability(CARAVAN_DISABLE_DORAM DisableDoram
   "No Doram race on the character creation screen (as if ExternalSettings' MakeableRace.Doram were false)")
+caravan_plugin_capability(CARAVAN_FREE_INDOOR_CAMERA FreeIndoorCamera
+  "Outdoor camera (free rotation, outdoor zoom and pitch) on the maps of indoorRswTable.txt too")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

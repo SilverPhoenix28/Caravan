@@ -24,6 +24,7 @@
 //
 // Plugin capabilities (Port/features/plugins/<Plugin>.cpp, one per plugin):
 //   DisableDoram         Client/Session/Session.cpp: end of CSession::LoadExternalSettings
+//   FreeIndoorCamera     Client/Session/Session.cpp: CSession::IsIndoorMapName
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -159,5 +160,9 @@ bool CaravanSendFlagEmote(CMode& mode, int hotkey);
 // After CSession::LoadExternalSettings read the ExternalSettings tables.
 // CARAVAN_DISABLE_DORAM: clears m_makeableDoram.
 void CaravanExternalSettingsLoaded(CSession& session);
+
+// CARAVAN_FREE_INDOOR_CAMERA: true makes CSession::IsIndoorMapName answer
+// false, so every map gets the outdoor camera.
+bool CaravanAllMapsOutdoor();
 
 #endif  // __cplusplus
