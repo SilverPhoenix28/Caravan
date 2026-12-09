@@ -1969,3 +1969,23 @@ client's `else if` order). `NonAsciiNames` shares the hook of
 `CARAVAN_TEXT_CODE_PAGE`: `CaravanAllowNonAsciiText` asks
 `caravan::InputLimitsAllowNonAsciiNames()` (features/plugins/PluginHooks.h),
 so `ValidateCharacterName` keeps one hook call.
+
+### NetworkTweaks
+
+`NoNagle` and `Proxy` share the `CConnection::Connect` hook point of
+`CARAVAN_CLIENTINFO`: `CaravanRedirectConnection` now also gets the socket
+(as `std::uintptr_t`) and, after the clientinfo port, calls
+`caravan::NetworkTweaksConnecting` (features/plugins/PluginHooks.h).
+TCP_NODELAY is set there, before `connect()`. `Proxy` sets every
+connection's address to the private server's
+(`port::net::ConfiguredServerHost()`, resolved once), keeping the port; the
+plugin asks ClientInfo or remembers the first connection, but in Caravan the
+login server is always the configured one, so this never reaches another
+host. `SendMD5Hash`: a hook at the start of `SendExecutableDigest` sends the
+MD5 of the running executable (`GetModuleFileNameA(g_instance)`, Caravan's
+binary) without the service-type gate and the hardcoded digests. A server
+that checks client hashes has to list Caravan's build. `PacketKeys`: after
+`CReassemblyPacketImpl::Notify`'s reset (event != 0) zeroes seed,
+multiplier and increment, `CaravanPacketKeys` loads the configured three,
+as older clients' `InitKeys` did. Neither changes what the client protects:
+the hash is the honest one and the keys are the server's own (hard rule 3).

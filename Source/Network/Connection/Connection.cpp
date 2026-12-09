@@ -147,7 +147,7 @@ bool CConnection::Connect(const ConnectionEndpoint& endpoint) {
     this->m_address.sin_family = AF_INET;
     this->m_address.sin_port = ResolveConnectionPort(endpoint.overrideAddress, endpoint.port);
 #if defined(RODECOMP_PORT)
-    CaravanRedirectConnection(endpoint.overrideAddress, &this->m_address);
+    CaravanRedirectConnection(endpoint.overrideAddress, &this->m_address, static_cast<std::uintptr_t>(this->m_socket));
 #endif
     if (connect(this->m_socket, reinterpret_cast<const sockaddr*>(&this->m_address), sizeof(this->m_address)) != SOCKET_ERROR ||
         WSAGetLastError() == WSAEWOULDBLOCK) {

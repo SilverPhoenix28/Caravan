@@ -692,7 +692,9 @@ void CaravanAfterServiceStrings() {
                 g_readFolder ? ", <readfolder>" : "");
 }
 
-void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address) {
+namespace {
+
+void RedirectToClientInfoPort(const char* overrideAddress, sockaddr_in* address) {
   if (!kClientInfo || overrideAddress == nullptr || overrideAddress[0] == '\0' || address == nullptr) {
     return;
   }
@@ -708,6 +710,15 @@ void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address
   // The host name already resolved to the server (net/ServerRedirect); only
   // the client's built-in port is replaced.
   address->sin_port = htons(static_cast<u_short>(state.port));
+}
+
+}  // namespace
+
+void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address, std::uintptr_t socket) {
+  RedirectToClientInfoPort(overrideAddress, address);
+  // CARAVAN_NETWORK_TWEAKS (Proxy, NoNagle) shares this hook point; it runs
+  // after the port is chosen, so Proxy keeps it.
+  caravan::NetworkTweaksConnecting(address, socket);
 }
 
 void CaravanTranslateText(const char*& text, int& bytes) {

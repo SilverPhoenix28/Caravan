@@ -192,6 +192,8 @@ caravan_plugin_capability(CARAVAN_CHAT_BOX_LIMITS ChatBoxLimits
   "Longer chat, chat room, whisper and NPC input boxes, longer NPC dialog text")
 caravan_plugin_capability(CARAVAN_INPUT_LIMITS InputLimits
   "Short account IDs, passwords and character names, spaces in guild names, non-ASCII names on langtype 1")
+caravan_plugin_capability(CARAVAN_NETWORK_TWEAKS NetworkTweaks
+  "TCP_NODELAY, proxy mode, the client's MD5 at login, packet id keys (each a setting)")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

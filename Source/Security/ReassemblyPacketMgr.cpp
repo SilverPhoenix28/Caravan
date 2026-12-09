@@ -1,4 +1,7 @@
 #include "Security/ReassemblyPacketMgr.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 #include <new>
 
@@ -71,6 +74,9 @@ int CReassemblyPacketImpl::Notify(int event) {
   this->m_increment = 0;
   this->m_seed = 0;
   this->m_multiplier = 0;
+#if defined(RODECOMP_PORT)
+  CaravanPacketKeys(&this->m_seed, &this->m_multiplier, &this->m_increment);
+#endif
   return 0;
 }
 

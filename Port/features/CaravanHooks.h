@@ -48,6 +48,9 @@
 //   InputLimits          UI/Dialogs/UIMessageBox.cpp: UILoginWnd's ID_LOGIN lengths;
 //   InputLimits          UI/Login/UINewMakeCharWnd.cpp, UI/Login/UIChangeNameWnd.cpp: name lengths;
 //   InputLimits          Client/Mode/GameMode.cpp: MM_REQ_MAKE_GUILD's space test
+//   NetworkTweaks        Network/Connection/Connection.cpp: CConnection::Connect (shared);
+//   NetworkTweaks        Network/Packets/ExecutableDigestPacket.cpp: SendExecutableDigest;
+//   NetworkTweaks        Security/ReassemblyPacketMgr.cpp: CReassemblyPacketImpl::Notify
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -133,7 +136,9 @@ bool CaravanServerFromClientInfo();
 // CARAVAN_CLIENTINFO: sends a connection the client addresses by host name
 // (the login and agency servers) to clientinfo.xml's server and port.
 // Character and map servers come as IP addresses from the server and are left alone.
-void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address);
+// `socket` is the connection's socket, before connect(): CARAVAN_NETWORK_TWEAKS
+// shares this hook point (features/plugins/PluginHooks.h).
+void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address, std::uintptr_t socket);
 
 // CARAVAN_TRANSLATE_TEXT: replaces the Korean texts built into the client with
 // English before the UI draws them; `text` and `bytes` are updated in place.
@@ -266,5 +271,12 @@ bool CaravanShowSayDialog(CGameMode& mode, const unsigned char* packet, bool ove
 bool CaravanLoginLengthsOk(int idLength, int passwordLength);
 bool CaravanNameTooShort(int length);
 bool CaravanAllowGuildNameSpaces();
+
+// CARAVAN_NETWORK_TWEAKS: true when SendExecutableDigest's packet was sent
+// here (SendMD5Hash); CaravanPacketKeys runs after the packet-id keys are
+// reset and may load the configured ones (PacketKeys). NoNagle and Proxy go
+// through CaravanRedirectConnection.
+bool CaravanSendExecutableDigest();
+void CaravanPacketKeys(unsigned int* seed, unsigned int* multiplier, unsigned int* increment);
 
 #endif  // __cplusplus

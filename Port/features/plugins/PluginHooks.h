@@ -3,10 +3,19 @@
 // hook point in Source/ stays one call.
 #pragma once
 
+#include <cstdint>
+
+struct sockaddr_in;
+
 namespace caravan {
 
 // CARAVAN_INPUT_LIMITS' NonAsciiNames: CaravanAllowNonAsciiText also answers
 // true when it is on.
 bool InputLimitsAllowNonAsciiNames();
+
+// CARAVAN_NETWORK_TWEAKS' NoNagle and Proxy: CaravanRedirectConnection
+// passes every connection's address (Proxy may rewrite it) and socket
+// (NoNagle), before connect().
+void NetworkTweaksConnecting(sockaddr_in* address, std::uintptr_t socket);
 
 }  // namespace caravan

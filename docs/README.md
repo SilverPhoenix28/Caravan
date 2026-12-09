@@ -252,6 +252,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Slash commands | `CARAVAN_SLASH_COMMANDS` | plugin SlashCommands: `Who` (/w and /who show the player count on every service type, as a number), `HideBuildInfo` (/buildinfo without the build date), both on; `UnknownCommands` (off, experimental) sends an unknown /command as chat |
 | Chat box limits | `CARAVAN_CHAT_BOX_LIMITS` | plugin ChatBoxLimits: maximum characters of the chat (`ChatBox`, 200 in Caravan's default, 70 in the plugin's), chat room, whisper (1-255) and NPC input (1-361) boxes, the game's 70 otherwise; `NpcDialog` (2052-4096 bytes) the longest NPC dialog text shown |
 | Input limits | `CARAVAN_INPUT_LIMITS` | plugin InputLimits, all on: `Username` / `Password` (short account IDs and passwords at login), `CharacterName` (names of 1-3 characters), `GuildNameSpaces`, `NonAsciiNames` (langtype 1 accepts bytes 0x80 and up in names and titles, as `CARAVAN_TEXT_CODE_PAGE` does) |
+| Network tweaks | `CARAVAN_NETWORK_TWEAKS` | plugin NetworkTweaks: `NoNagle` (on: TCP_NODELAY on the game's sockets), `Proxy` (char and map connections go to the login server's address, the private server Caravan connects to), `SendMD5Hash` (packet 0x204 with the MD5 of Caravan's binary on every service type), `PacketKeys` (three hex keys for the packet id encryption; empty: none) |
 
 Rows that start with "plugin <Name>" are one rodecomp-plugin each and take
 that plugin's settings from a `<Name>.toml` built into the client, in the
