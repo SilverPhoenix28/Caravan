@@ -1729,3 +1729,73 @@ the data folder.
   rather than a stored pointer that a later window could reuse. The names go
   through `Resolve`, so skins can replace the strip.
 
+## Aura limits (2026-12-09)
+
+Requested: the custom aura levels of the Auras plugin (rodecomp-plugins,
+`Plugins/Graphics/Auras`, setting `AuraLimits`).
+
+- **What the client does.** `CGameActor::UpdateMaxLevelAura` (after the
+  "hide aura" option, `TT_HIDE_AURA_ON_OFF`) sorts the actor's effective job
+  into a group (tree group two, tree group three, Super Novice 2, expanded,
+  mercenary / homunculus, Doram, the rest) and sends that group's aura
+  message (`AM_MAKE_LEVEL185_EFFECT`, `..._LEVEL4TH_...`, `..._LEVEL160_...`,
+  `..._LEVEL150_...`, `..._LEVEL99_...`) only when the base level equals the
+  group's maximum from `CSession` (`m_maxLevel`, `m_maxBaseLevel4th`, ...);
+  otherwise it clears `hasLevelAura`. A server with other caps, or one that
+  wants the aura over a range of levels, cannot express that.
+- **The plugin's rule, kept.** Entries
+  `"firstJob[-lastJob] : minLevel[-maxLevel] = 99|150|160|185|4th"`; the first
+  whose job range holds `GetEffectiveJob(-1)` and whose level range holds
+  `characterLevel` sends that aura's message (the plugin's 0x93 / 0x96 are
+  `AM_MAKE_LEVEL150_EFFECT` / `AM_MAKE_LEVEL185_EFFECT` in this tree); no
+  match clears `hasLevelAura`, as the client does below the maximum. An empty
+  list keeps the game's rules. A malformed entry makes the plugin refuse to
+  load; Caravan logs the entry and keeps the game's rules (nothing applied
+  in part). Caravan's parser is stricter than the plugin's `sscanf_s` in one
+  case: `"4053 4113 : ..."` (two numbers without a dash) is refused, where
+  `sscanf_s` silently read 4053.
+- **The change.** Capability `CARAVAN_AURA_LIMITS` (off by default, not in the
+  recommended set). One hook point, after the "hide aura" check:
+  `CaravanUpdateMaxLevelAura(*this)` returns true when the list decided.
+  The list comes from an Auras.toml built into the client like CustomPaths and
+  ServiceFixes (`CARAVAN_AURAS_FILE`, default
+  `Port/features/defaults/Auras.toml` with no entries), so a plugin's own
+  `plugins/Auras.toml` can be given as it is. Only `AuraLimits` is read;
+  `AuraSprites` and `CostumeAuras` are not built in.
+- **List settings.** `ParsePluginSettings` now reads arrays of strings, on one
+  line as the plugin manager writes them (`toml_edit`) or over several lines
+  with comments and a trailing comma; `PluginSettingList` returns them.
+  Anything else in brackets is ignored like other unknown values. Parsing and
+  matching are unit-tested (`port_features_test`).
+
+## Flag emotes (2026-12-09)
+
+Requested: the FlagEmotes plugin (rodecomp-plugins,
+`Plugins/Interface/FlagEmotes`, setting `Flags`).
+
+- **What the client does.** The flag hotkeys (`HK_FLAG_1`..`HK_FLAG_10`,
+  dispatched as hotkey + 200 by `UIWindowMgr`) call
+  `UIWindowMgr::SendFlagEffect`, which picks an emoticon name per service
+  type and sends it to the current mode as `MM_CASH_EMOTION`; `CGameMode`
+  looks the name up in the data's emotion tables
+  (`CCashEmotionMgr::FindEmotionId`) and requests that emotion. Korea has a
+  flag on hotkeys 1-9, Russia / Europe another order, Brazil, India,
+  Indonesia, the Philippines, Malaysia and Taiwan one or two; every other
+  service (America, Japan, ...) none, so the hotkeys do nothing there.
+- **The plugin's rule, kept.** `Flags` lists the names for hotkeys 1, 2, ...;
+  a named hotkey sends that name, an empty or missing entry keeps the client's
+  choice. No current mode: nothing, as before (the hook point is after the
+  client's own check). The name is not checked against the data (only the
+  data knows it); a name the data lacks shows nothing, as in the client.
+  Caravan also drops, with a warning, an entry that is not an identifier or
+  that comes after the tenth hotkey; the plugin ignores entries past the
+  tenth silently.
+- **Different default.** The plugin's default list is empty. Caravan's
+  `Port/features/defaults/FlagEmotes.toml` holds the Korean client's nine
+  flags, so turning the capability on makes the hotkeys work for any
+  langtype; a list of one's own is built in with `CARAVAN_FLAG_EMOTES_FILE`.
+- **The change.** Capability `CARAVAN_FLAG_EMOTES` (off by default, not in the
+  recommended set). One hook point at the start of `SendFlagEffect`, after the
+  current-mode check: `CaravanSendFlagEmote(*mode, hotkey)`. The names are kept
+  for the life of the process because `MM_CASH_EMOTION` carries the
+  pointer. Name handling is unit-tested (`port_features_test`).

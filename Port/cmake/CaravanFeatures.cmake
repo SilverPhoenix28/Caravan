@@ -44,6 +44,15 @@ set(CARAVAN_TEXT_CODE_PAGE_NUMBER "1252" CACHE STRING
 option(CARAVAN_INVENTORY_ICON_TABS
   "Draw the inventory's tabs as icons (basic_interface\\tab_pri_01..04.bmp from the data folder), like later clients" OFF)
 
+option(CARAVAN_AURA_LIMITS
+  "Choose the max-level aura from job and base level ranges (the Auras plugin's AuraLimits) instead of the game's rules" OFF)
+set(CARAVAN_AURAS_FILE "" CACHE FILEPATH
+  "With CARAVAN_AURA_LIMITS: the Auras.toml built into the client (empty: Port/features/defaults/Auras.toml)")
+option(CARAVAN_FLAG_EMOTES
+  "Choose the flag emoticon of each flag hotkey (Ctrl+1..9) for every langtype, as a built-in FlagEmotes.toml says" OFF)
+set(CARAVAN_FLAG_EMOTES_FILE "" CACHE FILEPATH
+  "With CARAVAN_FLAG_EMOTES: the FlagEmotes.toml built into the client (empty: Port/features/defaults/FlagEmotes.toml)")
+
 set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_CLIENTINFO
   CARAVAN_READ_DATA_FOLDER_FIRST
@@ -56,6 +65,8 @@ set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_MULTIPLE_INSTANCES
   CARAVAN_TEXT_CODE_PAGE
   CARAVAN_INVENTORY_ICON_TABS
+  CARAVAN_AURA_LIMITS
+  CARAVAN_FLAG_EMOTES
 )
 
 if(CARAVAN_TEXT_CODE_PAGE AND NOT CARAVAN_TEXT_CODE_PAGE_NUMBER MATCHES "^[1-9][0-9]*$")
@@ -131,6 +142,10 @@ caravan_embed_file(CARAVAN_CUSTOM_PATHS CARAVAN_CUSTOM_PATHS_FILE CaravanCustomP
   "${_caravan_defaults}/CustomPaths.toml")
 caravan_embed_file(CARAVAN_SERVICE_FIXES CARAVAN_SERVICE_FIXES_FILE CaravanServiceFixes.h CaravanEmbeddedServiceFixes
   "${_caravan_defaults}/ServiceFixes.toml")
+caravan_embed_file(CARAVAN_AURA_LIMITS CARAVAN_AURAS_FILE CaravanAuras.h CaravanEmbeddedAuras
+  "${_caravan_defaults}/Auras.toml")
+caravan_embed_file(CARAVAN_FLAG_EMOTES CARAVAN_FLAG_EMOTES_FILE CaravanFlagEmotes.h CaravanEmbeddedFlagEmotes
+  "${_caravan_defaults}/FlagEmotes.toml")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

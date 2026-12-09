@@ -19,6 +19,8 @@
 //                                    the login window's next state (CLoginMode::SendMsg)
 //   UI/Items/UIItemWindows.cpp       UIItemWnd::OnCreate (the inventory's tabs)
 //   UI/Lists/UIScrollBar.cpp         UITabControl::DrawVerticalTab
+//   Contents/Actors/RenderObject.cpp CGameActor::UpdateMaxLevelAura
+//   UI/Window/WindowMgrState.cpp     UIWindowMgr::SendFlagEffect
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -41,6 +43,8 @@ const char* CaravanCustomPath(const char* path);
 #if defined(__cplusplus)
 }
 
+class CGameActor;
+class CMode;
 class PakRegistry;
 class UITabControl;
 struct sockaddr_in;
@@ -123,5 +127,19 @@ bool CaravanAlwaysStoreServiceFlags();
 // UITabControl::DrawVerticalTab draws no text tab.
 void CaravanInventoryTabsCreated(UITabControl& tabs);
 bool CaravanDrawVerticalTab(UITabControl& tabs, int index);
+
+// CARAVAN_AURA_LIMITS (features/AuraLimits.h): true when the AuraLimits list
+// built into the client (the Auras plugin's setting) chose `actor`'s max-level
+// aura and sent its message, or cleared hasLevelAura when no entry matches;
+// CGameActor::UpdateMaxLevelAura then skips the game's rules. False with the
+// capability off or an empty list. Called after the "hide aura" check.
+bool CaravanUpdateMaxLevelAura(CGameActor& actor);
+
+// CARAVAN_FLAG_EMOTES (features/FlagEmotes.h): true when the Flags list built
+// into the client (the FlagEmotes plugin's setting) names the emoticon of flag
+// hotkey `hotkey` (HK_FLAG_n + 200) and it was sent to `mode` as
+// MM_CASH_EMOTION; UIWindowMgr::SendFlagEffect then skips its per-service
+// choice. False with the capability off or no name for that hotkey.
+bool CaravanSendFlagEmote(CMode& mode, int hotkey);
 
 #endif  // __cplusplus

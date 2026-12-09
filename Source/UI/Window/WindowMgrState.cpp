@@ -56,6 +56,9 @@ __declspec(noinline) RenderSystemHolder* GetRenderSystemHolder();
 #include <cstring>
 #include <new>
 #include <windows.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24986
 const char* g_uiRectInfoKeySuffix = "\\UIRectInfo";
@@ -1109,6 +1112,11 @@ void UIWindowMgr::SendFlagEffect(int hotkey) {
   if (!mode) {
     return;
   }
+#if defined(RODECOMP_PORT)
+  if (CaravanSendFlagEmote(*mode, hotkey)) {
+    return;
+  }
+#endif
 
   switch (hotkey) {
   case HK_FLAG_1 + 200:

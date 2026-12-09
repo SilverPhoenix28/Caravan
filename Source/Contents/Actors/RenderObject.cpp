@@ -84,6 +84,9 @@
 #include "Utility/Cipher/LocalEncryptedName.h"
 #include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_25173
 int g_playerPoisoned;
@@ -4443,6 +4446,11 @@ void CGameActor::UpdateMaxLevelAura() {
   if (g_serviceOptions.Get(TT_HIDE_AURA_ON_OFF) != 0) {
     return;
   }
+#if defined(RODECOMP_PORT)
+  if (CaravanUpdateMaxLevelAura(*this)) {
+    return;
+  }
+#endif
 
   if (g_session.IsTreeGroupTwo(this->GetEffectiveJob(-1))) {
     if (g_session.m_maxLevel == static_cast<std::int16_t>(this->characterLevel)) {

@@ -153,6 +153,28 @@ CAPABILITIES = [
         "text, as later clients do.",
         recommended=False,
     ),
+    Capability(
+        "aura-limits",
+        "CARAVAN_AURA_LIMITS",
+        "Aura limits",
+        "max-level auras over job / level ranges (Auras.toml)",
+        "Chooses which max-level aura (99, 150, 160, 185, 4th) a character shows from job and base level "
+        "ranges, as the AuraLimits setting of an Auras.toml (the Auras plugin's settings) built into the "
+        "client says, instead of only at each job's exact maximum level: for servers with other level caps. "
+        "Caravan's default file has no entries (the game's rules); give your own.",
+        recommended=False,
+    ),
+    Capability(
+        "flag-emotes",
+        "CARAVAN_FLAG_EMOTES",
+        "Flag emotes",
+        "flag hotkeys (Ctrl+1..9) for every langtype (FlagEmotes.toml)",
+        "Chooses the flag emoticon each flag hotkey (Ctrl+1..9) shows, as the Flags setting of a "
+        "FlagEmotes.toml (the FlagEmotes plugin's settings) built into the client says. The client otherwise "
+        "picks them per service type, and most (America, Japan, ...) show none. Caravan's default gives the "
+        "Korean client's nine flags to every langtype.",
+        recommended=False,
+    ),
 ]
 
 DEFAULT_TEXT_CODE_PAGE = 1252
@@ -180,6 +202,12 @@ BUILT_IN_FILES = [
     BuiltInFile("service-fixes", "CARAVAN_SERVICE_FIXES_FILE", "--service-fixes-file", "plugins/ServiceFixes.toml",
                 "The ServiceFixes.toml to build into the client (the RO folder's plugins/ is never read). "
                 "Empty: Caravan's default, Port/features/defaults/ServiceFixes.toml (Korean ExternalSettings only)."),
+    BuiltInFile("aura-limits", "CARAVAN_AURAS_FILE", "--auras-file", "plugins/Auras.toml",
+                "The Auras.toml whose AuraLimits list is built into the client (the RO folder's plugins/ is never "
+                "read). Empty: Caravan's default, Port/features/defaults/Auras.toml (no entries: the game's rules)."),
+    BuiltInFile("flag-emotes", "CARAVAN_FLAG_EMOTES_FILE", "--flag-emotes-file", "plugins/FlagEmotes.toml",
+                "The FlagEmotes.toml whose Flags list is built into the client (the RO folder's plugins/ is never "
+                "read). Empty: Caravan's default, Port/features/defaults/FlagEmotes.toml (the Korean client's flags)."),
 ]
 
 
@@ -935,7 +963,7 @@ def ask_built_in_file(entry: BuiltInFile, data_dir: Path | None, default: Path |
     if default is not None:
         print(wrap('Answer "none" to build none in.'))
     while True:
-        empty = "Caravan's default" if entry.capability in ("custom-paths", "service-fixes") else "none"
+        empty = "Caravan's default" if entry.capability in ("custom-paths", "service-fixes", "aura-limits", "flag-emotes") else "none"
         answer = ask(f"     {Path(entry.name).name} to build in (empty: {empty})", str(default) if default else "")
         if not answer or answer.lower() in ("n", "no", "none"):
             return None
@@ -1029,7 +1057,9 @@ def main() -> int:
     parser.add_argument("--data", help="macOS: copy caravan.app into this RO data folder")
     for entry in BUILT_IN_FILES:
         title = next(c.title for c in CAPABILITIES if c.key == entry.capability)
-        parser.add_argument(entry.flag, help=f"a {Path(entry.name).name} to build into the client (turns on {title}; "
+        name = Path(entry.name).name
+        article = "an" if name[0] in "AEIOUaeiou" else "a"
+        parser.add_argument(entry.flag, help=f"{article} {name} to build into the client (turns on {title}; "
                                              f"the RO folder then needs no {entry.name})")
     parser.add_argument("--text-code-page", type=code_page, metavar="N",
                         help=f"the code page of the client's text for every langtype (turns on "

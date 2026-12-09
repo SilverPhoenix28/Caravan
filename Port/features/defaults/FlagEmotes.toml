@@ -1,0 +1,25 @@
+# Caravan's default FlagEmotes settings, built into the client when
+# CARAVAN_FLAG_EMOTES is on and CARAVAN_FLAG_EMOTES_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the FlagEmotes plugin's
+# plugins/FlagEmotes.toml.
+#
+# Flags: the emoticon constant for flag hotkeys 1, 2, ... (Ctrl+1..9 in the
+# default key map), e.g. ET_FLAG, ET_INDONESIA_FLAG, ET_PH_FLAG, ET_MY_FLAG,
+# ET_SI_FLAG, ET_BR_FLAG, ET_INDIA_FLAG, ET_FLAG8, ET_FLAG9. An empty ("") or
+# missing entry keeps the client's flag for that hotkey, which for most
+# service types (America, Japan, ...) is none.
+#
+# Caravan's default (unlike the plugin's, which is empty): the Korean
+# client's order, so all nine hotkeys show a flag whatever the langtype.
+[settings.Flags]
+value = [
+  "ET_FLAG",
+  "ET_INDONESIA_FLAG",
+  "ET_PH_FLAG",
+  "ET_MY_FLAG",
+  "ET_SI_FLAG",
+  "ET_BR_FLAG",
+  "ET_INDIA_FLAG",
+  "ET_FLAG8",
+  "ET_FLAG9",
+]

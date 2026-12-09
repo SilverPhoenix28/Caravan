@@ -1,13 +1,16 @@
 // Caravan's optional capabilities, the parts that need no client:
 // DATA.INI parsing (CARAVAN_DATA_INI), text patterns (CARAVAN_TRANSLATE_TEXT),
-// path redirects (CARAVAN_CUSTOM_PATHS) and the inventory tab strip layout
-// (CARAVAN_INVENTORY_ICON_TABS).
+// path redirects (CARAVAN_CUSTOM_PATHS), the inventory tab strip layout
+// (CARAVAN_INVENTORY_ICON_TABS), the aura limits (CARAVAN_AURA_LIMITS) and
+// the flag emote names (CARAVAN_FLAG_EMOTES).
 #include <string>
 #include <vector>
 
 #include "TestMain.h"
+#include "features/AuraLimits.h"
 #include "features/CustomPaths.h"
 #include "features/DataIni.h"
+#include "features/FlagEmotes.h"
 #include "features/InventoryTabs.h"
 #include "features/PluginSettings.h"
 #include "features/TextPatterns.h"
@@ -130,6 +133,102 @@ void TestPluginSettings() {
   PORT_CHECK(!caravan::PluginSettingBool(reordered, "A", true));
 }
 
+// `list` settings: one line as the plugin manager writes them, or spread over
+// lines with comments and a trailing comma as people write them.
+void TestPluginSettingLists() {
+  const std::string toml =
+      "[settings.AuraSprites]\n"
+      "default = false\n"
+      "[settings.AuraLimits]\n"
+      "type = \"list\"\n"
+      "of = \"string\"\n"
+      "default = []\n"
+      "value = [\n"
+      "  \"4053-4113 : 150-159 = 150\",  # third jobs\n"
+      "  # a comment line, with a ] in it\n"
+      "  '0 : 99 = 99',\n"
+      "]\n"
+      "[settings.After]\n"
+      "value = true\n";
+  const std::vector<caravan::PluginSetting> settings = caravan::ParsePluginSettings(toml);
+  PORT_CHECK((caravan::PluginSettingList(settings, "AuraLimits") ==
+              std::vector<std::string>{"4053-4113 : 150-159 = 150", "0 : 99 = 99"}));
+  // The lines after the array are still read.
+  PORT_CHECK(caravan::PluginSettingBool(settings, "After", false));
+  PORT_CHECK(caravan::PluginSettingList(settings, "AuraSprites").empty());
+  PORT_CHECK(caravan::PluginSettingList(settings, "Missing").empty());
+
+  const auto oneLine = caravan::ParsePluginSettings("[settings.L]\nvalue = [\"a, b\", 'c']  # x\n");
+  PORT_CHECK((caravan::PluginSettingList(oneLine, "L") == std::vector<std::string>{"a, b", "c"}));
+  // An empty `value` wins over a non-empty `default`.
+  const auto emptied = caravan::ParsePluginSettings("[settings.L]\ndefault = [\"a\"]\nvalue = []\n");
+  PORT_CHECK(emptied.size() == 1 && emptied[0].isList && emptied[0].items.empty());
+  // Not an array of strings: ignored.
+  PORT_CHECK(caravan::PluginSettingList(caravan::ParsePluginSettings("[settings.L]\nvalue = [1, 2]\n"), "L").empty());
+  PORT_CHECK(caravan::PluginSettingList(caravan::ParsePluginSettings("[settings.L]\nvalue = [\"a\"\n"), "L").empty());
+}
+
+void TestAuraLimits() {
+  caravan::AuraLimit limit;
+  PORT_CHECK(caravan::ParseAuraLimit("4053-4113 : 150-159 = 150", limit));
+  PORT_CHECK(limit.firstJob == 4053 && limit.lastJob == 4113 && limit.minLevel == 150 && limit.maxLevel == 159 &&
+             limit.aura == caravan::LevelAura::Level150);
+  // Single numbers, no spaces.
+  PORT_CHECK(caravan::ParseAuraLimit("0:99=99", limit));
+  PORT_CHECK(limit.firstJob == 0 && limit.lastJob == 0 && limit.minLevel == 99 && limit.maxLevel == 99 &&
+             limit.aura == caravan::LevelAura::Level99);
+  PORT_CHECK(caravan::ParseAuraLimit(" 4252 - 4319 : 200 - 275 = 4th ", limit) &&
+             limit.aura == caravan::LevelAura::Level4th);
+  PORT_CHECK(caravan::ParseAuraLimit("1:1=160", limit) && limit.aura == caravan::LevelAura::Level160);
+  PORT_CHECK(caravan::ParseAuraLimit("1:1=185", limit) && limit.aura == caravan::LevelAura::Level185);
+
+  // Malformed: unknown aura, reversed range, negative or missing numbers,
+  // parts out of order, text after the aura.
+  PORT_CHECK(!caravan::ParseAuraLimit("1 : 99 = 100", limit));
+  PORT_CHECK(!caravan::ParseAuraLimit("10-5 : 99 = 99", limit));
+  PORT_CHECK(!caravan::ParseAuraLimit("-5 : 99 = 99", limit));
+  PORT_CHECK(!caravan::ParseAuraLimit("1 : 99- = 99", limit));
+  PORT_CHECK(!caravan::ParseAuraLimit("1 = 99 : 99", limit));
+  PORT_CHECK(!caravan::ParseAuraLimit("1 : 99 = 99 x", limit));
+  PORT_CHECK(!caravan::ParseAuraLimit("1 2 : 99 = 99", limit));
+  PORT_CHECK(!caravan::ParseAuraLimit("", limit));
+
+  std::vector<caravan::AuraLimit> limits;
+  std::string bad;
+  PORT_CHECK(caravan::ParseAuraLimits({"4053-4113 : 150-159 = 150", "0-5000 : 99-999 = 99"}, limits, bad));
+  PORT_CHECK(limits.size() == 2);
+  // The first matching entry wins; outside every range, no aura.
+  PORT_CHECK(caravan::MatchAuraLimit(limits, 4060, 155) == caravan::LevelAura::Level150);
+  PORT_CHECK(caravan::MatchAuraLimit(limits, 4060, 160) == caravan::LevelAura::Level99);
+  PORT_CHECK(caravan::MatchAuraLimit(limits, 7, 99) == caravan::LevelAura::Level99);
+  PORT_CHECK(caravan::MatchAuraLimit(limits, 7, 98) == caravan::LevelAura::None);
+  PORT_CHECK(caravan::MatchAuraLimit(limits, 6000, 99) == caravan::LevelAura::None);
+  PORT_CHECK(caravan::MatchAuraLimit({}, 7, 99) == caravan::LevelAura::None);
+
+  // One bad entry: nothing is applied, and the entry is named.
+  PORT_CHECK(!caravan::ParseAuraLimits({"0 : 99 = 99", "oops"}, limits, bad));
+  PORT_CHECK(limits.empty() && bad == "oops");
+}
+
+void TestFlagEmoteNames() {
+  std::vector<std::string> bad;
+  // Index 0 is hotkey 1; an empty entry keeps the client's flag.
+  std::vector<std::string> names = caravan::FlagEmoteNames({"ET_FLAG", "", "ET_BR_FLAG"}, bad);
+  PORT_CHECK(names.size() == caravan::kFlagHotkeys && bad.empty());
+  PORT_CHECK(names[0] == "ET_FLAG" && names[1].empty() && names[2] == "ET_BR_FLAG" && names[3].empty());
+
+  // Not a name, or past the tenth hotkey: dropped and reported.
+  const std::vector<std::string> eleven = {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"};
+  names = caravan::FlagEmoteNames(eleven, bad);
+  PORT_CHECK(names[9] == "J" && (bad == std::vector<std::string>{"K"}));
+  names = caravan::FlagEmoteNames({"ET FLAG", "9FLAG", "ET_FLAG9"}, bad);
+  PORT_CHECK(names[0].empty() && names[1].empty() && names[2] == "ET_FLAG9");
+  PORT_CHECK((bad == std::vector<std::string>{"ET FLAG", "9FLAG"}));
+
+  // No entries: every hotkey keeps the client's flag.
+  PORT_CHECK(caravan::FlagEmoteNames({}, bad) == std::vector<std::string>(caravan::kFlagHotkeys));
+}
+
 void TestPathRedirects() {
   caravan::PathRedirects redirects;
   redirects.Add("System\\iteminfo_true.lub", "SystemEN\\itemInfo.lua");
@@ -180,6 +279,9 @@ int main() {
   TestTextPatterns();
   TestCustomPathsToml();
   TestPluginSettings();
+  TestPluginSettingLists();
+  TestAuraLimits();
+  TestFlagEmoteNames();
   TestPathRedirects();
   TestTabStripHeights();
   return port::test::Finish();
