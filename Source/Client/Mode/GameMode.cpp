@@ -1815,7 +1815,11 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         [] { return static_cast<std::int64_t>(g_session.m_sp); },
         [] { return static_cast<std::int64_t>(g_session.m_maxSp); }
       );
+#if defined(RODECOMP_PORT)
+      if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true) {
+#else
       if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true) {
+#endif
         gauge->SetFourthValues(
           [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE8)); },
           [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE9)); }
@@ -1845,7 +1849,11 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         [] { return static_cast<std::int64_t>(g_session.m_sp); },
         [] { return static_cast<std::int64_t>(g_session.m_maxSp); }
       );
+#if defined(RODECOMP_PORT)
+      if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob()))) {
+#else
       if (g_session.IsTreeGroupThree(g_session.GetDisplayJob())) {
+#endif
         gauge->SetFourthValues(
           [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE8)); },
           [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE9)); }

@@ -254,6 +254,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Input limits | `CARAVAN_INPUT_LIMITS` | plugin InputLimits, all on: `Username` / `Password` (short account IDs and passwords at login), `CharacterName` (names of 1-3 characters), `GuildNameSpaces`, `NonAsciiNames` (langtype 1 accepts bytes 0x80 and up in names and titles, as `CARAVAN_TEXT_CODE_PAGE` does) |
 | Network tweaks | `CARAVAN_NETWORK_TWEAKS` | plugin NetworkTweaks: `NoNagle` (on: TCP_NODELAY on the game's sockets), `Proxy` (char and map connections go to the login server's address, the private server Caravan connects to), `SendMD5Hash` (packet 0x204 with the MD5 of Caravan's binary on every service type), `PacketKeys` (three hex keys for the packet id encryption; empty: none) |
 | Character deletion | `CARAVAN_CHARACTER_DELETION` | plugin CharacterDeletion: `UseEmail` (the deletion prompt asks for the account e-mail and sends `CH_DELETE_CHAR2` on every service type), `Countdown` (the time left instead of the deletion date), both off |
+| AP bar for all jobs | `CARAVAN_AP_BAR_ALL_JOBS` | plugin ApBarAllJobs: `Mode` `AllJobs` (default) shows the AP bar of the basic info window and player gauge for every job, `Never` for none; the game shows it for 4th jobs |
 
 Rows that start with "plugin <Name>" are one rodecomp-plugin each and take
 that plugin's settings from a `<Name>.toml` built into the client, in the

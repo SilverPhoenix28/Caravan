@@ -1,0 +1,9 @@
+# Caravan's default ApBarAllJobs settings, built into the client when
+# CARAVAN_AP_BAR_ALL_JOBS is on and CARAVAN_AP_BAR_ALL_JOBS_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the ApBarAllJobs plugin's
+# plugins/ApBarAllJobs.toml. This is the plugin's default.
+
+# "AllJobs": every job gets the AP bar, not only 4th jobs.
+# "Never": no job gets it, 4th jobs included.
+[settings.Mode]
+value = "AllJobs"

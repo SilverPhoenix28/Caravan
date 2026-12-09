@@ -282,6 +282,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "e-mail confirmation, countdown (both off by default)",
                      "Deleting a character can ask for the account e-mail on every service type, and a character "
                      "waiting for deletion can show the time left; both settings are off in the default file."),
+    PluginCapability("ap-bar-all-jobs", "CARAVAN_AP_BAR_ALL_JOBS", "ApBarAllJobs", "AP bar for all jobs",
+                     "the AP bar for every job, not only 4th jobs",
+                     "The basic info window and the player gauge show the AP bar for every job (Mode AllJobs) or "
+                     "for none (Mode Never); the game shows it for 4th jobs only."),
     PluginCapability("network-tweaks", "CARAVAN_NETWORK_TWEAKS", "NetworkTweaks", "Network tweaks",
                      "TCP_NODELAY; optional proxy mode, MD5 hash, packet keys",
                      "Sets TCP_NODELAY on the game's sockets; optionally sends char and map connections to the "

@@ -194,6 +194,8 @@ caravan_plugin_capability(CARAVAN_INPUT_LIMITS InputLimits
   "Short account IDs, passwords and character names, spaces in guild names, non-ASCII names on langtype 1")
 caravan_plugin_capability(CARAVAN_CHARACTER_DELETION CharacterDeletion
   "Character deletion: confirm with the e-mail on every service type, show the wait as a countdown")
+caravan_plugin_capability(CARAVAN_AP_BAR_ALL_JOBS ApBarAllJobs
+  "AP bar in the basic info window and player gauge for every job (or for none)")
 caravan_plugin_capability(CARAVAN_NETWORK_TWEAKS NetworkTweaks
   "TCP_NODELAY, proxy mode, the client's MD5 at login, packet id keys (each a setting)")
 

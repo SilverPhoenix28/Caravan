@@ -6,6 +6,9 @@
 #include "UI/Navigation/UINavigationV4Wnd.h"
 #include "UI/Window/UIWindowMgr.h"
 #include <json/value.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24700
 int g_defaultPlacementWidth = 400;
@@ -80,7 +83,11 @@ int BasicInfoWndInfo::IsValid() {
 
   this->expanded = this->height == 134 || this->height == 149;
 
+#if defined(RODECOMP_PORT)
+  if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true) {
+#else
   if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true) {
+#endif
     if (this->height != 71 && this->height != 149) {
       return 0;
     }
@@ -505,7 +512,11 @@ void BasicInfoWndInfo::Reset() {
   this->y = 0;
   this->width = 220;
   this->height = 134;
+#if defined(RODECOMP_PORT)
+  if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true) {
+#else
   if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true) {
+#endif
     if (this->expanded == 1) {
       this->height = 149;
     } else {

@@ -2002,3 +2002,16 @@ scopes. `Countdown`: in `UISlotBmpButton::Paint` the hook fills the
 `deleteDate` (`time()`, as `Timestamp::IsBeforeNow`), and the month/day line
 at y 0x28 is not drawn. The plugin moves it off the button through
 TextDrawHooks.
+
+### ApBarAllJobs
+
+The nine `IsTreeGroupThree(GetDisplayJob())` tests that lay the AP bar out
+(the plugin's forced scopes: the basic info window's constructor,
+`SetHeight`, `RefreshLayout`, `Paint`, `EnsureWindow(WID_BASICINFOWND)`,
+`BasicInfoWndInfo::IsValid` and `Reset`, which the plugin covers through
+`EnsureWindow`'s `UM_SETINFO`, and the two player-gauge cases of
+`CGameMode::SendMsg`) become `CaravanApBar(<that test>)`. Nothing else
+changes: the plugin has to suspend its forced answer in
+`GetMaxBaseLevel` / `GetMaxJobLevel`, and here those are never affected.
+`Reset` is also forced when it runs outside `EnsureWindow` (the defaults
+reset), so the reset size always matches what `IsValid` accepts.

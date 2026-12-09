@@ -51,6 +51,10 @@
 //   CharacterDeletion    Client/Mode/LoginMode.cpp: OnChangeState's character deletion state;
 //   CharacterDeletion    UI/Acceptance/UIChooseSellBuyWnd.cpp: UIEmailAddressWnd::Paint;
 //   CharacterDeletion    UI/Buttons/UITextButton.cpp: UISlotBmpButton::Paint
+//   ApBarAllJobs         UI/Status/UIBasicInfoWnd.cpp: constructor, SetHeight, RefreshLayout, Paint;
+//   ApBarAllJobs         Contents/UserData/NormalItemSlots.cpp: BasicInfoWndInfo::IsValid, Reset;
+//   ApBarAllJobs         Client/Mode/GameMode.cpp: SendMsg's two player gauge cases;
+//   ApBarAllJobs         UI/Window/UIWindowMgr.cpp: EnsureWindow(WID_BASICINFOWND)
 //   NetworkTweaks        Network/Connection/Connection.cpp: CConnection::Connect (shared);
 //   NetworkTweaks        Network/Packets/ExecutableDigestPacket.cpp: SendExecutableDigest;
 //   NetworkTweaks        Security/ReassemblyPacketMgr.cpp: CReassemblyPacketImpl::Notify
@@ -289,6 +293,10 @@ struct CaravanDeletionServiceScope {
 };
 bool CaravanDeletionCountdown(std::int32_t deleteDate, unsigned short* hour, unsigned short* minute,
                               unsigned short* second);
+
+// CARAVAN_AP_BAR_ALL_JOBS: whether the AP bar is laid out, given the
+// client's answer (`fourthJob`: IsTreeGroupThree of the displayed job).
+bool CaravanApBar(bool fourthJob);
 
 // CARAVAN_NETWORK_TWEAKS: true when SendExecutableDigest's packet was sent
 // here (SendMD5Hash); CaravanPacketKeys runs after the packet-id keys are
