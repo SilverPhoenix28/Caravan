@@ -1673,3 +1673,19 @@ TranslateText, AllowMultipleInstances).
   `client/linkage/Source/Network/Connection/Connection.cpp.h` adds the
   include again. New preludes are picked up at configure time, so re-run
   `cmake --preset ...`.
+
+## rodecomp sync up to 7613943ea (2026-12-09)
+
+15 upstream commits (27030b56b..7613943ea). The merge had no conflicts.
+
+- **New pointer-in-`int` message arguments.** Upstream decompiled
+  `CGameMode::ReceiveShowImage` and `ReceiveShowImage2` (fn_48651,
+  fn_48647) into `GameModePackets.cpp`; both pass the image name to
+  `SendMsg(MM_SHOW_IMAGE, ...)` with `reinterpret_cast<int>(name)`, which
+  truncates the stack pointer on 64-bit. Both now use
+  `reinterpret_cast<std::intptr_t>`, like the other `MM_SHOW_IMAGE` callers.
+- The new `__forceinline` emitter helpers in `MonsterSkillEffects.cpp`
+  (`CWarningPlaneEffect::ProcessEmitter`, `CFromTheAbyssEffect::CreateBall`
+  / `KillBall`, `CJupitelThunderHit::ProcessEmitter` /
+  `ProcessHitEmitter`) are only called from that unit, so GCC / Clang need no
+  out-of-line copy (compare "Typical link failure" in the sync skill).
