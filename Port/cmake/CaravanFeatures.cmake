@@ -168,6 +168,8 @@ macro(caravan_plugin_capability option plugin description)
     "${_caravan_defaults}/${plugin}.toml")
 endmacro()
 
+caravan_plugin_capability(CARAVAN_DISABLE_DORAM DisableDoram
+  "No Doram race on the character creation screen (as if ExternalSettings' MakeableRace.Doram were false)")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

@@ -1838,3 +1838,10 @@ wait for a measurement of whether the port has their per-frame cost.
   end when it runs after the original. Where the plugin changes one value
   inside a function, the hook changes that value (the tilt range, the repeat
   grade, the bracket loop's condition).
+
+### DisableDoram
+
+`CSession::LoadExternalSettings` is the only writer of `m_makeableDoram`
+(`MakeableRace.Doram`); the character creation windows read it. A hook at the
+end of that function (`CaravanExternalSettingsLoaded`, a general "settings
+loaded" point) clears it, as the plugin's after-detour does.

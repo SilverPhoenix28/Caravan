@@ -229,6 +229,10 @@ class PluginCapability:
 # each changes the original client's behaviour in a way some servers or
 # players do not want.
 PLUGIN_CAPABILITIES: list[PluginCapability] = [
+    PluginCapability("disable-doram", "CARAVAN_DISABLE_DORAM", "DisableDoram", "Disable Doram",
+                     "no Doram race at character creation",
+                     "The character creation screen shows the Doram race as 'coming soon' and refuses it, as if "
+                     "the server's ExternalSettings had MakeableRace.Doram = false."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

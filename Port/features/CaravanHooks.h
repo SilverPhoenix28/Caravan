@@ -23,6 +23,7 @@
 //   UI/Window/WindowMgrState.cpp     UIWindowMgr::SendFlagEffect
 //
 // Plugin capabilities (Port/features/plugins/<Plugin>.cpp, one per plugin):
+//   DisableDoram         Client/Session/Session.cpp: end of CSession::LoadExternalSettings
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -154,5 +155,9 @@ bool CaravanSendFlagEmote(CMode& mode, int hotkey);
 // Each follows the rodecomp-plugin of the same name, with that plugin's
 // settings from a built-in <Plugin>.toml (features/BuiltInSettings.h). Off,
 // each returns its "no change" answer.
+
+// After CSession::LoadExternalSettings read the ExternalSettings tables.
+// CARAVAN_DISABLE_DORAM: clears m_makeableDoram.
+void CaravanExternalSettingsLoaded(CSession& session);
 
 #endif  // __cplusplus

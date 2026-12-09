@@ -3138,6 +3138,9 @@ void CSession::LoadExternalSettings() {
   if (this->m_maxLevelEffect4th == -1 || this->m_maxLevelEffect4thSub == -1) {
     ShowErrorDialog(OBFUSCATE_ARRAY_TEXT("Error ExternSettings Value", 0x81D175D33BC75123ULL, char), 0);
   }
+#if defined(RODECOMP_PORT)
+  CaravanExternalSettingsLoaded(*this);
+#endif
 }
 
 // INLINED
