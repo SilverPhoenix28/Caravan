@@ -32,6 +32,7 @@
 #include "Utility/Text/TextTokens.h"
 #include "features/CustomPaths.h"
 #include "features/DataIni.h"
+#include "features/InventoryTabs.h"
 #include "features/PluginSettings.h"
 #include "features/TextPatterns.h"
 #include "net/ServerRedirect.h"
@@ -114,6 +115,11 @@ constexpr bool kMultipleInstances = true;
 #else
 constexpr bool kMultipleInstances = false;
 #endif
+#if defined(CARAVAN_INVENTORY_ICON_TABS)
+constexpr bool kInventoryIconTabs = true;
+#else
+constexpr bool kInventoryIconTabs = false;
+#endif
 // CARAVAN_TEXT_CODE_PAGE: the code page every langtype keeps its text in
 // (CARAVAN_TEXT_CODE_PAGE_NUMBER, 1252 by default); 0 keeps the service's.
 #if defined(CARAVAN_TEXT_CODE_PAGE)
@@ -140,6 +146,7 @@ void LogCapabilities() {
   add(kSkipEula, "skip EULA");
   add(kSkipSso, "skip SSO login");
   add(kMultipleInstances, "multiple instances");
+  add(kInventoryIconTabs, "inventory icon tabs");
   const std::string textCodePage = "text code page " + std::to_string(kTextCodePage);
   add(kTextCodePage != 0, textCodePage.c_str());
   PORT_LOG_INFO("Caravan capabilities: %s", list.empty() ? "none (the client's own behaviour)" : list.c_str());
@@ -670,4 +677,14 @@ int CaravanLoginWindowState(int state) {
     return LOGIN_STATE_CONNECT_ACCOUNT_SERVER;
   }
   return state;
+}
+
+void CaravanInventoryTabsCreated(UITabControl& tabs) {
+  if (kInventoryIconTabs) {
+    caravan::SetUpInventoryTabStrip(tabs);
+  }
+}
+
+bool CaravanDrawVerticalTab(UITabControl& tabs, int index) {
+  return kInventoryIconTabs && caravan::DrawInventoryTabStrip(tabs, index);
 }

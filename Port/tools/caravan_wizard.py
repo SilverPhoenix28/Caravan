@@ -144,6 +144,15 @@ CAPABILITIES = [
         "(Brazil) already uses 1252. Not for Korean, Japanese or Chinese servers: their names in the UTF-8 "
         "tables would become '?'.",
     ),
+    Capability(
+        "inventory-icon-tabs",
+        "CARAVAN_INVENTORY_ICON_TABS",
+        "Inventory icon tabs",
+        "the inventory's tabs as icons, like later clients",
+        "Draws the inventory's four tabs (usable, equipment, etc., favourites) as icons instead of vertical "
+        "text, as later clients do.",
+        recommended=False,
+    ),
 ]
 
 DEFAULT_TEXT_CODE_PAGE = 1252

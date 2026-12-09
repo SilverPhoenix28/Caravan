@@ -237,6 +237,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Skip SSO login | `CARAVAN_SKIP_SSO` | logs in with the account and password typed in the login window (the plain login packet rAthena checks) for every langtype; Korean, Brazilian (12) and French clients otherwise send the launcher's SSO token, so the login window cannot log in (the ClientInfo plugin's AlwaysSendLogin) |
 | Allow multiple instances | `CARAVAN_MULTIPLE_INSTANCES` | lets several clients run at once on Windows (Linux and macOS always allow it) |
 | Text code page for every langtype | `CARAVAN_TEXT_CODE_PAGE` | keeps the client's text in one code page, `CARAVAN_TEXT_CODE_PAGE_NUMBER` (default 1252), whatever the langtype: accents typed in the chat (é ç ã) work with the English langtypes too, which otherwise use the port's Korean ANSI code page. Unlike `RODECOMP_CODEPAGE`, file names stay Korean. Not for Korean, Japanese or Chinese servers (their names in UTF-8 tables become `?`). Wizard: `--text-code-page N` |
+| Inventory icon tabs | `CARAVAN_INVENTORY_ICON_TABS` | draws the inventory's four tabs (usable, equipment, etc., favourites) as icons, like later clients, from `basic_interface\tab_pri_01.bmp` to `tab_pri_04.bmp` in your data folder or GRF (the Latin American client has them; this client's data does not); without them the text tabs stay. Not in the wizard's recommended set |
 
 The wizard asks for the preset (on Windows `windows-clang-cl` first, the
 default with `--yes`; `windows-msvc` first when the compiler environment has
