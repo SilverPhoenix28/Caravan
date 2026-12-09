@@ -1941,3 +1941,17 @@ line) and at the end of `CSession::GetTalkType` (`UnknownCommands`).
 `CaravanOptionLookupScope` (CaravanHooks.h) so the rewrite stays off for
 them, as the plugin counts its own detours of both. WARP's EnableShowName is
 `CARAVAN_SERVICE_FIXES`' `ServiceFlags`.
+
+### ChatBoxLimits
+
+Each input box's `OnCreate` sets `maximum = 70`; the hook after that line
+replaces it. The plugin's ranges stay: 255 fits the 256-byte buffers chat
+rooms and whispers copy into, 361 the `0x16A` buffer of
+`SendNpcInputText`. NPC dialogs: `ProcessIncomingPackets` copies
+`ZC_SAY_DIALOG(2)` text into a `char[0x803]` without a length check (2 KB
+on the stack of a client function; a server can overflow it). The plugin
+reaches the same point by rewriting the packet in `CConnection::ReadPacket`;
+Caravan's hook at the two cases shows a text that does not fit itself, from
+a 4096-byte buffer, cut to `NpcDialog - 1` bytes, and leaves shorter text to
+the client. Caravan's default chat box is 200 characters (the server may
+still cut a longer line); the other boxes stay at 70.

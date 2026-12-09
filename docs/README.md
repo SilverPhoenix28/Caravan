@@ -250,6 +250,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Korean notices off | `CARAVAN_KOREAN_NOTICES` | plugin KoreanNotices: the Korean hourly banner is never drawn; `PlayTimeNotice` off (Caravan's default; on in the plugin) removes the hourly Korean "%d hours have passed" notice shown on every langtype; `HelpMessage` (default off) keeps Korea's help lines and play-time request after login |
 | Hide features | `CARAVAN_HIDE_FEATURES` | plugin HideFeatures: `CashShop` (no Cash Shop window or call button, the hotkey does nothing), `Roulette` (no Roulette window or open button), `GravityImages` (no Gravity logo, age rating or ads on the login screen), all on; `ShowRoulette` (needs `Roulette` off) brings the Roulette open button back |
 | Slash commands | `CARAVAN_SLASH_COMMANDS` | plugin SlashCommands: `Who` (/w and /who show the player count on every service type, as a number), `HideBuildInfo` (/buildinfo without the build date), both on; `UnknownCommands` (off, experimental) sends an unknown /command as chat |
+| Chat box limits | `CARAVAN_CHAT_BOX_LIMITS` | plugin ChatBoxLimits: maximum characters of the chat (`ChatBox`, 200 in Caravan's default, 70 in the plugin's), chat room, whisper (1-255) and NPC input (1-361) boxes, the game's 70 otherwise; `NpcDialog` (2052-4096 bytes) the longest NPC dialog text shown |
 
 Rows that start with "plugin <Name>" are one rodecomp-plugin each and take
 that plugin's settings from a `<Name>.toml` built into the client, in the

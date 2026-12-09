@@ -1,0 +1,27 @@
+# Caravan's default ChatBoxLimits settings, built into the client when
+# CARAVAN_CHAT_BOX_LIMITS is on and CARAVAN_CHAT_BOX_LIMITS_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the ChatBoxLimits plugin's
+# plugins/ChatBoxLimits.toml. The main chat box is 200 here (70,
+# the game's, in the plugin); the server may still cut longer lines.
+
+# Maximum characters in the main chat input box (1-255; the game uses 70).
+[settings.ChatBox]
+value = 200
+
+# Maximum characters in the chat room input box (1-255; the game uses 70).
+[settings.ChatRoomBox]
+value = 70
+
+# Maximum characters in a whisper window's input box (1-255; the game uses 70).
+[settings.WhisperBox]
+value = 70
+
+# Maximum characters in the box NPCs open to ask for text (megaphones,
+# names; 1-361; the game uses 70).
+[settings.NpcInputBox]
+value = 70
+
+# Largest NPC dialog text shown, in bytes (2052-4096; the game's buffer holds
+# 2052, and longer text overflows it).
+[settings.NpcDialog]
+value = 2052

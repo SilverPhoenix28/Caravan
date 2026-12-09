@@ -109,6 +109,9 @@
 #include "Utility/Cipher/LocalEncryptedName.h"
 #include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 #include "Resource/MSGSTRINGID.h"
 
@@ -1756,6 +1759,9 @@ void UIChatRoomWnd::OnCreate(int, int) {
   this->edit->SetSize(this->geometry.width - 30, 16);
   this->edit->Move(3, this->geometry.height - 18);
   this->edit->maximum = 70;
+#if defined(RODECOMP_PORT)
+  this->edit->maximum = CaravanInputBoxLimit(CaravanChatRoomBox, this->edit->maximum);
+#endif
   this->edit->Background(242, 242, 242);
   this->AddChild(this->edit);
   g_windowMgr.SetFocus(this->edit);

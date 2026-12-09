@@ -25244,6 +25244,11 @@ void CGameMode::ProcessIncomingPackets() {
       break;
     }
     case ID_ZC_SAY_DIALOG: {
+#if defined(RODECOMP_PORT)
+      if (CaravanShowSayDialog(*this, g_gameModePacketBuffer, false)) {
+        break;
+      }
+#endif
       const auto* packet = reinterpret_cast<const PACKET_ZC_SAY_DIALOG*>(g_gameModePacketBuffer);
       this->isOnQuest = 1;
       this->lastNaid = packet->npcId;
@@ -25269,6 +25274,11 @@ void CGameMode::ProcessIncomingPackets() {
       break;
     }
     case ID_ZC_SAY_DIALOG2: {
+#if defined(RODECOMP_PORT)
+      if (CaravanShowSayDialog(*this, g_gameModePacketBuffer, true)) {
+        break;
+      }
+#endif
       const auto* packet = reinterpret_cast<const PACKET_ZC_SAY_DIALOG2*>(g_gameModePacketBuffer);
       this->isOnQuest = 1;
       this->lastNaid = packet->npcId;

@@ -188,6 +188,8 @@ caravan_plugin_capability(CARAVAN_HIDE_FEATURES HideFeatures
   "No Cash Shop, no Roulette, no Gravity images on the login screen (each a setting)")
 caravan_plugin_capability(CARAVAN_SLASH_COMMANDS SlashCommands
   "/who on every service type, no build date in /buildinfo, optionally unknown /commands sent as chat")
+caravan_plugin_capability(CARAVAN_CHAT_BOX_LIMITS ChatBoxLimits
+  "Longer chat, chat room, whisper and NPC input boxes, longer NPC dialog text")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

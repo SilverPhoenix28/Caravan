@@ -42,6 +42,9 @@
 //   SlashCommands        Client/Mode/LoginMode.cpp: GetUserCountText;
 //   SlashCommands        Client/Session/Session.cpp: end of CSession::GetTalkType;
 //   SlashCommands        Contents/Configuration/ServiceOptions.cpp: SetOption, FindServiceOption
+//   ChatBoxLimits        UI/Shortcuts/UIShortCutWnd.cpp, UI/Dialogs/UIMessageBox.cpp,
+//   ChatBoxLimits        UI/Acceptance/UIChooseSellBuyWnd.cpp: the four input boxes' maximum = 70;
+//   ChatBoxLimits        Client/Mode/GameModePackets.cpp: ZC_SAY_DIALOG / ZC_SAY_DIALOG2
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -244,5 +247,13 @@ struct CaravanOptionLookupScope {
   CaravanOptionLookupScope(const CaravanOptionLookupScope&) = delete;
   CaravanOptionLookupScope& operator=(const CaravanOptionLookupScope&) = delete;
 };
+
+// CARAVAN_CHAT_BOX_LIMITS: the maximum of input box `box` (CaravanInputBox),
+// given the client's `maximum` (70); true when a ZC_SAY_DIALOG (or, with
+// `overlay`, ZC_SAY_DIALOG2) `packet` too long for the client's buffer was
+// shown here.
+enum CaravanInputBox { CaravanChatBox, CaravanChatRoomBox, CaravanWhisperBox, CaravanNpcInputBox };
+int CaravanInputBoxLimit(int box, int maximum);
+bool CaravanShowSayDialog(CGameMode& mode, const unsigned char* packet, bool overlay);
 
 #endif  // __cplusplus

@@ -10,6 +10,9 @@
 #include "Client/Session/Session.h"
 #include "Client/Input/Mouse.h"
 #include "Client/Mode/ModeDragState.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 #include "Client/Mode/ModeEvents.h"
 #include "Client/Mode/CMode.h"
 #include "Client/Mode/CGameMode.h"
@@ -1515,6 +1518,9 @@ void UINewChatWnd::OnCreate(int width, int height) {
   this->m_chatEdit->SetSize(460, 16);
   this->m_chatEdit->Move(110, this->geometry.height - this->m_inputAreaHeight + 4);
   this->m_chatEdit->maximum = 70;
+#if defined(RODECOMP_PORT)
+  this->m_chatEdit->maximum = CaravanInputBoxLimit(CaravanChatBox, this->m_chatEdit->maximum);
+#endif
   this->m_chatEdit->Background(240, 240, 240);
   this->AddChild(this->m_chatEdit);
   this->m_inputEdit = this->m_chatEdit;

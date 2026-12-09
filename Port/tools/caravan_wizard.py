@@ -270,6 +270,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "/who everywhere, no build date in /buildinfo",
                      "/w and /who show the online player count on every service type, /buildinfo hides the build "
                      "date, and optionally unknown /commands are sent to the server as chat."),
+    PluginCapability("chat-box-limits", "CARAVAN_CHAT_BOX_LIMITS", "ChatBoxLimits", "Chat box limits",
+                     "a 200-character chat box, longer NPC dialogs",
+                     "Raises the 70-character limit of the chat (200 in Caravan's default), chat room, whisper and "
+                     "NPC input boxes, and the size of NPC dialog text."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

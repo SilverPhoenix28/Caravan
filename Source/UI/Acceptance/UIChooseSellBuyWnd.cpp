@@ -8208,6 +8208,9 @@ void UINpcTextEditDialogWnd::OnCreate(int, int) {
   this->edit->SetSize(this->geometry.width - 77, 16);
   this->edit->Move(15, 22);
   this->edit->maximum = 70;
+#if defined(RODECOMP_PORT)
+  this->edit->maximum = CaravanInputBoxLimit(CaravanNpcInputBox, this->edit->maximum);
+#endif
   this->edit->Background(232, 232, 232);
   this->edit->SetText("");
   this->AddChild(this->edit);
@@ -9759,6 +9762,9 @@ void UIWhisperWnd::OnCreate(int, int) {
   this->m_edit->SetSize(this->geometry.width - 30, 16);
   this->m_edit->Move(3, this->geometry.height - 18);
   this->m_edit->maximum = 70;
+#if defined(RODECOMP_PORT)
+  this->m_edit->maximum = CaravanInputBoxLimit(CaravanWhisperBox, this->m_edit->maximum);
+#endif
   this->m_edit->Background(255, 0, 255);
   this->m_edit->TextColor(255, 255, 255, 0xFFFFFFFF);
   this->AddChild(this->m_edit);
