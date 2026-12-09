@@ -1195,8 +1195,8 @@ TranslateText, AllowMultipleInstances).
   has no such executable to hook. The behaviour is reimplemented in
   `Port/features/`, following each plugin's documented decisions; the code is
   Caravan's own (the plugins repository carries no licence).
-- **Hook points.** `Source/` calls `features/CaravanHooks.h` at seventeen places
-  in nine units (plus `luaL_loadfile` in `ThirdParty/lua`, for custom paths), each inside `#if defined(RODECOMP_PORT)` (no comments, no
+- **Hook points.** `Source/` calls `features/CaravanHooks.h` at nineteen places
+  in eleven units (plus `luaL_loadfile` in `ThirdParty/lua`, for custom paths), each inside `#if defined(RODECOMP_PORT)` (no comments, no
   new literals): the instance mutex, the `data.grf` load and both sides of
   `InitializeServiceStrings` (`Launcher.cpp`), `PakRegistry::Read`,
   `UIWindow::DrawTextAt` / `DrawRightAlignedText`, `CConnection::Connect`,
@@ -1689,3 +1689,43 @@ TranslateText, AllowMultipleInstances).
   / `KillBall`, `CJupitelThunderHit::ProcessEmitter` /
   `ProcessHitEmitter`) are only called from that unit, so GCC / Clang need no
   out-of-line copy (compare "Typical link failure" in the sync skill).
+
+## Inventory icon tabs (2026-12-09)
+
+Requested: the inventory's tabs as icons, as in the Latin American client,
+whose storage window this client already matches once its bitmaps are in
+the data folder.
+
+- **What the client does.** `UIItemWnd::OnCreate` builds a `UITabControl`
+  with four text labels (`MSI_STORE_TABNAME_0`, `MSI_INVENTORY_TABNAME_1`,
+  `MSI_STORE_TABNAME_6`, `MSI_INVENTORY_TABNAME_3`) and
+  `UITabControl::DrawVerticalTab` writes them as vertical text; no bitmap
+  is involved, so no data file can change it. The storage window, by
+  contrast, already draws bitmaps (`UITab` style 3, `tab_item_0N.bmp`).
+- **Where later clients' icons are.** `basic_interface\tab_pri_01.bmp` to
+  `tab_pri_04.bmp` (21x134): the whole four-tab strip, one image per active
+  tab (its icon in colour, the favourites tab blue). The name says nothing
+  about the inventory, so a name search missed them; matching the icons cut
+  from a screenshot of the Latin American client against every UI bitmap
+  found them, and the strip matches that screenshot pixel for pixel at
+  window (0, 17), its last column on the window's divider line. The Korean
+  data of February 2026 does not have them.
+- **The change.** Capability `CARAVAN_INVENTORY_ICON_TABS` (off by default,
+  not in the recommended set: it changes the original look). Two hook points:
+  after `OnCreate` added the tabs, `CaravanInventoryTabsCreated` gives the
+  tab control the strip's size and position and tab heights of 34, 34, 34, 35
+  (`caravan::TabStripHeights`, unit-tested): the control steps by
+  height - 1 and is sum(height - 1) + 1 tall, so this makes it exactly 134
+  tall with the strip's 33-row steps. At the start of `DrawVerticalTab`,
+  `CaravanDrawVerticalTab` draws `tab_pri_0<active + 1>.bmp` for index 0 and
+  nothing for the others. Selecting, dragging an item onto the favourites tab
+  (`TabAt`) and the "new" mark (`Paint`) stay the client's code.
+  `TabAt` sums whole heights, so its boundaries fall at rows 34, 68, 102
+  against the drawn 34, 67, 100: at most two rows off, as for every tab control.
+- **Fallbacks.** No `tab_pri_01.bmp` at window creation: nothing changes.
+  The drawing also checks that the control has the bitmap's size, so a
+  strip appearing later (another skin) never draws over text-tab geometry,
+  and identifies the inventory's control through `g_windowMgr.itemWnd`
+  rather than a stored pointer that a later window could reuse. The names go
+  through `Resolve`, so skins can replace the strip.
+

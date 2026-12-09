@@ -1,12 +1,14 @@
 // Caravan's optional capabilities, the parts that need no client:
-// DATA.INI parsing (CARAVAN_DATA_INI), text patterns (CARAVAN_TRANSLATE_TEXT)
-// and path redirects (CARAVAN_CUSTOM_PATHS).
+// DATA.INI parsing (CARAVAN_DATA_INI), text patterns (CARAVAN_TRANSLATE_TEXT),
+// path redirects (CARAVAN_CUSTOM_PATHS) and the inventory tab strip layout
+// (CARAVAN_INVENTORY_ICON_TABS).
 #include <string>
 #include <vector>
 
 #include "TestMain.h"
 #include "features/CustomPaths.h"
 #include "features/DataIni.h"
+#include "features/InventoryTabs.h"
 #include "features/PluginSettings.h"
 #include "features/TextPatterns.h"
 
@@ -151,6 +153,26 @@ void TestPathRedirects() {
   PORT_CHECK(!redirects.Resolve("", out));
 }
 
+// The tab_pri strips are 21x134 with four tabs, their borders 33 rows apart
+// (rows 1, 34, 67, 100, 133). UITabControl steps by height - 1 and is
+// sum(height - 1) + 1 tall: the heights must make it exactly 134 tall with
+// 33-row steps, or the bitmap would be cut or the tabs misplaced.
+void TestTabStripHeights() {
+  const std::vector<int> heights = caravan::TabStripHeights(134, 4);
+  PORT_CHECK((heights == std::vector<int>{34, 34, 34, 35}));
+  int offset = 0;
+  std::vector<int> borders;
+  for (const int height : heights) {
+    borders.push_back(offset);
+    offset += height - 1;
+  }
+  PORT_CHECK((borders == std::vector<int>{0, 33, 66, 99}));
+  PORT_CHECK(offset + 1 == 134);
+  PORT_CHECK((caravan::TabStripHeights(10, 1) == std::vector<int>{10}));
+  PORT_CHECK(caravan::TabStripHeights(134, 0).empty());
+  PORT_CHECK(caravan::TabStripHeights(5, 4).empty());
+}
+
 }  // namespace
 
 int main() {
@@ -159,5 +181,6 @@ int main() {
   TestCustomPathsToml();
   TestPluginSettings();
   TestPathRedirects();
+  TestTabStripHeights();
   return port::test::Finish();
 }

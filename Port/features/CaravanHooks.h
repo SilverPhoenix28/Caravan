@@ -17,6 +17,8 @@
 //   Contents/Jobs/JobInheritance.cpp CSession::ValidateCharacterName
 //   Client/Mode/LoginMode.cpp        the account login packet (CLoginMode::OnChangeState),
 //                                    the login window's next state (CLoginMode::SendMsg)
+//   UI/Items/UIItemWindows.cpp       UIItemWnd::OnCreate (the inventory's tabs)
+//   UI/Lists/UIScrollBar.cpp         UITabControl::DrawVerticalTab
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -40,6 +42,7 @@ const char* CaravanCustomPath(const char* path);
 }
 
 class PakRegistry;
+class UITabControl;
 struct sockaddr_in;
 
 // CARAVAN_MULTIPLE_INSTANCES: true lets WinMain start although another client
@@ -111,5 +114,14 @@ bool CaravanSkipMessageRot();
 // ServiceFlags: true makes CSession::SetServiceFlags store the server's
 // service flags for every service type.
 bool CaravanAlwaysStoreServiceFlags();
+
+// CARAVAN_INVENTORY_ICON_TABS (features/InventoryTabs.h): the inventory's
+// tabs drawn from basic_interface\tab_pri_0N.bmp when the data has them.
+// CaravanInventoryTabsCreated gives the inventory's tab control the strip's
+// geometry once UIItemWnd::OnCreate added the tabs; CaravanDrawVerticalTab
+// returns true when it drew tab `index` of `tabs` itself, so
+// UITabControl::DrawVerticalTab draws no text tab.
+void CaravanInventoryTabsCreated(UITabControl& tabs);
+bool CaravanDrawVerticalTab(UITabControl& tabs, int index);
 
 #endif  // __cplusplus

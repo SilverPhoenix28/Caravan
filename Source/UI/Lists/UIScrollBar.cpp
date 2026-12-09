@@ -10,6 +10,9 @@
 #include "Contents/Skin/SkinMgr.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "UI/Lists/UIScrollBar.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 #include "UI/Lists/UIScrollBarVariants.h"
 #include "UI/Lists/ScrollBarState.h"
 #include "Contents/Items/ItemDescription.h"
@@ -1027,6 +1030,11 @@ void UITabControl::DragAndDrop(int argument1, int argument2, std::intptr_t argum
 // OFFSET: 0x0087F010
 // FUNCTION: fn_11269
 void UITabControl::DrawVerticalTab(int index) {
+#if defined(RODECOMP_PORT)
+  if (CaravanDrawVerticalTab(*this, index)) {
+    return;
+  }
+#endif
   const int width = this->widths[index];
   const int textHeight =
     this->VerticalTextHeight(this->labels[index].c_str(), 0, 0, this->fontSize, 0);

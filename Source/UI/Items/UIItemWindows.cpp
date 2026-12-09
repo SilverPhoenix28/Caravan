@@ -131,6 +131,9 @@
 #include "UI/Edit/UIEditCtrlHelpers.h"
 #include "UI/Edit/UICandidateWnd.h"
 #include "UI/Items/UIMakeTargetProcessWnd.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 constexpr int kMsPerSecond = 1000;
 constexpr int kMsPerMinute = 60 * kMsPerSecond;
@@ -7202,6 +7205,9 @@ void UIItemWnd::OnCreate(int width, int height) {
   UITabControl* tabControl = this->tabs;
   tabControl->colors[3] = selectedColor;
   tabControl->Invalidate();
+#if defined(RODECOMP_PORT)
+  CaravanInventoryTabsCreated(*tabControl);
+#endif
 
   this->lockDropBox = new (std::nothrow) UICheckBox();
   this->lockDropBox->SetSize(14, 11);
