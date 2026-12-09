@@ -258,6 +258,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "item description wrapping, Tetra Vortex black screen",
                      "Item descriptions and tooltips with an unclosed '[' wrap at the right place, and Tetra Vortex "
                      "no longer darkens the whole screen."),
+    PluginCapability("korean-notices", "CARAVAN_KOREAN_NOTICES", "KoreanNotices", "No Korean notices",
+                     "no hourly banner or Korean play-time notice",
+                     "Removes the Korean hourly banner and, in Caravan's default, the hourly Korean play-time notice "
+                     "(shown on every langtype) and the help lines printed after login on Korea."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

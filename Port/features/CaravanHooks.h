@@ -32,6 +32,9 @@
 //   CamAngle             Client/Mode/GameMode.cpp: end of InitializeCamera, ProcessRightButtonDrag's range
 //   ClientFixes          UI/Text/TextWrapping.cpp: WrapRichText's "[...]" loop;
 //   ClientFixes          Contents/Effects/Core/RagEffect.cpp: end of CRagEffect::TetraVortexPillar
+//   KoreanNotices        Render/Renderer.cpp: CRenderer::DrawHourlyBanner;
+//   KoreanNotices        Client/Mode/GameMode.cpp: InitializeState's Korean help block;
+//   KoreanNotices        Client/Mode/GameModePackets.cpp: ProcessIncomingPackets' play-time notice
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -199,5 +202,13 @@ float CaravanCameraTiltRange(float range);
 // end of CRagEffect::TetraVortexPillar (TetraVortexBlack).
 bool CaravanIgnoreTextBrackets();
 void CaravanTetraVortexPillar(CRagEffect& effect, char kind);
+
+// CARAVAN_KOREAN_NOTICES: true makes CRenderer::DrawHourlyBanner draw
+// nothing; true skips InitializeState's Korean help lines and play-time
+// request (HelpMessage off); true marks the hourly play-time notice as shown
+// (PlayTimeNotice off).
+bool CaravanHideHourlyBanner();
+bool CaravanSkipLoginHelp();
+bool CaravanSkipPlayTimeNotice();
 
 #endif  // __cplusplus

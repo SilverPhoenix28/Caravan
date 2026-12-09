@@ -1,0 +1,16 @@
+# Caravan's default KoreanNotices settings, built into the client when
+# CARAVAN_KOREAN_NOTICES is on and CARAVAN_KOREAN_NOTICES_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the KoreanNotices plugin's
+# plugins/KoreanNotices.toml. The hourly banner is always hidden.
+# PlayTimeNotice is off here (on in the plugin): the Korean notice shows
+# on every langtype, and removing it is the reason to turn this on.
+
+# On Korea (langtype 0), the first map after login prints the help lines and
+# the remaining play time in chat. Off skips both.
+[settings.HelpMessage]
+value = false
+
+# Every full hour after login, a Korean "%d hours have passed" notice,
+# whatever the server language. Off removes it.
+[settings.PlayTimeNotice]
+value = false

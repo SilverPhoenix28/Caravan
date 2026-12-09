@@ -1901,3 +1901,13 @@ plugin sets the frame-fade primitive's `totalTexture` from 8 to 0, but then
 `RenderTeiFacingSlots` skips a slot with alpha <= 0 and `PrimFrameFade` only
 lowers it, so nothing of it is drawn while the effect keeps its timing.
 Both are on in Caravan's default file (off in the plugin's).
+
+### KoreanNotices
+
+Three hook points: `CRenderer::DrawHourlyBanner` returns at once (the
+plugin resets the banner's state every frame instead), `InitializeState`'s
+`ServiceKorea` help block gets `&& !CaravanSkipLoginHelp()`, and before
+`ProcessIncomingPackets` tests `g_playTimeNoticeHours != elapsedHours` the
+hook stores `elapsedHours` there, as the plugin does, so the notice counts as
+shown. The play-time notice is a Korean literal on every langtype, which is
+why Caravan's default turns it off (the plugin keeps it).

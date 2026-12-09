@@ -183,6 +183,9 @@
 #include "Contents/Effects/Primitives/EffectPrimitiveState.h"
 #include "Utility/Math/ClientAngles.h"
 #include <new>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 constexpr int kMsPerMinute = 60000;
 constexpr int kMsPerHour = 60 * kMsPerMinute;
@@ -24291,6 +24294,11 @@ void CGameMode::ProcessIncomingPackets() {
   memset(g_gameModePacketBuffer, 0, sizeof(g_gameModePacketBuffer));
   if (!g_replayAnimationScaling) {
     const int elapsedHours = (timeGetTime() - g_session.m_loginAcceptTime) / kMsPerHour;
+#if defined(RODECOMP_PORT)
+    if (CaravanSkipPlayTimeNotice()) {
+      g_playTimeNoticeHours = elapsedHours;
+    }
+#endif
     if (elapsedHours > 0 && g_playTimeNoticeHours != elapsedHours) {
       if (UIBroadcastBalloon* balloon = this->EnsureBroadcastBalloon()) {
         std::uint32_t color = 0x62B0FF;

@@ -8171,7 +8171,11 @@ void CGameMode::InitializeState() {
   if (g_isStopByLogin) {
     g_isStopByLogin = 0;
     g_guildInfo.Init();
+#if defined(RODECOMP_PORT)
+    if (g_serviceType == ServiceKorea && !CaravanSkipLoginHelp()) {
+#else
     if (g_serviceType == ServiceKorea) {
+#endif
       g_modeMgr.currentMode->SendMsg(MM_PROCESS_TALK_TYPE, TT_EX_HELP, 0, 0, 0);
       this->SendMsg(MM_BILLING_INFO, 0, 0, 0, 0);
     }

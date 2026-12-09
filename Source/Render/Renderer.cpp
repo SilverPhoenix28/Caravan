@@ -21,6 +21,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <windows.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 enum HourlyBannerState : char {
   HOURLY_BANNER_HIDDEN = 0,
@@ -133,6 +136,11 @@ void CRenderer::DrawBattleFieldIcon() {
 // OFFSET: 0x0055A7E0
 // FUNCTION: fn_46353
 void CRenderer::DrawHourlyBanner() {
+#if defined(RODECOMP_PORT)
+  if (CaravanHideHourlyBanner()) {
+    return;
+  }
+#endif
   SYSTEMTIME now;
   GetLocalTime(&now);
   if (now.wMinute == 0 && now.wSecond == 0 && s_hourlyBannerState == HOURLY_BANNER_HIDDEN) {
