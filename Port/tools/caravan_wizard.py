@@ -12,9 +12,10 @@ question has a command-line flag, so it also runs unattended:
     python3 Port/tools/caravan_wizard.py --preset linux-gcc --enable clientinfo,data-ini --yes
     python3 Port/tools/caravan_wizard.py --recommended --yes
 
-The interactive wizard starts from the recommended set (every capability but
-"read data folder first" and DATA.INI, which depend on how the RO folder is
-laid out) and shows it as a checklist to change with the arrow keys and Space.
+The interactive wizard starts from the recommended set (the client setup most
+servers need; see --list) and shows the capabilities as a checklist in groups,
+scrolled to fit the terminal: arrow keys move, Left/Right jump between groups,
+Space toggles, g toggles a group.
 With stdin or stdout not a terminal it uses numbered text prompts instead, so
 answers can be piped in.
 
@@ -33,7 +34,7 @@ import shlex
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -47,6 +48,7 @@ class Capability:
     summary: str  # one line for the checklist
     description: str
     recommended: bool = True  # ticked by the wizard and --recommended
+    group: str = ""  # CAPABILITY_GROUPS
 
 
 CAPABILITIES = [
@@ -316,6 +318,33 @@ for _plugin in PLUGIN_CAPABILITIES:
         f"Port/features/defaults/{_plugin.plugin}.toml.", True))
 
 
+# The checklist, --list and the plan show the capabilities in these groups, in
+# this order; --enable, saved selections and CI use the keys, so the order is
+# free to change.
+CAPABILITY_GROUPS: list[tuple[str, list[str]]] = [
+    ("Server and login", ["clientinfo", "skip-eula", "skip-sso", "service-fixes", "network-tweaks",
+                          "input-limits", "character-deletion", "disable-doram"]),
+    ("Data and text", ["data-folder-first", "data-ini", "custom-paths", "translate", "text-code-page",
+                       "korean-notices", "ignore-errors"]),
+    ("Chat", ["chat-filters", "chat-repeat", "chat-box-limits", "slash-commands", "flag-emotes"]),
+    ("Interface", ["hide-features", "inventory-icon-tabs", "ap-bar-all-jobs", "fix-minimap-window-fps"]),
+    ("Graphics and camera", ["vsync", "aura-limits", "client-fixes", "cam-angle", "free-indoor-camera"]),
+    ("Window and system", ["window-frame", "multi-instance"]),
+]
+
+
+def _grouped(capabilities: list[Capability]) -> list[Capability]:
+    place = {key: (group_index, key_index, name)
+             for group_index, (name, keys) in enumerate(CAPABILITY_GROUPS) for key_index, key in enumerate(keys)}
+    missing = [capability.key for capability in capabilities if capability.key not in place]
+    assert not missing, f"capabilities without a group in CAPABILITY_GROUPS: {missing}"
+    ordered = sorted(capabilities, key=lambda capability: place[capability.key][:2])
+    return [replace(capability, group=place[capability.key][2]) for capability in ordered]
+
+
+CAPABILITIES[:] = _grouped(CAPABILITIES)
+
+
 PRESETS = {
     "Darwin": ["macos-clang", "macos-clang-x64"],
     "Linux": ["linux-gcc", "linux-clang"],
@@ -460,7 +489,8 @@ def arrow_keys_available() -> bool:
 
 
 class KeyReader:
-    """Context manager that yields key names: up, down, home, end, space, enter, or the character typed."""
+    """Context manager that yields key names: up, down, left, right, home, end, pgup, pgdn, space, enter, or the
+    character typed."""
 
     def __enter__(self) -> "KeyReader":
         self._saved = None
@@ -488,7 +518,8 @@ class KeyReader:
             if key == "\x03":
                 raise KeyboardInterrupt
             if key in ("\x00", "\xe0"):  # an extended key: its code follows
-                return {"H": "up", "P": "down", "G": "home", "O": "end"}.get(msvcrt.getwch(), "")
+                return {"H": "up", "P": "down", "K": "left", "M": "right", "G": "home", "O": "end",
+                        "I": "pgup", "Q": "pgdn"}.get(msvcrt.getwch(), "")
         else:
             key = self._read_byte()
             if key == "\x1b":
@@ -511,8 +542,9 @@ class KeyReader:
             sequence += self._read_byte()
             if sequence[-1].isalpha() or sequence[-1] == "~":
                 break
-        return {"[A": "up", "OA": "up", "[B": "down", "OB": "down", "[H": "home", "OH": "home",
-                "[1~": "home", "[F": "end", "OF": "end", "[4~": "end"}.get(sequence, "")
+        return {"[A": "up", "OA": "up", "[B": "down", "OB": "down", "[C": "right", "OC": "right",
+                "[D": "left", "OD": "left", "[H": "home", "OH": "home", "[1~": "home", "[F": "end", "OF": "end",
+                "[4~": "end", "[5~": "pgup", "[6~": "pgdn"}.get(sequence, "")
 
 
 @dataclass
@@ -521,21 +553,37 @@ class MenuItem:
     summary: str = ""
     details: str = ""
     tag: str = ""  # shown after the label, e.g. "*" for recommended
+    group: str = ""  # items of one group follow each other; a heading starts each group
 
 
 class Menu:
-    """An in-place menu: one line per item, the highlighted item's details below."""
+    """An in-place menu: a heading per group, one line per item, the highlighted item's details below.
 
-    def __init__(self, items: list[MenuItem], help_text: str, footer: str = "") -> None:
+    Only as many lines as fit the terminal are drawn, scrolled to keep the cursor in view: the redraw
+    moves the cursor back up over what it drew, which a terminal can only do within the screen.
+    """
+
+    def __init__(self, items: list[MenuItem], help_text: str) -> None:
         self.items = items
         self.help_text = help_text
-        self.footer = footer
         self.cursor = 0
+        self.top = 0  # first visible line
         self.drawn = 0  # lines drawn last time, to move back over them
-        self.width = max(40, shutil.get_terminal_size((100, 24)).columns - 1)
+        size = shutil.get_terminal_size((100, 24))
+        self.width = max(40, size.columns - 1)
         self.label_width = max(len(item.label) for item in items)
-        # The details area keeps the height of the longest one, so the menu does not jump.
-        self.details_height = max((len(self._details(item)) for item in items), default=0)
+        # ("group", name) or ("item", index), in display order.
+        self.lines: list[tuple[str, object]] = []
+        for index, item in enumerate(items):
+            if item.group and (index == 0 or items[index - 1].group != item.group):
+                self.lines.append(("group", item.group))
+            self.lines.append(("item", index))
+        # The details area keeps the height of the longest one (at most 6 lines), so the menu does not jump.
+        self.details_height = min(6, max((len(self._details(item)) for item in items), default=0))
+        # The screen less the details, the blank line and help line, the scroll line, and a line of the prompt above.
+        room = size.lines - self.details_height - 5
+        self.scrolls = len(self.lines) > room
+        self.height = max(5, room) if self.scrolls else len(self.lines)
 
     def _details(self, item: MenuItem) -> list[str]:
         return wrap(item.details, indent="    ", width=self.width).splitlines() if item.details else []
@@ -549,11 +597,12 @@ class Menu:
         pointer = "›" if active else " "
         label = item.label.ljust(self.label_width)
         tag = f" {item.tag}" if item.tag else "  "
-        plain = self._fit(f"  {pointer} {marker} {label}{tag}  {item.summary}")
+        indent = "  " if any(other.group for other in self.items) else ""
+        plain = self._fit(f"{indent}  {pointer} {marker} {label}{tag}  {item.summary}")
         if not COLOUR:
             return plain
         # Style the pieces of the fitted line: head (pointer, marker, label), tag, summary.
-        head_end = 5 + len(marker) + len(label)
+        head_end = len(indent) + 5 + len(marker) + len(label)
         tag_end = head_end + len(tag)
         head, tag_text, rest = plain[:head_end], plain[head_end:tag_end], plain[tag_end:]
         tag_text = style(tag_text, "yellow") if tag_text.strip() else tag_text
@@ -563,10 +612,36 @@ class Menu:
             return style(head, "green", "bold") + tag_text + style(rest, "dim")
         return head + tag_text + style(rest, "dim")
 
-    def draw(self, rows: list[str], final: bool = False) -> None:
-        lines = list(rows)
+    def group_row(self, name: str, note: str = "") -> str:
+        text = self._fit(f"  {name}" + (f"  {note}" if note else ""))
+        return style(text[: len(name) + 2], "bold") + style(text[len(name) + 2:], "dim")
+
+    def _scroll_to_cursor(self) -> None:
+        line = self.lines.index(("item", self.cursor))
+        if line > 0 and self.lines[line - 1][0] == "group" and line - 1 < self.top:
+            line -= 1  # show the group's heading with its first item
+        if line < self.top:
+            self.top = line
+        elif line >= self.top + self.height:
+            self.top = line - self.height + 1
+        self.top = max(0, min(self.top, len(self.lines) - self.height))
+
+    def draw(self, item_row, group_row=None, final: bool = False) -> None:
+        """item_row(index, active) and group_row(name) give the lines; the final draw shows every line."""
+        group_row = group_row or self.group_row
+        if final:
+            visible = self.lines
+        else:
+            self._scroll_to_cursor()
+            visible = self.lines[self.top:self.top + self.height]
+        lines = [group_row(value) if kind == "group" else item_row(value, not final and value == self.cursor)
+                 for kind, value in visible]
         if not final:
-            details = self._details(self.items[self.cursor])
+            if self.scrolls:
+                above, below = self.top, len(self.lines) - self.top - self.height
+                lines.append(style(self._fit(f"    {'↑ ' + str(above) + ' more' if above else '':12}"
+                                             f"{'↓ ' + str(below) + ' more' if below else ''}"), "dim"))
+            details = self._details(self.items[self.cursor])[: self.details_height]
             lines.append("")
             lines += [style(line, "dim") for line in details]
             lines += [""] * (self.details_height - len(details))
@@ -581,6 +656,10 @@ class Menu:
         out.flush()
         self.drawn = len(lines)
 
+    def _group_starts(self) -> list[int]:
+        return [index for index, item in enumerate(self.items)
+                if index == 0 or item.group != self.items[index - 1].group]
+
     def move(self, key: str) -> bool:
         last = len(self.items) - 1
         if key in ("up", "k"):
@@ -591,30 +670,58 @@ class Menu:
             self.cursor = 0
         elif key == "end":
             self.cursor = last
+        elif key == "pgup":
+            self.cursor = max(0, self.cursor - max(1, self.height - 2))
+        elif key == "pgdn":
+            self.cursor = min(last, self.cursor + max(1, self.height - 2))
+        elif key in ("right", "left"):
+            # The next / previous group's first item (left from inside a group: its own first item).
+            starts = self._group_starts()
+            if key == "right":
+                self.cursor = next((start for start in starts if start > self.cursor), starts[0])
+            else:
+                earlier = [start for start in starts if start < self.cursor]
+                self.cursor = earlier[-1] if earlier else starts[-1]
         else:
             return False
         return True
 
+    def group_of(self, index: int) -> set[int]:
+        group = self.items[index].group
+        return {other for other, item in enumerate(self.items) if item.group == group}
+
 
 def checklist_keys(items: list[MenuItem], chosen: set[int], presets: dict[str, tuple[str, set[int]]]) -> set[int]:
-    """Arrow keys move, Space toggles, a preset letter replaces the set, Enter accepts."""
-    letters = "   ".join(f"{letter} {name}" for letter, (name, _) in presets.items())
-    menu = Menu(items, f"↑/↓ move   Space toggle   {letters}   Enter continue")
+    """Arrow keys move, Space toggles, g toggles a group, a preset letter replaces the set, Enter accepts."""
+    letters = "  ".join(f"{letter} {name}" for letter, (name, _) in presets.items())
+    grouped = any(item.group for item in items)
+    menu = Menu(items, "")
     chosen = set(chosen)
+
+    def item_row(index: int, active: bool) -> str:
+        return menu.row(index, "[x]" if index in chosen else "[ ]", active, index in chosen)
+
+    def group_row(name: str) -> str:
+        members = [index for index, item in enumerate(items) if item.group == name]
+        return menu.group_row(name, f"{sum(index in chosen for index in members)}/{len(members)}")
+
     with KeyReader() as keys:
         while True:
-            menu.draw([menu.row(i, "[x]" if i in chosen else "[ ]", i == menu.cursor, i in chosen)
-                       for i in range(len(items))])
+            group_keys = "g group  ←/→ jump  " if grouped else ""
+            menu.help_text = f"{len(chosen)}/{len(items)} on   Space toggle  {group_keys}{letters}  Enter continue"
+            menu.draw(item_row, group_row)
             key = keys.read()
             if menu.move(key):
                 continue
             if key in ("space", "x"):
                 chosen ^= {menu.cursor}
+            elif grouped and key == "g":
+                members = menu.group_of(menu.cursor)
+                chosen = chosen - members if members <= chosen else chosen | members
             elif key.lower() in presets:
                 chosen = set(presets[key.lower()][1])
             elif key == "enter":
-                menu.draw([menu.row(i, "[x]" if i in chosen else "[ ]", False, i in chosen)
-                           for i in range(len(items))], final=True)
+                menu.draw(item_row, group_row, final=True)
                 return chosen
 
 
@@ -622,18 +729,20 @@ def choose_one_keys(items: list[MenuItem], default: int) -> int:
     """Arrow keys move, Enter picks."""
     menu = Menu(items, "↑/↓ move   Enter choose")
     menu.cursor = default
+
+    def item_row(index: int, active: bool) -> str:
+        return menu.row(index, "(•)" if index == menu.cursor else "( )", active, index == menu.cursor)
+
     with KeyReader() as keys:
         while True:
-            menu.draw([menu.row(i, "(•)" if i == menu.cursor else "( )", i == menu.cursor, False)
-                       for i in range(len(items))])
+            menu.draw(item_row)
             key = keys.read()
             if menu.move(key):
                 continue
             if key.isdigit() and 1 <= int(key) <= len(items):
                 menu.cursor = int(key) - 1
             elif key == "enter":
-                menu.draw([menu.row(i, "(•)" if i == menu.cursor else "( )", False, i == menu.cursor)
-                           for i in range(len(items))], final=True)
+                menu.draw(item_row, final=True)
                 return menu.cursor
 
 
@@ -717,12 +826,16 @@ def recommended_capabilities() -> list[Capability]:
 def print_checklist(chosen: set[str]) -> None:
     width = max(len(capability.title) for capability in CAPABILITIES)
     for index, capability in enumerate(CAPABILITIES, 1):
+        if index == 1 or CAPABILITIES[index - 2].group != capability.group:
+            members = [other for other in CAPABILITIES if other.group == capability.group]
+            on_count = sum(other.key in chosen for other in members)
+            print(f"  {style(capability.group, 'bold')}  {style(f'{on_count}/{len(members)}', 'dim')}")
         on = capability.key in chosen
         box = style("[x]", "green", "bold") if on else "[ ]"
         title = style(capability.title.ljust(width), "bold") if on else capability.title.ljust(width)
         tag = style(" *", "yellow") if capability.recommended else "  "
-        print(f"  {index:>2}. {box} {title}{tag}  {style(capability.summary, 'dim')}")
-    print(style(f"  {'':>2}  * recommended", "yellow"))
+        print(f"    {index:>2}. {box} {title}{tag}  {style(capability.summary, 'dim')}")
+    print(style(f"    {len(chosen)}/{len(CAPABILITIES)} on   * recommended", "yellow"))
 
 
 def choose_capabilities(initial: list[Capability]) -> list[Capability]:
@@ -730,7 +843,7 @@ def choose_capabilities(initial: list[Capability]) -> list[Capability]:
     if ARROW_KEYS:
         items = [MenuItem(capability.title, capability.summary,
                           capability.description + ("  (recommended)" if capability.recommended else ""),
-                          "*" if capability.recommended else "")
+                          "*" if capability.recommended else "", capability.group)
                  for capability in CAPABILITIES]
         everything = set(range(len(CAPABILITIES)))
         presets = {
@@ -830,6 +943,19 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
     clientinfo_name = args.clientinfo_name
     data_dir = Path(args.data).expanduser() if args.data else None
     asked = False
+    # Most plugin capabilities only need their settings file, and Caravan has
+    # a default for each: one question instead of one per capability.
+    defaults_pending = [entry for capability in enabled for entry in BUILT_IN_FILES
+                        if entry.capability == capability.key and entry.has_default and entry.variable not in built_in]
+    use_defaults = False
+    if len(defaults_pending) > 1:
+        names = ", ".join(Path(entry.name).name for entry in defaults_pending)
+        print(f"\n  {style('Settings files', 'bold')}")
+        print(wrap(f"{len(defaults_pending)} of the chosen capabilities build a settings file into the client: "
+                   f"{names}. Each has Caravan's default in Port/features/defaults/"
+                   + (", and a file from the loaded selection is kept." if args.load else ".")))
+        use_defaults = ask_yes_no("     Use those instead of choosing each file?", True)
+        asked = True
     for capability in enabled:
         if capability.key == "clientinfo" and clientinfo_name is None:
             print(f"\n  {style(capability.title, 'bold')}")
@@ -837,6 +963,10 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
             asked = True
         for entry in BUILT_IN_FILES:
             if entry.capability == capability.key and entry.variable not in built_in:
+                if use_defaults and entry in defaults_pending:
+                    if entry.variable in selection.built_in:
+                        built_in[entry.variable] = selection.built_in[entry.variable]
+                    continue
                 print(f"\n  {style(capability.title, 'bold')}")
                 path = ask_built_in_file(entry, data_dir, selection.built_in.get(entry.variable))
                 if path is not None:
@@ -1082,12 +1212,16 @@ def print_plan(plan: Plan) -> None:
     print(style("Plan", "bold", "cyan"))
     print(f"  Preset:            {plan.preset}")
     print(f"  Build folder:      {plan.build_dir}")
-    print("  Capabilities:")
-    for capability in CAPABILITIES:
-        if capability in plan.enabled:
-            print(f"    {style('+', 'green', 'bold')} {capability.title}")
-        else:
-            print(style(f"    - {capability.title}", "dim"))
+    print(f"  Capabilities:      {len(plan.enabled)} of {len(CAPABILITIES)}")
+    for name, _ in CAPABILITY_GROUPS:
+        members = [capability for capability in CAPABILITIES if capability.group == name]
+        on = [capability for capability in members if capability in plan.enabled]
+        if on:
+            print(f"    {style(name, 'bold')}")
+            for capability in on:
+                print(f"      {style('+', 'green', 'bold')} {capability.title}")
+    if len(plan.enabled) < len(CAPABILITIES):
+        print(style(f"    ({len(CAPABILITIES) - len(plan.enabled)} more off: --list shows them)", "dim"))
     if any(capability.key == "clientinfo" for capability in plan.enabled):
         print(f"  clientinfo.xml:    data/{plan.clientinfo_name}")
     if any(capability.key == "text-code-page" for capability in plan.enabled):
@@ -1199,9 +1333,13 @@ def main() -> int:
         return 0
 
     if args.list:
-        for capability in CAPABILITIES:
+        key_width = max(len(capability.key) for capability in CAPABILITIES)
+        option_width = max(len(capability.option) for capability in CAPABILITIES)
+        for index, capability in enumerate(CAPABILITIES):
+            if index == 0 or CAPABILITIES[index - 1].group != capability.group:
+                print(("" if index == 0 else "\n") + f"{capability.group}:")
             tag = " (recommended)" if capability.recommended else ""
-            print(f"{capability.key:18} {capability.option:32} {capability.title}{tag}")
+            print(f"{capability.key:{key_width}} {capability.option:{option_width}} {capability.title}{tag}")
             print(wrap(capability.description, indent="    "))
         return 0
 

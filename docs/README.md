@@ -268,11 +268,19 @@ read. None is in the wizard's recommended set.
 
 The wizard asks for the preset (on Windows `windows-clang-cl` first, the
 default with `--yes`; `windows-msvc` first when the compiler environment has
-`cl` but no `clang-cl`), then shows the capabilities as a checklist
-(arrow keys move, Space toggles, the highlighted one's description shows
-below; `r` / `a` / `n` pick the recommended set, all, none) that starts from the recommended
-set: every capability but "read data folder first" and DATA.INI, which
-depend on how your RO folder is laid out. It builds into
+`cl` but no `clang-cl`), then shows the capabilities as a checklist in
+groups (server and login, data and text, chat, interface, graphics and
+camera, window and system), scrolled to fit the terminal: arrow keys move,
+Left / Right jump between groups, PgUp / PgDn page, Space toggles, `g`
+toggles the whole group, the highlighted one's description shows below,
+and `r` / `a` / `n` pick the recommended set, all, none. It starts from the
+recommended set: client setup that most servers need (clientinfo.xml, skip
+EULA and SSO, service fixes, custom paths, translation, text code page,
+multiple instances); "read data folder first", DATA.INI and every
+capability that changes the game's behaviour are left to you. The
+capabilities with a settings file then get one question, whether to build in
+Caravan's defaults for all of them, instead of one per file (answer no to
+choose each file). It builds into
 `build/port/caravan-<preset>` (the plain build is left alone) and, on macOS,
 packages `caravan.app` and can copy it into your RO folder. Without a terminal
 (answers piped on stdin) it falls back to numbered text prompts:
