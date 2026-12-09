@@ -21,19 +21,27 @@
 
 #include "Archive/PakRegistry.h"
 #include "Client/Mode/CLoginMode.h"
+#include "Client/Mode/CMode.h"
+#include "Client/Mode/ModeMessage.h"
 #include "Client/Session/Session.h"
+#include "Contents/Actors/ActorEnums.h"
+#include "Contents/Actors/GameActor.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
+#include "Contents/Hotkeys/InterfaceHotkey.h"
 #include "File/File.h"
 #include "Network/Connection/Connection.h"
 #include "Network/TextEncoding.h"
 #include "Resource/Xml/XmlNode.h"
 #include "Utility/Text/LanguageCharset.h"
 #include "Utility/Text/TextTokens.h"
+#include "features/AuraLimits.h"
 #include "features/CustomPaths.h"
 #include "features/DataIni.h"
+#include "features/FlagEmotes.h"
 #include "features/InventoryTabs.h"
 #include "features/PluginSettings.h"
+#include "features/plugins/PluginHooks.h"
 #include "features/TextPatterns.h"
 #include "net/ServerRedirect.h"
 #include "platform/Log.h"
@@ -51,6 +59,12 @@
 #endif
 #if defined(CARAVAN_CLIENTINFO_NAME_EMBEDDED)
 #include "CaravanClientInfoName.h"
+#endif
+#if defined(CARAVAN_AURAS_EMBEDDED)
+#include "CaravanAuras.h"
+#endif
+#if defined(CARAVAN_FLAG_EMOTES_EMBEDDED)
+#include "CaravanFlagEmotes.h"
 #endif
 
 // Defined in ServiceConfiguration.cpp without a header declaration.
@@ -120,6 +134,16 @@ constexpr bool kInventoryIconTabs = true;
 #else
 constexpr bool kInventoryIconTabs = false;
 #endif
+#if defined(CARAVAN_AURA_LIMITS)
+constexpr bool kAuraLimits = true;
+#else
+constexpr bool kAuraLimits = false;
+#endif
+#if defined(CARAVAN_FLAG_EMOTES)
+constexpr bool kFlagEmotes = true;
+#else
+constexpr bool kFlagEmotes = false;
+#endif
 // CARAVAN_TEXT_CODE_PAGE: the code page every langtype keeps its text in
 // (CARAVAN_TEXT_CODE_PAGE_NUMBER, 1252 by default); 0 keeps the service's.
 #if defined(CARAVAN_TEXT_CODE_PAGE)
@@ -147,6 +171,11 @@ void LogCapabilities() {
   add(kSkipSso, "skip SSO login");
   add(kMultipleInstances, "multiple instances");
   add(kInventoryIconTabs, "inventory icon tabs");
+  add(kAuraLimits, "aura limits");
+  add(kFlagEmotes, "flag emotes");
+#if defined(CARAVAN_PLUGIN_CAPABILITY_NAMES)
+  add(true, CARAVAN_PLUGIN_CAPABILITY_NAMES);
+#endif
   const std::string textCodePage = "text code page " + std::to_string(kTextCodePage);
   add(kTextCodePage != 0, textCodePage.c_str());
   PORT_LOG_INFO("Caravan capabilities: %s", list.empty() ? "none (the client's own behaviour)" : list.c_str());
@@ -426,6 +455,78 @@ const ServiceFixesState& ServiceFixes() {
   return state;
 }
 
+// --- Aura limits ---------------------------------------------------------------
+
+// The AuraLimits list of the Auras.toml built into the client
+// (CARAVAN_AURAS_FILE, or Port/features/defaults/Auras.toml). Empty, or with a
+// malformed entry: the client's own rules.
+const std::vector<caravan::AuraLimit>& AuraLimits() {
+  static const std::vector<caravan::AuraLimit> limits = [] {
+    std::vector<caravan::AuraLimit> result;
+    if (!kAuraLimits) {
+      return result;
+    }
+    std::string text;
+    const char* file = "no file";
+#if defined(CARAVAN_AURAS_EMBEDDED)
+    text.assign(kCaravanEmbeddedAuras, sizeof(kCaravanEmbeddedAuras) - 1);
+    file = kCaravanEmbeddedAurasSource;
+#endif
+    const std::vector<std::string> entries =
+        caravan::PluginSettingList(caravan::ParsePluginSettings(text), "AuraLimits");
+    std::string bad;
+    if (!caravan::ParseAuraLimits(entries, result, bad)) {
+      PORT_LOG_WARN("Aura limits (%s): entry \"%s\" is not 'firstJob[-lastJob] : minLevel[-maxLevel] = "
+                    "99|150|160|185|4th'; the game's rules stay",
+                    file, bad.c_str());
+    } else if (result.empty()) {
+      PORT_LOG_INFO("Aura limits (%s): no entries, the game's rules stay", file);
+    } else {
+      PORT_LOG_INFO("Aura limits (%s): %u entries", file, static_cast<unsigned>(result.size()));
+    }
+    return result;
+  }();
+  return limits;
+}
+
+// --- Flag emotes ----------------------------------------------------------------
+
+// The Flags list of the FlagEmotes.toml built into the client
+// (CARAVAN_FLAG_EMOTES_FILE, or Port/features/defaults/FlagEmotes.toml), one
+// name per flag hotkey; empty names keep the client's flag. The strings live
+// as long as the process: MM_CASH_EMOTION takes the name's pointer.
+const std::vector<std::string>& FlagEmoteNames() {
+  static const std::vector<std::string> names = [] {
+    if (!kFlagEmotes) {
+      return std::vector<std::string>(caravan::kFlagHotkeys);
+    }
+    static_assert(HK_FLAG_10 - HK_FLAG_1 + 1 == caravan::kFlagHotkeys, "flag hotkeys");
+    std::string text;
+    const char* file = "no file";
+#if defined(CARAVAN_FLAG_EMOTES_EMBEDDED)
+    text.assign(kCaravanEmbeddedFlagEmotes, sizeof(kCaravanEmbeddedFlagEmotes) - 1);
+    file = kCaravanEmbeddedFlagEmotesSource;
+#endif
+    std::vector<std::string> bad;
+    std::vector<std::string> result = caravan::FlagEmoteNames(
+        caravan::PluginSettingList(caravan::ParsePluginSettings(text), "Flags"), bad);
+    for (const std::string& entry : bad) {
+      PORT_LOG_WARN("Flag emotes (%s): entry \"%s\" ignored (not an emoticon name, or past hotkey %u)", file,
+                    entry.c_str(), static_cast<unsigned>(caravan::kFlagHotkeys));
+    }
+    std::string list;
+    for (std::size_t i = 0; i < result.size(); ++i) {
+      if (!result[i].empty()) {
+        list += list.empty() ? "" : ", ";
+        list += std::to_string(i + 1) + "=" + result[i];
+      }
+    }
+    PORT_LOG_INFO("Flag emotes (%s): %s", file, list.empty() ? "none, the client's flags stay" : list.c_str());
+    return result;
+  }();
+  return names;
+}
+
 // --- Custom paths --------------------------------------------------------------
 
 struct CustomPathsState {
@@ -571,6 +672,11 @@ void CaravanAfterServiceStrings() {
   const auto language = static_cast<std::uint16_t>(reinterpret_cast<std::uintptr_t>(GetKeyboardLayout(0)));
   port::SetClientTextCodePage(kTextCodePage != 0 ? kTextCodePage : g_inlineCharset ? LanguageCodePage(language) : g_textCodePage);
 #endif
+  // Plugin capabilities that set the port up before InitApp creates the
+  // window and the device (features/plugins/PluginHooks.h).
+  caravan::VSyncStarting();
+  caravan::WindowFrameStarting();
+  caravan::IgnoreErrorsStarting();
   if (kCustomPaths && !CustomPaths().licence.empty()) {
     g_licenceFileName = CustomPaths().licence.c_str();
   }
@@ -591,7 +697,9 @@ void CaravanAfterServiceStrings() {
                 g_readFolder ? ", <readfolder>" : "");
 }
 
-void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address) {
+namespace {
+
+void RedirectToClientInfoPort(const char* overrideAddress, sockaddr_in* address) {
   if (!kClientInfo || overrideAddress == nullptr || overrideAddress[0] == '\0' || address == nullptr) {
     return;
   }
@@ -607,6 +715,15 @@ void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address
   // The host name already resolved to the server (net/ServerRedirect); only
   // the client's built-in port is replaced.
   address->sin_port = htons(static_cast<u_short>(state.port));
+}
+
+}  // namespace
+
+void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address, std::uintptr_t socket) {
+  RedirectToClientInfoPort(overrideAddress, address);
+  // CARAVAN_NETWORK_TWEAKS (Proxy, NoNagle) shares this hook point; it runs
+  // after the port is chosen, so Proxy keeps it.
+  caravan::NetworkTweaksConnecting(address, socket);
 }
 
 void CaravanTranslateText(const char*& text, int& bytes) {
@@ -642,7 +759,8 @@ int CaravanExternalSettingsService(int serviceType) {
 bool CaravanAllowNonAsciiText() {
   // The server still has the last word (rAthena: char_name_option, and its
   // own checks on chat); the client only stops refusing the text itself.
-  return kTextCodePage != 0;
+  // CARAVAN_INPUT_LIMITS' NonAsciiNames makes the same decision.
+  return kTextCodePage != 0 || caravan::InputLimitsAllowNonAsciiNames();
 }
 
 bool CaravanSkipMessageRot() {
@@ -687,4 +805,43 @@ void CaravanInventoryTabsCreated(UITabControl& tabs) {
 
 bool CaravanDrawVerticalTab(UITabControl& tabs, int index) {
   return kInventoryIconTabs && caravan::DrawInventoryTabStrip(tabs, index);
+}
+
+bool CaravanUpdateMaxLevelAura(CGameActor& actor) {
+  if (!kAuraLimits || AuraLimits().empty()) {
+    return false;
+  }
+  // The messages the client's own rules send for each aura.
+  std::int64_t message = 0;
+  switch (caravan::MatchAuraLimit(AuraLimits(), actor.GetEffectiveJob(-1), actor.characterLevel)) {
+    case caravan::LevelAura::Level99: message = AM_MAKE_LEVEL99_EFFECT; break;
+    case caravan::LevelAura::Level150: message = AM_MAKE_LEVEL150_EFFECT; break;
+    case caravan::LevelAura::Level160: message = AM_MAKE_LEVEL160_EFFECT; break;
+    case caravan::LevelAura::Level185: message = AM_MAKE_LEVEL185_EFFECT; break;
+    case caravan::LevelAura::Level4th: message = AM_MAKE_LEVEL4TH_EFFECT; break;
+    case caravan::LevelAura::None: break;
+  }
+  if (message != 0) {
+    actor.SendMsg(nullptr, message, 0, 0, 0, 0, 0, 0);
+  } else {
+    // As the client does for a character below its maximum level.
+    actor.hasLevelAura = 0;
+  }
+  return true;
+}
+
+bool CaravanSendFlagEmote(CMode& mode, int hotkey) {
+  if (!kFlagEmotes) {
+    return false;
+  }
+  const int index = hotkey - (HK_FLAG_1 + 200);
+  if (index < 0 || index >= static_cast<int>(caravan::kFlagHotkeys)) {
+    return false;
+  }
+  const std::string& name = FlagEmoteNames()[static_cast<std::size_t>(index)];
+  if (name.empty()) {
+    return false;
+  }
+  mode.SendMsg(MM_CASH_EMOTION, reinterpret_cast<std::intptr_t>(name.c_str()), 0, 0, 0);
+  return true;
 }

@@ -1505,6 +1505,9 @@ int CSession::GetTalkType(const char* text, int* talkType, std::string* parts) {
     }
   }
 
+#if defined(RODECOMP_PORT)
+  offset = CaravanTalkTypeOffset(text, talkType, offset);
+#endif
   return offset;
 }
 // OFFSET: 0x00DDF890
@@ -1877,6 +1880,11 @@ int CSession::IsGuildMemberName(const char* name) const {
 // OFFSET: 0x00DFA160
 // FUNCTION: fn_23571
 bool CSession::IsIndoorMapName(const char* name) const {
+#if defined(RODECOMP_PORT)
+  if (CaravanAllMapsOutdoor()) {
+    return false;
+  }
+#endif
   std::string value(name);
   const std::size_t position = value.rfind("@");
   if (position != std::string::npos && position >= 4) {
@@ -3138,6 +3146,9 @@ void CSession::LoadExternalSettings() {
   if (this->m_maxLevelEffect4th == -1 || this->m_maxLevelEffect4thSub == -1) {
     ShowErrorDialog(OBFUSCATE_ARRAY_TEXT("Error ExternSettings Value", 0x81D175D33BC75123ULL, char), 0);
   }
+#if defined(RODECOMP_PORT)
+  CaravanExternalSettingsLoaded(*this);
+#endif
 }
 
 // INLINED

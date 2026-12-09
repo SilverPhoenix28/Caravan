@@ -3,6 +3,9 @@
 #include "Client/Mode/GameModeResultEnums.h"
 #include "Client/Mode/ModeDragState.h"
 #include "Contents/Ground/TerrainHeight.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 #include "Network/Packets/NoticeEnums.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Effects/Core/EffectTypes.h"
@@ -1654,6 +1657,9 @@ bool CGameMode::IsMenuWindowOpen() const {
 // OFFSET: 0x00CF0B30
 // FUNCTION: fn_21422
 bool CGameMode::ShowRestrictedNotice(int grade) {
+#if defined(RODECOMP_PORT)
+  grade = CaravanChatRepeatGrade(grade);
+#endif
   if (g_serviceMode == ServerInstantEvent || g_serviceType == ServiceGermany || grade < 2) {
     return false;
   }
@@ -1809,7 +1815,11 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         [] { return static_cast<std::int64_t>(g_session.m_sp); },
         [] { return static_cast<std::int64_t>(g_session.m_maxSp); }
       );
+#if defined(RODECOMP_PORT)
+      if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true) {
+#else
       if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true) {
+#endif
         gauge->SetFourthValues(
           [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE8)); },
           [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE9)); }
@@ -1839,7 +1849,11 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         [] { return static_cast<std::int64_t>(g_session.m_sp); },
         [] { return static_cast<std::int64_t>(g_session.m_maxSp); }
       );
+#if defined(RODECOMP_PORT)
+      if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob()))) {
+#else
       if (g_session.IsTreeGroupThree(g_session.GetDisplayJob())) {
+#endif
         gauge->SetFourthValues(
           [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE8)); },
           [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE9)); }
@@ -4259,7 +4273,11 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         invalid = true;
       }
       const std::size_t length = std::strlen(name);
+#if defined(RODECOMP_PORT)
+      if (invalid || (std::strchr(name, ' ') && !CaravanAllowGuildNameSpaces())) {
+#else
       if (invalid || std::strchr(name, ' ')) {
+#endif
         std::sprintf(text, LookupMessage(MSI_GUILDNAME_CHECK));
         if (std::strstr(text, "NO MSG")) {
           std::sprintf(text, "Can NOT use space in Guild Name !!");
@@ -6424,6 +6442,9 @@ void CGameMode::InitializeCamera() {
   this->camera->camera.desiredPitch = g_cameraPitch;
   this->camera->camera.distance = g_cameraDistance;
   this->camera->camera.desiredDistance = g_cameraDistance;
+#if defined(RODECOMP_PORT)
+  CaravanCameraInitialized(*this);
+#endif
 }
 
 #include "Contents/Schedule/Schedule.h"
@@ -8162,7 +8183,11 @@ void CGameMode::InitializeState() {
   if (g_isStopByLogin) {
     g_isStopByLogin = 0;
     g_guildInfo.Init();
+#if defined(RODECOMP_PORT)
+    if (g_serviceType == ServiceKorea && !CaravanSkipLoginHelp()) {
+#else
     if (g_serviceType == ServiceKorea) {
+#endif
       g_modeMgr.currentMode->SendMsg(MM_PROCESS_TALK_TYPE, TT_EX_HELP, 0, 0, 0);
       this->SendMsg(MM_BILLING_INFO, 0, 0, 0, 0);
     }
@@ -8265,6 +8290,9 @@ void CGameMode::InitializeState() {
 
   g_guildInfo.ClearAgitIds();
   this->menuTargetName = "";
+#if defined(RODECOMP_PORT)
+  CaravanMapLoaded(*this);
+#endif
 }
 
 // OFFSET: 0x00CE46B0
@@ -8337,6 +8365,9 @@ void CGameMode::ProcessRightButtonDrag() {
       float range = g_projectionDepthOffset;
       if (this->canRotateView) {
         range = 20.0f;
+#if defined(RODECOMP_PORT)
+        range = CaravanCameraTiltRange(range);
+#endif
       }
       g_cameraPitch = this->camera->camera.desiredPitch - static_cast<float>(delta);
       if (this->hasViewParameters) {
@@ -9906,6 +9937,11 @@ void CGameMode::InitializeChatLog() {
 void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
   std::string defaults[3];
   std::string* parts = arguments ? arguments : defaults;
+#if defined(RODECOMP_PORT)
+  if (CaravanExecuteTalkType(*this, talkType)) {
+    return;
+  }
+#endif
   if (g_serviceType == ServiceTaiwan && talkType == TT_REQ_NUM_USER) {
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_INVALID_COMMAND)), 0xFFFF, 0, 0, 0);
     return;

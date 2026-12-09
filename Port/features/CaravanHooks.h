@@ -19,6 +19,47 @@
 //                                    the login window's next state (CLoginMode::SendMsg)
 //   UI/Items/UIItemWindows.cpp       UIItemWnd::OnCreate (the inventory's tabs)
 //   UI/Lists/UIScrollBar.cpp         UITabControl::DrawVerticalTab
+//   Contents/Actors/RenderObject.cpp CGameActor::UpdateMaxLevelAura
+//   UI/Window/WindowMgrState.cpp     UIWindowMgr::SendFlagEffect
+//
+// Plugin capabilities (Port/features/plugins/<Plugin>.cpp, one per plugin):
+//   DisableDoram         Client/Session/Session.cpp: end of CSession::LoadExternalSettings
+//   FreeIndoorCamera     Client/Session/Session.cpp: CSession::IsIndoorMapName
+//   ChatFilters          Contents/Tables/ForbiddenWords.cpp: ForbiddenWords::Load;
+//   ChatFilters          Contents/Items/ClientItemLists.cpp: CSession::IsDifferentName
+//   ChatRepeat           Client/Mode/GameMode.cpp: CGameMode::ShowRestrictedNotice
+//   FixMinimapWindowFps  UI/Acceptance/UIChooseSellBuyWnd.cpp: UIMinimapZoomWnd::SendMsg
+//   CamAngle             Client/Mode/GameMode.cpp: end of InitializeCamera, ProcessRightButtonDrag's range
+//   ClientFixes          UI/Text/TextWrapping.cpp: WrapRichText's "[...]" loop;
+//   ClientFixes          Contents/Effects/Core/RagEffect.cpp: end of CRagEffect::TetraVortexPillar
+//   KoreanNotices        Render/Renderer.cpp: CRenderer::DrawHourlyBanner;
+//   KoreanNotices        Client/Mode/GameMode.cpp: InitializeState's Korean help block;
+//   KoreanNotices        Client/Mode/GameModePackets.cpp: ProcessIncomingPackets' play-time notice
+//   HideFeatures         UI/Window/UIWindowMgr.cpp: EnsureWindow, ProcessShortcutKey's Cash Shop hotkey;
+//   HideFeatures         Render/Textures/TextureCache.cpp: TextureCache::Load;
+//   HideFeatures         Client/Mode/GameMode.cpp: end of CGameMode::InitializeState
+//   SlashCommands        Client/Mode/GameMode.cpp: CGameMode::ExecuteTalkType;
+//   SlashCommands        Client/Mode/LoginMode.cpp: GetUserCountText;
+//   SlashCommands        Client/Session/Session.cpp: end of CSession::GetTalkType;
+//   SlashCommands        Contents/Configuration/ServiceOptions.cpp: SetOption, FindServiceOption
+//   ChatBoxLimits        UI/Shortcuts/UIShortCutWnd.cpp, UI/Dialogs/UIMessageBox.cpp,
+//   ChatBoxLimits        UI/Acceptance/UIChooseSellBuyWnd.cpp: the four input boxes' maximum = 70;
+//   ChatBoxLimits        Client/Mode/GameModePackets.cpp: ZC_SAY_DIALOG / ZC_SAY_DIALOG2
+//   InputLimits          UI/Dialogs/UIMessageBox.cpp: UILoginWnd's ID_LOGIN lengths;
+//   InputLimits          UI/Login/UINewMakeCharWnd.cpp, UI/Login/UIChangeNameWnd.cpp: name lengths;
+//   InputLimits          Client/Mode/GameMode.cpp: MM_REQ_MAKE_GUILD's space test
+//   CharacterDeletion    Client/Mode/LoginMode.cpp: OnChangeState's character deletion state;
+//   CharacterDeletion    UI/Acceptance/UIChooseSellBuyWnd.cpp: UIEmailAddressWnd::Paint;
+//   CharacterDeletion    UI/Buttons/UITextButton.cpp: UISlotBmpButton::Paint
+//   ApBarAllJobs         UI/Status/UIBasicInfoWnd.cpp: constructor, SetHeight, RefreshLayout, Paint;
+//   ApBarAllJobs         Contents/UserData/NormalItemSlots.cpp: BasicInfoWndInfo::IsValid, Reset;
+//   ApBarAllJobs         Client/Mode/GameMode.cpp: SendMsg's two player gauge cases;
+//   ApBarAllJobs         UI/Window/UIWindowMgr.cpp: EnsureWindow(WID_BASICINFOWND)
+//   NetworkTweaks        Network/Connection/Connection.cpp: CConnection::Connect (shared);
+//   NetworkTweaks        Network/Packets/ExecutableDigestPacket.cpp: SendExecutableDigest;
+//   NetworkTweaks        Security/ReassemblyPacketMgr.cpp: CReassemblyPacketImpl::Notify
+//   IgnoreErrors         Script/LuaScript.cpp: LuaScript::Error;
+//   IgnoreErrors         UI/Window/WindowDialogs.cpp: UIWindowMgr::Confirm
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -41,6 +82,14 @@ const char* CaravanCustomPath(const char* path);
 #if defined(__cplusplus)
 }
 
+#include <cstdint>
+
+class CGameActor;
+class CGameMode;
+class CMode;
+class CRagEffect;
+class CSession;
+class UIMinimapZoomWnd;
 class PakRegistry;
 class UITabControl;
 struct sockaddr_in;
@@ -96,7 +145,9 @@ bool CaravanServerFromClientInfo();
 // CARAVAN_CLIENTINFO: sends a connection the client addresses by host name
 // (the login and agency servers) to clientinfo.xml's server and port.
 // Character and map servers come as IP addresses from the server and are left alone.
-void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address);
+// `socket` is the connection's socket, before connect(): CARAVAN_NETWORK_TWEAKS
+// shares this hook point (features/plugins/PluginHooks.h).
+void CaravanRedirectConnection(const char* overrideAddress, sockaddr_in* address, std::uintptr_t socket);
 
 // CARAVAN_TRANSLATE_TEXT: replaces the Korean texts built into the client with
 // English before the UI draws them; `text` and `bytes` are updated in place.
@@ -123,5 +174,149 @@ bool CaravanAlwaysStoreServiceFlags();
 // UITabControl::DrawVerticalTab draws no text tab.
 void CaravanInventoryTabsCreated(UITabControl& tabs);
 bool CaravanDrawVerticalTab(UITabControl& tabs, int index);
+
+// CARAVAN_AURA_LIMITS (features/AuraLimits.h): true when the AuraLimits list
+// built into the client (the Auras plugin's setting) chose `actor`'s max-level
+// aura and sent its message, or cleared hasLevelAura when no entry matches;
+// CGameActor::UpdateMaxLevelAura then skips the game's rules. False with the
+// capability off or an empty list. Called after the "hide aura" check.
+bool CaravanUpdateMaxLevelAura(CGameActor& actor);
+
+// CARAVAN_FLAG_EMOTES (features/FlagEmotes.h): true when the Flags list built
+// into the client (the FlagEmotes plugin's setting) names the emoticon of flag
+// hotkey `hotkey` (HK_FLAG_n + 200) and it was sent to `mode` as
+// MM_CASH_EMOTION; UIWindowMgr::SendFlagEffect then skips its per-service
+// choice. False with the capability off or no name for that hotkey.
+bool CaravanSendFlagEmote(CMode& mode, int hotkey);
+
+// --- Plugin capabilities ----------------------------------------------------
+// Each follows the rodecomp-plugin of the same name, with that plugin's
+// settings from a built-in <Plugin>.toml (features/BuiltInSettings.h). Off,
+// each returns its "no change" answer.
+
+// After CSession::LoadExternalSettings read the ExternalSettings tables.
+// CARAVAN_DISABLE_DORAM: clears m_makeableDoram.
+void CaravanExternalSettingsLoaded(CSession& session);
+
+// CARAVAN_FREE_INDOOR_CAMERA: true makes CSession::IsIndoorMapName answer
+// false, so every map gets the outdoor camera.
+bool CaravanAllMapsOutdoor();
+
+// CARAVAN_CHAT_FILTERS: true makes ForbiddenWords::Load refuse `name`
+// (NoSwearFilter: manner.txt); true makes CSession::IsDifferentName answer
+// "clearly different" (NoLookalikeWarning).
+bool CaravanSkipForbiddenWords(const char* name);
+bool CaravanNamesAlwaysDifferent();
+
+// CARAVAN_CHAT_REPEAT: the repeat count CGameMode::ShowRestrictedNotice
+// judges (it refuses the line at 2 or more), given the client's `grade`.
+int CaravanChatRepeatGrade(int grade);
+
+// CARAVAN_FIX_MINIMAP_WINDOW_FPS: true makes UIMinimapZoomWnd::SendMsg drop
+// a town-button show / hide that would change nothing (returning 0).
+bool CaravanSkipMinimapButtonCommand(UIMinimapZoomWnd& window, int message, std::intptr_t argument1,
+                                     std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4);
+
+// CARAVAN_CAM_ANGLE: CaravanCameraInitialized runs at the end of
+// CGameMode::InitializeCamera (the starting pitch); CaravanCameraTiltRange is
+// the Shift+right-drag tilt range ProcessRightButtonDrag uses, given the
+// client's `range` (20).
+void CaravanCameraInitialized(CGameMode& mode);
+float CaravanCameraTiltRange(float range);
+
+// CARAVAN_CLIENT_FIXES: true makes WrapRichText skip its "[...]"
+// keep-together loop (ItemDescBrackets); CaravanTetraVortexPillar runs at the
+// end of CRagEffect::TetraVortexPillar (TetraVortexBlack).
+bool CaravanIgnoreTextBrackets();
+void CaravanTetraVortexPillar(CRagEffect& effect, char kind);
+
+// CARAVAN_KOREAN_NOTICES: true makes CRenderer::DrawHourlyBanner draw
+// nothing; true skips InitializeState's Korean help lines and play-time
+// request (HelpMessage off); true marks the hourly play-time notice as shown
+// (PlayTimeNotice off).
+bool CaravanHideHourlyBanner();
+bool CaravanSkipLoginHelp();
+bool CaravanSkipPlayTimeNotice();
+
+// CARAVAN_HIDE_FEATURES: true makes UIWindowMgr::EnsureWindow create no
+// window `id` (Cash Shop, Roulette); true makes ProcessShortcutKey swallow
+// the Cash Shop hotkey; CaravanTextureName is the name TextureCache::Load
+// loads in place of `name` (GravityImages); CaravanMapLoaded runs at the end
+// of CGameMode::InitializeState (ShowRoulette).
+bool CaravanSuppressWindow(int id);
+bool CaravanSwallowCashShopHotkey();
+const char* CaravanTextureName(const char* name);
+void CaravanMapLoaded(CGameMode& mode);
+
+// CARAVAN_SLASH_COMMANDS: true when CGameMode::ExecuteTalkType's `talkType`
+// was handled here (Who, HideBuildInfo); GetUserCountText's text, or null
+// for the client's; the offset CSession::GetTalkType returns, given its own,
+// with *talkType possibly rewritten (UnknownCommands). SetOption and
+// FindServiceOption hold a CaravanOptionLookupScope while they run.
+bool CaravanExecuteTalkType(CGameMode& mode, int talkType);
+const char* CaravanUserCountText(unsigned short userCount);
+int CaravanTalkTypeOffset(const char* text, int* talkType, int offset);
+void CaravanBeginOptionLookup();
+void CaravanEndOptionLookup();
+struct CaravanOptionLookupScope {
+  CaravanOptionLookupScope() { CaravanBeginOptionLookup(); }
+  ~CaravanOptionLookupScope() { CaravanEndOptionLookup(); }
+  CaravanOptionLookupScope(const CaravanOptionLookupScope&) = delete;
+  CaravanOptionLookupScope& operator=(const CaravanOptionLookupScope&) = delete;
+};
+
+// CARAVAN_CHAT_BOX_LIMITS: the maximum of input box `box` (CaravanInputBox),
+// given the client's `maximum` (70); true when a ZC_SAY_DIALOG (or, with
+// `overlay`, ZC_SAY_DIALOG2) `packet` too long for the client's buffer was
+// shown here.
+enum CaravanInputBox { CaravanChatBox, CaravanChatRoomBox, CaravanWhisperBox, CaravanNpcInputBox };
+int CaravanInputBoxLimit(int box, int maximum);
+bool CaravanShowSayDialog(CGameMode& mode, const unsigned char* packet, bool overlay);
+
+// CARAVAN_INPUT_LIMITS: whether UILoginWnd's ID_LOGIN accepts these lengths
+// (the client's test: password >= 6 and ID >= 4); whether a character name
+// of `length` is too short (the client's: < 4); true lets a guild name
+// contain spaces. NonAsciiNames goes through CaravanAllowNonAsciiText.
+bool CaravanLoginLengthsOk(int idLength, int passwordLength);
+bool CaravanNameTooShort(int length);
+bool CaravanAllowGuildNameSpaces();
+
+// CARAVAN_CHARACTER_DELETION: while a CaravanDeletionServiceScope lives,
+// g_serviceType is ServiceAmerica unless it is America, Germany or Brazil
+// (UseEmail); CaravanDeletionCountdown, true with Countdown on, stores the
+// time left until `deleteDate` in the slot's hour / minute / second, and the
+// date line is then not drawn.
+struct CaravanDeletionServiceScope {
+  CaravanDeletionServiceScope();
+  ~CaravanDeletionServiceScope();
+  CaravanDeletionServiceScope(const CaravanDeletionServiceScope&) = delete;
+  CaravanDeletionServiceScope& operator=(const CaravanDeletionServiceScope&) = delete;
+  int saved;
+};
+bool CaravanDeletionCountdown(std::int32_t deleteDate, unsigned short* hour, unsigned short* minute,
+                              unsigned short* second);
+
+// CARAVAN_AP_BAR_ALL_JOBS: whether the AP bar is laid out, given the
+// client's answer (`fourthJob`: IsTreeGroupThree of the displayed job).
+bool CaravanApBar(bool fourthJob);
+
+// CARAVAN_NETWORK_TWEAKS: true when SendExecutableDigest's packet was sent
+// here (SendMD5Hash); CaravanPacketKeys runs after the packet-id keys are
+// reset and may load the configured ones (PacketKeys). NoNagle and Proxy go
+// through CaravanRedirectConnection.
+bool CaravanSendExecutableDigest();
+void CaravanPacketKeys(unsigned int* seed, unsigned int* multiplier, unsigned int* increment);
+
+// CARAVAN_IGNORE_ERRORS: a CaravanLuaErrorScope lives while LuaScript::Error
+// shows its box, which marks the box as a Lua error for the message box
+// filter; true makes UIWindowMgr::Confirm drop the box `text` and answer 0
+// (the quest windows' "not found" boxes, with Quest on).
+struct CaravanLuaErrorScope {
+  CaravanLuaErrorScope();
+  ~CaravanLuaErrorScope();
+  CaravanLuaErrorScope(const CaravanLuaErrorScope&) = delete;
+  CaravanLuaErrorScope& operator=(const CaravanLuaErrorScope&) = delete;
+};
+bool CaravanSuppressConfirm(const char* text);
 
 #endif  // __cplusplus

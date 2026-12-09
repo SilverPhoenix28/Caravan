@@ -1,6 +1,7 @@
 #include "render/vulkan/Swapchain.h"
 
 #include <algorithm>
+#include <atomic>
 
 #include "platform/Log.h"
 #include "render/vulkan/VkCommon.h"
@@ -45,6 +46,25 @@ VkSurfaceFormatKHR ChooseSurfaceFormat(std::span<const VkSurfaceFormatKHR> avail
     return {VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR};
   }
   return available.empty() ? VkSurfaceFormatKHR{VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR} : available[0];
+}
+
+namespace {
+
+// -1: no override. Written once at startup, read when a swapchain is built.
+std::atomic<int> g_presentModeOverride{-1};
+
+}  // namespace
+
+PresentModePreference PresentModeFor(bool vsync) {
+  const int preference = g_presentModeOverride.load(std::memory_order_relaxed);
+  if (preference >= 0) {
+    return static_cast<PresentModePreference>(preference);
+  }
+  return vsync ? PresentModePreference::Fifo : PresentModePreference::Immediate;
+}
+
+void SetPresentModeOverride(PresentModePreference preference) {
+  g_presentModeOverride.store(static_cast<int>(preference), std::memory_order_relaxed);
 }
 
 VkPresentModeKHR ChoosePresentMode(std::span<const VkPresentModeKHR> available, PresentModePreference preference) {

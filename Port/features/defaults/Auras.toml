@@ -1,0 +1,27 @@
+# Caravan's default Auras settings, built into the client when
+# CARAVAN_AURA_LIMITS is on and CARAVAN_AURAS_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the Auras plugin's
+# plugins/Auras.toml; Caravan reads only AuraLimits (AuraSprites and
+# CostumeAuras are not built in).
+#
+# AuraLimits: entries 'firstJob[-lastJob] : minLevel[-maxLevel] = aura', with
+# aura 99, 150, 160, 185 or 4th. A character whose effective job and base
+# level match an entry gets the first matching entry's aura, else none. The
+# client's "hide aura" option still wins. Empty: the game's rules (each job
+# group's aura only at exactly its maximum base level).
+#
+# Examples (job ids as the server sends them; 4th jobs as in rAthena's
+# src/common/mmo.hpp, Alitea from the client's job table, which rAthena
+# does not have yet):
+#   value = ["4053-4113 : 150-159 = 150"]
+#   value = [
+#     "4252-4264 : 200-275 = 4th",  # Dragon Knight .. Trouvere
+#     "4278-4281 : 200-275 = 4th",  # mounted Windhawk, Meister, Dragon Knight, Imperial Guard
+#     "4302-4308 : 200-275 = 4th",  # Sky Emperor .. Spirit Handler
+#     "4316 : 200-275 = 4th",       # mounted Sky Emperor
+#     "4355 : 200-275 = 4th",       # Alitea (the client's id; not in rAthena yet)
+#     "4360 : 200-275 = 4th",       # riding Alitea (likewise)
+#     "0-4361 : 99-275 = 99",       # everyone else from 99 up
+#   ]
+[settings.AuraLimits]
+value = []

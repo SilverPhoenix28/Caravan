@@ -114,7 +114,13 @@ function vsdev {
 }
 ```
 
-then `vsdev; python Port/tools/caravan_wizard.py`. The environment puts
+then `vsdev; python Port/tools/caravan_wizard.py`. For the graphical wizard,
+`Port\tools\caravan_wizard_gui.ps1` does both: it loads that environment
+when the terminal has no `cl` / `clang-cl` (`-NoVsDev` skips it), finds
+Python 3.9+ (the `py` launcher, else `python`, not the Microsoft Store
+stub) and starts the page (`-Load`, `-Port`, `-NoBrowser`; run it with
+`powershell -ExecutionPolicy Bypass -File ...` when scripts are blocked).
+The environment puts
 Visual Studio's clang-cl on PATH as well (`clang-cl --version` to check).
 If a configure failed because the compiler was not found, delete that build
 folder before trying again: CMake keeps the failed compiler check in its
@@ -132,6 +138,7 @@ the commands above there.
 | `make configure` / `build` / `test` / `all` | the plain build in `build/port/<preset>` (`all`: build, test and, on macOS, `caravan.app`); `clean` deletes that tree |
 | `make app` | macOS: `bin/caravan.app` of the plain build |
 | `make wizard` | the build wizard (starts from `SELECTION` when set) |
+| `make wizard-gui` | the wizard in a browser page: settings file editor, backups (starts from `SELECTION` when set) |
 | `make wizard-recommended` | the recommended capabilities, no questions |
 | `make wizard-save SELECTION=f.json` | choose interactively, save, build nothing (loads the file first when it exists) |
 | `make wizard-load SELECTION=f.json` | build a saved selection, no questions |
@@ -238,20 +245,56 @@ purpose, built in at compile time instead of hooked at run time:
 | Allow multiple instances | `CARAVAN_MULTIPLE_INSTANCES` | lets several clients run at once on Windows (Linux and macOS always allow it) |
 | Text code page for every langtype | `CARAVAN_TEXT_CODE_PAGE` | keeps the client's text in one code page, `CARAVAN_TEXT_CODE_PAGE_NUMBER` (default 1252), whatever the langtype: accents typed in the chat (é ç ã) work with the English langtypes too, which otherwise use the port's Korean ANSI code page. Unlike `RODECOMP_CODEPAGE`, file names stay Korean. Not for Korean, Japanese or Chinese servers (their names in UTF-8 tables become `?`). Wizard: `--text-code-page N` |
 | Inventory icon tabs | `CARAVAN_INVENTORY_ICON_TABS` | draws the inventory's four tabs (usable, equipment, etc., favourites) as icons, like later clients, from `basic_interface\tab_pri_01.bmp` to `tab_pri_04.bmp` in your data folder or GRF (the Latin American client has them; this client's data does not); without them the text tabs stay. Not in the wizard's recommended set |
+| Aura limits | `CARAVAN_AURA_LIMITS` | chooses the max-level aura (99, 150, 160, 185, 4th) from job and base level ranges, as the `AuraLimits` list of an Auras.toml (the Auras plugin's format, `"firstJob[-lastJob] : minLevel[-maxLevel] = aura"`) built into the client says, instead of only at each job's exact maximum level; the first matching entry wins, no match shows none, the "hide aura" option still wins. `CARAVAN_AURAS_FILE=<file>` picks the file (wizard: `--auras-file`); empty builds in `Port/features/defaults/Auras.toml`, which has no entries (the game's rules). Not in the wizard's recommended set |
+| Flag emotes | `CARAVAN_FLAG_EMOTES` | chooses the flag emoticon each flag hotkey (Ctrl+1..9) shows, as the `Flags` list of a FlagEmotes.toml (the FlagEmotes plugin's format: `ET_FLAG`, `ET_BR_FLAG`, ... for hotkeys 1, 2, ...; an empty entry keeps the client's flag) built into the client says; the client otherwise picks them per service type and most (America, Japan, ...) show none. `CARAVAN_FLAG_EMOTES_FILE=<file>` picks the file (wizard: `--flag-emotes-file`); empty builds in `Port/features/defaults/FlagEmotes.toml`, the Korean client's nine flags. Not in the wizard's recommended set |
+| Disable Doram | `CARAVAN_DISABLE_DORAM` | plugin DisableDoram: the character creation screen shows the Doram race as "coming soon" and refuses it, as if the server's ExternalSettings had `MakeableRace.Doram = false`. No settings |
+| Free indoor camera | `CARAVAN_FREE_INDOOR_CAMERA` | plugin FreeIndoorCamera: the maps of `indoorRswTable.txt` get the outdoor camera (free rotation, outdoor zoom and pitch). No settings |
+| Chat filters off | `CARAVAN_CHAT_FILTERS` | plugin ChatFilters: `NoSwearFilter` (default on) never loads `manner.txt`, so no word is censored; `NoLookalikeWarning` (default off) drops the whisper warnings about names that only look like a friend's or guild member's |
+| Chat repeat limit | `CARAVAN_CHAT_REPEAT` | plugin ChatRepeat: `Mode` `Default` / `Unlimited` / `Custom` with `Limit` (0-127, the game's 2) decides how often the same chat line may be sent in a row. Caravan's default: `Unlimited` |
+| Minimap window FPS fix | `CARAVAN_FIX_MINIMAP_WINDOW_FPS` | plugin FixMinimapWindowFps: on maps with town buttons the minimap window repaints only when your position or a button changes, not every frame. No settings |
+| Camera angle | `CARAVAN_CAM_ANGLE` | plugin CamAngle: `Pitch` (-65 to -35, the game's -45) is the camera angle a map without view parameters starts at; `Range` (10 to 65, the game's 20) how far Shift+right-drag tilts it. The default file keeps the game's values |
+| Client fixes | `CARAVAN_CLIENT_FIXES` | plugin ClientFixes: `ItemDescBrackets` wraps text with an unclosed `[` at the right place; `TetraVortexBlack` stops Tetra Vortex from darkening the screen (the primitive is made transparent, see NOTES.md). Both on in Caravan's default (the plugin's are off) |
+| Korean notices off | `CARAVAN_KOREAN_NOTICES` | plugin KoreanNotices: the Korean hourly banner is never drawn; `PlayTimeNotice` off (Caravan's default; on in the plugin) removes the hourly Korean "%d hours have passed" notice shown on every langtype; `HelpMessage` (default off) keeps Korea's help lines and play-time request after login |
+| Hide features | `CARAVAN_HIDE_FEATURES` | plugin HideFeatures: `CashShop` (no Cash Shop window or call button, the hotkey does nothing), `Roulette` (no Roulette window or open button), `GravityImages` (no Gravity logo, age rating or ads on the login screen), all on; `ShowRoulette` (needs `Roulette` off) brings the Roulette open button back |
+| Slash commands | `CARAVAN_SLASH_COMMANDS` | plugin SlashCommands: `Who` (/w and /who show the player count on every service type, as a number), `HideBuildInfo` (/buildinfo without the build date), both on; `UnknownCommands` (off, experimental) sends an unknown /command as chat |
+| Chat box limits | `CARAVAN_CHAT_BOX_LIMITS` | plugin ChatBoxLimits: maximum characters of the chat (`ChatBox`, 200 in Caravan's default, 70 in the plugin's), chat room, whisper (1-255) and NPC input (1-361) boxes, the game's 70 otherwise; `NpcDialog` (2052-4096 bytes) the longest NPC dialog text shown |
+| Input limits | `CARAVAN_INPUT_LIMITS` | plugin InputLimits, all on: `Username` / `Password` (short account IDs and passwords at login), `CharacterName` (names of 1-3 characters), `GuildNameSpaces`, `NonAsciiNames` (langtype 1 accepts bytes 0x80 and up in names and titles, as `CARAVAN_TEXT_CODE_PAGE` does) |
+| Network tweaks | `CARAVAN_NETWORK_TWEAKS` | plugin NetworkTweaks: `NoNagle` (on: TCP_NODELAY on the game's sockets), `Proxy` (char and map connections go to the login server's address, the private server Caravan connects to), `SendMD5Hash` (packet 0x204 with the MD5 of Caravan's binary on every service type), `PacketKeys` (three hex keys for the packet id encryption; empty: none) |
+| Character deletion | `CARAVAN_CHARACTER_DELETION` | plugin CharacterDeletion: `UseEmail` (the deletion prompt asks for the account e-mail and sends `CH_DELETE_CHAR2` on every service type), `Countdown` (the time left instead of the deletion date), both off |
+| AP bar for all jobs | `CARAVAN_AP_BAR_ALL_JOBS` | plugin ApBarAllJobs: `Mode` `AllJobs` (default) shows the AP bar of the basic info window and player gauge for every job, `Never` for none; the game shows it for 4th jobs |
+| VSync off | `CARAVAN_VSYNC` | plugin VSync, for Vulkan: `Enabled` (off in Caravan's default, on in the plugin's) and Caravan's `PresentMode`, `Mailbox` (default: no tearing, uncapped) or `Immediate` (tearing, lowest latency); each falls back to the other, then to FIFO |
+| Window frame | `CARAVAN_WINDOW_FRAME` | plugin WindowFrame: `Title` (empty: the game's), `MiniTitle` (Windows: small title bar), `SysMenu` (on; Windows: minimize and close buttons, not the plugin's resizable frame), `Borderless` (a screen-sized window covers the screen without borders) |
+| Ignore errors | `CARAVAN_IGNORE_ERRORS` | plugin IgnoreErrors: the `Lua`, `Palette`, `Quest` and `Resource` error boxes (on) and `EntryQueue` (off) are only logged; `Resource` is every remaining box captioned "Error" |
+
+Rows that start with "plugin <Name>" are one rodecomp-plugin each and take
+that plugin's settings from a `<Name>.toml` built into the client, in the
+plugin's own format: `<option>_FILE=<file>` picks it (wizard:
+`--<capability>-file`, e.g. `--chat-repeat-file`), empty builds in
+`Port/features/defaults/<Name>.toml`. The RO folder's `plugins/` is never
+read. None is in the wizard's recommended set.
 
 The wizard asks for the preset (on Windows `windows-clang-cl` first, the
 default with `--yes`; `windows-msvc` first when the compiler environment has
-`cl` but no `clang-cl`), then shows the capabilities as a checklist
-(arrow keys move, Space toggles, the highlighted one's description shows
-below; `r` / `a` / `n` pick the recommended set, all, none) that starts from the recommended
-set: every capability but "read data folder first" and DATA.INI, which
-depend on how your RO folder is laid out. It builds into
+`cl` but no `clang-cl`), then shows the capabilities as a checklist in
+groups (server and login, data and text, chat, interface, graphics and
+camera, window and system), scrolled to fit the terminal: arrow keys move,
+Left / Right jump between groups, PgUp / PgDn page, Space toggles, `g`
+toggles the whole group, the highlighted one's description shows below,
+and `r` / `a` / `n` pick the recommended set, all, none. It starts from the
+recommended set: client setup that most servers need (clientinfo.xml, skip
+EULA and SSO, service fixes, custom paths, translation, text code page,
+multiple instances); "read data folder first", DATA.INI and every
+capability that changes the game's behaviour are left to you. The
+capabilities with a settings file then get one question, whether to build in
+Caravan's defaults for all of them, instead of one per file (answer no to
+choose each file). It builds into
 `build/port/caravan-<preset>` (the plain build is left alone) and, on macOS,
 packages `caravan.app` and can copy it into your RO folder. Without a terminal
 (answers piped on stdin) it falls back to numbered text prompts:
 
 ```sh
 python3 Port/tools/caravan_wizard.py                     # questions
+python3 Port/tools/caravan_wizard_gui.py                 # the same in a browser page (below)
 python3 Port/tools/caravan_wizard.py --list              # the capabilities
 python3 Port/tools/caravan_wizard.py --recommended --cmake-args   # only print the -D options (CI, your own configure)
 python3 Port/tools/caravan_wizard.py --yes --recommended # the recommended set, no questions
@@ -266,6 +309,41 @@ python3 Port/tools/caravan_wizard.py --yes --load my-server.json   # build it ag
 make wizard-save SELECTION=my-server.json; make wizard-load SELECTION=my-server.json   # the same through make
 python3 Port/tools/caravan_wizard.py --yes --all --custom-paths-file ~/RO/plugins/CustomPaths.toml   # your own CustomPaths.toml built in
 ```
+
+`caravan_wizard_gui.py` (`make wizard-gui`) is the same wizard in a browser
+page, served on 127.0.0.1 and opened for you; nothing needs installing (no
+Tk). Besides the capabilities (grouped, with a filter), the settings and the
+build (its output in the page, with Stop), it has:
+
+- **an editor for the built-in settings files** (the plugins' TOML files,
+  DATA.INI), which checks the TOML as you type (Python 3.11+) and marks the
+  line of an error. Caravan's defaults in `Port/features/defaults` open
+  read-only: Save keeps your edit as your own copy, `import/<name>` (it asks
+  before replacing one), and builds that in; Save as… puts it elsewhere. A
+  new file (DATA.INI) is saved there too. A file in `import/` under its
+  own name (`import/Auras.toml`, `import/DATA.INI`) is what the page builds
+  in when no path is given, also for a restored backup that names none;
+  Default picks Caravan's file instead. `import/` is a folder in the
+  repository that git ignores (all but its README), so your server's
+  settings stay out of commits;
+- **Save backup…**: pick a folder; a zip, `caravan-backup-<date>-<time>.zip`
+  (or a name you give), holds the selection (`selection.json`, the
+  `--save` format) and your `import/` folder (all but its README and hidden
+  files). A file the selection builds in from outside `import/` is packed
+  into the zip's `import/` as well, so the backup has everything the build
+  needs. A name ending in `.json` saves the selection alone, as before;
+- **Restore backup…**: pick a backup zip (or a selection JSON): its
+  `import/` files go into this repository's `import/`, and the page takes
+  the selection, pointing at them there, so a backup restores on another
+  machine or clone. If `import/` has a file with other content, it asks:
+  replace it with the backup's, or keep yours. Only `selection.json` and
+  `import/...` are taken from a zip (no paths outside `import/`).
+
+Its file picker is the page's own (a browser cannot hand a file's path to a
+page). Options: `--port N`, `--no-browser` (print the address),
+`--load FILE`. On Windows, `Port\tools\caravan_wizard_gui.ps1` starts it
+with the compiler environment loaded ("Windows prerequisites"). Keep the terminal open while you use it; Quit on the page or
+Ctrl+C stops it.
 
 A selection file (`--save`, or the wizard's last question) keeps the
 capabilities and their settings (clientinfo.xml name, code page, built-in

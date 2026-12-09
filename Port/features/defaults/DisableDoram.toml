@@ -1,0 +1,3 @@
+# Caravan's default DisableDoram settings, built into the client when its
+# capability is on and its _FILE variable is empty
+# (Port/cmake/CaravanFeatures.cmake). The DisableDoram plugin has no settings.

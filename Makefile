@@ -2,6 +2,7 @@
 #
 #   make            list the targets
 #   make wizard     choose the capabilities and build the client
+#   make wizard-gui the same in a browser page (edit settings files, backups)
 #
 # Each target is a thin wrapper over a command documented in docs/README.md;
 # `make -n <target>` prints it without running it. Windows (MSVC) has no make
@@ -34,6 +35,7 @@ CTEST       ?= ctest
 BUILD_DIR   ?= build/port/$(PRESET)
 CARAVAN_DIR ?= build/port/caravan-$(PRESET)
 WIZARD      := $(PY) Port/tools/caravan_wizard.py
+WIZARD_GUI  := $(PY) Port/tools/caravan_wizard_gui.py
 
 DATA        ?=
 SELECTION   ?=
@@ -82,9 +84,12 @@ help: ## list the targets
 
 ## Build wizard (capabilities, build/port/caravan-<preset>)
 
-.PHONY: wizard wizard-recommended wizard-load wizard-save wizard-list
+.PHONY: wizard wizard-gui wizard-recommended wizard-load wizard-save wizard-list
 wizard: ## choose the capabilities interactively, then build (starts from SELECTION when set)
 	$(WIZARD) $(if $(PRESET),--preset $(PRESET)) $(if $(SELECTION),--load "$(SELECTION_FILE)") $(data_flag) $(WIZARD_ARGS)
+
+wizard-gui: ## the wizard in a browser page: edit settings files, restore / save backups (starts from SELECTION when set)
+	$(WIZARD_GUI) $(if $(SELECTION),--load "$(SELECTION_FILE)")
 
 wizard-recommended: ## build the recommended capabilities, no questions
 	$(WIZARD) --yes --preset $(PRESET) --recommended $(data_flag) $(WIZARD_ARGS)

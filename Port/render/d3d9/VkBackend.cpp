@@ -1053,7 +1053,7 @@ void VkBackend::Draw(const DrawCall& original) {
 void VkBackend::RecreateSwapchain() {
   device_->WaitIdle();
   const VkExtent2D desired{targetColor_ != nullptr ? targetColor_->width : 1024u, targetColor_ != nullptr ? targetColor_->height : 768u};
-  swapchain_->Recreate(desired, vsync_ ? vk::PresentModePreference::Fifo : vk::PresentModePreference::Immediate);
+  swapchain_->Recreate(desired, vk::PresentModeFor(vsync_));
   for (VkSemaphore semaphore : renderFinished_) {
     vkDestroySemaphore(device_->Handle(), semaphore, nullptr);
   }

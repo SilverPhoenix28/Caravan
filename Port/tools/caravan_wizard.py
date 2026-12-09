@@ -12,9 +12,10 @@ question has a command-line flag, so it also runs unattended:
     python3 Port/tools/caravan_wizard.py --preset linux-gcc --enable clientinfo,data-ini --yes
     python3 Port/tools/caravan_wizard.py --recommended --yes
 
-The interactive wizard starts from the recommended set (every capability but
-"read data folder first" and DATA.INI, which depend on how the RO folder is
-laid out) and shows it as a checklist to change with the arrow keys and Space.
+The interactive wizard starts from the recommended set (the client setup most
+servers need; see --list) and shows the capabilities as a checklist in groups,
+scrolled to fit the terminal: arrow keys move, Left/Right jump between groups,
+Space toggles, g toggles a group.
 With stdin or stdout not a terminal it uses numbered text prompts instead, so
 answers can be piped in.
 
@@ -33,7 +34,7 @@ import shlex
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -47,6 +48,7 @@ class Capability:
     summary: str  # one line for the checklist
     description: str
     recommended: bool = True  # ticked by the wizard and --recommended
+    group: str = ""  # CAPABILITY_GROUPS
 
 
 CAPABILITIES = [
@@ -153,6 +155,28 @@ CAPABILITIES = [
         "text, as later clients do.",
         recommended=False,
     ),
+    Capability(
+        "aura-limits",
+        "CARAVAN_AURA_LIMITS",
+        "Aura limits",
+        "max-level auras over job / level ranges (Auras.toml)",
+        "Chooses which max-level aura (99, 150, 160, 185, 4th) a character shows from job and base level "
+        "ranges, as the AuraLimits setting of an Auras.toml (the Auras plugin's settings) built into the "
+        "client says, instead of only at each job's exact maximum level: for servers with other level caps. "
+        "Caravan's default file has no entries (the game's rules); give your own.",
+        recommended=False,
+    ),
+    Capability(
+        "flag-emotes",
+        "CARAVAN_FLAG_EMOTES",
+        "Flag emotes",
+        "flag hotkeys (Ctrl+1..9) for every langtype (FlagEmotes.toml)",
+        "Chooses the flag emoticon each flag hotkey (Ctrl+1..9) shows, as the Flags setting of a "
+        "FlagEmotes.toml (the FlagEmotes plugin's settings) built into the client says. The client otherwise "
+        "picks them per service type, and most (America, Japan, ...) show none. Caravan's default gives the "
+        "Korean client's nine flags to every langtype.",
+        recommended=False,
+    ),
 ]
 
 DEFAULT_TEXT_CODE_PAGE = 1252
@@ -165,6 +189,7 @@ class BuiltInFile:
     flag: str  # command-line flag
     name: str  # the file as the RO folder has it
     question: str
+    has_default: bool = False  # empty builds in Caravan's file from Port/features/defaults
 
 
 # Settings files that can be built into the client, so it does not depend on
@@ -176,11 +201,148 @@ BUILT_IN_FILES = [
                 "needs no DATA.INI. Empty: the client reads the DATA.INI of its folder."),
     BuiltInFile("custom-paths", "CARAVAN_CUSTOM_PATHS_FILE", "--custom-paths-file", "plugins/CustomPaths.toml",
                 "The CustomPaths.toml to build into the client (the RO folder's plugins/ is never read). "
-                "Empty: Caravan's default, Port/features/defaults/CustomPaths.toml (SystemEN tables)."),
+                "Empty: Caravan's default, Port/features/defaults/CustomPaths.toml (SystemEN tables).", True),
     BuiltInFile("service-fixes", "CARAVAN_SERVICE_FIXES_FILE", "--service-fixes-file", "plugins/ServiceFixes.toml",
                 "The ServiceFixes.toml to build into the client (the RO folder's plugins/ is never read). "
-                "Empty: Caravan's default, Port/features/defaults/ServiceFixes.toml (Korean ExternalSettings only)."),
+                "Empty: Caravan's default, Port/features/defaults/ServiceFixes.toml (Korean ExternalSettings only).", True),
+    BuiltInFile("aura-limits", "CARAVAN_AURAS_FILE", "--auras-file", "plugins/Auras.toml",
+                "The Auras.toml whose AuraLimits list is built into the client (the RO folder's plugins/ is never "
+                "read). Empty: Caravan's default, Port/features/defaults/Auras.toml (no entries: the game's rules).", True),
+    BuiltInFile("flag-emotes", "CARAVAN_FLAG_EMOTES_FILE", "--flag-emotes-file", "plugins/FlagEmotes.toml",
+                "The FlagEmotes.toml whose Flags list is built into the client (the RO folder's plugins/ is never "
+                "read). Empty: Caravan's default, Port/features/defaults/FlagEmotes.toml (the Korean client's flags).", True),
 ]
+
+
+@dataclass(frozen=True)
+class PluginCapability:
+    """A capability that is one rodecomp-plugin, its settings a built-in <plugin>.toml
+    (caravan_plugin_capability in Port/cmake/CaravanFeatures.cmake)."""
+    key: str
+    option: str
+    plugin: str
+    title: str
+    summary: str
+    description: str
+    recommended: bool = False
+
+
+# Added to CAPABILITIES and BUILT_IN_FILES below; none is recommended, as
+# each changes the original client's behaviour in a way some servers or
+# players do not want.
+PLUGIN_CAPABILITIES: list[PluginCapability] = [
+    PluginCapability("disable-doram", "CARAVAN_DISABLE_DORAM", "DisableDoram", "Disable Doram",
+                     "no Doram race at character creation",
+                     "The character creation screen shows the Doram race as 'coming soon' and refuses it, as if "
+                     "the server's ExternalSettings had MakeableRace.Doram = false."),
+    PluginCapability("free-indoor-camera", "CARAVAN_FREE_INDOOR_CAMERA", "FreeIndoorCamera", "Free indoor camera",
+                     "outdoor camera on indoor maps too",
+                     "Maps listed in indoorRswTable.txt get the outdoor camera (free rotation, outdoor zoom and "
+                     "pitch) instead of the fixed indoor one."),
+    PluginCapability("chat-filters", "CARAVAN_CHAT_FILTERS", "ChatFilters", "Chat filters off",
+                     "no swear filter (manner.txt)",
+                     "No word is censored (manner.txt is never loaded); optionally, whispers no longer warn about "
+                     "names that only look like a friend's or guild member's."),
+    PluginCapability("chat-repeat", "CARAVAN_CHAT_REPEAT", "ChatRepeat", "Chat repeat limit",
+                     "the same chat line can be sent again and again",
+                     "Changes how often the same chat line may be sent in a row before the client refuses it: "
+                     "unlimited by default, or a limit of your own."),
+    PluginCapability("fix-minimap-window-fps", "CARAVAN_FIX_MINIMAP_WINDOW_FPS", "FixMinimapWindowFps",
+                     "Minimap window FPS fix", "the minimap repaints only when it changes",
+                     "Stops the minimap window from repainting itself on every frame on maps with town buttons: it "
+                     "is redrawn only when your position or one of its buttons changes."),
+    PluginCapability("cam-angle", "CARAVAN_CAM_ANGLE", "CamAngle", "Camera angle",
+                     "starting camera angle and tilt range",
+                     "Sets the camera angle every map without view parameters starts at, and how far "
+                     "Shift+right-drag can tilt the camera. Caravan's default keeps the game's values; give your own "
+                     "CamAngle.toml."),
+    PluginCapability("client-fixes", "CARAVAN_CLIENT_FIXES", "ClientFixes", "Client fixes",
+                     "item description wrapping, Tetra Vortex black screen",
+                     "Item descriptions and tooltips with an unclosed '[' wrap at the right place, and Tetra Vortex "
+                     "no longer darkens the whole screen."),
+    PluginCapability("korean-notices", "CARAVAN_KOREAN_NOTICES", "KoreanNotices", "No Korean notices",
+                     "no hourly banner or Korean play-time notice",
+                     "Removes the Korean hourly banner and, in Caravan's default, the hourly Korean play-time notice "
+                     "(shown on every langtype) and the help lines printed after login on Korea."),
+    PluginCapability("hide-features", "CARAVAN_HIDE_FEATURES", "HideFeatures", "Hide features",
+                     "no Cash Shop, Roulette or Gravity login images",
+                     "The Cash Shop and the Roulette are never created (their buttons and hotkey do nothing) and the "
+                     "login screen shows no Gravity logo, age rating or ads; each is a setting."),
+    PluginCapability("slash-commands", "CARAVAN_SLASH_COMMANDS", "SlashCommands", "Slash commands",
+                     "/who everywhere, no build date in /buildinfo",
+                     "/w and /who show the online player count on every service type, /buildinfo hides the build "
+                     "date, and optionally unknown /commands are sent to the server as chat."),
+    PluginCapability("chat-box-limits", "CARAVAN_CHAT_BOX_LIMITS", "ChatBoxLimits", "Chat box limits",
+                     "a 200-character chat box, longer NPC dialogs",
+                     "Raises the 70-character limit of the chat (200 in Caravan's default), chat room, whisper and "
+                     "NPC input boxes, and the size of NPC dialog text."),
+    PluginCapability("input-limits", "CARAVAN_INPUT_LIMITS", "InputLimits", "Input limits",
+                     "short IDs, passwords and names; spaces in guild names",
+                     "The login window accepts short account IDs and passwords, character names may have 1-3 "
+                     "characters, guild names may contain spaces, and langtype 1 accepts non-ASCII names."),
+    PluginCapability("character-deletion", "CARAVAN_CHARACTER_DELETION", "CharacterDeletion", "Character deletion",
+                     "e-mail confirmation, countdown (both off by default)",
+                     "Deleting a character can ask for the account e-mail on every service type, and a character "
+                     "waiting for deletion can show the time left; both settings are off in the default file."),
+    PluginCapability("ap-bar-all-jobs", "CARAVAN_AP_BAR_ALL_JOBS", "ApBarAllJobs", "AP bar for all jobs",
+                     "the AP bar for every job, not only 4th jobs",
+                     "The basic info window and the player gauge show the AP bar for every job (Mode AllJobs) or "
+                     "for none (Mode Never); the game shows it for 4th jobs only."),
+    PluginCapability("network-tweaks", "CARAVAN_NETWORK_TWEAKS", "NetworkTweaks", "Network tweaks",
+                     "TCP_NODELAY; optional proxy mode, MD5 hash, packet keys",
+                     "Sets TCP_NODELAY on the game's sockets; optionally sends char and map connections to the "
+                     "login server's address (proxies), sends the client's MD5 at login, and loads packet id keys."),
+    PluginCapability("vsync", "CARAVAN_VSYNC", "VSync", "VSync off",
+                     "frames shown as soon as drawn (MAILBOX)",
+                     "Turns vertical sync off: the Vulkan swapchain uses MAILBOX (no tearing, uncapped frame rate) "
+                     "or IMMEDIATE instead of FIFO; Enabled = true keeps the game's vsync."),
+    PluginCapability("window-frame", "CARAVAN_WINDOW_FRAME", "WindowFrame", "Window frame",
+                     "custom title, minimize/close buttons, borderless",
+                     "Main window tweaks: a custom title, minimize and close buttons on Windows, a small title bar, "
+                     "and a borderless window covering the screen when the window is screen-sized."),
+    PluginCapability("ignore-errors", "CARAVAN_IGNORE_ERRORS", "IgnoreErrors", "Ignore errors",
+                     "Lua, palette, quest and resource errors only logged",
+                     "The client's Lua, palette, quest and resource error message boxes (and optionally the entry "
+                     "queue one) are written to the log instead of being shown."),
+]
+
+for _plugin in PLUGIN_CAPABILITIES:
+    CAPABILITIES.append(Capability(_plugin.key, _plugin.option, _plugin.title, _plugin.summary,
+                                   f"{_plugin.description} Like the {_plugin.plugin} plugin; its settings come from "
+                                   f"a {_plugin.plugin}.toml built into the client.",
+                                   recommended=_plugin.recommended))
+    BUILT_IN_FILES.append(BuiltInFile(
+        _plugin.key, f"{_plugin.option}_FILE", f"--{_plugin.key}-file", f"plugins/{_plugin.plugin}.toml",
+        f"The {_plugin.plugin}.toml to build into the client (the {_plugin.plugin} plugin's settings; the RO "
+        f"folder's plugins/ is never read). Empty: Caravan's default, "
+        f"Port/features/defaults/{_plugin.plugin}.toml.", True))
+
+
+# The checklist, --list and the plan show the capabilities in these groups, in
+# this order; --enable, saved selections and CI use the keys, so the order is
+# free to change.
+CAPABILITY_GROUPS: list[tuple[str, list[str]]] = [
+    ("Server and login", ["clientinfo", "skip-eula", "skip-sso", "service-fixes", "network-tweaks",
+                          "input-limits", "character-deletion", "disable-doram"]),
+    ("Data and text", ["data-folder-first", "data-ini", "custom-paths", "translate", "text-code-page",
+                       "korean-notices", "ignore-errors"]),
+    ("Chat", ["chat-filters", "chat-repeat", "chat-box-limits", "slash-commands", "flag-emotes"]),
+    ("Interface", ["hide-features", "inventory-icon-tabs", "ap-bar-all-jobs", "fix-minimap-window-fps"]),
+    ("Graphics and camera", ["vsync", "aura-limits", "client-fixes", "cam-angle", "free-indoor-camera"]),
+    ("Window and system", ["window-frame", "multi-instance"]),
+]
+
+
+def _grouped(capabilities: list[Capability]) -> list[Capability]:
+    place = {key: (group_index, key_index, name)
+             for group_index, (name, keys) in enumerate(CAPABILITY_GROUPS) for key_index, key in enumerate(keys)}
+    missing = [capability.key for capability in capabilities if capability.key not in place]
+    assert not missing, f"capabilities without a group in CAPABILITY_GROUPS: {missing}"
+    ordered = sorted(capabilities, key=lambda capability: place[capability.key][:2])
+    return [replace(capability, group=place[capability.key][2]) for capability in ordered]
+
+
+CAPABILITIES[:] = _grouped(CAPABILITIES)
 
 
 PRESETS = {
@@ -327,7 +489,8 @@ def arrow_keys_available() -> bool:
 
 
 class KeyReader:
-    """Context manager that yields key names: up, down, home, end, space, enter, or the character typed."""
+    """Context manager that yields key names: up, down, left, right, home, end, pgup, pgdn, space, enter, or the
+    character typed."""
 
     def __enter__(self) -> "KeyReader":
         self._saved = None
@@ -355,7 +518,8 @@ class KeyReader:
             if key == "\x03":
                 raise KeyboardInterrupt
             if key in ("\x00", "\xe0"):  # an extended key: its code follows
-                return {"H": "up", "P": "down", "G": "home", "O": "end"}.get(msvcrt.getwch(), "")
+                return {"H": "up", "P": "down", "K": "left", "M": "right", "G": "home", "O": "end",
+                        "I": "pgup", "Q": "pgdn"}.get(msvcrt.getwch(), "")
         else:
             key = self._read_byte()
             if key == "\x1b":
@@ -378,8 +542,9 @@ class KeyReader:
             sequence += self._read_byte()
             if sequence[-1].isalpha() or sequence[-1] == "~":
                 break
-        return {"[A": "up", "OA": "up", "[B": "down", "OB": "down", "[H": "home", "OH": "home",
-                "[1~": "home", "[F": "end", "OF": "end", "[4~": "end"}.get(sequence, "")
+        return {"[A": "up", "OA": "up", "[B": "down", "OB": "down", "[C": "right", "OC": "right",
+                "[D": "left", "OD": "left", "[H": "home", "OH": "home", "[1~": "home", "[F": "end", "OF": "end",
+                "[4~": "end", "[5~": "pgup", "[6~": "pgdn"}.get(sequence, "")
 
 
 @dataclass
@@ -388,21 +553,37 @@ class MenuItem:
     summary: str = ""
     details: str = ""
     tag: str = ""  # shown after the label, e.g. "*" for recommended
+    group: str = ""  # items of one group follow each other; a heading starts each group
 
 
 class Menu:
-    """An in-place menu: one line per item, the highlighted item's details below."""
+    """An in-place menu: a heading per group, one line per item, the highlighted item's details below.
 
-    def __init__(self, items: list[MenuItem], help_text: str, footer: str = "") -> None:
+    Only as many lines as fit the terminal are drawn, scrolled to keep the cursor in view: the redraw
+    moves the cursor back up over what it drew, which a terminal can only do within the screen.
+    """
+
+    def __init__(self, items: list[MenuItem], help_text: str) -> None:
         self.items = items
         self.help_text = help_text
-        self.footer = footer
         self.cursor = 0
+        self.top = 0  # first visible line
         self.drawn = 0  # lines drawn last time, to move back over them
-        self.width = max(40, shutil.get_terminal_size((100, 24)).columns - 1)
+        size = shutil.get_terminal_size((100, 24))
+        self.width = max(40, size.columns - 1)
         self.label_width = max(len(item.label) for item in items)
-        # The details area keeps the height of the longest one, so the menu does not jump.
-        self.details_height = max((len(self._details(item)) for item in items), default=0)
+        # ("group", name) or ("item", index), in display order.
+        self.lines: list[tuple[str, object]] = []
+        for index, item in enumerate(items):
+            if item.group and (index == 0 or items[index - 1].group != item.group):
+                self.lines.append(("group", item.group))
+            self.lines.append(("item", index))
+        # The details area keeps the height of the longest one (at most 6 lines), so the menu does not jump.
+        self.details_height = min(6, max((len(self._details(item)) for item in items), default=0))
+        # The screen less the details, the blank line and help line, the scroll line, and a line of the prompt above.
+        room = size.lines - self.details_height - 5
+        self.scrolls = len(self.lines) > room
+        self.height = max(5, room) if self.scrolls else len(self.lines)
 
     def _details(self, item: MenuItem) -> list[str]:
         return wrap(item.details, indent="    ", width=self.width).splitlines() if item.details else []
@@ -416,11 +597,12 @@ class Menu:
         pointer = "›" if active else " "
         label = item.label.ljust(self.label_width)
         tag = f" {item.tag}" if item.tag else "  "
-        plain = self._fit(f"  {pointer} {marker} {label}{tag}  {item.summary}")
+        indent = "  " if any(other.group for other in self.items) else ""
+        plain = self._fit(f"{indent}  {pointer} {marker} {label}{tag}  {item.summary}")
         if not COLOUR:
             return plain
         # Style the pieces of the fitted line: head (pointer, marker, label), tag, summary.
-        head_end = 5 + len(marker) + len(label)
+        head_end = len(indent) + 5 + len(marker) + len(label)
         tag_end = head_end + len(tag)
         head, tag_text, rest = plain[:head_end], plain[head_end:tag_end], plain[tag_end:]
         tag_text = style(tag_text, "yellow") if tag_text.strip() else tag_text
@@ -430,10 +612,36 @@ class Menu:
             return style(head, "green", "bold") + tag_text + style(rest, "dim")
         return head + tag_text + style(rest, "dim")
 
-    def draw(self, rows: list[str], final: bool = False) -> None:
-        lines = list(rows)
+    def group_row(self, name: str, note: str = "") -> str:
+        text = self._fit(f"  {name}" + (f"  {note}" if note else ""))
+        return style(text[: len(name) + 2], "bold") + style(text[len(name) + 2:], "dim")
+
+    def _scroll_to_cursor(self) -> None:
+        line = self.lines.index(("item", self.cursor))
+        if line > 0 and self.lines[line - 1][0] == "group" and line - 1 < self.top:
+            line -= 1  # show the group's heading with its first item
+        if line < self.top:
+            self.top = line
+        elif line >= self.top + self.height:
+            self.top = line - self.height + 1
+        self.top = max(0, min(self.top, len(self.lines) - self.height))
+
+    def draw(self, item_row, group_row=None, final: bool = False) -> None:
+        """item_row(index, active) and group_row(name) give the lines; the final draw shows every line."""
+        group_row = group_row or self.group_row
+        if final:
+            visible = self.lines
+        else:
+            self._scroll_to_cursor()
+            visible = self.lines[self.top:self.top + self.height]
+        lines = [group_row(value) if kind == "group" else item_row(value, not final and value == self.cursor)
+                 for kind, value in visible]
         if not final:
-            details = self._details(self.items[self.cursor])
+            if self.scrolls:
+                above, below = self.top, len(self.lines) - self.top - self.height
+                lines.append(style(self._fit(f"    {'↑ ' + str(above) + ' more' if above else '':12}"
+                                             f"{'↓ ' + str(below) + ' more' if below else ''}"), "dim"))
+            details = self._details(self.items[self.cursor])[: self.details_height]
             lines.append("")
             lines += [style(line, "dim") for line in details]
             lines += [""] * (self.details_height - len(details))
@@ -448,6 +656,10 @@ class Menu:
         out.flush()
         self.drawn = len(lines)
 
+    def _group_starts(self) -> list[int]:
+        return [index for index, item in enumerate(self.items)
+                if index == 0 or item.group != self.items[index - 1].group]
+
     def move(self, key: str) -> bool:
         last = len(self.items) - 1
         if key in ("up", "k"):
@@ -458,30 +670,58 @@ class Menu:
             self.cursor = 0
         elif key == "end":
             self.cursor = last
+        elif key == "pgup":
+            self.cursor = max(0, self.cursor - max(1, self.height - 2))
+        elif key == "pgdn":
+            self.cursor = min(last, self.cursor + max(1, self.height - 2))
+        elif key in ("right", "left"):
+            # The next / previous group's first item (left from inside a group: its own first item).
+            starts = self._group_starts()
+            if key == "right":
+                self.cursor = next((start for start in starts if start > self.cursor), starts[0])
+            else:
+                earlier = [start for start in starts if start < self.cursor]
+                self.cursor = earlier[-1] if earlier else starts[-1]
         else:
             return False
         return True
 
+    def group_of(self, index: int) -> set[int]:
+        group = self.items[index].group
+        return {other for other, item in enumerate(self.items) if item.group == group}
+
 
 def checklist_keys(items: list[MenuItem], chosen: set[int], presets: dict[str, tuple[str, set[int]]]) -> set[int]:
-    """Arrow keys move, Space toggles, a preset letter replaces the set, Enter accepts."""
-    letters = "   ".join(f"{letter} {name}" for letter, (name, _) in presets.items())
-    menu = Menu(items, f"↑/↓ move   Space toggle   {letters}   Enter continue")
+    """Arrow keys move, Space toggles, g toggles a group, a preset letter replaces the set, Enter accepts."""
+    letters = "  ".join(f"{letter} {name}" for letter, (name, _) in presets.items())
+    grouped = any(item.group for item in items)
+    menu = Menu(items, "")
     chosen = set(chosen)
+
+    def item_row(index: int, active: bool) -> str:
+        return menu.row(index, "[x]" if index in chosen else "[ ]", active, index in chosen)
+
+    def group_row(name: str) -> str:
+        members = [index for index, item in enumerate(items) if item.group == name]
+        return menu.group_row(name, f"{sum(index in chosen for index in members)}/{len(members)}")
+
     with KeyReader() as keys:
         while True:
-            menu.draw([menu.row(i, "[x]" if i in chosen else "[ ]", i == menu.cursor, i in chosen)
-                       for i in range(len(items))])
+            group_keys = "g group  ←/→ jump  " if grouped else ""
+            menu.help_text = f"{len(chosen)}/{len(items)} on   Space toggle  {group_keys}{letters}  Enter continue"
+            menu.draw(item_row, group_row)
             key = keys.read()
             if menu.move(key):
                 continue
             if key in ("space", "x"):
                 chosen ^= {menu.cursor}
+            elif grouped and key == "g":
+                members = menu.group_of(menu.cursor)
+                chosen = chosen - members if members <= chosen else chosen | members
             elif key.lower() in presets:
                 chosen = set(presets[key.lower()][1])
             elif key == "enter":
-                menu.draw([menu.row(i, "[x]" if i in chosen else "[ ]", False, i in chosen)
-                           for i in range(len(items))], final=True)
+                menu.draw(item_row, group_row, final=True)
                 return chosen
 
 
@@ -489,18 +729,20 @@ def choose_one_keys(items: list[MenuItem], default: int) -> int:
     """Arrow keys move, Enter picks."""
     menu = Menu(items, "↑/↓ move   Enter choose")
     menu.cursor = default
+
+    def item_row(index: int, active: bool) -> str:
+        return menu.row(index, "(•)" if index == menu.cursor else "( )", active, index == menu.cursor)
+
     with KeyReader() as keys:
         while True:
-            menu.draw([menu.row(i, "(•)" if i == menu.cursor else "( )", i == menu.cursor, False)
-                       for i in range(len(items))])
+            menu.draw(item_row)
             key = keys.read()
             if menu.move(key):
                 continue
             if key.isdigit() and 1 <= int(key) <= len(items):
                 menu.cursor = int(key) - 1
             elif key == "enter":
-                menu.draw([menu.row(i, "(•)" if i == menu.cursor else "( )", False, i == menu.cursor)
-                           for i in range(len(items))], final=True)
+                menu.draw(item_row, final=True)
                 return menu.cursor
 
 
@@ -584,12 +826,16 @@ def recommended_capabilities() -> list[Capability]:
 def print_checklist(chosen: set[str]) -> None:
     width = max(len(capability.title) for capability in CAPABILITIES)
     for index, capability in enumerate(CAPABILITIES, 1):
+        if index == 1 or CAPABILITIES[index - 2].group != capability.group:
+            members = [other for other in CAPABILITIES if other.group == capability.group]
+            on_count = sum(other.key in chosen for other in members)
+            print(f"  {style(capability.group, 'bold')}  {style(f'{on_count}/{len(members)}', 'dim')}")
         on = capability.key in chosen
         box = style("[x]", "green", "bold") if on else "[ ]"
         title = style(capability.title.ljust(width), "bold") if on else capability.title.ljust(width)
         tag = style(" *", "yellow") if capability.recommended else "  "
-        print(f"  {index:>2}. {box} {title}{tag}  {style(capability.summary, 'dim')}")
-    print(style(f"  {'':>2}  * recommended", "yellow"))
+        print(f"    {index:>2}. {box} {title}{tag}  {style(capability.summary, 'dim')}")
+    print(style(f"    {len(chosen)}/{len(CAPABILITIES)} on   * recommended", "yellow"))
 
 
 def choose_capabilities(initial: list[Capability]) -> list[Capability]:
@@ -597,7 +843,7 @@ def choose_capabilities(initial: list[Capability]) -> list[Capability]:
     if ARROW_KEYS:
         items = [MenuItem(capability.title, capability.summary,
                           capability.description + ("  (recommended)" if capability.recommended else ""),
-                          "*" if capability.recommended else "")
+                          "*" if capability.recommended else "", capability.group)
                  for capability in CAPABILITIES]
         everything = set(range(len(CAPABILITIES)))
         presets = {
@@ -697,6 +943,19 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
     clientinfo_name = args.clientinfo_name
     data_dir = Path(args.data).expanduser() if args.data else None
     asked = False
+    # Most plugin capabilities only need their settings file, and Caravan has
+    # a default for each: one question instead of one per capability.
+    defaults_pending = [entry for capability in enabled for entry in BUILT_IN_FILES
+                        if entry.capability == capability.key and entry.has_default and entry.variable not in built_in]
+    use_defaults = False
+    if len(defaults_pending) > 1:
+        names = ", ".join(Path(entry.name).name for entry in defaults_pending)
+        print(f"\n  {style('Settings files', 'bold')}")
+        print(wrap(f"{len(defaults_pending)} of the chosen capabilities build a settings file into the client: "
+                   f"{names}. Each has Caravan's default in Port/features/defaults/"
+                   + (", and a file from the loaded selection is kept." if args.load else ".")))
+        use_defaults = ask_yes_no("     Use those instead of choosing each file?", True)
+        asked = True
     for capability in enabled:
         if capability.key == "clientinfo" and clientinfo_name is None:
             print(f"\n  {style(capability.title, 'bold')}")
@@ -704,6 +963,10 @@ def interactive_plan(args: argparse.Namespace, presets: list[str]) -> Plan:
             asked = True
         for entry in BUILT_IN_FILES:
             if entry.capability == capability.key and entry.variable not in built_in:
+                if use_defaults and entry in defaults_pending:
+                    if entry.variable in selection.built_in:
+                        built_in[entry.variable] = selection.built_in[entry.variable]
+                    continue
                 print(f"\n  {style(capability.title, 'bold')}")
                 path = ask_built_in_file(entry, data_dir, selection.built_in.get(entry.variable))
                 if path is not None:
@@ -935,7 +1198,7 @@ def ask_built_in_file(entry: BuiltInFile, data_dir: Path | None, default: Path |
     if default is not None:
         print(wrap('Answer "none" to build none in.'))
     while True:
-        empty = "Caravan's default" if entry.capability in ("custom-paths", "service-fixes") else "none"
+        empty = "Caravan's default" if entry.has_default else "none"
         answer = ask(f"     {Path(entry.name).name} to build in (empty: {empty})", str(default) if default else "")
         if not answer or answer.lower() in ("n", "no", "none"):
             return None
@@ -949,12 +1212,16 @@ def print_plan(plan: Plan) -> None:
     print(style("Plan", "bold", "cyan"))
     print(f"  Preset:            {plan.preset}")
     print(f"  Build folder:      {plan.build_dir}")
-    print("  Capabilities:")
-    for capability in CAPABILITIES:
-        if capability in plan.enabled:
-            print(f"    {style('+', 'green', 'bold')} {capability.title}")
-        else:
-            print(style(f"    - {capability.title}", "dim"))
+    print(f"  Capabilities:      {len(plan.enabled)} of {len(CAPABILITIES)}")
+    for name, _ in CAPABILITY_GROUPS:
+        members = [capability for capability in CAPABILITIES if capability.group == name]
+        on = [capability for capability in members if capability in plan.enabled]
+        if on:
+            print(f"    {style(name, 'bold')}")
+            for capability in on:
+                print(f"      {style('+', 'green', 'bold')} {capability.title}")
+    if len(plan.enabled) < len(CAPABILITIES):
+        print(style(f"    ({len(CAPABILITIES) - len(plan.enabled)} more off: --list shows them)", "dim"))
     if any(capability.key == "clientinfo" for capability in plan.enabled):
         print(f"  clientinfo.xml:    data/{plan.clientinfo_name}")
     if any(capability.key == "text-code-page" for capability in plan.enabled):
@@ -1029,7 +1296,9 @@ def main() -> int:
     parser.add_argument("--data", help="macOS: copy caravan.app into this RO data folder")
     for entry in BUILT_IN_FILES:
         title = next(c.title for c in CAPABILITIES if c.key == entry.capability)
-        parser.add_argument(entry.flag, help=f"a {Path(entry.name).name} to build into the client (turns on {title}; "
+        name = Path(entry.name).name
+        article = "an" if name[0] in "AEIOUaeiou" else "a"
+        parser.add_argument(entry.flag, help=f"{article} {name} to build into the client (turns on {title}; "
                                              f"the RO folder then needs no {entry.name})")
     parser.add_argument("--text-code-page", type=code_page, metavar="N",
                         help=f"the code page of the client's text for every langtype (turns on "
@@ -1064,9 +1333,13 @@ def main() -> int:
         return 0
 
     if args.list:
-        for capability in CAPABILITIES:
+        key_width = max(len(capability.key) for capability in CAPABILITIES)
+        option_width = max(len(capability.option) for capability in CAPABILITIES)
+        for index, capability in enumerate(CAPABILITIES):
+            if index == 0 or CAPABILITIES[index - 1].group != capability.group:
+                print(("" if index == 0 else "\n") + f"{capability.group}:")
             tag = " (recommended)" if capability.recommended else ""
-            print(f"{capability.key:18} {capability.option:32} {capability.title}{tag}")
+            print(f"{capability.key:{key_width}} {capability.option:{option_width}} {capability.title}{tag}")
             print(wrap(capability.description, indent="    "))
         return 0
 

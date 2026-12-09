@@ -1,0 +1,14 @@
+# Caravan's default ClientFixes settings, built into the client when
+# CARAVAN_CLIENT_FIXES is on and CARAVAN_CLIENT_FIXES_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the ClientFixes plugin's
+# plugins/ClientFixes.toml. Both on, the reason to turn the capability on
+# (the plugin's defaults are off).
+
+# Text with a "[" and no closing "]" (item descriptions, tooltips) wraps at
+# the right place; brackets are no longer kept together on one line.
+[settings.ItemDescBrackets]
+value = true
+
+# Tetra Vortex no longer covers the screen with its dark images.
+[settings.TetraVortexBlack]
+value = true

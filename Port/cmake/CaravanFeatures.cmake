@@ -44,6 +44,15 @@ set(CARAVAN_TEXT_CODE_PAGE_NUMBER "1252" CACHE STRING
 option(CARAVAN_INVENTORY_ICON_TABS
   "Draw the inventory's tabs as icons (basic_interface\\tab_pri_01..04.bmp from the data folder), like later clients" OFF)
 
+option(CARAVAN_AURA_LIMITS
+  "Choose the max-level aura from job and base level ranges (the Auras plugin's AuraLimits) instead of the game's rules" OFF)
+set(CARAVAN_AURAS_FILE "" CACHE FILEPATH
+  "With CARAVAN_AURA_LIMITS: the Auras.toml built into the client (empty: Port/features/defaults/Auras.toml)")
+option(CARAVAN_FLAG_EMOTES
+  "Choose the flag emoticon of each flag hotkey (Ctrl+1..9) for every langtype, as a built-in FlagEmotes.toml says" OFF)
+set(CARAVAN_FLAG_EMOTES_FILE "" CACHE FILEPATH
+  "With CARAVAN_FLAG_EMOTES: the FlagEmotes.toml built into the client (empty: Port/features/defaults/FlagEmotes.toml)")
+
 set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_CLIENTINFO
   CARAVAN_READ_DATA_FOLDER_FIRST
@@ -56,6 +65,8 @@ set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_MULTIPLE_INSTANCES
   CARAVAN_TEXT_CODE_PAGE
   CARAVAN_INVENTORY_ICON_TABS
+  CARAVAN_AURA_LIMITS
+  CARAVAN_FLAG_EMOTES
 )
 
 if(CARAVAN_TEXT_CODE_PAGE AND NOT CARAVAN_TEXT_CODE_PAGE_NUMBER MATCHES "^[1-9][0-9]*$")
@@ -131,6 +142,68 @@ caravan_embed_file(CARAVAN_CUSTOM_PATHS CARAVAN_CUSTOM_PATHS_FILE CaravanCustomP
   "${_caravan_defaults}/CustomPaths.toml")
 caravan_embed_file(CARAVAN_SERVICE_FIXES CARAVAN_SERVICE_FIXES_FILE CaravanServiceFixes.h CaravanEmbeddedServiceFixes
   "${_caravan_defaults}/ServiceFixes.toml")
+caravan_embed_file(CARAVAN_AURA_LIMITS CARAVAN_AURAS_FILE CaravanAuras.h CaravanEmbeddedAuras
+  "${_caravan_defaults}/Auras.toml")
+caravan_embed_file(CARAVAN_FLAG_EMOTES CARAVAN_FLAG_EMOTES_FILE CaravanFlagEmotes.h CaravanEmbeddedFlagEmotes
+  "${_caravan_defaults}/FlagEmotes.toml")
+
+# The capabilities that are one plugin each, with that plugin's settings as a
+# <Plugin>.toml built into the client: <option>_FILE picks the file, empty
+# builds in Port/features/defaults/<Plugin>.toml (the plugin's own defaults
+# unless the file says otherwise). The unit Port/features/plugins/<Plugin>.cpp
+# implements the capability; it includes Caravan<Plugin>.h, whose
+# kCaravanEmbedded<Plugin> is the file's text.
+macro(caravan_plugin_capability option plugin description)
+  option(${option} "${description}" OFF)
+  set(${option}_FILE "" CACHE FILEPATH
+    "With ${option}: the ${plugin}.toml built into the client (empty: Port/features/defaults/${plugin}.toml)")
+  list(APPEND CARAVAN_FEATURE_OPTIONS ${option})
+  # Always compiled: with the option off the unit's hook functions only
+  # return "nothing to do".
+  list(APPEND CARAVAN_PLUGIN_SOURCES "${_caravan_defaults}/../plugins/${plugin}.cpp")
+  if(${option})
+    list(APPEND _caravan_plugin_names ${plugin})
+  endif()
+  caravan_embed_file(${option} ${option}_FILE Caravan${plugin}.h CaravanEmbedded${plugin}
+    "${_caravan_defaults}/${plugin}.toml")
+endmacro()
+
+caravan_plugin_capability(CARAVAN_DISABLE_DORAM DisableDoram
+  "No Doram race on the character creation screen (as if ExternalSettings' MakeableRace.Doram were false)")
+caravan_plugin_capability(CARAVAN_FREE_INDOOR_CAMERA FreeIndoorCamera
+  "Outdoor camera (free rotation, outdoor zoom and pitch) on the maps of indoorRswTable.txt too")
+caravan_plugin_capability(CARAVAN_CHAT_FILTERS ChatFilters
+  "No manner.txt swear filter; optionally no look-alike name warnings on whispers")
+caravan_plugin_capability(CARAVAN_CHAT_REPEAT ChatRepeat
+  "Change how often the same chat line may be sent in a row (unlimited by default)")
+caravan_plugin_capability(CARAVAN_FIX_MINIMAP_WINDOW_FPS FixMinimapWindowFps
+  "The minimap window repaints only when something on it changes, not every frame on maps with town buttons")
+caravan_plugin_capability(CARAVAN_CAM_ANGLE CamAngle
+  "Starting camera angle and Shift+right-drag tilt range")
+caravan_plugin_capability(CARAVAN_CLIENT_FIXES ClientFixes
+  "Fix item description wrapping with an unclosed '[' and the Tetra Vortex black screen")
+caravan_plugin_capability(CARAVAN_KOREAN_NOTICES KoreanNotices
+  "No Korean hourly banner; optionally no hourly play-time notice and no Korean help lines after login")
+caravan_plugin_capability(CARAVAN_HIDE_FEATURES HideFeatures
+  "No Cash Shop, no Roulette, no Gravity images on the login screen (each a setting)")
+caravan_plugin_capability(CARAVAN_SLASH_COMMANDS SlashCommands
+  "/who on every service type, no build date in /buildinfo, optionally unknown /commands sent as chat")
+caravan_plugin_capability(CARAVAN_CHAT_BOX_LIMITS ChatBoxLimits
+  "Longer chat, chat room, whisper and NPC input boxes, longer NPC dialog text")
+caravan_plugin_capability(CARAVAN_INPUT_LIMITS InputLimits
+  "Short account IDs, passwords and character names, spaces in guild names, non-ASCII names on langtype 1")
+caravan_plugin_capability(CARAVAN_CHARACTER_DELETION CharacterDeletion
+  "Character deletion: confirm with the e-mail on every service type, show the wait as a countdown")
+caravan_plugin_capability(CARAVAN_AP_BAR_ALL_JOBS ApBarAllJobs
+  "AP bar in the basic info window and player gauge for every job (or for none)")
+caravan_plugin_capability(CARAVAN_NETWORK_TWEAKS NetworkTweaks
+  "TCP_NODELAY, proxy mode, the client's MD5 at login, packet id keys (each a setting)")
+caravan_plugin_capability(CARAVAN_VSYNC VSync
+  "Vertical sync off: a MAILBOX (or IMMEDIATE) Vulkan swapchain instead of FIFO")
+caravan_plugin_capability(CARAVAN_WINDOW_FRAME WindowFrame
+  "Main window: custom title, minimize/close buttons, small title bar, borderless full screen")
+caravan_plugin_capability(CARAVAN_IGNORE_ERRORS IgnoreErrors
+  "Lua, palette, quest, resource (and entry queue) error boxes only logged, not shown")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is
@@ -182,6 +255,11 @@ function(caravan_apply_features target)
   endforeach()
   if(CARAVAN_TEXT_CODE_PAGE)
     target_compile_definitions(${target} PRIVATE CARAVAN_TEXT_CODE_PAGE_NUMBER=${CARAVAN_TEXT_CODE_PAGE_NUMBER}u)
+  endif()
+  if(_caravan_plugin_names)
+    # For the capabilities log line: the plugin capabilities built in.
+    string(REPLACE ";" ", " _names "${_caravan_plugin_names}")
+    target_compile_definitions(${target} PRIVATE "CARAVAN_PLUGIN_CAPABILITY_NAMES=\"${_names}\"")
   endif()
   foreach(_definition IN LISTS _caravan_embedded)
     target_compile_definitions(${target} PRIVATE ${_definition}=1)

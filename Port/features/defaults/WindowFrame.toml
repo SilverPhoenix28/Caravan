@@ -1,0 +1,22 @@
+# Caravan's default WindowFrame settings, built into the client when
+# CARAVAN_WINDOW_FRAME is on and CARAVAN_WINDOW_FRAME_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the WindowFrame plugin's
+# plugins/WindowFrame.toml. These are the plugin's defaults.
+
+# Text of the main window's title bar (UTF-8); empty keeps the game's title.
+[settings.Title]
+value = ""
+
+# Windows: create the main window as a tool window with a small title bar.
+[settings.MiniTitle]
+value = false
+
+# Windows: the window gets minimize and close buttons and its system menu.
+# (The plugin also makes it resizable; Caravan does not.)
+[settings.SysMenu]
+value = true
+
+# A window as large as the screen or larger is created without borders,
+# covering exactly the screen.
+[settings.Borderless]
+value = false

@@ -109,6 +109,9 @@
 #include "Utility/Cipher/LocalEncryptedName.h"
 #include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 #include "Resource/MSGSTRINGID.h"
 
@@ -1756,6 +1759,9 @@ void UIChatRoomWnd::OnCreate(int, int) {
   this->edit->SetSize(this->geometry.width - 30, 16);
   this->edit->Move(3, this->geometry.height - 18);
   this->edit->maximum = 70;
+#if defined(RODECOMP_PORT)
+  this->edit->maximum = CaravanInputBoxLimit(CaravanChatRoomBox, this->edit->maximum);
+#endif
   this->edit->Background(242, 242, 242);
   this->AddChild(this->edit);
   g_windowMgr.SetFocus(this->edit);
@@ -3395,7 +3401,11 @@ int UILoginWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
     case ID_LOGIN: {
       CSoundMgr* const soundMgr = g_soundMgr;
       soundMgr->PlayWave(OBFUSCATE_TEXT_NAMED("버튼소리.wav", 0x452FEF0D7FC95565ULL, soundName), 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+#if defined(RODECOMP_PORT)
+      if (CaravanLoginLengthsOk(this->idEdit->Length(), this->passwordEdit->Length())) {
+#else
       if (this->passwordEdit->Length() >= 6 && this->idEdit->Length() >= 4) {
+#endif
         g_modeMgr.currentMode->SendMsg(LMM_SET_STATE_GET_EMAIL_ADDRESS, LOGIN_STATE_CONNECT_AGENCY, 0, 0, 0);
         StringFormat(g_launchAccountPassword, 24, static_cast<std::size_t>(-1), "%s", this->idEdit->Text());
         CMode* passwordMode = g_modeMgr.currentMode;

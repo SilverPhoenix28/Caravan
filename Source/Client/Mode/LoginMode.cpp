@@ -599,6 +599,11 @@ int CLoginMode::GetMaxCharacterSlot() {
 // OFFSET: 0x00D8E770
 // FUNCTION: fn_22273
 const char* GetUserCountText(unsigned short userCount) {
+#if defined(RODECOMP_PORT)
+  if (const char* text = CaravanUserCountText(userCount)) {
+    return text;
+  }
+#endif
   if (userCount <= 1000) {
     return LookupMessage(MSI_LITTLEUSER);
   }
@@ -3769,6 +3774,9 @@ void CLoginMode::OnChangeState(int value) {
     break;
   }
   case LOGIN_STATE_REQUEST_DELETE_CHARACTER: {
+#if defined(RODECOMP_PORT)
+    CaravanDeletionServiceScope deletionService;
+#endif
     this->wallpaperName = g_loginWallpaperName;
     g_windowMgr.SetBackgroundSurface(static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->wallpaperName.c_str()))));
     DeleteCharacterPacket packet;

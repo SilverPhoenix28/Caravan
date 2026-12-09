@@ -1,0 +1,19 @@
+# Caravan's default VSync settings, built into the client when
+# CARAVAN_VSYNC is on and CARAVAN_VSYNC_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the VSync plugin's
+# plugins/VSync.toml. Enabled is off here (on in the plugin):
+# turning vsync off is what the capability is for. PresentMode is Caravan's
+# own setting, for the Vulkan renderer.
+
+# On, as the game does: each frame waits for the screen's refresh, so the
+# frame rate stops at the monitor's refresh rate. Off: frames are shown as
+# soon as they are drawn.
+[settings.Enabled]
+value = false
+
+# With Enabled off: "Mailbox" shows the newest finished frame at the next
+# refresh (no tearing, uncapped frame rate); "Immediate" shows it at once
+# (lowest latency, the picture can tear). Each falls back to the other, then
+# to vsync, when the driver lacks it (MoltenVK has no MAILBOX).
+[settings.PresentMode]
+value = "Mailbox"

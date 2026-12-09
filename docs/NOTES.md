@@ -1238,6 +1238,30 @@ TranslateText, AllowMultipleInstances).
   capability the file leaves off). In the wizard, loaded settings are the
   defaults of their questions. Unknown capabilities, missing files and wrong
   types stop with a message naming the file.
+- **Graphical wizard (2026-12-09).** `caravan_wizard_gui.py` serves one
+  page (`caravan_wizard_gui.html`, no outside resources) from
+  `http.server` and reuses the terminal wizard's capability list, `Plan`
+  and selection format, so both give the same CMake options and read each
+  other's backups. A page rather than Tk: Homebrew's Python 3.15 and
+  several Linux distributions ship without `_tkinter`. Because the server
+  reads and writes files and runs builds, it binds 127.0.0.1 only, answers
+  only `Host: 127.0.0.1:<port>` / `localhost:<port>` (DNS rebinding), and
+  every API call needs a random token from the address it printed, sent in
+  a header another site cannot set. The file picker lists folders through
+  the server, as a browser's own picker gives no path. Stop must end the
+  whole build: `cmake --build` alone dies on SIGTERM while its ninja is
+  re-parented and keeps compiling, so each command runs in a process group
+  of its own (`start_new_session`; Windows: `taskkill /T`). Caravan's
+  default TOMLs are not written from the page (they are the repository's
+  files, built into everyone's client); an edit is saved as a copy.
+  Backups are zips of `selection.json` and `import/`: the selection is
+  written from a staged copy of `import/`, so its paths are relative
+  (`import/Auras.toml`) and restore maps them to the restoring clone's
+  `import/`. A restore reads only `selection.json` and `import/...` members
+  (no absolute or `..` paths: a zip is outside data), checks the selection
+  before touching `import/`, leaves identical files (and their dates)
+  alone, and stops with 409 on a file with other content until the page
+  says replace or keep.
 - **clientinfo.xml (core).** Read through `CFile` (so the data folder / GRF
   order applies) and the client's `XmlDocument`. Before
   `InitializeServiceStrings`: the `<clientinfo>` tags as the client's own
@@ -1729,3 +1753,340 @@ the data folder.
   rather than a stored pointer that a later window could reuse. The names go
   through `Resolve`, so skins can replace the strip.
 
+## Aura limits (2026-12-09)
+
+Requested: the custom aura levels of the Auras plugin (rodecomp-plugins,
+`Plugins/Graphics/Auras`, setting `AuraLimits`).
+
+- **What the client does.** `CGameActor::UpdateMaxLevelAura` (after the
+  "hide aura" option, `TT_HIDE_AURA_ON_OFF`) sorts the actor's effective job
+  into a group (tree group two, tree group three, Super Novice 2, expanded,
+  mercenary / homunculus, Doram, the rest) and sends that group's aura
+  message (`AM_MAKE_LEVEL185_EFFECT`, `..._LEVEL4TH_...`, `..._LEVEL160_...`,
+  `..._LEVEL150_...`, `..._LEVEL99_...`) only when the base level equals the
+  group's maximum from `CSession` (`m_maxLevel`, `m_maxBaseLevel4th`, ...);
+  otherwise it clears `hasLevelAura`. A server with other caps, or one that
+  wants the aura over a range of levels, cannot express that.
+- **The plugin's rule, kept.** Entries
+  `"firstJob[-lastJob] : minLevel[-maxLevel] = 99|150|160|185|4th"`; the first
+  whose job range holds `GetEffectiveJob(-1)` and whose level range holds
+  `characterLevel` sends that aura's message (the plugin's 0x93 / 0x96 are
+  `AM_MAKE_LEVEL150_EFFECT` / `AM_MAKE_LEVEL185_EFFECT` in this tree); no
+  match clears `hasLevelAura`, as the client does below the maximum. An empty
+  list keeps the game's rules. A malformed entry makes the plugin refuse to
+  load; Caravan logs the entry and keeps the game's rules (nothing applied
+  in part). Caravan's parser is stricter than the plugin's `sscanf_s` in one
+  case: `"4053 4113 : ..."` (two numbers without a dash) is refused, where
+  `sscanf_s` silently read 4053.
+- **The change.** Capability `CARAVAN_AURA_LIMITS` (off by default, not in the
+  recommended set). One hook point, after the "hide aura" check:
+  `CaravanUpdateMaxLevelAura(*this)` returns true when the list decided.
+  The list comes from an Auras.toml built into the client like CustomPaths and
+  ServiceFixes (`CARAVAN_AURAS_FILE`, default
+  `Port/features/defaults/Auras.toml` with no entries), so a plugin's own
+  `plugins/Auras.toml` can be given as it is. Only `AuraLimits` is read;
+  `AuraSprites` and `CostumeAuras` are not built in.
+- **List settings.** `ParsePluginSettings` now reads arrays of strings, on one
+  line as the plugin manager writes them (`toml_edit`) or over several lines
+  with comments and a trailing comma; `PluginSettingList` returns them.
+  Anything else in brackets is ignored like other unknown values. Parsing and
+  matching are unit-tested (`port_features_test`).
+
+## Flag emotes (2026-12-09)
+
+Requested: the FlagEmotes plugin (rodecomp-plugins,
+`Plugins/Interface/FlagEmotes`, setting `Flags`).
+
+- **What the client does.** The flag hotkeys (`HK_FLAG_1`..`HK_FLAG_10`,
+  dispatched as hotkey + 200 by `UIWindowMgr`) call
+  `UIWindowMgr::SendFlagEffect`, which picks an emoticon name per service
+  type and sends it to the current mode as `MM_CASH_EMOTION`; `CGameMode`
+  looks the name up in the data's emotion tables
+  (`CCashEmotionMgr::FindEmotionId`) and requests that emotion. Korea has a
+  flag on hotkeys 1-9, Russia / Europe another order, Brazil, India,
+  Indonesia, the Philippines, Malaysia and Taiwan one or two; every other
+  service (America, Japan, ...) none, so the hotkeys do nothing there.
+- **The plugin's rule, kept.** `Flags` lists the names for hotkeys 1, 2, ...;
+  a named hotkey sends that name, an empty or missing entry keeps the client's
+  choice. No current mode: nothing, as before (the hook point is after the
+  client's own check). The name is not checked against the data (only the
+  data knows it); a name the data lacks shows nothing, as in the client.
+  Caravan also drops, with a warning, an entry that is not an identifier or
+  that comes after the tenth hotkey; the plugin ignores entries past the
+  tenth silently.
+- **Different default.** The plugin's default list is empty. Caravan's
+  `Port/features/defaults/FlagEmotes.toml` holds the Korean client's nine
+  flags, so turning the capability on makes the hotkeys work for any
+  langtype; a list of one's own is built in with `CARAVAN_FLAG_EMOTES_FILE`.
+- **The change.** Capability `CARAVAN_FLAG_EMOTES` (off by default, not in the
+  recommended set). One hook point at the start of `SendFlagEffect`, after the
+  current-mode check: `CaravanSendFlagEmote(*mode, hotkey)`. The names are kept
+  for the life of the process because `MM_CASH_EMOTION` carries the
+  pointer. Name handling is unit-tested (`port_features_test`).
+
+## Plugin capabilities (2026-12-09)
+
+Requested: more of the rodecomp-plugins as capabilities (ChatBoxLimits,
+ChatFilters, ChatRepeat, DisableDoram, HideFeatures, IgnoreErrors,
+KoreanNotices, NetworkTweaks, WindowFrame, ClientFixes, ApBarAllJobs, the
+three window FPS fixes, InputLimits, CharacterDeletion, SlashCommands,
+AllowModifiedGrfs, CamAngle, FreeIndoorCamera, VSync for Vulkan). Decided
+with the user: one capability per plugin; FixShortcutWindowFps and
+FixSkillWindowFps (about 25 hook points and copies of two Paint functions)
+wait for a measurement of whether the port has their per-frame cost.
+
+- **AllowModifiedGrfs needs nothing.** The port's `CGGHashMgr`
+  (`stubs/SecurityStubs.cpp`, hard rule 3) is an inert stand-in whose
+  `VerifyBuffer` / `VerifyFile` accept everything, so modified GRFs already
+  load.
+- **One capability, one unit.** `caravan_plugin_capability(<option> <Plugin>
+  <description>)` (`cmake/CaravanFeatures.cmake`) declares the option and
+  `<option>_FILE`, builds `<option>_FILE` or `features/defaults/<Plugin>.toml`
+  into the client, and compiles `features/plugins/<Plugin>.cpp` always: with
+  the option off its hook functions return their "no change" answer, so
+  `Source/` needs no `#if` per capability. The unit reads its settings once,
+  on first use, through `CARAVAN_BUILT_IN_SETTINGS(<Plugin>)`
+  (`features/BuiltInSettings.h`), which logs the file it came from. The
+  capabilities log line names the plugin capabilities built in
+  (`CARAVAN_PLUGIN_CAPABILITY_NAMES`). The wizard's `PLUGIN_CAPABILITIES`
+  table adds each to the checklist (not recommended) with its
+  `--<key>-file` question.
+- **Settings types.** The plugins' `int`, `float` and `string` / `enum`
+  settings are read with `PluginSettingInt` / `PluginSettingFloat`
+  (clamped to the plugin's `min` / `max`) and `PluginSettingString`. Floats
+  are parsed by hand: `strtod` follows the C locale, and a decimal-comma
+  locale would read `-45.5` as `-45`. Unit-tested.
+- **Hook points.** Each plugin hook is one call in `Source/` inside
+  `#if defined(RODECOMP_PORT)`, placed where the plugin's detour acts:
+  before the original body when the detour replaces or filters it, at the
+  end when it runs after the original. Where the plugin changes one value
+  inside a function, the hook changes that value (the tilt range, the repeat
+  grade, the bracket loop's condition).
+
+### DisableDoram
+
+`CSession::LoadExternalSettings` is the only writer of `m_makeableDoram`
+(`MakeableRace.Doram`); the character creation windows read it. A hook at the
+end of that function (`CaravanExternalSettingsLoaded`, a general "settings
+loaded" point) clears it, as the plugin's after-detour does.
+
+### FreeIndoorCamera
+
+`CSession::IsIndoorMapName` is the only reader of `indoorRswTable.txt`
+(called once, from `CGameMode::InitializeCamera`); the hook makes it answer
+false, so every map gets `canRotateView` and the outdoor pitch and distance
+limits.
+
+### ChatFilters
+
+`NoSwearFilter`: `ForbiddenWords::Load` refuses `manner.txt` (compared without
+case, as the plugin's `_stricmp`), its only file, so `g_forbiddenWords` stays
+empty. `NoLookalikeWarning`: `CSession::IsDifferentName` answers 1; its only
+callers gate the `MSI_ID_WARNING(_GUILD)` lines of incoming whispers.
+
+### ChatRepeat
+
+`CGameMode::ShowRestrictedNotice(grade)` is the check every chat path runs
+with `sameChatRepeatCount` and refuses at grade 2. The hook rewrites the grade
+it judges: 0 below the limit (or always, with `Unlimited`), else at least 2,
+so the game's own exceptions (service mode 3, Germany) and notice stay, as
+the plugin's detour calling the original with `max(grade, 2)`. Caravan's
+default `Mode` is `Unlimited` (the plugin's is `Default`, which does
+nothing).
+
+### FixMinimapWindowFps
+
+Each frame `CGameMode::DrawMiniMapMarker` sends the minimap window a
+show / hide for every town button, and `UIMinimapZoomWnd::SendMsg` answers by
+re-enabling (invalidating) the button and the window. The hook drops a
+command that would leave the button exactly as it is (shown at that place,
+or hidden), or that names no button; the client's own code handles the rest.
+Read through the public `UIButton::Disabled()` and `geometry`.
+
+### CamAngle
+
+`Pitch`: at the end of `CGameMode::InitializeCamera`, a map without view
+parameters gets `g_cameraPitch`, `camera.pitch` and `camera.desiredPitch` set
+to it. `Range`: `ProcessRightButtonDrag` sets `range = 20.0f` on rotatable
+maps and clamps the Shift+right-drag tilt with it; the hook replaces that
+value, which gives exactly the plugin's re-clamp (lower `-45 - range`, upper
+`range - 45` with Ctrl inside the zoom cap, else `range - 70`) without
+redoing the tilt after the original.
+
+### ClientFixes
+
+`ItemDescBrackets`: `WrapRichText`'s `while (*current == '[')` loop gets
+`&& !CaravanIgnoreTextBrackets()`, the same as the plugin's copy of the
+function without that loop (NEMO's `jnz -> jmp`). `TetraVortexBlack`: the
+plugin sets the frame-fade primitive's `totalTexture` from 8 to 0, but then
+`PrimFrameFade` clamps the frame index to `frames - 1 = -1` and
+`RenderTeiRect` reads `textures[-1]` (and before the first step still draws
+`tv-1.bmp`). Caravan sets the primitive's slots' `alphaB` to 0 instead:
+`RenderTeiFacingSlots` skips a slot with alpha <= 0 and `PrimFrameFade` only
+lowers it, so nothing of it is drawn while the effect keeps its timing.
+Both are on in Caravan's default file (off in the plugin's).
+
+### KoreanNotices
+
+Three hook points: `CRenderer::DrawHourlyBanner` returns at once (the
+plugin resets the banner's state every frame instead), `InitializeState`'s
+`ServiceKorea` help block gets `&& !CaravanSkipLoginHelp()`, and before
+`ProcessIncomingPackets` tests `g_playTimeNoticeHours != elapsedHours` the
+hook stores `elapsedHours` there, as the plugin does, so the notice counts as
+shown. The play-time notice is a Korean literal on every langtype, which is
+why Caravan's default turns it off (the plugin keeps it).
+
+### HideFeatures
+
+`UIWindowMgr::EnsureWindow` returns no window for a suppressed id. Every
+caller of these ids either ignores the result (`EnsureWindow(WID_NCASH_CALLWND)`
+in `InitializeState`, `WID_ROULLETTEWND` in the notices) or tests it, and so
+do the callers that pass an id from data (`UIMiniBtnWnd`, replay chunks,
+item tabs). The plugin creates the Cash Shop call button and hides it;
+Caravan does not create it, since nothing needs it to exist. The Cash Shop
+hotkey case of `ProcessShortcutKey` breaks out before it asks the server for
+the shop. `GravityImages`: `TextureCache::Load` takes `CaravanTextureName(name)`,
+which turns `유저인터페이스\T_GameGrade.tga`, `T_R<n>.tga`, `T_중력성인.tga` and
+`T_테입<n>.tga` into the folder name `유저인터페이스\`. No file has that name, so
+`Create` makes a 1x1 transparent texture and `Load` caches it (null would
+crash `DrawLoginOverlay`). `ShowRoulette` calls
+`EnsureWindow(WID_OPENROULLETTEWND)` from a hook at the end of
+`InitializeState`; the client's own case shows the button when the game
+option is on.
+
+### SlashCommands
+
+Hooks at the start of `CGameMode::ExecuteTalkType` (`Who` on Taiwan, China,
+Malaysia and Singapore; `HideBuildInfo` prints the lines itself, the build
+line empty), at the start of `GetUserCountText` (the `MSI_NUMPEOPLE` number
+line) and at the end of `CSession::GetTalkType` (`UnknownCommands`).
+`SetOption` and `FindServiceOption` look option names up through
+`GetTalkType` and test for `TT_UNKNOWN`; they hold a
+`CaravanOptionLookupScope` (CaravanHooks.h) so the rewrite stays off for
+them, as the plugin counts its own detours of both. WARP's EnableShowName is
+`CARAVAN_SERVICE_FIXES`' `ServiceFlags`.
+
+### ChatBoxLimits
+
+Each input box's `OnCreate` sets `maximum = 70`; the hook after that line
+replaces it. The plugin's ranges stay: 255 fits the 256-byte buffers chat
+rooms and whispers copy into, 361 the `0x16A` buffer of
+`SendNpcInputText`. NPC dialogs: `ProcessIncomingPackets` copies
+`ZC_SAY_DIALOG(2)` text into a `char[0x803]` without a length check (2 KB
+on the stack of a client function; a server can overflow it). The plugin
+reaches the same point by rewriting the packet in `CConnection::ReadPacket`;
+Caravan's hook at the two cases shows a text that does not fit itself, from
+a 4096-byte buffer, cut to `NpcDialog - 1` bytes, and leaves shorter text to
+the client. Caravan's default chat box is 200 characters (the server may
+still cut a longer line); the other boxes stay at 70.
+
+### InputLimits
+
+The plugin raises what `UIEditCtrl::Length` returns while the login,
+character creation and rename handlers run; Caravan's hooks are the tests
+themselves: `CaravanLoginLengthsOk(id, password)` replaces UILoginWnd's
+`password >= 6 && id >= 4`, `CaravanNameTooShort(length)` the `< 4` / `>= 4`
+name tests, and `MM_REQ_MAKE_GUILD`'s space test gets
+`&& !CaravanAllowGuildNameSpaces()`. With `Username` on but `Password` off, a
+short ID and a short password show the ID message, not the password one (the
+client's `else if` order). `NonAsciiNames` shares the hook of
+`CARAVAN_TEXT_CODE_PAGE`: `CaravanAllowNonAsciiText` asks
+`caravan::InputLimitsAllowNonAsciiNames()` (features/plugins/PluginHooks.h),
+so `ValidateCharacterName` keeps one hook call.
+
+### NetworkTweaks
+
+`NoNagle` and `Proxy` share the `CConnection::Connect` hook point of
+`CARAVAN_CLIENTINFO`: `CaravanRedirectConnection` now also gets the socket
+(as `std::uintptr_t`) and, after the clientinfo port, calls
+`caravan::NetworkTweaksConnecting` (features/plugins/PluginHooks.h).
+TCP_NODELAY is set there, before `connect()`. `Proxy` sets every
+connection's address to the private server's
+(`port::net::ConfiguredServerHost()`, resolved once), keeping the port; the
+plugin asks ClientInfo or remembers the first connection, but in Caravan the
+login server is always the configured one, so this never reaches another
+host. `SendMD5Hash`: a hook at the start of `SendExecutableDigest` sends the
+MD5 of the running executable (`GetModuleFileNameA(g_instance)`, Caravan's
+binary) without the service-type gate and the hardcoded digests. A server
+that checks client hashes has to list Caravan's build. `PacketKeys`: after
+`CReassemblyPacketImpl::Notify`'s reset (event != 0) zeroes seed,
+multiplier and increment, `CaravanPacketKeys` loads the configured three,
+as older clients' `InitKeys` did. Neither changes what the client protects:
+the hash is the honest one and the keys are the server's own (hard rule 3).
+
+### CharacterDeletion
+
+`UseEmail`: `CaravanDeletionServiceScope` (CaravanHooks.h) sets
+`g_serviceType` to `ServiceAmerica` while it lives, unless it is America,
+Germany or Brazil, and restores it. It is declared at the start of
+`OnChangeState`'s `LOGIN_STATE_REQUEST_DELETE_CHARACTER` case (packet
+choice) and of `UIEmailAddressWnd::Paint` (prompt label), the plugin's two
+scopes. `Countdown`: in `UISlotBmpButton::Paint` the hook fills the
+`TIMESTAMP_STRUCT`'s hour, minute and second with the time left until
+`deleteDate` (`time()`, as `Timestamp::IsBeforeNow`), and the month/day line
+at y 0x28 is not drawn. The plugin moves it off the button through
+TextDrawHooks.
+
+### ApBarAllJobs
+
+The nine `IsTreeGroupThree(GetDisplayJob())` tests that lay the AP bar out
+(the plugin's forced scopes: the basic info window's constructor,
+`SetHeight`, `RefreshLayout`, `Paint`, `EnsureWindow(WID_BASICINFOWND)`,
+`BasicInfoWndInfo::IsValid` and `Reset`, which the plugin covers through
+`EnsureWindow`'s `UM_SETINFO`, and the two player-gauge cases of
+`CGameMode::SendMsg`) become `CaravanApBar(<that test>)`. Nothing else
+changes: the plugin has to suspend its forced answer in
+`GetMaxBaseLevel` / `GetMaxJobLevel`, and here those are never affected.
+`Reset` is also forced when it runs outside `EnsureWindow` (the defaults
+reset), so the reset size always matches what `IsValid` accepts.
+
+### VSync
+
+Port-side only: the client's DeviceOwnerDX9 leaves
+`D3DPRESENT_INTERVAL_DEFAULT` and the port's `Device9` turns that into
+FIFO. `vk::PresentModeFor(vsync)` (render/vulkan/Swapchain.h) now gives
+that answer unless `vk::SetPresentModeOverride` chose another, which
+`caravan::VSyncStarting()` does from `CaravanAfterServiceStrings`, before
+InitApp creates the device; every swapchain rebuild asks again, so the
+choice survives a resize or an out-of-date surface. The DirectX plugin's
+"off" is a sync interval of 0 (tearing allowed), which is IMMEDIATE;
+Caravan prefers MAILBOX by default (no tearing, still uncapped) and falls
+back to IMMEDIATE, which is all MoltenVK offers besides FIFO.
+
+### WindowFrame
+
+`caravan::WindowFrameStarting()` hands the settings to
+`port::SetMainWindowFrame` (platform/MainWindowFrame.h) at startup. The
+first top-level window created afterwards is InitApp's, and both
+CreateWindowExA shims apply them to it: on Linux and macOS the SDL window
+(title, and `SDL_WINDOW_BORDERLESS` at the primary display's bounds when
+the requested size covers them); on Windows a new import shim,
+compat/windows/WindowImports.cpp, defines `__imp_CreateWindowExA` as
+DialogImports.cpp does for MessageBoxA (tool window style, WS_SYSMENU,
+popup at the screen's size after `SetProcessDPIAware`, then
+`SetWindowTextW` with the UTF-8 title). The plugin's SysMenu makes the frame
+resizable with a maximize button by rerouting several WindowProc messages
+for its dependent plugins; Caravan's renderer does not follow a resized
+window, so only WS_SYSMENU is added (InitApp's style already has
+WS_MINIMIZEBOX, which shows only with it). The client already passes
+SC_MINIMIZE and SC_CLOSE to DefWindowProcA in a window.
+
+### IgnoreErrors
+
+Every message box already goes through the port's MessageBoxA shims, which
+log it. They now ask `port::MessageBoxFiltered(text, caption)`
+(platform/MessageBoxFilter.h) and return the default button without showing
+the box when the filter says so. `caravan::IgnoreErrorsStarting()` installs
+the filter at startup. It sorts a box by caption and text: Lua (inside
+`LuaScript::Error`, marked by a `CaravanLuaErrorScope` hook point since its
+caption is a script or function name; "Lua error", "Lua Error",
+"CLuaInstance", a `.lua` / `.lub` caption, "Fail to load HatEffectInfo\..."),
+Palette, Quest ("not found quest info", any case), EntryQueue ("Load
+Failed" naming EntryQueue), then Resource (any other "Error" caption). The
+plugin reimplements the functions that show these boxes; this covers the
+same boxes without copies of client code. The quest windows' in-game
+confirm boxes have one more hook at the start of `UIWindowMgr::Confirm`.
+Differences from the plugin: Resource also drops the inlined
+ShowErrorDialog copies (the plugin keeps those), and the HatEffectInfo loads
+still report failure; `LoadLuaDataFiles` only shows a box for those and
+goes on.

@@ -67,6 +67,9 @@ extern "C" {
 #include <vector>
 #include <windows.h>
 #include <timeapi.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24579
 ServiceOptions g_serviceOptions;
@@ -670,6 +673,9 @@ __declspec(noinline) int SetOption(const char* name, bool value) {
 
   int optionId = TT_UNKNOWN;
   std::string strings[3];
+#if defined(RODECOMP_PORT)
+  CaravanOptionLookupScope lookup;
+#endif
   g_session.GetTalkType(name, &optionId, strings);
   if (optionId == TT_UNKNOWN) {
     return TT_UNKNOWN;
@@ -688,6 +694,9 @@ std::pair<int, bool> FindServiceOption(const char* name) {
 
   int optionId = TT_UNKNOWN;
   std::string strings[3];
+#if defined(RODECOMP_PORT)
+  CaravanOptionLookupScope lookup;
+#endif
   g_session.GetTalkType(name, &optionId, strings);
   const auto entry = g_serviceOptions.values.find(optionId);
   if (entry == g_serviceOptions.values.end()) {

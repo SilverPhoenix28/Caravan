@@ -14,6 +14,9 @@
 #include <string>
 #include <windows.h>
 #include <timeapi.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24639
 int g_textureReduction = 1;
@@ -155,6 +158,9 @@ CTexture* TextureCache::Find(const char* name) {
 // OFFSET: 0x005717A0
 // FUNCTION: fn_02454
 CTexture* TextureCache::Load(const char* name, int option, bool fullSize, bool dynamic, bool renderTarget) {
+#if defined(RODECOMP_PORT)
+  name = CaravanTextureName(name);
+#endif
   CTexture* texture = this->Find(name);
   if (texture) {
     texture->Touch();

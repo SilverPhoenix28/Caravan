@@ -34,6 +34,9 @@
 #include <cstring>
 #include <functional>
 #include <windows.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 namespace {
 
@@ -73,7 +76,11 @@ UIBasicInfoWnd::UIBasicInfoWnd() : UIFrameWnd(0) {
   this->normalOffset = 13;
   this->normalCollapsedHeight = 55;
   this->normalExpandedHeight = 134;
+#if defined(RODECOMP_PORT)
+  if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true) {
+#else
   if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true) {
+#endif
     this->layoutOffset = this->extendedOffset;
     this->collapsedHeight = this->extendedCollapsedHeight;
     this->expandedHeight = this->extendedExpandedHeight;
@@ -113,7 +120,11 @@ void UIBasicInfoWnd::SetHeight(int height) {
     this->Resize(this->geometry.width, this->expandedHeight);
     this->hpBar->Move(35, 53);
     this->spBar->Move(35, 68);
+#if defined(RODECOMP_PORT)
+    if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true) {
+#else
     if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true) {
+#endif
       this->apBar->Move(35, 83);
     }
     this->nameText->Resize(this->geometry.width - 20, 15);
@@ -144,7 +155,11 @@ void UIBasicInfoWnd::SetHeight(int height) {
 // OFFSET: 0x00999490
 // FUNCTION: fn_13497
 void UIBasicInfoWnd::RefreshLayout() {
+#if defined(RODECOMP_PORT)
+  if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob()))) {
+#else
   if (g_session.IsTreeGroupThree(g_session.GetDisplayJob())) {
+#endif
     if (this->geometry.height == this->collapsedHeight) {
       this->layoutOffset = this->extendedOffset;
       this->collapsedHeight = this->extendedCollapsedHeight;
@@ -636,8 +651,13 @@ void UIBasicInfoWnd::Paint() {
   char zenyText[64];
   char text[128];
 
+#if defined(RODECOMP_PORT)
+  if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true) {
+    if (this->geometry.height == this->collapsedHeight) {
+#else
   if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true) {
     if (this->geometry.height == this->collapsedHeight) {
+#endif
       this->DrawCollapsed();
     } else if (this->geometry.height == this->expandedHeight) {
       this->DrawExpanded();

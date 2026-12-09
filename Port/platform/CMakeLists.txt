@@ -4,6 +4,10 @@ add_library(port_platform STATIC
   DisplayModes.h
   Log.cpp
   Log.h
+  MainWindowFrame.cpp
+  MainWindowFrame.h
+  MessageBoxFilter.cpp
+  MessageBoxFilter.h
   NoDestroy.h
   VulkanLibrary.cpp
   VulkanLibrary.h

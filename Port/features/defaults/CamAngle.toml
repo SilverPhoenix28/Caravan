@@ -1,0 +1,15 @@
+# Caravan's default CamAngle settings, built into the client when
+# CARAVAN_CAM_ANGLE is on and CARAVAN_CAM_ANGLE_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the CamAngle plugin's
+# plugins/CamAngle.toml; these are the plugin's defaults.
+
+# Starting camera pitch in degrees on maps without view parameters:
+# -65 the lowest, -35 the highest, -45 the game's own.
+[settings.Pitch]
+value = -45
+
+# How far Shift+right-drag may tilt the camera from -45 on outdoor maps, in
+# degrees (10-65): 20 is the game's own; 29.5, 42 and 65 are common choices
+# (65 may show glitches on some maps).
+[settings.Range]
+value = 20

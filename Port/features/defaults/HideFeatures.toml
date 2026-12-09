@@ -1,0 +1,21 @@
+# Caravan's default HideFeatures settings, built into the client when
+# CARAVAN_HIDE_FEATURES is on and CARAVAN_HIDE_FEATURES_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the HideFeatures plugin's
+# plugins/HideFeatures.toml. These are the plugin's defaults.
+
+# No Cash Shop window or call button; its hotkey does nothing.
+[settings.CashShop]
+value = true
+
+# Neither the Roulette window nor its open button.
+[settings.Roulette]
+value = true
+
+# The login screen shows no Gravity logo, age-rating or advertisement image.
+[settings.GravityImages]
+value = true
+
+# Brings back the Roulette open button this client never creates (top right).
+# Needs Roulette = false and the game option that shows the Roulette button.
+[settings.ShowRoulette]
+value = false

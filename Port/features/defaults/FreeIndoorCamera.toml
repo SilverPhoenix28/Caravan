@@ -1,0 +1,3 @@
+# Caravan's default FreeIndoorCamera settings, built into the client when its
+# capability is on and its _FILE variable is empty
+# (Port/cmake/CaravanFeatures.cmake). The FreeIndoorCamera plugin has no settings.

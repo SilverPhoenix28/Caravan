@@ -181,6 +181,9 @@
 
 #include "Resource/MSGSTRINGID.h"
 #include "UI/Edit/ItemDropCountMode.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // STRING: st_03510
 static const char g_slotMachineAct[] = "SlotMachine.act";
@@ -600,6 +603,9 @@ void UIDisconnectedServerMsgWnd::Paint() {
 // OFFSET: 0x008ED1F0
 // FUNCTION: fn_12220
 void UIEmailAddressWnd::Paint() {
+#if defined(RODECOMP_PORT)
+  CaravanDeletionServiceScope deletionService;
+#endif
   this->DrawBorder(0, 0, 0, 0);
   const char* text = LookupMessage(g_serviceType == ServiceKorea ? MSI_ENTER_PEOPLE_BIRTH : MSI_ENTER_EMAIL);
   this->DrawTextAt(15, 6, text, 0, 0, 12, 0, 0, 0);
@@ -884,6 +890,11 @@ void UIMinimapZoomWnd::OnCreate(int, int) {
 // OFFSET: 0x008FF130
 // FUNCTION: fn_12357
 int UIMinimapZoomWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+#if defined(RODECOMP_PORT)
+  if (CaravanSkipMinimapButtonCommand(*this, message, argument1, argument2, argument3, argument4)) {
+    return 0;
+  }
+#endif
   if (message != UM_COMMAND) {
     return this->UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -8200,6 +8211,9 @@ void UINpcTextEditDialogWnd::OnCreate(int, int) {
   this->edit->SetSize(this->geometry.width - 77, 16);
   this->edit->Move(15, 22);
   this->edit->maximum = 70;
+#if defined(RODECOMP_PORT)
+  this->edit->maximum = CaravanInputBoxLimit(CaravanNpcInputBox, this->edit->maximum);
+#endif
   this->edit->Background(232, 232, 232);
   this->edit->SetText("");
   this->AddChild(this->edit);
@@ -9751,6 +9765,9 @@ void UIWhisperWnd::OnCreate(int, int) {
   this->m_edit->SetSize(this->geometry.width - 30, 16);
   this->m_edit->Move(3, this->geometry.height - 18);
   this->m_edit->maximum = 70;
+#if defined(RODECOMP_PORT)
+  this->m_edit->maximum = CaravanInputBoxLimit(CaravanWhisperBox, this->m_edit->maximum);
+#endif
   this->m_edit->Background(255, 0, 255);
   this->m_edit->TextColor(255, 255, 255, 0xFFFFFFFF);
   this->AddChild(this->m_edit);

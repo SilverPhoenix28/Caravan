@@ -28,6 +28,9 @@
 #include "Contents/Hotkeys/HotkeyInfo.h"
 #include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 #include "Contents/Skills/ClientSkills.h"
 #include "UI/Window/UIBasicCtrl.h"
 #include "Utility/Text/FormatString.h"
@@ -3639,10 +3642,21 @@ void UISlotBmpButton::Paint() {
           color = 0xff0000;
         }
 
+#if defined(RODECOMP_PORT)
+        TIMESTAMP_STRUCT date = expiry.ToSqlTimestamp();
+        const bool countdown = CaravanDeletionCountdown(info->deleteDate, &date.hour, &date.minute, &date.second);
+#else
         const TIMESTAMP_STRUCT date = expiry.ToSqlTimestamp();
+#endif
         const std::string period = FormatOwnedString(LookupMessage(MSI_DATE_MM_DD), date.month, date.day);
         const std::string time = FormatOwnedString(LookupMessage(MSI_DATE_HH_MM_SS), date.hour, date.minute, date.second);
+#if defined(RODECOMP_PORT)
+        if (!countdown) {
+          this->DrawTextAt(0x4f - this->TextWidth(period.c_str(), 0, 0, 0xb, 0, 0) / 2, 0x28, period.c_str(), 0, 0, 0xb, color, 0, 0);
+        }
+#else
         this->DrawTextAt(0x4f - this->TextWidth(period.c_str(), 0, 0, 0xb, 0, 0) / 2, 0x28, period.c_str(), 0, 0, 0xb, color, 0, 0);
+#endif
         this->DrawTextAt(0x4f - this->TextWidth(time.c_str(), 0, 0, 0xb, 0, 0) / 2, 0x34, time.c_str(), 0, 0, 0xb, color, 0, 0);
       }
     }

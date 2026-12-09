@@ -50,6 +50,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // INLINED
 inline RagEffectState::RagEffectState() : deltaPos{0.0f, 0.0f, 0.0f}, deltaPos2{0.0f, 0.0f, 0.0f}, deltaPos3{0.0f, 0.0f, 0.0f} {
@@ -8702,6 +8705,9 @@ void CRagEffect::TetraVortexPillar(char kind) {
   this->scene.lastPrim->state.slots[0].rotStart = static_cast<std::int16_t>(ClampedRandom(360));
   this->scene.lastPrim->state.slots[0].flag1[0] = 0;
   this->scene.lastPrim->state.slots[0].flag1[4] = kind;
+#if defined(RODECOMP_PORT)
+  CaravanTetraVortexPillar(*this, kind);
+#endif
 }
 
 // INLINED

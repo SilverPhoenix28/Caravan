@@ -36,6 +36,7 @@ set_tests_properties(port_audio_test PROPERTIES WORKING_DIRECTORY "${CMAKE_BINAR
 
 # Caravan's optional capabilities: the client-independent parts (Port/features).
 port_add_test(port_features_test FeaturesTest.cpp TestMain.h
+  "${rodecomp_port_SOURCE_DIR}/features/AuraLimits.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/CustomPaths.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/DataIni.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/PluginSettings.cpp"

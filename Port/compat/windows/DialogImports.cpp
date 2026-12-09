@@ -16,6 +16,7 @@
 #include <cstdlib>
 
 #include "platform/Log.h"
+#include "platform/MessageBoxFilter.h"
 
 namespace {
 
@@ -44,7 +45,8 @@ int WINAPI PortMessageBoxA(HWND window, LPCSTR text, LPCSTR caption, UINT type) 
   PORT_LOG_WARN("MessageBox [%s]: %s", caption != nullptr ? caption : "", text != nullptr ? text : "");
   PORT_LOG_DEBUG("  (current directory: %s)", directory);
   const char* noDialogs = std::getenv("RODECOMP_NO_DIALOGS");
-  if (noDialogs != nullptr && noDialogs[0] == '1') {
+  // A filtered box (CARAVAN_IGNORE_ERRORS) is only logged, as above.
+  if ((noDialogs != nullptr && noDialogs[0] == '1') || port::MessageBoxFiltered(text, caption)) {
     return DefaultButton(type);
   }
   static const auto real = reinterpret_cast<MessageBoxFunction>(

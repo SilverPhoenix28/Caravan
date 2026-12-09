@@ -1,0 +1,18 @@
+# Caravan's default SlashCommands settings, built into the client when
+# CARAVAN_SLASH_COMMANDS is on and CARAVAN_SLASH_COMMANDS_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the SlashCommands plugin's
+# plugins/SlashCommands.toml. These are the plugin's defaults.
+
+# /w and /who request and show the online player count on every service
+# type, as a number.
+[settings.Who]
+value = true
+
+# /buildinfo prints an empty line instead of "build : <date> - <time>".
+[settings.HideBuildInfo]
+value = true
+
+# An unknown /command is sent as a normal chat line instead of "Invalid
+# command", so server-side commands work. Experimental.
+[settings.UnknownCommands]
+value = false

@@ -11,6 +11,9 @@
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 namespace {
 #pragma pack(push, 1)
@@ -25,6 +28,11 @@ namespace {
 // OFFSET: 0x00D8D790
 // FUNCTION: fn_22267
 void CLoginMode::SendExecutableDigest() {
+#if defined(RODECOMP_PORT)
+  if (CaravanSendExecutableDigest()) {
+    return;
+  }
+#endif
   if (g_serviceType != ServiceIndonesia && (g_serviceType != ServiceKorea || g_serviceMode != ServerSakray)) {
     return;
   }

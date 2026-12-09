@@ -1,0 +1,26 @@
+# Caravan's default NetworkTweaks settings, built into the client when
+# CARAVAN_NETWORK_TWEAKS is on and CARAVAN_NETWORK_TWEAKS_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the NetworkTweaks plugin's
+# plugins/NetworkTweaks.toml. These are the plugin's defaults.
+
+# TCP_NODELAY on every login / char / map server socket: small packets are
+# sent at once.
+[settings.NoNagle]
+value = true
+
+# Every connection goes to the login server's address (the server Caravan
+# connects to), keeping the port the server sends: for proxies, VPNs, or
+# servers that report LAN addresses for the char and map servers.
+[settings.Proxy]
+value = false
+
+# Before the login packet, send packet 0x204 with the MD5 of the running
+# executable (Caravan's binary) on every service type.
+[settings.SendMD5Hash]
+value = false
+
+# Three hex numbers, e.g. "0x4C17382A, 0x7ED2E7E1, 0x21CA2E1E", matching the
+# server's packet keys; the packet ids the client sends are then encrypted
+# with them. Empty, as the game does: ids are sent unencrypted.
+[settings.PacketKeys]
+value = ""

@@ -258,6 +258,9 @@
 #include "Resource/Json/JsonCppLoader.h"
 #include "Resource/MSGSTRINGID.h"
 #include <cstdlib>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 namespace {
 #pragma pack(push, 1)
@@ -4552,6 +4555,11 @@ bool UIWindowMgr::ProcessShortcutKey(int action) {
     }
     break;
   case HK_CASHSHOPWND + 100:
+#if defined(RODECOMP_PORT)
+    if (CaravanSwallowCashShopHotkey()) {
+      break;
+    }
+#endif
     if (this->basicInfoWnd) {
       if (g_windowMgr.LookupWindow(WID_CASHSHOP_WND) == nullptr) {
         g_modeMgr.GetGameMode()->SendMsg(MM_REQUEST_CASH_SHOP, 0, 0, 0, 0);
@@ -4732,6 +4740,11 @@ fail:
 // OFFSET: 0x00A978D0
 // FUNCTION: fn_17207
 UIWindow* UIWindowMgr::EnsureWindow(int id) {
+#if defined(RODECOMP_PORT)
+  if (CaravanSuppressWindow(id)) {
+    return nullptr;
+  }
+#endif
   const auto higherLayer = [](const UIWindow* left, const UIWindow* right) {
     return static_cast<int>(left->renderLayer) > static_cast<int>(right->renderLayer);
   };
@@ -4775,7 +4788,11 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
     window = this->basicInfoWnd;
     if (window == nullptr) {
       window = this->basicInfoWnd = new UIBasicInfoWnd();
+#if defined(RODECOMP_PORT)
+      window->SetSize(220, CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true ? 71 : 55);
+#else
       window->SetSize(220, g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true ? 71 : 55);
+#endif
       window->Move(0, 0);
       this->AddRendered(window);
       this->basicInfoWnd->SendMsg(this->basicInfoWnd, UM_SETINFO, reinterpret_cast<std::intptr_t>(&this->basicInfoWndInfo), 0, 0, 0);
