@@ -16,6 +16,8 @@ set(RODECOMP_PORT_GLUE_SOURCES
   "${rodecomp_port_SOURCE_DIR}/audio/MilesApi.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/CustomPaths.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/AuraLimits.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/BuiltInSettings.cpp"
+  ${CARAVAN_PLUGIN_SOURCES}
   "${rodecomp_port_SOURCE_DIR}/features/DataIni.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/PluginSettings.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/Features.cpp"

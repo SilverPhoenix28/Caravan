@@ -241,6 +241,13 @@ purpose, built in at compile time instead of hooked at run time:
 | Aura limits | `CARAVAN_AURA_LIMITS` | chooses the max-level aura (99, 150, 160, 185, 4th) from job and base level ranges, as the `AuraLimits` list of an Auras.toml (the Auras plugin's format, `"firstJob[-lastJob] : minLevel[-maxLevel] = aura"`) built into the client says, instead of only at each job's exact maximum level; the first matching entry wins, no match shows none, the "hide aura" option still wins. `CARAVAN_AURAS_FILE=<file>` picks the file (wizard: `--auras-file`); empty builds in `Port/features/defaults/Auras.toml`, which has no entries (the game's rules). Not in the wizard's recommended set |
 | Flag emotes | `CARAVAN_FLAG_EMOTES` | chooses the flag emoticon each flag hotkey (Ctrl+1..9) shows, as the `Flags` list of a FlagEmotes.toml (the FlagEmotes plugin's format: `ET_FLAG`, `ET_BR_FLAG`, ... for hotkeys 1, 2, ...; an empty entry keeps the client's flag) built into the client says; the client otherwise picks them per service type and most (America, Japan, ...) show none. `CARAVAN_FLAG_EMOTES_FILE=<file>` picks the file (wizard: `--flag-emotes-file`); empty builds in `Port/features/defaults/FlagEmotes.toml`, the Korean client's nine flags. Not in the wizard's recommended set |
 
+Rows that start with "plugin <Name>" are one rodecomp-plugin each and take
+that plugin's settings from a `<Name>.toml` built into the client, in the
+plugin's own format: `<option>_FILE=<file>` picks it (wizard:
+`--<capability>-file`, e.g. `--chat-repeat-file`), empty builds in
+`Port/features/defaults/<Name>.toml`. The RO folder's `plugins/` is never
+read. None is in the wizard's recommended set.
+
 The wizard asks for the preset (on Windows `windows-clang-cl` first, the
 default with `--yes`; `windows-msvc` first when the compiler environment has
 `cl` but no `clang-cl`), then shows the capabilities as a checklist

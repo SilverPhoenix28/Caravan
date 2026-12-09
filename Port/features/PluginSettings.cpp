@@ -1,7 +1,9 @@
 // See PluginSettings.h.
 #include "features/PluginSettings.h"
 
+#include <algorithm>
 #include <cstddef>
+#include <cstdlib>
 
 namespace caravan {
 
@@ -177,6 +179,71 @@ std::vector<std::string> PluginSettingList(const std::vector<PluginSetting>& set
     }
   }
   return {};
+}
+
+namespace {
+
+const PluginSetting* FindBare(const std::vector<PluginSetting>& settings, std::string_view name) {
+  for (const PluginSetting& setting : settings) {
+    if (setting.name == name && !setting.isString && !setting.isList && !setting.value.empty()) {
+      return &setting;
+    }
+  }
+  return nullptr;
+}
+
+}  // namespace
+
+long PluginSettingInt(const std::vector<PluginSetting>& settings, std::string_view name, long fallback, long min,
+                      long max) {
+  const PluginSetting* setting = FindBare(settings, name);
+  if (setting == nullptr) {
+    return fallback;
+  }
+  char* end = nullptr;
+  const long value = std::strtol(setting->value.c_str(), &end, 10);
+  if (end == setting->value.c_str() || *end != '\0') {
+    return fallback;
+  }
+  return std::clamp(value, min, max);
+}
+
+double PluginSettingFloat(const std::vector<PluginSetting>& settings, std::string_view name, double fallback,
+                          double min, double max) {
+  const PluginSetting* setting = FindBare(settings, name);
+  if (setting == nullptr) {
+    return fallback;
+  }
+  // By hand rather than strtod: strtod follows the C locale, and a locale
+  // with a decimal comma (pt_BR, de_DE) would misread "-45.5".
+  const std::string& text = setting->value;
+  std::size_t i = 0;
+  const bool negative = i < text.size() && (text[i] == '-' || text[i] == '+') && text[i++] == '-';
+  double value = 0.0;
+  bool digits = false;
+  for (; i < text.size() && text[i] >= '0' && text[i] <= '9'; ++i, digits = true) {
+    value = value * 10.0 + (text[i] - '0');
+  }
+  if (i < text.size() && text[i] == '.') {
+    double scale = 0.1;
+    for (++i; i < text.size() && text[i] >= '0' && text[i] <= '9'; ++i, digits = true, scale /= 10.0) {
+      value += (text[i] - '0') * scale;
+    }
+  }
+  if (!digits || i != text.size()) {
+    return fallback;
+  }
+  return std::clamp(negative ? -value : value, min, max);
+}
+
+std::string PluginSettingString(const std::vector<PluginSetting>& settings, std::string_view name,
+                                std::string_view fallback) {
+  for (const PluginSetting& setting : settings) {
+    if (setting.name == name && setting.isString) {
+      return setting.value;
+    }
+  }
+  return std::string(fallback);
 }
 
 }  // namespace caravan

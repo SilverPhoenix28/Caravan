@@ -172,6 +172,9 @@ void LogCapabilities() {
   add(kInventoryIconTabs, "inventory icon tabs");
   add(kAuraLimits, "aura limits");
   add(kFlagEmotes, "flag emotes");
+#if defined(CARAVAN_PLUGIN_CAPABILITY_NAMES)
+  add(true, CARAVAN_PLUGIN_CAPABILITY_NAMES);
+#endif
   const std::string textCodePage = "text code page " + std::to_string(kTextCodePage);
   add(kTextCodePage != 0, textCodePage.c_str());
   PORT_LOG_INFO("Caravan capabilities: %s", list.empty() ? "none (the client's own behaviour)" : list.c_str());

@@ -187,6 +187,7 @@ class BuiltInFile:
     flag: str  # command-line flag
     name: str  # the file as the RO folder has it
     question: str
+    has_default: bool = False  # empty builds in Caravan's file from Port/features/defaults
 
 
 # Settings files that can be built into the client, so it does not depend on
@@ -198,17 +199,48 @@ BUILT_IN_FILES = [
                 "needs no DATA.INI. Empty: the client reads the DATA.INI of its folder."),
     BuiltInFile("custom-paths", "CARAVAN_CUSTOM_PATHS_FILE", "--custom-paths-file", "plugins/CustomPaths.toml",
                 "The CustomPaths.toml to build into the client (the RO folder's plugins/ is never read). "
-                "Empty: Caravan's default, Port/features/defaults/CustomPaths.toml (SystemEN tables)."),
+                "Empty: Caravan's default, Port/features/defaults/CustomPaths.toml (SystemEN tables).", True),
     BuiltInFile("service-fixes", "CARAVAN_SERVICE_FIXES_FILE", "--service-fixes-file", "plugins/ServiceFixes.toml",
                 "The ServiceFixes.toml to build into the client (the RO folder's plugins/ is never read). "
-                "Empty: Caravan's default, Port/features/defaults/ServiceFixes.toml (Korean ExternalSettings only)."),
+                "Empty: Caravan's default, Port/features/defaults/ServiceFixes.toml (Korean ExternalSettings only).", True),
     BuiltInFile("aura-limits", "CARAVAN_AURAS_FILE", "--auras-file", "plugins/Auras.toml",
                 "The Auras.toml whose AuraLimits list is built into the client (the RO folder's plugins/ is never "
-                "read). Empty: Caravan's default, Port/features/defaults/Auras.toml (no entries: the game's rules)."),
+                "read). Empty: Caravan's default, Port/features/defaults/Auras.toml (no entries: the game's rules).", True),
     BuiltInFile("flag-emotes", "CARAVAN_FLAG_EMOTES_FILE", "--flag-emotes-file", "plugins/FlagEmotes.toml",
                 "The FlagEmotes.toml whose Flags list is built into the client (the RO folder's plugins/ is never "
-                "read). Empty: Caravan's default, Port/features/defaults/FlagEmotes.toml (the Korean client's flags)."),
+                "read). Empty: Caravan's default, Port/features/defaults/FlagEmotes.toml (the Korean client's flags).", True),
 ]
+
+
+@dataclass(frozen=True)
+class PluginCapability:
+    """A capability that is one rodecomp-plugin, its settings a built-in <plugin>.toml
+    (caravan_plugin_capability in Port/cmake/CaravanFeatures.cmake)."""
+    key: str
+    option: str
+    plugin: str
+    title: str
+    summary: str
+    description: str
+    recommended: bool = False
+
+
+# Added to CAPABILITIES and BUILT_IN_FILES below; none is recommended, as
+# each changes the original client's behaviour in a way some servers or
+# players do not want.
+PLUGIN_CAPABILITIES: list[PluginCapability] = [
+]
+
+for _plugin in PLUGIN_CAPABILITIES:
+    CAPABILITIES.append(Capability(_plugin.key, _plugin.option, _plugin.title, _plugin.summary,
+                                   f"{_plugin.description} Like the {_plugin.plugin} plugin; its settings come from "
+                                   f"a {_plugin.plugin}.toml built into the client.",
+                                   recommended=_plugin.recommended))
+    BUILT_IN_FILES.append(BuiltInFile(
+        _plugin.key, f"{_plugin.option}_FILE", f"--{_plugin.key}-file", f"plugins/{_plugin.plugin}.toml",
+        f"The {_plugin.plugin}.toml to build into the client (the {_plugin.plugin} plugin's settings; the RO "
+        f"folder's plugins/ is never read). Empty: Caravan's default, "
+        f"Port/features/defaults/{_plugin.plugin}.toml.", True))
 
 
 PRESETS = {
@@ -963,7 +995,7 @@ def ask_built_in_file(entry: BuiltInFile, data_dir: Path | None, default: Path |
     if default is not None:
         print(wrap('Answer "none" to build none in.'))
     while True:
-        empty = "Caravan's default" if entry.capability in ("custom-paths", "service-fixes", "aura-limits", "flag-emotes") else "none"
+        empty = "Caravan's default" if entry.has_default else "none"
         answer = ask(f"     {Path(entry.name).name} to build in (empty: {empty})", str(default) if default else "")
         if not answer or answer.lower() in ("n", "no", "none"):
             return None

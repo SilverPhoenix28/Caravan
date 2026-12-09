@@ -33,4 +33,19 @@ bool PluginSettingBool(const std::vector<PluginSetting>& settings, std::string_v
 // The list setting `name`: its strings, empty when absent or not a list.
 std::vector<std::string> PluginSettingList(const std::vector<PluginSetting>& settings, std::string_view name);
 
+// The integer setting `name`, clamped to [min, max]; `fallback` when absent
+// or not a whole number (the plugins' `int` settings).
+long PluginSettingInt(const std::vector<PluginSetting>& settings, std::string_view name, long fallback, long min,
+                      long max);
+
+// The number setting `name` (an integer or a decimal), clamped to [min, max];
+// `fallback` when absent or not a number (the plugins' `float` settings).
+double PluginSettingFloat(const std::vector<PluginSetting>& settings, std::string_view name, double fallback,
+                          double min, double max);
+
+// The string setting `name` (the plugins' `string` and `enum` settings);
+// `fallback` when absent or not a string.
+std::string PluginSettingString(const std::vector<PluginSetting>& settings, std::string_view name,
+                                std::string_view fallback);
+
 }  // namespace caravan

@@ -168,6 +168,28 @@ void TestPluginSettingLists() {
   PORT_CHECK(caravan::PluginSettingList(caravan::ParsePluginSettings("[settings.L]\nvalue = [\"a\"\n"), "L").empty());
 }
 
+void TestPluginSettingValues() {
+  const auto settings = caravan::ParsePluginSettings(
+      "[settings.Limit]\ndefault = 2\nvalue = 7\n"
+      "[settings.Big]\nvalue = 900\n"
+      "[settings.Pitch]\nvalue = -45.5\n"
+      "[settings.Whole]\nvalue = -40\n"
+      "[settings.Mode]\nvalue = \"Custom\"\n"
+      "[settings.Bad]\nvalue = 12abc\n");
+  PORT_CHECK(caravan::PluginSettingInt(settings, "Limit", 2, 0, 127) == 7);
+  PORT_CHECK(caravan::PluginSettingInt(settings, "Big", 2, 0, 127) == 127);  // clamped
+  PORT_CHECK(caravan::PluginSettingInt(settings, "Bad", 2, 0, 127) == 2);
+  PORT_CHECK(caravan::PluginSettingInt(settings, "Mode", 2, 0, 127) == 2);  // a string
+  PORT_CHECK(caravan::PluginSettingInt(settings, "Missing", 5, 0, 127) == 5);
+  PORT_CHECK(caravan::PluginSettingFloat(settings, "Pitch", -45, -65, -35) == -45.5);
+  PORT_CHECK(caravan::PluginSettingFloat(settings, "Whole", -45, -65, -35) == -40.0);
+  PORT_CHECK(caravan::PluginSettingFloat(settings, "Limit", 0, -65, -35) == -35.0);  // clamped
+  PORT_CHECK(caravan::PluginSettingFloat(settings, "Bad", 1.5, 0, 10) == 1.5);
+  PORT_CHECK(caravan::PluginSettingString(settings, "Mode", "Default") == "Custom");
+  PORT_CHECK(caravan::PluginSettingString(settings, "Limit", "Default") == "Default");  // not a string
+  PORT_CHECK(caravan::PluginSettingString(settings, "Missing", "Default") == "Default");
+}
+
 void TestAuraLimits() {
   caravan::AuraLimit limit;
   PORT_CHECK(caravan::ParseAuraLimit("4053-4113 : 150-159 = 150", limit));
@@ -280,6 +302,7 @@ int main() {
   TestCustomPathsToml();
   TestPluginSettings();
   TestPluginSettingLists();
+  TestPluginSettingValues();
   TestAuraLimits();
   TestFlagEmoteNames();
   TestPathRedirects();

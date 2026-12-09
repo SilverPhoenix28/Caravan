@@ -22,6 +22,8 @@
 //   Contents/Actors/RenderObject.cpp CGameActor::UpdateMaxLevelAura
 //   UI/Window/WindowMgrState.cpp     UIWindowMgr::SendFlagEffect
 //
+// Plugin capabilities (Port/features/plugins/<Plugin>.cpp, one per plugin):
+//
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
 // A capability that is off leaves the client's own behaviour: the functions
@@ -43,8 +45,14 @@ const char* CaravanCustomPath(const char* path);
 #if defined(__cplusplus)
 }
 
+#include <cstdint>
+
 class CGameActor;
+class CGameMode;
 class CMode;
+class CRagEffect;
+class CSession;
+class UIMinimapZoomWnd;
 class PakRegistry;
 class UITabControl;
 struct sockaddr_in;
@@ -141,5 +149,10 @@ bool CaravanUpdateMaxLevelAura(CGameActor& actor);
 // MM_CASH_EMOTION; UIWindowMgr::SendFlagEffect then skips its per-service
 // choice. False with the capability off or no name for that hotkey.
 bool CaravanSendFlagEmote(CMode& mode, int hotkey);
+
+// --- Plugin capabilities ----------------------------------------------------
+// Each follows the rodecomp-plugin of the same name, with that plugin's
+// settings from a built-in <Plugin>.toml (features/BuiltInSettings.h). Off,
+// each returns its "no change" answer.
 
 #endif  // __cplusplus

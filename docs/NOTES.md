@@ -1799,3 +1799,42 @@ Requested: the FlagEmotes plugin (rodecomp-plugins,
   current-mode check: `CaravanSendFlagEmote(*mode, hotkey)`. The names are kept
   for the life of the process because `MM_CASH_EMOTION` carries the
   pointer. Name handling is unit-tested (`port_features_test`).
+
+## Plugin capabilities (2026-12-09)
+
+Requested: more of the rodecomp-plugins as capabilities (ChatBoxLimits,
+ChatFilters, ChatRepeat, DisableDoram, HideFeatures, IgnoreErrors,
+KoreanNotices, NetworkTweaks, WindowFrame, ClientFixes, ApBarAllJobs, the
+three window FPS fixes, InputLimits, CharacterDeletion, SlashCommands,
+AllowModifiedGrfs, CamAngle, FreeIndoorCamera, VSync for Vulkan). Decided
+with the user: one capability per plugin; FixShortcutWindowFps and
+FixSkillWindowFps (about 25 hook points and copies of two Paint functions)
+wait for a measurement of whether the port has their per-frame cost.
+
+- **AllowModifiedGrfs needs nothing.** The port's `CGGHashMgr`
+  (`stubs/SecurityStubs.cpp`, hard rule 3) is an inert stand-in whose
+  `VerifyBuffer` / `VerifyFile` accept everything, so modified GRFs already
+  load.
+- **One capability, one unit.** `caravan_plugin_capability(<option> <Plugin>
+  <description>)` (`cmake/CaravanFeatures.cmake`) declares the option and
+  `<option>_FILE`, builds `<option>_FILE` or `features/defaults/<Plugin>.toml`
+  into the client, and compiles `features/plugins/<Plugin>.cpp` always: with
+  the option off its hook functions return their "no change" answer, so
+  `Source/` needs no `#if` per capability. The unit reads its settings once,
+  on first use, through `CARAVAN_BUILT_IN_SETTINGS(<Plugin>)`
+  (`features/BuiltInSettings.h`), which logs the file it came from. The
+  capabilities log line names the plugin capabilities built in
+  (`CARAVAN_PLUGIN_CAPABILITY_NAMES`). The wizard's `PLUGIN_CAPABILITIES`
+  table adds each to the checklist (not recommended) with its
+  `--<key>-file` question.
+- **Settings types.** The plugins' `int`, `float` and `string` / `enum`
+  settings are read with `PluginSettingInt` / `PluginSettingFloat`
+  (clamped to the plugin's `min` / `max`) and `PluginSettingString`. Floats
+  are parsed by hand: `strtod` follows the C locale, and a decimal-comma
+  locale would read `-45.5` as `-45`. Unit-tested.
+- **Hook points.** Each plugin hook is one call in `Source/` inside
+  `#if defined(RODECOMP_PORT)`, placed where the plugin's detour acts:
+  before the original body when the detour replaces or filters it, at the
+  end when it runs after the original. Where the plugin changes one value
+  inside a function, the hook changes that value (the tilt range, the repeat
+  grade, the bracket loop's condition).

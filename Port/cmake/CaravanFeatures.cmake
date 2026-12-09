@@ -147,6 +147,28 @@ caravan_embed_file(CARAVAN_AURA_LIMITS CARAVAN_AURAS_FILE CaravanAuras.h Caravan
 caravan_embed_file(CARAVAN_FLAG_EMOTES CARAVAN_FLAG_EMOTES_FILE CaravanFlagEmotes.h CaravanEmbeddedFlagEmotes
   "${_caravan_defaults}/FlagEmotes.toml")
 
+# The capabilities that are one plugin each, with that plugin's settings as a
+# <Plugin>.toml built into the client: <option>_FILE picks the file, empty
+# builds in Port/features/defaults/<Plugin>.toml (the plugin's own defaults
+# unless the file says otherwise). The unit Port/features/plugins/<Plugin>.cpp
+# implements the capability; it includes Caravan<Plugin>.h, whose
+# kCaravanEmbedded<Plugin> is the file's text.
+macro(caravan_plugin_capability option plugin description)
+  option(${option} "${description}" OFF)
+  set(${option}_FILE "" CACHE FILEPATH
+    "With ${option}: the ${plugin}.toml built into the client (empty: Port/features/defaults/${plugin}.toml)")
+  list(APPEND CARAVAN_FEATURE_OPTIONS ${option})
+  # Always compiled: with the option off the unit's hook functions only
+  # return "nothing to do".
+  list(APPEND CARAVAN_PLUGIN_SOURCES "${_caravan_defaults}/../plugins/${plugin}.cpp")
+  if(${option})
+    list(APPEND _caravan_plugin_names ${plugin})
+  endif()
+  caravan_embed_file(${option} ${option}_FILE Caravan${plugin}.h CaravanEmbedded${plugin}
+    "${_caravan_defaults}/${plugin}.toml")
+endmacro()
+
+
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is
 # accepted for "\\", the client's separator; ".." and absolute paths are not,
@@ -197,6 +219,11 @@ function(caravan_apply_features target)
   endforeach()
   if(CARAVAN_TEXT_CODE_PAGE)
     target_compile_definitions(${target} PRIVATE CARAVAN_TEXT_CODE_PAGE_NUMBER=${CARAVAN_TEXT_CODE_PAGE_NUMBER}u)
+  endif()
+  if(_caravan_plugin_names)
+    # For the capabilities log line: the plugin capabilities built in.
+    string(REPLACE ";" ", " _names "${_caravan_plugin_names}")
+    target_compile_definitions(${target} PRIVATE "CARAVAN_PLUGIN_CAPABILITY_NAMES=\"${_names}\"")
   endif()
   foreach(_definition IN LISTS _caravan_embedded)
     target_compile_definitions(${target} PRIVATE ${_definition}=1)
