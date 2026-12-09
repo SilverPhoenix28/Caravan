@@ -3774,6 +3774,9 @@ void CLoginMode::OnChangeState(int value) {
     break;
   }
   case LOGIN_STATE_REQUEST_DELETE_CHARACTER: {
+#if defined(RODECOMP_PORT)
+    CaravanDeletionServiceScope deletionService;
+#endif
     this->wallpaperName = g_loginWallpaperName;
     g_windowMgr.SetBackgroundSurface(static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->wallpaperName.c_str()))));
     DeleteCharacterPacket packet;

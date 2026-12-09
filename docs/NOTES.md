@@ -1989,3 +1989,16 @@ that checks client hashes has to list Caravan's build. `PacketKeys`: after
 multiplier and increment, `CaravanPacketKeys` loads the configured three,
 as older clients' `InitKeys` did. Neither changes what the client protects:
 the hash is the honest one and the keys are the server's own (hard rule 3).
+
+### CharacterDeletion
+
+`UseEmail`: `CaravanDeletionServiceScope` (CaravanHooks.h) sets
+`g_serviceType` to `ServiceAmerica` while it lives, unless it is America,
+Germany or Brazil, and restores it. It is declared at the start of
+`OnChangeState`'s `LOGIN_STATE_REQUEST_DELETE_CHARACTER` case (packet
+choice) and of `UIEmailAddressWnd::Paint` (prompt label), the plugin's two
+scopes. `Countdown`: in `UISlotBmpButton::Paint` the hook fills the
+`TIMESTAMP_STRUCT`'s hour, minute and second with the time left until
+`deleteDate` (`time()`, as `Timestamp::IsBeforeNow`), and the month/day line
+at y 0x28 is not drawn. The plugin moves it off the button through
+TextDrawHooks.

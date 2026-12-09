@@ -603,6 +603,9 @@ void UIDisconnectedServerMsgWnd::Paint() {
 // OFFSET: 0x008ED1F0
 // FUNCTION: fn_12220
 void UIEmailAddressWnd::Paint() {
+#if defined(RODECOMP_PORT)
+  CaravanDeletionServiceScope deletionService;
+#endif
   this->DrawBorder(0, 0, 0, 0);
   const char* text = LookupMessage(g_serviceType == ServiceKorea ? MSI_ENTER_PEOPLE_BIRTH : MSI_ENTER_EMAIL);
   this->DrawTextAt(15, 6, text, 0, 0, 12, 0, 0, 0);

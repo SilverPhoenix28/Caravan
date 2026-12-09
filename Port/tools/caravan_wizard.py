@@ -278,6 +278,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "short IDs, passwords and names; spaces in guild names",
                      "The login window accepts short account IDs and passwords, character names may have 1-3 "
                      "characters, guild names may contain spaces, and langtype 1 accepts non-ASCII names."),
+    PluginCapability("character-deletion", "CARAVAN_CHARACTER_DELETION", "CharacterDeletion", "Character deletion",
+                     "e-mail confirmation, countdown (both off by default)",
+                     "Deleting a character can ask for the account e-mail on every service type, and a character "
+                     "waiting for deletion can show the time left; both settings are off in the default file."),
     PluginCapability("network-tweaks", "CARAVAN_NETWORK_TWEAKS", "NetworkTweaks", "Network tweaks",
                      "TCP_NODELAY; optional proxy mode, MD5 hash, packet keys",
                      "Sets TCP_NODELAY on the game's sockets; optionally sends char and map connections to the "

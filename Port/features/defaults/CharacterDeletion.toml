@@ -1,0 +1,15 @@
+# Caravan's default CharacterDeletion settings, built into the client when
+# CARAVAN_CHARACTER_DELETION is on and CARAVAN_CHARACTER_DELETION_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the CharacterDeletion plugin's
+# plugins/CharacterDeletion.toml. These are the plugin's defaults.
+
+# The deletion prompt asks for the account e-mail and sends it
+# (CH_DELETE_CHAR2), as on the American, German and Brazilian services. The
+# server must check e-mails for deletion (rAthena: char_del_option).
+[settings.UseEmail]
+value = false
+
+# A character waiting for deletion shows the time left
+# (hours:minutes:seconds) instead of the date it becomes deletable.
+[settings.Countdown]
+value = false

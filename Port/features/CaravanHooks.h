@@ -48,6 +48,9 @@
 //   InputLimits          UI/Dialogs/UIMessageBox.cpp: UILoginWnd's ID_LOGIN lengths;
 //   InputLimits          UI/Login/UINewMakeCharWnd.cpp, UI/Login/UIChangeNameWnd.cpp: name lengths;
 //   InputLimits          Client/Mode/GameMode.cpp: MM_REQ_MAKE_GUILD's space test
+//   CharacterDeletion    Client/Mode/LoginMode.cpp: OnChangeState's character deletion state;
+//   CharacterDeletion    UI/Acceptance/UIChooseSellBuyWnd.cpp: UIEmailAddressWnd::Paint;
+//   CharacterDeletion    UI/Buttons/UITextButton.cpp: UISlotBmpButton::Paint
 //   NetworkTweaks        Network/Connection/Connection.cpp: CConnection::Connect (shared);
 //   NetworkTweaks        Network/Packets/ExecutableDigestPacket.cpp: SendExecutableDigest;
 //   NetworkTweaks        Security/ReassemblyPacketMgr.cpp: CReassemblyPacketImpl::Notify
@@ -271,6 +274,21 @@ bool CaravanShowSayDialog(CGameMode& mode, const unsigned char* packet, bool ove
 bool CaravanLoginLengthsOk(int idLength, int passwordLength);
 bool CaravanNameTooShort(int length);
 bool CaravanAllowGuildNameSpaces();
+
+// CARAVAN_CHARACTER_DELETION: while a CaravanDeletionServiceScope lives,
+// g_serviceType is ServiceAmerica unless it is America, Germany or Brazil
+// (UseEmail); CaravanDeletionCountdown, true with Countdown on, stores the
+// time left until `deleteDate` in the slot's hour / minute / second, and the
+// date line is then not drawn.
+struct CaravanDeletionServiceScope {
+  CaravanDeletionServiceScope();
+  ~CaravanDeletionServiceScope();
+  CaravanDeletionServiceScope(const CaravanDeletionServiceScope&) = delete;
+  CaravanDeletionServiceScope& operator=(const CaravanDeletionServiceScope&) = delete;
+  int saved;
+};
+bool CaravanDeletionCountdown(std::int32_t deleteDate, unsigned short* hour, unsigned short* minute,
+                              unsigned short* second);
 
 // CARAVAN_NETWORK_TWEAKS: true when SendExecutableDigest's packet was sent
 // here (SendMD5Hash); CaravanPacketKeys runs after the packet-id keys are
