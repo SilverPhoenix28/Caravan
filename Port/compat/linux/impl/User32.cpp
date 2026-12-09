@@ -27,6 +27,7 @@
 #include "Win32Internal.h"
 #include "platform/VulkanLibrary.h"
 #include "platform/Log.h"
+#include "platform/MainWindowFrame.h"
 #include "platform/NoDestroy.h"
 
 namespace port::win32 {
@@ -672,8 +673,30 @@ HWND CreateWindowExA(DWORD, LPCSTR className, LPCSTR windowName, DWORD style, in
     }
     if (!hasSdl) {
       port::VulkanLibraryPath();  // macOS: tells SDL which Vulkan library to load
-      window->sdl = SDL_CreateWindow(AnsiToUtf8(window->title).c_str(), std::max(width, 1), std::max(height, 1),
-                                     SDL_WINDOW_VULKAN | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+      std::string title = AnsiToUtf8(window->title);
+      SDL_WindowFlags flags = SDL_WINDOW_VULKAN | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+      // CARAVAN_WINDOW_FRAME: its title, and a borderless window covering the
+      // screen when the client asks for one at least that large (SDL sizes
+      // and display bounds are both in points). Window decorations, and so
+      // the minimize and close buttons, are the window manager's here.
+      SDL_Rect screen{};
+      bool borderless = false;
+      if (const port::MainWindowFrame* frame = port::GetMainWindowFrame()) {
+        if (!frame->title.empty()) {
+          title = frame->title;
+        }
+        if (frame->borderless && SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &screen) && width >= screen.w &&
+            height >= screen.h) {
+          flags |= SDL_WINDOW_BORDERLESS;
+          width = screen.w;
+          height = screen.h;
+          borderless = true;
+        }
+      }
+      window->sdl = SDL_CreateWindow(title.c_str(), std::max(width, 1), std::max(height, 1), flags);
+      if (window->sdl != nullptr && borderless) {
+        SDL_SetWindowPosition(window->sdl, screen.x, screen.y);
+      }
       if (window->sdl == nullptr) {
         PORT_LOG_WARN("SDL_CreateWindow failed (%s): running without a window", SDL_GetError());
       } else {

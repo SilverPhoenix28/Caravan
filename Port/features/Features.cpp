@@ -675,6 +675,7 @@ void CaravanAfterServiceStrings() {
   // Plugin capabilities that set the port up before InitApp creates the
   // window and the device (features/plugins/PluginHooks.h).
   caravan::VSyncStarting();
+  caravan::WindowFrameStarting();
   if (kCustomPaths && !CustomPaths().licence.empty()) {
     g_licenceFileName = CustomPaths().licence.c_str();
   }

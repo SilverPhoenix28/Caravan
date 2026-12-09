@@ -187,13 +187,14 @@ endif()
 set_target_properties(caravan PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 if(WIN32)
-  # Bind the client's registry / message box / LoadLibraryA / gethostbyname imports to port code; they must
+  # Bind the client's registry / message box / LoadLibraryA / gethostbyname / CreateWindowExA imports to port code; they must
   # be objects of the executable itself (see the files).
   target_sources(caravan PRIVATE
     "${RODECOMP_PORT_COMPAT_DIR}/windows/RegistryImports.cpp"
     "${RODECOMP_PORT_COMPAT_DIR}/windows/DialogImports.cpp"
     "${RODECOMP_PORT_COMPAT_DIR}/windows/ModuleImports.cpp"
-    "${RODECOMP_PORT_COMPAT_DIR}/windows/NetworkImports.cpp")
+    "${RODECOMP_PORT_COMPAT_DIR}/windows/NetworkImports.cpp"
+    "${RODECOMP_PORT_COMPAT_DIR}/windows/WindowImports.cpp")
   # The Windows SDK libraries the original imports from (docs/NOTES.md, survey).
   target_link_libraries(caravan PRIVATE
     user32 gdi32 imm32 advapi32 bcrypt crypt32 ws2_32 winmm shell32 shlwapi
@@ -247,7 +248,8 @@ if(WIN32)
     "${RODECOMP_PORT_COMPAT_DIR}/windows/RegistryImports.cpp"
     "${RODECOMP_PORT_COMPAT_DIR}/windows/DialogImports.cpp"
     "${RODECOMP_PORT_COMPAT_DIR}/windows/ModuleImports.cpp"
-    "${RODECOMP_PORT_COMPAT_DIR}/windows/NetworkImports.cpp")
+    "${RODECOMP_PORT_COMPAT_DIR}/windows/NetworkImports.cpp"
+    "${RODECOMP_PORT_COMPAT_DIR}/windows/WindowImports.cpp")
   target_link_libraries(port_grf_probe PRIVATE
     user32 gdi32 imm32 advapi32 bcrypt crypt32 ws2_32 winmm shell32 shlwapi
     ole32 oleaut32 gdiplus iphlpapi version t2embed)

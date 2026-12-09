@@ -2028,3 +2028,21 @@ choice survives a resize or an out-of-date surface. The DirectX plugin's
 "off" is a sync interval of 0 (tearing allowed), which is IMMEDIATE;
 Caravan prefers MAILBOX by default (no tearing, still uncapped) and falls
 back to IMMEDIATE, which is all MoltenVK offers besides FIFO.
+
+### WindowFrame
+
+`caravan::WindowFrameStarting()` hands the settings to
+`port::SetMainWindowFrame` (platform/MainWindowFrame.h) at startup. The
+first top-level window created afterwards is InitApp's, and both
+CreateWindowExA shims apply them to it: on Linux and macOS the SDL window
+(title, and `SDL_WINDOW_BORDERLESS` at the primary display's bounds when
+the requested size covers them); on Windows a new import shim,
+compat/windows/WindowImports.cpp, defines `__imp_CreateWindowExA` as
+DialogImports.cpp does for MessageBoxA (tool window style, WS_SYSMENU,
+popup at the screen's size after `SetProcessDPIAware`, then
+`SetWindowTextW` with the UTF-8 title). The plugin's SysMenu makes the frame
+resizable with a maximize button by rerouting several WindowProc messages
+for its dependent plugins; Caravan's renderer does not follow a resized
+window, so only WS_SYSMENU is added (InitApp's style already has
+WS_MINIMIZEBOX, which shows only with it). The client already passes
+SC_MINIMIZE and SC_CLOSE to DefWindowProcA in a window.

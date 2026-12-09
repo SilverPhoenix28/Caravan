@@ -294,6 +294,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "frames shown as soon as drawn (MAILBOX)",
                      "Turns vertical sync off: the Vulkan swapchain uses MAILBOX (no tearing, uncapped frame rate) "
                      "or IMMEDIATE instead of FIFO; Enabled = true keeps the game's vsync."),
+    PluginCapability("window-frame", "CARAVAN_WINDOW_FRAME", "WindowFrame", "Window frame",
+                     "custom title, minimize/close buttons, borderless",
+                     "Main window tweaks: a custom title, minimize and close buttons on Windows, a small title bar, "
+                     "and a borderless window covering the screen when the window is screen-sized."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

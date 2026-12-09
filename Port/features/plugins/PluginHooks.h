@@ -22,4 +22,8 @@ void NetworkTweaksConnecting(sockaddr_in* address, std::uintptr_t socket);
 // CaravanAfterServiceStrings.
 void VSyncStarting();
 
+// CARAVAN_WINDOW_FRAME: hands the main window settings to the
+// CreateWindowExA shims, from CaravanAfterServiceStrings.
+void WindowFrameStarting();
+
 }  // namespace caravan
