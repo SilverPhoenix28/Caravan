@@ -27,6 +27,7 @@
 //   FreeIndoorCamera     Client/Session/Session.cpp: CSession::IsIndoorMapName
 //   ChatFilters          Contents/Tables/ForbiddenWords.cpp: ForbiddenWords::Load;
 //   ChatFilters          Contents/Items/ClientItemLists.cpp: CSession::IsDifferentName
+//   ChatRepeat           Client/Mode/GameMode.cpp: CGameMode::ShowRestrictedNotice
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -172,5 +173,9 @@ bool CaravanAllMapsOutdoor();
 // "clearly different" (NoLookalikeWarning).
 bool CaravanSkipForbiddenWords(const char* name);
 bool CaravanNamesAlwaysDifferent();
+
+// CARAVAN_CHAT_REPEAT: the repeat count CGameMode::ShowRestrictedNotice
+// judges (it refuses the line at 2 or more), given the client's `grade`.
+int CaravanChatRepeatGrade(int grade);
 
 #endif  // __cplusplus

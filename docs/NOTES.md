@@ -1859,3 +1859,13 @@ limits.
 case, as the plugin's `_stricmp`), its only file, so `g_forbiddenWords` stays
 empty. `NoLookalikeWarning`: `CSession::IsDifferentName` answers 1; its only
 callers gate the `MSI_ID_WARNING(_GUILD)` lines of incoming whispers.
+
+### ChatRepeat
+
+`CGameMode::ShowRestrictedNotice(grade)` is the check every chat path runs
+with `sameChatRepeatCount` and refuses at grade 2. The hook rewrites the grade
+it judges: 0 below the limit (or always, with `Unlimited`), else at least 2,
+so the game's own exceptions (service mode 3, Germany) and notice stay, as
+the plugin's detour calling the original with `max(grade, 2)`. Caravan's
+default `Mode` is `Unlimited` (the plugin's is `Default`, which does
+nothing).

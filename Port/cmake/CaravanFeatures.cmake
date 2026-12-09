@@ -174,6 +174,8 @@ caravan_plugin_capability(CARAVAN_FREE_INDOOR_CAMERA FreeIndoorCamera
   "Outdoor camera (free rotation, outdoor zoom and pitch) on the maps of indoorRswTable.txt too")
 caravan_plugin_capability(CARAVAN_CHAT_FILTERS ChatFilters
   "No manner.txt swear filter; optionally no look-alike name warnings on whispers")
+caravan_plugin_capability(CARAVAN_CHAT_REPEAT ChatRepeat
+  "Change how often the same chat line may be sent in a row (unlimited by default)")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

@@ -241,6 +241,10 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "no swear filter (manner.txt)",
                      "No word is censored (manner.txt is never loaded); optionally, whispers no longer warn about "
                      "names that only look like a friend's or guild member's."),
+    PluginCapability("chat-repeat", "CARAVAN_CHAT_REPEAT", "ChatRepeat", "Chat repeat limit",
+                     "the same chat line can be sent again and again",
+                     "Changes how often the same chat line may be sent in a row before the client refuses it: "
+                     "unlimited by default, or a limit of your own."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:

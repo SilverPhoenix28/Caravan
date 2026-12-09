@@ -3,6 +3,9 @@
 #include "Client/Mode/GameModeResultEnums.h"
 #include "Client/Mode/ModeDragState.h"
 #include "Contents/Ground/TerrainHeight.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 #include "Network/Packets/NoticeEnums.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Effects/Core/EffectTypes.h"
@@ -1654,6 +1657,9 @@ bool CGameMode::IsMenuWindowOpen() const {
 // OFFSET: 0x00CF0B30
 // FUNCTION: fn_21422
 bool CGameMode::ShowRestrictedNotice(int grade) {
+#if defined(RODECOMP_PORT)
+  grade = CaravanChatRepeatGrade(grade);
+#endif
   if (g_serviceMode == ServerInstantEvent || g_serviceType == ServiceGermany || grade < 2) {
     return false;
   }

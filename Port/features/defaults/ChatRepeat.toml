@@ -1,0 +1,14 @@
+# Caravan's default ChatRepeat settings, built into the client when
+# CARAVAN_CHAT_REPEAT is on and CARAVAN_CHAT_REPEAT_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the ChatRepeat plugin's
+# plugins/ChatRepeat.toml.
+
+# "Default" (the game's limit), "Unlimited" or "Custom" (Limit below).
+# Caravan's default is Unlimited, the reason to turn the capability on.
+[settings.Mode]
+value = "Unlimited"
+
+# With Custom: repeats of the same line allowed before it is refused
+# (0-127; the game uses 2).
+[settings.Limit]
+value = 2

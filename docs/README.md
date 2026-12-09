@@ -243,6 +243,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Disable Doram | `CARAVAN_DISABLE_DORAM` | plugin DisableDoram: the character creation screen shows the Doram race as "coming soon" and refuses it, as if the server's ExternalSettings had `MakeableRace.Doram = false`. No settings |
 | Free indoor camera | `CARAVAN_FREE_INDOOR_CAMERA` | plugin FreeIndoorCamera: the maps of `indoorRswTable.txt` get the outdoor camera (free rotation, outdoor zoom and pitch). No settings |
 | Chat filters off | `CARAVAN_CHAT_FILTERS` | plugin ChatFilters: `NoSwearFilter` (default on) never loads `manner.txt`, so no word is censored; `NoLookalikeWarning` (default off) drops the whisper warnings about names that only look like a friend's or guild member's |
+| Chat repeat limit | `CARAVAN_CHAT_REPEAT` | plugin ChatRepeat: `Mode` `Default` / `Unlimited` / `Custom` with `Limit` (0-127, the game's 2) decides how often the same chat line may be sent in a row. Caravan's default: `Unlimited` |
 
 Rows that start with "plugin <Name>" are one rodecomp-plugin each and take
 that plugin's settings from a `<Name>.toml` built into the client, in the
