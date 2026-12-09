@@ -132,6 +132,7 @@ the commands above there.
 | `make configure` / `build` / `test` / `all` | the plain build in `build/port/<preset>` (`all`: build, test and, on macOS, `caravan.app`); `clean` deletes that tree |
 | `make app` | macOS: `bin/caravan.app` of the plain build |
 | `make wizard` | the build wizard (starts from `SELECTION` when set) |
+| `make wizard-gui` | the wizard in a browser page: settings file editor, backups (starts from `SELECTION` when set) |
 | `make wizard-recommended` | the recommended capabilities, no questions |
 | `make wizard-save SELECTION=f.json` | choose interactively, save, build nothing (loads the file first when it exists) |
 | `make wizard-load SELECTION=f.json` | build a saved selection, no questions |
@@ -287,6 +288,7 @@ packages `caravan.app` and can copy it into your RO folder. Without a terminal
 
 ```sh
 python3 Port/tools/caravan_wizard.py                     # questions
+python3 Port/tools/caravan_wizard_gui.py                 # the same in a browser page (below)
 python3 Port/tools/caravan_wizard.py --list              # the capabilities
 python3 Port/tools/caravan_wizard.py --recommended --cmake-args   # only print the -D options (CI, your own configure)
 python3 Port/tools/caravan_wizard.py --yes --recommended # the recommended set, no questions
@@ -301,6 +303,40 @@ python3 Port/tools/caravan_wizard.py --yes --load my-server.json   # build it ag
 make wizard-save SELECTION=my-server.json; make wizard-load SELECTION=my-server.json   # the same through make
 python3 Port/tools/caravan_wizard.py --yes --all --custom-paths-file ~/RO/plugins/CustomPaths.toml   # your own CustomPaths.toml built in
 ```
+
+`caravan_wizard_gui.py` (`make wizard-gui`) is the same wizard in a browser
+page, served on 127.0.0.1 and opened for you; nothing needs installing (no
+Tk). Besides the capabilities (grouped, with a filter), the settings and the
+build (its output in the page, with Stop), it has:
+
+- **an editor for the built-in settings files** (the plugins' TOML files,
+  DATA.INI), which checks the TOML as you type (Python 3.11+) and marks the
+  line of an error. Caravan's defaults in `Port/features/defaults` open
+  read-only: Save keeps your edit as your own copy, `import/<name>` (it asks
+  before replacing one), and builds that in; Save as… puts it elsewhere. A
+  new file (DATA.INI) is saved there too. A file in `import/` under its
+  own name (`import/Auras.toml`, `import/DATA.INI`) is what the page builds
+  in when no path is given, also for a restored backup that names none;
+  Default picks Caravan's file instead. `import/` is a folder in the
+  repository that git ignores (all but its README), so your server's
+  settings stay out of commits;
+- **Save backup…**: pick a folder; a zip, `caravan-backup-<date>-<time>.zip`
+  (or a name you give), holds the selection (`selection.json`, the
+  `--save` format) and your `import/` folder (all but its README and hidden
+  files). A file the selection builds in from outside `import/` is packed
+  into the zip's `import/` as well, so the backup has everything the build
+  needs. A name ending in `.json` saves the selection alone, as before;
+- **Restore backup…**: pick a backup zip (or a selection JSON): its
+  `import/` files go into this repository's `import/`, and the page takes
+  the selection, pointing at them there, so a backup restores on another
+  machine or clone. If `import/` has a file with other content, it asks:
+  replace it with the backup's, or keep yours. Only `selection.json` and
+  `import/...` are taken from a zip (no paths outside `import/`).
+
+Its file picker is the page's own (a browser cannot hand a file's path to a
+page). Options: `--port N`, `--no-browser` (print the address),
+`--load FILE`. Keep the terminal open while you use it; Quit on the page or
+Ctrl+C stops it.
 
 A selection file (`--save`, or the wizard's last question) keeps the
 capabilities and their settings (clientinfo.xml name, code page, built-in

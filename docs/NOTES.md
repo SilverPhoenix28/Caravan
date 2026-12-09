@@ -1238,6 +1238,30 @@ TranslateText, AllowMultipleInstances).
   capability the file leaves off). In the wizard, loaded settings are the
   defaults of their questions. Unknown capabilities, missing files and wrong
   types stop with a message naming the file.
+- **Graphical wizard (2026-12-09).** `caravan_wizard_gui.py` serves one
+  page (`caravan_wizard_gui.html`, no outside resources) from
+  `http.server` and reuses the terminal wizard's capability list, `Plan`
+  and selection format, so both give the same CMake options and read each
+  other's backups. A page rather than Tk: Homebrew's Python 3.15 and
+  several Linux distributions ship without `_tkinter`. Because the server
+  reads and writes files and runs builds, it binds 127.0.0.1 only, answers
+  only `Host: 127.0.0.1:<port>` / `localhost:<port>` (DNS rebinding), and
+  every API call needs a random token from the address it printed, sent in
+  a header another site cannot set. The file picker lists folders through
+  the server, as a browser's own picker gives no path. Stop must end the
+  whole build: `cmake --build` alone dies on SIGTERM while its ninja is
+  re-parented and keeps compiling, so each command runs in a process group
+  of its own (`start_new_session`; Windows: `taskkill /T`). Caravan's
+  default TOMLs are not written from the page (they are the repository's
+  files, built into everyone's client); an edit is saved as a copy.
+  Backups are zips of `selection.json` and `import/`: the selection is
+  written from a staged copy of `import/`, so its paths are relative
+  (`import/Auras.toml`) and restore maps them to the restoring clone's
+  `import/`. A restore reads only `selection.json` and `import/...` members
+  (no absolute or `..` paths: a zip is outside data), checks the selection
+  before touching `import/`, leaves identical files (and their dates)
+  alone, and stops with 409 on a file with other content until the page
+  says replace or keep.
 - **clientinfo.xml (core).** Read through `CFile` (so the data folder / GRF
   order applies) and the client's `XmlDocument`. Before
   `InitializeServiceStrings`: the `<clientinfo>` tags as the client's own

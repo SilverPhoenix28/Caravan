@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<!-- Caravan build wizard, graphical. Served by caravan_wizard_gui.py on 127.0.0.1;
+     plain HTML/CSS/JS with no outside resources (the server's CSP allows none). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caravan build wizard</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e2e2dd;
+    --accent: #2f6f5e; --accent-text: #ffffff; --accent-soft: #e3efe9; --warn: #9a5b00; --warn-soft: #fbf1dc;
+    --error: #b3261e; --error-soft: #fbe4e2; --code: #f3f3f0; --focus: #2f6f5e55;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161716; --panel: #1f201f; --text: #e8e8e4; --muted: #a0a09a; --line: #333431;
+      --accent: #6fbfa5; --accent-text: #0f1a16; --accent-soft: #24352f; --warn: #e3b15a; --warn-soft: #3a2f1c;
+      --error: #f2948c; --error-soft: #3d2220; --code: #181918; --focus: #6fbfa555;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 11px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button.small { padding: 2px 8px; font-size: 12.5px; }
+  button.link { border: none; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
+  input[type=text], select {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; min-width: 0;
+  }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .muted { color: var(--muted); }
+
+  header {
+    display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-bottom: 1px solid var(--line);
+    background: var(--panel); position: sticky; top: 0; z-index: 5;
+  }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  header .spacer { flex: 1; }
+  #source { font-size: 12.5px; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  main { display: grid; grid-template-columns: minmax(420px, 1.15fr) minmax(380px, 1fr); gap: 16px; padding: 16px 18px; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card + .card { margin-top: 16px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+
+  /* capabilities */
+  #caps-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  #filter { flex: 1; min-width: 160px; }
+  #count { font-variant-numeric: tabular-nums; }
+  .group { border-top: 1px solid var(--line); }
+  .group:first-of-type { border-top: none; }
+  .group-head { display: flex; align-items: center; gap: 8px; padding: 9px 4px 5px; font-weight: 600; }
+  .group-head .n { font-weight: 400; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .cap {
+    display: grid; grid-template-columns: 22px 1fr; gap: 0 8px; padding: 5px 6px; border-radius: 6px; cursor: pointer;
+    align-items: start;
+  }
+  .cap:hover { background: var(--code); }
+  .cap.active { background: var(--accent-soft); }
+  .cap input { margin: 3px 0 0; }
+  .cap .title { font-weight: 500; }
+  .cap .star { color: var(--warn); font-size: 12px; margin-left: 4px; }
+  .cap .summary { grid-column: 2; color: var(--muted); font-size: 12.5px; }
+  .cap.has-file .title::after { content: "settings file"; font-size: 11px; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 1px; }
+
+  /* details */
+  #details .title { font-size: 16px; font-weight: 600; }
+  #details .option { margin: 2px 0 8px; }
+  #details p { margin: 0; }
+
+  /* settings */
+  .field { display: grid; grid-template-columns: 150px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .field label { color: var(--muted); }
+  .file-row { border-top: 1px solid var(--line); padding: 10px 0 8px; }
+  .file-row:first-child { border-top: none; padding-top: 0; }
+  .file-row .head { display: flex; gap: 8px; align-items: baseline; }
+  .file-row .head b { font-weight: 600; }
+  .file-row .line { margin-top: 6px; }
+  .line { display: flex; gap: 6px; }
+  .line input { flex: 1; }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .field.top { align-items: start; }
+  .field.top > label { padding-top: 6px; }
+  #settings-empty { margin: 0; }
+
+  /* build */
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  #log {
+    margin: 12px 0 0; background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+    max-height: 340px; min-height: 60px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  #log:empty::before { content: "The commands and the build's output show here."; color: var(--muted); }
+  .status { font-weight: 600; }
+  .status.ok { color: var(--accent); } .status.bad { color: var(--error); }
+
+  /* toasts */
+  #toasts { position: fixed; right: 18px; top: 58px; display: grid; gap: 8px; z-index: 50; max-width: 460px; }
+  .toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px;
+    padding: 9px 12px; box-shadow: 0 6px 24px #0002; overflow-wrap: anywhere; }
+  .toast.error { border-left-color: var(--error); }
+
+  /* modals */
+  .backdrop { position: fixed; inset: 0; background: #0007; display: flex; align-items: center; justify-content: center; z-index: 20; }
+  .modal { background: var(--panel); border-radius: 12px; border: 1px solid var(--line); width: min(760px, 94vw);
+    max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 16px 60px #0004; }
+  .modal.wide { width: min(1100px, 96vw); height: 88vh; }
+  .modal .mhead { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: center; }
+  .modal .mhead h3 { margin: 0; font-size: 15px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .modal .mbody { padding: 12px 16px; overflow: auto; flex: 1; min-height: 0; }
+  .modal .mfoot { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .modal .mfoot .spacer { flex: 1; }
+
+  /* file picker */
+  .picker-places { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .picker-path { display: flex; gap: 6px; margin-bottom: 8px; }
+  .picker-path input { flex: 1; }
+  .picker-list { border: 1px solid var(--line); border-radius: 8px; height: 46vh; overflow: auto; }
+  .picker-item { display: flex; gap: 8px; padding: 4px 10px; cursor: pointer; user-select: none; }
+  .picker-item:hover { background: var(--code); }
+  .picker-item.selected { background: var(--accent-soft); }
+  .picker-item.dim { color: var(--muted); cursor: default; }
+  .picker-item .icon { width: 1.2em; text-align: center; }
+  .picker-name { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .picker-name input { flex: 1; }
+
+  /* editor */
+  .editor { display: flex; border: 1px solid var(--line); border-radius: 8px; height: 100%; overflow: hidden; background: var(--code); }
+  .gutter { padding: 8px 6px 8px 10px; text-align: right; color: var(--muted); user-select: none; overflow: hidden;
+    white-space: pre; font-family: var(--mono); font-size: 13px; line-height: 1.5; min-width: 3.2em; border-right: 1px solid var(--line); }
+  .gutter .bad { color: var(--error); font-weight: 700; }
+  .editor textarea { flex: 1; border: none; outline: none; resize: none; padding: 8px 10px; background: transparent;
+    font-family: var(--mono); font-size: 13px; line-height: 1.5; white-space: pre; overflow: auto; tab-size: 4; }
+  .banner { border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  #editor-check.ok { color: var(--accent); } #editor-check.bad { color: var(--error); cursor: pointer; }
+  .confirm-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Caravan build wizard</h1>
+  <button id="restore" title="Restore a backup zip (the selection and import/), or a selection JSON of caravan_wizard.py --save">Restore backup…</button>
+  <button id="backup" title="Save the capabilities, settings and the import/ folder in a zip">Save backup…</button>
+  <span id="source" class="muted"></span>
+  <span class="spacer"></span>
+  <button id="quit" title="Stop the wizard's local server">Quit</button>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>Capabilities</h2>
+      <div id="caps-toolbar">
+        <input id="filter" type="text" placeholder="Filter (e.g. chat, camera, toml)" aria-label="Filter capabilities">
+        <button class="small" data-preset="recommended" title="Only the recommended set">Recommended</button>
+        <button class="small" data-preset="all">All</button>
+        <button class="small" data-preset="none">None</button>
+        <span id="count" class="muted"></span>
+      </div>
+      <div id="caps"></div>
+      <p class="muted" style="margin:10px 0 0;font-size:12.5px"><span style="color:var(--warn)">★</span> recommended:
+        client setup most servers need. The others change the game's behaviour; pick what your server wants.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="details" aria-live="polite"></div>
+
+    <div class="card">
+      <h2>Settings</h2>
+      <div id="settings"></div>
+    </div>
+
+    <div class="card">
+      <h2>Build</h2>
+      <div class="field"><label for="preset">Compiler preset</label><select id="preset"></select></div>
+      <div class="field"><label for="build-dir">Build folder</label>
+        <div style="display:flex;gap:6px"><input id="build-dir" type="text" class="mono" style="flex:1">
+          <button class="small" id="build-dir-browse">Browse…</button></div></div>
+      <div class="field" id="data-dir-field"><label for="data-dir">Copy caravan.app to</label>
+        <div style="display:flex;gap:6px"><input id="data-dir" type="text" class="mono" style="flex:1" placeholder="your RO folder (optional)">
+          <button class="small" id="data-dir-browse">Browse…</button></div></div>
+      <div class="field"><label for="tests">Tests</label>
+        <label style="color:inherit"><input id="tests" type="checkbox"> also build and run the tests</label></div>
+      <div class="actions">
+        <button id="show-commands">Show commands</button>
+        <button id="build" class="primary">Build</button>
+        <button id="stop" disabled>Stop</button>
+        <span id="build-status" class="status"></span>
+      </div>
+      <pre id="log" class="mono"></pre>
+    </div>
+  </section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+const TOKEN = new URLSearchParams(location.search).get("t") || "";
+const $ = (selector, root = document) => root.querySelector(selector);
+
+// One element with attributes and children; text goes in as text, never as HTML.
+function h(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key === "class") node.className = value;
+    else if (key === "value") node.value = value;  // a property: a textarea has no value attribute
+    else if (key in node && typeof value !== "string") node[key] = value;
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat()) if (child !== null && child !== undefined && child !== false)
+    node.append(child instanceof Node ? child : String(child));
+  return node;
+}
+
+async function api(path, body) {
+  const options = { headers: { "X-Caravan-Token": TOKEN } };
+  if (body !== undefined) {
+    options.method = "POST";
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  let response;
+  try { response = await fetch("/api/" + path, options); }
+  catch { throw Object.assign(new Error("The wizard's server is not running (closed in the terminal?)."), { status: 0 }); }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(data.error || response.statusText), { status: response.status });
+  return data;
+}
+
+function toast(message, error = false) {
+  const node = h("div", { class: "toast" + (error ? " error" : ""), role: error ? "alert" : "status" }, message);
+  $("#toasts").append(node);
+  setTimeout(() => node.remove(), error ? 9000 : 4500);
+}
+
+// Folders remembered between visits, per use (backups, settings files, build).
+const remember = {
+  get: (what, fallback) => localStorage.getItem("caravan.folder." + what) || fallback,
+  set: (what, folder) => folder && localStorage.setItem("caravan.folder." + what, folder),
+};
+const dirname = (path) => path.replace(/[\\/][^\\/]*$/, "") || path;
+const basename = (path) => path.split(/[\\/]/).pop();
+
+// --- state ------------------------------------------------------------------------------------
+
+let INFO = null;          // /api/state: capabilities, groups, files, presets ...
+const sel = {             // what the page sends: the terminal wizard's Plan, as JSON
+  // files: CMake variable -> path. No entry: not specified, so import/<name> when it exists;
+  // "" : Caravan's default (or none) chosen on purpose, even with a file in import/.
+  capabilities: new Set(), files: {}, text_code_page: 1252, clientinfo_name: "clientinfo.xml",
+};
+let imports = {};         // CMake variable -> import/<name> that exists
+
+// A file not specified comes from import/ when the person keeps one there under its own name.
+async function useImports() {
+  try { imports = (await api("imports")).imports; } catch { /* keep the last list */ }
+  for (const [variable, path] of Object.entries(imports))
+    if (!(variable in sel.files)) sel.files[variable] = path;
+}
+let activeKey = null;     // the capability whose details show
+let building = false;
+
+function selectionBody() {
+  return {
+    capabilities: INFO.capabilities.map((c) => c.key).filter((key) => sel.capabilities.has(key)),
+    files: sel.files,
+    text_code_page: $("#code-page") ? $("#code-page").value.trim() : sel.text_code_page,
+    clientinfo_name: $("#clientinfo-name") ? $("#clientinfo-name").value.trim() : sel.clientinfo_name,
+    preset: $("#preset").value,
+    build_dir: $("#build-dir").value.trim(),
+    data_dir: INFO.system === "Darwin" ? $("#data-dir").value.trim() : "",
+    tests: $("#tests").checked,
+  };
+}
+
+async function applySelection(selection) {
+  sel.capabilities = new Set(selection.capabilities);
+  sel.files = { ...selection.files };
+  await useImports();
+  sel.text_code_page = selection.text_code_page;
+  sel.clientinfo_name = selection.clientinfo_name;
+  renderCaps();
+  renderSettings();
+}
+
+// --- capabilities -----------------------------------------------------------------------------
+
+function renderCaps() {
+  const filter = $("#filter").value.trim().toLowerCase();
+  const fileFor = new Set(INFO.files.map((f) => f.capability));
+  const box = $("#caps");
+  box.replaceChildren();
+  for (const group of INFO.groups) {
+    const members = INFO.capabilities.filter((c) => c.group === group);
+    const shown = members.filter((c) => !filter ||
+      [c.title, c.summary, c.description, c.key, c.option, c.group].join(" ").toLowerCase().includes(filter));
+    if (!shown.length) continue;
+    const on = members.filter((c) => sel.capabilities.has(c.key)).length;
+    const groupBox = h("input", {
+      type: "checkbox", checked: on === members.length, indeterminate: on > 0 && on < members.length,
+      title: "All of " + group, "aria-label": "All of " + group,
+      onchange: (event) => {
+        for (const c of members) event.target.checked ? sel.capabilities.add(c.key) : sel.capabilities.delete(c.key);
+        renderCaps(); renderSettings();
+      },
+    });
+    box.append(h("div", { class: "group" },
+      h("label", { class: "group-head" }, groupBox, group, h("span", { class: "n" }, `${on}/${members.length}`)),
+      shown.map((c) => {
+        const check = h("input", {
+          type: "checkbox", checked: sel.capabilities.has(c.key), "aria-label": c.title,
+          onchange: (event) => {
+            event.target.checked ? sel.capabilities.add(c.key) : sel.capabilities.delete(c.key);
+            activeKey = c.key; renderCaps(); renderSettings(); renderDetails();
+          },
+        });
+        return h("div", {
+          class: "cap" + (c.key === activeKey ? " active" : "") + (fileFor.has(c.key) ? " has-file" : ""),
+          onclick: (event) => { if (event.target !== check) { activeKey = c.key; renderCaps(); renderDetails(); } },
+          ondblclick: (event) => { if (event.target !== check) check.click(); },
+        },
+          check,
+          h("div", {}, h("span", { class: "title" }, c.title), c.recommended ? h("span", { class: "star", title: "recommended" }, "★") : null),
+          h("div", { class: "summary" }, c.summary));
+      })));
+  }
+  if (!box.children.length) box.append(h("p", { class: "muted" }, "No capability matches."));
+  $("#count").textContent = `${sel.capabilities.size} of ${INFO.capabilities.length} on`;
+}
+
+function renderDetails() {
+  const c = INFO.capabilities.find((x) => x.key === activeKey);
+  const box = $("#details");
+  if (!c) {
+    box.replaceChildren(h("h2", {}, "Details"),
+      h("p", { class: "muted" }, "Click a capability to read what it does; double-click or tick the box to turn it on."));
+    return;
+  }
+  const file = INFO.files.find((f) => f.capability === c.key);
+  box.replaceChildren(
+    h("h2", {}, c.group),
+    h("div", { class: "title" }, c.title, c.recommended ? h("span", { class: "star", style: "color:var(--warn);font-size:13px;margin-left:6px" }, "★ recommended") : null),
+    h("div", { class: "option mono muted" }, `${c.option}   --enable ${c.key}`),
+    h("p", {}, c.description),
+    ...(file ? [h("div", { class: "actions" },
+      h("button", { class: "small", onclick: () => openEditorFor(file) }, `Edit ${file.name}…`))] : []));
+}
+
+// --- settings ---------------------------------------------------------------------------------
+
+function renderSettings() {
+  const box = $("#settings");
+  // Keep what is typed in the two text settings across re-renders.
+  if ($("#code-page")) sel.text_code_page = $("#code-page").value;
+  if ($("#clientinfo-name")) sel.clientinfo_name = $("#clientinfo-name").value;
+  box.replaceChildren();
+  if (sel.capabilities.has("clientinfo")) box.append(h("div", { class: "field" },
+    h("label", { for: "clientinfo-name", title: "relative to the data folder, loose or in a GRF" }, "clientinfo.xml name"),
+    h("input", { id: "clientinfo-name", type: "text", class: "mono", value: sel.clientinfo_name,
+      placeholder: INFO.defaults.clientinfo_name, title: "Servers often ship it under another name, e.g. sclientinfo.xml" })));
+  if (sel.capabilities.has("text-code-page")) box.append(h("div", { class: "field" },
+    h("label", { for: "code-page" }, "Text code page"),
+    h("select", { id: "code-page" }, codePages(String(sel.text_code_page))
+      .map(([value, label]) => h("option", { value, selected: String(sel.text_code_page) === value }, label)))));
+
+  // DATA.INI is one of the client's own files, set like the two settings above (a label and its
+  // field); the plugin TOMLs follow as cards, under the capability each belongs to.
+  const files = INFO.files.filter((f) => sel.capabilities.has(f.capability));
+  for (const file of files.filter((f) => !f.toml)) {
+    const { input, buttons, hint } = fileControls(file);
+    input.id = "file-" + file.capability;
+    box.append(h("div", { class: "field top" },
+      h("label", { for: input.id, title: INFO.capabilities.find((c) => c.key === file.capability).title }, file.name),
+      h("div", {}, h("div", { class: "line" }, input, buttons), hint)));
+  }
+  const list = h("div", {});
+  for (const file of files.filter((f) => f.toml)) {
+    const capability = INFO.capabilities.find((c) => c.key === file.capability);
+    const { input, buttons, hint } = fileControls(file);
+    list.append(h("div", { class: "file-row" },
+      h("div", { class: "head" }, h("b", {}, file.name), h("span", { class: "muted" }, capability.title)),
+      h("div", { class: "line" }, input, buttons), hint));
+  }
+  if (list.children.length) box.append(h("div", { style: box.children.length ? "margin-top:12px" : "" }, list));
+  if (!box.children.length) box.append(h("p", { id: "settings-empty", class: "muted" },
+    "None of the chosen capabilities has settings."));
+}
+
+// A built-in file's path field, its buttons and the line saying what is built in.
+function fileControls(file) {
+  const value = sel.files[file.variable] || "";
+  const input = h("input", {
+    type: "text", class: "mono", value, placeholder: file.default ? "Caravan's default" : "none (the RO folder's own)",
+    "aria-label": file.name + " file", onchange: (event) => {
+      sel.files[file.variable] = event.target.value.trim();  // emptied: the default on purpose, not import/
+      renderSettings();
+    },
+  });
+  const buttons = [
+    h("button", { class: "small", onclick: () => browseFile(file) }, "Browse…"),
+    h("button", { class: "small", onclick: () => openEditorFor(file) }, value || file.default ? "Edit…" : "New…"),
+    value ? h("button", { class: "small", title: file.default ? "Build in Caravan's default" : "Build in none",
+      onclick: () => { sel.files[file.variable] = ""; renderSettings(); } }, file.default ? "Default" : "Clear")
+      : imports[file.variable] ? h("button", { class: "small", title: imports[file.variable],
+        onclick: () => { sel.files[file.variable] = imports[file.variable]; renderSettings(); } }, "Use import/") : null,
+  ];
+  const hint = h("div", { class: "hint" }, value && value === imports[file.variable] ? `import/${file.name} is built into the client.`
+    : value ? "Your file is built into the client."
+    : imports[file.variable] ? (file.default ? `Caravan's default is built in, not import/${file.name}.` : `Nothing is built in, not import/${file.name}.`)
+    : file.default ? `Builds in Caravan's default; Edit… and Save make your own copy, import/${file.name}.`
+    : "Nothing is built in: the client reads the DATA.INI of its folder.");
+  return { input, buttons, hint };
+}
+
+// The terminal wizard's suggestions, and a restored backup's own number when it is another.
+function codePages(current) {
+  const pages = [["1252", "1252 Western European"], ["1250", "1250 Central European"], ["1251", "1251 Cyrillic"],
+    ["1254", "1254 Turkish"], ["1257", "1257 Baltic"]];
+  if (!pages.some(([value]) => value === current)) pages.push([current, current]);
+  return pages;
+}
+
+async function browseFile(file) {
+  const current = sel.files[file.variable];
+  const start = current ? dirname(current) : remember.get("settings", INFO.import_dir);
+  const exts = file.toml ? [".toml"] : [".ini", ".txt"];
+  const path = await pick({ mode: "file", title: `Choose a ${file.name} to build in`, start, exts });
+  if (!path) return;
+  remember.set("settings", dirname(path));
+  sel.files[file.variable] = path;
+  renderSettings();
+}
+
+// --- modals -----------------------------------------------------------------------------------
+
+// A modal of our own (no window.confirm: it blocks the page). Resolves with what close() gets.
+function modal(build, { wide = false, onKey } = {}) {
+  return new Promise((resolve) => {
+    const previous = document.activeElement;
+    const backdrop = h("div", { class: "backdrop" });
+    const box = h("div", { class: "modal" + (wide ? " wide" : ""), role: "dialog", "aria-modal": "true" });
+    backdrop.append(box);
+    const close = (value) => {
+      document.removeEventListener("keydown", keys, true);
+      backdrop.remove();
+      if (previous) previous.focus();
+      resolve(value);
+    };
+    const keys = (event) => {
+      if (onKey && onKey(event, close)) return;
+      if (event.key === "Escape") { event.preventDefault(); close(null); }
+    };
+    document.addEventListener("keydown", keys, true);
+    build(box, close);
+    document.body.append(backdrop);
+    const focus = box.querySelector("[autofocus]") || box.querySelector("input, textarea, button.primary, button");
+    if (focus) focus.focus();
+  });
+}
+
+function confirmBox(title, text, yes = "OK", no = "Cancel", third) {
+  return modal((box, close) => box.append(
+    h("div", { class: "mhead" }, h("h3", {}, title)),
+    h("div", { class: "mbody confirm-text" }, text),
+    h("div", { class: "mfoot" }, third ? h("button", { onclick: () => close("third") }, third) : null,
+      h("span", { class: "spacer" }),
+      h("button", { onclick: () => close(false) }, no),
+      h("button", { class: "primary", autofocus: true, onclick: () => close(true) }, yes))));
+}
+
+// The file picker. The browser's own cannot give a file's path, and the build needs paths.
+//   mode "file":   resolves with a file's path (exts filters the list)
+//   mode "folder": resolves with the folder shown
+//   mode "save":   resolves with { folder, name }
+function pick({ mode, title, start, exts = [], name = "", okLabel }) {
+  let folder = start, selected = null, listing = null, hidden = false;
+  return modal((box, close) => {
+    const pathInput = h("input", { type: "text", class: "mono", "aria-label": "Folder",
+      onkeydown: (event) => { if (event.key === "Enter") { event.preventDefault(); load(pathInput.value); } } });
+    const list = h("div", { class: "picker-list", role: "listbox", tabindex: "0" });
+    const nameInput = h("input", { type: "text", class: "mono", value: name, "aria-label": "File name",
+      onkeydown: (event) => { if (event.key === "Enter") ok(); } });
+    const okButton = h("button", { class: "primary", onclick: () => ok() },
+      okLabel || (mode === "file" ? "Open" : mode === "save" ? "Save here" : "Use this folder"));
+    const places = h("div", { class: "picker-places" });
+
+    function ok() {
+      if (mode === "file") {
+        if (selected) close(listing.path + listing.sep + selected);
+        return;
+      }
+      if (mode === "save") {
+        const fileName = nameInput.value.trim();
+        if (!fileName) { nameInput.focus(); return; }
+        close({ folder: listing.path, name: fileName });
+        return;
+      }
+      close(listing.path);
+    }
+
+    async function load(path) {
+      try {
+        listing = await api("ls?" + new URLSearchParams({ path, hidden: hidden ? "1" : "0" }));
+      } catch (error) { toast(error.message, true); return; }
+      folder = listing.path; selected = null; pathInput.value = folder;
+      okButton.disabled = mode === "file";
+      places.replaceChildren(...listing.places.map((place) =>
+        h("button", { class: "small", onclick: () => load(place.path) }, place.name)),
+        h("button", { class: "small", disabled: !listing.parent, onclick: () => load(listing.parent) }, "↑ Up"),
+        h("label", { class: "muted", style: "margin-left:auto;font-size:12.5px" },
+          h("input", { type: "checkbox", checked: hidden, onchange: (event) => { hidden = event.target.checked; load(folder); } }),
+          " hidden files"));
+      list.replaceChildren();
+      for (const entry of listing.entries) {
+        const wanted = entry.dir || mode !== "folder" && (!exts.length || exts.some((ext) => entry.name.toLowerCase().endsWith(ext)));
+        const item = h("div", {
+          class: "picker-item" + (wanted ? "" : " dim"), role: "option",
+          onclick: () => {
+            if (!wanted) return;
+            if (entry.dir) { load(listing.path + listing.sep + entry.name); return; }
+            for (const other of list.children) other.classList.remove("selected");
+            item.classList.add("selected"); selected = entry.name;
+            if (mode === "save") nameInput.value = entry.name;
+            okButton.disabled = false;
+          },
+          ondblclick: () => { if (wanted && !entry.dir) { selected = entry.name; ok(); } },
+        }, h("span", { class: "icon" }, entry.dir ? "📁" : "📄"), entry.name);
+        list.append(item);
+      }
+      if (!listing.entries.length) list.append(h("div", { class: "picker-item dim" }, "(empty folder)"));
+    }
+
+    box.append(
+      h("div", { class: "mhead" }, h("h3", {}, title)),
+      h("div", { class: "mbody" }, places,
+        h("div", { class: "picker-path" }, pathInput, h("button", { onclick: () => load(pathInput.value) }, "Go")),
+        list,
+        mode === "save" ? h("div", { class: "picker-name" }, h("label", {}, "File name"), nameInput) : null,
+        exts.length && mode === "file" ? h("div", { class: "muted", style: "margin-top:6px;font-size:12.5px" },
+          "Showing " + exts.join(", ") + " files and folders.") : null),
+      h("div", { class: "mfoot" }, h("span", { class: "spacer" }),
+        h("button", { onclick: () => close(null) }, "Cancel"), okButton));
+    load(folder);
+    if (mode === "save") setTimeout(() => { nameInput.focus(); nameInput.select(); }, 0);
+  });
+}
+
+// --- the settings file editor -----------------------------------------------------------------
+
+async function openEditorFor(file) {
+  const path = sel.files[file.variable] || file.default || "";
+  let doc = { path: "", text: "", encoding: "utf-8", is_default: false };
+  if (path) {
+    try { doc = await api("file?" + new URLSearchParams({ path })); }
+    catch (error) { toast(error.message, true); return; }
+  }
+  const saved = await editor(file, doc);
+  if (saved) { sel.files[file.variable] = saved; renderSettings(); }
+}
+
+// Resolves with the path to build in when the edit was saved to a file of the person's own.
+function editor(file, doc) {
+  let path = doc.path, isDefault = doc.is_default, savedText = doc.text, newPath = null, checkTimer = 0, badLine = null;
+  const toml = file.toml;
+  return modal((box, close) => {
+    const area = h("textarea", { spellcheck: "false", autocomplete: "off", autocapitalize: "off", "aria-label": file.name, value: doc.text });
+    const gutter = h("div", { class: "gutter", "aria-hidden": "true" });
+    const check = h("span", { id: "editor-check" });
+    const where = h("h3", {});
+    const banner = h("div", { class: "banner warn" });
+    const saveButton = h("button", { class: "primary", onclick: () => save(false) }, "Save");
+    const dirty = () => area.value !== savedText;
+
+    function paint() {
+      where.textContent = (dirty() ? "● " : "") + (path || "New " + file.name);
+      where.title = path;
+      banner.hidden = !isDefault && path;
+      banner.textContent = isDefault
+        ? `This is Caravan's default, built into everyone's client. Save keeps your edit as your own copy, import/${file.name}, and builds that in (Save as… for another place).`
+        : `A new file: Save puts it in import/${file.name} (Save as… for another place).`;
+      // With no file of the person's own yet, Save writes import/<name>: a copy of an unchanged default is fine too.
+      const ownFile = path && !isDefault;
+      saveButton.textContent = ownFile ? "Save" : "Save to import/";
+      saveButton.disabled = ownFile && !dirty();
+      const lines = area.value.split("\n").length;
+      gutter.replaceChildren(...Array.from({ length: lines }, (_, i) =>
+        h("div", { class: i + 1 === badLine ? "bad" : "" }, String(i + 1))));
+      gutter.scrollTop = area.scrollTop;
+    }
+
+    async function runCheck() {
+      if (!toml) { check.textContent = ""; return; }
+      if (!INFO.toml_check) { check.textContent = "TOML not checked (needs Python 3.11)"; return; }
+      try {
+        const result = await api("check-toml", { text: area.value });
+        badLine = result.ok ? null : result.line;
+        check.className = result.ok ? "ok" : "bad";
+        check.textContent = result.ok ? "✓ valid TOML" : "✗ " + result.error;
+        check.title = result.ok ? "" : "Go to the line";
+      } catch (error) { check.textContent = error.message; }
+      paint();
+    }
+
+    function goToLine(line) {
+      if (!line) return;
+      const lines = area.value.split("\n");
+      const start = lines.slice(0, line - 1).reduce((sum, text) => sum + text.length + 1, 0);
+      area.focus();
+      area.setSelectionRange(start, start + lines[line - 1].length);
+      area.scrollTop = Math.max(0, (line - 4) * parseFloat(getComputedStyle(area).lineHeight));
+    }
+
+    async function write(target, isNew, force = false, overwrite = false) {
+      let result;
+      try {
+        result = await api("file", { path: target, text: area.value, encoding: doc.encoding, new: isNew, force, overwrite });
+      } catch (error) {
+        if (error.status === 409) {
+          if (await confirmBox("Replace the file?", `${target}\nexists. Replace it?`, "Replace")) return write(target, isNew, force, true);
+          return false;
+        }
+        toast(error.message, true); return false;
+      }
+      if (!result.saved) {
+        const answer = await confirmBox("The TOML has an error",
+          result.check.error + "\n\nThe build would stop at it. Save anyway?", "Save anyway", "Keep editing");
+        if (answer) return write(target, isNew, true, overwrite);
+        goToLine(result.check.line);
+        return false;
+      }
+      path = result.path; isDefault = false; savedText = area.value; newPath = result.path;
+      toast("Saved " + result.path);
+      paint();
+      return true;
+    }
+
+    async function save(as) {
+      if (!as && (isDefault || !path)) {
+        // No path of the person's own: import/<name>, the repository's git-ignored folder for them.
+        await write(INFO.import_dir + INFO.sep + file.name, true);
+      } else if (as) {
+        const start = path && !isDefault ? dirname(path) : remember.get("settings", INFO.import_dir);
+        const target = await pick({ mode: "save", title: `Save ${file.name} as`, start,
+          name: path && !isDefault ? basename(path) : file.name, exts: toml ? [".toml"] : [] });
+        if (!target) return;
+        remember.set("settings", target.folder);
+        await write(target.folder + (target.folder.endsWith(INFO.sep) ? "" : INFO.sep) + target.name, true);
+      } else if (dirty()) {
+        await write(path, false);
+      }
+    }
+
+    async function leave() {
+      if (dirty()) {
+        const answer = await confirmBox("Unsaved changes", `${file.name} has changes that are not saved.`,
+          "Discard", "Keep editing");
+        if (!answer) { area.focus(); return; }
+      }
+      close(newPath);
+    }
+
+    area.addEventListener("input", () => { paint(); clearTimeout(checkTimer); checkTimer = setTimeout(runCheck, 300); });
+    area.addEventListener("scroll", () => { gutter.scrollTop = area.scrollTop; });
+    area.addEventListener("keydown", (event) => {
+      if (event.key === "Tab" && !event.shiftKey) {  // indent instead of leaving the editor
+        event.preventDefault();
+        area.setRangeText("    ", area.selectionStart, area.selectionEnd, "end");
+        area.dispatchEvent(new Event("input"));
+      }
+    });
+    check.addEventListener("click", () => goToLine(badLine));
+    box.onSave = () => save(false);  // Ctrl/Cmd+S; on a default or new file that is Save as
+    box.onLeave = leave;
+
+    box.append(
+      h("div", { class: "mhead" }, where, h("span", { class: "muted" }, doc.encoding === "latin-1" ? "Latin-1" : "UTF-8")),
+      h("div", { class: "mbody", style: "display:flex;flex-direction:column" }, banner,
+        h("div", { style: "flex:1;min-height:0" }, h("div", { class: "editor" }, gutter, area))),
+      h("div", { class: "mfoot" }, check, h("span", { class: "spacer" }),
+        h("button", { onclick: () => { area.value = savedText; area.dispatchEvent(new Event("input")); } }, "Revert"),
+        h("button", { onclick: () => leave() }, "Close"),
+        h("button", { onclick: () => save(true) }, "Save as…"), saveButton));
+    paint(); runCheck();
+    setTimeout(() => area.focus(), 0);
+  }, {
+    wide: true,
+    onKey: (event, close) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        document.querySelector(".modal.wide").onSave();
+        return true;
+      }
+      if (event.key === "Escape" && document.querySelectorAll(".backdrop").length === 1) {
+        event.preventDefault();
+        document.querySelector(".modal.wide").onLeave();
+        return true;
+      }
+      return document.querySelectorAll(".backdrop").length > 1;  // a picker or question on top handles its keys
+    },
+  });
+}
+
+// --- backups ----------------------------------------------------------------------------------
+
+async function restoreBackup() {
+  const path = await pick({ mode: "file", title: "Restore a backup (zip, or a selection JSON)",
+    start: remember.get("backup", INFO.home), exts: [".zip", ".json"] });
+  if (!path) return;
+  try {
+    let result;
+    try { result = await api("selection/restore", { path }); }
+    catch (error) {
+      if (error.status !== 409) throw error;
+      // The zip's import/ has files that differ from the ones here: the person decides.
+      const answer = await confirmBox("Files in import/ differ", error.message +
+        ".\n\nReplace them with the backup's, or keep yours (the restored selection then builds yours in)?",
+        "Replace with the backup's", "Cancel", "Keep mine");
+      if (!answer) return;
+      result = await api("selection/restore", { path, conflicts: answer === "third" ? "keep" : "replace" });
+    }
+    remember.set("backup", dirname(path));
+    await applySelection(result.selection);
+    activeKey = null; renderDetails();
+    $("#source").textContent = "Restored from " + basename(result.path);
+    $("#source").title = result.path;
+    const files = result.restored.length ? `, ${result.restored.length} file(s) into import/` : "";
+    toast(`Restored ${result.selection.capabilities.length} capabilities${files} from ${basename(result.path)}`);
+  } catch (error) { toast(error.message, true); }
+}
+
+async function saveBackup() {
+  const { name } = await api("backup-name");
+  const target = await pick({ mode: "save", title: "Save a backup: the selection and import/ in a zip",
+    start: remember.get("backup", INFO.home), name, exts: [".zip", ".json"] });
+  if (!target) return;
+  const body = { ...selectionBody(), folder: target.folder, name: target.name };
+  try {
+    let result;
+    try { result = await api("selection/save", body); }
+    catch (error) {
+      if (error.status !== 409) throw error;
+      if (!await confirmBox("Replace the backup?", error.message + ". Replace it?", "Replace")) return;
+      result = await api("selection/save", { ...body, overwrite: true });
+    }
+    remember.set("backup", target.folder);
+    $("#source").textContent = "Saved to " + basename(result.path);
+    $("#source").title = result.path;
+    const files = result.files.length ? ` with ${result.files.length} file(s) of import/` : "";
+    toast(`Saved the backup${files} to ${result.path}`);
+  } catch (error) { toast(error.message, true); }
+}
+
+// --- build ------------------------------------------------------------------------------------
+
+function setBuilding(on) {
+  building = on;
+  $("#build").disabled = on; $("#show-commands").disabled = on; $("#stop").disabled = !on;
+  $("#restore").disabled = on;
+}
+
+function log(lines, replace = false) {
+  const box = $("#log");
+  const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  if (replace) box.textContent = "";
+  box.textContent += lines.length ? lines.join("\n") + "\n" : "";
+  if (atEnd || replace) box.scrollTop = box.scrollHeight;
+}
+
+async function showCommands() {
+  try {
+    const plan = await api("plan", selectionBody());
+    log(plan.commands.map((command) => "$ " + command), true);
+    $("#build-status").textContent = ""; $("#build-status").className = "status";
+  } catch (error) { toast(error.message, true); }
+}
+
+async function startBuild() {
+  try { await api("build", selectionBody()); }
+  catch (error) { toast(error.message, true); return; }
+  log([], true);
+  $("#build-status").textContent = "Building…"; $("#build-status").className = "status";
+  setBuilding(true);
+  poll(0);
+}
+
+async function poll(since) {
+  let state;
+  try { state = await api("build?since=" + since); }
+  catch (error) { toast(error.message, true); setBuilding(false); return; }
+  log(state.lines);
+  if (state.running) { setTimeout(() => poll(state.next), 400); return; }
+  setBuilding(false);
+  const ok = state.status === 0;
+  $("#build-status").textContent = ok ? "✓ Built" : state.status === 130 ? "Stopped" : `✗ Failed (${state.status})`;
+  $("#build-status").className = "status " + (ok ? "ok" : "bad");
+}
+
+// --- start ------------------------------------------------------------------------------------
+
+async function start() {
+  try { INFO = await api("state"); }
+  catch (error) {
+    document.body.replaceChildren(h("p", { style: "padding:24px" }, error.status === 403
+      ? "This page needs the address the wizard printed (with its ?t= token). Run caravan_wizard_gui.py again."
+      : error.message));
+    return;
+  }
+  $("#preset").replaceChildren(...INFO.presets.map((preset) => h("option", { value: preset }, preset)));
+  const buildDirFor = () => INFO.build_dirs[$("#preset").value] || "";
+  let buildDirAuto = true;  // follows the preset until it is changed by hand
+  $("#build-dir").value = buildDirFor();
+  $("#preset").addEventListener("change", () => { if (buildDirAuto) $("#build-dir").value = buildDirFor(); });
+  $("#build-dir").addEventListener("input", () => { buildDirAuto = false; });
+  $("#build-dir-browse").addEventListener("click", async () => {
+    const folder = await pick({ mode: "folder", title: "Build folder", start: dirname($("#build-dir").value) || INFO.repo });
+    if (folder) { $("#build-dir").value = folder; buildDirAuto = false; }
+  });
+  $("#data-dir-field").hidden = INFO.system !== "Darwin";
+  $("#data-dir").value = localStorage.getItem("caravan.dataDir") || "";
+  $("#data-dir").addEventListener("change", () => localStorage.setItem("caravan.dataDir", $("#data-dir").value.trim()));
+  $("#data-dir-browse").addEventListener("click", async () => {
+    const folder = await pick({ mode: "folder", title: "Your RO folder (caravan.app is copied there)",
+      start: $("#data-dir").value || INFO.home, okLabel: "Use this folder" });
+    if (folder) { $("#data-dir").value = folder; localStorage.setItem("caravan.dataDir", folder); }
+  });
+
+  $("#filter").addEventListener("input", renderCaps);
+  for (const button of document.querySelectorAll("[data-preset]")) button.addEventListener("click", () => {
+    const which = button.dataset.preset;
+    sel.capabilities = new Set(INFO.capabilities.filter((c) => which === "all" || which === "recommended" && c.recommended).map((c) => c.key));
+    renderCaps(); renderSettings();
+  });
+  $("#restore").addEventListener("click", restoreBackup);
+  $("#backup").addEventListener("click", saveBackup);
+  $("#show-commands").addEventListener("click", showCommands);
+  $("#build").addEventListener("click", startBuild);
+  $("#stop").addEventListener("click", () => api("build/stop", {}).catch((error) => toast(error.message, true)));
+  $("#quit").addEventListener("click", async () => {
+    if (building && !await confirmBox("Quit", "A build is running; quitting stops it.", "Stop and quit")) return;
+    await api("quit", {}).catch(() => {});
+    document.body.replaceChildren(h("p", { style: "padding:24px" }, "The wizard has stopped; you can close this tab."));
+  });
+
+  imports = INFO.imports;
+  await applySelection(INFO.selection);
+  renderDetails();
+  if (INFO.loaded_from) { $("#source").textContent = "Loaded " + basename(INFO.loaded_from); $("#source").title = INFO.loaded_from; }
+  // A build started before a reload of the page: follow it.
+  const state = await api("build?since=0");
+  if (state.running) { setBuilding(true); $("#build-status").textContent = "Building…"; poll(0); }
+}
+start();
+</script>
+</body>
+</html>

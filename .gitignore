@@ -9,3 +9,8 @@ scripts/exe/patches/__pycache__/
 scripts/exe/third_party/__pycache__/
 scripts/exe/third_party/ordlookup/__pycache__/
 Port/cmake/__pycache__/
+
+# Your own settings files (custom plugin TOMLs, DATA.INI) for the build
+# wizard; only this folder's README is in the repository.
+/import/*
+!/import/README.md
