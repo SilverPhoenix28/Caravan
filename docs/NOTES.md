@@ -1411,6 +1411,25 @@ TranslateText, AllowMultipleInstances).
   listener got it); login to rAthena and entering the map with langtype 12;
   the CP949 self-check passes. The English texts were not seen on screen (the
   windows that show them need clicks); the unit test covers the matching.
+- **No console window on Windows (2026-12-09).** Requested: a capability
+  so the Windows client opens no terminal window, in the wizard's
+  recommended set. `CARAVAN_NO_CONSOLE` links `caravan` with
+  `/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup` (MSVC and clang-cl; `-mwindows`
+  otherwise), so `main()` stays the entry point and nothing in the client
+  changes. A GUI-subsystem process gets no console, so the log on stderr
+  would be lost when it is started from a terminal: `main()` first calls
+  `AttachParentConsole` (app/ClientMain.cpp), which attaches to the parent's
+  console and reopens only the streams without a handle on `CONOUT$`. Handles
+  a parent passed (ctest's pipes, `caravan > log.txt`) are kept, so tests and
+  redirected logs behave as before. The terminal does not wait for a GUI
+  program, so its prompt returns at once and the log follows it. Only the
+  `caravan` target changes; `port_grf_probe` and the other tools keep their
+  console. Lines logged before `main()` (DataFolder.cpp's static
+  initializers) still go to `OutputDebugString` only. The option is defined
+  in `cmake/CaravanFeatures.cmake` like the others (and listed in the
+  capabilities log line), but applied in `client/CMakeLists.txt`, since it is
+  a link setting rather than behaviour in `features/Features.cpp`. Not yet
+  checked on Windows.
 
 ## CI: clang jobs, macOS runner, artifacts (2026-12-03)
 

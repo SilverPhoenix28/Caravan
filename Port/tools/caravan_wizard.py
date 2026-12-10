@@ -135,6 +135,15 @@ CAPABILITIES = [
         "allow it.",
     ),
     Capability(
+        "no-console",
+        "CARAVAN_NO_CONSOLE",
+        "No console window",
+        "the client starts without a terminal window (Windows)",
+        "Builds the Windows client as a GUI program, so starting it from Explorer or a shortcut opens only the "
+        "game window, not a console window next to it. Started from a terminal, its log still appears there. "
+        "No effect on Linux and macOS, which open no console window.",
+    ),
+    Capability(
         "text-code-page",
         "CARAVAN_TEXT_CODE_PAGE",
         "Text code page for every langtype",
@@ -329,7 +338,7 @@ CAPABILITY_GROUPS: list[tuple[str, list[str]]] = [
     ("Chat", ["chat-filters", "chat-repeat", "chat-box-limits", "slash-commands", "flag-emotes"]),
     ("Interface", ["hide-features", "inventory-icon-tabs", "ap-bar-all-jobs", "fix-minimap-window-fps"]),
     ("Graphics and camera", ["vsync", "aura-limits", "client-fixes", "cam-angle", "free-indoor-camera"]),
-    ("Window and system", ["window-frame", "multi-instance"]),
+    ("Window and system", ["no-console", "window-frame", "multi-instance"]),
 ]
 
 

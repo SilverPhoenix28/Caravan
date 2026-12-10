@@ -243,6 +243,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Skip EULA | `CARAVAN_SKIP_EULA` | starts at the login step without the licence agreement (langtype 12 and a few others) or the Korean warning screen, like the LoginFlow plugin's StartScreen = Skip |
 | Skip SSO login | `CARAVAN_SKIP_SSO` | logs in with the account and password typed in the login window (the plain login packet rAthena checks) for every langtype; Korean, Brazilian (12) and French clients otherwise send the launcher's SSO token, so the login window cannot log in (the ClientInfo plugin's AlwaysSendLogin) |
 | Allow multiple instances | `CARAVAN_MULTIPLE_INSTANCES` | lets several clients run at once on Windows (Linux and macOS always allow it) |
+| No console window | `CARAVAN_NO_CONSOLE` | Windows: links `caravan.exe` as a GUI program (`/SUBSYSTEM:WINDOWS`, `main` still the entry point), so starting it from Explorer or a shortcut opens no console window next to the game; started from a terminal, the log still shows there (the prompt returns at once, the lines follow it). No effect on Linux and macOS |
 | Text code page for every langtype | `CARAVAN_TEXT_CODE_PAGE` | keeps the client's text in one code page, `CARAVAN_TEXT_CODE_PAGE_NUMBER` (default 1252), whatever the langtype: accents typed in the chat (é ç ã) work with the English langtypes too, which otherwise use the port's Korean ANSI code page. Unlike `RODECOMP_CODEPAGE`, file names stay Korean. Not for Korean, Japanese or Chinese servers (their names in UTF-8 tables become `?`). Wizard: `--text-code-page N` |
 | Inventory icon tabs | `CARAVAN_INVENTORY_ICON_TABS` | draws the inventory's four tabs (usable, equipment, etc., favourites) as icons, like later clients, from `basic_interface\tab_pri_01.bmp` to `tab_pri_04.bmp` in your data folder or GRF (the Latin American client has them; this client's data does not); without them the text tabs stay. Not in the wizard's recommended set |
 | Aura limits | `CARAVAN_AURA_LIMITS` | chooses the max-level aura (99, 150, 160, 185, 4th) from job and base level ranges, as the `AuraLimits` list of an Auras.toml (the Auras plugin's format, `"firstJob[-lastJob] : minLevel[-maxLevel] = aura"`) built into the client says, instead of only at each job's exact maximum level; the first matching entry wins, no match shows none, the "hide aura" option still wins. `CARAVAN_AURAS_FILE=<file>` picks the file (wizard: `--auras-file`); empty builds in `Port/features/defaults/Auras.toml`, which has no entries (the game's rules). Not in the wizard's recommended set |
@@ -283,7 +284,8 @@ toggles the whole group, the highlighted one's description shows below,
 and `r` / `a` / `n` pick the recommended set, all, none. It starts from the
 recommended set: client setup that most servers need (clientinfo.xml, skip
 EULA and SSO, service fixes, custom paths, translation, text code page,
-multiple instances); "read data folder first", DATA.INI and every
+multiple instances, no console window on Windows);
+"read data folder first", DATA.INI and every
 capability that changes the game's behaviour are left to you. The
 capabilities with a settings file then get one question, whether to build in
 Caravan's defaults for all of them, instead of one per file (answer no to

@@ -26,6 +26,9 @@
 // Exit code: whatever WinMain returns (0 normal exit), 3 for a bad command line.
 // On Linux, <windows.h> is the port's stand-in (Port/compat/linux), which
 // declares WinMain like the SDK does on Windows.
+//
+// CARAVAN_NO_CONSOLE (Windows, Port/client/CMakeLists.txt) links this file
+// into a GUI-subsystem executable, so no console window opens with the game.
 #if defined(_WIN32) && !defined(NOMINMAX)
 #define NOMINMAX
 #endif
@@ -51,6 +54,33 @@ void SetEnvironment(const char* name, const std::string& value) {
   setenv(name, value.c_str(), 1);
 #endif
 }
+
+#if defined(_WIN32) && defined(CARAVAN_NO_CONSOLE)
+// A GUI-subsystem process gets no console: started from a terminal, its
+// stdout and stderr (the port's log, --help) would go nowhere. Attach to the
+// terminal's console and point the streams that have no handle at it. A
+// stream the parent redirected (ctest, `caravan > log.txt`) keeps its file.
+// The terminal does not wait for a GUI program, so its prompt comes back at
+// once and the log lines appear after it.
+void AttachParentConsole() {
+  const auto missing = [](DWORD which) {
+    const HANDLE handle = GetStdHandle(which);
+    return handle == nullptr || handle == INVALID_HANDLE_VALUE;
+  };
+  const bool needOut = missing(STD_OUTPUT_HANDLE);
+  const bool needErr = missing(STD_ERROR_HANDLE);
+  if ((!needOut && !needErr) || !AttachConsole(ATTACH_PARENT_PROCESS)) {
+    return;  // nothing to fix, or started from Explorer: no console at all
+  }
+  FILE* stream = nullptr;
+  if (needOut) {
+    freopen_s(&stream, "CONOUT$", "w", stdout);
+  }
+  if (needErr) {
+    freopen_s(&stream, "CONOUT$", "w", stderr);
+  }
+}
+#endif
 
 void PrintUsage() {
   if (CaravanServerFromClientInfo()) {
@@ -78,6 +108,9 @@ void PrintUsage() {
 }  // namespace
 
 int main(int argc, char** argv) {
+#if defined(_WIN32) && defined(CARAVAN_NO_CONSOLE)
+  AttachParentConsole();
+#endif
   // "1rag1" is what the official patcher passes; WinMain refuses to start
   // without one of its known switches.
   std::string commandLine = "1rag1";
