@@ -156,6 +156,15 @@ CAPABILITIES = [
         "tables would become '?'.",
     ),
     Capability(
+        "fps-counter",
+        "CARAVAN_FPS_COUNTER",
+        "FPS counter",
+        "/fps shows a frame rate counter in the top-right corner",
+        "Adds the /fps chat command (also /fps on, /fps off), which shows and hides a frame rate counter in the "
+        "window's top-right corner. Hidden at start; screenshots do not include it.",
+        recommended=False,
+    ),
+    Capability(
         "inventory-icon-tabs",
         "CARAVAN_INVENTORY_ICON_TABS",
         "Inventory icon tabs",
@@ -339,7 +348,7 @@ CAPABILITY_GROUPS: list[tuple[str, list[str]]] = [
                        "korean-notices", "ignore-errors"]),
     ("Chat", ["chat-filters", "chat-repeat", "chat-box-limits", "slash-commands", "flag-emotes"]),
     ("Interface", ["hide-features", "inventory-icon-tabs", "ap-bar-all-jobs", "fix-minimap-window-fps"]),
-    ("Graphics and camera", ["vsync", "aura-limits", "client-fixes", "cam-angle", "free-indoor-camera"]),
+    ("Graphics and camera", ["vsync", "fps-counter", "aura-limits", "client-fixes", "cam-angle", "free-indoor-camera"]),
     ("Window and system", ["no-console", "window-frame", "multi-instance"]),
 ]
 

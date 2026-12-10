@@ -21,6 +21,7 @@ set(RODECOMP_PORT_GLUE_SOURCES
   "${rodecomp_port_SOURCE_DIR}/features/DataIni.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/PluginSettings.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/Features.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/FpsCounter.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/InventoryTabs.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/TextPatterns.cpp"
   "${rodecomp_port_SOURCE_DIR}/client/linkage/PortLinkage.cpp"

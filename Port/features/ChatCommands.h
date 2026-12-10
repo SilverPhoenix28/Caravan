@@ -1,6 +1,7 @@
 // Parsing for Caravan's own chat commands of the form "/name", "/name on" and
-// "/name off" (CARAVAN_VSYNC's /vsync). They reach the capabilities through
-// the SlashCommands hook points (features/plugins/PluginHooks.h).
+// "/name off" (CARAVAN_VSYNC's /vsync, CARAVAN_FPS_COUNTER's /fps). They reach
+// the capabilities through the SlashCommands hook points
+// (features/plugins/PluginHooks.h).
 #pragma once
 
 #include <algorithm>

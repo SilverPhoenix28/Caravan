@@ -1,7 +1,7 @@
 // Calls from Features.cpp's hook functions into plugin capabilities that
 // share an existing hook point (Port/features/plugins/<Plugin>.cpp), so a
-// hook point in Source/ stays one call. Also Caravan's own chat command
-// /vsync, which shares the SlashCommands hook points.
+// hook point in Source/ stays one call. Also Caravan's own chat commands
+// (/vsync, /fps), which share the SlashCommands hook points.
 #pragma once
 
 #include <cstdint>
@@ -33,6 +33,13 @@ inline constexpr int kTalkTypeVSyncOff = kTalkTypeVSyncToggle + 2;
 void VSyncStarting();
 int VSyncTalkType(const char* text);
 bool VSyncExecute(int talkType);
+
+// CARAVAN_FPS_COUNTER (features/FpsCounter.cpp): /fps, the same way.
+inline constexpr int kTalkTypeFpsToggle = kTalkTypeVSyncToggle + 0x10;
+inline constexpr int kTalkTypeFpsOn = kTalkTypeFpsToggle + 1;
+inline constexpr int kTalkTypeFpsOff = kTalkTypeFpsToggle + 2;
+int FpsCounterTalkType(const char* text);
+bool FpsCounterExecute(int talkType);
 
 // CARAVAN_WINDOW_FRAME: hands the main window settings to the
 // CreateWindowExA shims, from CaravanAfterServiceStrings.

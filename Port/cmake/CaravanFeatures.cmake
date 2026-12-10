@@ -43,6 +43,8 @@ option(CARAVAN_TEXT_CODE_PAGE
 set(CARAVAN_TEXT_CODE_PAGE_NUMBER "1252" CACHE STRING
   "With CARAVAN_TEXT_CODE_PAGE: the code page (1252 Western European, 1250, 1251, 1254, ...)")
 
+option(CARAVAN_FPS_COUNTER
+  "/fps chat command shows and hides a frame rate counter in the top-right corner" OFF)
 option(CARAVAN_INVENTORY_ICON_TABS
   "Draw the inventory's tabs as icons (basic_interface\\tab_pri_01..04.bmp from the data folder), like later clients" OFF)
 
@@ -67,6 +69,7 @@ set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_MULTIPLE_INSTANCES
   CARAVAN_NO_CONSOLE
   CARAVAN_TEXT_CODE_PAGE
+  CARAVAN_FPS_COUNTER
   CARAVAN_INVENTORY_ICON_TABS
   CARAVAN_AURA_LIMITS
   CARAVAN_FLAG_EMOTES

@@ -1431,6 +1431,29 @@ TranslateText, AllowMultipleInstances).
   a link setting rather than behaviour in `features/Features.cpp`. Not yet
   checked on Windows.
 
+- **FPS counter (2026-12-09).** Requested: a `/fps` command that toggles a
+  frame rate counter in the top-right corner. `CARAVAN_FPS_COUNTER`
+  (features/FpsCounter.cpp) parses `/fps`, `/fps on`, `/fps off` like
+  `/vsync` (shared parser, features/ChatCommands.h; the same SlashCommands
+  hook points and private talk types, see "Plugin capabilities", VSync).
+  Drawing it through the client was ruled out: its own counter
+  (`CRenderer::DrawBackBufferText`, "%.01f fps") exists only for the DX7
+  renderer and writes into the back buffer through GDI, and a call after
+  `DrawWindows` would be a new `Source/` hook point. The port's renderer
+  draws it instead (render/vulkan/FpsOverlay.h): `VkBackend::Present` counts
+  presents (`FpsCounter`, rounded presents per second over at least 500 ms)
+  and, while it is shown, copies a CPU-drawn image (built-in 5x7 font, light
+  text on an opaque dark box, redrawn only when the value changes) into the
+  swapchain image with `vkCmdCopyBufferToImage`, after the back buffer
+  blit and a transfer-write barrier. No pipeline, shader or font file;
+  it shows on every screen. Font pixels are 2 screen pixels per back buffer
+  pixel, so it keeps its size against the UI on HiDPI windows. It is drawn
+  only for 8-bit BGRA / RGBA swapchains (what `ChooseSurfaceFormat` picks),
+  since the copy writes raw bytes. Screenshots (the client's and
+  `RODECOMP_SCREENSHOT`) read the back buffer, so they never include it;
+  `port_fps_overlay_test` covers the counter, the image and the parser.
+  It sits over the corner of the minimap, which the game also places
+  top-right.
 ## CI: clang jobs, macOS runner, artifacts (2026-12-03)
 
 - **linux-clang: sized `operator delete`.** The merge of rodecomp/main

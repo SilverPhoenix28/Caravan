@@ -16,6 +16,7 @@
 #include "render/d3d9/VkBackend.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <map>
 #include <stdexcept>
@@ -1068,7 +1069,68 @@ void VkBackend::RecreateSwapchain() {
   swapchainDirty_ = false;
 }
 
+void VkBackend::DrawFpsOverlay(VkCommandBuffer commands, VkImage swapImage, const GpuImage* backBuffer) {
+  if (!vk::FpsOverlayVisible()) {
+    return;
+  }
+  // The copy writes bytes as they are, so only the 8-bit BGRA / RGBA formats
+  // ChooseSurfaceFormat prefers are handled; anything else shows no counter.
+  const VkFormat format = swapchain_->Format();
+  const bool bgra = format == VK_FORMAT_B8G8R8A8_UNORM || format == VK_FORMAT_B8G8R8A8_SRGB;
+  const bool rgba = format == VK_FORMAT_R8G8B8A8_UNORM || format == VK_FORMAT_R8G8B8A8_SRGB;
+  if (!bgra && !rgba) {
+    return;
+  }
+  // Font pixels: 2 screen pixels per back buffer pixel, so the counter keeps
+  // its size against the UI on a HiDPI window (4 on a 2x Retina window).
+  const VkExtent2D extent = swapchain_->Extent();
+  const std::uint32_t uiScale = backBuffer->height != 0 ? std::max(1u, extent.height / backBuffer->height) : 1u;
+  const std::uint32_t scale = 2 * uiScale;
+  if (fpsImageValue_ != fpsCounter_.Fps() || fpsImageScale_ != scale) {
+    fpsImageValue_ = fpsCounter_.Fps();
+    fpsImageScale_ = scale;
+    fpsImage_ = vk::DrawOverlayText(vk::FpsText(fpsImageValue_), scale);
+  }
+  const std::uint32_t margin = 4 * uiScale;
+  if (fpsImage_.width + margin > extent.width || fpsImage_.height + margin > extent.height) {
+    return;
+  }
+
+  const VkDeviceSize size = static_cast<VkDeviceSize>(fpsImage_.pixels.size()) * 4;
+  const Scratch scratch = AllocateScratch(size, 4);
+  auto* out = static_cast<std::uint8_t*>(scratch.data);
+  for (const std::uint32_t pixel : fpsImage_.pixels) {  // 0xAARRGGBB
+    const std::uint8_t r = static_cast<std::uint8_t>(pixel >> 16);
+    const std::uint8_t g = static_cast<std::uint8_t>(pixel >> 8);
+    const std::uint8_t b = static_cast<std::uint8_t>(pixel);
+    *out++ = bgra ? b : r;
+    *out++ = g;
+    *out++ = bgra ? r : b;
+    *out++ = 0xFF;
+  }
+
+  // The blit and this copy both write the swapchain image.
+  VkImageMemoryBarrier afterBlit{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+  afterBlit.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+  afterBlit.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+  afterBlit.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+  afterBlit.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+  afterBlit.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  afterBlit.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  afterBlit.image = swapImage;
+  afterBlit.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+  vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &afterBlit);
+
+  VkBufferImageCopy copy{};
+  copy.bufferOffset = scratch.offset;
+  copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+  copy.imageOffset = {static_cast<std::int32_t>(extent.width - fpsImage_.width - margin), static_cast<std::int32_t>(margin), 0};
+  copy.imageExtent = {fpsImage_.width, fpsImage_.height, 1};
+  vkCmdCopyBufferToImage(commands, scratch.buffer, swapImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+}
+
 void VkBackend::Present(GpuImage* backBuffer) {
+  fpsCounter_.Frame(std::chrono::steady_clock::now());
   BeginRecording();
   EndPass();
   Frame& frame = *frames_[frameIndex_];
@@ -1119,6 +1181,7 @@ void VkBackend::Present(GpuImage* backBuffer) {
                             extent.width / backBuffer->width == extent.height / backBuffer->height;
     vkCmdBlitImage(commands, backBuffer->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, swapImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit,
                    wholeScale ? VK_FILTER_NEAREST : VK_FILTER_LINEAR);
+    DrawFpsOverlay(commands, swapImage, backBuffer);
     VkImageMemoryBarrier toPresent = toTransfer;
     toPresent.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
     toPresent.dstAccessMask = 0;

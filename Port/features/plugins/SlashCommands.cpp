@@ -14,9 +14,10 @@
 //   and FindServiceOption look option names up through GetTalkType and test
 //   for TT_UNKNOWN; while they run (CaravanOptionLookupScope) the rewrite is
 //   off.
-// The two talk type hook points also carry CARAVAN_VSYNC's /vsync command,
-// whichever of the two capabilities is on: the outer functions at the end of
-// this file ask VSync first, then the SlashCommands settings.
+// The two talk type hook points also carry Caravan's own commands, /vsync
+// (CARAVAN_VSYNC) and /fps (CARAVAN_FPS_COUNTER), whichever capabilities are
+// on: the outer functions at the end of this file ask those first, then the
+// SlashCommands settings.
 // WARP EnableShowName needs no hook here: CARAVAN_SERVICE_FIXES' ServiceFlags
 // stores the name style flags on every service type.
 #include "features/CaravanHooks.h"
@@ -138,16 +139,19 @@ const char* CaravanUserCountText(unsigned short) {
 #endif
 
 bool CaravanExecuteTalkType(CGameMode& mode, int talkType) {
-  return caravan::VSyncExecute(talkType) || SlashCommandsExecute(mode, talkType);
+  return caravan::VSyncExecute(talkType) || caravan::FpsCounterExecute(talkType) ||
+         SlashCommandsExecute(mode, talkType);
 }
 
 int CaravanTalkTypeOffset(const char* text, int* talkType, int offset) {
   if (g_optionLookups != 0 || *talkType != TT_UNKNOWN) {
     return offset;
   }
-  if (const int vsync = caravan::VSyncTalkType(text); vsync != 0) {
-    *talkType = vsync;
-    return -1;
+  for (const auto parse : {caravan::VSyncTalkType, caravan::FpsCounterTalkType}) {
+    if (const int own = parse(text); own != 0) {
+      *talkType = own;
+      return -1;
+    }
   }
   return SlashCommandsTalkTypeOffset(text, talkType, offset);
 }

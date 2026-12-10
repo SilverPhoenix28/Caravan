@@ -136,6 +136,11 @@ constexpr bool kNoConsole = true;
 #else
 constexpr bool kNoConsole = false;
 #endif
+#if defined(CARAVAN_FPS_COUNTER)
+constexpr bool kFpsCounter = true;
+#else
+constexpr bool kFpsCounter = false;
+#endif
 #if defined(CARAVAN_INVENTORY_ICON_TABS)
 constexpr bool kInventoryIconTabs = true;
 #else
@@ -178,6 +183,7 @@ void LogCapabilities() {
   add(kSkipSso, "skip SSO login");
   add(kMultipleInstances, "multiple instances");
   add(kNoConsole, "no console window");
+  add(kFpsCounter, "FPS counter (/fps)");
   add(kInventoryIconTabs, "inventory icon tabs");
   add(kAuraLimits, "aura limits");
   add(kFlagEmotes, "flag emotes");
