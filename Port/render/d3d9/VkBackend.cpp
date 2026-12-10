@@ -1053,6 +1053,7 @@ void VkBackend::Draw(const DrawCall& original) {
 void VkBackend::RecreateSwapchain() {
   device_->WaitIdle();
   const VkExtent2D desired{targetColor_ != nullptr ? targetColor_->width : 1024u, targetColor_ != nullptr ? targetColor_->height : 768u};
+  presentModeGeneration_ = vk::PresentModeGeneration();
   swapchain_->Recreate(desired, vk::PresentModeFor(vsync_));
   for (VkSemaphore semaphore : renderFinished_) {
     vkDestroySemaphore(device_->Handle(), semaphore, nullptr);
@@ -1074,7 +1075,8 @@ void VkBackend::Present(GpuImage* backBuffer) {
 
   std::uint32_t imageIndex = UINT32_MAX;
   if (swapchain_) {
-    if (swapchainDirty_ || !swapchain_->IsValid() || renderFinished_.size() != swapchain_->ImageCount()) {
+    if (swapchainDirty_ || !swapchain_->IsValid() || renderFinished_.size() != swapchain_->ImageCount() ||
+        presentModeGeneration_ != vk::PresentModeGeneration()) {
       RecreateSwapchain();
     }
     if (swapchain_->IsValid()) {

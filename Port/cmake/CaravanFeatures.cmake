@@ -202,7 +202,7 @@ caravan_plugin_capability(CARAVAN_AP_BAR_ALL_JOBS ApBarAllJobs
 caravan_plugin_capability(CARAVAN_NETWORK_TWEAKS NetworkTweaks
   "TCP_NODELAY, proxy mode, the client's MD5 at login, packet id keys (each a setting)")
 caravan_plugin_capability(CARAVAN_VSYNC VSync
-  "Vertical sync off: a MAILBOX (or IMMEDIATE) Vulkan swapchain instead of FIFO")
+  "/vsync chat command turns vertical sync on and off (MAILBOX or IMMEDIATE Vulkan swapchain when off); on at start-up by default")
 caravan_plugin_capability(CARAVAN_WINDOW_FRAME WindowFrame
   "Main window: custom title, minimize/close buttons, small title bar, borderless full screen")
 caravan_plugin_capability(CARAVAN_IGNORE_ERRORS IgnoreErrors

@@ -2072,6 +2072,35 @@ choice survives a resize or an out-of-date surface. The DirectX plugin's
 Caravan prefers MAILBOX by default (no tearing, still uncapped) and falls
 back to IMMEDIATE, which is all MoltenVK offers besides FIFO.
 
+**/vsync (2026-12-09).** Requested: a chat command to turn vsync on and
+off, vsync on by default. `Enabled` now defaults to on (the plugin's and
+the game's default; the capability used to start with vsync off), and
+`/vsync`, `/vsync on`, `/vsync off` change it in game:
+
+- *No new hook point.* The SlashCommands unit owns the two talk type hook
+  points (`CaravanTalkTypeOffset` in `CSession::GetTalkType`,
+  `CaravanExecuteTalkType` in `CGameMode::ExecuteTalkType`) and is compiled
+  whatever capabilities are on, so its outer functions ask VSync first
+  (`VSyncTalkType`, `VSyncExecute`, features/plugins/PluginHooks.h) and then
+  the SlashCommands settings. Only a TT_UNKNOWN result is rewritten, outside
+  SetOption / FindServiceOption lookups (the same rule UnknownCommands
+  follows; that check moved to the outer function), so a client command of
+  the same name would still win.
+- *The argument rides in the talk type.* `ExecuteTalkType` gets the talk
+  type and `parts`, not the text, and the client's own command lookup
+  fills no `parts` for an unknown command. `VSyncTalkType` parses the text
+  and returns one of three Caravan talk types (toggle, on, off), far above
+  the client's (TalkType.h ends below 300). Every chat path that calls
+  `GetTalkType` sends `MM_PROCESS_TALK_TYPE` with that value right after,
+  so no state is kept between the two calls.
+- *Swapchain rebuild.* `SetPresentModeOverride` now also bumps
+  `vk::PresentModeGeneration()`; `VkBackend::Present` rebuilds the swapchain
+  when the generation its swapchain was built for differs, through the same
+  `RecreateSwapchain` a resize uses. Turning vsync on sets FIFO as the
+  override (the startup state "on" sets none, which is FIFO too).
+- Not saved: the next start uses `Enabled`. The chat line "VSync on/off"
+  is Caravan's own text, not a msgstringtable entry.
+
 ### WindowFrame
 
 `caravan::WindowFrameStarting()` hands the settings to

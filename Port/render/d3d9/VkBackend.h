@@ -215,6 +215,8 @@ class VkBackend {
   std::unique_ptr<vk::Swapchain> swapchain_;
   bool vsync_ = true;
   bool swapchainDirty_ = false;
+  // vk::PresentModeGeneration() when the swapchain was last built.
+  std::uint32_t presentModeGeneration_ = 0;
   VkFormat depthFormat_ = VK_FORMAT_UNDEFINED;
   VkImageAspectFlags depthAspect_ = 0;
 

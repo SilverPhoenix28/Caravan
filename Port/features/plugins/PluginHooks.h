@@ -1,6 +1,7 @@
 // Calls from Features.cpp's hook functions into plugin capabilities that
 // share an existing hook point (Port/features/plugins/<Plugin>.cpp), so a
-// hook point in Source/ stays one call.
+// hook point in Source/ stays one call. Also Caravan's own chat command
+// /vsync, which shares the SlashCommands hook points.
 #pragma once
 
 #include <cstdint>
@@ -19,8 +20,19 @@ bool InputLimitsAllowNonAsciiNames();
 void NetworkTweaksConnecting(sockaddr_in* address, std::uintptr_t socket);
 
 // CARAVAN_VSYNC: chooses the swapchain present mode, from
-// CaravanAfterServiceStrings.
+// CaravanAfterServiceStrings. The /vsync chat command goes through the
+// SlashCommands hook points (which are compiled whatever capabilities are
+// on): CaravanTalkTypeOffset rewrites the client's TT_UNKNOWN to the
+// VSyncTalkType of the text (0: not /vsync), and CaravanExecuteTalkType
+// passes every talk type to VSyncExecute first (true: handled). The talk
+// types are Caravan's own, far above the client's (TalkType.h ends below
+// 300); the argument is in the value, since ExecuteTalkType gets no text.
+inline constexpr int kTalkTypeVSyncToggle = 0x43560000;
+inline constexpr int kTalkTypeVSyncOn = kTalkTypeVSyncToggle + 1;
+inline constexpr int kTalkTypeVSyncOff = kTalkTypeVSyncToggle + 2;
 void VSyncStarting();
+int VSyncTalkType(const char* text);
+bool VSyncExecute(int talkType);
 
 // CARAVAN_WINDOW_FRAME: hands the main window settings to the
 // CreateWindowExA shims, from CaravanAfterServiceStrings.

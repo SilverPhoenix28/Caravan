@@ -301,10 +301,12 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "TCP_NODELAY; optional proxy mode, MD5 hash, packet keys",
                      "Sets TCP_NODELAY on the game's sockets; optionally sends char and map connections to the "
                      "login server's address (proxies), sends the client's MD5 at login, and loads packet id keys."),
-    PluginCapability("vsync", "CARAVAN_VSYNC", "VSync", "VSync off",
-                     "frames shown as soon as drawn (MAILBOX)",
-                     "Turns vertical sync off: the Vulkan swapchain uses MAILBOX (no tearing, uncapped frame rate) "
-                     "or IMMEDIATE instead of FIFO; Enabled = true keeps the game's vsync."),
+    PluginCapability("vsync", "CARAVAN_VSYNC", "VSync", "VSync",
+                     "/vsync turns vertical sync on and off in game",
+                     "Adds the /vsync chat command (also /vsync on, /vsync off), which turns vertical sync on and "
+                     "off while the game runs. Enabled (on by default, as the game does) is the state at start-up; "
+                     "with vsync off the Vulkan swapchain uses MAILBOX (no tearing, uncapped frame rate) or "
+                     "IMMEDIATE instead of FIFO."),
     PluginCapability("window-frame", "CARAVAN_WINDOW_FRAME", "WindowFrame", "Window frame",
                      "custom title, minimize/close buttons, borderless",
                      "Main window tweaks: a custom title, minimize and close buttons on Windows, a small title bar, "
