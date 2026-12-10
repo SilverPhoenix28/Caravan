@@ -28,10 +28,14 @@ VkPresentModeKHR ChoosePresentMode(std::span<const VkPresentModeKHR> available, 
 
 // The present mode the D3D9 device asks for: FIFO when the client wants vsync
 // (it leaves D3DPRESENT_INTERVAL_DEFAULT), IMMEDIATE otherwise, unless
-// SetPresentModeOverride chose one (CARAVAN_VSYNC, at startup, before the
-// device exists).
+// SetPresentModeOverride chose one (CARAVAN_VSYNC: at startup, and again by
+// the /vsync chat command while the game runs).
 PresentModePreference PresentModeFor(bool vsync);
 void SetPresentModeOverride(PresentModePreference preference);
+// Changes with every SetPresentModeOverride; the renderer compares it with
+// the value its swapchain was built for and rebuilds the swapchain when they
+// differ, so an override set in game takes effect at the next present.
+std::uint32_t PresentModeGeneration();
 
 // Clamps the window's pixel size to the surface limits.
 VkExtent2D ChooseExtent(const VkSurfaceCapabilitiesKHR& capabilities, VkExtent2D desired);

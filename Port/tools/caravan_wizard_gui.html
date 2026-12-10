@@ -79,6 +79,9 @@
   #details .option { margin: 2px 0 8px; }
   #details p { margin: 0; }
 
+  /* The hidden attribute must win over the display of .field and friends. */
+  [hidden] { display: none !important; }
+
   /* settings */
   .field { display: grid; grid-template-columns: 150px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
   .field label { color: var(--muted); }
@@ -829,14 +832,19 @@ async function start() {
     const folder = await pick({ mode: "folder", title: "Build folder", start: dirname($("#build-dir").value) || INFO.repo });
     if (folder) { $("#build-dir").value = folder; buildDirAuto = false; }
   });
-  $("#data-dir-field").hidden = INFO.system !== "Darwin";
-  $("#data-dir").value = localStorage.getItem("caravan.dataDir") || "";
-  $("#data-dir").addEventListener("change", () => localStorage.setItem("caravan.dataDir", $("#data-dir").value.trim()));
-  $("#data-dir-browse").addEventListener("click", async () => {
-    const folder = await pick({ mode: "folder", title: "Your RO folder (caravan.app is copied there)",
-      start: $("#data-dir").value || INFO.home, okLabel: "Use this folder" });
-    if (folder) { $("#data-dir").value = folder; localStorage.setItem("caravan.dataDir", folder); }
-  });
+  // Copying caravan.app into the RO folder is macOS's install step; elsewhere
+  // the build's own executable is run, so the row is not shown at all.
+  if (INFO.system !== "Darwin") {
+    $("#data-dir-field").remove();
+  } else {
+    $("#data-dir").value = localStorage.getItem("caravan.dataDir") || "";
+    $("#data-dir").addEventListener("change", () => localStorage.setItem("caravan.dataDir", $("#data-dir").value.trim()));
+    $("#data-dir-browse").addEventListener("click", async () => {
+      const folder = await pick({ mode: "folder", title: "Your RO folder (caravan.app is copied there)",
+        start: $("#data-dir").value || INFO.home, okLabel: "Use this folder" });
+      if (folder) { $("#data-dir").value = folder; localStorage.setItem("caravan.dataDir", folder); }
+    });
+  }
 
   $("#filter").addEventListener("input", renderCaps);
   for (const button of document.querySelectorAll("[data-preset]")) button.addEventListener("click", () => {
@@ -858,7 +866,12 @@ async function start() {
   imports = INFO.imports;
   await applySelection(INFO.selection);
   renderDetails();
-  if (INFO.loaded_from) { $("#source").textContent = "Loaded " + basename(INFO.loaded_from); $("#source").title = INFO.loaded_from; }
+  if (INFO.loaded_from) {
+    // A CMakeCache.txt: the server started from the last build's options.
+    const fromBuild = basename(INFO.loaded_from) === "CMakeCache.txt";
+    $("#source").textContent = fromBuild ? "From the last build" : "Loaded " + basename(INFO.loaded_from);
+    $("#source").title = INFO.loaded_from;
+  }
   // A build started before a reload of the page: follow it.
   const state = await api("build?since=0");
   if (state.running) { setBuilding(true); $("#build-status").textContent = "Building…"; poll(0); }

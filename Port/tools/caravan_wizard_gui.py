@@ -655,7 +655,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Caravan's build wizard in a browser page (local only).")
     parser.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: any free one)")
     parser.add_argument("--no-browser", action="store_true", help="print the address instead of opening it")
-    parser.add_argument("--load", metavar="FILE", help="start from this selection (caravan_wizard.py --save)")
+    parser.add_argument("--load", metavar="FILE",
+                        help="start from this selection (caravan_wizard.py --save); default: what the default "
+                             "build folder was last built with, else the recommended set")
     parser.add_argument("--verbose", action="store_true", help="log every request")
     args = parser.parse_args()
 
@@ -667,8 +669,20 @@ def main() -> int:
             return 2
         loaded_from = str(Path(args.load).expanduser().resolve())
     else:
-        start = cw.Selection(cw.recommended_capabilities())
-        loaded_from = ""
+        # Start from what the default build folder was last built with (the
+        # page builds there unless told otherwise), so restarting the wizard
+        # and building again keeps the capabilities ticked last time; without
+        # such a build, from the recommended set.
+        presets = cw.available_presets()
+        build_dir = cw.default_build_dir(presets[0]) if presets else None
+        previous = cw.selection_from_cache(build_dir) if build_dir is not None else None
+        if previous is not None:
+            start = previous
+            loaded_from = str(build_dir / "CMakeCache.txt")
+            print(f"Starting from the last build in {build_dir}")
+        else:
+            start = cw.Selection(cw.recommended_capabilities())
+            loaded_from = ""
 
     IMPORT.mkdir(exist_ok=True)  # a fresh clone has only the README if anything; a removed folder comes back
     server = WizardServer(args.port, start, loaded_from, args.verbose)

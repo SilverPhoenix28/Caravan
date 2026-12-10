@@ -10,6 +10,10 @@ function(port_add_test name)
 endfunction()
 
 port_add_test(port_swapchain_selection_test SwapchainSelectionTest.cpp TestMain.h)
+# The /fps counter's text image and frame counter, and Caravan's chat command
+# parsing (features/ChatCommands.h, header only).
+port_add_test(port_fps_overlay_test FpsOverlayTest.cpp TestMain.h)
+target_include_directories(port_fps_overlay_test PRIVATE "${rodecomp_port_SOURCE_DIR}")
 port_add_test(port_vulkan_headless_clear_test VulkanHeadlessClearTest.cpp TestMain.h)
 set_tests_properties(port_vulkan_headless_clear_test PROPERTIES LABELS gpu)
 port_add_test(port_registry_test RegistryTest.cpp TestMain.h)

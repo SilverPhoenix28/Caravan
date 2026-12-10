@@ -14,11 +14,25 @@
 //   and FindServiceOption look option names up through GetTalkType and test
 //   for TT_UNKNOWN; while they run (CaravanOptionLookupScope) the rewrite is
 //   off.
+// The two talk type hook points also carry Caravan's own commands, /vsync
+// (CARAVAN_VSYNC) and /fps (CARAVAN_FPS_COUNTER), whichever capabilities are
+// on: the outer functions at the end of this file ask those first, then the
+// SlashCommands settings.
 // WARP EnableShowName needs no hook here: CARAVAN_SERVICE_FIXES' ServiceFlags
 // stores the name style flags on every service type.
 #include "features/CaravanHooks.h"
 
 #include "Client/Mode/CGameMode.h"
+#include "UI/GameSettings/TalkType.h"
+#include "features/plugins/PluginHooks.h"
+
+namespace {
+
+// Nesting depth of SetOption / FindServiceOption (main thread only): their
+// option name lookups through GetTalkType must see the client's TT_UNKNOWN.
+int g_optionLookups = 0;
+
+}  // namespace
 
 #if defined(CARAVAN_SLASH_COMMANDS)
 #include <cstdint>
@@ -32,7 +46,6 @@
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
 #include "Resource/MSGSTRINGID.h"
-#include "UI/GameSettings/TalkType.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "features/BuiltInSettings.h"
@@ -57,16 +70,13 @@ const Settings& Get() {
   return settings;
 }
 
-// Nesting depth of SetOption / FindServiceOption (main thread only).
-int g_optionLookups = 0;
-
 void PushChatLine(const char* text) {
   g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 0, 0, 0);
 }
 
 }  // namespace
 
-bool CaravanExecuteTalkType(CGameMode& mode, int talkType) {
+static bool SlashCommandsExecute(CGameMode& mode, int talkType) {
   const Settings& settings = Get();
   if (settings.who && talkType == TT_REQ_NUM_USER) {
     if (g_serviceType == ServiceChina || g_serviceType == ServiceMalaysia || g_serviceType == ServiceSingapore) {
@@ -100,13 +110,50 @@ const char* CaravanUserCountText(unsigned short userCount) {
   return text;
 }
 
-int CaravanTalkTypeOffset(const char* text, int* talkType, int offset) {
-  if (Get().unknownCommands && g_optionLookups == 0 && *talkType == TT_UNKNOWN && text != nullptr &&
-      text[0] == '/') {
+static int SlashCommandsTalkTypeOffset(const char* text, int* talkType, int offset) {
+  if (Get().unknownCommands && *talkType == TT_UNKNOWN && text != nullptr && text[0] == '/') {
     *talkType = TT_NORMAL;
     return 0;
   }
   return offset;
+}
+
+#else
+
+namespace {
+
+bool SlashCommandsExecute(CGameMode&, int) {
+  return false;
+}
+
+int SlashCommandsTalkTypeOffset(const char*, int*, int offset) {
+  return offset;
+}
+
+}  // namespace
+
+const char* CaravanUserCountText(unsigned short) {
+  return nullptr;
+}
+
+#endif
+
+bool CaravanExecuteTalkType(CGameMode& mode, int talkType) {
+  return caravan::VSyncExecute(talkType) || caravan::FpsCounterExecute(talkType) ||
+         SlashCommandsExecute(mode, talkType);
+}
+
+int CaravanTalkTypeOffset(const char* text, int* talkType, int offset) {
+  if (g_optionLookups != 0 || *talkType != TT_UNKNOWN) {
+    return offset;
+  }
+  for (const auto parse : {caravan::VSyncTalkType, caravan::FpsCounterTalkType}) {
+    if (const int own = parse(text); own != 0) {
+      *talkType = own;
+      return -1;
+    }
+  }
+  return SlashCommandsTalkTypeOffset(text, talkType, offset);
 }
 
 void CaravanBeginOptionLookup() {
@@ -116,23 +163,3 @@ void CaravanBeginOptionLookup() {
 void CaravanEndOptionLookup() {
   --g_optionLookups;
 }
-
-#else
-
-bool CaravanExecuteTalkType(CGameMode&, int) {
-  return false;
-}
-
-const char* CaravanUserCountText(unsigned short) {
-  return nullptr;
-}
-
-int CaravanTalkTypeOffset(const char*, int*, int offset) {
-  return offset;
-}
-
-void CaravanBeginOptionLookup() {}
-
-void CaravanEndOptionLookup() {}
-
-#endif

@@ -1411,7 +1411,64 @@ TranslateText, AllowMultipleInstances).
   listener got it); login to rAthena and entering the map with langtype 12;
   the CP949 self-check passes. The English texts were not seen on screen (the
   windows that show them need clicks); the unit test covers the matching.
+- **Graphical wizard starts from the last build (2026-12-09).** Found
+  while checking "flag emotes does not work": the client in use had been
+  built without it. The page always started from the recommended set, so
+  restarting the wizard (to pick up new capabilities) and building again
+  turned off every non-recommended capability ticked before (flag emotes,
+  SlashCommands, ...), with nothing on the page to say so. Now
+  `caravan_wizard_gui.py` without `--load` reads the default build folder's
+  `CMakeCache.txt` (`caravan_wizard.selection_from_cache`): the capability
+  options, the built-in files that still exist, the code page and the
+  clientinfo.xml name. An option missing from the cache (a capability newer
+  than that configure) takes its `recommended` default, the same choice a
+  fresh start would make. The page shows "From the last build". Only the
+  default preset's folder is read, since that is where the page builds
+  unless told otherwise. The terminal wizard keeps starting from the
+  recommended set, which its documentation and `--yes` scripts rely on.
+- **No console window on Windows (2026-12-09).** Requested: a capability
+  so the Windows client opens no terminal window, in the wizard's
+  recommended set. `CARAVAN_NO_CONSOLE` links `caravan` with
+  `/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup` (MSVC and clang-cl; `-mwindows`
+  otherwise), so `main()` stays the entry point and nothing in the client
+  changes. A GUI-subsystem process gets no console, so the log on stderr
+  would be lost when it is started from a terminal: `main()` first calls
+  `AttachParentConsole` (app/ClientMain.cpp), which attaches to the parent's
+  console and reopens only the streams without a handle on `CONOUT$`. Handles
+  a parent passed (ctest's pipes, `caravan > log.txt`) are kept, so tests and
+  redirected logs behave as before. The terminal does not wait for a GUI
+  program, so its prompt returns at once and the log follows it. Only the
+  `caravan` target changes; `port_grf_probe` and the other tools keep their
+  console. Lines logged before `main()` (DataFolder.cpp's static
+  initializers) still go to `OutputDebugString` only. The option is defined
+  in `cmake/CaravanFeatures.cmake` like the others (and listed in the
+  capabilities log line), but applied in `client/CMakeLists.txt`, since it is
+  a link setting rather than behaviour in `features/Features.cpp`. Not yet
+  checked on Windows.
 
+- **FPS counter (2026-12-09).** Requested: a `/fps` command that toggles a
+  frame rate counter in the top-right corner. `CARAVAN_FPS_COUNTER`
+  (features/FpsCounter.cpp) parses `/fps`, `/fps on`, `/fps off` like
+  `/vsync` (shared parser, features/ChatCommands.h; the same SlashCommands
+  hook points and private talk types, see "Plugin capabilities", VSync).
+  Drawing it through the client was ruled out: its own counter
+  (`CRenderer::DrawBackBufferText`, "%.01f fps") exists only for the DX7
+  renderer and writes into the back buffer through GDI, and a call after
+  `DrawWindows` would be a new `Source/` hook point. The port's renderer
+  draws it instead (render/vulkan/FpsOverlay.h): `VkBackend::Present` counts
+  presents (`FpsCounter`, rounded presents per second over at least 500 ms)
+  and, while it is shown, copies a CPU-drawn image (built-in 5x7 font, light
+  text on an opaque dark box, redrawn only when the value changes) into the
+  swapchain image with `vkCmdCopyBufferToImage`, after the back buffer
+  blit and a transfer-write barrier. No pipeline, shader or font file;
+  it shows on every screen. Font pixels are 2 screen pixels per back buffer
+  pixel, so it keeps its size against the UI on HiDPI windows. It is drawn
+  only for 8-bit BGRA / RGBA swapchains (what `ChooseSurfaceFormat` picks),
+  since the copy writes raw bytes. Screenshots (the client's and
+  `RODECOMP_SCREENSHOT`) read the back buffer, so they never include it;
+  `port_fps_overlay_test` covers the counter, the image and the parser.
+  It sits over the corner of the minimap, which the game also places
+  top-right.
 ## CI: clang jobs, macOS runner, artifacts (2026-12-03)
 
 - **linux-clang: sized `operator delete`.** The merge of rodecomp/main
@@ -2052,6 +2109,35 @@ choice survives a resize or an out-of-date surface. The DirectX plugin's
 "off" is a sync interval of 0 (tearing allowed), which is IMMEDIATE;
 Caravan prefers MAILBOX by default (no tearing, still uncapped) and falls
 back to IMMEDIATE, which is all MoltenVK offers besides FIFO.
+
+**/vsync (2026-12-09).** Requested: a chat command to turn vsync on and
+off, vsync on by default. `Enabled` now defaults to on (the plugin's and
+the game's default; the capability used to start with vsync off), and
+`/vsync`, `/vsync on`, `/vsync off` change it in game:
+
+- *No new hook point.* The SlashCommands unit owns the two talk type hook
+  points (`CaravanTalkTypeOffset` in `CSession::GetTalkType`,
+  `CaravanExecuteTalkType` in `CGameMode::ExecuteTalkType`) and is compiled
+  whatever capabilities are on, so its outer functions ask VSync first
+  (`VSyncTalkType`, `VSyncExecute`, features/plugins/PluginHooks.h) and then
+  the SlashCommands settings. Only a TT_UNKNOWN result is rewritten, outside
+  SetOption / FindServiceOption lookups (the same rule UnknownCommands
+  follows; that check moved to the outer function), so a client command of
+  the same name would still win.
+- *The argument rides in the talk type.* `ExecuteTalkType` gets the talk
+  type and `parts`, not the text, and the client's own command lookup
+  fills no `parts` for an unknown command. `VSyncTalkType` parses the text
+  and returns one of three Caravan talk types (toggle, on, off), far above
+  the client's (TalkType.h ends below 300). Every chat path that calls
+  `GetTalkType` sends `MM_PROCESS_TALK_TYPE` with that value right after,
+  so no state is kept between the two calls.
+- *Swapchain rebuild.* `SetPresentModeOverride` now also bumps
+  `vk::PresentModeGeneration()`; `VkBackend::Present` rebuilds the swapchain
+  when the generation its swapchain was built for differs, through the same
+  `RecreateSwapchain` a resize uses. Turning vsync on sets FIFO as the
+  override (the startup state "on" sets none, which is FIFO too).
+- Not saved: the next start uses `Enabled`. The chat line "VSync on/off"
+  is Caravan's own text, not a msgstringtable entry.
 
 ### WindowFrame
 

@@ -129,6 +129,18 @@ constexpr bool kMultipleInstances = true;
 #else
 constexpr bool kMultipleInstances = false;
 #endif
+// Applied when the executable is linked (Port/client/CMakeLists.txt); here
+// only for the capabilities log line.
+#if defined(CARAVAN_NO_CONSOLE) && defined(_WIN32)
+constexpr bool kNoConsole = true;
+#else
+constexpr bool kNoConsole = false;
+#endif
+#if defined(CARAVAN_FPS_COUNTER)
+constexpr bool kFpsCounter = true;
+#else
+constexpr bool kFpsCounter = false;
+#endif
 #if defined(CARAVAN_INVENTORY_ICON_TABS)
 constexpr bool kInventoryIconTabs = true;
 #else
@@ -170,6 +182,8 @@ void LogCapabilities() {
   add(kSkipEula, "skip EULA");
   add(kSkipSso, "skip SSO login");
   add(kMultipleInstances, "multiple instances");
+  add(kNoConsole, "no console window");
+  add(kFpsCounter, "FPS counter (/fps)");
   add(kInventoryIconTabs, "inventory icon tabs");
   add(kAuraLimits, "aura limits");
   add(kFlagEmotes, "flag emotes");

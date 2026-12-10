@@ -21,6 +21,8 @@
 
 #include <volk.h>
 
+#include "render/vulkan/FpsOverlay.h"
+
 struct SDL_Window;
 
 namespace port::vk {
@@ -208,6 +210,9 @@ class VkBackend {
   VkDescriptorSet DescriptorSet(GpuImage* texture0, VkSampler sampler0, GpuImage* texture1, VkSampler sampler1);
   void DestroyImageNow(GpuImage* image);
   void RecreateSwapchain();
+  // Copies the frame rate counter into the swapchain image (CARAVAN_FPS_COUNTER),
+  // which is in TRANSFER_DST layout after the back buffer blit.
+  void DrawFpsOverlay(VkCommandBuffer commands, VkImage swapImage, const GpuImage* backBuffer);
 
   std::unique_ptr<vk::VulkanInstance> instance_;
   VkSurfaceKHR surface_ = VK_NULL_HANDLE;
@@ -215,6 +220,8 @@ class VkBackend {
   std::unique_ptr<vk::Swapchain> swapchain_;
   bool vsync_ = true;
   bool swapchainDirty_ = false;
+  // vk::PresentModeGeneration() when the swapchain was last built.
+  std::uint32_t presentModeGeneration_ = 0;
   VkFormat depthFormat_ = VK_FORMAT_UNDEFINED;
   VkImageAspectFlags depthAspect_ = 0;
 
@@ -234,6 +241,12 @@ class VkBackend {
   std::vector<std::unique_ptr<Frame>> frames_;
   std::uint32_t frameIndex_ = 0;
   std::uint64_t frameNumber_ = 0;
+  // Frame rate counter (vk::FpsOverlay.h): counted at every present, drawn
+  // only while shown. The text image is redrawn when the value or scale changes.
+  vk::FpsCounter fpsCounter_;
+  vk::OverlayImage fpsImage_;
+  int fpsImageValue_ = -1;
+  std::uint32_t fpsImageScale_ = 0;
   bool recording_ = false;
   std::vector<VkSemaphore> renderFinished_;  // one per swapchain image
 

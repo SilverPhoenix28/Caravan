@@ -243,7 +243,9 @@ purpose, built in at compile time instead of hooked at run time:
 | Skip EULA | `CARAVAN_SKIP_EULA` | starts at the login step without the licence agreement (langtype 12 and a few others) or the Korean warning screen, like the LoginFlow plugin's StartScreen = Skip |
 | Skip SSO login | `CARAVAN_SKIP_SSO` | logs in with the account and password typed in the login window (the plain login packet rAthena checks) for every langtype; Korean, Brazilian (12) and French clients otherwise send the launcher's SSO token, so the login window cannot log in (the ClientInfo plugin's AlwaysSendLogin) |
 | Allow multiple instances | `CARAVAN_MULTIPLE_INSTANCES` | lets several clients run at once on Windows (Linux and macOS always allow it) |
+| No console window | `CARAVAN_NO_CONSOLE` | Windows: links `caravan.exe` as a GUI program (`/SUBSYSTEM:WINDOWS`, `main` still the entry point), so starting it from Explorer or a shortcut opens no console window next to the game; started from a terminal, the log still shows there (the prompt returns at once, the lines follow it). No effect on Linux and macOS |
 | Text code page for every langtype | `CARAVAN_TEXT_CODE_PAGE` | keeps the client's text in one code page, `CARAVAN_TEXT_CODE_PAGE_NUMBER` (default 1252), whatever the langtype: accents typed in the chat (é ç ã) work with the English langtypes too, which otherwise use the port's Korean ANSI code page. Unlike `RODECOMP_CODEPAGE`, file names stay Korean. Not for Korean, Japanese or Chinese servers (their names in UTF-8 tables become `?`). Wizard: `--text-code-page N` |
+| FPS counter | `CARAVAN_FPS_COUNTER` | the `/fps` chat command shows and hides a frame rate counter in the window's top-right corner (`/fps on`, `/fps off` set it); hidden at start, not saved, not in screenshots. Not in the wizard's recommended set |
 | Inventory icon tabs | `CARAVAN_INVENTORY_ICON_TABS` | draws the inventory's four tabs (usable, equipment, etc., favourites) as icons, like later clients, from `basic_interface\tab_pri_01.bmp` to `tab_pri_04.bmp` in your data folder or GRF (the Latin American client has them; this client's data does not); without them the text tabs stay. Not in the wizard's recommended set |
 | Aura limits | `CARAVAN_AURA_LIMITS` | chooses the max-level aura (99, 150, 160, 185, 4th) from job and base level ranges, as the `AuraLimits` list of an Auras.toml (the Auras plugin's format, `"firstJob[-lastJob] : minLevel[-maxLevel] = aura"`) built into the client says, instead of only at each job's exact maximum level; the first matching entry wins, no match shows none, the "hide aura" option still wins. `CARAVAN_AURAS_FILE=<file>` picks the file (wizard: `--auras-file`); empty builds in `Port/features/defaults/Auras.toml`, which has no entries (the game's rules). Not in the wizard's recommended set |
 | Flag emotes | `CARAVAN_FLAG_EMOTES` | chooses the flag emoticon each flag hotkey (Ctrl+1..9) shows, as the `Flags` list of a FlagEmotes.toml (the FlagEmotes plugin's format: `ET_FLAG`, `ET_BR_FLAG`, ... for hotkeys 1, 2, ...; an empty entry keeps the client's flag) built into the client says; the client otherwise picks them per service type and most (America, Japan, ...) show none. `CARAVAN_FLAG_EMOTES_FILE=<file>` picks the file (wizard: `--flag-emotes-file`); empty builds in `Port/features/defaults/FlagEmotes.toml`, the Korean client's nine flags. Not in the wizard's recommended set |
@@ -254,7 +256,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Minimap window FPS fix | `CARAVAN_FIX_MINIMAP_WINDOW_FPS` | plugin FixMinimapWindowFps: on maps with town buttons the minimap window repaints only when your position or a button changes, not every frame. No settings |
 | Camera angle | `CARAVAN_CAM_ANGLE` | plugin CamAngle: `Pitch` (-65 to -35, the game's -45) is the camera angle a map without view parameters starts at; `Range` (10 to 65, the game's 20) how far Shift+right-drag tilts it. The default file keeps the game's values |
 | Client fixes | `CARAVAN_CLIENT_FIXES` | plugin ClientFixes: `ItemDescBrackets` wraps text with an unclosed `[` at the right place; `TetraVortexBlack` stops Tetra Vortex from darkening the screen (the primitive is made transparent, see NOTES.md). Both on in Caravan's default (the plugin's are off) |
-| Korean notices off | `CARAVAN_KOREAN_NOTICES` | plugin KoreanNotices: the Korean hourly banner is never drawn; `PlayTimeNotice` off (Caravan's default; on in the plugin) removes the hourly Korean "%d hours have passed" notice shown on every langtype; `HelpMessage` (default off) keeps Korea's help lines and play-time request after login |
+| Korean notices off | `CARAVAN_KOREAN_NOTICES` | plugin KoreanNotices: the Korean hourly banner is never drawn; `PlayTimeNotice` off (Caravan's default; on in the plugin) removes the hourly Korean "%d hours have passed" notice shown on every langtype; `HelpMessage` (default off) keeps Korea's help lines and play-time request after login. In the wizard's recommended set |
 | Hide features | `CARAVAN_HIDE_FEATURES` | plugin HideFeatures: `CashShop` (no Cash Shop window or call button, the hotkey does nothing), `Roulette` (no Roulette window or open button), `GravityImages` (no Gravity logo, age rating or ads on the login screen), all on; `ShowRoulette` (needs `Roulette` off) brings the Roulette open button back |
 | Slash commands | `CARAVAN_SLASH_COMMANDS` | plugin SlashCommands: `Who` (/w and /who show the player count on every service type, as a number), `HideBuildInfo` (/buildinfo without the build date), both on; `UnknownCommands` (off, experimental) sends an unknown /command as chat |
 | Chat box limits | `CARAVAN_CHAT_BOX_LIMITS` | plugin ChatBoxLimits: maximum characters of the chat (`ChatBox`, 200 in Caravan's default, 70 in the plugin's), chat room, whisper (1-255) and NPC input (1-361) boxes, the game's 70 otherwise; `NpcDialog` (2052-4096 bytes) the longest NPC dialog text shown |
@@ -262,7 +264,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Network tweaks | `CARAVAN_NETWORK_TWEAKS` | plugin NetworkTweaks: `NoNagle` (on: TCP_NODELAY on the game's sockets), `Proxy` (char and map connections go to the login server's address, the private server Caravan connects to), `SendMD5Hash` (packet 0x204 with the MD5 of Caravan's binary on every service type), `PacketKeys` (three hex keys for the packet id encryption; empty: none) |
 | Character deletion | `CARAVAN_CHARACTER_DELETION` | plugin CharacterDeletion: `UseEmail` (the deletion prompt asks for the account e-mail and sends `CH_DELETE_CHAR2` on every service type), `Countdown` (the time left instead of the deletion date), both off |
 | AP bar for all jobs | `CARAVAN_AP_BAR_ALL_JOBS` | plugin ApBarAllJobs: `Mode` `AllJobs` (default) shows the AP bar of the basic info window and player gauge for every job, `Never` for none; the game shows it for 4th jobs |
-| VSync off | `CARAVAN_VSYNC` | plugin VSync, for Vulkan: `Enabled` (off in Caravan's default, on in the plugin's) and Caravan's `PresentMode`, `Mailbox` (default: no tearing, uncapped) or `Immediate` (tearing, lowest latency); each falls back to the other, then to FIFO |
+| VSync | `CARAVAN_VSYNC` | plugin VSync, for Vulkan, plus Caravan's `/vsync` chat command: `/vsync` toggles vertical sync while the game runs, `/vsync on` / `/vsync off` set it (not saved). `Enabled` (on by default, as in the plugin and the game) is the state at start-up; Caravan's `PresentMode` is used while it is off, `Mailbox` (default: no tearing, uncapped) or `Immediate` (tearing, lowest latency); each falls back to the other, then to FIFO |
 | Window frame | `CARAVAN_WINDOW_FRAME` | plugin WindowFrame: `Title` (empty: the game's), `MiniTitle` (Windows: small title bar), `SysMenu` (on; Windows: minimize and close buttons, not the plugin's resizable frame), `Borderless` (a screen-sized window covers the screen without borders) |
 | Ignore errors | `CARAVAN_IGNORE_ERRORS` | plugin IgnoreErrors: the `Lua`, `Palette`, `Quest` and `Resource` error boxes (on) and `EntryQueue` (off) are only logged; `Resource` is every remaining box captioned "Error" |
 
@@ -271,7 +273,7 @@ that plugin's settings from a `<Name>.toml` built into the client, in the
 plugin's own format: `<option>_FILE=<file>` picks it (wizard:
 `--<capability>-file`, e.g. `--chat-repeat-file`), empty builds in
 `Port/features/defaults/<Name>.toml`. The RO folder's `plugins/` is never
-read. None is in the wizard's recommended set.
+read. Only "Korean notices off" is in the wizard's recommended set.
 
 The wizard asks for the preset (on Windows `windows-clang-cl` first, the
 default with `--yes`; `windows-msvc` first when the compiler environment has
@@ -283,7 +285,8 @@ toggles the whole group, the highlighted one's description shows below,
 and `r` / `a` / `n` pick the recommended set, all, none. It starts from the
 recommended set: client setup that most servers need (clientinfo.xml, skip
 EULA and SSO, service fixes, custom paths, translation, text code page,
-multiple instances); "read data folder first", DATA.INI and every
+multiple instances, no Korean notices, no console window on Windows);
+"read data folder first", DATA.INI and every
 capability that changes the game's behaviour are left to you. The
 capabilities with a settings file then get one question, whether to build in
 Caravan's defaults for all of them, instead of one per file (answer no to
@@ -314,6 +317,14 @@ python3 Port/tools/caravan_wizard.py --yes --all --custom-paths-file ~/RO/plugin
 page, served on 127.0.0.1 and opened for you; nothing needs installing (no
 Tk). Besides the capabilities (grouped, with a filter), the settings and the
 build (its output in the page, with Stop), it has:
+
+- **a start from your last build**: the page opens with the capabilities
+  and settings the default build folder (`build/port/caravan-<preset>`)
+  was last built with (its `CMakeCache.txt`; "From the last build" in the
+  page), so restarting the wizard and building again keeps what you ticked.
+  A capability added to Caravan since then starts as recommended or not.
+  Without that build it starts from the recommended set; `--load FILE`
+  starts from a selection instead;
 
 - **an editor for the built-in settings files** (the plugins' TOML files,
   DATA.INI), which checks the TOML as you type (Python 3.11+) and marks the

@@ -21,6 +21,7 @@ set(RODECOMP_PORT_GLUE_SOURCES
   "${rodecomp_port_SOURCE_DIR}/features/DataIni.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/PluginSettings.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/Features.cpp"
+  "${rodecomp_port_SOURCE_DIR}/features/FpsCounter.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/InventoryTabs.cpp"
   "${rodecomp_port_SOURCE_DIR}/features/TextPatterns.cpp"
   "${rodecomp_port_SOURCE_DIR}/client/linkage/PortLinkage.cpp"
@@ -204,6 +205,19 @@ if(WIN32)
     # the port defines them locally (Port/stubs, Port/audio, Port/media), so the linker binds the
     # imports to the local definitions and says so (LNK4217 / LNK4286).
     target_link_options(caravan PRIVATE /IGNORE:4217,4286 /STACK:8388608)
+  endif()
+  if(CARAVAN_NO_CONSOLE)
+    # A GUI-subsystem executable: Windows opens no console window when it is
+    # started from Explorer or a shortcut. main() stays the entry point
+    # (mainCRTStartup rather than WinMainCRTStartup); ClientMain.cpp attaches
+    # to the console of a terminal that started it, so logs still show there.
+    # Only `caravan`: the tools keep their console.
+    if(MSVC)
+      target_link_options(caravan PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+    else()
+      target_link_options(caravan PRIVATE -mwindows)
+    endif()
+    target_compile_definitions(caravan PRIVATE CARAVAN_NO_CONSOLE=1)
   endif()
 else()
   # The Win32 shims (Port/compat/linux/impl; linking the OBJECT library adds

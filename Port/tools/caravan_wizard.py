@@ -135,6 +135,15 @@ CAPABILITIES = [
         "allow it.",
     ),
     Capability(
+        "no-console",
+        "CARAVAN_NO_CONSOLE",
+        "No console window",
+        "the client starts without a terminal window (Windows)",
+        "Builds the Windows client as a GUI program, so starting it from Explorer or a shortcut opens only the "
+        "game window, not a console window next to it. Started from a terminal, its log still appears there. "
+        "No effect on Linux and macOS, which open no console window.",
+    ),
+    Capability(
         "text-code-page",
         "CARAVAN_TEXT_CODE_PAGE",
         "Text code page for every langtype",
@@ -145,6 +154,15 @@ CAPABILITIES = [
         "lifts langtype 1's 'English only' refusal of accented chat lines, room titles and names. Langtype 12 "
         "(Brazil) already uses 1252. Not for Korean, Japanese or Chinese servers: their names in the UTF-8 "
         "tables would become '?'.",
+    ),
+    Capability(
+        "fps-counter",
+        "CARAVAN_FPS_COUNTER",
+        "FPS counter",
+        "/fps shows a frame rate counter in the top-right corner",
+        "Adds the /fps chat command (also /fps on, /fps off), which shows and hides a frame rate counter in the "
+        "window's top-right corner. Hidden at start; screenshots do not include it.",
+        recommended=False,
     ),
     Capability(
         "inventory-icon-tabs",
@@ -227,9 +245,10 @@ class PluginCapability:
     recommended: bool = False
 
 
-# Added to CAPABILITIES and BUILT_IN_FILES below; none is recommended, as
-# each changes the original client's behaviour in a way some servers or
-# players do not want.
+# Added to CAPABILITIES and BUILT_IN_FILES below. Most are not recommended,
+# as each changes the original client's behaviour in a way some servers or
+# players do not want; KoreanNotices is, since its banner and hourly notice
+# are Korean texts no non-Korean server wants.
 PLUGIN_CAPABILITIES: list[PluginCapability] = [
     PluginCapability("disable-doram", "CARAVAN_DISABLE_DORAM", "DisableDoram", "Disable Doram",
                      "no Doram race at character creation",
@@ -263,7 +282,8 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
     PluginCapability("korean-notices", "CARAVAN_KOREAN_NOTICES", "KoreanNotices", "No Korean notices",
                      "no hourly banner or Korean play-time notice",
                      "Removes the Korean hourly banner and, in Caravan's default, the hourly Korean play-time notice "
-                     "(shown on every langtype) and the help lines printed after login on Korea."),
+                     "(shown on every langtype) and the help lines printed after login on Korea.",
+                     recommended=True),
     PluginCapability("hide-features", "CARAVAN_HIDE_FEATURES", "HideFeatures", "Hide features",
                      "no Cash Shop, Roulette or Gravity login images",
                      "The Cash Shop and the Roulette are never created (their buttons and hotkey do nothing) and the "
@@ -292,10 +312,12 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "TCP_NODELAY; optional proxy mode, MD5 hash, packet keys",
                      "Sets TCP_NODELAY on the game's sockets; optionally sends char and map connections to the "
                      "login server's address (proxies), sends the client's MD5 at login, and loads packet id keys."),
-    PluginCapability("vsync", "CARAVAN_VSYNC", "VSync", "VSync off",
-                     "frames shown as soon as drawn (MAILBOX)",
-                     "Turns vertical sync off: the Vulkan swapchain uses MAILBOX (no tearing, uncapped frame rate) "
-                     "or IMMEDIATE instead of FIFO; Enabled = true keeps the game's vsync."),
+    PluginCapability("vsync", "CARAVAN_VSYNC", "VSync", "VSync",
+                     "/vsync turns vertical sync on and off in game",
+                     "Adds the /vsync chat command (also /vsync on, /vsync off), which turns vertical sync on and "
+                     "off while the game runs. Enabled (on by default, as the game does) is the state at start-up; "
+                     "with vsync off the Vulkan swapchain uses MAILBOX (no tearing, uncapped frame rate) or "
+                     "IMMEDIATE instead of FIFO."),
     PluginCapability("window-frame", "CARAVAN_WINDOW_FRAME", "WindowFrame", "Window frame",
                      "custom title, minimize/close buttons, borderless",
                      "Main window tweaks: a custom title, minimize and close buttons on Windows, a small title bar, "
@@ -328,8 +350,8 @@ CAPABILITY_GROUPS: list[tuple[str, list[str]]] = [
                        "korean-notices", "ignore-errors"]),
     ("Chat", ["chat-filters", "chat-repeat", "chat-box-limits", "slash-commands", "flag-emotes"]),
     ("Interface", ["hide-features", "inventory-icon-tabs", "ap-bar-all-jobs", "fix-minimap-window-fps"]),
-    ("Graphics and camera", ["vsync", "aura-limits", "client-fixes", "cam-angle", "free-indoor-camera"]),
-    ("Window and system", ["window-frame", "multi-instance"]),
+    ("Graphics and camera", ["vsync", "fps-counter", "aura-limits", "client-fixes", "cam-angle", "free-indoor-camera"]),
+    ("Window and system", ["no-console", "window-frame", "multi-instance"]),
 ]
 
 
@@ -1068,6 +1090,50 @@ def load_selection(path: Path) -> Selection:
     return selection
 
 
+def selection_from_cache(build_dir: Path) -> Selection | None:
+    """What `build_dir` was last configured with (its CMakeCache.txt), or None without one.
+
+    Lets a wizard start from the build it is about to redo instead of the
+    recommended set, so capabilities ticked last time are not dropped by the
+    next build. A capability the cache does not know (added to Caravan after
+    that configure) starts as its `recommended` default; a built-in file that
+    no longer exists is left out, as --load would refuse it.
+    """
+    try:
+        text = (build_dir / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    cache: dict[str, str] = {}
+    for line in text.splitlines():
+        if not line or line.startswith(("#", "//")) or "=" not in line:
+            continue
+        name_type, value = line.split("=", 1)
+        cache[name_type.split(":", 1)[0]] = value.strip()
+    if not any(capability.option in cache for capability in CAPABILITIES):
+        return None  # a build tree, but not configured with Caravan's options
+
+    def on(value: str) -> bool:
+        return value.upper() in ("ON", "TRUE", "YES", "Y", "1")
+
+    enabled = [capability for capability in CAPABILITIES
+               if (on(cache[capability.option]) if capability.option in cache else capability.recommended)]
+    keys = {capability.key for capability in enabled}
+    selection = Selection(enabled)
+    for entry in BUILT_IN_FILES:
+        value = cache.get(entry.variable, "")
+        if value and entry.capability in keys and Path(value).is_file():
+            selection.built_in[entry.variable] = Path(value)
+    try:
+        selection.text_code_page = code_page(cache["CARAVAN_TEXT_CODE_PAGE_NUMBER"])
+    except (KeyError, argparse.ArgumentTypeError):
+        pass
+    try:
+        selection.clientinfo_name = parse_clientinfo_name(cache["CARAVAN_CLIENTINFO_NAME"])
+    except (KeyError, argparse.ArgumentTypeError):
+        pass
+    return selection
+
+
 def save_selection(plan: Plan, path: Path) -> None:
     keys = {capability.key for capability in plan.enabled}
     settings: dict[str, object] = {}
@@ -1229,7 +1295,7 @@ def print_plan(plan: Plan) -> None:
     for entry in BUILT_IN_FILES:
         if entry.variable in plan.built_in:
             print(f"  {Path(entry.name).name + ':':19}{plan.built_in[entry.variable]} (built in)")
-    if plan.data_dir is not None:
+    if plan.data_dir is not None and system_name() == "Darwin":  # install() copies caravan.app on macOS only
         print(f"  Install into:      {plan.data_dir}")
     print("  Commands:")
     for command in plan.commands():

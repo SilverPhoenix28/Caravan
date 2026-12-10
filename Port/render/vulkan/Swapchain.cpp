@@ -50,8 +50,11 @@ VkSurfaceFormatKHR ChooseSurfaceFormat(std::span<const VkSurfaceFormatKHR> avail
 
 namespace {
 
-// -1: no override. Written once at startup, read when a swapchain is built.
+// -1: no override. Written at startup and by /vsync (CARAVAN_VSYNC), read
+// when a swapchain is built.
 std::atomic<int> g_presentModeOverride{-1};
+// Bumped by every SetPresentModeOverride, so a live swapchain notices.
+std::atomic<std::uint32_t> g_presentModeGeneration{0};
 
 }  // namespace
 
@@ -65,6 +68,11 @@ PresentModePreference PresentModeFor(bool vsync) {
 
 void SetPresentModeOverride(PresentModePreference preference) {
   g_presentModeOverride.store(static_cast<int>(preference), std::memory_order_relaxed);
+  g_presentModeGeneration.fetch_add(1, std::memory_order_relaxed);
+}
+
+std::uint32_t PresentModeGeneration() {
+  return g_presentModeGeneration.load(std::memory_order_relaxed);
 }
 
 VkPresentModeKHR ChoosePresentMode(std::span<const VkPresentModeKHR> available, PresentModePreference preference) {

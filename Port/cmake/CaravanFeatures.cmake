@@ -36,11 +36,15 @@ option(CARAVAN_SKIP_SSO
   "Log in with the account and password typed in the login window (plain login packet), not SSO" OFF)
 option(CARAVAN_MULTIPLE_INSTANCES
   "Let several clients run at the same time (Windows; Linux and macOS always allow it)" OFF)
+option(CARAVAN_NO_CONSOLE
+  "Windows: start the client without a console window (GUI subsystem); logs still reach a terminal that started it" OFF)
 option(CARAVAN_TEXT_CODE_PAGE
   "Keep the client's text in one code page for every langtype (accents typed in the chat with the English langtypes, no 'English only' refusal)" OFF)
 set(CARAVAN_TEXT_CODE_PAGE_NUMBER "1252" CACHE STRING
   "With CARAVAN_TEXT_CODE_PAGE: the code page (1252 Western European, 1250, 1251, 1254, ...)")
 
+option(CARAVAN_FPS_COUNTER
+  "/fps chat command shows and hides a frame rate counter in the top-right corner" OFF)
 option(CARAVAN_INVENTORY_ICON_TABS
   "Draw the inventory's tabs as icons (basic_interface\\tab_pri_01..04.bmp from the data folder), like later clients" OFF)
 
@@ -63,7 +67,9 @@ set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_SKIP_EULA
   CARAVAN_SKIP_SSO
   CARAVAN_MULTIPLE_INSTANCES
+  CARAVAN_NO_CONSOLE
   CARAVAN_TEXT_CODE_PAGE
+  CARAVAN_FPS_COUNTER
   CARAVAN_INVENTORY_ICON_TABS
   CARAVAN_AURA_LIMITS
   CARAVAN_FLAG_EMOTES
@@ -199,7 +205,7 @@ caravan_plugin_capability(CARAVAN_AP_BAR_ALL_JOBS ApBarAllJobs
 caravan_plugin_capability(CARAVAN_NETWORK_TWEAKS NetworkTweaks
   "TCP_NODELAY, proxy mode, the client's MD5 at login, packet id keys (each a setting)")
 caravan_plugin_capability(CARAVAN_VSYNC VSync
-  "Vertical sync off: a MAILBOX (or IMMEDIATE) Vulkan swapchain instead of FIFO")
+  "/vsync chat command turns vertical sync on and off (MAILBOX or IMMEDIATE Vulkan swapchain when off); on at start-up by default")
 caravan_plugin_capability(CARAVAN_WINDOW_FRAME WindowFrame
   "Main window: custom title, minimize/close buttons, small title bar, borderless full screen")
 caravan_plugin_capability(CARAVAN_IGNORE_ERRORS IgnoreErrors

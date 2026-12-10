@@ -4,6 +4,8 @@
 add_library(port_vulkan STATIC
   FrameLoop.cpp
   FrameLoop.h
+  FpsOverlay.cpp
+  FpsOverlay.h
   Swapchain.cpp
   Swapchain.h
   VkCommon.cpp
