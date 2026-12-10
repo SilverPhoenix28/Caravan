@@ -245,9 +245,10 @@ class PluginCapability:
     recommended: bool = False
 
 
-# Added to CAPABILITIES and BUILT_IN_FILES below; none is recommended, as
-# each changes the original client's behaviour in a way some servers or
-# players do not want.
+# Added to CAPABILITIES and BUILT_IN_FILES below. Most are not recommended,
+# as each changes the original client's behaviour in a way some servers or
+# players do not want; KoreanNotices is, since its banner and hourly notice
+# are Korean texts no non-Korean server wants.
 PLUGIN_CAPABILITIES: list[PluginCapability] = [
     PluginCapability("disable-doram", "CARAVAN_DISABLE_DORAM", "DisableDoram", "Disable Doram",
                      "no Doram race at character creation",
@@ -281,7 +282,8 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
     PluginCapability("korean-notices", "CARAVAN_KOREAN_NOTICES", "KoreanNotices", "No Korean notices",
                      "no hourly banner or Korean play-time notice",
                      "Removes the Korean hourly banner and, in Caravan's default, the hourly Korean play-time notice "
-                     "(shown on every langtype) and the help lines printed after login on Korea."),
+                     "(shown on every langtype) and the help lines printed after login on Korea.",
+                     recommended=True),
     PluginCapability("hide-features", "CARAVAN_HIDE_FEATURES", "HideFeatures", "Hide features",
                      "no Cash Shop, Roulette or Gravity login images",
                      "The Cash Shop and the Roulette are never created (their buttons and hotkey do nothing) and the "

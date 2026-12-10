@@ -256,7 +256,7 @@ purpose, built in at compile time instead of hooked at run time:
 | Minimap window FPS fix | `CARAVAN_FIX_MINIMAP_WINDOW_FPS` | plugin FixMinimapWindowFps: on maps with town buttons the minimap window repaints only when your position or a button changes, not every frame. No settings |
 | Camera angle | `CARAVAN_CAM_ANGLE` | plugin CamAngle: `Pitch` (-65 to -35, the game's -45) is the camera angle a map without view parameters starts at; `Range` (10 to 65, the game's 20) how far Shift+right-drag tilts it. The default file keeps the game's values |
 | Client fixes | `CARAVAN_CLIENT_FIXES` | plugin ClientFixes: `ItemDescBrackets` wraps text with an unclosed `[` at the right place; `TetraVortexBlack` stops Tetra Vortex from darkening the screen (the primitive is made transparent, see NOTES.md). Both on in Caravan's default (the plugin's are off) |
-| Korean notices off | `CARAVAN_KOREAN_NOTICES` | plugin KoreanNotices: the Korean hourly banner is never drawn; `PlayTimeNotice` off (Caravan's default; on in the plugin) removes the hourly Korean "%d hours have passed" notice shown on every langtype; `HelpMessage` (default off) keeps Korea's help lines and play-time request after login |
+| Korean notices off | `CARAVAN_KOREAN_NOTICES` | plugin KoreanNotices: the Korean hourly banner is never drawn; `PlayTimeNotice` off (Caravan's default; on in the plugin) removes the hourly Korean "%d hours have passed" notice shown on every langtype; `HelpMessage` (default off) keeps Korea's help lines and play-time request after login. In the wizard's recommended set |
 | Hide features | `CARAVAN_HIDE_FEATURES` | plugin HideFeatures: `CashShop` (no Cash Shop window or call button, the hotkey does nothing), `Roulette` (no Roulette window or open button), `GravityImages` (no Gravity logo, age rating or ads on the login screen), all on; `ShowRoulette` (needs `Roulette` off) brings the Roulette open button back |
 | Slash commands | `CARAVAN_SLASH_COMMANDS` | plugin SlashCommands: `Who` (/w and /who show the player count on every service type, as a number), `HideBuildInfo` (/buildinfo without the build date), both on; `UnknownCommands` (off, experimental) sends an unknown /command as chat |
 | Chat box limits | `CARAVAN_CHAT_BOX_LIMITS` | plugin ChatBoxLimits: maximum characters of the chat (`ChatBox`, 200 in Caravan's default, 70 in the plugin's), chat room, whisper (1-255) and NPC input (1-361) boxes, the game's 70 otherwise; `NpcDialog` (2052-4096 bytes) the longest NPC dialog text shown |
@@ -273,7 +273,7 @@ that plugin's settings from a `<Name>.toml` built into the client, in the
 plugin's own format: `<option>_FILE=<file>` picks it (wizard:
 `--<capability>-file`, e.g. `--chat-repeat-file`), empty builds in
 `Port/features/defaults/<Name>.toml`. The RO folder's `plugins/` is never
-read. None is in the wizard's recommended set.
+read. Only "Korean notices off" is in the wizard's recommended set.
 
 The wizard asks for the preset (on Windows `windows-clang-cl` first, the
 default with `--yes`; `windows-msvc` first when the compiler environment has
@@ -285,7 +285,7 @@ toggles the whole group, the highlighted one's description shows below,
 and `r` / `a` / `n` pick the recommended set, all, none. It starts from the
 recommended set: client setup that most servers need (clientinfo.xml, skip
 EULA and SSO, service fixes, custom paths, translation, text code page,
-multiple instances, no console window on Windows);
+multiple instances, no Korean notices, no console window on Windows);
 "read data folder first", DATA.INI and every
 capability that changes the game's behaviour are left to you. The
 capabilities with a settings file then get one question, whether to build in
