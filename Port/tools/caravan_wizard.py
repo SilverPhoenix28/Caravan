@@ -1293,7 +1293,7 @@ def print_plan(plan: Plan) -> None:
     for entry in BUILT_IN_FILES:
         if entry.variable in plan.built_in:
             print(f"  {Path(entry.name).name + ':':19}{plan.built_in[entry.variable]} (built in)")
-    if plan.data_dir is not None:
+    if plan.data_dir is not None and system_name() == "Darwin":  # install() copies caravan.app on macOS only
         print(f"  Install into:      {plan.data_dir}")
     print("  Commands:")
     for command in plan.commands():
