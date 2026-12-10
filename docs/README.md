@@ -318,6 +318,14 @@ page, served on 127.0.0.1 and opened for you; nothing needs installing (no
 Tk). Besides the capabilities (grouped, with a filter), the settings and the
 build (its output in the page, with Stop), it has:
 
+- **a start from your last build**: the page opens with the capabilities
+  and settings the default build folder (`build/port/caravan-<preset>`)
+  was last built with (its `CMakeCache.txt`; "From the last build" in the
+  page), so restarting the wizard and building again keeps what you ticked.
+  A capability added to Caravan since then starts as recommended or not.
+  Without that build it starts from the recommended set; `--load FILE`
+  starts from a selection instead;
+
 - **an editor for the built-in settings files** (the plugins' TOML files,
   DATA.INI), which checks the TOML as you type (Python 3.11+) and marks the
   line of an error. Caravan's defaults in `Port/features/defaults` open

@@ -858,7 +858,12 @@ async function start() {
   imports = INFO.imports;
   await applySelection(INFO.selection);
   renderDetails();
-  if (INFO.loaded_from) { $("#source").textContent = "Loaded " + basename(INFO.loaded_from); $("#source").title = INFO.loaded_from; }
+  if (INFO.loaded_from) {
+    // A CMakeCache.txt: the server started from the last build's options.
+    const fromBuild = basename(INFO.loaded_from) === "CMakeCache.txt";
+    $("#source").textContent = fromBuild ? "From the last build" : "Loaded " + basename(INFO.loaded_from);
+    $("#source").title = INFO.loaded_from;
+  }
   // A build started before a reload of the page: follow it.
   const state = await api("build?since=0");
   if (state.running) { setBuilding(true); $("#build-status").textContent = "Building…"; poll(0); }

@@ -1411,6 +1411,21 @@ TranslateText, AllowMultipleInstances).
   listener got it); login to rAthena and entering the map with langtype 12;
   the CP949 self-check passes. The English texts were not seen on screen (the
   windows that show them need clicks); the unit test covers the matching.
+- **Graphical wizard starts from the last build (2026-12-09).** Found
+  while checking "flag emotes does not work": the client in use had been
+  built without it. The page always started from the recommended set, so
+  restarting the wizard (to pick up new capabilities) and building again
+  turned off every non-recommended capability ticked before (flag emotes,
+  SlashCommands, ...), with nothing on the page to say so. Now
+  `caravan_wizard_gui.py` without `--load` reads the default build folder's
+  `CMakeCache.txt` (`caravan_wizard.selection_from_cache`): the capability
+  options, the built-in files that still exist, the code page and the
+  clientinfo.xml name. An option missing from the cache (a capability newer
+  than that configure) takes its `recommended` default, the same choice a
+  fresh start would make. The page shows "From the last build". Only the
+  default preset's folder is read, since that is where the page builds
+  unless told otherwise. The terminal wizard keeps starting from the
+  recommended set, which its documentation and `--yes` scripts rely on.
 - **No console window on Windows (2026-12-09).** Requested: a capability
   so the Windows client opens no terminal window, in the wizard's
   recommended set. `CARAVAN_NO_CONSOLE` links `caravan` with

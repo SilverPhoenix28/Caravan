@@ -1088,6 +1088,50 @@ def load_selection(path: Path) -> Selection:
     return selection
 
 
+def selection_from_cache(build_dir: Path) -> Selection | None:
+    """What `build_dir` was last configured with (its CMakeCache.txt), or None without one.
+
+    Lets a wizard start from the build it is about to redo instead of the
+    recommended set, so capabilities ticked last time are not dropped by the
+    next build. A capability the cache does not know (added to Caravan after
+    that configure) starts as its `recommended` default; a built-in file that
+    no longer exists is left out, as --load would refuse it.
+    """
+    try:
+        text = (build_dir / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    cache: dict[str, str] = {}
+    for line in text.splitlines():
+        if not line or line.startswith(("#", "//")) or "=" not in line:
+            continue
+        name_type, value = line.split("=", 1)
+        cache[name_type.split(":", 1)[0]] = value.strip()
+    if not any(capability.option in cache for capability in CAPABILITIES):
+        return None  # a build tree, but not configured with Caravan's options
+
+    def on(value: str) -> bool:
+        return value.upper() in ("ON", "TRUE", "YES", "Y", "1")
+
+    enabled = [capability for capability in CAPABILITIES
+               if (on(cache[capability.option]) if capability.option in cache else capability.recommended)]
+    keys = {capability.key for capability in enabled}
+    selection = Selection(enabled)
+    for entry in BUILT_IN_FILES:
+        value = cache.get(entry.variable, "")
+        if value and entry.capability in keys and Path(value).is_file():
+            selection.built_in[entry.variable] = Path(value)
+    try:
+        selection.text_code_page = code_page(cache["CARAVAN_TEXT_CODE_PAGE_NUMBER"])
+    except (KeyError, argparse.ArgumentTypeError):
+        pass
+    try:
+        selection.clientinfo_name = parse_clientinfo_name(cache["CARAVAN_CLIENTINFO_NAME"])
+    except (KeyError, argparse.ArgumentTypeError):
+        pass
+    return selection
+
+
 def save_selection(plan: Plan, path: Path) -> None:
     keys = {capability.key for capability in plan.enabled}
     settings: dict[str, object] = {}
