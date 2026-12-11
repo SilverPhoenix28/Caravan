@@ -45,6 +45,8 @@ set(CARAVAN_TEXT_CODE_PAGE_NUMBER "1252" CACHE STRING
 
 option(CARAVAN_FPS_COUNTER
   "/fps chat command shows and hides a frame rate counter in the top-right corner" OFF)
+option(CARAVAN_PNG_SCREENSHOTS
+  "Save screenshots (Print Screen) as lossless PNG instead of JPEG" OFF)
 option(CARAVAN_INVENTORY_ICON_TABS
   "Draw the inventory's tabs as icons (basic_interface\\tab_pri_01..04.bmp from the data folder), like later clients" OFF)
 
@@ -70,6 +72,7 @@ set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_NO_CONSOLE
   CARAVAN_TEXT_CODE_PAGE
   CARAVAN_FPS_COUNTER
+  CARAVAN_PNG_SCREENSHOTS
   CARAVAN_INVENTORY_ICON_TABS
   CARAVAN_AURA_LIMITS
   CARAVAN_FLAG_EMOTES

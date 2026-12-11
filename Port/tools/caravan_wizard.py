@@ -165,6 +165,15 @@ CAPABILITIES = [
         recommended=False,
     ),
     Capability(
+        "png-screenshots",
+        "CARAVAN_PNG_SCREENSHOTS",
+        "PNG screenshots",
+        "screenshots saved as lossless PNG instead of JPEG",
+        "Saves the screenshots taken with Print Screen (and the trade screenshots) in the ScreenShot folder as "
+        "lossless PNG files instead of JPEG, with the same names otherwise.",
+        recommended=False,
+    ),
+    Capability(
         "inventory-icon-tabs",
         "CARAVAN_INVENTORY_ICON_TABS",
         "Inventory icon tabs",
@@ -357,7 +366,7 @@ CAPABILITY_GROUPS: list[tuple[str, list[str]]] = [
                        "korean-notices", "ignore-errors", "data-tweaks"]),
     ("Chat", ["chat-filters", "chat-repeat", "chat-box-limits", "slash-commands", "flag-emotes"]),
     ("Interface", ["hide-features", "inventory-icon-tabs", "ap-bar-all-jobs", "fix-minimap-window-fps"]),
-    ("Graphics and camera", ["vsync", "fps-counter", "aura-limits", "client-fixes", "cam-angle", "free-indoor-camera"]),
+    ("Graphics and camera", ["vsync", "fps-counter", "png-screenshots", "aura-limits", "client-fixes", "cam-angle", "free-indoor-camera"]),
     ("Window and system", ["no-console", "window-frame", "multi-instance"]),
 ]
 

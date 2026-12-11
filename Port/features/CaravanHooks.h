@@ -21,6 +21,7 @@
 //   UI/Lists/UIScrollBar.cpp         UITabControl::DrawVerticalTab
 //   Contents/Actors/RenderObject.cpp CGameActor::UpdateMaxLevelAura
 //   UI/Window/WindowMgrState.cpp     UIWindowMgr::SendFlagEffect
+//   Client/Mode/ModeScreenshot.cpp   CMode::TakeScreenshot (the file extension)
 //
 // Plugin capabilities (Port/features/plugins/<Plugin>.cpp, one per plugin):
 //   DisableDoram         Client/Session/Session.cpp: end of CSession::LoadExternalSettings
@@ -201,6 +202,11 @@ bool CaravanUpdateMaxLevelAura(CGameActor& actor);
 // MM_CASH_EMOTION; UIWindowMgr::SendFlagEffect then skips its per-service
 // choice. False with the capability off or no name for that hotkey.
 bool CaravanSendFlagEmote(CMode& mode, int hotkey);
+
+// CARAVAN_PNG_SCREENSHOTS: the extension CMode::TakeScreenshot names its file
+// with, given the client's `extension` (".jpg"): ".png" with the capability
+// on, which the port's D3DXSaveSurfaceToFileA then writes as PNG.
+const char* CaravanScreenshotExtension(const char* extension);
 
 // --- Plugin capabilities ----------------------------------------------------
 // Each follows the rodecomp-plugin of the same name, with that plugin's
