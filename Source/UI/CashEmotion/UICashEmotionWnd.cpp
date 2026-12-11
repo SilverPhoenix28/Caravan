@@ -323,6 +323,7 @@ public:
   void Refresh(int first);
   void Next();
   void SetIndex(int index);
+  void Activate(int packId, int emotionId);
 
   CashEmotionData* GetSelectedEmotion();
   void EnablePrevious(int enabled);
@@ -578,11 +579,11 @@ __declspec(noinline) void UICashEmotionListChildWnd_Purchase::Refresh(const char
       continue;
     }
 
-    UICashEmotionPack* pack;
     int height;
     auto it = std::find_if(unused.begin(), unused.end(), [packId](UICashEmotionPack* item) { return packId == item->packId; });
-    if (it != unused.end() && (pack = *it) != nullptr) {
-      unused.remove(*it);
+    UICashEmotionPack* pack = it != unused.end() ? *it : nullptr;
+    if (pack) {
+      unused.remove(pack);
       height = pack->geometry.height;
     } else {
       pack = new (std::nothrow) UICashEmotionPack_Purchase();
@@ -797,11 +798,11 @@ __declspec(noinline) void UICashEmotionListChildWnd_UnPurchased::Refresh(const c
       continue;
     }
 
-    UICashEmotionPack_Unpurchase* pack;
     int height;
     auto it = std::find_if(unused.begin(), unused.end(), [packId](UICashEmotionPack_Unpurchase* item) { return item->packId == packId; });
-    if (it != unused.end() && (pack = *it) != nullptr) {
-      unused.remove(*it);
+    UICashEmotionPack_Unpurchase* pack = it != unused.end() ? *it : nullptr;
+    if (pack) {
+      unused.remove(pack);
       height = pack->geometry.height;
     } else {
       pack = new (std::nothrow) UICashEmotionPack_Unpurchase();
@@ -1161,11 +1162,11 @@ int UICashEmotionListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
       if (this->m_currentList) {
         this->m_currentList->Refresh(nullptr);
       }
-      return 0;
+      break;
 
     case ID_BUTTON2:
       this->RefreshCurrentList();
-      return 0;
+      break;
 
     case ID_CASHEMOTION_SHORTCUT:
       if (!g_windowMgr.LookupWindow(WID_EMOTIONWND)) {
@@ -1173,11 +1174,11 @@ int UICashEmotionListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
       } else {
         g_windowMgr.CloseWindow(WID_EMOTIONWND);
       }
-      return 0;
+      break;
 
     case ID_CLOSE:
       g_windowMgr.CloseWindow(WID_CASHEMOTIONLISTWND);
-      return 0;
+      break;
 
     case ID_RADIOBTN: {
       if (this->m_tab != CASH_EMOTION_TAB_NONE) {
@@ -1188,13 +1189,12 @@ int UICashEmotionListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
       }
 
       char selected = 0;
-      for (auto tabIt = this->m_tabs.begin(); tabIt != this->m_tabs.end(); ++tabIt) {
-        auto& tab = *tabIt;
-        if (sender == tab.second) {
-          tab.second->SendMsg(nullptr, UM_SETSTATE, 1, 0, 0, 0);
-          selected = tab.first;
+      for (const auto [id, button] : this->m_tabs) {
+        if (sender == button) {
+          button->SendMsg(nullptr, UM_SETSTATE, 1, 0, 0, 0);
+          selected = id;
         } else {
-          tab.second->SendMsg(nullptr, UM_SETSTATE, 0, 0, 0, 0);
+          button->SendMsg(nullptr, UM_SETSTATE, 0, 0, 0, 0);
         }
       }
       this->SetTab(selected);
@@ -1215,51 +1215,51 @@ int UICashEmotionListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
         CSkillInfo* skill = g_session.m_skillBundle.Find(NV_BASIC);
         enough = skill && skill->level > 1;
       }
-      if (!enough) {
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_EXPANTION_NOT_ENOUGH_BASICSKILL_LEVEL")), 255, 0, 0, 0);
+      if (enough) {
+        const int price = g_cashEmotionMgr->GetPackPrice(packId);
+        if (price < 0) {
+          return 0;
+        }
+
+        const bool free = price == 0;
+        if (!free && g_session.GetInventoryItemCount(g_cashEmotionMgr->purchaseItemId) < price) {
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_EXPANTION_NOT_ENOUGH_NYANGVINE")), 255, 0, 0, 0);
+          return 0;
+        }
+
+        const char* title = g_cashEmotionMgr->GetPackTitle(packId);
+        if (!title) {
+          return 0;
+        }
+
+        const char* format = g_simpleStringMgr->GetString(free ? "EMSG_CASH_EMOTION_FREE_PURCHASE_QUESTION" : "EMSG_CASH_EMOTION_PURCHASE_QUESTION");
+        if (!format || std::strlen(format) == 0) {
+          return 0;
+        }
+
+        std::string text;
+        if (free) {
+          text = fmt::format(format, title);
+        } else {
+          text = fmt::format(format, title, price);
+        }
+
+        UINormalMB* box = new UINormalMB();
+        box->Create(nullptr, text.c_str(), 2, true, nullptr, 280, 128, nullptr);
+        box->m_keepOpen = 1;
+        g_windowMgr.AddRendered(box);
+        if (g_windowMgr.RunModal(box) == ID_YES) {
+          CashEmotionPurchasePacket packet;
+          packet.id = ID_CZ_REQ_BUY_EMOTION_EXPANSION;
+          packet.packId = g_cashEmotionMgr->selectedPackId;
+          packet.itemId = g_cashEmotionMgr->purchaseItemId;
+          packet.price = g_cashEmotionMgr->GetPackPrice(packet.packId);
+          GetRagConnection().Send(sizeof(packet), &packet);
+        }
         return 0;
       }
 
-      const int price = g_cashEmotionMgr->GetPackPrice(packId);
-      if (price < 0) {
-        return 0;
-      }
-
-      const bool free = price == 0;
-      if (!free && g_session.GetInventoryItemCount(g_cashEmotionMgr->purchaseItemId) < price) {
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_EXPANTION_NOT_ENOUGH_NYANGVINE")), 255, 0, 0, 0);
-        return 0;
-      }
-
-      const char* title = g_cashEmotionMgr->GetPackTitle(packId);
-      if (!title) {
-        return 0;
-      }
-
-      const char* format = g_simpleStringMgr->GetString(free ? "EMSG_CASH_EMOTION_FREE_PURCHASE_QUESTION" : "EMSG_CASH_EMOTION_PURCHASE_QUESTION");
-      if (!format || std::strlen(format) == 0) {
-        return 0;
-      }
-
-      std::string text;
-      if (free) {
-        text = fmt::format(format, title);
-      } else {
-        text = fmt::format(format, title, price);
-      }
-
-      UINormalMB* box = new UINormalMB();
-      box->Create(nullptr, text.c_str(), 2, true, nullptr, 280, 128, nullptr);
-      box->m_keepOpen = 1;
-      g_windowMgr.AddRendered(box);
-      if (g_windowMgr.RunModal(box) == ID_YES) {
-        CashEmotionPurchasePacket packet;
-        packet.id = ID_CZ_REQ_BUY_EMOTION_EXPANSION;
-        packet.packId = g_cashEmotionMgr->selectedPackId;
-        packet.itemId = g_cashEmotionMgr->purchaseItemId;
-        packet.price = g_cashEmotionMgr->GetPackPrice(packet.packId);
-        GetRagConnection().Send(sizeof(packet), &packet);
-      }
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_EXPANTION_NOT_ENOUGH_BASICSKILL_LEVEL")), 255, 0, 0, 0);
       return 0;
     }
     }
@@ -1578,22 +1578,39 @@ void UICashEmotionMiniWnd::SetIndex(int index) {
   this->Invalidate();
 }
 
+// INLINED
+__forceinline void UICashEmotionMiniWnd::Activate(int packId, int emotionId) {
+  CashEmotionData* data = g_cashEmotionMgr->GetEmotionData(packId, emotionId);
+  if (!data) {
+    return;
+  }
+
+  int id = data->id;
+  if (g_cashEmotionMgr->BasePackId() == id || g_cashEmotionMgr->IsOwnedPack(id)) {
+    if (UINewChatWnd* chat = ChatWindow()) {
+      if (chat->m_chatEdit) {
+        chat->m_chatEdit->SetText(data->name.c_str());
+      }
+      chat->ShowSuggestions(0);
+    }
+  } else if (this->m_action) {
+    this->m_action->Execute(id, 0);
+  }
+}
+
 // OFFSET: 0x007C98A0
 // FUNCTION: fn_09435
 int UICashEmotionMiniWnd::SendMsg(
   UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
 ) {
-  std::pair<int, int> entry;
-
   switch (message) {
   case UM_REFRESH:
     this->Invalidate();
     return 0;
 
   case UM_CASH_EMOTION_ACTIVATE:
-    entry.second = static_cast<int>(argument2);
-    entry.first = static_cast<int>(argument1);
-    break;
+    this->Activate(static_cast<int>(argument1), static_cast<int>(argument2));
+    return 0;
 
   case UM_COMMAND:
     switch (argument1) {
@@ -1604,20 +1621,16 @@ int UICashEmotionMiniWnd::SendMsg(
       this->Next();
       break;
     }
-    return 0;
+    break;
 
   case UM_CASH_EMOTION_KEY:
     switch (argument1) {
     case VK_RETURN:
-      if (!this->m_selected) {
-        return 0;
-      }
-      {
+      if (this->m_selected) {
         CashEmotionEntry selected = this->m_selected->Get(this->m_selectedIndex);
-        entry.second = selected.emotionId;
-        entry.first = selected.packId;
+        this->Activate(selected.packId, selected.emotionId);
       }
-      break;
+      return 0;
     case VK_LEFT:
       this->Previous();
       return 0;
@@ -1625,29 +1638,12 @@ int UICashEmotionMiniWnd::SendMsg(
       this->Next();
       return 0;
     default:
-      return 0;
+      break;
     }
     break;
 
   default:
     return UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
-  }
-
-  CashEmotionData* data = g_cashEmotionMgr->GetEmotionData(entry.first, entry.second);
-  if (!data) {
-    return 0;
-  }
-
-  int packId = data->id;
-  if (packId == g_cashEmotionMgr->BasePackId() || g_cashEmotionMgr->IsOwnedPack(packId)) {
-    if (UINewChatWnd* chat = ChatWindow()) {
-      if (chat->m_chatEdit) {
-        chat->m_chatEdit->SetText(data->name.c_str());
-      }
-      chat->ShowSuggestions(0);
-    }
-  } else if (this->m_action) {
-    this->m_action->Execute(packId, 0);
   }
 
   return 0;
@@ -2588,12 +2584,12 @@ void UICashEmotionSprBtn::PaintSelected() {
 
   if (this->animate) {
     ++this->frameIndex;
-    if (this->animationIndex >= static_cast<int>(action->animations.size())) {
+    if (static_cast<int>(action->animations.size()) <= this->animationIndex) {
       this->animationIndex = 0;
       this->frameIndex = 0;
     }
 
-    if (this->frameIndex >= static_cast<int>(action->FrameCount(this->animationIndex))) {
+    if (static_cast<int>(action->FrameCount(this->animationIndex)) <= this->frameIndex) {
       this->frameIndex = 0;
     }
   }
@@ -2744,48 +2740,61 @@ void UISpriteButton::Paint() {
       texture = static_cast<CTexture*>(const_cast<void*>(image->surface));
     }
 
-    int width;
-    int height;
     int x;
     int y;
     if (index == 0) {
+      x = this->geometry.width / 2 - image->width / 2;
+      y = this->geometry.height / 2 - image->height / 2;
       halfWidth = image->width / 2;
-      width = this->geometry.width;
-      x = width / 2 - halfWidth;
       halfHeight = image->height / 2;
-      height = this->geometry.height;
-      y = height / 2 - halfHeight;
       baseX = cell.x;
       baseY = cell.y;
     } else {
-      width = this->geometry.width;
-      x = width / 2 - baseX - halfWidth + cell.x;
-      height = this->geometry.height;
-      y = height / 2 - baseY - halfHeight + cell.y;
+      x = this->geometry.width / 2 - baseX - halfWidth + cell.x;
+      y = this->geometry.height / 2 - baseY - halfHeight + cell.y;
     }
 
     int drawWidth = image->width;
     int drawHeight = image->height;
-    if (drawWidth + x > width) {
-      drawWidth = width - x;
+    int clipX = 0;
+    int clipY = 0;
+    if (x + drawWidth > this->geometry.width) {
+      drawWidth += this->geometry.width - image->width - x;
+    }
+    if (x < 0) {
+      clipX = -x;
+      x = 0;
     }
 
-    const int clipX = x < 0 ? -x : 0;
-    const int left = x >= 0 ? x : 0;
-    if (drawHeight + y > height) {
-      drawHeight = height - y;
+    if (y + drawHeight > this->geometry.height) {
+      drawHeight += this->geometry.height - image->height - y;
+    }
+    if (y < 0) {
+      clipY = -y;
+      y = 0;
     }
 
-    drawWidth -= clipX;
-    const int clipY = y < 0 ? -y : 0;
-    drawHeight -= clipY;
-    const int sourceX = static_cast<int>(record.u0 * 256.0f + clipX);
-    const float sourceY = record.v0 * 256.0f + clipY;
+    int width = drawWidth - clipX;
+    int height = drawHeight - clipY;
+    if (drawWidth - clipX < 0) {
+      width = 0;
+    }
+    if (drawHeight - clipY < 0) {
+      height = 0;
+    }
+
+    int sourceX = static_cast<int>(record.u0 * 256.0f + clipX);
+    int sourceY = static_cast<int>(record.v0 * 256.0f + clipY);
+    if (sourceX < 0) {
+      sourceX = 0;
+    }
+    if (sourceY < 0) {
+      sourceY = 0;
+    }
+
     if (this->geometry.surface) {
-      const int top = static_cast<int>(sourceY);
       this->geometry.surface->DrawSurface(
-        left, y >= 0 ? y : 0, texture, sourceX >= 0 ? sourceX : 0, top >= 0 ? top : 0, drawWidth >= 0 ? drawWidth : 0, drawHeight >= 0 ? drawHeight : 0,
-        cell.mirrored, image->doubleWidth + 1, image->doubleHeight + 1, 0
+        x, y, texture, sourceX, sourceY, width, height, cell.mirrored, image->doubleWidth + 1, image->doubleHeight + 1, 0
       );
     }
   }

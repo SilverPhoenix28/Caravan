@@ -68,6 +68,14 @@ CRuneSystemMgr::CRuneSystemMgr() : m_emptyItem(), m_requestPending(false), m_sel
 RuneData::RuneData() : m_kind(1), m_active(false), m_id(0), m_name("NoName"), m_resName("NoData"), m_tagId(0), m_activeType(1) {
 }
 
+// OFFSET: 0x007659D0
+// FUNCTION: fn_48680
+RuneData::~RuneData() = default;
+
+// OFFSET: 0x00765A30
+// FUNCTION: fn_48681
+RuneSetData::~RuneSetData() = default;
+
 // OFFSET: 0x007657D0
 // FUNCTION: fn_08104
 CRuneSystemMgr::~CRuneSystemMgr() {
@@ -191,11 +199,13 @@ CTagData* CRuneSystemMgr::GetTag(int tagId) {
     tagId = this->m_selectTag;
   }
 
-  if (tagId > 0) {
-    for (std::vector<CTagData*>::iterator it = this->m_tags.begin(); it != this->m_tags.end(); ++it) {
-      if (tagId == (*it)->m_id) {
-        return *it;
-      }
+  if (tagId <= 0) {
+    return nullptr;
+  }
+
+  for (std::vector<CTagData*>::iterator it = this->m_tags.begin(); it != this->m_tags.end(); ++it) {
+    if (tagId == (*it)->m_id) {
+      return *it;
     }
   }
 
@@ -774,8 +784,7 @@ void CRuneSystemMgr::SetSelectTag(int tagId) {
   if (this->m_tags.empty()) {
     return;
   }
-  const auto hasTag = [&]() { return this->GetTag(tagId) != nullptr; };
-  if (hasTag()) {
+  if (this->GetTag(tagId) != nullptr) {
     this->m_selectTag = tagId;
   } else {
     this->m_selectTag = this->m_tags.front()->m_id;

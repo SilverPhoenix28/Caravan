@@ -402,9 +402,9 @@ __declspec(safebuffers) void CEffectPrim::RenderSegmentSprites(matrix& wtm) {
         quad.bottom = bottom;
         quad.right = right;
         quad.image = image;
-        short alpha = static_cast<short>(cell.colorChannels.alpha * g_segmentSpriteAlphaScale);
-        quad.bottomRhw = g_projectionDepthNumerator / ((bottom - screenY) * g_tangent + depth) + 0.0001f;
-        quad.topRhw = g_projectionDepthNumerator / ((top - screenY) * g_tangent + depth) + 0.0001f;
+        short alpha = static_cast<short>(cell.colorChannels.alpha * 0.85f);
+        quad.bottomRhw = 1.0f / ((bottom - screenY) * g_tangent + depth) + 0.0001f;
+        quad.topRhw = 1.0f / ((top - screenY) * g_tangent + depth) + 0.0001f;
         if ((this->state.pattern & 0x200) != 0) {
           if (this->state.slots[ec].flag1[0] == 0) {
             quad.color = (((((alpha << 8) + cell.colorChannels.red) << 8) + cell.colorChannels.green) << 8) + cell.colorChannels.blue;
@@ -417,13 +417,13 @@ __declspec(safebuffers) void CEffectPrim::RenderSegmentSprites(matrix& wtm) {
         quad.angle = static_cast<float>(cell.rotation) + this->state.roll;
         this->DrawQuad(quad, sprite->palette, 5, 0.0f, 0.0f, 0);
 
-        quad.top -= g_effectIconRadius;
-        quad.bottom += g_effectIconRadius;
-        quad.right += g_effectIconRadius;
-        quad.left -= g_effectIconRadius;
-        alpha = static_cast<short>(cell.colorChannels.alpha * g_depthAverageHalf);
-        quad.bottomRhw = g_projectionDepthNumerator / ((bottom - screenY) * g_tangent + depth) + g_trailGlowBias;
-        quad.topRhw = g_projectionDepthNumerator / ((top - screenY) * g_tangent + depth) + g_trailGlowBias;
+        quad.top -= 4.0f;
+        quad.bottom += 4.0f;
+        quad.left -= 4.0f;
+        quad.right += 4.0f;
+        alpha = static_cast<short>(cell.colorChannels.alpha * 0.5f);
+        quad.bottomRhw = 1.0f / ((bottom - screenY) * g_tangent + depth) + g_trailGlowBias;
+        quad.topRhw = 1.0f / ((top - screenY) * g_tangent + depth) + g_trailGlowBias;
         if ((this->state.pattern & 0x200) != 0) {
           if (this->state.slots[ec].flag1[0] == 0) {
             quad.color = (((alpha << 8) + cell.colorChannels.red) << 16) + 0x3737;
@@ -451,7 +451,7 @@ void CEffectPrim::RenderGroundSquare(matrix& wtm) {
       continue;
     }
 
-    const int angle = this->state.slots[ec].rotStart;
+    int angle = this->state.slots[ec].rotStart;
     float cosA = g_cosTable[angle];
     float sinA = g_sinTable[angle];
     const double radius = (g_sinTable[this->state.slots[ec].riseAngle] + 1.0f) * (this->state.slots[ec].distance * 0.1f) + this->state.slots[ec].distance * 0.8;
@@ -459,21 +459,30 @@ void CEffectPrim::RenderGroundSquare(matrix& wtm) {
     this->state.slots[ec].vecBPre.x = static_cast<float>(cosA * radius);
     this->state.slots[ec].vecBPre.z = static_cast<float>(sinA * radius);
     this->state.slots[ec].vecBPre.y = this->state.slots[ec].height[0];
-    int angle2 = angle + (angle < 270 ? 90 : -270);
-    cosA = g_cosTable[angle2];
-    sinA = g_sinTable[angle2];
+    angle += 90;
+    if (angle >= 360) {
+      angle -= 360;
+    }
+    cosA = g_cosTable[angle];
+    sinA = g_sinTable[angle];
     this->state.slots[ec].vecBNow.y = this->state.slots[ec].height[0];
     this->state.slots[ec].vecBNow.x = static_cast<float>(cosA * radius);
     this->state.slots[ec].vecBNow.z = static_cast<float>(sinA * radius);
-    angle2 += angle2 + 90 < 360 ? 90 : -270;
-    cosA = g_cosTable[angle2];
-    sinA = g_sinTable[angle2];
+    angle += 90;
+    if (angle >= 360) {
+      angle -= 360;
+    }
+    cosA = g_cosTable[angle];
+    sinA = g_sinTable[angle];
     this->state.slots[ec].vecTNow.y = this->state.slots[ec].height[0];
     this->state.slots[ec].vecTNow.x = static_cast<float>(cosA * radius);
     this->state.slots[ec].vecTNow.z = static_cast<float>(sinA * radius);
-    const int angle4 = angle2 + (angle2 + 90 < 360 ? 90 : -270);
-    cosA = g_cosTable[angle4];
-    sinA = g_sinTable[angle4];
+    angle += 90;
+    if (angle >= 360) {
+      angle -= 360;
+    }
+    cosA = g_cosTable[angle];
+    sinA = g_sinTable[angle];
     this->state.slots[ec].vecTPre.y = this->state.slots[ec].height[0];
     this->state.slots[ec].vecTPre.x = static_cast<float>(cosA * radius);
     this->state.slots[ec].vecTPre.z = static_cast<float>(sinA * radius);
@@ -906,29 +915,29 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
       if (leftAngle < 0) {
         leftAngle += 360;
       }
-      int rightAngle = angle + 15;
-      if (rightAngle >= 360) {
-        rightAngle -= 360;
-      }
-      const int high = angle + 15;
-      const int low = angle - 15;
-      const int backRightAngle = high < 180 ? high + 180 : high - 180;
-      const int backLeftAngle = low + 180 >= 360 ? low + 180 - 360 : low + 180;
       const float base = this->state.slots[ec].height[0];
       vector3d left;
       left.z = size * g_sinTable[leftAngle];
       const float rotCos = g_cosTable[this->state.slots[ec].rotStart];
       const float rotSin = g_sinTable[this->state.slots[ec].rotStart];
       left.x = size * g_cosTable[leftAngle] * rotCos;
+      int rightAngle = angle + 15;
+      if (rightAngle >= 360) {
+        rightAngle -= 360;
+      }
       left.y = size * g_cosTable[leftAngle] * rotSin + base;
       vector3d right;
       right.z = size * g_sinTable[rightAngle];
       right.x = size * g_cosTable[rightAngle] * rotCos;
       right.y = size * g_cosTable[rightAngle] * rotSin + base;
+      const int high = angle + 15;
+      const int low = angle - 15;
+      const int backRightAngle = high < 180 ? high + 180 : high - 180;
       vector3d backRight;
       backRight.z = size * g_sinTable[backRightAngle];
       backRight.x = size * g_cosTable[backRightAngle] * rotCos;
       backRight.y = size * g_cosTable[backRightAngle] * rotSin + base;
+      const int backLeftAngle = low + 180 >= 360 ? low + 180 - 360 : low + 180;
       vector3d backLeft;
       backLeft.z = size * g_sinTable[backLeftAngle];
       backLeft.x = size * g_cosTable[backLeftAngle] * rotCos;
@@ -1003,18 +1012,10 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
       tail.y = 0.0f;
       tail.z = remain * g_sinTable[dir];
 
-      vec1.x = backRight.x + bend0.x + bend1.x + bend2.x + bend3.x + bend4.x + bend5.x + tail.x;
-      vec1.y = backRight.y + bend0.y + bend1.y + bend2.y + bend3.y + bend4.y + bend5.y + tail.y;
-      vec1.z = backRight.z + bend0.z + bend1.z + bend2.z + bend3.z + bend4.z + bend5.z + tail.z;
-      vec2.x = left.x + bend0.x + bend1.x + bend2.x + bend3.x + bend4.x + bend5.x + tail.x;
-      vec2.y = left.y + bend0.y + bend1.y + bend2.y + bend3.y + bend4.y + bend5.y + tail.y;
-      vec2.z = left.z + bend0.z + bend1.z + bend2.z + bend3.z + bend4.z + bend5.z + tail.z;
-      vec3.x = right.x + bend0.x + bend1.x + bend2.x + bend3.x + bend4.x + bend5.x + tail.x;
-      vec3.y = right.y + bend0.y + bend1.y + bend2.y + bend3.y + bend4.y + bend5.y + tail.y;
-      vec3.z = right.z + bend0.z + bend1.z + bend2.z + bend3.z + bend4.z + bend5.z + tail.z;
-      vec4.x = backLeft.x + bend0.x + bend1.x + bend2.x + bend3.x + bend4.x + bend5.x + tail.x;
-      vec4.y = backLeft.y + bend0.y + bend1.y + bend2.y + bend3.y + bend4.y + bend5.y + tail.y;
-      vec4.z = backLeft.z + bend0.z + bend1.z + bend2.z + bend3.z + bend4.z + bend5.z + tail.z;
+      vec1 = bend0 + backRight + bend1 + bend2 + bend3 + bend4 + bend5 + tail;
+      vec2 = bend0 + left + bend1 + bend2 + bend3 + bend4 + bend5 + tail;
+      vec3 = bend0 + right + bend1 + bend2 + bend3 + bend4 + bend5 + tail;
+      vec4 = bend0 + backLeft + bend1 + bend2 + bend3 + bend4 + bend5 + tail;
 
       if (dist > 100.0f) {
         break;
@@ -1031,8 +1032,9 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
     for (short step = 0; step < 7; ++step) {
       const float size = this->state.slots[ec].maxHeight;
       const float dist = step * size + this->state.slots[ec].height[10];
+      const float firstBendDistance = g_fireflyGroundOffset;
       short angle = this->state.slots[ec].riseAngle;
-      if (dist > 20.0f) {
+      if (dist > firstBendDistance) {
         angle += 5;
       }
       if (dist > 33.0f) {
@@ -1058,29 +1060,29 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
       if (leftAngle < 0) {
         leftAngle += 360;
       }
-      int rightAngle = angle + 25;
-      if (rightAngle >= 360) {
-        rightAngle -= 360;
-      }
-      const int high = angle + 25;
-      const int low = angle - 25;
-      const int backRightAngle = high < 180 ? high + 180 : high - 180;
       const float base = this->state.slots[ec].height[0];
-      const int backLeftAngle = low + 180 >= 360 ? low + 180 - 360 : low + 180;
       vector3d left;
       left.z = size * g_sinTable[leftAngle];
       const float rotCos = g_cosTable[this->state.slots[ec].rotStart];
       const float rotSin = g_sinTable[this->state.slots[ec].rotStart];
       left.x = size * g_cosTable[leftAngle] * rotCos;
+      int rightAngle = angle + 25;
+      if (rightAngle >= 360) {
+        rightAngle -= 360;
+      }
       left.y = size * g_cosTable[leftAngle] * rotSin + base;
       vector3d right;
       right.z = size * g_sinTable[rightAngle];
       right.x = size * g_cosTable[rightAngle] * rotCos;
       right.y = size * g_cosTable[rightAngle] * rotSin + base;
+      const int high = angle + 25;
+      const int low = angle - 25;
+      const int backRightAngle = high < 180 ? high + 180 : high - 180;
       vector3d backRight;
       backRight.z = size * g_sinTable[backRightAngle];
       backRight.x = size * g_cosTable[backRightAngle] * rotCos;
       backRight.y = size * g_cosTable[backRightAngle] * rotSin + base;
+      const int backLeftAngle = low + 180 >= 360 ? low + 180 - 360 : low + 180;
       vector3d backLeft;
       backLeft.z = size * g_sinTable[backLeftAngle];
       backLeft.x = size * g_cosTable[backLeftAngle] * rotCos;
@@ -1089,10 +1091,10 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
       float remain = dist;
       int dir = this->state.slots[ec].riseAngle;
       vector3d bend0{};
-      if (dist > g_fireflyGroundOffset) {
-        remain = dist - g_fireflyGroundOffset;
-        bend0.x = g_cosTable[dir] * g_fireflyGroundOffset;
-        bend0.z = g_sinTable[dir] * g_fireflyGroundOffset;
+      if (dist > firstBendDistance) {
+        remain = dist - firstBendDistance;
+        bend0.x = g_cosTable[dir] * firstBendDistance;
+        bend0.z = g_sinTable[dir] * firstBendDistance;
       }
       vector3d bend1{};
       if (dist > 33.0f) {
@@ -1144,7 +1146,7 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
         bend5.x = g_cosTable[dir] * g_fireflyModeThirteen;
         bend5.z = g_sinTable[dir] * g_fireflyModeThirteen;
       }
-      if (dist > 20.0f) {
+      if (dist > firstBendDistance) {
         dir += 5;
         if (dir >= 360) {
           dir -= 360;
@@ -1155,18 +1157,10 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
       tail.y = 0.0f;
       tail.z = remain * g_sinTable[dir];
 
-      vec1.x = backRight.x + bend0.x + bend1.x + bend2.x + bend3.x + bend4.x + bend5.x + tail.x;
-      vec1.y = backRight.y + bend0.y + bend1.y + bend2.y + bend3.y + bend4.y + bend5.y + tail.y;
-      vec1.z = backRight.z + bend0.z + bend1.z + bend2.z + bend3.z + bend4.z + bend5.z + tail.z;
-      vec2.x = left.x + bend0.x + bend1.x + bend2.x + bend3.x + bend4.x + bend5.x + tail.x;
-      vec2.y = left.y + bend0.y + bend1.y + bend2.y + bend3.y + bend4.y + bend5.y + tail.y;
-      vec2.z = left.z + bend0.z + bend1.z + bend2.z + bend3.z + bend4.z + bend5.z + tail.z;
-      vec3.x = right.x + bend0.x + bend1.x + bend2.x + bend3.x + bend4.x + bend5.x + tail.x;
-      vec3.y = right.y + bend0.y + bend1.y + bend2.y + bend3.y + bend4.y + bend5.y + tail.y;
-      vec3.z = right.z + bend0.z + bend1.z + bend2.z + bend3.z + bend4.z + bend5.z + tail.z;
-      vec4.x = backLeft.x + bend0.x + bend1.x + bend2.x + bend3.x + bend4.x + bend5.x + tail.x;
-      vec4.y = backLeft.y + bend0.y + bend1.y + bend2.y + bend3.y + bend4.y + bend5.y + tail.y;
-      vec4.z = backLeft.z + bend0.z + bend1.z + bend2.z + bend3.z + bend4.z + bend5.z + tail.z;
+      vec1 = bend0 + backRight + bend1 + bend2 + bend3 + bend4 + bend5 + tail;
+      vec2 = bend0 + left + bend1 + bend2 + bend3 + bend4 + bend5 + tail;
+      vec3 = bend0 + right + bend1 + bend2 + bend3 + bend4 + bend5 + tail;
+      vec4 = bend0 + backLeft + bend1 + bend2 + bend3 + bend4 + bend5 + tail;
 
       if (dist > 100.0f) {
         break;
@@ -1390,9 +1384,9 @@ __declspec(safebuffers) void CEffectPrim::RenderPillarSquares(matrix& wtm) {
     this->state.slots[ec].vecTNow += slot.vecBNow;
 
     vec1 = this->state.slots[ec].vecTPre;
+    vec1.y -= this->state.slots[ec].height[12];
     vec2 = this->state.slots[ec].vecTNow;
     vec2.y -= this->state.slots[ec].height[12];
-    vec1.y -= this->state.slots[ec].height[12];
 
     unsigned char shade;
     if (ec == 0) {

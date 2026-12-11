@@ -1319,47 +1319,50 @@ void UIGuildSkillWnd::Paint() {
     if (index < this->m_scrollTop * this->m_columns) {
       ++skill;
       ++index;
-      continue;
-    }
-
-    const int x = drawn % this->m_columns * 32;
-    const int y = drawn / this->m_columns * 34;
-    if (this->m_hoverIndex == index) {
-      unsigned red, green, blue;
-      g_skinInfo.PaletteChannels(6, 2, red, green, blue);
-      if (skill->level == 0) {
-        g_skinInfo.PaletteChannels(10, 2, red, green, blue);
-      } else if (skill->spCost == 0) {
-        g_skinInfo.PaletteChannels(14, 2, red, green, blue);
-      }
-      this->FillRegion(x + 104, y + 43, 164, 28, RGB(red, green, blue));
-    }
-
-    char text[80];
-    g_session.ItemBitmapPath(skill->name, text);
-    CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(text)));
-    this->DrawBitmap(x + 44, y + 45, bitmap, true);
-    unsigned gray;
-    if (skill->level != 0) {
-      std::sprintf(text, g_serviceType == ServiceBrazil ? "Nv : %d" : "Lv : %d", skill->level);
-      this->DrawTextAt(x + 113, y + 58, text, 0, 0, 12, 0, 0, 0);
-      if (skill->type == SKILLTYPE_PASSIVE) {
-        std::sprintf(text, LookupMessage(MSI_PASSIVE));
-      } else {
-        std::sprintf(text, "Sp : %d", skill->spCost);
-      }
-      this->DrawTextAt(x + 212, y + 58, text, 0, 0, 12, 0, 0, 0);
-      gray = 0;
     } else {
-      gray = 120;
-    }
+      const int x = drawn % this->m_columns * 32;
+      const int y = drawn / this->m_columns * 34;
+      if (this->m_hoverIndex == index) {
+        unsigned red, green, blue;
+        g_skinInfo.PaletteChannels(6, 2, red, green, blue);
+        if (skill->level == 0) {
+          g_skinInfo.PaletteChannels(10, 2, red, green, blue);
+        } else if (skill->spCost == 0) {
+          g_skinInfo.PaletteChannels(14, 2, red, green, blue);
+        }
+        this->FillRegion(x + 104, y + 43, 164, 28, RGB(red, green, blue));
+      }
 
-    this->DrawTextAt(x + 112, y + 46, skill->DisplayName(), 0, 0, 12, RGB(gray, gray, gray), 0, 0);
-    ++drawn;
-    ++skill;
-    ++index;
-    if (drawn == this->m_visibleRows * this->m_columns) {
-      break;
+      char text[80];
+      g_session.ItemBitmapPath(skill->name, text);
+      CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(text)));
+      this->DrawBitmap(x + 44, y + 45, bitmap, true);
+      unsigned gray;
+      if (skill->level != 0) {
+        if (g_serviceType == ServiceBrazil) {
+          std::sprintf(text, "Nv : %d", skill->level);
+        } else {
+          std::sprintf(text, "Lv : %d", skill->level);
+        }
+        this->DrawTextAt(x + 113, y + 58, text, 0, 0, 12, 0, 0, 0);
+        if (skill->type == SKILLTYPE_PASSIVE) {
+          std::sprintf(text, LookupMessage(MSI_PASSIVE));
+        } else {
+          std::sprintf(text, "Sp : %d", skill->spCost);
+        }
+        this->DrawTextAt(x + 212, y + 58, text, 0, 0, 12, 0, 0, 0);
+        gray = 0;
+      } else {
+        gray = 120;
+      }
+
+      this->DrawTextAt(x + 112, y + 46, skill->DisplayName(), 0, 0, 12, RGB(gray, gray, gray), 0, 0);
+      ++drawn;
+      ++skill;
+      ++index;
+      if (drawn == this->m_visibleRows * this->m_columns) {
+        break;
+      }
     }
   }
 
@@ -3060,15 +3063,21 @@ void UIGuildInfoManageWnd::CompressEmblem(const char* name) {
   char path[128];
   std::sprintf(path, "..\\emblem\\%s", name);
   CFile file;
-  if (file.Open(path, 0, true, false)) {
-    CBitmapRes bitmap;
-    const std::uint32_t size = file.GetSize();
-    if (bitmap.Decode(name, file.GetData(), size, false) && bitmap.image.width == 24 && bitmap.image.height == 24) {
-      this->m_emblemSize = compressBound(size);
-      this->m_emblemData = new unsigned char[this->m_emblemSize];
-      compress(this->m_emblemData, &this->m_emblemSize, static_cast<const Bytef*>(file.GetData()), size);
-    }
+  if (!file.Open(path, 0, true, false)) {
+    return;
   }
+
+  CBitmapRes bitmap;
+  const std::uint32_t size = file.GetSize();
+  if (!bitmap.Decode(name, file.GetData(), size, false)) {
+    return;
+  }
+  if (bitmap.image.width != 24 || bitmap.image.height != 24) {
+    return;
+  }
+  this->m_emblemSize = compressBound(size);
+  this->m_emblemData = new unsigned char[this->m_emblemSize];
+  compress(this->m_emblemData, &this->m_emblemSize, static_cast<const Bytef*>(file.GetData()), size);
 }
 
 // OFFSET: 0x009611B0
@@ -3230,7 +3239,9 @@ int UIGuildInfoManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
             g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_REGIST_FAILED_INCORRECT_SIZE), 0, true, false, 0, "메시지", 280, 120, 0);
           } else {
             std::string uploadPath = FormatOwnedString("emblem\\%s", name.c_str());
-            if (!g_emblemDataMgr->Upload(this->m_guildId, uploadPath)) {
+            CEmblemDataMgr* emblemManager = g_emblemDataMgr;
+            const int guildId = this->m_guildId;
+            if (!emblemManager->Upload(guildId, uploadPath)) {
               g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_UPLOAD_FAILED_BUSY), 0, true, false, 0, "메시지", 280, 120, 0);
             }
           }

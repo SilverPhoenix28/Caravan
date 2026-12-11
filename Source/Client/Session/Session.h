@@ -254,17 +254,6 @@ struct PendingActorNames {
 static_assert(sizeof(PendingActorNames) == 0x8);
 #endif
 
-struct SessionTraits {
-  SessionTraits();
-
-  /* 0000 */ std::map<int, int> stats;
-  /* 0008 */ int bonus[6];
-  /* 0020 */ std::int64_t points[6];
-};
-#if defined(_WIN32) && !defined(_WIN64)
-static_assert(sizeof(SessionTraits) == 0x50);
-#endif
-
 enum AdminSubMode : int {
   ADMIN_SUBMODE_MONSTER_ACTION_VALIDATION = 1,
   ADMIN_SUBMODE_EXP_DEBUG = 2,
@@ -441,7 +430,7 @@ public:
   /* 1604 */ std::uint32_t m_aid;
   /* 1608 */ std::uint32_t m_gid;
   /* 160C */ char m_navigationPlayerMap[0x14];
-  /* 1620 */ float unknown_1620[2];
+  /* 1620 */ float replayCharacterValues[2];
   /* 1628 */ int m_job;
   /* 162C */ unsigned char padding_162C[4];
   /* 1630 */ std::int64_t m_exp;
@@ -833,7 +822,9 @@ public:
   /* 7FA8 */ CInstantVar m_options;
   /* 7FB4 */ AutomaticSkills m_automaticSkills;
   /* 7FBC */ int extraInventorySlots;
-  /* 7FC0 */ SessionTraits m_traits;
+  /* 7FC0 */ std::map<int, int> m_traitStats;
+  /* 7FC8 */ int m_traitBonus[6];
+  /* 7FE0 */ std::int64_t m_traitPoints[6];
   /* 8010 */ CMCStoreInfoBackup m_storeInfoBackup;
   /* 8074 */ int madogearType;
   /* 8078 */ std::vector<const char*> m_jobSpriteNames;
@@ -919,13 +910,14 @@ public:
   void SaveOptionInfo();
   void LoadNavigationScripts();
   bool IsNavigationAllowed() const;
+  bool IsNavigationActive();
   void LoadRobeAlpha();
   void LoadDamageSkinSettings();
   BOOL LoadExceptionMinimapNameTable();
   BOOL LoadMapNameTable();
   BOOL LoadMapPosTable();
   BOOL ScaleMapPositions();
-  bool InitFogParameterTable();
+  BOOL InitFogParameterTable();
   void SetCostumeItem(unsigned int index, const ITEM_INFO& item);
   void SetEquippedItem(unsigned int index, const ITEM_INFO& item);
   void ClearHomunStatus();
@@ -1175,7 +1167,7 @@ public:
   void LoadExternalSettings();
   void ReloadLanguageTables();
   bool AddInventoryItem(const ITEM_INFO& item, unsigned char refresh);
-  void AddShopItem(const RawItemBasic& item, int quantity, std::uint16_t padding_006C);
+  void AddShopItem(const RawItemBasic& item, int quantity, std::uint16_t priceFactor);
   void AddShopItem(const RawItemBasic& item, int mode);
   bool AddMerchantPurchaseSavedItem(const ITEM_INFO& item, unsigned char alternate, unsigned char refresh);
   bool AddMerchantShopItem(const ITEM_INFO& item);
@@ -1335,7 +1327,7 @@ public:
   void InitWeaponHitWaveNames();
   const std::vector<std::string>* GetMapViewParameters(const char* rswName, int* found);
   void LoadLuaDataFiles();
-  bool LoadMapViewParameters();
+  BOOL LoadMapViewParameters();
   void InitCommandTables();
   void InitJobKeyNames();
   void InitResourceNameTables();

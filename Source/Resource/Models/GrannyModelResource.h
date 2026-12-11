@@ -206,7 +206,7 @@ class GrannyAnimationLibrary {
 public:
   ~GrannyAnimationLibrary();
   bool Load(const char* name, int job, int action);
-  granny_animation* GetAnimation(unsigned job, unsigned action);
+  granny_animation* GetAnimation(int job, int action);
   granny_animation* LoadAnimation(const GrannyModelInstance* instance, char* name, const char* suffix);
   void InitializeMesh(GrannyMeshEntry& entry, granny_mesh* mesh, granny_model_instance* instance);
   void InstantiateModel(GrannyModelInstance* target, const granny_model* model);
@@ -214,6 +214,7 @@ public:
   void FreeInstance();
   void Release();
   granny_file* ReadAnimationFile(const char* name, const char* suffix);
+  granny_file* ReadModelFile(const char* name, const char* suffix);
   void SetAnimationDuration(float duration);
 
   /* 0000 */ float animationDuration;

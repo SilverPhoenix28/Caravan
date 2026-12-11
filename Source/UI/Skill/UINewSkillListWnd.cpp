@@ -321,8 +321,8 @@ void UINewSkillListWnd::DrawSkillList() {
       }
 
       const int current = this->SkillAt(index, true).level;
-      const int green = it->level > current ? 0 : shade;
-      const int red = it->level > current ? 255 : shade;
+      const int red = level > current ? 255 : shade;
+      const int green = level > current ? 0 : shade;
       const int textX = x + 112;
       const int textY = y + 47;
       const bool usesLevel = CSkillInfo::UsesLevel(static_cast<int>(it->id));
@@ -523,8 +523,9 @@ std::list<CSkillInfo>& UINewSkillListWnd::SkillList(int tab, bool live) {
 // OFFSET: 0x009B0820
 // FUNCTION: fn_13810
 void UINewSkillListWnd::InitTabs() {
-  const bool noInitialTabs = this->m_tabs->labels.size() == 0;
+  int initialTabCount = this->m_tabs->labels.size();
   const char* defaultTabs[4] = {};
+  const char* jobTabs[4] = {};
   const char* func = OBFUSCATE_ARRAY_TEXT("JobSkillTab_GetTabName", 0x03772763F96D9DA5ULL, char);
   g_session.m_hotkeyScript->Call(func, "d>ssss", 0, &defaultTabs[0], &defaultTabs[1], &defaultTabs[2], &defaultTabs[3]);
 
@@ -740,10 +741,10 @@ void UINewSkillListWnd::InitTabs() {
     break;
   }
 
-  const char* jobTabs[4] = {};
   g_session.m_hotkeyScript->Call(func, "d>ssss", jobKey, &jobTabs[0], &jobTabs[1], &jobTabs[2], &jobTabs[3]);
 
-  for (int i = this->m_tabs->labels.size(); i < 4; ++i) {
+  UITabControl* tabs = this->m_tabs;
+  for (int i = tabs->labels.size(); i < 4; ++i) {
     if (g_session.m_skillBundle.GroupSize(i) > 0) {
       const char* name = jobTabs[i];
       if (!name) {
@@ -754,10 +755,10 @@ void UINewSkillListWnd::InitTabs() {
     }
   }
 
-  if (noInitialTabs) {
-    this->m_tabs->AddTab(LookupMessage(MSI_ETC), "");
+  if (initialTabCount == 0) {
+    tabs->AddTab(LookupMessage(MSI_ETC), "");
   }
-  this->m_tabs->activeTabIndex = this->m_tab;
+  tabs->activeTabIndex = this->m_tab;
 }
 
 // OFFSET: 0x009B0E40
@@ -1224,6 +1225,7 @@ void UINewSkillListWnd::UpdateScrollBar() {
 
   this->m_scrollBar->Move(this->geometry.width - 15, 20);
 
+  const int visibleRows = this->m_visibleRows;
   const std::list<CSkillInfo>& list = this->SkillList(this->m_tab, false);
   int total = 0;
   if (g_session.m_simplifiedSkillList != 0) {
@@ -1233,14 +1235,15 @@ void UINewSkillListWnd::UpdateScrollBar() {
     for (auto skillIt = list.begin(); skillIt != list.end(); ++skillIt) {
       const CSkillInfo& skill = *skillIt;
       const int key = static_cast<int>(skill.treePosition);
-      maxKey = (std::max)(key, maxKey);
+      if (key > maxKey) {
+        maxKey = key;
+      }
     }
 
     const int count = maxKey + 1;
     total = count / this->m_columns + (count % this->m_columns != 0);
   }
 
-  const int visibleRows = this->m_visibleRows;
   int maxScroll = total - visibleRows;
   if (maxScroll < 0) {
     maxScroll = 0;
@@ -1423,8 +1426,7 @@ int UINewSkillListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
       break;
     case ID_PLUS: {
       const int next = this->m_tab + 1;
-      UITabControl* tabs = this->m_tabs;
-      tabs->SelectTab(next != tabs->TabCount() ? next : 0);
+      this->m_tabs->SelectTab(next != this->m_tabs->TabCount() ? next : 0);
       break;
     }
     default: {

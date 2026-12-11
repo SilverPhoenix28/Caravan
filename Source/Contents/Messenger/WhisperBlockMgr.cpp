@@ -97,15 +97,13 @@ void CWhisperBlockMgr::Reset() {
 }
 
 #if !defined(RODECOMP_PORT)
-struct SpriteLayerResourcesMapDtor {
-  /* 0000 */ std::map<int, std::pair<CSprRes*, CActRes*>> m_layers;
+struct SpriteLayerResourcesMapDtor : std::map<int, std::pair<CSprRes*, CActRes*>>::_Mybase {
   ~SpriteLayerResourcesMapDtor();
 };
 
 // OFFSET: 0x007D46A0
 // FUNCTION: fn_47693
 SpriteLayerResourcesMapDtor::~SpriteLayerResourcesMapDtor() {
-  this->m_layers.clear();
 }
 
 template <>
@@ -116,8 +114,7 @@ inline std::map<std::string, int>::_Mybase::~_Tree() noexcept {
   scary->_Erase_head(this->_Getal());
 }
 
-struct MapStringIntDtor {
-  /* 0000 */ std::map<std::string, int> m_map;
+struct MapStringIntDtor : std::map<std::string, int>::_Mybase {
   ~MapStringIntDtor();
 };
 
@@ -135,8 +132,7 @@ constexpr std::_Alloc_construct_ptr<AllocTreeNodeStringInt>::~_Alloc_construct_p
   }
 }
 
-struct TreeTempNodeAllocDtor {
-  /* 0000 */ std::_Tree_temp_node_alloc<AllocTreeNodeStringInt> m_node;
+struct TreeTempNodeAllocDtor : std::_Alloc_construct_ptr<AllocTreeNodeStringInt> {
   ~TreeTempNodeAllocDtor();
 };
 

@@ -31,9 +31,9 @@ void UIWindow::AddSpriteCellOverlay(
   const SpriteRleImage* rle = image;
   const SpriteFrameCell* frame = cell;
 
-  float right = static_cast<float>((static_cast<std::int16_t>(rle->doubleWidth) + 1) * rle->width + frame->x - 1) * scale * frame->scaleX * extentScale;
-  float left = static_cast<float>(frame->x) * scale * frame->scaleX;
   record.u0 = record.v0 = 0.0f;
+  float left = static_cast<float>(frame->x) * scale * frame->scaleX;
+  float right = static_cast<float>((static_cast<std::int16_t>(rle->doubleWidth) + 1) * rle->width + (frame->x - 1)) * scale * frame->scaleX * extentScale;
   float bottom = static_cast<float>((static_cast<std::int16_t>(rle->doubleHeight) + 1) * rle->height - 1 + frame->y) * scale * frame->scaleY * extentScale;
   float top = static_cast<float>(frame->y) * scale * frame->scaleY;
   CTexture* texture;
@@ -71,18 +71,26 @@ void UIWindow::AddSpriteCellOverlay(
       startX = static_cast<float>(frame->x) * scale + static_cast<float>(x);
       endX = static_cast<float>((static_cast<std::int16_t>(rle->doubleWidth) + 1) * rle->width + frame->x) * scale + static_cast<float>(x);
     }
-    const float halfHeight = (lower + g_projectionDepthNumerator - upper) * g_depthAverageHalf;
-    const float halfWidth = (endX + g_projectionDepthNumerator - startX) * g_depthAverageHalf;
+    const float halfHeight = (lower + 1.0f - upper) * 0.5f;
+    const float halfWidth = (endX + 1.0f - startX) * 0.5f;
     const float centerX = startX + halfWidth;
     const float centerY = upper + halfHeight;
-    x0 = (-halfWidth) * cosine - (-halfHeight) * sine + centerX;
-    y0 = (-halfWidth) * sine + (-halfHeight) * cosine + centerY;
-    x1 = halfWidth * cosine - (-halfHeight) * sine + centerX;
-    y1 = halfWidth * sine + (-halfHeight) * cosine + centerY;
-    x2 = (-halfWidth) * cosine - halfHeight * sine + centerX;
-    y2 = (-halfWidth) * sine + halfHeight * cosine + centerY;
-    x3 = halfWidth * cosine - halfHeight * sine + centerX;
-    y3 = halfWidth * sine + halfHeight * cosine + centerY;
+    const float rightSin = halfWidth * sine;
+    const float leftCos = -halfWidth * cosine;
+    const float bottomCos = halfHeight * cosine;
+    const float topSin = -halfHeight * sine;
+    const float bottomSin = halfHeight * sine;
+    const float topCos = -halfHeight * cosine;
+    const float rightCos = halfWidth * cosine;
+
+    x0 = leftCos - topSin + centerX;
+    y0 = topCos - rightSin + centerY;
+    x1 = rightCos - topSin + centerX;
+    y1 = rightSin - bottomCos + centerY;
+    x2 = leftCos - bottomSin + centerX;
+    y2 = bottomCos - rightSin + centerY;
+    x3 = rightCos - bottomSin + centerX;
+    y3 = bottomCos + rightSin + centerY;
   } else {
     if (!(frame->mirrored & 1)) {
       x0 = left;
@@ -102,14 +110,15 @@ void UIWindow::AddSpriteCellOverlay(
   }
 
   RenderVertex* vertices = primitive->quad;
-  vertices[0].x = x0 + g_depthAverageHalf;
-  vertices[1].x = x1 + g_depthAverageHalf;
-  vertices[0].y = y0 + g_depthAverageHalf;
-  vertices[1].y = y1 + g_depthAverageHalf;
-  vertices[2].y = y2 + g_depthAverageHalf;
-  vertices[2].x = x2 + g_depthAverageHalf;
-  vertices[3].x = x3 + g_depthAverageHalf;
-  vertices[3].y = y3 + g_depthAverageHalf;
+  const float halfPixel = 0.5f;
+  vertices[0].x = x0 + halfPixel;
+  vertices[0].y = y0 + halfPixel;
+  vertices[1].x = x1 + halfPixel;
+  vertices[1].y = y1 + halfPixel;
+  vertices[2].x = x2 + halfPixel;
+  vertices[2].y = y2 + halfPixel;
+  vertices[3].x = x3 + halfPixel;
+  vertices[3].y = y3 + halfPixel;
 
   vertices[0].z = 0.000001f;
   vertices[0].rhw = 0.999999f;

@@ -194,8 +194,8 @@ void UIHotkeyGuideWnd::OnCreate(int, int) {
   this->m_labels[221] = HotkeyGuideLabel("]", HotkeyGuideKey(508, 132, 6, 36, 0, 36), HotkeyGuideKey());
   this->m_labels[222] = HotkeyGuideLabel("'", HotkeyGuideKey(489, 171, 6, 36, 0, 36), HotkeyGuideKey());
 
-  int messages[18] = {105, 104, 283, 106, 103, 3134, 1317, 2859, 2353, 265, 3135, 2350, 3136, 2646, 3225, 3137, 574, 3138};
   int hotkeys[18] = {47, 1, 2, 9, 5, 10, 3, 8, 42, -1, 46, 38, 51, 49, 6, 37, 17, 12};
+  int messages[18] = {105, 104, 283, 106, 103, 3134, 1317, 2859, 2353, 265, 3135, 2350, 3136, 2646, 3225, 3137, 574, 3138};
   for (int i = 0; i < 18; ++i) {
     HotkeyInfo hotkey = g_session.GetHotkeyInfo(1, hotkeys[i]);
     const int message = messages[i];
@@ -214,11 +214,12 @@ void UIHotkeyGuideWnd::OnCreate(int, int) {
   int index = 0;
   for (auto entry = this->m_entries.begin(); entry != this->m_entries.end(); ++entry) {
     UIBasicButton* tab = new UIBasicButton();
+    UIWindow* const window = tab;
     tab->Configure(118, LookupMessage(entry->id));
     tab->Move(index / 6 * 246 + 26, index % 6 * 30 + 310);
     tab->SetId(entry->id);
     this->AddChild(tab);
-    this->m_tabs.push_back(tab);
+    this->m_tabs.push_back(window);
     ++index;
   }
 
@@ -338,9 +339,13 @@ int UIHotkeyGuideWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, st
 void UIHotkeyGuideWnd::DrawKey(const HotkeyGuideKey* key) {
   CBitmapRes* bitmap;
   if (key->width == 36) {
-    const char* name = key->height == 75 ? "유저인터페이스\\hotkey_guide\\bt_enter2.bmp" : "유저인터페이스\\hotkey_guide\\bt_keyboard.bmp";
-    bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(name)));
-    this->DrawBitmap(key->x, key->y, bitmap, true);
+    if (key->height == 75) {
+      bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\hotkey_guide\\bt_enter2.bmp")));
+      this->DrawBitmap(key->x, key->y, bitmap, true);
+    } else {
+      bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\hotkey_guide\\bt_keyboard.bmp")));
+      this->DrawBitmap(key->x, key->y, bitmap, true);
+    }
   } else {
     bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\hotkey_guide\\bt_left.bmp")));
     this->DrawBitmap(key->x, key->y, bitmap, true);

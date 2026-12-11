@@ -741,8 +741,8 @@ void UIMessageBox::Configure(
   this->SetSize(width, height);
   this->OnCreate(width, height);
   this->OnSize(width, height);
-  int x = (g_renderer->viewport.width - 640) / 2 + 185;
-  this->Move(x, (g_renderer->viewport.height - 480) / 2 + 180);
+  int y = (g_renderer->viewport.height - 480) / 2 + 180;
+  this->Move((g_renderer->viewport.width - 640) / 2 + 185, y);
   int inset = 0;
 
   if (icon) {
@@ -770,12 +770,12 @@ void UIMessageBox::Configure(
 
   switch (type) {
   case MESSAGE_BOX_CANCEL: {
+    int x = width - 46;
     auto* button = new UIBitmapButton();
     button->SetBitmap((prefix + names[2][0] + ".bmp").c_str(), 0, 0);
     button->SetBitmap((prefix + names[2][1] + ".bmp").c_str(), 1, 0);
     button->SetBitmap((prefix + names[2][2] + ".bmp").c_str(), 2, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
-    int x = width - 46;
     button->Move(x, height - 24);
     button->SetId(ID_CANCEL);
     this->AddChild(button);
@@ -1463,11 +1463,9 @@ int UINoticeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
       g_soundMgr->PlayWave("버튼소리.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
       FILE* file = std::fopen("notice_read.txt", "wb");
       unsigned char position;
-
       if (this->m_index <= 0 && this->m_scroll <= 255) {
         position = static_cast<unsigned char>(this->m_scroll);
-
-        if (position == this->m_bottomPositions[this->m_index] - 19) {
+        if ((position & 0xFF) == this->m_bottomPositions[this->m_index] - 19) {
           position = 255;
         } else if (position != 255) {
           position += 19;
@@ -1502,12 +1500,13 @@ int UINoticeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
       this->m_scroll = previous + static_cast<int>(a);
     }
 
-    if (this->m_scroll > this->m_bottomPositions[this->m_index] - 19) {
-      this->m_scroll = this->m_bottomPositions[this->m_index] - 19;
+    const int index = this->m_index;
+    if (this->m_scroll > this->m_bottomPositions[index] - 19) {
+      this->m_scroll = this->m_bottomPositions[index] - 19;
     }
 
-    if (this->m_scroll < this->m_scrollPositions[this->m_index]) {
-      this->m_scroll = this->m_scrollPositions[this->m_index];
+    if (this->m_scroll < this->m_scrollPositions[index]) {
+      this->m_scroll = this->m_scrollPositions[index];
     }
 
     this->LoadNotice();
@@ -1797,6 +1796,7 @@ void UINoticeWnd::OnCreate(int, int) {
   const char* names[3][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_back", "btn_back_a", "btn_back_b"}, {"btn_next", "btn_next_a", "btn_next_b"}};
   int ids[3] = {ID_OK, ID_PREV, ID_NEXT};
   int positions[3][2] = {{534, 376}, {244, 376}, {294, 376}};
+  int changed = 0;
 
   for (int index = 0; index < 3; ++index) {
     auto* button = new UIBitmapButton();
@@ -1837,7 +1837,9 @@ void UINoticeWnd::OnCreate(int, int) {
   const int patchSize = std::ftell(patch);
   std::fseek(check, 0, SEEK_END);
   const int checkSize = std::ftell(check);
-  int changed = checkSize == 0 ? 1000 : 0;
+  if (!checkSize) {
+    changed = 1000;
+  }
   char* patchText = new char[patchSize + 1];
   char* checkText = new char[checkSize + 1];
   std::fseek(patch, 0, SEEK_SET);
@@ -2063,57 +2065,6 @@ void UIReplayRECControlWnd::OnCreate(int, int) {
   this->filenameEdit->SelectAll();
   this->ApplyMode();
   this->Invalidate();
-}
-
-// OFFSET: 0x008B5A50
-// FUNCTION: fn_11750
-void UISelectReplayDataWnd::OnCreate(int width, int height) {
-  const int listWidth = width - 12;
-  const int listHeight = height - 170;
-  this->m_list = new UIReplayListBox();
-  this->m_list->Configure(6, 127, listWidth, listHeight, 0);
-  this->m_list->backgroundRed = 240;
-  this->m_list->backgroundGreen = 240;
-  this->m_list->backgroundBlue = 240;
-  this->m_list->SetId(ID_OK);
-  this->AddChild(this->m_list);
-
-  const std::string prefix(g_uiTexturePathPrefix);
-  const char* names[4][3] = {
-    {"btn_ok", "btn_ok_a", "btn_ok_b"},
-    {"btn_cancel", "btn_cancel_a", "btn_cancel_b"},
-    {"login_interface\\btn_exit", "login_interface\\btn_exit_a", "login_interface\\btn_exit_b"},
-    {"replay_interface\\btn_selectserver", "replay_interface\\btn_selectserver_a", "replay_interface\\btn_selectserver_b"},
-  };
-  int ids[4] = {ID_OK, ID_CANCEL, ID_EXIT, ID_SELECT_REPLAY};
-  int positions[4][2] = {{189, height - 25}, {-100, -100}, {234, height - 25}, {100, height - 25}};
-
-  for (int index = 0; index < 4; ++index) {
-    auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), 2, 0);
-    button->SetSize(button->BitmapWidth(), button->BitmapHeight());
-    button->Move(positions[index][0], positions[index][1]);
-    button->SetId(ids[index]);
-    this->AddChild(button);
-    if (ids[index] == 221) {
-      this->m_serverButton = button;
-    }
-  }
-
-  this->m_message0 = ID_OK;
-
-  UIStaticText** text = this->m_texts;
-  for (int y = 35; y < 110; y += 15) {
-    *text = new UIStaticText();
-    (*text)->SetSize(width - 12, 15);
-    (*text)->SetText("", 0);
-    (*text)->Move(12, y);
-    (*text)->SetColor(100, 100, 200);
-    this->AddChild(*text);
-    ++text;
-  }
 }
 
 // OFFSET: 0x008B7040
@@ -2978,92 +2929,6 @@ int UISelectReplayDataWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
   return 0;
 }
 
-// OFFSET: 0x008C2460
-// FUNCTION: fn_11820
-bool UISelectReplayDataWnd::UpdateInfo() {
-  if (ReplayFileList::Instance().Select(this->m_list->selected)) {
-    if (ReplayFileList::Instance().Open(32, 0, 0) == 1) {
-      Replay::Instance().CloseFile();
-      char buffer[100];
-      std::memset(buffer, 0, sizeof(buffer));
-      std::string service;
-      switch (Replay::Instance().header.serviceType) {
-      case ServerPrimary:
-        service = "Primary";
-        break;
-      case ServerSakray:
-        service = "Sakray";
-        break;
-      case ServerLocal:
-        service = "Local";
-        break;
-      case ServerInstantEvent:
-        service = "InstantEvent";
-        break;
-      case ServerPvp:
-        service = "PVP";
-        break;
-      case ServerPk:
-        service = "PK";
-        break;
-      default:
-        service = "Data Error";
-        this->m_texts[0]->SetTextFitted("");
-        this->m_texts[1]->SetTextFitted(LookupMessage(MSI_REPLAY_NOREPLAYFILE));
-        this->m_texts[2]->SetTextFitted("");
-        this->m_texts[3]->SetTextFitted("");
-        this->m_texts[4]->SetTextFitted("");
-        return false;
-      }
-
-      std::sprintf(buffer, LookupMessage(MSI_REPLAY_CHRVICEINFO), service.c_str());
-      this->m_texts[0]->SetTextFitted(buffer);
-      std::memset(buffer, 0, sizeof(buffer));
-
-      char name[64];
-      std::memcpy(name, Replay::Instance().header.characterName, sizeof(name));
-      std::sprintf(buffer, LookupMessage(MSI_REPLAY_CHARACTERNAME), name);
-      this->m_texts[1]->SetTextFitted(buffer);
-
-      std::sprintf(buffer, LookupMessage(MSI_REPLAY_MAPNAME), Replay::Instance().header.mapName);
-      this->m_texts[2]->SetTextFitted(buffer);
-
-      const std::uint32_t date = Replay::Instance().header.key0;
-      const std::uint32_t time = Replay::Instance().header.key1;
-      const int second = static_cast<char>(time >> 24);
-      const int minute = static_cast<char>(time >> 16);
-      const int hour = static_cast<char>(time >> 8);
-      const int day = static_cast<char>(date >> 24);
-      const int month = static_cast<char>(date >> 16);
-      const int year = date & 0xFFFF;
-      const char* recordTimeFormat = LookupMessage(MSI_REPLAY_RECORDTIME);
-      std::sprintf(buffer, recordTimeFormat, year, month, day, hour, minute, second);
-      this->m_texts[3]->SetTextFitted(buffer);
-
-      const std::uint32_t duration = Replay::Instance().Duration();
-      const int seconds = static_cast<char>(duration >> 24);
-      const int minutes = static_cast<char>(duration >> 16);
-      const int hours = duration & 0xFFFF;
-      const char* playTimeFormat = LookupMessage(MSI_REPLAY_PLAYTIME);
-      std::sprintf(buffer, playTimeFormat, hours, minutes, seconds);
-      this->m_texts[4]->SetTextFitted(buffer);
-    } else {
-      this->m_texts[0]->SetTextFitted("");
-      this->m_texts[1]->SetTextFitted(LookupMessage(MSI_REPLAY_NOREPLAYFILE));
-      this->m_texts[2]->SetTextFitted("");
-      this->m_texts[3]->SetTextFitted("");
-      this->m_texts[4]->SetTextFitted("");
-    }
-  } else {
-    this->m_texts[0]->SetTextFitted("");
-    this->m_texts[1]->SetTextFitted("");
-    this->m_texts[2]->SetTextFitted("");
-    this->m_texts[3]->SetTextFitted("");
-    this->m_texts[4]->SetTextFitted("");
-  }
-  return true;
-}
-
 // OFFSET: 0x008ABD20
 // FUNCTION: fn_45658
 void UISelectServerWnd::LoadServerSelection(const char* valueName) {
@@ -3438,7 +3303,6 @@ int UILoginWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
       this->SaveLogin();
       break;
     case ID_CLASSCOMBO: {
-      int x = 60;
       if (g_windowMgr.comboBoxWnd != nullptr) {
         g_windowMgr.CloseWindow(WID_COMBOBOXWND);
       }
@@ -3448,13 +3312,11 @@ int UILoginWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
       for (unsigned int index = 0; index < this->savedAccounts.size(); ++index) {
         list->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(this->savedAccounts[index].c_str()), 0, 0, 0);
       }
-      int height = count * 16;
+      const int height = std::min(count * 16, 48);
       list->SendMsg(nullptr, UM_SETCURITEM, 0, 0, 0, 0);
-      if (height > 48) {
-        height = 48;
-      }
       list->Resize(74, height);
       list->SendMsg(nullptr, UM_SET_CALLER_WID, WID_LOGINWND, 0, 0, 0);
+      int x = 60;
       int y = 96;
       this->ToScreen(x, y);
       list->Move(x + 1, y);

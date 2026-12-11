@@ -14,9 +14,18 @@
 // excluded from explicit instantiation, so they are only emitted where they
 // are inlined away, and GameObject.cpp's call is left unresolved. An explicit
 // instantiation here provides it.
+//
+// EquipmentProperties::CEquipmentPropertiesMgr::GetInstance (fn_05654) is
+// defined inline in Contents/Messenger/EquipmentProperties.h, while
+// Client/Application/Launcher.cpp and Client/Mode/GameModePackets.cpp call it
+// through the plain declaration in EquipmentPropertiesMgr.h. Since the rodecomp
+// sync up to c27a36f03 moved its callers into EquipmentPropertyStore.cpp, GCC
+// inlines every use there and emits no copy (Clang still does). Kept the same
+// way as CTokenizer::operator[].
 #include <list>
 #include <string>
 
+#include "Contents/Messenger/EquipmentProperties.h"
 #include "Utility/Text/Tokenizer.h"
 
 class CGameObject;
@@ -25,3 +34,6 @@ template void std::list<CGameObject*>::push_back(CGameObject*&&);
 #endif
 
 std::string& (CTokenizer::*volatile g_portKeepTokenizerIndex)(int) = &CTokenizer::operator[];
+
+EquipmentProperties::CEquipmentPropertiesMgr* (*volatile g_portKeepEquipmentPropertiesInstance)() =
+    &EquipmentProperties::CEquipmentPropertiesMgr::GetInstance;

@@ -1130,20 +1130,18 @@ void CPc::ApplyLayerEffects(
     float spread = g_jitterDistanceScale / mode->camera->camera.desiredDistance * wave;
     jitter.top = static_cast<float>(box->top) - spread - static_cast<float>(hover);
     jitter.bottom = static_cast<float>(box->bottom) + spread - static_cast<float>(hover);
-    float left = static_cast<float>(box->left) + shiftX;
-    float right = static_cast<float>(box->right) + shiftX;
-    if (left > right) {
-      left += spread;
-      right -= spread;
+    jitter.right = static_cast<float>(box->right) + shiftX;
+    jitter.left = static_cast<float>(box->left) + shiftX;
+    if (jitter.left > jitter.right) {
+      jitter.left += spread;
+      jitter.right -= spread;
     } else {
-      left -= spread;
-      right += spread;
+      jitter.left -= spread;
+      jitter.right += spread;
     }
-    jitter.left = left;
-    jitter.right = right;
     const float jitterBottomRhw = bottomRhw - g_layerDepth;
-    const float jitterTopRhw = topRhw - g_layerDepth;
     jitter.bottomRhw = jitterBottomRhw;
+    const float jitterTopRhw = topRhw - g_layerDepth;
     jitter.topRhw = jitterTopRhw;
     jitter.color = 0x64FFFFFF;
     jitter.image = image;
@@ -1155,17 +1153,15 @@ void CPc::ApplyLayerEffects(
     spread = g_jitterDistanceScale / mode->camera->camera.desiredDistance * (wave + wave + g_fireflyModeFive);
     jitter.top = static_cast<float>(box->top) - spread - static_cast<float>(hover);
     jitter.bottom = static_cast<float>(box->bottom) + spread - static_cast<float>(hover);
-    left = static_cast<float>(box->left) + shiftX;
-    right = static_cast<float>(box->right) + shiftX;
-    if (left > right) {
-      left += spread;
-      right -= spread;
+    jitter.right = static_cast<float>(box->right) + shiftX;
+    jitter.left = static_cast<float>(box->left) + shiftX;
+    if (jitter.left > jitter.right) {
+      jitter.left += spread;
+      jitter.right -= spread;
     } else {
-      left -= spread;
-      right += spread;
+      jitter.left -= spread;
+      jitter.right += spread;
     }
-    jitter.left = left;
-    jitter.right = right;
     jitter.bottomRhw = jitterBottomRhw;
     jitter.topRhw = jitterTopRhw;
     jitter.color = 0x78FFFFFF;
@@ -1176,7 +1172,7 @@ void CPc::ApplyLayerEffects(
 
   if ((this->render.flags & 0x80800) != 0 && (this->render.flags & 0x20000) == 0) {
     const float scale = this->render.scale;
-    for (int step = 1, depth = 3; depth <= 6; depth += 3, ++step) {
+    for (int step = 1, depth = 3; depth <= 6; ++step, depth += 3) {
       const unsigned char alpha = this->render.outlineAlpha;
       factor = g_renderer->ScaleDistance(distance);
       factor = g_session.GetSkillFactor(this->GetEffectiveJob(-1)) * factor * (static_cast<float>(step) * 0.01f + 1.0f);
@@ -1193,8 +1189,8 @@ void CPc::ApplyLayerEffects(
       double right;
       const int boxTop = box->top;
       if ((cell->mirrored & 1) != 0) {
-        right = static_cast<double>(offsetX + cell->x) * factor * cell->scaleX;
         left = static_cast<double>((static_cast<short>(image->doubleWidth) + 1) * image->width + cell->x + offsetX) * factor * cell->scaleX;
+        right = static_cast<double>(offsetX + cell->x) * factor * cell->scaleX;
         if (boxTop >= g_renderer->viewport.height || boxTop <= 0 || box->right >= g_renderer->viewport.width || box->left <= 0) {
           continue;
         }
@@ -1207,11 +1203,11 @@ void CPc::ApplyLayerEffects(
       }
 
       jitter.image = image;
-      jitter.right = static_cast<float>(scale * right + screenX + 1.0) + shift;
       jitter.left = static_cast<float>(scale * left + screenX) + shift;
+      jitter.right = static_cast<float>(scale * right + screenX + 1.0) + shift;
       jitter.top = top - static_cast<float>(hover);
-      jitter.bottomRhw = static_cast<float>(depth) * 0.000005f + bottomRhw + 0.00001f;
       jitter.bottom = (static_cast<float>(boxTop) - top) * g_depthAverageHalf + bottom - static_cast<float>(hover);
+      jitter.bottomRhw = static_cast<float>(depth) * 0.000005f + bottomRhw + 0.00001f;
       jitter.topRhw = static_cast<float>(depth) * 0.000005f + topRhw + 0.00001f;
       if ((this->render.flags & 0x800) != 0) {
         jitter.color = (alpha << 24) + 0x3737FF;
@@ -1231,12 +1227,12 @@ void CPc::ApplyLayerEffects(
   this->ApplySpriteJitter(quad, box, shiftX, 11, 5);
 
   if ((this->render.flags & 0x10000) != 0) {
-    const int units = this->render.effectPhase * 20;
-    const short alpha = static_cast<short>(255 - units);
+    const short phase = this->render.effectPhase;
+    const short alpha = 255 - phase * 20;
     CGameMode* mode = g_modeMgr.GetGameMode();
-    const float rise = g_jitterDistanceScale / mode->camera->camera.desiredDistance * static_cast<float>(units);
-    quad->bottom = static_cast<float>(box->bottom) - rise;
+    const float rise = g_jitterDistanceScale / mode->camera->camera.desiredDistance * static_cast<float>(phase * 20);
     quad->top = static_cast<float>(box->top) - rise;
+    quad->bottom = static_cast<float>(box->bottom) - rise;
     quad->color = (std::max<short>(alpha, 0) << 24) + 0xFFFFFF;
   }
 
@@ -1251,8 +1247,8 @@ void CPc::ApplyLayerEffects(
       alpha = 0;
     }
     const float rise = std::max(g_jitterDistanceScale / mode->camera->camera.desiredDistance * static_cast<float>(riseUnits), 0.0f);
-    quad->color = (alpha << 24) + 0xFFFFFF;
     quad->top = static_cast<float>(box->top) - rise;
+    quad->color = (alpha << 24) + 0xFFFFFF;
     quad->bottom = static_cast<float>(box->bottom) - rise;
   }
 
@@ -3276,89 +3272,89 @@ void CPlayer::ReapplySkillEffects() {
 
     switch (type) {
     case EFST_TWOHANDQUICKEN: {
-      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, ZeroVector3d(), 0.0f);
       if (effect) {
         effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_TWOHANDQUICKEN, 0, 0, 0);
       }
       break;
     }
     case EFST_ONEHANDQUICKEN: {
-      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, ZeroVector3d(), 0.0f);
       if (effect) {
         effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_TWOHANDQUICKEN, 0, 0, 0);
       }
       break;
     }
     case EFST_NJ_BUNSINJYUTSU: {
-      CRagEffect* effect = this->LaunchEffect(EF_BUNSINJYUTSU, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CRagEffect* effect = this->LaunchEffect(EF_BUNSINJYUTSU, ZeroVector3d(), 0.0f);
       if (effect) {
         effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_BUNSINJYUTSU, 0, 0, 0);
       }
       break;
     }
     case EFST_OVERTHRUST: {
-      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, ZeroVector3d(), 0.0f);
       if (effect) {
         effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_OVERTHRUST, 0, 0, 0);
       }
       break;
     }
     case EFST_OVERTHRUSTMAX: {
-      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, ZeroVector3d(), 0.0f);
       if (effect) {
         effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_OVERTHRUST, 0, 0, 0);
       }
       break;
     }
     case EFST_ENERGYCOAT: {
-      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, ZeroVector3d(), 0.0f);
       if (effect) {
         effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_ENERGYCOAT, 0, 0, 0);
       }
       break;
     }
     case EFST_SPEARQUICKEN: {
-      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CRagEffect* effect = this->LaunchEffect(EF_MAKEBLUR, ZeroVector3d(), 0.0f);
       if (effect) {
         effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_SPEARQUICKEN, 0, 0, 0);
       }
       break;
     }
     case EFST_EXPLOSIONSPIRITS:
-      this->LaunchEffect(EF_GUMGANG, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_GUMGANG, ZeroVector3d(), 0.0f);
       break;
     case EFST_STEELBODY:
-      this->LaunchEffect(EF_STEELBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      this->LaunchEffect(EF_SU_STOOP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_STEELBODY, ZeroVector3d(), 0.0f);
+      this->LaunchEffect(EF_SU_STOOP, ZeroVector3d(), 0.0f);
       break;
     case EFST_SG_SUN_WARM:
     case EFST_SG_MOON_WARM:
     case EFST_SG_STAR_WARM:
-      this->LaunchEffect(EF_DOUBLEGUMGANG, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      this->LaunchEffect(EF_REDLIGHTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_DOUBLEGUMGANG, ZeroVector3d(), 0.0f);
+      this->LaunchEffect(EF_REDLIGHTBODY, ZeroVector3d(), 0.0f);
       break;
     case EFST_ASSUMPTIO:
     case EFST_ASSUMPTIO2:
     case EFST_ASSUMPTIO_BUFF:
-      this->LaunchEffect(EF_ASSUMPTIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_ASSUMPTIO, ZeroVector3d(), 0.0f);
       break;
     case EFST_KAITE:
-      this->LaunchEffect(EF_REFLECTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_REFLECTBODY, ZeroVector3d(), 0.0f);
       break;
     case EFST_AURABLADE:
-      this->LaunchEffect(EF_AURABLADE2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_AURABLADE2, ZeroVector3d(), 0.0f);
       break;
     case EFST_BERSERK:
-      this->LaunchEffect(EF_REDBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_REDBODY, ZeroVector3d(), 0.0f);
       break;
     case EFST_LKCONCENTRATION:
-      this->LaunchEffect(EF_LKCONCENTRATION, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_LKCONCENTRATION, ZeroVector3d(), 0.0f);
       break;
     case EFST_MAGICPOWER:
-      this->LaunchEffect(EF_LIGHTBLADE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_LIGHTBLADE, ZeroVector3d(), 0.0f);
       break;
     case EFST_MOON:
-      this->LaunchEffect(EF_SPHEREWIND2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_SPHEREWIND2, ZeroVector3d(), 0.0f);
       break;
     case EFST_DEVIL1: {
       CSkillInfo skill = g_session.m_skillBundle.Lookup(0x1B9);
@@ -3370,7 +3366,7 @@ void CPlayer::ReapplySkillEffects() {
         }
         effectId += EF_DEVIL1 - 1;
         if (!this->HasId(effectId)) {
-          this->LaunchEffect(EF_BLACKDEVIL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+          this->LaunchEffect(EF_BLACKDEVIL, ZeroVector3d(), 0.0f);
           g_soundMgr->PlayWave("effect\\_blind.wav", 0.0f, -100.0f, 0.0f, 250, 40, 1.0f, 0);
         }
         for (int i = 0; i < 10; ++i) {
@@ -3378,29 +3374,29 @@ void CPlayer::ReapplySkillEffects() {
             this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_DEVIL1 + i, 0, 0, 0, 0, 0);
           }
         }
-        this->LaunchEffect(effectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+        this->LaunchEffect(effectId, ZeroVector3d(), 0.0f);
       }
       this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_STATUS_STATE, 0, 0, 0, 0, 0);
-      this->skillEffect = this->LaunchEffect(EF_STATUS_STATE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->skillEffect = this->LaunchEffect(EF_STATUS_STATE, ZeroVector3d(), 0.0f);
       break;
     }
     case EFST_SOULLINK:
       g_weatherEffect.StartDarken();
-      this->LaunchEffect(EF_ASURABODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_ASURABODY, ZeroVector3d(), 0.0f);
       break;
     case EFST_PROPERTYUNDEAD:
-      this->LaunchEffect(EF_UNDEADBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_UNDEADBODY, ZeroVector3d(), 0.0f);
       break;
     case EFST_SKE:
       g_weatherEffect.StartDarken();
       break;
     case EFST_DAURA:
-      this->LaunchEffect(EF_DOUBLEGUMGANG, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      this->LaunchEffect(EF_REDLIGHTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_DOUBLEGUMGANG, ZeroVector3d(), 0.0f);
+      this->LaunchEffect(EF_REDLIGHTBODY, ZeroVector3d(), 0.0f);
       break;
     case EFST_DBARRIER:
-      this->LaunchEffect(EF_STEELBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      this->LaunchEffect(EF_SU_STOOP, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_STEELBODY, ZeroVector3d(), 0.0f);
+      this->LaunchEffect(EF_SU_STOOP, ZeroVector3d(), 0.0f);
       break;
     case EFST_ALL_RIDING:
       this->SetRiding(1);
@@ -3418,37 +3414,37 @@ void CPlayer::ReapplySkillEffects() {
       while (this->HasId(EF_WL_TELEKINESIS_INTENSE)) {
         this->SendMsg(this, AM_DELETE_EFFECT, EF_WL_TELEKINESIS_INTENSE, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_WL_TELEKINESIS_INTENSE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_WL_TELEKINESIS_INTENSE, ZeroVector3d(), 0.0f);
       break;
     case EFST_WIDEWEB:
       while (this->HasId(EF_BOTTOM_SPIDER)) {
         this->SendMsg(this, AM_DELETE_EFFECT, EF_BOTTOM_SPIDER, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_BOTTOM_SPIDER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_BOTTOM_SPIDER, ZeroVector3d(), 0.0f);
       break;
     case EFST_BURNT:
       while (this->HasId(EF_NPC_BURNT)) {
         this->SendMsg(this, AM_DELETE_EFFECT, EF_NPC_BURNT, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_NPC_BURNT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_NPC_BURNT, ZeroVector3d(), 0.0f);
       break;
     case EFST_CHILL:
       while (this->HasId(EF_NPC_CHILL)) {
         this->SendMsg(this, AM_DELETE_EFFECT, EF_NPC_CHILL, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_NPC_CHILL, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_NPC_CHILL, ZeroVector3d(), 0.0f);
       break;
     case EFST_OFFERTORIUM:
       while (this->HasId(EF_AB_OFFERTORIUM_RING)) {
         this->SendMsg(this, AM_DELETE_EFFECT, EF_AB_OFFERTORIUM_RING, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_AB_OFFERTORIUM_RING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_AB_OFFERTORIUM_RING, ZeroVector3d(), 0.0f);
       break;
     case EFST_ZANGETSU:
       while (this->HasId(EF_BLUELIGHTBODY)) {
         this->SendMsg(this, AM_DELETE_EFFECT, EF_BLUELIGHTBODY, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_BLUELIGHTBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_BLUELIGHTBODY, ZeroVector3d(), 0.0f);
       break;
     case EFST_GENSOU:
       g_effectMgr->Retire(this->render.accountId, EF_OB_GENSOU);
@@ -3461,13 +3457,13 @@ void CPlayer::ReapplySkillEffects() {
       while (this->HasId(EF_GRAYBODY)) {
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_GRAYBODY, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_GRAYBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_GRAYBODY, ZeroVector3d(), 0.0f);
       break;
     case EFST_KAGEMUSYA:
       while (this->HasId(EF_KAGEMUSYA)) {
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_KAGEMUSYA, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_KAGEMUSYA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_KAGEMUSYA, ZeroVector3d(), 0.0f);
       break;
     case EFST_ANTI_M_BLAST:
       g_effectMgr->Retire(this->render.accountId, EF_RL_ANTI_MATERIAL_BLAST);
@@ -3485,9 +3481,9 @@ void CPlayer::ReapplySkillEffects() {
       while (this->HasId(EF_GC_DARKCROW)) {
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_GC_DARKCROW, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_GC_DARKCROW, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      this->LaunchEffect(EF_GC_DARKCROW, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      this->LaunchEffect(EF_GC_DARKCROW, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_GC_DARKCROW, ZeroVector3d(), 0.0f);
+      this->LaunchEffect(EF_GC_DARKCROW, ZeroVector3d(), 0.0f);
+      this->LaunchEffect(EF_GC_DARKCROW, ZeroVector3d(), 0.0f);
       break;
     case EFST_SPRITEMABLE:
       g_effectMgr->Retire(this->render.accountId, EF_SPRITEMABLE);
@@ -3581,20 +3577,20 @@ void CPlayer::ReapplySkillEffects() {
     case EFST_SOULFALCON:
     case EFST_SOULGOLEM:
       g_weatherEffect.StartDarken();
-      this->LaunchEffect(EF_ASURABODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_ASURABODY, ZeroVector3d(), 0.0f);
       break;
     case EFST_SOUND_OF_DESTRUCTION:
       g_effectMgr->Retire(this->render.accountId, EF_NEW_SOUNDOFDESTRUCTION_TARGET);
       g_effectMgr->Spawn(this->render.accountId, EF_NEW_SOUNDOFDESTRUCTION_TARGET, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
       break;
     case EFST_DA_CONTRACT:
-      this->LaunchEffect(EF_M04, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_M04, ZeroVector3d(), 0.0f);
       break;
     case EFST_DUPLELIGHT: {
       while (this->HasId(EF_CHOOKGI_N)) {
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_CHOOKGI_N, 0, 0, 0, 0, 0);
       }
-      CRagEffect* effect = this->LaunchEffect(EF_CHOOKGI_N, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CRagEffect* effect = this->LaunchEffect(EF_CHOOKGI_N, ZeroVector3d(), 0.0f);
       vector3d scale{2.0f, 0.0f, 0.0f};
       if (effect) {
         effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&scale), 0, 0, 0, 0);
@@ -3602,45 +3598,45 @@ void CPlayer::ReapplySkillEffects() {
       break;
     }
     case EFST_ORATIO:
-      this->LaunchEffect(EF_ORATIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_ORATIO, ZeroVector3d(), 0.0f);
       break;
     case EFST_BLOOD_SUCKER:
-      this->LaunchEffect(EF_REDBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_REDBODY, ZeroVector3d(), 0.0f);
       break;
     case EFST_STRIKING: {
       while (this->HasId(EF_MAKEHALLU2)) {
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_MAKEHALLU2, 0, 0, 0, 0, 0);
       }
-      CRagEffect* effect = this->LaunchEffect(EF_MAKEHALLU2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CRagEffect* effect = this->LaunchEffect(EF_MAKEHALLU2, ZeroVector3d(), 0.0f);
       if (effect) {
         effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_MAKEHALLU2, 0, 0, 0);
       }
       break;
     }
     case EFST_VENOMIMPRESS:
-      this->LaunchEffect(EF_VENOMIMPRESS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_VENOMIMPRESS, ZeroVector3d(), 0.0f);
       break;
     case EFST_FROSTMISTY:
-      this->LaunchEffect(EF_FROSTMISTY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_FROSTMISTY, ZeroVector3d(), 0.0f);
       break;
     case EFST_COLD:
-      this->LaunchEffect(EF_COLDSTATUS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_COLDSTATUS, ZeroVector3d(), 0.0f);
       break;
     case EFST_CAMOUFLAGE:
-      this->LaunchEffect(EF_CLOAKING2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_CLOAKING2, ZeroVector3d(), 0.0f);
       break;
     case EFST_SHADOWFORM:
-      this->LaunchEffect(EF_CLOAKING3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_CLOAKING3, ZeroVector3d(), 0.0f);
       break;
     case EFST_MANHOLE:
       g_soundMgr->PlayWave("effect\\manhole.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-      this->LaunchEffect(EF_MANHOLE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_MANHOLE, ZeroVector3d(), 0.0f);
       break;
     case EFST_STEALTHFIELD:
-      this->LaunchEffect(EF_CLOAKING2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_CLOAKING2, ZeroVector3d(), 0.0f);
       break;
     case EFST_CRYSTAL:
-      this->LaunchEffect(EF_CRYSTAL_BLUE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_CRYSTAL_BLUE, ZeroVector3d(), 0.0f);
       break;
     case EFST_SUMMON1:
     case EFST_SUMMON2:
@@ -3673,19 +3669,19 @@ void CPlayer::ReapplySkillEffects() {
         } else {
           switch (value) {
           case TETRA_BALL_FIRE:
-            ball = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_1, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0));
+            ball = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_1, ZeroVector3d(), 0, -1, 0, 0));
             ball->MoveFirstTo(type - 0x16B);
             break;
           case TETRA_BALL_WIND:
-            ball = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_3, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0));
+            ball = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_3, ZeroVector3d(), 0, -1, 0, 0));
             ball->MoveFirstTo(type - 0x16B);
             break;
           case TETRA_BALL_WATER:
-            ball = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_2, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0));
+            ball = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_2, ZeroVector3d(), 0, -1, 0, 0));
             ball->MoveFirstTo(type - 0x16B);
             break;
           case TETRA_BALL_EARTH:
-            ball = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_4, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0));
+            ball = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_4, ZeroVector3d(), 0, -1, 0, 0));
             ball->MoveFirstTo(type - 0x16B);
             break;
           }
@@ -3705,19 +3701,19 @@ void CPlayer::ReapplySkillEffects() {
       if (this->HasId(EF_LEXDIVINA) == true) {
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_LEXDIVINA, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_LEXDIVINA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_LEXDIVINA, ZeroVector3d(), 0.0f);
       break;
     case EFST_BEYOND_OF_WARCRY:
       if (this->HasId(EF_STASIS) == true) {
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_STASIS, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_STASIS, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_STASIS, ZeroVector3d(), 0.0f);
       break;
     case EFST_SATURDAY_NIGHT_FEVER:
       if (this->HasId(EF_ENERVATION7) == true) {
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_ENERVATION7, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_ENERVATION7, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_ENERVATION7, ZeroVector3d(), 0.0f);
       break;
     case EFST_EQUIPED_FLOOR:
       this->SendMsg(nullptr, AM_STATUS_CHANGE, EFST_EQUIPED_FLOOR, 1, value, 0, 0, 0);
@@ -3727,7 +3723,7 @@ void CPlayer::ReapplySkillEffects() {
       while (this->HasId(EF_MAKEHALLU)) {
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_MAKEHALLU, 0, 0, 0, 0, 0);
       }
-      CRagEffect* effect = this->LaunchEffect(EF_MAKEHALLU, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      CRagEffect* effect = this->LaunchEffect(EF_MAKEHALLU, ZeroVector3d(), 0.0f);
       if (effect) {
         effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_MAKEHALLU, 0, 0, 0);
       }
@@ -3742,10 +3738,10 @@ void CPlayer::ReapplySkillEffects() {
       if (this->HasId(EF_BLIND) == true) {
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_BLIND, 0, 0, 0, 0, 0);
       }
-      this->LaunchEffect(EF_BLIND, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_BLIND, ZeroVector3d(), 0.0f);
       g_overrideColor = 1;
       this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_STATUS_STATE, 0, 0, 0, 0, 0);
-      this->skillEffect = this->LaunchEffect(EF_STATUS_STATE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->skillEffect = this->LaunchEffect(EF_STATUS_STATE, ZeroVector3d(), 0.0f);
       break;
     case EFST_HANDICAPSTATE_DEEPSILENCE:
     case EFST_HANDICAPSTATE_SWOONING:
@@ -3842,7 +3838,7 @@ void CPlayer::ReapplySkillEffects() {
       break;
     case EFST_HELLS_PLANT_ARMOR:
       if (!this->HasId(EF_POK_MAGIC)) {
-        this->LaunchEffect(EF_POK_MAGIC, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+        this->LaunchEffect(EF_POK_MAGIC, ZeroVector3d(), 0.0f);
       }
       break;
     case EFST_SOUNDBLEND:
@@ -3860,12 +3856,12 @@ void CPlayer::ReapplySkillEffects() {
       break;
     case EFST_CLOUD_POISON:
       if (!this->HasId(EF_CLOUD_POISON_BODY)) {
-        this->LaunchEffect(EF_CLOUD_POISON_BODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+        this->LaunchEffect(EF_CLOUD_POISON_BODY, ZeroVector3d(), 0.0f);
       }
       break;
     case EFST_SPORE_EXPLOSION_DEBUFF:
       if (!this->HasId(EF_SPORE_EXPLOSION_DEBUFF_BODY)) {
-        this->LaunchEffect(EF_SPORE_EXPLOSION_DEBUFF_BODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+        this->LaunchEffect(EF_SPORE_EXPLOSION_DEBUFF_BODY, ZeroVector3d(), 0.0f);
       }
       break;
     case EFST_BLOCK:
@@ -4270,7 +4266,7 @@ void CGrannyPc::RenderModel(
     };
   };
   const vector3d direction = transformLight(light);
-  const float scale = g_projectionDepthNumerator / SquareRoot(direction.y * direction.y + direction.x * direction.x + direction.z * direction.z);
+  const float scale = 1.0f / SquareRoot(direction.y * direction.y + direction.x * direction.x + direction.z * direction.z);
   const float lightX = scale * direction.x;
   const float lightY = scale * direction.y;
   const float lightZ = scale * direction.z;
@@ -4317,15 +4313,17 @@ void CGrannyPc::RenderModel(
     int vertexCount = 0;
     for (int triangle = 0; triangle < triangleCount; ++triangle) {
       for (int corner = 3; corner != 0; --corner) {
-        const GrannyPNT332Vertex& vertex = source[meshIndices[vertexCount]];
-        RenderVertex& output = command->vertices[vertexCount];
-        ++vertexCount;
-        position = vector3d{vertex.position[0], vertex.position[1], vertex.position[2]};
+        const int vertexIndex = meshIndices[vertexCount];
+        RenderVertex& output = command->vertices[vertexCount++];
+        const GrannyPNT332Vertex& vertex = source[vertexIndex];
+        position.x = vertex.position[0];
+        position.y = vertex.position[1];
+        position.z = vertex.position[2];
         if (attached == true && mesh > 0) {
           const vector3d point = position;
-          position.x = point.y * transform.values[3] + point.x * transform.values[0] + point.z * transform.values[6] + transform.values[9];
-          position.y = transform.values[4] * point.y + transform.values[1] * point.x + transform.values[7] * point.z + transform.values[10];
-          position.z = transform.values[5] * point.y + transform.values[2] * point.x + transform.values[8] * point.z + transform.values[11];
+          position.x = point.x * transform.values[0] + point.y * transform.values[3] + point.z * transform.values[6] + transform.values[9];
+          position.y = point.x * transform.values[1] + point.y * transform.values[4] + point.z * transform.values[7] + transform.values[10];
+          position.z = point.x * transform.values[2] + point.y * transform.values[5] + point.z * transform.values[8] + transform.values[11];
         }
 
         g_renderer->Project(&position.x, world.values, output);
@@ -4456,7 +4454,7 @@ void CPc::SetState(int state, int resetPosition) {
     return;
   }
 
-  if (current == ST_NATURE_PROTECTION && state != ST_DEAD) {
+  if (state != ST_DEAD && current == ST_NATURE_PROTECTION) {
     return;
   }
 
@@ -5428,8 +5426,8 @@ void CGrannyPc::SendMsg(
     gameMode->CellCenter(entry->cellX, entry->cellY, this->placement.position.x, this->placement.position.z);
     this->placement.position.y =
       gameMode->scene->terrain->Height(this->placement.position.x, this->placement.position.z);
-    this->moveSpeed = entry->speed;
     this->render.angle = static_cast<float>((entry->direction + 4) * 45);
+    this->moveSpeed = entry->speed;
     this->xSize = entry->xSize;
     this->ySize = entry->ySize;
     this->movementState[5] = entry->cellX;

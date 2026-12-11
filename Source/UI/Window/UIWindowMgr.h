@@ -700,6 +700,7 @@ public:
   void ShowDropDown(UIWindow* owner, UIWindow* child, int x, int y);
   bool CloseDropDown();
   void RefreshGameSettingOption(int option);
+  void ToggleGameSettingsTab4();
   void RefreshGameSettings();
   void RefreshGameSettingHotkeys();
   UIWindow* EnsureWindow(int id);
@@ -718,6 +719,7 @@ public:
   UIWindow* Top() const;
   void RestoreInput();
   int Confirm(const char* text, int type, int defaultAccept, int replace, int timeout, const char* caption, int width, int height, unsigned char protect);
+  int ConfirmAutoreturn(const char* text, int timeout, bool hide);
   void AddMessageBox(
     const char* text, int type, int defaultAccept, int unused, int timeout, const char* caption, int width, int height, const char* icon, bool track
   );

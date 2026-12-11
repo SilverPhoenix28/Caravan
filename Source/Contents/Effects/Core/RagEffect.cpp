@@ -77,6 +77,18 @@ struct PrimitivePoolAccess : RenderPrimitivePool {
 };
 }
 
+// INLINED
+static RagEffectFaceVertex ProjectFaceVertex(const float* view, const vector3d& position) {
+  RagEffectFaceVertex vertex;
+  g_renderer->Project(&position.x, view, reinterpret_cast<RenderVertex&>(vertex));
+  return vertex;
+}
+
+// INLINED
+inline vector3d operator+(const vector3d& a, const vector3d& b) {
+  return vector3d{a.x + b.x, a.y + b.y, a.z + b.z};
+}
+
 // OFFSET: 0x00BF84B0
 // FUNCTION: fn_20007
 CRagEffect::CRagEffect() {
@@ -183,11 +195,12 @@ static int ClampedRandom(int range) {
   return value >= 0 ? value : 0;
 }
 
-struct ProjectedVertex : RenderVertex {
-  // INLINED
-  __forceinline ProjectedVertex() : RenderVertex{0.0f, 0.0f, 0.0f, 0.0f, 0u, 0xFF000000u, 0.0f, 0.0f} {
-  }
-};
+// INLINED
+static __forceinline RagEffectFaceVertex ProjectToScreen(const matrix& view, const vector3d& position) {
+  RagEffectFaceVertex vertex;
+  g_renderer->Project(&position.x, view.values, reinterpret_cast<RenderVertex&>(vertex));
+  return vertex;
+}
 
 // INLINED
 static std::string GetMapName(const CGameMode* mode) {
@@ -407,7 +420,19 @@ void CRagEffect::FireSparks() {
   const float* m = this->scene.lastPrim->state.transform.values;
   const float distance = static_cast<float>(ClampedRandom(13) + 2);
   vector3d forward;
-  TransformVector(forward, vector3d{0.0f, 0.0f, distance}, m);
+  const vector3d local{0.0f, 0.0f, distance};
+  float x = local.y * m[3];
+  x += local.x * m[0];
+  x += local.z * m[6];
+  forward.x = x + m[9];
+  float y = local.x * m[1];
+  y += local.y * m[4];
+  y += local.z * m[7];
+  forward.y = y + m[10];
+  float z = local.y * m[5];
+  z += local.x * m[2];
+  z += local.z * m[8];
+  forward.z = z + m[11];
   EffectPrimitiveState& moving = this->scene.lastPrim->state;
   moving.deltaPos2.x = forward.x + 0.0f;
   moving.deltaPos2.y = forward.y - g_projectionDepthOffset;
@@ -494,10 +519,7 @@ void CRagEffect::FrostDiver(char type) {
   }
 
   const vector3d saved = this->placement.position;
-  this->placement.position = vector3d{
-    this->state.deltaPos3.x + this->placement.position.x, this->state.deltaPos3.y + this->placement.position.y,
-    this->state.deltaPos3.z + this->placement.position.z
-  };
+  this->placement.position = this->state.deltaPos3 + this->placement.position;
 
   if (this->CalcDist(this->state.deltaPos.x, this->state.deltaPos.z) <= 2.5f) {
     this->state.flag = 1;
@@ -520,7 +542,8 @@ void CRagEffect::FrostDiver(char type) {
   drift.y = 30.0f;
   drift.x = sine * distance;
   drift.z = -distance * cosine;
-  this->scene.lastPrim->state.deltaPos2 += this->state.deltaPos3;
+  const vector3d& delta = this->state.deltaPos3;
+  this->scene.lastPrim->state.deltaPos2 += delta;
   this->scene.lastPrim->state.size = static_cast<float>(ClampedRandom(40) + 60) / 100.0f;
   this->scene.lastPrim->state.heightSize = static_cast<float>(ClampedRandom(30) + 150) / g_projectionDepthOffset;
   this->scene.lastPrim->state.longitude = static_cast<float>(ClampedRandom(360));
@@ -1429,7 +1452,7 @@ bool CRagEffect::ProcessEZ2STR(float x, float y, float z) {
     this->InitEZ2STRFrame();
   }
 
-  const RenderVertex vertex = TransformVert(g_modeMgr.GetGameMode()->camera->frame.view, this->state.parent->placement.position);
+  const RagEffectFaceVertex vertex = TransformVert(g_modeMgr.GetGameMode()->camera->frame.view, this->state.parent->placement.position);
   this->state.tlvertX = vertex.x + x;
   this->state.tlvertY = vertex.y + y;
   this->state.tlvertZ = vertex.z + z;
@@ -1799,7 +1822,7 @@ void CRagEffect::Bash() {
   }
 
   CGameMode* mode = g_modeMgr.GetGameMode();
-  const RenderVertex screen = TransformVert(mode->camera->frame.view, this->state.parent->placement.position);
+  const RagEffectFaceVertex screen = TransformVert(mode->camera->frame.view, this->state.parent->placement.position);
   this->state.tlvertX = screen.x;
   this->state.tlvertY = screen.y;
 
@@ -8129,117 +8152,117 @@ void CRagEffect::FrostSplash(int, int) {
   this->scene.lastPrim->state.totalTexture = 1;
   this->scene.lastPrim->state.textures = new CTexture*[this->scene.lastPrim->state.totalTexture];
 
-  char textureKind;
+  bool water;
   if (ClampedRandom(10) > 0) {
     this->scene.lastPrim->state.textures[0] = g_texMgr.Load("effect\\freeze_a_small.bmp", 0, false, true, false);
-    textureKind = 0;
+    water = false;
   } else {
     this->scene.lastPrim->state.textures[0] = g_texMgr.Load("effect\\waterp1.tga", 0, false, true, false);
-    textureKind = 1;
+    water = true;
   }
 
   this->scene.lastPrim->state.size = 4.0f;
 
-  auto slotAt = [](EffectPrimitiveState& state, int offset) -> EffectPrimitiveSlot& {
-    return *reinterpret_cast<EffectPrimitiveSlot*>(reinterpret_cast<char*>(state.slots) + offset);
-  };
-
-  for (int offset = 0; offset < 4 * static_cast<int>(sizeof(EffectPrimitiveSlot)); offset += static_cast<int>(sizeof(EffectPrimitiveSlot))) {
-    slotAt(this->scene.lastPrim->state, offset).fullDisplayAngle = static_cast<std::int16_t>(this->state.param[1]);
-    slotAt(this->scene.lastPrim->state, offset).fullDisplayAngle %= 360;
-    const std::int16_t angle = slotAt(this->scene.lastPrim->state, offset).fullDisplayAngle;
+  for (int index = 0; index < 4; ++index) {
+    this->scene.lastPrim->state.slots[index].fullDisplayAngle = static_cast<std::int16_t>(static_cast<int>(this->state.param[1]));
+    this->scene.lastPrim->state.slots[index].fullDisplayAngle %= 360;
+    const std::int16_t angle = this->scene.lastPrim->state.slots[index].fullDisplayAngle;
     if (this->state.param[0] < 10.0f) {
       this->state.param[0] = 10.0f;
     }
 
-    slotAt(this->scene.lastPrim->state, offset).riseAngle = static_cast<std::int16_t>(this->state.param[0]);
-    const float scale = static_cast<float>(slotAt(this->scene.lastPrim->state, offset).riseAngle) / 10.0f;
+    this->scene.lastPrim->state.slots[index].riseAngle = static_cast<std::int16_t>(static_cast<int>(this->state.param[0]));
+    const float scale = static_cast<float>(this->scene.lastPrim->state.slots[index].riseAngle) / 10.0f;
     unsigned color = static_cast<unsigned>(this->state.param[2]);
     color %= 1000000;
-    slotAt(this->scene.lastPrim->state, offset).flag1[10] = static_cast<char>(color / 10000);
-    slotAt(this->scene.lastPrim->state, offset).flag1[11] = static_cast<char>((color - slotAt(this->scene.lastPrim->state, offset).flag1[12] * 10000) / 100);
-    slotAt(this->scene.lastPrim->state, offset).flag1[12] = static_cast<char>(color - static_cast<char>(color / 100) * 100);
-    slotAt(this->scene.lastPrim->state, offset).life = 1;
-    slotAt(this->scene.lastPrim->state, offset).maxHeight = 0.05f;
-    if (textureKind == 1) {
-      slotAt(this->scene.lastPrim->state, offset).distance = scale * 7.0f;
+    this->scene.lastPrim->state.slots[index].flag1[10] = static_cast<char>(color / 10000);
+    this->scene.lastPrim->state.slots[index].flag1[11] = static_cast<char>((color - this->scene.lastPrim->state.slots[index].flag1[12] * 10000) / 100);
+    this->scene.lastPrim->state.slots[index].flag1[12] = static_cast<char>(color - static_cast<char>(color / 100) * 100);
+    this->scene.lastPrim->state.slots[index].life = 1;
+    this->scene.lastPrim->state.slots[index].maxHeight = 0.05f;
+    if (water == true) {
+      this->scene.lastPrim->state.slots[index].distance = scale * 7.0f;
     } else {
-      slotAt(this->scene.lastPrim->state, offset).distance = scale * 4.5f;
+      this->scene.lastPrim->state.slots[index].distance = scale * 4.5f;
     }
 
-    slotAt(this->scene.lastPrim->state, offset).vecBPre.y = static_cast<float>(ClampedRandom(30));
-    slotAt(this->scene.lastPrim->state, offset).height[0] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[1] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[2] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[3] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).vecBPre.x = static_cast<float>(ClampedRandom(45) - 22);
-    slotAt(this->scene.lastPrim->state, offset).vecBPre.z = static_cast<float>(ClampedRandom(11) - 5);
-    slotAt(this->scene.lastPrim->state, offset).vecBPre.x = scale * slotAt(this->scene.lastPrim->state, offset).vecBPre.x;
-    slotAt(this->scene.lastPrim->state, offset).vecBPre.z = scale * slotAt(this->scene.lastPrim->state, offset).vecBPre.z;
-    slotAt(this->scene.lastPrim->state, offset).vecBPre.y = scale * slotAt(this->scene.lastPrim->state, offset).vecBPre.y;
+    this->scene.lastPrim->state.slots[index].vecBPre.y = static_cast<float>(ClampedRandom(30));
+    this->scene.lastPrim->state.slots[index].height[0] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[1] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[2] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[3] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].vecBPre.x = static_cast<float>(ClampedRandom(45) - 22);
+    this->scene.lastPrim->state.slots[index].vecBPre.z = static_cast<float>(ClampedRandom(11) - 5);
+    this->scene.lastPrim->state.slots[index].vecBPre.x = scale * this->scene.lastPrim->state.slots[index].vecBPre.x;
+    this->scene.lastPrim->state.slots[index].vecBPre.z = scale * this->scene.lastPrim->state.slots[index].vecBPre.z;
+    this->scene.lastPrim->state.slots[index].vecBPre.y = scale * this->scene.lastPrim->state.slots[index].vecBPre.y;
     {
-      const float x = slotAt(this->scene.lastPrim->state, offset).vecBPre.x;
-      const float z = slotAt(this->scene.lastPrim->state, offset).vecBPre.z;
-      slotAt(this->scene.lastPrim->state, offset).vecBPre.x = g_cosTable[angle] * x - g_sinTable[angle] * z;
-      slotAt(this->scene.lastPrim->state, offset).vecBPre.z = g_sinTable[angle] * x + g_cosTable[angle] * z;
+      const float cosine = g_cosTable[angle];
+      const float sine = g_sinTable[angle];
+      const float z = this->scene.lastPrim->state.slots[index].vecBPre.z;
+      const float x = this->scene.lastPrim->state.slots[index].vecBPre.x;
+      this->scene.lastPrim->state.slots[index].vecBPre.x = cosine * x - sine * z;
+      this->scene.lastPrim->state.slots[index].vecBPre.z = sine * x + cosine * z;
     }
 
-    slotAt(this->scene.lastPrim->state, offset).vecBNow.x = static_cast<float>(ClampedRandom(45) - 22);
-    slotAt(this->scene.lastPrim->state, offset).vecBNow.y = static_cast<float>(ClampedRandom(30));
-    slotAt(this->scene.lastPrim->state, offset).vecBNow.z = static_cast<float>(ClampedRandom(11) - 5);
-    slotAt(this->scene.lastPrim->state, offset).height[4] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[5] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[6] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[7] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).vecBNow.x = scale * slotAt(this->scene.lastPrim->state, offset).vecBNow.x;
-    slotAt(this->scene.lastPrim->state, offset).vecBNow.z = scale * slotAt(this->scene.lastPrim->state, offset).vecBNow.z;
-    slotAt(this->scene.lastPrim->state, offset).vecBNow.y = scale * slotAt(this->scene.lastPrim->state, offset).vecBNow.y;
+    this->scene.lastPrim->state.slots[index].vecBNow.x = static_cast<float>(ClampedRandom(45) - 22);
+    this->scene.lastPrim->state.slots[index].vecBNow.y = static_cast<float>(ClampedRandom(30));
+    this->scene.lastPrim->state.slots[index].vecBNow.z = static_cast<float>(ClampedRandom(11) - 5);
+    this->scene.lastPrim->state.slots[index].height[4] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[5] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[6] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[7] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].vecBNow.x = scale * this->scene.lastPrim->state.slots[index].vecBNow.x;
+    this->scene.lastPrim->state.slots[index].vecBNow.z = scale * this->scene.lastPrim->state.slots[index].vecBNow.z;
+    this->scene.lastPrim->state.slots[index].vecBNow.y = scale * this->scene.lastPrim->state.slots[index].vecBNow.y;
     {
-      const float x = slotAt(this->scene.lastPrim->state, offset).vecBNow.x;
-      const float z = slotAt(this->scene.lastPrim->state, offset).vecBNow.z;
-      slotAt(this->scene.lastPrim->state, offset).vecBNow.x = g_cosTable[angle] * x - g_sinTable[angle] * z;
-      slotAt(this->scene.lastPrim->state, offset).vecBNow.z = g_sinTable[angle] * x + g_cosTable[angle] * z;
+      const float cosine = g_cosTable[angle];
+      const float sine = g_sinTable[angle];
+      const float z = this->scene.lastPrim->state.slots[index].vecBNow.z;
+      const float x = this->scene.lastPrim->state.slots[index].vecBNow.x;
+      this->scene.lastPrim->state.slots[index].vecBNow.x = cosine * x - sine * z;
+      this->scene.lastPrim->state.slots[index].vecBNow.z = sine * x + cosine * z;
     }
 
-    slotAt(this->scene.lastPrim->state, offset).vecTPre.x = static_cast<float>(ClampedRandom(45) - 22);
-    slotAt(this->scene.lastPrim->state, offset).vecTPre.y = static_cast<float>(ClampedRandom(30));
-    slotAt(this->scene.lastPrim->state, offset).vecTPre.z = static_cast<float>(ClampedRandom(11) - 5);
-    slotAt(this->scene.lastPrim->state, offset).height[8] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[9] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[10] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[11] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).vecTPre.x = scale * slotAt(this->scene.lastPrim->state, offset).vecTPre.x;
-    slotAt(this->scene.lastPrim->state, offset).vecTPre.z = scale * slotAt(this->scene.lastPrim->state, offset).vecTPre.z;
-    slotAt(this->scene.lastPrim->state, offset).vecTPre.y = scale * slotAt(this->scene.lastPrim->state, offset).vecTPre.y;
-    {
-      const float cosValue = g_cosTable[angle];
-      const float sinValue = g_sinTable[angle];
-      const float z = slotAt(this->scene.lastPrim->state, offset).vecTPre.z;
-      const float x = slotAt(this->scene.lastPrim->state, offset).vecTPre.x;
-      slotAt(this->scene.lastPrim->state, offset).vecTPre.x = x * cosValue - z * sinValue;
-      slotAt(this->scene.lastPrim->state, offset).vecTPre.z = x * sinValue + z * cosValue;
-    }
-
-    slotAt(this->scene.lastPrim->state, offset).vecTNow.x = static_cast<float>(ClampedRandom(45) - 22);
-    slotAt(this->scene.lastPrim->state, offset).vecTNow.y = static_cast<float>(ClampedRandom(30));
-    slotAt(this->scene.lastPrim->state, offset).vecTNow.z = static_cast<float>(ClampedRandom(11) - 5);
-    slotAt(this->scene.lastPrim->state, offset).height[12] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[13] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[14] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).height[15] = static_cast<float>(ClampedRandom(360));
-    slotAt(this->scene.lastPrim->state, offset).vecTNow.x = scale * slotAt(this->scene.lastPrim->state, offset).vecTNow.x;
-    slotAt(this->scene.lastPrim->state, offset).vecTNow.z = scale * slotAt(this->scene.lastPrim->state, offset).vecTNow.z;
-    slotAt(this->scene.lastPrim->state, offset).vecTNow.y = scale * slotAt(this->scene.lastPrim->state, offset).vecTNow.y;
+    this->scene.lastPrim->state.slots[index].vecTPre.x = static_cast<float>(ClampedRandom(45) - 22);
+    this->scene.lastPrim->state.slots[index].vecTPre.y = static_cast<float>(ClampedRandom(30));
+    this->scene.lastPrim->state.slots[index].vecTPre.z = static_cast<float>(ClampedRandom(11) - 5);
+    this->scene.lastPrim->state.slots[index].height[8] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[9] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[10] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[11] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].vecTPre.x = scale * this->scene.lastPrim->state.slots[index].vecTPre.x;
+    this->scene.lastPrim->state.slots[index].vecTPre.z = scale * this->scene.lastPrim->state.slots[index].vecTPre.z;
+    this->scene.lastPrim->state.slots[index].vecTPre.y = scale * this->scene.lastPrim->state.slots[index].vecTPre.y;
     {
       const float cosValue = g_cosTable[angle];
       const float sinValue = g_sinTable[angle];
-      const float z = slotAt(this->scene.lastPrim->state, offset).vecTNow.z;
-      const float x = slotAt(this->scene.lastPrim->state, offset).vecTNow.x;
-      slotAt(this->scene.lastPrim->state, offset).vecTNow.x = x * cosValue - z * sinValue;
-      slotAt(this->scene.lastPrim->state, offset).vecTNow.z = x * sinValue + z * cosValue;
+      const float z = this->scene.lastPrim->state.slots[index].vecTPre.z;
+      const float x = this->scene.lastPrim->state.slots[index].vecTPre.x;
+      this->scene.lastPrim->state.slots[index].vecTPre.x = x * cosValue - z * sinValue;
+      this->scene.lastPrim->state.slots[index].vecTPre.z = x * sinValue + z * cosValue;
     }
 
-    slotAt(this->scene.lastPrim->state, offset).flag1[0] = 2;
+    this->scene.lastPrim->state.slots[index].vecTNow.x = static_cast<float>(ClampedRandom(45) - 22);
+    this->scene.lastPrim->state.slots[index].vecTNow.y = static_cast<float>(ClampedRandom(30));
+    this->scene.lastPrim->state.slots[index].vecTNow.z = static_cast<float>(ClampedRandom(11) - 5);
+    this->scene.lastPrim->state.slots[index].height[12] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[13] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[14] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].height[15] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[index].vecTNow.x = scale * this->scene.lastPrim->state.slots[index].vecTNow.x;
+    this->scene.lastPrim->state.slots[index].vecTNow.z = scale * this->scene.lastPrim->state.slots[index].vecTNow.z;
+    this->scene.lastPrim->state.slots[index].vecTNow.y = scale * this->scene.lastPrim->state.slots[index].vecTNow.y;
+    {
+      const float cosValue = g_cosTable[angle];
+      const float sinValue = g_sinTable[angle];
+      const float z = this->scene.lastPrim->state.slots[index].vecTNow.z;
+      const float x = this->scene.lastPrim->state.slots[index].vecTNow.x;
+      this->scene.lastPrim->state.slots[index].vecTNow.x = x * cosValue - z * sinValue;
+      this->scene.lastPrim->state.slots[index].vecTNow.z = x * sinValue + z * cosValue;
+    }
+
+    this->scene.lastPrim->state.slots[index].flag1[0] = 2;
   }
 }
 
@@ -8321,31 +8344,26 @@ void CRagEffect::SpriteRing(char kind) {
   this->scene.lastPrim->state.pattern |= 0x200u;
   this->scene.lastPrim->state.animSpeed = 2;
   this->scene.lastPrim->state.repeatAnim = 0;
-  this->scene.lastPrim->state.animSpeed = 4;
 
-  const char* sprite;
-  const char* action;
   if (kind == 20) {
-    action = "이팩트\\m_ef05.act";
-    sprite = "이팩트\\m_ef05.spr";
+    this->scene.lastPrim->state.animSpeed = 4;
+    this->scene.lastPrim->SetSpriteName("이팩트\\m_ef05.spr");
+    this->scene.lastPrim->SetActionName("이팩트\\m_ef05.act");
   } else {
-    action = "이팩트\\m_ef03.act";
-    sprite = "이팩트\\m_ef03.spr";
+    this->scene.lastPrim->state.animSpeed = 4;
+    this->scene.lastPrim->SetSpriteName("이팩트\\m_ef03.spr");
+    this->scene.lastPrim->SetActionName("이팩트\\m_ef03.act");
   }
-
-  this->scene.lastPrim->SetSpriteName(sprite);
-  this->scene.lastPrim->SetActionName(action);
-  const float radius = g_fireflyModeFive;
   for (int i = 0; i < 4; ++i) {
     this->scene.lastPrim->state.slots[i].life = 1;
     this->scene.lastPrim->state.slots[i].rotStart =
-      static_cast<std::int16_t>(static_cast<std::int16_t>(static_cast<std::int16_t>(this->state.stateCnt) * 4 + i) * 45);
+      static_cast<std::int16_t>(static_cast<std::int16_t>(this->state.stateCnt * 4 + i) * 45);
     this->scene.lastPrim->state.slots[i].height[0] = 0.3f;
     this->scene.lastPrim->state.slots[i].vecBNow.x = 0.0f;
     this->scene.lastPrim->state.slots[i].vecBNow.y = -5.0f;
     this->scene.lastPrim->state.slots[i].vecBNow.z = 0.0f;
-    this->scene.lastPrim->state.slots[i].vecBNow.x += g_cosTable[this->scene.lastPrim->state.slots[i].rotStart] * radius;
-    this->scene.lastPrim->state.slots[i].vecBNow.z += g_sinTable[this->scene.lastPrim->state.slots[i].rotStart] * radius;
+    this->scene.lastPrim->state.slots[i].vecBNow.x += g_cosTable[this->scene.lastPrim->state.slots[i].rotStart] * 5.0f;
+    this->scene.lastPrim->state.slots[i].vecBNow.z += g_sinTable[this->scene.lastPrim->state.slots[i].rotStart] * 5.0f;
     if (kind == 9) {
       this->scene.lastPrim->state.slots[i].flag1[0] = 0;
     } else if (kind == 10) {
@@ -10290,8 +10308,7 @@ void CRagEffect::SpawnActorHallucination() {
 // FUNCTION: fn_20085
 void CRagEffect::NapalmFragments() {
   const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
-  RenderVertex vertex{0.0f, 0.0f, 0.0f, 0.0f, 0u, 0xFF000000u, 0.0f, 0.0f};
-  g_renderer->Project(&this->state.parent->placement.position.x, view, vertex);
+  const RagEffectFaceVertex vertex = ProjectFaceVertex(view, this->state.parent->placement.position);
   this->state.tlvertX = vertex.x;
   this->state.tlvertY = vertex.y;
 
@@ -15438,9 +15455,8 @@ void CRagEffect::StatusIconColumn() {
       }
 
       bool known = false;
-      const int* ids = g_session.m_statusIconIds;
-      for (int index = 0; index < foundCount; ++index, ++ids) {
-        if (id == *ids) {
+      for (int index = 0; index < foundCount; ++index) {
+        if (g_session.m_statusIconIds[index] == id) {
           known = true;
           break;
         }
@@ -18700,6 +18716,67 @@ void CRagEffect::HealBurst(const char* name, char flag) {
   }
 }
 
+// OFFSET: 0x00C57420
+// FUNCTION: fn_48419
+void CRagEffect::RisingPokOrbs(const char* name, char kind) {
+  CRenderObject& render = *this;
+  CopyVector(render.placement.position, this->state.parent->placement.position);
+
+  if (this->state.stateCnt % 4 != 0) {
+    return;
+  }
+
+  this->scene.lastPrim = this->LaunchEffectPrim(PP_PARTICLE_UP, vector3d{0.0f, 0.0f, 0.0f});
+  this->scene.lastPrim->state.renderFlag = RSF_ALPHA | RSF_CUSTOM_BLEND;
+  this->scene.lastPrim->state.duration = this->state.duration;
+  this->scene.lastPrim->state.totalTexture = 2;
+  this->scene.lastPrim->state.textures = new CTexture*[this->scene.lastPrim->state.totalTexture];
+  this->scene.lastPrim->state.textures[0] = g_texMgr.Load("effect\\pok1.tga", 0, false, true, false);
+  this->scene.lastPrim->state.textures[1] = g_texMgr.Load("effect\\pok3.tga", 0, false, true, false);
+  this->scene.lastPrim->state.size = 0.0f;
+  CopyVector(this->scene.lastPrim->placement.position, render.placement.position);
+
+  for (int i = 0; i < 4; ++i) {
+    this->scene.lastPrim->state.slots[i].life = 1;
+    this->scene.lastPrim->state.slots[i].process = 0;
+    if (kind == 2) {
+      if (i >= 2) {
+        this->scene.lastPrim->state.slots[i].life = 0;
+      } else {
+        this->scene.lastPrim->state.slots[i].distance = static_cast<float>(ClampedRandomAtZero(11)) * 0.1f + 2.0f;
+      }
+
+      this->scene.lastPrim->state.slots[i].vecBNow.x = static_cast<float>(ClampedRandomAtZero(19)) + render.placement.position.x - 9.0f;
+      this->scene.lastPrim->state.slots[i].vecBNow.z = static_cast<float>(ClampedRandomAtZero(19)) + render.placement.position.z - 9.0f;
+    } else {
+      this->scene.lastPrim->state.slots[i].distance = static_cast<float>(ClampedRandomAtZero(10)) * 0.1f + 1.5f;
+      this->scene.lastPrim->state.slots[i].vecBNow.x = static_cast<float>(ClampedRandomAtZero(7)) + render.placement.position.x - 3.0f;
+      this->scene.lastPrim->state.slots[i].vecBNow.z = static_cast<float>(ClampedRandomAtZero(7)) + render.placement.position.z - 3.0f;
+    }
+
+    this->scene.lastPrim->state.slots[i].height[8] = 0.0f;
+    this->scene.lastPrim->state.slots[i].alphaB = 0;
+    this->scene.lastPrim->state.slots[i].vecBNow.y = render.placement.position.y - 6.0f;
+    this->scene.lastPrim->state.slots[i].rotStart = 0;
+    this->scene.lastPrim->state.slots[i].height[1] = 0.0f;
+    this->scene.lastPrim->state.slots[i].height[2] = static_cast<float>(ClampedRandomAtZero(20)) * 0.01f + 0.2f;
+    this->scene.lastPrim->state.slots[i].fullDisplayAngle = 0;
+    this->scene.lastPrim->state.slots[i].flag1[0] = 0;
+    this->scene.lastPrim->state.slots[i].flag1[1] = 1;
+    if (kind == 0 || kind == 2) {
+      this->scene.lastPrim->state.slots[i].flag1[2] = FIELD_PANEL_PALE_MINT;
+    } else {
+      if (kind == 3) {
+        this->scene.lastPrim->state.slots[i].flag1[2] = FIELD_PANEL_HALF_ALPHA_WHITE;
+      } else {
+        this->scene.lastPrim->state.slots[i].flag1[2] = FIELD_PANEL_PALE_BLUE;
+      }
+    }
+
+    this->scene.lastPrim->state.slots[i].height[7] = 0.0f;
+  }
+}
+
 // OFFSET: 0x00C5A760
 // FUNCTION: fn_20219
 void CRagEffect::FreezingCircle(char kind) {
@@ -21612,7 +21689,7 @@ bool CRagEffect::OnProcess3() {
     {
       this->placement.position = this->state.parent->placement.position;
       CGameMode* gameMode = g_modeMgr.GetGameMode();
-      RenderVertex vertex = TransformVert(gameMode->camera->frame.view, this->state.parent->placement.position);
+      RagEffectFaceVertex vertex = TransformVert(gameMode->camera->frame.view, this->state.parent->placement.position);
       this->state.tlvertX = vertex.x;
       this->state.tlvertY = vertex.y;
       if (this->state.stateCnt % 2 == 0) {
@@ -22644,8 +22721,11 @@ bool CRagEffect::OnProcess3() {
     break;
   case EF_NEW_SEVERERAINSTORM_HIT:
     if (this->state.stateCnt % 30 == 0) {
-      const vector3d& position = this->state.parent->placement.position;
-      g_effectMgr->Spawn(0, g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF) ? EF_MINEFFECT_SEVERERAINSTORM_CAST : EF_NEW_SEVERERAINSTORM_CAST, position, 0, -1, 0, 0);
+      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
+        g_effectMgr->Spawn(0, EF_MINEFFECT_SEVERERAINSTORM_CAST, this->state.parent->placement.position, 0, -1, 0, 0);
+      } else {
+        g_effectMgr->Spawn(0, EF_NEW_SEVERERAINSTORM_CAST, this->state.parent->placement.position, 0, -1, 0, 0);
+      }
     }
     this->SevereRainstormCylinder(45, "", 3, 3.0f);
     this->SevereRainstormCylinder(45, "", 3, 3.0f);
@@ -22707,14 +22787,16 @@ bool CRagEffect::OnProcess3() {
           matrix rotation;
           rotation.MakeYRotation(static_cast<float>(index) * 5.0f * 20.0f / 180.0f * 3.141592f);
           const float* m = rotation.values;
-          const float x = m[0] * static_cast<float>(distance) + m[3] * offset.x + m[6] * offset.x + m[9] + this->placement.position.x;
-          const float y = m[1] * static_cast<float>(distance) + m[4] * offset.x + m[7] * offset.x + m[10] + this->placement.position.y;
-          const float z = m[2] * static_cast<float>(distance) + m[5] * offset.x + m[8] * offset.x + m[11] + this->placement.position.z;
+          const vector3d position{
+            m[0] * static_cast<float>(distance) + m[3] * offset.x + m[6] * offset.x + m[9] + this->placement.position.x,
+            m[1] * static_cast<float>(distance) + m[4] * offset.x + m[7] * offset.x + m[10] + this->placement.position.y,
+            m[2] * static_cast<float>(distance) + m[5] * offset.x + m[8] * offset.x + m[11] + this->placement.position.z,
+          };
           int effectId = EF_NEW_JACKFROST_RUNE;
           if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
             effectId = EF_MINEFFECT_JACKFROST_RUNE;
           }
-          g_effectMgr->Spawn(0, effectId, vector3d{x, y, z}, 0, -1, 0, 0);
+          g_effectMgr->Spawn(0, effectId, position, 0, -1, 0, 0);
         }
       }
       if (this->state.stateCnt == 0) {
@@ -23861,7 +23943,9 @@ bool CRagEffect::OnProcess() {
           this->state.parent->SetColor(-1, 250, 250, 250);
         }
       }
-      this->ProcessEZ2STR(0.0f, -80.0f, 0.0f);
+      if (!this->ProcessEZ2STR(0.0f, -80.0f, 0.0f)) {
+        return false;
+      }
       break;
     case EF_SLOWPOISON:
     case EF_CARTBOOST:
@@ -24024,9 +24108,7 @@ bool CRagEffect::OnProcess() {
       break;
     case EF_FIRESPLASHHIT:
     {
-      const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
-      ProjectedVertex vertex;
-      g_renderer->Project(&this->state.parent->placement.position.x, view, vertex);
+      const RagEffectFaceVertex vertex = ProjectToScreen(g_modeMgr.GetGameMode()->camera->frame.view, this->state.parent->placement.position);
       this->state.tlvertX = vertex.x;
       this->state.tlvertY = vertex.y;
       const int roll = rand() % 360;
@@ -24313,9 +24395,7 @@ bool CRagEffect::OnProcess() {
       break;
     case EF_SONICBLOW:
     {
-      const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
-      ProjectedVertex vertex;
-      g_renderer->Project(&this->state.parent->placement.position.x, view, vertex);
+      const RagEffectFaceVertex vertex = ProjectToScreen(g_modeMgr.GetGameMode()->camera->frame.view, this->state.parent->placement.position);
       this->state.tlvertX = vertex.x;
       this->state.tlvertY = vertex.y;
       if (this->state.stateCnt == 0) {

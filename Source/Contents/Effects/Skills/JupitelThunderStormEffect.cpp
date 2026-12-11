@@ -13,10 +13,14 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 
 // GLOBAL: gl_26012
 const float g_jupitelThunderStormHeightOffset = 15.0f;
+
+// GLOBAL: gl_26013
+const int g_jupitelThunderStormCorners[4][2] = {{-1, 1}, {1, 1}, {-1, -1}, {1, -1}};
 
 // INLINED
 static __forceinline bool ParticleAlive(const CParticle* particle) {
@@ -86,10 +90,12 @@ void CJupitelThunderStormEffect::Open() {
     static_cast<CEZ2STRParticle*>(this->particle)->m_angle = angle;
   }
 
-  int corners[4][2] = {{-1, 1}, {1, 1}, {-1, -1}, {1, -1}};
+  int corners[4][2];
+  std::memcpy(corners, g_jupitelThunderStormCorners, sizeof(corners));
   int index = 0;
-  const int lastDelay = ((this->effectLevel - 1) / 2 + 6) * 150;
-  const int rings = (this->effectLevel - 1) / 4;
+  const int level = this->effectLevel - 1;
+  const int rings = level / 4;
+  const int lastDelay = (level / 2 + 6) * 150;
   for (int time = 80; time <= lastDelay; time += 80, ++index) {
     const int delay = time;
     CEZ2STRParticle* bolt = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(&this->positionVector, 5));
@@ -100,19 +106,19 @@ void CJupitelThunderStormEffect::Open() {
       float offsetZ;
       if (range == 0) {
         offsetX = 0;
-        offsetZ = static_cast<float>(corners[corner][1]) * g_depthAverageHalf;
+        offsetZ = static_cast<float>(corners[corner][1]) * 0.5f;
       } else {
         const int randomZ = rand() % range;
         const int randomX = rand() % range;
         offsetX = randomX >= 0 ? randomX : 0;
-        offsetZ = (static_cast<float>(randomZ >= 0 ? randomZ : 0) + g_depthAverageHalf) * static_cast<float>(corners[corner][1]);
+        offsetZ = (static_cast<float>(randomZ >= 0 ? randomZ : 0) + 0.5f) * static_cast<float>(corners[corner][1]);
       }
 
       const int variant = rand() % 3;
       LoadFormatted(bolt, "HYPER_NOVICE\\HN_JUPITEL_THUNDER_STORM\\jupitel_thunder_storm\\jupitel_thunder_storm_%02d.str", variant >= 0 ? variant : 0);
       const float z = offsetZ + target[2];
-      const float x = static_cast<float>(corners[corner][0]) * (static_cast<float>(offsetX) + g_depthAverageHalf) + target[0];
-      const float y = target[1] - g_jupitelThunderStormHeightOffset;
+      const float x = static_cast<float>(corners[corner][0]) * (static_cast<float>(offsetX) + 0.5f) + target[0];
+      const float y = target[1] - 15.0f;
       bolt->position.z = z;
       bolt->position.y = y;
       bolt->position.x = x;

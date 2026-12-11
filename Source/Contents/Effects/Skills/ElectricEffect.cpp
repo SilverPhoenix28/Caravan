@@ -176,7 +176,7 @@ void CElectricEffect::UpdateParticle(CParticle* particle) {
     particle->vertices[3].y = second.y;
     particle->vertices[3].x = second.x;
     particle->vertices[3].z = second.z;
-    if (strand != 0) {
+    if (particle->groupIndex != 0) {
       particle->vertices[0].x = this->lastEdge[0].x;
       particle->vertices[0].y = this->lastEdge[0].y;
       particle->vertices[0].z = this->lastEdge[0].z;
@@ -398,7 +398,7 @@ __declspec(noinline) void CElectricEffect::UpdateParticleState(CParticle* partic
     particle->vertices[3].z = second.z;
     particle->vertices[3].x = second.x;
 
-    if (strand != 0) {
+    if (particle->groupIndex != 0) {
       particle->vertices[0].x = this->lastEdge[0].x;
       particle->vertices[0].y = this->lastEdge[0].y;
       particle->vertices[0].z = this->lastEdge[0].z;

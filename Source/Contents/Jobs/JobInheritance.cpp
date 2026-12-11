@@ -158,7 +158,7 @@ bool CSession::IsNavigationAllowed() const {
 
 // OFFSET: 0x00DFA810
 // FUNCTION: fn_23579
-bool IsNavigationActive() {
+bool CSession::IsNavigationActive() {
   if (g_windowMgr.itemShopWnd != 0) {
     return false;
   }
@@ -223,137 +223,6 @@ bool CSession::HasJobShieldSprite(int job, int shield) const {
   }
 
   switch (job) {
-  case JT_SWORDMAN:
-  case JT_KNIGHT:
-  case JT_CRUSADER:
-  case JT_SWORDMAN_H:
-  case JT_KNIGHT_H:
-  case JT_CRUSADER_H:
-  case JT_SWORDMAN_B:
-  case JT_KNIGHT_B:
-  case JT_CRUSADER_B:
-  case JT_RUNE_KNIGHT:
-  case JT_RUNE_KNIGHT_H:
-  case JT_ROYAL_GUARD:
-  case JT_ROYAL_GUARD_H:
-  case JT_RUNE_KNIGHT_B:
-  case JT_ROYAL_GUARD_B:
-  case JT_DRAGON_KNIGHT:
-  case JT_IMPERIAL_GUARD:
-  case JT_DRAGON_KNIGHT_CHICKEN:
-  case JT_IMPERIAL_GUARD_CHICKEN:
-    switch (shield) {
-    case SHIELD_GUARD:
-    case SHIELD_BUCKLER:
-    case SHIELD_SHIELD:
-    case SHIELD_MIRRORSHIELD:
-      return true;
-    }
-    return false;
-  case JT_ACOLYTE:
-  case JT_MERCHANT:
-  case JT_THIEF:
-  case JT_PRIEST:
-  case JT_BLACKSMITH:
-  case JT_ASSASSIN:
-  case JT_ROGUE:
-  case JT_ALCHEMIST:
-  case JT_ACOLYTE_H:
-  case JT_MERCHANT_H:
-  case JT_THIEF_H:
-  case JT_PRIEST_H:
-  case JT_BLACKSMITH_H:
-  case JT_ASSASSIN_H:
-  case JT_ROGUE_H:
-  case JT_ALCHEMIST_H:
-  case JT_ACOLYTE_B:
-  case JT_MERCHANT_B:
-  case JT_THIEF_B:
-  case JT_PRIEST_B:
-  case JT_BLACKSMITH_B:
-  case JT_ASSASSIN_B:
-  case JT_ROGUE_B:
-  case JT_ALCHEMIST_B:
-  case JT_ARCHBISHOP:
-  case JT_MECHANIC:
-  case JT_GUILLOTINE_CROSS:
-  case JT_ARCHBISHOP_H:
-  case JT_MECHANIC_H:
-  case JT_GUILLOTINE_CROSS_H:
-  case JT_GENETIC:
-  case JT_SHADOW_CHASER:
-  case JT_GENETIC_H:
-  case JT_SHADOW_CHASER_H:
-  case JT_ARCHBISHOP_B:
-  case JT_MECHANIC_B:
-  case JT_GUILLOTINE_CROSS_B:
-  case JT_GENETIC_B:
-  case JT_SHADOW_CHASER_B:
-  case JT_MEISTER:
-  case JT_SHADOW_CROSS:
-  case JT_CARDINAL:
-  case JT_BIOLO:
-  case JT_ABYSS_CHASER:
-    switch (shield) {
-    case SHIELD_GUARD:
-    case SHIELD_BUCKLER:
-      return true;
-    }
-    return false;
-  case JT_NOVICE:
-  case JT_MAGICIAN:
-  case JT_ARCHER:
-  case JT_WIZARD:
-  case JT_HUNTER:
-  case JT_SAGE:
-  case JT_BARD:
-  case JT_DANCER:
-  case JT_SUPERNOVICE:
-  case JT_NOVICE_H:
-  case JT_MAGICIAN_H:
-  case JT_ARCHER_H:
-  case JT_WIZARD_H:
-  case JT_HUNTER_H:
-  case JT_SAGE_H:
-  case JT_BARD_H:
-  case JT_DANCER_H:
-  case JT_NOVICE_B:
-  case JT_MAGICIAN_B:
-  case JT_ARCHER_B:
-  case JT_WIZARD_B:
-  case JT_HUNTER_B:
-  case JT_SAGE_B:
-  case JT_BARD_B:
-  case JT_DANCER_B:
-  case JT_SUPERNOVICE_B:
-  case JT_WARLOCK:
-  case JT_RANGER:
-  case JT_WARLOCK_H:
-  case JT_RANGER_H:
-  case JT_SORCERER:
-  case JT_MINSTREL:
-  case JT_WANDERER:
-  case JT_SORCERER_H:
-  case JT_MINSTREL_H:
-  case JT_WANDERER_H:
-  case JT_WARLOCK_B:
-  case JT_RANGER_B:
-  case JT_SORCERER_B:
-  case JT_MINSTREL_B:
-  case JT_WANDERER_B:
-  case JT_SUPERNOVICE2:
-  case JT_SUPERNOVICE2_B:
-  case JT_ARCH_MAGE:
-  case JT_WINDHAWK:
-  case JT_ELEMENTAL_MASTER:
-  case JT_TROUBADOUR:
-  case JT_TROUVERE:
-  case JT_HYPER_NOVICE:
-    switch (shield) {
-    case SHIELD_GUARD:
-      return true;
-    }
-    return false;
   case JT_TAEKWON:
   case JT_STAR:
   case JT_STAR2:
@@ -382,6 +251,159 @@ bool CSession::HasJobShieldSprite(int job, int shield) const {
   case JT_SKY_EMPEROR:
   case JT_SOUL_ASCETIC:
   case JT_SKY_EMPEROR2:
+    return false;
+  case JT_NOVICE:
+  case JT_SUPERNOVICE:
+  case JT_NOVICE_H:
+  case JT_NOVICE_B:
+  case JT_SUPERNOVICE_B:
+  case JT_SUPERNOVICE2:
+  case JT_SUPERNOVICE2_B:
+  case JT_HYPER_NOVICE:
+    switch (shield) {
+    case SHIELD_GUARD:
+      return true;
+    }
+    return false;
+  case JT_SWORDMAN:
+  case JT_KNIGHT:
+  case JT_CRUSADER:
+  case JT_SWORDMAN_H:
+  case JT_KNIGHT_H:
+  case JT_CRUSADER_H:
+  case JT_SWORDMAN_B:
+  case JT_KNIGHT_B:
+  case JT_CRUSADER_B:
+  case JT_RUNE_KNIGHT:
+  case JT_RUNE_KNIGHT_H:
+  case JT_ROYAL_GUARD:
+  case JT_ROYAL_GUARD_H:
+  case JT_RUNE_KNIGHT_B:
+  case JT_ROYAL_GUARD_B:
+  case JT_DRAGON_KNIGHT:
+  case JT_IMPERIAL_GUARD:
+  case JT_DRAGON_KNIGHT_CHICKEN:
+  case JT_IMPERIAL_GUARD_CHICKEN:
+    switch (shield) {
+    case SHIELD_GUARD:
+    case SHIELD_BUCKLER:
+    case SHIELD_SHIELD:
+    case SHIELD_MIRRORSHIELD:
+      return true;
+    }
+    return false;
+  case JT_MAGICIAN:
+  case JT_WIZARD:
+  case JT_SAGE:
+  case JT_MAGICIAN_H:
+  case JT_WIZARD_H:
+  case JT_SAGE_H:
+  case JT_MAGICIAN_B:
+  case JT_WIZARD_B:
+  case JT_SAGE_B:
+  case JT_WARLOCK:
+  case JT_WARLOCK_H:
+  case JT_SORCERER:
+  case JT_SORCERER_H:
+  case JT_WARLOCK_B:
+  case JT_SORCERER_B:
+  case JT_ARCH_MAGE:
+  case JT_ELEMENTAL_MASTER:
+    switch (shield) {
+    case SHIELD_GUARD:
+      return true;
+    }
+    return false;
+  case JT_ARCHER:
+  case JT_HUNTER:
+  case JT_BARD:
+  case JT_DANCER:
+  case JT_ARCHER_H:
+  case JT_HUNTER_H:
+  case JT_BARD_H:
+  case JT_DANCER_H:
+  case JT_ARCHER_B:
+  case JT_HUNTER_B:
+  case JT_BARD_B:
+  case JT_DANCER_B:
+  case JT_RANGER:
+  case JT_RANGER_H:
+  case JT_MINSTREL:
+  case JT_WANDERER:
+  case JT_MINSTREL_H:
+  case JT_WANDERER_H:
+  case JT_RANGER_B:
+  case JT_MINSTREL_B:
+  case JT_WANDERER_B:
+  case JT_WINDHAWK:
+  case JT_TROUBADOUR:
+  case JT_TROUVERE:
+    switch (shield) {
+    case SHIELD_GUARD:
+      return true;
+    }
+    return false;
+  case JT_ACOLYTE:
+  case JT_PRIEST:
+  case JT_ACOLYTE_H:
+  case JT_PRIEST_H:
+  case JT_ACOLYTE_B:
+  case JT_PRIEST_B:
+  case JT_ARCHBISHOP:
+  case JT_ARCHBISHOP_H:
+  case JT_ARCHBISHOP_B:
+  case JT_CARDINAL:
+    switch (shield) {
+    case SHIELD_GUARD:
+    case SHIELD_BUCKLER:
+      return true;
+    }
+    return false;
+  case JT_MERCHANT:
+  case JT_BLACKSMITH:
+  case JT_ALCHEMIST:
+  case JT_MERCHANT_H:
+  case JT_BLACKSMITH_H:
+  case JT_ALCHEMIST_H:
+  case JT_MERCHANT_B:
+  case JT_BLACKSMITH_B:
+  case JT_ALCHEMIST_B:
+  case JT_MECHANIC:
+  case JT_MECHANIC_H:
+  case JT_GENETIC:
+  case JT_GENETIC_H:
+  case JT_MECHANIC_B:
+  case JT_GENETIC_B:
+  case JT_MEISTER:
+  case JT_BIOLO:
+    switch (shield) {
+    case SHIELD_GUARD:
+    case SHIELD_BUCKLER:
+      return true;
+    }
+    return false;
+  case JT_THIEF:
+  case JT_ASSASSIN:
+  case JT_ROGUE:
+  case JT_THIEF_H:
+  case JT_ASSASSIN_H:
+  case JT_ROGUE_H:
+  case JT_THIEF_B:
+  case JT_ASSASSIN_B:
+  case JT_ROGUE_B:
+  case JT_GUILLOTINE_CROSS:
+  case JT_GUILLOTINE_CROSS_H:
+  case JT_SHADOW_CHASER:
+  case JT_SHADOW_CHASER_H:
+  case JT_GUILLOTINE_CROSS_B:
+  case JT_SHADOW_CHASER_B:
+  case JT_SHADOW_CROSS:
+  case JT_ABYSS_CHASER:
+    switch (shield) {
+    case SHIELD_GUARD:
+    case SHIELD_BUCKLER:
+      return true;
+    }
     return false;
   case JT_DO_SUMMONER:
   case JT_DO_SUMMONER_B:
@@ -440,12 +462,6 @@ bool CSession::IsJobWeaponTypeAllowed(int job, std::int64_t weaponType) const {
   case JT_SKY_EMPEROR:
   case JT_SKY_EMPEROR2:
     return weaponType == W_BOOK;
-  case JT_MAGICIAN:
-  case JT_WIZARD:
-  case JT_MAGICIAN_H:
-  case JT_WIZARD_H:
-  case JT_MAGICIAN_B:
-  case JT_WIZARD_B:
   case JT_LINKER:
   case JT_WARLOCK:
   case JT_WARLOCK_H:
@@ -496,6 +512,25 @@ bool CSession::IsJobWeaponTypeAllowed(int job, std::int64_t weaponType) const {
       return true;
     }
     break;
+  case JT_MAGICIAN:
+  case JT_MAGICIAN_H:
+  case JT_MAGICIAN_B:
+    switch (weaponType) {
+    case W_DAGGER:
+    case W_STAFF:
+    case W_2HSTAFF:
+      return true;
+    }
+    break;
+  case JT_ARCHER:
+  case JT_ARCHER_H:
+  case JT_ARCHER_B:
+    switch (weaponType) {
+    case W_DAGGER:
+    case W_BOW:
+      return true;
+    }
+    break;
   case JT_ACOLYTE:
   case JT_ACOLYTE_H:
   case JT_ACOLYTE_B:
@@ -518,21 +553,12 @@ bool CSession::IsJobWeaponTypeAllowed(int job, std::int64_t weaponType) const {
       return true;
     }
     break;
-  case JT_ARCHER:
-  case JT_HUNTER:
-  case JT_ARCHER_H:
-  case JT_HUNTER_H:
-  case JT_ARCHER_B:
-  case JT_HUNTER_B:
-  case JT_RANGER:
-  case JT_RANGER_H:
-  case JT_WOLF_RANGER:
-  case JT_WOLF_RANGER_H:
-  case JT_RANGER_B:
-  case JT_WOLF_RANGER_B:
-  case JT_WINDHAWK:
+  case JT_THIEF:
+  case JT_THIEF_H:
+  case JT_THIEF_B:
     switch (weaponType) {
     case W_DAGGER:
+    case W_1HSWORD:
     case W_BOW:
       return true;
     }
@@ -607,18 +633,18 @@ bool CSession::IsJobWeaponTypeAllowed(int job, std::int64_t weaponType) const {
       return true;
     }
     break;
-  case JT_THIEF:
-  case JT_ROGUE:
-  case JT_THIEF_H:
-  case JT_ROGUE_H:
-  case JT_THIEF_B:
-  case JT_ROGUE_B:
-  case JT_SHADOW_CHASER:
-  case JT_SHADOW_CHASER_H:
-  case JT_SHADOW_CHASER_B:
+  case JT_HUNTER:
+  case JT_HUNTER_H:
+  case JT_HUNTER_B:
+  case JT_RANGER:
+  case JT_RANGER_H:
+  case JT_WOLF_RANGER:
+  case JT_WOLF_RANGER_H:
+  case JT_RANGER_B:
+  case JT_WOLF_RANGER_B:
+  case JT_WINDHAWK:
     switch (weaponType) {
     case W_DAGGER:
-    case W_1HSWORD:
     case W_BOW:
       return true;
     }
@@ -641,6 +667,16 @@ bool CSession::IsJobWeaponTypeAllowed(int job, std::int64_t weaponType) const {
     case W_DOUBLE_DS:
     case W_DOUBLE_DA:
     case W_DOUBLE_SA:
+      return true;
+    }
+    break;
+  case JT_WIZARD:
+  case JT_WIZARD_H:
+  case JT_WIZARD_B:
+    switch (weaponType) {
+    case W_DAGGER:
+    case W_STAFF:
+    case W_2HSTAFF:
       return true;
     }
     break;
@@ -667,6 +703,19 @@ bool CSession::IsJobWeaponTypeAllowed(int job, std::int64_t weaponType) const {
     case W_1HAXE:
     case W_2HAXE:
     case W_MACE:
+      return true;
+    }
+    break;
+  case JT_ROGUE:
+  case JT_ROGUE_H:
+  case JT_ROGUE_B:
+  case JT_SHADOW_CHASER:
+  case JT_SHADOW_CHASER_H:
+  case JT_SHADOW_CHASER_B:
+    switch (weaponType) {
+    case W_DAGGER:
+    case W_1HSWORD:
+    case W_BOW:
       return true;
     }
     break;
@@ -1189,63 +1238,6 @@ const char* CSession::GetWeaponClassName(int item) {
   }
 
   return "";
-}
-
-// INLINED
-static const std::string SexNameOf(int sex) {
-  return g_session.GetSexName(sex);
-}
-
-// OFFSET: 0x00BAD420
-// FUNCTION: fn_19759
-std::string EquipmentResourceMgr::GetWeaponResourceName(int type, int job, int sex, int weapon, int weaponItem, int costume) {
-  std::string result("");
-  std::string jobName("");
-  std::string sexName("");
-  std::string weaponName("");
-
-  const int spriteJob = g_session.GetSpriteJob(job > JT_MAX_BASIC ? job + JOB_SPRITE_INDEX_OFFSET : job, costume, true);
-  jobName = g_session.m_jobSpriteNames[spriteJob];
-  sexName = SexNameOf(sex);
-
-  if (weaponItem == -1) {
-    weaponName = static_cast<const std::string&>(g_session.GetWeaponName(weapon));
-    result = static_cast<const std::string&>(this->GetBodyRacePrefix(spriteJob)) +
-      static_cast<const std::string&>(FormatOwnedString("\\%s_%s%s.%s", jobName.c_str(), sexName.c_str(), weaponName.c_str(), g_equipmentResourceExtensions[type]));
-  } else {
-    const char* const className = g_session.GetWeaponClassName(weaponItem);
-    result = static_cast<const std::string&>(this->GetBodyRacePrefix(spriteJob + JOB_SPRITE_INDEX_OFFSET)) +
-      static_cast<const std::string&>(FormatOwnedString("\\%s_%s%s.%s", jobName.c_str(), sexName.c_str(), className, g_equipmentResourceExtensions[type]));
-  }
-
-  return result;
-}
-
-// OFFSET: 0x00BACEE0
-// FUNCTION: fn_19758
-std::string EquipmentResourceMgr::GetWeaponEffectResourceName(int type, int job, int sex, int weapon, int weaponItem, int effect, int costume) {
-  std::string result("");
-  std::string jobName("");
-  std::string sexName("");
-  std::string weaponName("");
-  const char* const effects[] = {"_검광", "_발광"};
-
-  const int spriteJob = g_session.GetSpriteJob(job > JT_MAX_BASIC ? job + JOB_SPRITE_INDEX_OFFSET : job, costume, true);
-  jobName = g_session.m_jobSpriteNames[spriteJob];
-  sexName = SexNameOf(sex);
-  weaponName = static_cast<const std::string&>(g_session.GetWeaponName(weapon));
-
-  const char* const suffix = effects[effect];
-  if (weaponItem == -1) {
-    result = static_cast<const std::string&>(this->GetBodyRacePrefix(spriteJob)) +
-      static_cast<const std::string&>(FormatOwnedString("\\%s_%s%s%s.%s", jobName.c_str(), sexName.c_str(), weaponName.c_str(), suffix, g_equipmentResourceExtensions[type]));
-  } else {
-    const char* const className = g_session.GetWeaponClassName(weaponItem);
-    result = static_cast<const std::string&>(this->GetBodyRacePrefix(spriteJob)) +
-      static_cast<const std::string&>(FormatOwnedString("\\%s_%s%s%s.%s", jobName.c_str(), sexName.c_str(), className, suffix, g_equipmentResourceExtensions[type]));
-  }
-
-  return result;
 }
 
 // OFFSET: 0x00E19370
@@ -1900,9 +1892,9 @@ bool CSession::UnequipCostumeItem(int location) {
       ITEM_INFO* const items = this->costumeItems.data();
       if (slot != -1) {
         const char* message = LookupMessage(MSI_ITEM_IS_REMOVED);
-        ITEM_INFO& item = items[slot];
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%s%s", item.DisplayName(0).c_str(), message).c_str()),
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%s%s", items[slot].DisplayName(0).c_str(), message).c_str()),
           0xFF, 7, 0, 0);
+        ITEM_INFO& item = this->costumeItems[slot];
         item.identity[3] = 0;
         this->AddInventoryItem(item, 1);
         item.Reset();
@@ -3201,7 +3193,11 @@ void CSession::PlaySkillEffect(int skillId, int level, CGameActor* source, CGame
     g_soundMgr->PlayWave("effect\\SR_DRAGONCOMBO.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     break;
   case SR_TIGERCANNON:
-    g_effectMgr->Spawn(source->render.accountId, g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF) ? EF_MINEFFECT_TIGERCANNON : EF_NEW_TIGERCANNON, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
+      g_effectMgr->Spawn(source->render.accountId, EF_MINEFFECT_TIGERCANNON, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    } else {
+      g_effectMgr->Spawn(source->render.accountId, EF_NEW_TIGERCANNON, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    }
     target->LaunchEffect(EF_TEIHIT1T, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     g_soundMgr->PlayWave("effect\\SR_TIGERCANNON.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     break;
@@ -3687,50 +3683,138 @@ void CSession::InitJobSpriteNames() {
   this->m_jobSpriteNames[158] = OBFUSCATE_ARRAY("로그\\로그", 0xB5D7B5AF4FEDFF57ULL, char).Text();
   this->m_jobSpriteNames[240] = OBFUSCATE_ARRAY("초보자\\초보자", 0x67DD5BAB1919D9D1ULL, char).Text();
   this->m_jobSpriteNames[241] = OBFUSCATE_ARRAY("초보자\\초보자", 0xB5F3F779237315F3ULL, char).Text();
-  this->m_jobSpriteNames[242] = PoringSuperNovice2SpriteName().Text();
-  this->m_jobSpriteNames[243] = PoringSuperNovice2BabySpriteName().Text();
-  this->m_jobSpriteNames[244] = SheepPriestBabySpriteName().Text();
-  this->m_jobSpriteNames[245] = FoxWizardBabySpriteName().Text();
-  this->m_jobSpriteNames[246] = PigBlacksmithBabySpriteName().Text();
-  this->m_jobSpriteNames[247] = PigMechanicSpriteName().Text();
-  this->m_jobSpriteNames[255] = PigMechanicBabySpriteName().Text();
-  this->m_jobSpriteNames[248] = OstrichRangerSpriteName().Text();
-  this->m_jobSpriteNames[256] = OstrichRangerBabySpriteName().Text();
-  this->m_jobSpriteNames[249] = LionKnightSpriteName().Text();
-  this->m_jobSpriteNames[257] = LionKnightBabySpriteName().Text();
-  this->m_jobSpriteNames[250] = LionKnightHighSpriteName().Text();
-  this->m_jobSpriteNames[251] = LionRoyalGuardSpriteName().Text();
-  this->m_jobSpriteNames[258] = LionRoyalGuardBabySpriteName().Text();
-  this->m_jobSpriteNames[252] = LionRuneKnightSpriteName().Text();
-  this->m_jobSpriteNames[259] = LionRuneKnightBabySpriteName().Text();
-  this->m_jobSpriteNames[253] = LionCrusaderSpriteName().Text();
-  this->m_jobSpriteNames[260] = LionCrusaderBabySpriteName().Text();
-  this->m_jobSpriteNames[254] = LionCrusaderHighSpriteName().Text();
-  this->m_jobSpriteNames[261] = KagerouSpriteName().Text();
-  this->m_jobSpriteNames[262] = OboroSpriteName().Text();
-  this->m_jobSpriteNames[263] = FrogKagerouSpriteName().Text();
-  this->m_jobSpriteNames[264] = FrogOboroSpriteName().Text();
-  this->m_jobSpriteNames[265] = RebellionSpriteName().Text();
-  this->m_jobSpriteNames[268] = DoramSummonerSpriteName().Text();
-  this->m_jobSpriteNames[269] = DoramCartSummonerSpriteName().Text();
-  this->m_jobSpriteNames[270] = DoramSummonerBabySpriteName().Text();
-  this->m_jobSpriteNames[271] = DoramCartSummonerBabySpriteName().Text();
-  this->m_jobSpriteNames[272] = NinjaBabySpriteName().Text();
-  this->m_jobSpriteNames[280] = FrogNinjaBabySpriteName().Text();
-  this->m_jobSpriteNames[273] = KagerouBabySpriteName().Text();
-  this->m_jobSpriteNames[274] = OboroBabySpriteName().Text();
-  this->m_jobSpriteNames[281] = FrogKagerouBabySpriteName().Text();
-  this->m_jobSpriteNames[282] = FrogOboroBabySpriteName().Text();
-  this->m_jobSpriteNames[275] = TaekwonBabySpriteName().Text();
-  this->m_jobSpriteNames[283] = PoringTaekwonBabySpriteName().Text();
-  this->m_jobSpriteNames[276] = StarGladiatorBabySpriteName().Text();
-  this->m_jobSpriteNames[288] = StarGladiator2BabySpriteName().Text();
-  this->m_jobSpriteNames[284] = PoringStarGladiatorBabySpriteName().Text();
-  this->m_jobSpriteNames[277] = SoulLinkerBabySpriteName().Text();
-  this->m_jobSpriteNames[285] = FrogSoulLinkerBabySpriteName().Text();
-  this->m_jobSpriteNames[278] = GunslingerBabySpriteName().Text();
-  this->m_jobSpriteNames[286] = GunslingerBabySpriteName2().Text();
-  this->m_jobSpriteNames[279] = RebellionBabySpriteName().Text();
+  // OFFSET: 0x00E29530
+  // FUNCTION: fn_24044
+  this->m_jobSpriteNames[242] = OBFUSCATE_ARRAY("초보자\\초보자", 0x6BC977B3B5993503ULL, char).Text();
+  // OFFSET: 0x00E29600
+  // FUNCTION: fn_24045
+  this->m_jobSpriteNames[243] = OBFUSCATE_ARRAY("초보자\\초보자", 0x91493751EF33B5FDULL, char).Text();
+  // OFFSET: 0x00E296D0
+  // FUNCTION: fn_24046
+  this->m_jobSpriteNames[244] = OBFUSCATE_ARRAY("프리스트\\프리스트", 0x0DF5B33D9F21EB79ULL, char).Text();
+  // OFFSET: 0x00E297A0
+  // FUNCTION: fn_24047
+  this->m_jobSpriteNames[245] = OBFUSCATE_ARRAY("위저드\\위저드", 0x01E7898D9D235DDFULL, char).Text();
+  // OFFSET: 0x00E29870
+  // FUNCTION: fn_24048
+  this->m_jobSpriteNames[246] = OBFUSCATE_ARRAY("제철공\\제철공", 0x6961FF056999A303ULL, char).Text();
+  // OFFSET: 0x00E29940
+  // FUNCTION: fn_24049
+  this->m_jobSpriteNames[247] = OBFUSCATE_ARRAY("미케닉\\미케닉", 0x9DEFC105A1EB2F71ULL, char).Text();
+  // OFFSET: 0x00E29A10
+  // FUNCTION: fn_24050
+  this->m_jobSpriteNames[255] = OBFUSCATE_ARRAY("미케닉\\미케닉", 0xC7FB6DF18577D34BULL, char).Text();
+  // OFFSET: 0x00E29AE0
+  // FUNCTION: fn_24051
+  this->m_jobSpriteNames[248] = OBFUSCATE_ARRAY("레인져\\레인져", 0xBD3F430159B551FDULL, char).Text();
+  // OFFSET: 0x00E29BB0
+  // FUNCTION: fn_24052
+  this->m_jobSpriteNames[256] = OBFUSCATE_ARRAY("레인져\\레인져", 0x2B477F9B5B39B301ULL, char).Text();
+  // OFFSET: 0x00E29C80
+  // FUNCTION: fn_24053
+  this->m_jobSpriteNames[249] = OBFUSCATE_ARRAY("기사\\기사", 0x5B832361BDA77197ULL, char).Text();
+  // OFFSET: 0x00E29D50
+  // FUNCTION: fn_24054
+  this->m_jobSpriteNames[257] = OBFUSCATE_ARRAY("기사\\기사", 0xEB3D4FAB0FC183DBULL, char).Text();
+  // OFFSET: 0x00E29E20
+  // FUNCTION: fn_24055
+  this->m_jobSpriteNames[250] = OBFUSCATE_ARRAY("기사\\기사", 0xFFBF43D1FFD5FF49ULL, char).Text();
+  // OFFSET: 0x00E29EF0
+  // FUNCTION: fn_24056
+  this->m_jobSpriteNames[251] = OBFUSCATE_ARRAY("로얄가드\\로얄가드", 0xE51B29334D353B81ULL, char).Text();
+  // OFFSET: 0x00E29FC0
+  // FUNCTION: fn_24057
+  this->m_jobSpriteNames[258] = OBFUSCATE_ARRAY("로얄가드\\로얄가드", 0x8F3F2FA959977F9FULL, char).Text();
+  // OFFSET: 0x00E2A090
+  // FUNCTION: fn_24058
+  this->m_jobSpriteNames[252] = OBFUSCATE_ARRAY("룬나이트\\룬나이트", 0x7FE563BD3FB7F925ULL, char).Text();
+  // OFFSET: 0x00E2A160
+  // FUNCTION: fn_24059
+  this->m_jobSpriteNames[259] = OBFUSCATE_ARRAY("룬나이트\\룬나이트", 0x8B3FA35B5BDDDF89ULL, char).Text();
+  // OFFSET: 0x00E2A230
+  // FUNCTION: fn_24060
+  this->m_jobSpriteNames[253] = OBFUSCATE_ARRAY("크루세이더\\크루세이더", 0x7DB1050779034DE7ULL, char).Text();
+  // OFFSET: 0x00E2A300
+  // FUNCTION: fn_24061
+  this->m_jobSpriteNames[260] = OBFUSCATE_ARRAY("크루세이더\\크루세이더", 0x5D6B3B1DEB2397B1ULL, char).Text();
+  // OFFSET: 0x00E2A3D0
+  // FUNCTION: fn_24062
+  this->m_jobSpriteNames[254] = OBFUSCATE_ARRAY("크루세이더\\크루세이더", 0x07112F85A39F4FABULL, char).Text();
+  // OFFSET: 0x00E2A4A0
+  // FUNCTION: fn_24063
+  this->m_jobSpriteNames[261] = OBFUSCATE_ARRAY("kagerou\\kagerou", 0x45E3F103CBB5F157ULL, char).Text();
+  // OFFSET: 0x00E2A560
+  // FUNCTION: fn_24064
+  this->m_jobSpriteNames[262] = OBFUSCATE_ARRAY("oboro\\oboro", 0x936F3D2FFDFD87F5ULL, char).Text();
+  // OFFSET: 0x00E2A630
+  // FUNCTION: fn_24065
+  this->m_jobSpriteNames[263] = OBFUSCATE_ARRAY("kagerou\\kagerou", 0x2D33791F67AD47DFULL, char).Text();
+  // OFFSET: 0x00E2A6F0
+  // FUNCTION: fn_24066
+  this->m_jobSpriteNames[264] = OBFUSCATE_ARRAY("oboro\\oboro", 0x6B3301E1A3079125ULL, char).Text();
+  // OFFSET: 0x00E2A7C0
+  // FUNCTION: fn_24067
+  this->m_jobSpriteNames[265] = OBFUSCATE_ARRAY("rebellion\\rebellion", 0x2F2701A7E56D3D89ULL, char).Text();
+  // OFFSET: 0x00E2A890
+  // FUNCTION: fn_24068
+  this->m_jobSpriteNames[268] = OBFUSCATE_ARRAY("summoner\\summoner", 0xC39FB559A17D3963ULL, char).Text();
+  // OFFSET: 0x00E2A960
+  // FUNCTION: fn_24069
+  this->m_jobSpriteNames[269] = OBFUSCATE_ARRAY("summoner\\cart_summoner", 0x71B7691737C5A1AFULL, char).Text();
+  // OFFSET: 0x00E2AA40
+  // FUNCTION: fn_24070
+  this->m_jobSpriteNames[270] = OBFUSCATE_ARRAY("summoner\\summoner", 0x899D11BB83695B0DULL, char).Text();
+  // OFFSET: 0x00E2AB10
+  // FUNCTION: fn_24071
+  this->m_jobSpriteNames[271] = OBFUSCATE_ARRAY("summoner\\cart_summoner", 0x2B8725D7E95325F5ULL, char).Text();
+  // OFFSET: 0x00E2ABF0
+  // FUNCTION: fn_24072
+  this->m_jobSpriteNames[272] = OBFUSCATE_ARRAY("닌자\\닌자", 0x7989830DE73B9DBDULL, char).Text();
+  // OFFSET: 0x00E2ACC0
+  // FUNCTION: fn_24073
+  this->m_jobSpriteNames[280] = OBFUSCATE_ARRAY("닌자\\닌자", 0xBDADDD87C5A50B6BULL, char).Text();
+  // OFFSET: 0x00E2AD90
+  // FUNCTION: fn_24074
+  this->m_jobSpriteNames[273] = OBFUSCATE_ARRAY("kagerou\\kagerou", 0xA7471985F93F9BDFULL, char).Text();
+  // OFFSET: 0x00E2AE50
+  // FUNCTION: fn_24075
+  this->m_jobSpriteNames[274] = OBFUSCATE_ARRAY("oboro\\oboro", 0x5FFD7FABB5D1EF57ULL, char).Text();
+  // OFFSET: 0x00E2AF20
+  // FUNCTION: fn_24076
+  this->m_jobSpriteNames[281] = OBFUSCATE_ARRAY("kagerou\\kagerou", 0xD3E5516F89F161D1ULL, char).Text();
+  // OFFSET: 0x00E2AFE0
+  // FUNCTION: fn_24077
+  this->m_jobSpriteNames[282] = OBFUSCATE_ARRAY("oboro\\oboro", 0xF535E561137F138DULL, char).Text();
+  // OFFSET: 0x00E2B0B0
+  // FUNCTION: fn_24078
+  this->m_jobSpriteNames[275] = OBFUSCATE_ARRAY("태권소년\\태권소년", 0xABED6971354375C3ULL, char).Text();
+  // OFFSET: 0x00E2B180
+  // FUNCTION: fn_24079
+  this->m_jobSpriteNames[283] = OBFUSCATE_ARRAY("태권소년\\태권소년", 0x01C9FBA7819FFBD7ULL, char).Text();
+  // OFFSET: 0x00E2B250
+  // FUNCTION: fn_24080
+  this->m_jobSpriteNames[276] = OBFUSCATE_ARRAY("권성\\권성", 0xFBAD074BDB2B77A1ULL, char).Text();
+  // OFFSET: 0x00E2B320
+  // FUNCTION: fn_24081
+  this->m_jobSpriteNames[288] = OBFUSCATE_ARRAY("권성\\권성", 0x6BA557130BDFE997ULL, char).Text();
+  // OFFSET: 0x00E2B3F0
+  // FUNCTION: fn_24082
+  this->m_jobSpriteNames[284] = OBFUSCATE_ARRAY("권성\\권성", 0x050DF16FC75B25B9ULL, char).Text();
+  // OFFSET: 0x00E2B4C0
+  // FUNCTION: fn_24083
+  this->m_jobSpriteNames[277] = OBFUSCATE_ARRAY("소울링커\\소울링커", 0x6D05D5271B5D65C3ULL, char).Text();
+  // OFFSET: 0x00E2B590
+  // FUNCTION: fn_24084
+  this->m_jobSpriteNames[285] = OBFUSCATE_ARRAY("소울링커\\소울링커", 0x3D8387EF97A37DCFULL, char).Text();
+  // OFFSET: 0x00E2B660
+  // FUNCTION: fn_24085
+  this->m_jobSpriteNames[278] = OBFUSCATE_ARRAY("건너\\건너", 0x0789EBC9F5C1C59FULL, char).Text();
+  // OFFSET: 0x00E2B730
+  // FUNCTION: fn_24086
+  this->m_jobSpriteNames[286] = OBFUSCATE_ARRAY("건너\\건너", 0x451FD72783630709ULL, char).Text();
+  // OFFSET: 0x00E2B800
+  // FUNCTION: fn_24087
+  this->m_jobSpriteNames[279] = OBFUSCATE_ARRAY("rebellion\\rebellion", 0x3B6D9BFD27A7C7F7ULL, char).Text();
   // OFFSET: 0x00E2B8D0
   // FUNCTION: fn_24088
   this->m_jobSpriteNames[287] = OBFUSCATE_ARRAY("rebellion\\rebellion", 0xA15B555BE9CD2B81ULL, char).Text();
@@ -3881,15 +3965,37 @@ void CSession::InitJobSpriteNames() {
   // OFFSET: 0x00E2E200
   // FUNCTION: fn_24137
   this->m_jobSpriteNames[362] = OBFUSCATE_ARRAY("SHIRANUI\\SHIRANUI_RIDING", 0x0D7FA94DD32361A9ULL, char).Text();
-  this->m_jobSpriteNames[356] = NightWatchBodyPath2().Text();
-  this->m_jobSpriteNames[363] = NightWatchRidingBodyPath2().Text();
-  this->m_jobSpriteNames[357] = HyperNoviceBodyPath2().Text();
-  this->m_jobSpriteNames[364] = HyperNoviceRidingBodyPath2().Text();
-  this->m_jobSpriteNames[358] = SpiritHandlerBodyPath2().Text();
-  this->m_jobSpriteNames[365] = SpiritHandlerRidingBodyPath2().Text();
-  this->m_jobSpriteNames[401] = DruidBodyPath3().Text();
-  this->m_jobSpriteNames[402] = DruidBodyPath4().Text();
-  this->m_jobSpriteNames[403] = KarnosBodyPath3().Text();
-  this->m_jobSpriteNames[404] = KarnosBodyPath4().Text();
-  this->m_jobSpriteNames[405] = AliteaBodyPath2().Text();
+  // OFFSET: 0x00E2E2E0
+  // FUNCTION: fn_24138
+  this->m_jobSpriteNames[356] = OBFUSCATE_ARRAY("NIGHT_WATCH\\NIGHT_WATCH", 0x3BBB5F0F8F216F31ULL, char).Text();
+  // OFFSET: 0x00E2E3B0
+  // FUNCTION: fn_24139
+  this->m_jobSpriteNames[363] = OBFUSCATE_ARRAY("NIGHT_WATCH\\NIGHT_WATCH_RIDING", 0x2F3D75DFCF678FF3ULL, char).Text();
+  // OFFSET: 0x00E2E490
+  // FUNCTION: fn_24140
+  this->m_jobSpriteNames[357] = OBFUSCATE_ARRAY("HYPER_NOVICE\\HYPER_NOVICE", 0xED730315539785C7ULL, char).Text();
+  // OFFSET: 0x00E2E570
+  // FUNCTION: fn_24141
+  this->m_jobSpriteNames[364] = OBFUSCATE_ARRAY("HYPER_NOVICE\\HYPER_NOVICE_RIDING", 0x6F9D21B96D71C1FFULL, char).Text();
+  // OFFSET: 0x00E2E640
+  // FUNCTION: fn_24142
+  this->m_jobSpriteNames[358] = OBFUSCATE_ARRAY("SPIRIT_HANDLER\\SPIRIT_HANDLER", 0x39E7F13755252F8FULL, char).Text();
+  // OFFSET: 0x00E2E720
+  // FUNCTION: fn_24143
+  this->m_jobSpriteNames[365] = OBFUSCATE_ARRAY("SPIRIT_HANDLER\\SPIRIT_HANDLER_RIDING", 0xCBD7DDAFDF87F549ULL, char).Text();
+  // OFFSET: 0x00E2E800
+  // FUNCTION: fn_24144
+  this->m_jobSpriteNames[401] = OBFUSCATE_ARRAY("DRUID\\DRUID", 0xEB074B7FBDA3BFD5ULL, char).Text();
+  // OFFSET: 0x00E2E8D0
+  // FUNCTION: fn_24145
+  this->m_jobSpriteNames[402] = OBFUSCATE_ARRAY("DRUID\\DRUID", 0x3D075BD5256F9B6FULL, char).Text();
+  // OFFSET: 0x00E2E9A0
+  // FUNCTION: fn_24146
+  this->m_jobSpriteNames[403] = OBFUSCATE_ARRAY("KARNOS\\KARNOS", 0x251761D7370BA5C3ULL, char).Text();
+  // OFFSET: 0x00E2EA70
+  // FUNCTION: fn_24147
+  this->m_jobSpriteNames[404] = OBFUSCATE_ARRAY("KARNOS\\KARNOS", 0x03014749B127914FULL, char).Text();
+  // OFFSET: 0x00E2EB40
+  // FUNCTION: fn_24148
+  this->m_jobSpriteNames[405] = OBFUSCATE_ARRAY("ALITEA\\ALITEA", 0x85FB93CF2F494179ULL, char).Text();
 }

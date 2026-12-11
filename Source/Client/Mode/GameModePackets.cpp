@@ -680,7 +680,6 @@ void CGameMode::IgnoreRemovedPacket5(const unsigned char*) {
 // FUNCTION: fn_21657
 void CGameMode::ReceiveBossMonsterInfo(const unsigned char* data) {
   const auto* packet = reinterpret_cast<const NamedProgressPacket*>(data);
-  char message[256];
   char name[51] = {};
   std::sprintf(name, "%s", packet->name);
   this->bossMonsterX = -1;
@@ -696,25 +695,28 @@ void CGameMode::ReceiveBossMonsterInfo(const unsigned char* data) {
   case BOSS_INFO_ALIVE_WITHMSG:
     this->bossMonsterX = packet->first;
     this->bossMonsterY = packet->second;
-    if (packet->result != BOSS_INFO_ALIVE_WITHMSG) {
+    if (packet->result == BOSS_INFO_ALIVE_WITHMSG) {
+      char message[256];
+      std::sprintf(message, LookupMessage(MSI_SHOW_POSITION_OF_BOSSMON), name);
+      g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFFFF, 0, 0, 0);
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY2, reinterpret_cast<std::intptr_t>(message), 0xFFFFFF, 0, 0, 0);
       return;
     }
-    std::sprintf(message, LookupMessage(MSI_SHOW_POSITION_OF_BOSSMON), name);
     break;
-  case BOSS_INFO_DEAD:
+  case BOSS_INFO_DEAD: {
+    char message[256];
     if (packet->current == 0 && packet->total == 1) {
       std::sprintf(message, LookupMessage(MSI_APPEARANCE_TIME_OF_BOSSMON2), name);
     } else {
       std::sprintf(message, LookupMessage(MSI_APPEARANCE_TIME_OF_BOSSMON), name, packet->current, packet->total);
     }
+    g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFFFF, 0, 0, 0);
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY2, reinterpret_cast<std::intptr_t>(message), 0xFFFFFF, 0, 0, 0);
     break;
-  default:
-    return;
   }
-
-  g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-  g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFFFF, 0, 0, 0);
-  g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY2, reinterpret_cast<std::intptr_t>(message), 0xFFFFFF, 0, 0, 0);
+  }
 }
 
 namespace {
@@ -1889,13 +1891,17 @@ __declspec(noinline) void CGameMode::ReceiveMemorialDungeonInfo(const unsigned c
   g_session.memorialDungeonName = p->name;
   g_session.memorialCreationTime = p->creationTime;
   g_session.memorialExpirationTime = p->expirationTime;
-  const int state = p->expirationTime != 0 ? MEMORIAL_DUNGEON_STATE_READY : MEMORIAL_DUNGEON_STATE_IN_PROGRESS;
   const int previous = g_session.memorialDungeonState;
-  g_session.memorialDungeonState = state;
-  if (previous != state || state != MEMORIAL_DUNGEON_STATE_IN_PROGRESS || g_session.memorialWindowOpen != 0) {
-    if (UIWindow* window = g_windowMgr.EnsureWindow(WID_MEMORIALDUNWND)) {
-      window->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
-    }
+  if (p->expirationTime != 0) {
+    g_session.memorialDungeonState = MEMORIAL_DUNGEON_STATE_READY;
+  } else {
+    g_session.memorialDungeonState = MEMORIAL_DUNGEON_STATE_IN_PROGRESS;
+  }
+  if (previous == g_session.memorialDungeonState && g_session.memorialDungeonState == MEMORIAL_DUNGEON_STATE_IN_PROGRESS && !g_session.memorialWindowOpen) {
+    return;
+  }
+  if (UIWindow* window = g_windowMgr.EnsureWindow(WID_MEMORIALDUNWND)) {
+    window->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
   }
 }
 
@@ -3608,7 +3614,8 @@ __declspec(noinline) void CGameMode::ReceiveSoulEnergy(const unsigned char* data
 
   CEffect* effect = g_effectMgr->Find(actor->render.accountId, EF_SOUL_COLLECT);
   if (!effect) {
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SOUL_COLLECT, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
+    EffectLists* effects = g_effectMgr;
+    effect = effects->Spawn(actor->render.accountId, EF_SOUL_COLLECT, ZeroVector3d(), 0, -1, 0, 0);
     if (!effect) {
       return;
     }
@@ -4739,7 +4746,7 @@ void CGameMode::ReceiveActorStatusValue(std::uint32_t aid, int status, std::int6
   }
 
   EffectLists* effects = g_effectMgr;
-  CEffect* effect = effects->Spawn(actor->render.accountId, status, actor->placement.position, 0, 0xFFFFFFFF, 0, 0);
+  CEffect* effect = effects->Spawn(actor->render.accountId, status, vector3d(actor->placement.position), 0, 0xFFFFFFFF, 0, 0);
   if (effect == nullptr) {
     actor->LaunchEffect(status, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
   }
@@ -4946,6 +4953,14 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
   case JT_DRAGON_KNIGHT_RIDING:
   case JT_DRAGON_KNIGHT_CHICKEN:
     break;
+  case JT_REBELLION:
+  case JT_REBELLION_B:
+  case JT_NIGHT_WATCH:
+    g_effectMgr->Retire(actor->render.accountId, EF_RL_B_TRAP);
+    if (count == 0) {
+      return;
+    }
+    break;
   case JT_ABYSS_CHASER:
     if (0 == count) {
       g_effectMgr->Retire(actor->render.accountId, EF_FROM_THE_ABYSS_EFFECT);
@@ -4961,14 +4976,6 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
     break;
   case JT_MONK_B:
     actor->SendMsg(nullptr, AM_DELETE_EFFECT, EF_CHOOKGI2, 0, 0, 0, 0, 0);
-    if (count == 0) {
-      return;
-    }
-    break;
-  case JT_REBELLION:
-  case JT_REBELLION_B:
-  case JT_NIGHT_WATCH:
-    g_effectMgr->Retire(actor->render.accountId, EF_RL_B_TRAP);
     if (count == 0) {
       return;
     }
@@ -4998,15 +5005,16 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
   switch (job) {
   case JT_GUNSLINGER:
   case JT_GUNSLINGER_B:
-    effect = actor->LaunchEffect(EF_CHOOKGI3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    effect = actor->LaunchEffect(EF_CHOOKGI3, ZeroVector3d(), 0.0f);
     break;
   case JT_MONK_B:
-    effect = actor->LaunchEffect(EF_CHOOKGI2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    effect = actor->LaunchEffect(EF_CHOOKGI2, ZeroVector3d(), 0.0f);
     break;
   case JT_REBELLION:
   case JT_REBELLION_B:
   case JT_NIGHT_WATCH: {
-    CEffect* coins = g_effectMgr->Spawn(actor->render.accountId, EF_RL_B_TRAP, actor->placement.position, 0, -1, 0, 0);
+    EffectLists* effects = g_effectMgr;
+    CEffect* coins = effects->Spawn(actor->render.accountId, EF_RL_B_TRAP, actor->placement.position, 0, -1, 0, 0);
     if (!coins) {
       return;
     }
@@ -5017,32 +5025,31 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
   case JT_DRAGON_KNIGHT:
   case JT_DRAGON_KNIGHT_RIDING:
   case JT_DRAGON_KNIGHT_CHICKEN: {
+    EffectLists* effects = g_effectMgr;
     CServantWeaponNewEffect* weapons =
-      static_cast<CServantWeaponNewEffect*>(g_effectMgr->Spawn(actor->render.accountId, EF_DK_SERVANTWEAPON, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0));
+      static_cast<CServantWeaponNewEffect*>(effects->Spawn(actor->render.accountId, EF_DK_SERVANTWEAPON, ZeroVector3d(), 0, -1, 0, 0));
     if (!weapons) {
       return;
     }
     const int current = static_cast<int>(weapons->emitters.size());
-    const int wanted = count;
-    if (current < wanted) {
-      int remaining = wanted - current;
-      do {
+    if (current < count) {
+      for (int i = current; i < count; ++i) {
         weapons->AddWeapon();
-      } while (--remaining != 0);
-    } else if (current > wanted) {
-      int remaining = current - wanted;
-      do {
+      }
+    } else if (current > count) {
+      for (int i = count; i < current; ++i) {
         weapons->Shoot(5202);
-      } while (--remaining != 0);
+      }
     }
     return;
   }
   case JT_ABYSS_CHASER: {
+    const std::int16_t level = count;
     CEffect* abyss = g_effectMgr->Find(actor->render.accountId, EF_FROM_THE_ABYSS_EFFECT);
     if (!abyss) {
-      abyss = g_effectMgr->Spawn(actor->render.accountId, EF_FROM_THE_ABYSS_EFFECT, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      abyss = effects->Spawn(actor->render.accountId, EF_FROM_THE_ABYSS_EFFECT, ZeroVector3d(), 0, -1, 0, 0);
     }
-    const std::int16_t level = count;
     if (abyss) {
       static_cast<CFromTheAbyssEffect*>(abyss)->SetLevel(level);
     }
@@ -5053,7 +5060,7 @@ void CGameMode::UpdateActorSpiritCount(std::uint32_t aid, std::int16_t count) {
     return;
   }
   default:
-    effect = actor->LaunchEffect(EF_CHOOKGI, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    effect = actor->LaunchEffect(EF_CHOOKGI, ZeroVector3d(), 0.0f);
     break;
   }
 
@@ -5250,7 +5257,7 @@ namespace {
 // FUNCTION: fn_21869
 void CGameMode::ReceiveStatusBonus(const unsigned char* data) {
   const StatusBonusPacket* packet = reinterpret_cast<const StatusBonusPacket*>(data);
-  int* traitBonus = g_session.m_traits.bonus;
+  int* traitBonus = g_session.m_traitBonus;
   switch (packet->type) {
   case SP_STR:
     g_session.m_standardStats[0] = packet->value;
@@ -9637,6 +9644,34 @@ void CGameMode::ReceiveInventoryEquipList2(const unsigned char* packet) {
   RefreshItemWindows(&g_windowMgr);
 }
 
+// OFFSET: 0x00D2D620
+// FUNCTION: fn_48561
+void CGameMode::ReceiveInventoryItemFlags(const unsigned char* packet) {
+  const PacketLengthHeader* header = reinterpret_cast<const PacketLengthHeader*>(packet);
+  g_session.KeepEquipment();
+  const int count = (header->length - sizeof(PacketLengthHeader)) / sizeof(Item1740FlagsRecord);
+  const Item1740FlagsRecord* records = reinterpret_cast<const Item1740FlagsRecord*>(header + 1);
+  for (int i = 0; i < count; ++i) {
+    const Item1740FlagsRecord* record = &records[i];
+    ITEM_INFO item;
+    item.identity[0] = record->type;
+    item.identity[1] = record->index;
+    item.identity[2] = 0;
+    item.identity[3] = record->wearState;
+    item.quantity = record->quantity;
+    std::memcpy(item.cards, record->cards, sizeof(record->cards));
+    item.SetItemId(record->itemId);
+    item.damaged = 0;
+    item.identified = record->identified;
+    item.refiningLevel = 0;
+    item.expireTime = record->expireTime;
+    item.placeEtcTab = record->placeEtcTab;
+    g_session.UpdateInventoryItem(item, 0);
+  }
+
+  RefreshItemWindows(&g_windowMgr);
+}
+
 // OFFSET: 0x00D2D140
 // FUNCTION: fn_21719
 void CGameMode::ReceiveInventoryEquipList3(const unsigned char* packet) {
@@ -10238,7 +10273,6 @@ void CGameMode::ReceiveEquipItemDamaged(const unsigned char* packet) {
   }
 
   std::string text;
-  EquipSlots slots;
   const std::uint32_t aid = p->gid;
   if (aid != g_session.m_aid) {
     MessengerMember member = g_session.PartyByAccount(aid);
@@ -10259,8 +10293,12 @@ void CGameMode::ReceiveEquipItemDamaged(const unsigned char* packet) {
       }
     }
   } else {
-    slots = g_session.GetEquipSlots(p->equipLocation);
-    ITEM_INFO item = g_session.GetEquippedItemAt(std::get<0>(slots));
+    int index;
+    {
+      EquipSlots slots = g_session.GetEquipSlots(p->equipLocation);
+      index = std::get<0>(slots);
+    }
+    ITEM_INFO item = g_session.GetEquippedItemAt(index);
     if (item.identity[1] > 0) {
       text = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_DAMAGED_EQUIP), item.DisplayName(0).c_str()));
     }
@@ -11527,12 +11565,12 @@ void CGameMode::ReceiveEffectNumber(const unsigned char* data) {
     if (previous != count) {
       if (previous > 10) {
         if (count <= 10) {
-          char text[260];
+          char text[256];
           std::sprintf(text, LookupMessage(MSI_RANK_IN_TEN), g_session.DecodePlayerName(), count);
           g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 0, 0, 0);
         }
       } else if (count > 10) {
-        char text[260];
+        char text[256];
         std::sprintf(text, LookupMessage(MSI_RANK_OUT_TEN), g_session.DecodePlayerName(), count);
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 0, 0, 0);
       }
@@ -13157,6 +13195,48 @@ __declspec(noinline) void CGameMode::ReceiveEquipItemList34(const unsigned char*
   RefreshItemWindows(&g_windowMgr);
 }
 
+// OFFSET: 0x00D282E0
+// FUNCTION: fn_48556
+void CGameMode::ReceiveEquipItemListOld(const unsigned char* packet) {
+  const auto* p = reinterpret_cast<const PacketLengthHeader*>(packet);
+  g_session.RemoveEquipment();
+  g_session.ResetEquipment();
+  const int count = static_cast<unsigned int>(p->length - 4) / sizeof(Item1740LegacyRecord);
+  const auto* records = reinterpret_cast<const Item1740LegacyRecord*>(p + 1);
+  for (int i = 0; i < count; ++i) {
+    const Item1740LegacyRecord* record = &records[i];
+    ITEM_INFO item;
+    item.identity[0] = record->type;
+    item.identity[2] = record->location;
+    item.identity[1] = record->index;
+    item.identity[3] = record->wearState;
+    item.quantity = 1;
+    item.cards[0] = record->card0;
+    item.cards[1] = record->card1;
+    item.cards[2] = record->card2;
+    item.cards[3] = record->card3;
+    item.SetItemId(record->itemId);
+    item.identified = record->identified;
+    item.damaged = record->damaged;
+    item.refiningLevel = record->refine;
+    if (g_session.IsPetEgg(std::atoi(item.itemId.c_str()))) {
+      if (item.damaged) {
+        g_session.petEggIndex = item.identity[1];
+      }
+    }
+
+    if (item.identity[3] != 0) {
+      char equipped = 1;
+      g_session.EquipInventoryItem(item, &equipped);
+    } else {
+      g_session.AddInventoryItem(item, 0);
+      g_session.UpdateInventoryItem(item, 0);
+    }
+  }
+
+  RefreshItemWindows(&g_windowMgr);
+}
+
 // OFFSET: 0x00D280B0
 // FUNCTION: fn_21693
 void CGameMode::ReceiveEquipItemList38(const unsigned char* packet) {
@@ -13503,8 +13583,8 @@ void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x
       entry.aid = aid;
       entry.cellY = y;
       entry.job = g_session.GetDisplayJob();
-      entry.head = g_session.m_head;
       entry.appearanceVariant = g_session.GetCurrentSex();
+      entry.head = g_session.m_head;
       entry.bodyCostume = g_session.m_bodyCostume;
       entry.headPalette = g_session.m_headPalette;
       entry.bodyPalette = g_session.m_bodyStyle;
@@ -13539,9 +13619,9 @@ void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x
 
   MirrorSkillSpawnData data;
   data.owner = owner;
+  data.x = x;
   data.aid = aid;
   data.type = UNT_SHINKIROU;
-  data.x = x;
   data.y = y;
   data.visible = 1;
   CSkill* skill = new CSkill(0);
@@ -14077,15 +14157,8 @@ void CGameMode::ReceiveActorStandEntryFont(const unsigned char* data) {
 }
 
 // INLINED
-static void SetNpcGuild(CGameActor* actor, std::uint32_t guildId, int guildVersion) {
-  if (guildId > 0) {
-    actor->SetGuildInfo(guildId, guildVersion);
-  }
-}
-
-// INLINED
-static void SetUnassignedNpcGuild(CGameActor* actor, std::uint32_t guildId, int guildVersion) {
-  if (guildId > 0 && !actor->GetGdid()) {
+static void ApplyNpcGuild(CGameActor* actor, std::uint32_t guildId, int guildVersion, bool overwrite) {
+  if (guildId > 0 && (overwrite || !actor->GetGdid())) {
     actor->SetGuildInfo(guildId, guildVersion);
   }
 }
@@ -14132,9 +14205,7 @@ void CGameMode::ReceiveActorTypedEntry(const unsigned char* data) {
         static_cast<unsigned>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
       const std::uint32_t guildId = (packet->accessory2 << 16) | packet->accessory3;
       const int guildVersion = packet->shield;
-      if (guildId > 0 && !actor->GetGdid()) {
-        actor->SetGuildInfo(guildId, guildVersion);
-      }
+      ApplyNpcGuild(actor, guildId, guildVersion, false);
     }
     if (packet->objectType == NPC_PET_TYPE) {
       if (g_session.petGid == packet->aid) {
@@ -14198,7 +14269,7 @@ void CGameMode::ReceiveActorTypedEntry(const unsigned char* data) {
       if ((actorJob > JT_WARPNPC && actorJob < JT_MON_BEGIN) || (actorJob > JT_MON_BEGIN && actorJob < JT_MONSTER_LAST) ||
           static_cast<unsigned>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
         const std::uint32_t guildId = (packet->accessory2 << 16) | packet->accessory3;
-        SetNpcGuild(actor, guildId, packet->shield);
+        ApplyNpcGuild(actor, guildId, packet->shield, true);
       }
     }
   }
@@ -14244,9 +14315,7 @@ void CGameMode::ReceiveNpcStandEntry(const unsigned char* data) {
         static_cast<unsigned>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
       const std::uint32_t guildId = (packet->accessory2 << 16) | packet->accessory3;
       const int guildVersion = packet->shield;
-      if (guildId > 0 && !actor->GetGdid()) {
-        actor->SetGuildInfo(guildId, guildVersion);
-      }
+      ApplyNpcGuild(actor, guildId, guildVersion, false);
     }
     actor->characterLevel = packet->actorFlags;
   } else {
@@ -14264,9 +14333,7 @@ void CGameMode::ReceiveNpcStandEntry(const unsigned char* data) {
       const int accessory3 = packet->accessory3;
       const int guildVersion = packet->shield;
       const std::uint32_t guildId = (accessory2 << 16) | accessory3;
-      if (guildId > 0) {
-        actor->SetGuildInfo(guildId, guildVersion);
-      }
+      ApplyNpcGuild(actor, guildId, guildVersion, true);
     }
     actor->characterLevel = packet->actorFlags;
   }
@@ -14891,41 +14958,41 @@ void CGameMode::ReceiveActorMoveEntryOld2(const unsigned char* data) {
   DecodeSrcDst(packet->moveData, &entry.srcX, &entry.srcY, &entry.dstX, &entry.dstY, &entry.subX, &entry.subY);
   g_session.SyncServerTime(entry.moveStartTime);
 
-  CGameActor* actor = this->scene->GetGameActorByAID(packet->aid);
-  if (actor) {
-    actor->characterLevel = packet->level;
+  if (CGameActor* existingActor = this->scene->GetGameActorByAID(packet->aid)) {
+    existingActor->characterLevel = packet->level;
     const std::int64_t value = reinterpret_cast<std::intptr_t>(&entry);
-    actor->SendMsg(nullptr, AM_MOVEENTRY2, value, 0, 0, 0, 0, 0);
+    existingActor->SendMsg(nullptr, AM_MOVEENTRY2, value, 0, 0, 0, 0, 0);
     if (packet->objectType == NPC_PET_TYPE) {
       if (g_session.petGid == packet->aid) {
         g_session.petAccessory = entry.accessory;
       }
-      if (entry.accessory && !actor->GetGdid()) {
-        actor->SetActionName(g_session.GetPetAccActName(entry.accessory));
+      if (entry.accessory && !existingActor->GetGdid()) {
+        existingActor->SetActionName(g_session.GetPetAccActName(entry.accessory));
       }
     }
-    if (g_session.GetSiegeMode() && packet->objectType != NPC_PET_TYPE && actor->sceneNameWindow == nullptr) {
-      if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
-        if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
-          this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+    if (g_session.GetSiegeMode() && packet->objectType != NPC_PET_TYPE && existingActor->sceneNameWindow == nullptr) {
+      if (!g_session.IsPlayerJobId(existingActor->GetEffectiveJob(-1))) {
+        if (g_session.IsGuardianJob(existingActor->GetEffectiveJob(-1))) {
+          this->ShowGuildEmblem(existingActor, packet->guildId, packet->guildVersion);
         }
       } else {
-        this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+        this->ShowGuildEmblem(existingActor, packet->guildId, packet->guildVersion);
       }
     }
-    if (actor->isGroupMemberVisible) {
-      auto member = this->partyPosList.find(static_cast<std::uint32_t>(actor->render.accountId));
+    if (existingActor->isGroupMemberVisible) {
+      auto member = this->partyPosList.find(static_cast<std::uint32_t>(existingActor->render.accountId));
       if (member != this->partyPosList.end()) {
         member->second.x = entry.dstX;
         member->second.y = entry.dstY;
       }
-      member = this->guildPosList.find(static_cast<std::uint32_t>(actor->render.accountId));
+      member = this->guildPosList.find(static_cast<std::uint32_t>(existingActor->render.accountId));
       if (member != this->guildPosList.end()) {
         member->second.x = entry.dstX;
         member->second.y = entry.dstY;
       }
     }
   } else {
+    CGameActor* actor;
     if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && !IsMonsterOrCompanionJob(packet->job) && packet->objectType != NPC_MERSOL_TYPE) {
       actor = new CPc;
     } else {
@@ -15009,41 +15076,41 @@ void CGameMode::ReceiveActorMoveEntryNamed(const unsigned char* data) {
   DecodeSrcDst(packet->moveData, &entry.srcX, &entry.srcY, &entry.dstX, &entry.dstY, &entry.subX, &entry.subY);
   g_session.SyncServerTime(entry.moveStartTime);
 
-  CGameActor* actor = this->scene->GetGameActorByAID(packet->aid);
-  if (actor) {
-    actor->characterLevel = packet->level;
-    actor->render.font = packet->font;
-    actor->SendMsg(nullptr, AM_MOVEENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
+  if (CGameActor* existingActor = this->scene->GetGameActorByAID(packet->aid)) {
+    existingActor->characterLevel = packet->level;
+    existingActor->render.font = packet->font;
+    existingActor->SendMsg(nullptr, AM_MOVEENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
     if (packet->objectType == NPC_PET_TYPE) {
       if (g_session.petGid == packet->aid) {
         g_session.petAccessory = entry.accessory;
       }
-      if (entry.accessory && !actor->GetGdid()) {
-        actor->SetActionName(g_session.GetPetAccActName(entry.accessory));
+      if (entry.accessory && !existingActor->GetGdid()) {
+        existingActor->SetActionName(g_session.GetPetAccActName(entry.accessory));
       }
     }
-    if (g_session.GetSiegeMode() && packet->objectType == NPC_PET_TYPE && actor->sceneNameWindow == nullptr) {
-      if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
-        if (g_session.IsGuardianJob(actor->GetEffectiveJob(-1))) {
-          this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+    if (g_session.GetSiegeMode() && packet->objectType == NPC_PET_TYPE && existingActor->sceneNameWindow == nullptr) {
+      if (!g_session.IsPlayerJobId(existingActor->GetEffectiveJob(-1))) {
+        if (g_session.IsGuardianJob(existingActor->GetEffectiveJob(-1))) {
+          this->ShowGuildEmblem(existingActor, packet->guildId, packet->guildVersion);
         }
       } else {
-        this->ShowGuildEmblem(actor, packet->guildId, packet->guildVersion);
+        this->ShowGuildEmblem(existingActor, packet->guildId, packet->guildVersion);
       }
     }
-    if (actor->isGroupMemberVisible) {
-      auto member = this->partyPosList.find(static_cast<std::uint32_t>(actor->render.accountId));
+    if (existingActor->isGroupMemberVisible) {
+      auto member = this->partyPosList.find(static_cast<std::uint32_t>(existingActor->render.accountId));
       if (member != this->partyPosList.end()) {
         member->second.x = entry.dstX;
         member->second.y = entry.dstY;
       }
-      member = this->guildPosList.find(static_cast<std::uint32_t>(actor->render.accountId));
+      member = this->guildPosList.find(static_cast<std::uint32_t>(existingActor->render.accountId));
       if (member != this->guildPosList.end()) {
         member->second.x = entry.dstX;
         member->second.y = entry.dstY;
       }
     }
   } else {
+    CGameActor* actor;
     if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && !IsMonsterOrCompanionJob(packet->job) && packet->objectType != NPC_MERSOL_TYPE) {
       actor = new CPc;
     } else {
@@ -15162,7 +15229,7 @@ void CGameMode::ReceiveActorMoveEntryOld0(const unsigned char* data) {
     if ((actorJob > JT_WARPNPC && actorJob < JT_MON_BEGIN) || (actorJob > JT_MON_BEGIN && actorJob < JT_MONSTER_LAST) ||
         static_cast<unsigned int>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
       const std::uint32_t emblem = (packet->accessory2 << 16) | packet->accessory3;
-      SetNpcGuild(actor, emblem, packet->shield);
+      ApplyNpcGuild(actor, emblem, packet->shield, true);
     }
     if (entry.head == 0x2E) {
       if (g_session.petGid == packet->aid) {
@@ -15210,7 +15277,7 @@ void CGameMode::ReceiveActorMoveEntryOld0(const unsigned char* data) {
     if ((actorJob > JT_WARPNPC && actorJob < JT_MON_BEGIN) || (actorJob > JT_MON_BEGIN && actorJob < JT_MONSTER_LAST) ||
         static_cast<unsigned int>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
       const std::uint32_t emblem = (packet->accessory2 << 16) | packet->accessory3;
-      SetUnassignedNpcGuild(actor, emblem, packet->shield);
+      ApplyNpcGuild(actor, emblem, packet->shield, false);
     }
     if (g_session.GetSiegeMode() && entry.head != 0x2E && actor->sceneNameWindow == nullptr) {
       if (!g_session.IsPlayerJobId(actor->GetEffectiveJob(-1))) {
@@ -15774,9 +15841,7 @@ void CGameMode::ReceiveActorStandEntryOld(const unsigned char* data) {
   } else {
     int isPc = 0;
     const int job = packet->job;
-    if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && (JT_MON_BEGIN >= packet->job || JT_MONSTER_LAST <= packet->job) &&
-        static_cast<unsigned short>(packet->job - JT_EXTENDED_JOB_NAME_START) > JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1 &&
-        !g_session.IsCompanionJob(job)) {
+    if ((JT_WARPNPC > job || JT_MON_BEGIN <= job) && !IsMonsterOrCompanionJob(job)) {
       isPc = 1;
       actor = new CPc;
     } else {
@@ -15909,9 +15974,7 @@ void CGameMode::ReceiveActorStandEntryOld2(const unsigned char* data) {
   } else {
     int isPc = 0;
     const int job = packet->job;
-    if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && (JT_MON_BEGIN >= packet->job || JT_MONSTER_LAST <= packet->job) &&
-        static_cast<unsigned short>(packet->job - JT_EXTENDED_JOB_NAME_START) > JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1 &&
-        !g_session.IsCompanionJob(job)) {
+    if ((JT_WARPNPC > job || JT_MON_BEGIN <= job) && !IsMonsterOrCompanionJob(job)) {
       isPc = 1;
       actor = new CPc;
     } else {
@@ -16047,9 +16110,7 @@ void CGameMode::ReceiveActorStandEntryOld3(const unsigned char* data) {
   } else {
     int isPc = 0;
     const int job = packet->job;
-    if ((JT_WARPNPC > packet->job || JT_MON_BEGIN <= packet->job) && (JT_MON_BEGIN >= packet->job || JT_MONSTER_LAST <= packet->job) &&
-        static_cast<unsigned short>(packet->job - JT_EXTENDED_JOB_NAME_START) > JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1 &&
-        !g_session.IsCompanionJob(job)) {
+    if ((JT_WARPNPC > job || JT_MON_BEGIN <= job) && !IsMonsterOrCompanionJob(job)) {
       isPc = 1;
       actor = new CPc;
     } else {
@@ -16170,9 +16231,7 @@ void CGameMode::ReceiveActorStandEntryOld0(const unsigned char* data) {
         static_cast<unsigned int>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
       const std::uint32_t emblem = (packet->accessory2 << 16) | packet->accessory3;
       const int shield = packet->shield;
-      if (emblem > 0 && !actor->GetGdid()) {
-        actor->SetGuildInfo(emblem, shield);
-      }
+      ApplyNpcGuild(actor, emblem, shield, false);
     }
     if (entry.head == 0x2E) {
       if (g_session.petGid == packet->aid) {
@@ -16218,9 +16277,7 @@ void CGameMode::ReceiveActorStandEntryOld0(const unsigned char* data) {
     if ((actorJob >= JT_WARPNPC && actorJob < JT_MON_BEGIN) || (actorJob > JT_MON_BEGIN && actorJob < JT_MONSTER_LAST) ||
         static_cast<unsigned int>(actorJob - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
       const std::uint32_t emblem = (packet->accessory2 << 16) | packet->accessory3;
-      if (emblem > 0) {
-        actor->SetGuildInfo(emblem, packet->shield);
-      }
+      ApplyNpcGuild(actor, emblem, packet->shield, true);
     }
     if (isPc && !IsAdminAccount(packet->aid) && !IsInvisible(packet->effectState)) {
       actor->LaunchEffect(EF_ENTRY2, ZeroVector3d(), 0.0f);
@@ -16397,16 +16454,17 @@ void CGameMode::ReceiveActorStateEntryOld(const unsigned char* data) {
   entry.accessory3 = packet->accessory3;
   entry.headPalette = packet->headPalette;
   entry.bodyPalette = packet->bodyPalette;
+  const auto aid = packet->aid;
   entry.headDirection = packet->headDir;
   entry.guildId = packet->guildId;
   entry.guildVersion = packet->guildVersion;
   entry.honor = packet->honor;
   entry.virtue = packet->virtue;
   entry.shield = static_cast<int>(weapon >> 32);
-  entry.aid = packet->aid;
+  entry.aid = aid;
   DecodePosDir(packet->posDir, &entry.cellX, &entry.cellY, &entry.direction);
 
-  CGameActor* actor = this->scene->GetGameActorByAID(packet->aid);
+  CGameActor* actor = this->scene->GetGameActorByAID(aid);
   if (actor) {
     if (entry.head == 0x2E) {
       if (g_session.petGid == packet->aid) {
@@ -16766,7 +16824,6 @@ void CGameMode::SpawnStateActor(
     this->nameCard.SetName(aid, name);
   }
 
-  entry.aid = aid;
   entry.job = job;
   entry.appearanceVariant = this->SubD07740(entry.job, sex);
   entry.speed = speed;
@@ -16796,6 +16853,7 @@ void CGameMode::SpawnStateActor(
   }
   entry.gid = gid;
   entry.bodyCostume = body;
+  entry.aid = aid;
   entry.cellX = (posDir[0] << 2) | (posDir[1] >> 6);
   entry.cellY = ((posDir[1] & 0x3F) << 4) | (posDir[2] >> 4);
   entry.direction = posDir[2] & 0x0F;
@@ -17109,7 +17167,8 @@ void CGameMode::ReceiveTaggedBroadcast(const unsigned char* data) {
     std::memcpy(head, text, hashPosition);
     head[hashPosition] = '\0';
     message = head;
-    if (colonPosition > 0 && colonPosition < length) {
+    if (colonPosition <= 0 || colonPosition >= length) {
+    } else {
       std::memcpy(body, text + colonPosition, length - colonPosition + 1);
       message += body;
     }
@@ -17550,7 +17609,7 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
 
   switch (skillId) {
   case RK_IGNITIONBREAK:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_IGNITIONBREAK_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_IGNITIONBREAK_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
@@ -17563,17 +17622,17 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     return;
   case WL_TETRAVORTEX:
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_TETRA_CORE_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_TETRA_CORE_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
       if (effect) {
         effect->SetLifeTime(delay);
       }
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_TETRA_CORE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_TETRA_CORE, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     } else {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_TETRA_VORTEX_CORE_GROUND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_TETRA_VORTEX_CORE_GROUND, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
       if (effect) {
         effect->SetLifeTime(delay);
       }
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_TETRA_VORTEX_CORE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_TETRA_VORTEX_CORE, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     }
     if (effect) {
       effect->SetLifeTime(delay);
@@ -17581,17 +17640,17 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     return;
   case WL_COMET:
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_COMET_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_COMET_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
       if (effect) {
         effect->SetLifeTime(delay);
       }
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_COMET_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_COMET_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     } else {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_COMET_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_COMET_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
       if (effect) {
         effect->SetLifeTime(delay);
       }
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_COMET_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_COMET_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     }
     if (effect) {
       effect->SetLifeTime(delay);
@@ -17599,55 +17658,55 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     return;
   case WL_JACKFROST:
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_JACKFROST_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_JACKFROST_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     } else {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_JACKFROST_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_JACKFROST_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     }
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case WL_HELLINFERNO:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_HELLINFERNO_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_HELLINFERNO_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AB_CLEARANCE:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_CLEARANCE_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_CLEARANCE_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case WL_SOULEXPANSION:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_SOULEXPANSION_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_SOULEXPANSION_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_SOULEXPANSION_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_SOULEXPANSION_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AB_JUDEX:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_JUDEX_CAST_LOOP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_JUDEX_CAST_LOOP, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_JUDEX_CAST_LOOP_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_JUDEX_CAST_LOOP_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case WL_CHAINLIGHTNING:
-    g_effectMgr->Spawn(actor->render.accountId, EF_NEW_CHAINLIGHTNING_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_CHAINLIGHTNING_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    g_effectMgr->Spawn(actor->render.accountId, EF_NEW_CHAINLIGHTNING_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_CHAINLIGHTNING_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case RA_AIMEDBOLT:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_AIMEDBOLT_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_AIMEDBOLT_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
@@ -17726,17 +17785,17 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
   }
   case GN_CARTCANNON:
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_CART_CANNON_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_CART_CANNON_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
       if (effect) {
         effect->SetLifeTime(delay);
       }
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_CART_CANNON_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_MINEFFECT_CART_CANNON_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     } else {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_CART_CANNON_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_CART_CANNON_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
       if (effect) {
         effect->SetLifeTime(delay);
       }
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_CART_CANNON_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_CART_CANNON_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     }
     if (effect) {
       effect->SetLifeTime(delay);
@@ -17744,23 +17803,23 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     return;
   case NPC_RAYOFGENESIS:
   case LG_RAYOFGENESIS:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_RAYOFGENESIS_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_RAYOFGENESIS_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_RAYOFGENESIS_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_RAYOFGENESIS_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case SO_VARETYR_SPEAR:
     if (!g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_VARETYRSPEAR_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_VARETYRSPEAR_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
       if (effect) {
         effect->SetLifeTime(delay);
       }
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_VARETYRSPEAR_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_VARETYRSPEAR_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
@@ -17769,264 +17828,264 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     actor->LaunchEffect(EF_BASH, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     return;
   case SR_GATEOFHELL:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_GATEOFHELL_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_GATEOFHELL_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case SR_HOWLINGOFLION:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_HOWLINGOFLION_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_HOWLINGOFLION_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_HOWLINGOFLION_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_HOWLINGOFLION_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case WM_METALICSOUND:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_METALLICSOUND, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_METALLICSOUND, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_METALLICSOUND_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_METALLICSOUND_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case GN_WALLOFTHORN:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_WALLOFTHORN_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_WALLOFTHORN_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
       return;
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_WALLOFTHORN_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_WALLOFTHORN_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case GN_MANDRAGORA:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_MANDRAGORA_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_MANDRAGORA_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case WM_SOUND_OF_DESTRUCTION:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_SOUNDOFDESTRUCTION_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_SOUNDOFDESTRUCTION_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_SOUNDOFDESTRUCTION_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_SOUNDOFDESTRUCTION_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case LG_OVERBRAND:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_OVERBRAND_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_OVERBRAND_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
       return;
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_OVERBRAND_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_OVERBRAND_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_DEADLY_PROJECTION:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DEADLY_PROJECTION_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DEADLY_PROJECTION_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DEADLY_PROJECTION_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DEADLY_PROJECTION_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_DESTRUCTIVE_HURRICANE:
   case AG_STORM_CANNON:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DESTRUCTIVE_HURRICANE_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DESTRUCTIVE_HURRICANE_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DESTRUCTIVE_HURRICANE_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DESTRUCTIVE_HURRICANE_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
       effect->AddEvent(0, "effect\\EF_BeginSpell.wav", 0, 0);
     }
     return;
   case AG_SOUL_VC_STRIKE:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SOUL_VC_STRIKE_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SOUL_VC_STRIKE_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SOUL_VC_STRIKE_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SOUL_VC_STRIKE_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_ROCK_DOWN:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ROCKDOWN_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ROCKDOWN_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ROCKDOWN_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ROCKDOWN_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_RAIN_OF_CRYSTAL:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_RAIN_OF_CRYSTAL, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_RAIN_OF_CRYSTAL, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_RAIN_OF_CRYSTAL_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_RAIN_OF_CRYSTAL_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_CRIMSON_ARROW:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CRIMSON_ARROW_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CRIMSON_ARROW_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CRIMSON_ARROW_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CRIMSON_ARROW_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_VIOLENT_QUAKE:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_VIOLENT_QUAKE_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_VIOLENT_QUAKE_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_VIOLENT_QUAKE_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_VIOLENT_QUAKE_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_ASTRAL_STRIKE:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ASTRAL_STRIKE_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ASTRAL_STRIKE_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ASTRAL_STRIKE_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ASTRAL_STRIKE_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_MYSTERY_ILLUSION:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_MYSTERY_ILLUSION_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_MYSTERY_ILLUSION_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_MYSTERY_ILLUSION_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_MYSTERY_ILLUSION_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_TORNADO_STORM:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_TORNADO_STORM_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_TORNADO_STORM_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_TORNADO_STORM_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_TORNADO_STORM_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_FROZEN_SLASH:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FROZEN_SLASH_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FROZEN_SLASH_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FROZEN_SLASH_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FROZEN_SLASH_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_CLIMAX:
-    g_effectMgr->Spawn(actor->render.accountId, EF_CLIMAX_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CLIMAX_CAST_LOOP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    g_effectMgr->Spawn(actor->render.accountId, EF_CLIMAX_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CLIMAX_CAST_LOOP, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetDelay(200);
       effect->SetLifeTime(delay - 200);
     }
     return;
   case AG_FLORAL_FLARE_ROAD:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FLORAL_FLARE_ROAD_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FLORAL_FLARE_ROAD_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FLORAL_FLARE_ROAD_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FLORAL_FLARE_ROAD_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_ALL_BLOOM:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ALL_BLOOM_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ALL_BLOOM_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ALL_BLOOM_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ALL_BLOOM_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case IQ_FIRST_FAITH_POWER:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FIRST_FAITH_POWER_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FIRST_FAITH_POWER_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case IQ_JUDGE:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_JUDGE_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_JUDGE_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case IQ_THIRD_EXOR_FLAME:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_THIRD_EXOR_FLAME_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_THIRD_EXOR_FLAME_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case CD_MEDIALE_VOTUM:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_MEDIALE_VOTUM_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_MEDIALE_VOTUM_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case CD_ARGUTUS_VITA:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ARGUTUS_VITA_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ARGUTUS_VITA_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case CD_ARGUTUS_TELUM:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ARGUTUS_TELUM_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ARGUTUS_TELUM_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case CD_PRESENS_ACIES:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_PRESENS_ACIES_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_PRESENS_ACIES_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case CD_ARBITRIUM:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ARBITRIUM_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ARBITRIUM_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
       return;
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ARBITRIUM_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ARBITRIUM_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
@@ -18056,197 +18115,197 @@ void LaunchSkillActorEffect(CGameActor* actor, short x, short y, std::uint16_t s
     return;
   }
   case AG_CRYSTAL_IMPACT:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CRYSTAL_IMPACT_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CRYSTAL_IMPACT_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CRYSTAL_IMPACT_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CRYSTAL_IMPACT_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case MT_SUMMON_ABR_MOTHER_NET:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ABR_MOTHER_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ABR_MOTHER_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case CD_RELIGIO:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_RELIGIO_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_RELIGIO_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case WH_FLAMETRAP:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FLAME_TRAP_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_FLAME_TRAP_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case WH_DEEPBLINDTRAP:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DEEP_BLIND_TRAP_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DEEP_BLIND_TRAP_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case WH_SWIFTTRAP:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SWIFT_TRAP_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SWIFT_TRAP_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case WH_SOLIDTRAP:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SOLID_TRAP_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SOLID_TRAP_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SOLID_TRAP_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SOLID_TRAP_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case ABC_ABYSS_SLAYER:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ABYSS_SLAYER_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ABYSS_SLAYER_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ABYSS_SLAYER_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ABYSS_SLAYER_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case CD_BENEDICTUM:
     if (!g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_BENEDICTUM_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_BENEDICTUM_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
       if (effect) {
         effect->SetLifeTime(delay);
       }
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_BENEDICTUM_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_BENEDICTUM_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case CD_PNEUMATICUS_PROCELLA:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_PNEUMATICUS_PROCELLA_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_PNEUMATICUS_PROCELLA_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case CD_DILECTIO_HEAL:
     if (!g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_DILECTIO_HEAL_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_DILECTIO_HEAL_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
       if (effect) {
         effect->SetLifeTime(delay);
       }
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_DILECTIO_HEAL_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_DILECTIO_HEAL_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case AG_STRANTUM_TREMOR:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_STRATUM_TREMOR_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_STRATUM_TREMOR_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_STRATUM_TREMOR_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_STRATUM_TREMOR_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case MT_SUMMON_ABR_INFINITY:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ABR_INFINITY_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ABR_INFINITY_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case MT_SUMMON_ABR_BATTLE_WARIOR:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_BATTLE_W_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_BATTLE_W_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case MT_SUMMON_ABR_DUAL_CANNON:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_D_CANNON_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NEW_D_CANNON_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case WH_HAWKBOOMERANG:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_HAWK_BOOMERANG_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_HAWK_BOOMERANG_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case EM_INCREASING_ACTIVITY:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_INCREASING_ACTIVITY_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_INCREASING_ACTIVITY_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_INCREASING_ACTIVITY_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_INCREASING_ACTIVITY_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case EM_ACTIVITY_BURN:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ACTIVITY_BURN_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ACTIVITY_BURN_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ACTIVITY_BURN_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_ACTIVITY_BURN_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case EM_SUMMON_ELEMENTAL_SERPENS:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SERPENS_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SERPENS_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SERPENS_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_SERPENS_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case ABC_CHAIN_REACTION_SHOT:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CHAIN_REACTION_SHOT_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CHAIN_REACTION_SHOT_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CHAIN_REACTION_SHOT_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_CHAIN_REACTION_SHOT_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case EM_SUMMON_ELEMENTAL_DILUVIO:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DILUVIO_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DILUVIO_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DILUVIO_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_DILUVIO_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
     return;
   case TR_NIPELHEIM_REQUIEM:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NIFLHEIM_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NIFLHEIM_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay);
     }
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NIFLHEIM_CAST_CYLINDER, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_NIFLHEIM_CAST_CYLINDER, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->effectLifetime = delay;
     }
     return;
   case TR_MUSICAL_INTERLUDE:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_MUSICAL_INTERLUDE_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_MUSICAL_INTERLUDE_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay + 50);
     }
     return;
   case MH_HEILIGE_PFERD:
-    effect = g_effectMgr->Spawn(actor->render.accountId, EF_HEILIGE_PFERD_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(actor->render.accountId, EF_HEILIGE_PFERD_CAST, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0);
     if (effect) {
       effect->SetLifeTime(delay + 50);
     }
@@ -18480,77 +18539,6 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   }
 
   switch (skill) {
-  case SR_FLASHCOMBO:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_SR_FLASHCOMBO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case ABC_UNLUCKY_RUSH:
-    if (target != nullptr) {
-      CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
-      g_soundMgr->PlayWave("effect\\ABC_UNLUCKY_RUSH.wav", player->placement.position.x - target->placement.position.x, 0.0f, player->placement.position.z - target->placement.position.z, 250, 40, 1.0f, 0);
-    }
-    break;
-  case IQ_SECOND_JUDGEMENT:
-    if (target != nullptr) {
-      CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
-      g_soundMgr->PlayWave("effect\\IQ_SECOND_JUDGEMENT.wav", player->placement.position.x - target->placement.position.x, 0.0f, player->placement.position.z - target->placement.position.z, 250, 40, 1.0f, 0);
-    }
-    break;
-  case SU_LUNATICCARROTBEAT:
-    if (target != nullptr) {
-      g_effectMgr->Spawn(0, EF_SU_LUNATIC_CARROT_BEAT_METEOR_SHOWER, target->placement.position, 0, level, 0, 0);
-    }
-    break;
-  case SP_KAUTE:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_ENERGYDRAIN_BLACK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    if (target != nullptr) {
-      g_soundMgr->PlayWave(
-        "effect\\흡기.wav", target->placement.position.x - this->scene->player->placement.position.x, 0.0f,
-        target->placement.position.z - this->scene->player->placement.position.z, 250, 40, 1.0f, 0
-      );
-      target->LaunchEffect(EF_PEONG_BLACK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    }
-    break;
-  case NPC_VENOMIMPRESS:
-  case GC_VENOMIMPRESS:
-    if (target != nullptr) {
-      target->LaunchEffect(EF_PURPLEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\수둔.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
-  case AG_FROZEN_SLASH:
-    if (source != nullptr) {
-      source->SetFrameSequence(0x60, 1, 3, 0x60, 3, 1, 500, 0);
-      g_effectMgr->Spawn(
-        source->render.accountId, EF_FROZEN_SLASH, source->placement.position, 0, -1, 0, 0
-      );
-      for (int i = 0; i < 8; ++i) {
-        g_effectMgr->Spawn(
-          source->render.accountId, i + EF_FROZEN_SLASH_ICE_01, source->placement.position, 0, -1, 0, 0
-        );
-      }
-    }
-    break;
-  case SP_SOULREVOLVE:
-    if (target != nullptr) {
-      g_effectMgr->Spawn(target->render.accountId, EF_SOUL_REVOLVE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      g_soundMgr->PlayWave(
-        "effect\\t_방어형.wav", target->placement.position.x - this->scene->player->placement.position.x, 0.0f,
-        target->placement.position.z - this->scene->player->placement.position.z, 250, 40, 1.0f, 0
-      );
-    }
-    break;
-  case NPC_MILLENNIUMSHIELD:
-  case RK_MILLENNIUMSHIELD:
-    if (source != nullptr) {
-      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      source->LaunchEffect(EF_MILSHIELD_STR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_soundMgr->PlayWave("effect\\ef_soulstrike.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    }
-    break;
   case NV_FIRSTAID:
   case RK_VITALITYACTIVATION:
     if (source != nullptr) {
@@ -18604,16 +18592,6 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case ML_AUTOGUARD:
     if (source != nullptr) {
       source->SendMsg(nullptr, AM_MAKE_GUARD, 0, 0, 0, 0, 0, 0);
-    }
-    break;
-  case LK_BERSERK:
-  case LK_FURY:
-  case MS_BERSERK:
-    if (source != nullptr) {
-      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_REDBODY, 0, 0, 0, 0, 0);
-      source->LaunchEffect(EF_REDBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
-      g_soundMgr->PlayWave("effect\\버서크.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
   case GN_WALLOFTHORN:
@@ -18703,7 +18681,8 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case GN_CARTCANNON:
     if (source != nullptr && target != nullptr) {
       const std::uint32_t accountId = target->render.accountId;
-      CEffect* effect = g_effectMgr->Spawn(accountId, EF_NEW_CART_CANNON, source->placement.position, accountId, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      CEffect* effect = effects->Spawn(accountId, EF_NEW_CART_CANNON, source->placement.position, accountId, -1, 0, 0);
       if (effect) {
         effect->SetDelay(200);
       }
@@ -19107,7 +19086,8 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       } else if (effectLevel == 5) {
         scale = 0.9f;
       }
-      CEffect* effect = g_effectMgr->Spawn(0, EF_NEW_EARTHDRIVE, source->placement.position, 0, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      CEffect* effect = effects->Spawn(0, EF_NEW_EARTHDRIVE, source->placement.position, 0, -1, 0, 0);
       if (effect) {
         effect->SetScale(scale);
       }
@@ -19142,6 +19122,11 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       source->LaunchEffect(EF_ALL_FULL_THROTTLE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
+  case SR_FLASHCOMBO:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_SR_FLASHCOMBO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
   case RK_LUXANIMA:
     if (source != nullptr) {
       source->LaunchEffect(EF_RK_LUXANIMA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
@@ -19154,7 +19139,8 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   case SC_ESCAPE:
     if (source != nullptr && !source->HasId(EF_ESCAPE)) {
-      vector3d position = source->placement.position;
+      vector3d position;
+      position = source->placement.position;
       if (CRagEffect* effect = source->LaunchEffect(EF_ESCAPE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
         const std::int64_t value = reinterpret_cast<std::intptr_t>(&position);
         effect->SendMsg(nullptr, AM_SETCOUNT, 0, SETCOUNT_EFFECT_COLOR, EF_SC_ESCAPE, 0, static_cast<int>(value), static_cast<int>(value >> 32));
@@ -19584,10 +19570,12 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   case TK_RUN:
     if (source != nullptr) {
-      if (source->HasId(EF_STOPRUN)) {
+      if (!source->HasId(EF_STOPRUN)) {
+        if (!source->HasId(EF_RUN)) {
+          source->LaunchEffect(EF_RUN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+        }
+      } else {
         source->LaunchEffect(EF_STOPEFFECT, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-      } else if (!source->HasId(EF_RUN)) {
-        source->LaunchEffect(EF_RUN, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       }
     }
     break;
@@ -20081,6 +20069,13 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       }
     }
     break;
+  case NPC_VENOMIMPRESS:
+  case GC_VENOMIMPRESS:
+    if (target != nullptr) {
+      target->LaunchEffect(EF_PURPLEBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\수둔.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
+    }
+    break;
   case WL_RELEASE:
     if (source != nullptr && target != nullptr) {
       if (CRagEffect* effect = source->LaunchEffect(EF_FIREBALL2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f)) {
@@ -20271,6 +20266,14 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case RK_DEATHBOUND:
     if (source != nullptr) {
       source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case NPC_MILLENNIUMSHIELD:
+  case RK_MILLENNIUMSHIELD:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_BLUECASTING, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      source->LaunchEffect(EF_MILSHIELD_STR, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_soundMgr->PlayWave("effect\\ef_soulstrike.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
   case RK_REFRESH:
@@ -20494,6 +20497,18 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       }
     }
     break;
+  case SP_KAUTE:
+    if (source != nullptr) {
+      source->LaunchEffect(EF_ENERGYDRAIN_BLACK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    if (target != nullptr) {
+      g_soundMgr->PlayWave(
+        "effect\\흡기.wav", target->placement.position.x - this->scene->player->placement.position.x, 0.0f,
+        target->placement.position.z - this->scene->player->placement.position.z, 250, 40, 1.0f, 0
+      );
+      target->LaunchEffect(EF_PEONG_BLACK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
   case SP_SOULUNITY:
     if (target != nullptr) {
       if (source != nullptr) {
@@ -20525,11 +20540,11 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       case SP_SOULSHADOW:
         g_effectMgr->Spawn(target->render.accountId, EF_SOUL_SHADOW, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
         break;
-      case SP_SOULFALCON:
-        g_effectMgr->Spawn(target->render.accountId, EF_SOUL_FALCON, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-        break;
       case SP_SOULFAIRY:
         g_effectMgr->Spawn(target->render.accountId, EF_SOUL_FAIRY, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+        break;
+      case SP_SOULFALCON:
+        g_effectMgr->Spawn(target->render.accountId, EF_SOUL_FALCON, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
         break;
       }
     }
@@ -20542,6 +20557,15 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case SP_SOULCURSE:
     if (target != nullptr) {
       g_effectMgr->Spawn(target->render.accountId, EF_SOUL_CURSE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    }
+    break;
+  case SP_SOULREVOLVE:
+    if (target != nullptr) {
+      g_effectMgr->Spawn(target->render.accountId, EF_SOUL_REVOLVE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      g_soundMgr->PlayWave(
+        "effect\\t_방어형.wav", target->placement.position.x - this->scene->player->placement.position.x, 0.0f,
+        target->placement.position.z - this->scene->player->placement.position.z, 250, 40, 1.0f, 0
+      );
     }
     break;
   case KO_HUUMARANKA:
@@ -20598,6 +20622,11 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case SU_PICKYPECK:
     if (target != nullptr) {
       g_effectMgr->Spawn(target->render.accountId, EF_SU_PICKYPECK, target->placement.position, 0, -1, 0, 0);
+    }
+    break;
+  case SU_LUNATICCARROTBEAT:
+    if (target != nullptr) {
+      g_effectMgr->Spawn(0, EF_SU_LUNATIC_CARROT_BEAT_METEOR_SHOWER, target->placement.position, 0, level, 0, 0);
     }
     break;
   case SU_LUNATICCARROTBEAT2:
@@ -20677,11 +20706,13 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (source != nullptr && target != nullptr) {
       g_effectMgr->Spawn(source->render.accountId, EF_DRAGONIC_AURA, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       g_effectMgr->Spawn(source->render.accountId, EF_DRAGONIC_AURA_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      CEffect* effect = g_effectMgr->Spawn(target->render.accountId, EF_DRAGONIC_AURA_HIT, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      CEffect* effect = effects->Spawn(target->render.accountId, EF_DRAGONIC_AURA_HIT, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetDelay(100);
       }
-      effect = g_effectMgr->Spawn(target->render.accountId, EF_DRAGONIC_AURA_HIT_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* nextEffects = g_effectMgr;
+      effect = nextEffects->Spawn(target->render.accountId, EF_DRAGONIC_AURA_HIT_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetDelay(100);
       }
@@ -20745,7 +20776,8 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (source != nullptr) {
       source->SetFrameSequence(0x60, 5, 5, 0x60, 5, 1, 500, 0);
       g_effectMgr->Spawn(source->render.accountId, EF_JUDGE_START, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      CEffect* effect = g_effectMgr->Spawn(source->render.accountId, EF_JUDGE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      CEffect* effect = effects->Spawn(source->render.accountId, EF_JUDGE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetDelay(1000);
       }
@@ -20759,7 +20791,8 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     if (source != nullptr) {
       source->SetFrameSequence(0x60, 2, 2, 0x60, 2, 1, 500, 0);
       g_effectMgr->Spawn(source->render.accountId, EF_THIRD_EXOR_FLAME_START, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      CEffect* effect = g_effectMgr->Spawn(source->render.accountId, EF_THIRD_EXOR_FLAME, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      CEffect* effect = effects->Spawn(source->render.accountId, EF_THIRD_EXOR_FLAME, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetDelay(1000);
       }
@@ -20864,6 +20897,19 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       );
     }
     break;
+  case AG_FROZEN_SLASH:
+    if (source != nullptr) {
+      source->SetFrameSequence(0x60, 1, 3, 0x60, 3, 1, 500, 0);
+      g_effectMgr->Spawn(
+        source->render.accountId, EF_FROZEN_SLASH, source->placement.position, 0, -1, 0, 0
+      );
+      for (int i = 0; i < 8; ++i) {
+        g_effectMgr->Spawn(
+          source->render.accountId, i + EF_FROZEN_SLASH_ICE_01, source->placement.position, 0, -1, 0, 0
+        );
+      }
+    }
+    break;
   case AG_DESTRUCTIVE_HURRICANE_CLIMAX:
     g_effectMgr->Spawn(source->render.accountId, EF_DESTRUCTIVE_HURRICANE_CLIMAX, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     break;
@@ -20904,11 +20950,13 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case MT_D_MACHINE: {
     g_effectMgr->Spawn(targetAid, EF_NEW_D_MACHINE_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     g_effectMgr->Spawn(targetAid, EF_NEW_D_MACHINE_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    CEffect* effect = g_effectMgr->Spawn(targetAid, EF_NEW_D_MACHINE_START, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    EffectLists* effects = g_effectMgr;
+    CEffect* effect = effects->Spawn(targetAid, EF_NEW_D_MACHINE_START, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     if (effect) {
       effect->SetDelay(500);
     }
-    effect = g_effectMgr->Spawn(targetAid, EF_NEW_D_MACHINE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+    EffectLists* nextEffects = g_effectMgr;
+    effect = nextEffects->Spawn(targetAid, EF_NEW_D_MACHINE, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     if (effect) {
       effect->SetDelay(1430);
     }
@@ -20927,11 +20975,13 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       scale = 1.2f;
     }
     if (source != nullptr) {
-      CEffect* effect = g_effectMgr->Spawn(source->render.accountId, EF_NEW_AXE_STOMP_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      CEffect* effect = effects->Spawn(source->render.accountId, EF_NEW_AXE_STOMP_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetScale(scale);
       }
-      effect = g_effectMgr->Spawn(source->render.accountId, EF_NEW_AXE_STOMP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* nextEffects = g_effectMgr;
+      effect = nextEffects->Spawn(source->render.accountId, EF_NEW_AXE_STOMP, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetScale(scale);
       }
@@ -20947,11 +20997,13 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
     break;
   case IQ_SECOND_FLAME:
     if (target != nullptr) {
-      CEffect* effect = g_effectMgr->Spawn(target->render.accountId, EF_SECOND_FLAME, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      CEffect* effect = effects->Spawn(target->render.accountId, EF_SECOND_FLAME, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetDelay(500);
       }
-      effect = g_effectMgr->Spawn(target->render.accountId, EF_SECOND_FLAME_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* nextEffects = g_effectMgr;
+      effect = nextEffects->Spawn(target->render.accountId, EF_SECOND_FLAME_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetDelay(500);
       }
@@ -20963,18 +21015,21 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
         g_effectMgr->Spawn(source->render.accountId, EF_NEW_REPARATIO_CAST, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       }
       g_effectMgr->Spawn(source->render.accountId, EF_NEW_REPARATIO_CAST_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-      CEffect* effect = g_effectMgr->Spawn(source->render.accountId, EF_NEW_REPARATIO, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      CEffect* effect = effects->Spawn(source->render.accountId, EF_NEW_REPARATIO, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetDelay(500);
       }
-      effect = g_effectMgr->Spawn(source->render.accountId, EF_NEW_REPARATIO_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* nextEffects = g_effectMgr;
+      effect = nextEffects->Spawn(source->render.accountId, EF_NEW_REPARATIO_BOTTOM, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetDelay(500);
         effect->AddEvent(0, "effect\\CD_REPARATIO1.wav", 0x1F, 0);
       }
     }
     if (target != nullptr) {
-      CEffect* effect = g_effectMgr->Spawn(target->render.accountId, EF_NEW_REPARATIO_TARGET, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      CEffect* effect = effects->Spawn(target->render.accountId, EF_NEW_REPARATIO_TARGET, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetDelay(800);
         effect->AddEvent(0, "effect\\CD_REPARATIO2.wav", 0x32, 0);
@@ -20984,7 +21039,8 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   }
   case CD_DILECTIO_HEAL:
     if (source != nullptr) {
-      CEffect* effect = g_effectMgr->Spawn(source->render.accountId, EF_NEW_DILECTIO_HEAL, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
+      EffectLists* effects = g_effectMgr;
+      CEffect* effect = effects->Spawn(source->render.accountId, EF_NEW_DILECTIO_HEAL, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
       if (effect) {
         effect->SetDelay(400);
       }
@@ -21218,6 +21274,18 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
       source->LaunchEffect(EF_BEGINSPELL6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
     break;
+  case IQ_SECOND_JUDGEMENT:
+    if (target != nullptr) {
+      CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
+      g_soundMgr->PlayWave("effect\\IQ_SECOND_JUDGEMENT.wav", player->placement.position.x - target->placement.position.x, 0.0f, player->placement.position.z - target->placement.position.z, 250, 40, 1.0f, 0);
+    }
+    break;
+  case ABC_UNLUCKY_RUSH:
+    if (target != nullptr) {
+      CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
+      g_soundMgr->PlayWave("effect\\ABC_UNLUCKY_RUSH.wav", player->placement.position.x - target->placement.position.x, 0.0f, player->placement.position.z - target->placement.position.z, 250, 40, 1.0f, 0);
+    }
+    break;
   case ABC_ABYSS_SLAYER:
     if (source != nullptr) {
       CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
@@ -21228,6 +21296,16 @@ void CGameMode::ReceiveSkillUse(std::uint16_t skillId, int level, std::uint32_t 
   case ML_DEFENDER:
     if (source != nullptr) {
       source->LaunchEffect(EF_DEFENDER, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    }
+    break;
+  case LK_BERSERK:
+  case LK_FURY:
+  case MS_BERSERK:
+    if (source != nullptr) {
+      source->SendMsg(nullptr, AM_DELETE_EFFECT, EF_REDBODY, 0, 0, 0, 0, 0);
+      source->LaunchEffect(EF_REDBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      g_modeMgr.GetGameMode()->SendMsg(MM_QUAKE, CAMERA_SHAKE_DEFAULT, 0, 0, 0);
+      g_soundMgr->PlayWave("effect\\버서크.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     }
     break;
   case HLIF_AVOID:
@@ -23867,6 +23945,11 @@ void CGameMode::ReceiveDeleteRelatedGuild(const unsigned char* data) {
 }
 
 // OFFSET: 0x00D4CF10
+// FUNCTION: fn_48412
+void CGameMode::ReceiveDeleteItemFromMcStore(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_DELETEITEM_FROM_MCSTORE*>(data);
+  this->ProcessVendingSale(_time32(nullptr), packet->index, packet->amount, 0, 0);
+}
 
 // OFFSET: 0x00D4CF50
 // FUNCTION: fn_48414
@@ -24038,21 +24121,34 @@ void CGameMode::ReceiveCartItemCountInfo(const unsigned char* data) {
 }
 
 // OFFSET: 0x00D4CA20
+// FUNCTION: fn_48632
+void CGameMode::ReceiveCompass(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_COMPASS*>(data);
+  if (packet->type != COMPASS_REMOVE) {
+    this->compassPosList[packet->id].x = packet->xPos;
+    this->compassPosList[packet->id].y = packet->yPos;
+    this->compassPosList[packet->id].color = packet->color | 0xFF000000;
+    this->compassPosList[packet->id].persistent = packet->type;
+    this->compassPosList[packet->id].tick = timeGetTime();
+  } else {
+    this->RemoveMiniMapPing(packet->id);
+  }
+}
 
 // OFFSET: 0x00D4E510
 // FUNCTION: fn_48635
 void CGameMode::ReceiveMakableItemList(const unsigned char* data) {
   const auto* packet = reinterpret_cast<const PacketLengthHeader*>(data);
-  unsigned int count = static_cast<unsigned int>(packet->length - 4) >> 4;
+  const unsigned int count = static_cast<unsigned int>(packet->length - 4) >> 4;
   if (count == 0) {
     g_windowMgr.Confirm(LookupMessage(MSI_CANT_MAKE_ITEM), 0, true, false, 0, "메시지", 280, 120, 0);
     return;
   }
   g_windowMgr.CloseWindow(WID_MAKETARGETLISTWND);
-  UIWindow *window = g_windowMgr.EnsureWindow(WID_MAKETARGETLISTWND);
-  const auto* record = reinterpret_cast<const PACKET_ZC_MAKABLEITEMLIST_sub*>(packet + 1);
-  for (; count != 0; --count, ++record) {
-    window->SendMsg(nullptr, UM_ADDITEM, record->itemId, 0, 0, 0);
+  UIWindow* window = g_windowMgr.EnsureWindow(WID_MAKETARGETLISTWND);
+  const auto* records = reinterpret_cast<const PACKET_ZC_MAKABLEITEMLIST_sub*>(packet + 1);
+  for (unsigned int index = 0; index < count; ++index) {
+    window->SendMsg(nullptr, UM_ADDITEM, records[index].itemId, 0, 0, 0);
   }
 }
 
@@ -24135,8 +24231,43 @@ void CGameMode::ReceiveShowImage(const unsigned char* data) {
 }
 
 // OFFSET: 0x00D51D10
+// FUNCTION: fn_48653
+void CGameMode::ReceiveUpdateGuildId2(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_UPDATE_GDID_02f7*>(data);
+  g_guildInfo.m_guildId = packet->guildId;
+  g_guildInfo.canInvite = packet->mode & 1;
+  g_guildInfo.canExpel = (packet->mode >> 4) & 1;
+  g_guildInfo.isMaster = packet->isMaster;
+  g_guildInfo.masterCharacterId = packet->masterGid;
+  this->scene->player->SetGuildInfo(static_cast<int>(packet->guildId), packet->emblemVersion);
+  if (!g_guildInfo.skillsRequested) {
+    g_guildInfo.skillsRequested = 1;
+    g_modeMgr.currentMode->SendMsg(MM_REQ_GUILD_MENU, GUILD_MENU_SKILLS, 0, 0, 0);
+  }
+  if (!g_guildInfo.membersRequested) {
+    g_guildInfo.membersRequested = 1;
+    g_modeMgr.currentMode->SendMsg(MM_REQ_GUILD_MENU, GUILD_MENU_MEMBERS, 0, 0, 0);
+  }
+}
 
 // OFFSET: 0x00D51DC0
+// FUNCTION: fn_48656
+void CGameMode::ReceiveUpdateGuildId(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_UPDATE_GDID*>(data);
+  g_guildInfo.m_guildId = packet->guildId;
+  g_guildInfo.canInvite = packet->mode & 1;
+  g_guildInfo.canExpel = (static_cast<std::uint32_t>(packet->mode) >> 4) & 1;
+  g_guildInfo.isMaster = packet->isMaster;
+  this->scene->player->SetGuildInfo(packet->guildId, packet->emblemVersion);
+  if (g_guildInfo.skillsRequested == 0) {
+    g_guildInfo.skillsRequested = 1;
+    g_modeMgr.currentMode->SendMsg(MM_REQ_GUILD_MENU, GUILD_MENU_SKILLS, 0, 0, 0);
+  }
+  if (g_guildInfo.membersRequested == 0) {
+    g_guildInfo.membersRequested = 1;
+    g_modeMgr.currentMode->SendMsg(MM_REQ_GUILD_MENU, GUILD_MENU_MEMBERS, 0, 0, 0);
+  }
+}
 
 
 // OFFSET: 0x00D21410
@@ -24151,10 +24282,64 @@ void CGameMode::ReceiveCloseDialog2(const unsigned char* data) {
 }
 
 // OFFSET: 0x00D21480
+// FUNCTION: fn_48584
+void CGameMode::ReceiveAutoSpellList(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_AUTOSPELLLIST*>(data);
+  char count = 0;
+  for (int i = 0; i < 7; ++i) {
+    if (packet->skillIds[i]) {
+      ++count;
+    }
+  }
+  if (count == 0) {
+    return;
+  }
+  UIWindow *window = g_windowMgr.EnsureWindow(WID_SPELLLISTWND);
+  if (!window) {
+    return;
+  }
+  for (int i = 0; i < 7; ++i) {
+    if (packet->skillIds[i]) {
+      window->SendMsg(nullptr, UM_ADDITEM, packet->skillIds[i], 0, 0, 0);
+    }
+  }
+}
 
 // OFFSET: 0x00D243A0
+// FUNCTION: fn_48590
+void CGameMode::ReceiveCashEmotionList(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_CASH_EMOTION_LIST*>(data);
+  const int count = static_cast<unsigned int>(packet->length - 10) / 7;
+  CCashEmotionMgr *manager = g_cashEmotionMgr;
+  if (!manager) {
+    return;
+  }
+  manager->SetServerTime(packet->serverTime);
+  manager->SetServerTimeZone(packet->timeZone);
+  const auto* entries = reinterpret_cast<const PACKET_ZC_CASH_EMOTION_LIST_sub*>(packet + 1);
+  for (int i = 0; i < count; ++i) {
+    const auto& entry = entries[i];
+    manager->SetOwnedPack(entry.packId, entry.hasExpireTime == 0 ? 0u : entry.expireTime);
+  }
+  this->RefreshEmotionSaleSchedule();
+  this->RefreshEmotionPurchaseSchedule();
+}
 
 // OFFSET: 0x00D25C90
+// FUNCTION: fn_48598
+void CGameMode::ReceiveChangeDirection(const unsigned char* data) {
+  const ActorDirectionPacket *packet = reinterpret_cast<const ActorDirectionPacket *>(data);
+  if (packet->aid == g_session.m_aid) {
+    this->scene->player->render.angle = static_cast<float>(45 * (packet->direction + 4));
+    this->scene->player->SendMsg(nullptr, AM_SET_HEAD_DIR, packet->headDirection, 0, 0, 0, 0, 0);
+  } else {
+    CGameActor *actor = this->scene->GetGameActorByAID(packet->aid);
+    if (actor) {
+      actor->render.angle = static_cast<float>(45 * (packet->direction + 4));
+      actor->SendMsg(nullptr, AM_SET_HEAD_DIR, packet->headDirection, 0, 0, 0, 0, 0);
+    }
+  }
+}
 
 // OFFSET: 0x00D26DC0
 // FUNCTION: fn_48603
@@ -24170,8 +24355,29 @@ void CGameMode::ReceiveDestroyRoom(const unsigned char* data) {
 }
 
 // OFFSET: 0x00D27220
+// FUNCTION: fn_48608
+void CGameMode::ReceiveDivorce(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_DIVORCE*>(data);
+  char message[68];
+  sprintf(message, LookupMessage(MSI_DIVORCE), g_session.DecodePlayerName(), packet->name);
+  g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+  g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF00, 0, 0, 0);
+}
 
 // OFFSET: 0x00D273C0
+// FUNCTION: fn_48569
+void CGameMode::ReceiveEmotion(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_EMOTION*>(data);
+  const std::uint32_t aid = packet->gid;
+  if (aid == g_session.m_aid) {
+    this->scene->player->SendMsg(nullptr, AM_CASH_EMOTION, 0, packet->type, 0, 0, 0, 0);
+  } else {
+    CRenderObject* actor = this->scene->GetGameActorByAID(aid);
+    if (actor != nullptr) {
+      actor->SendMsg(nullptr, AM_CASH_EMOTION, 0, packet->type, 0, 0, 0, 0);
+    }
+  }
+}
 
 // OFFSET: 0x00D29990
 // FUNCTION: fn_48611
@@ -24232,8 +24438,41 @@ void CGameMode::ReceiveGuildMemberMapChange(const unsigned char* data) {
 }
 
 // OFFSET: 0x00D31930
+// FUNCTION: fn_48617
+void CGameMode::ReceiveMakingArrowList(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PacketLengthHeader*>(data);
+  unsigned int count = (static_cast<std::uint16_t>(packet->length) - 4u) >> 2;
+  UIWindow *window = g_windowMgr.EnsureWindow(WID_MAKINGARROWLISTWND);
+  window->SendMsg(nullptr, UM_CLEAR_ITEM, 0, 0, 0, 0);
+  if (count != 0) {
+    const auto* entry = reinterpret_cast<const std::uint32_t*>(packet + 1);
+    do {
+      window->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(entry), 0, 0, 0);
+      ++entry;
+    } while (--count != 0);
+  }
+  window->SendMsg(nullptr, UM_SETINFO, MAKING_ITEM_LIST_ARROW, 0, 0, 0);
+}
 
 // OFFSET: 0x00D319B0
+// FUNCTION: fn_48619
+void CGameMode::ReceiveMakingItemList(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_MAKINGITEM_LIST*>(data);
+  int count = (packet->length - sizeof(*packet)) / sizeof(std::uint32_t);
+  UIWindow* window = g_windowMgr.EnsureWindow(WID_MAKINGARROWLISTWND);
+  if (!window) {
+    return;
+  }
+  window->SendMsg(nullptr, UM_CLEAR_ITEM, 0, 0, 0, 0);
+  window->SendMsg(nullptr, UM_SETINFO, packet->skillId, 0, 0, 0);
+  if (count != 0) {
+    const auto* entry = reinterpret_cast<const std::uint32_t*>(data + sizeof(*packet));
+    do {
+      window->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(entry), 0, 0, 0);
+      ++entry;
+    } while (--count != 0);
+  }
+}
 
 // OFFSET: 0x00D32980
 // FUNCTION: fn_48621
@@ -24264,7 +24503,7 @@ void CGameMode::ReceiveGuildEmblemImage(const unsigned char* data) {
 // FUNCTION: fn_48426
 void CGameMode::ReceiveEquipArrow(const unsigned char* data) {
   const auto* packet = reinterpret_cast<const PACKET_ZC_EQUIP_ARROW*>(data);
-  if (packet->index == 0 && g_session.equippedArrowIndex != 0) {
+  if (0 == packet->index && 0 != g_session.equippedArrowIndex) {
     int location = EQP_AMMO;
     EquipmentProperties::CEquipmentPropertiesMgr *properties = EquipmentProperties::CEquipmentPropertiesMgr::GetInstance();
     const int index = GetEquipLocationIndex(location);
@@ -27020,17 +27259,15 @@ void CGameMode::ProcessIncomingPackets() {
     }
     case ID_ZC_COMPASS: {
       const auto* packet = reinterpret_cast<const PACKET_ZC_COMPASS*>(g_gameModePacketBuffer);
-      const int type = packet->type;
-      const std::uint32_t id = packet->id;
-      if (type == COMPASS_REMOVE) {
-        this->RemoveMiniMapPing(id);
-        break;
+      if (packet->type != COMPASS_REMOVE) {
+        this->compassPosList[packet->id].x = packet->xPos;
+        this->compassPosList[packet->id].y = packet->yPos;
+        this->compassPosList[packet->id].color = packet->color | 0xFF000000;
+        this->compassPosList[packet->id].persistent = packet->type;
+        this->compassPosList[packet->id].tick = timeGetTime();
+      } else {
+        this->RemoveMiniMapPing(packet->id);
       }
-      this->compassPosList[id].x = packet->xPos;
-      this->compassPosList[id].y = packet->yPos;
-      this->compassPosList[id].color = packet->color | 0xFF000000;
-      this->compassPosList[id].persistent = type;
-      this->compassPosList[id].tick = timeGetTime();
       break;
     }
     case ID_ZC_SHOW_IMAGE: {
@@ -27657,14 +27894,9 @@ void CGameMode::ProcessIncomingPackets() {
       }
       break;
     }
-    case ID_ZC_UPDATE_MAPINFO: {
-      const auto* packet = reinterpret_cast<const PACKET_ZC_UPDATE_MAPINFO*>(g_gameModePacketBuffer);
-      CGameMode *mode = g_modeMgr.GetGameMode();
-      const int column = packet->xPos;
-      const int row = packet->yPos;
-      const_cast<TerrainHeightCell *>(mode->scene->terrain->CellAt(column, row))->type = packet->type;
+    case ID_ZC_UPDATE_MAPINFO:
+      this->ReceiveUpdateMapInfo(g_gameModePacketBuffer);
       break;
-    }
     case ID_ZC_ACK_REQNAME_BYGID: {
       const auto* packet = reinterpret_cast<const ActorNamePacket*>(g_gameModePacketBuffer);
       SetPlayerName(
@@ -28227,11 +28459,7 @@ void CGameMode::ProcessIncomingPackets() {
       break;
     }
     case ID_ZC_DIVORCE: {
-      const auto* packet = reinterpret_cast<const PACKET_ZC_DIVORCE*>(g_gameModePacketBuffer);
-      char message[1024];
-      sprintf(message, LookupMessage(MSI_DIVORCE), g_session.DecodePlayerName(), packet->name);
-      g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF00, 0, 0, 0);
+      this->ReceiveDivorce(g_gameModePacketBuffer);
       break;
     }
     case ID_ZC_NPROTECTGAMEGUARDCSAUTH: {
@@ -29884,4 +30112,14 @@ void CGameMode::ProcessIncomingPackets() {
       break;
     }
   }
+}
+
+// OFFSET: 0x00D51E60
+// FUNCTION: fn_48659
+void CGameMode::ReceiveUpdateMapInfo(const unsigned char* data) {
+  const auto* packet = reinterpret_cast<const PACKET_ZC_UPDATE_MAPINFO*>(data);
+  CWorld* scene = g_modeMgr.GetGameMode()->scene;
+  const int column = packet->xPos;
+  const int row = packet->yPos;
+  const_cast<TerrainHeightCell*>(scene->terrain->CellAt(column, row))->type = packet->type;
 }

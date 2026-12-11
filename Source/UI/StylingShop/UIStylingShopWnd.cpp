@@ -521,8 +521,9 @@ UIDisplayCharacter::UIDisplayCharacter()
   this->shadowBitmapName = "유저인터페이스\\styleshop\\shadow_chr_off.bmp";
 }
 
-// INLINED
-inline UIDisplayCharacter::UIDisplayCharacter(bool hideFavoriteButton)
+// OFFSET: 0x00823050
+// FUNCTION: fn_48558
+UIDisplayCharacter::UIDisplayCharacter(bool hideFavoriteButton)
     : UIWindow(0), slotNumber(0), direction(0), robe(0), head(0), job(0), headPalette(0), bodyStyle(0), topAccessory(0), middleAccessory(0),
       bottomAccessory(0), hideFavoriteButton(hideFavoriteButton), topAccessoryItemId(0), middleAccessoryItemId(0), bottomAccessoryItemId(0) {
   std::memset(&this->shadow, 0, sizeof(this->shadow));
@@ -1013,14 +1014,13 @@ bool UIShowInfoWnd::CheckPayment(const int& index, const int& zeny, const int& i
     if (std::atoi(g_session.LookupClientItem(itemId, 0).itemId.c_str()) == itemId) {
       return true;
     }
-  } else {
-    if (!costumeItemId) {
-      return true;
-    }
+  } else if (costumeItemId) {
     if (std::atoi(g_session.LookupClientItem(costumeItemId, 0).itemId.c_str()) == costumeItemId) {
       this->m_checks[index]->SetBitmaps("유저인터페이스\\styleshop\\check_disable.bmp", "유저인터페이스\\styleshop\\Notcheck.bmp");
       return true;
     }
+  } else {
+    return true;
   }
 
   return false;
@@ -1341,8 +1341,10 @@ UIMyStyleWnd::UIMyStyleWnd() : UIStylingshopTabParentWnd(), m_selectedSlot(0), m
 // OFFSET: 0x00825720
 // FUNCTION: fn_45610
 void UIMyStyleWnd::RemoveSelectedStyle() {
+  bool sent = false;
   UISlotOfMyStyleWnd* slot = this->m_slots[this->m_selectedSlot];
-  if (slot && slot->m_showInfo && slot->m_showInfo->SendStyleChange() == true) {
+  if (slot && slot->m_showInfo) sent = slot->m_showInfo->SendStyleChange();
+  if (sent == true) {
     this->RemoveChild(this->m_slots[this->m_selectedSlot], 1);
     this->m_slots[this->m_selectedSlot] = nullptr;
     this->deleteStyleButtons[this->m_selectedSlot]->Enable(0);
@@ -1697,14 +1699,11 @@ void UIShowInfoWnd::DrawPayments() {
   } else {
     for (int i = 0; i < 4; ++i) {
       positions[i * 2][0] = this->m_paymentLayout.textX - 4;
+      positions[i * 2][1] = i != 0 ? this->geometry.height / 8 * i + this->m_paymentLayout.textYOffset
+                                   : this->m_paymentLayout.textYOffset;
       positions[i * 2 + 1][0] = this->m_paymentLayout.textX + 101;
-      if (i == 0) {
-        positions[i * 2][1] = this->m_paymentLayout.textYOffset;
-        positions[i * 2 + 1][1] = this->m_paymentLayout.textYOffset;
-      } else {
-        positions[i * 2][1] = this->geometry.height / 8 * i + this->m_paymentLayout.textYOffset;
-        positions[i * 2 + 1][1] = this->geometry.height / 8 * i + this->m_paymentLayout.textYOffset;
-      }
+      positions[i * 2 + 1][1] = i != 0 ? this->geometry.height / 8 * i + this->m_paymentLayout.textYOffset
+                                       : this->m_paymentLayout.textYOffset;
     }
   }
 
@@ -1779,7 +1778,7 @@ void UIShowInfoWnd::DrawPayments() {
           }
         }
       } else {
-        ITEM_DESC description = FindItemDescription(itemId);
+        ITEM_DESC description(ITEM_DESC::InlineCopy, FindItemDescription(itemId));
         this->DrawTextAt(x, y, description.identifiedName, 0, 0, this->paymentFontSize, color, 0, 0);
       }
     } else {
@@ -1829,12 +1828,13 @@ void UIShowInfoWnd::DrawPayments() {
   }
 
   bool favoriteVisible = false;
-  auto it = shop->m_tabs.begin();
-  for (; it != shop->m_tabs.end(); ++it) {
+  const auto first = shop->m_tabs.begin();
+  const auto end = shop->m_tabs.end();
+  for (auto it = first; it != end; ++it) {
     if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
       favoriteVisible = it->second->geometry.visible != 0;
       if (favoriteVisible) {
-        for (auto tab = it; tab != shop->m_tabs.end(); ++tab) {
+        for (auto tab = first; tab != shop->m_tabs.end(); ++tab) {
           if (tab->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
             UIMyStyleWnd* myStyle = static_cast<UIMyStyleWnd*>(tab->second);
             bool buyable;

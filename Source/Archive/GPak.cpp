@@ -613,20 +613,9 @@ bool GPakEx::GOST::Base::s_sTableCalculated;
 // GLOBAL: gl_25484
 unsigned int GPakEx::GOST::Base::s_sTable[4][256];
 
-// OFFSET: 0x006429B0
-// FUNCTION: fn_04822
-GPakEx::SecureByteBuffer::~SecureByteBuffer() {
-  SecureZeroMemory(this->m_bytes.data(), this->m_bytes.size());
-}
-
 // OFFSET: 0x00642A60
 // FUNCTION: fn_04823
 GPakEx::BlockCipher::~BlockCipher() {
-}
-
-// OFFSET: 0x00642A70
-// FUNCTION: fn_04824
-GPakEx::CipherModeBase::~CipherModeBase() {
 }
 
 // OFFSET: 0x00642B80
@@ -782,7 +771,7 @@ unsigned int GPakEx::CipherModeBase::Process(std::span<const std::uint8_t> input
 
 // OFFSET: 0x006432C0
 // FUNCTION: fn_04834
-void GPakEx::CBC_Decryption::ResizeBuffers() {
+__declspec(noinline) void GPakEx::CBC_Decryption::ResizeBuffers() {
   CipherModeBase::ResizeBuffers();
   this->m_temp.resize(this->m_cipher->BlockSize());
 }
@@ -931,41 +920,6 @@ void GPakEx::GOST::Base::SetKey(std::span<const std::uint8_t> key) {
   memcpy_s(this->m_key.m_data, sizeof(this->m_key.m_data), key.data(), key.size());
 }
 
-// OFFSET: 0x006469E0
-// FUNCTION: fn_04885
-// OFFSET: 0x00646A90
-// FUNCTION: fn_04886
-// OFFSET: 0x00646B40
-// FUNCTION: fn_04887
-// OFFSET: 0x00646BE0
-// FUNCTION: fn_04888
-// OFFSET: 0x00646C80
-// FUNCTION: fn_04889
-// OFFSET: 0x00646D90
-// FUNCTION: fn_04890
-// OFFSET: 0x00646E30
-// FUNCTION: fn_04891
-// OFFSET: 0x00646EE0
-// FUNCTION: fn_04892
-// OFFSET: 0x00646F90
-// FUNCTION: fn_04893
-// OFFSET: 0x00647030
-// FUNCTION: fn_04894
-// OFFSET: 0x006470D0
-// FUNCTION: fn_04895
-// OFFSET: 0x006568E0
-// FUNCTION: fn_05074
-// OFFSET: 0x00656980
-// FUNCTION: fn_05075
-// OFFSET: 0x00656A20
-// FUNCTION: fn_05076
-// OFFSET: 0x00656AC0
-// FUNCTION: fn_05077
-template <class CIPHER, GPakEx::CipherDir DIR, class BLOCKCIPHER, class MODE> GPakEx::CipherModeFinal<CIPHER, DIR, BLOCKCIPHER, MODE>::CipherModeFinal() {
-  this->m_cipher = &this->m_object;
-  this->ResizeBuffers();
-}
-
 // OFFSET: 0x006471C0
 // FUNCTION: fn_04896
 GPakEx::CFB_Decryption::CFB_Decryption() {
@@ -1046,64 +1000,6 @@ unsigned int GPakEx::XTEA::Base::KeyLength() const {
 // FUNCTION: fn_05031
 unsigned int GPakEx::IDEA::Base::KeyLength() const {
   return 16;
-}
-
-// OFFSET: 0x00654BF0
-// FUNCTION: fn_05033
-// OFFSET: 0x00654C00
-// FUNCTION: fn_05034
-// OFFSET: 0x00654C10
-// FUNCTION: fn_05035
-// OFFSET: 0x00654C20
-// FUNCTION: fn_05036
-// OFFSET: 0x00654C30
-// FUNCTION: fn_05037
-// OFFSET: 0x00654C40
-// FUNCTION: fn_05038
-// OFFSET: 0x00654C50
-// FUNCTION: fn_05039
-// OFFSET: 0x00659AF0
-// FUNCTION: fn_45528
-// OFFSET: 0x00659B00
-// FUNCTION: fn_45529
-// OFFSET: 0x00659B10
-// FUNCTION: fn_45530
-template <GPakEx::CipherDir DIR, class BASE> bool GPakEx::BlockCipherFinal<DIR, BASE>::IsForwardTransformation() const {
-  return DIR == ENCRYPTION;
-}
-
-// OFFSET: 0x00654C60
-// FUNCTION: fn_05040
-// OFFSET: 0x00654C70
-// FUNCTION: fn_05041
-// OFFSET: 0x00654C80
-// FUNCTION: fn_05042
-// OFFSET: 0x00654C90
-// FUNCTION: fn_05043
-// OFFSET: 0x00654CA0
-// FUNCTION: fn_05044
-// OFFSET: 0x00654CB0
-// FUNCTION: fn_05045
-// OFFSET: 0x00654CC0
-// FUNCTION: fn_05046
-// OFFSET: 0x00654CD0
-// FUNCTION: fn_05047
-// OFFSET: 0x00654CE0
-// FUNCTION: fn_05048
-// OFFSET: 0x00654CF0
-// FUNCTION: fn_05049
-// OFFSET: 0x00654D00
-// FUNCTION: fn_05050
-// OFFSET: 0x00659B20
-// FUNCTION: fn_45531
-// OFFSET: 0x00659B30
-// FUNCTION: fn_45532
-// OFFSET: 0x00659B40
-// FUNCTION: fn_45533
-// OFFSET: 0x00659B50
-// FUNCTION: fn_45534
-template <class CIPHER, GPakEx::CipherDir DIR, class BLOCKCIPHER, class MODE> bool GPakEx::CipherModeFinal<CIPHER, DIR, BLOCKCIPHER, MODE>::IsForwardTransformation() const {
-  return DIR == ENCRYPTION;
 }
 
 // OFFSET: 0x00656BC0
@@ -1335,6 +1231,88 @@ void GPakEx::XTEA::Enc::ProcessAndXorBlock(const std::uint8_t* inBlock, const st
     y += (((z << 4) ^ (z >> 5)) + z) ^ (sum + this->m_k[sum & 3]);
     sum += DELTA;
     z += (((y << 4) ^ (y >> 5)) + y) ^ (sum + this->m_k[(sum >> 11) & 3]);
+  }
+  BlockPutter<std::uint32_t, true>(xorBlock, outBlock)(y)(z);
+}
+
+// OFFSET: 0x0065AFC0
+// FUNCTION: fn_48686
+// VIRTUALIZED: 2025-12-02 0x00604460
+void GPakEx::RC6::Dec::ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const {
+  const std::uint32_t* sptr = this->m_sTable.data() + this->m_sTable.size();
+  std::uint32_t a;
+  std::uint32_t b;
+  std::uint32_t c;
+  std::uint32_t d;
+  BlockGetter<std::uint32_t, false>(inBlock)(a)(b)(c)(d);
+  sptr -= 2;
+  c -= sptr[1];
+  a -= sptr[0];
+  for (unsigned int i = 0; i < ROUNDS; ++i) {
+    sptr -= 2;
+    std::uint32_t t = a;
+    a = d;
+    d = c;
+    c = b;
+    b = t;
+    const std::uint32_t u = _rotl(d * (2 * d + 1), 5);
+    t = _rotl(b * (2 * b + 1), 5);
+    c = _rotr(c - sptr[1], t) ^ u;
+    a = _rotr(a - sptr[0], u) ^ t;
+  }
+  d -= this->m_sTable[1];
+  b -= this->m_sTable[0];
+  BlockPutter<std::uint32_t, false>(xorBlock, outBlock)(a)(b)(c)(d);
+}
+
+// OFFSET: 0x0065B100
+// FUNCTION: fn_48687
+// VIRTUALIZED: 2025-12-02 0x006043E0
+void GPakEx::RC5::Dec::ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const {
+  const std::uint32_t* sptr = this->m_sTable.data() + this->m_sTable.size();
+  std::uint32_t a;
+  std::uint32_t b;
+  BlockGetter<std::uint32_t, false>(inBlock)(a)(b);
+  for (unsigned int i = 0; i < ROUNDS; ++i) {
+    sptr -= 2;
+    b = _rotr(b - sptr[1], a) ^ a;
+    a = _rotr(a - sptr[0], b) ^ b;
+  }
+  b -= this->m_sTable[1];
+  a -= this->m_sTable[0];
+  BlockPutter<std::uint32_t, false>(xorBlock, outBlock)(a)(b);
+}
+
+// OFFSET: 0x0065B770
+// FUNCTION: fn_48688
+// VIRTUALIZED: 2025-12-02 0x00604A90
+void GPakEx::TEA::Dec::ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const {
+  const std::uint32_t DELTA = 0x9E3779B9;
+  std::uint32_t y;
+  std::uint32_t z;
+  std::uint32_t sum = DELTA * ROUNDS;
+  BlockGetter<std::uint32_t, true>(inBlock)(y)(z);
+  for (unsigned int i = 0; i < ROUNDS; ++i) {
+    z -= ((y << 4) + this->m_k[2]) ^ (y + sum) ^ ((y >> 5) + this->m_k[3]);
+    y -= ((z << 4) + this->m_k[0]) ^ (z + sum) ^ ((z >> 5) + this->m_k[1]);
+    sum -= DELTA;
+  }
+  BlockPutter<std::uint32_t, true>(xorBlock, outBlock)(y)(z);
+}
+
+// OFFSET: 0x0065B860
+// FUNCTION: fn_48689
+// VIRTUALIZED: 2025-12-02 0x00604B50
+void GPakEx::XTEA::Dec::ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const {
+  const std::uint32_t DELTA = 0x9E3779B9;
+  std::uint32_t y;
+  std::uint32_t z;
+  std::uint32_t sum = DELTA * ROUNDS;
+  BlockGetter<std::uint32_t, true>(inBlock)(y)(z);
+  for (unsigned int i = 0; i < ROUNDS; ++i) {
+    z -= (((y << 4) ^ (y >> 5)) + y) ^ (sum + this->m_k[(sum >> 11) & 3]);
+    sum -= DELTA;
+    y -= (((z << 4) ^ (z >> 5)) + z) ^ (sum + this->m_k[sum & 3]);
   }
   BlockPutter<std::uint32_t, true>(xorBlock, outBlock)(y)(z);
 }
@@ -2153,7 +2131,7 @@ bool DecryptXorAesBody080(
   std::memcpy(output.data(), input.data(), input.size());
 
   std::array<std::uint8_t, 16> mask = {};
-  DataHashKeyTransform<GPakEx::IDEA, 0x31>(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(name.data()), name.size()), parameters, hash, mask);
+  DataHashKeyTransform<GPakEx::IDEA, 0x31>(name, parameters, hash, mask);
 
   const std::span<const std::uint8_t> key =
     parameters.subspan(GPakEx::Obfuscated<0xBA26A7FC, 0x13D4082C, std::size_t>(44), GPakEx::Obfuscated<0xBA26A7FC, 0x13D4082C, std::size_t>(16));
@@ -2167,7 +2145,7 @@ bool DecryptXorAesBody080(
   if (input.size() < GPakEx::Obfuscated<0x0BE08B9C, 0x5D55404C, std::size_t>(0xC00)) {
     const std::size_t length = input.size() - input.size() % 16;
     const std::span<std::uint8_t> block = output.subspan(0, length);
-    if (aes.Decrypt(block, block, 0) != length) {
+    if (length != aes.Decrypt(block, block, 0)) {
       return false;
     }
   } else {

@@ -406,6 +406,7 @@ void UIDragMiniPartyWnd::Paint() {
   this->ClearSurface(0xFFFFFFFF);
   std::string prefix = "유저인터페이스\\renewalparty\\";
   if (this->member.valid) {
+    const int job = this->member.job;
     int dead = 0;
     if (this->member.dead == 1) {
       dead = 1;
@@ -421,7 +422,7 @@ void UIDragMiniPartyWnd::Paint() {
       jobFmt = "%sicon_jobs_%d_die.bmp";
     }
     char path[256];
-    sprintf(path, jobFmt, prefix.c_str(), this->member.job);
+    sprintf(path, jobFmt, prefix.c_str(), job);
     this->DrawBitmap(
       this->iconPositions[this->iconIndex].x,
       this->iconPositions[this->iconIndex].y + yOffset,
@@ -1566,11 +1567,8 @@ int UIMessengerGroupWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
           dead = 1;
         }
         std::string prefix = "유저인터페이스\\renewalparty\\";
-        if (!dead) {
-          sprintf(path, "%sicon_jobs_%d.bmp", prefix.c_str(), it->job);
-        } else {
-          sprintf(path, "%sicon_jobs_%d_die.bmp", prefix.c_str(), it->job);
-        }
+        const char* format = dead ? "%sicon_jobs_%d_die.bmp" : "%sicon_jobs_%d.bmp";
+        sprintf(path, format, prefix.c_str(), it->job);
         this->jobIcons[index]->SetBitmap(path, 0, 0);
         this->jobIcons[index]->SetBitmap(path, 1, 0);
         this->jobIcons[index]->SetBitmap(path, 2, 0);
@@ -1692,18 +1690,18 @@ int UIMessengerGroupWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
       break;
     }
     switch (this->menuItems[a].value) {
-    case MENUID_EXPEL:
-    case MENUID_DELETE_WHISPER_NAME:
-      this->SendMsg(nullptr, UM_COMMAND, ID_DELETE_FRIEND, 0, 0, 0);
-      break;
-    case MENUID_QUERYINFO:
-      this->SendMsg(nullptr, UM_COMMAND, ID_FRIEND_INFO, 0, 0, 0);
-      break;
     case MENUID_SEND_MSG:
       this->SendMsg(nullptr, UM_COMMAND, ID_SENDMSG, 0, 0, 0);
       break;
     case MENUID_TALKONLYTWO:
       this->SendMsg(nullptr, UM_COMMAND, ID_TALK, 0, 0, 0);
+      break;
+    case MENUID_QUERYINFO:
+      this->SendMsg(nullptr, UM_COMMAND, ID_FRIEND_INFO, 0, 0, 0);
+      break;
+    case MENUID_EXPEL:
+    case MENUID_DELETE_WHISPER_NAME:
+      this->SendMsg(nullptr, UM_COMMAND, ID_DELETE_FRIEND, 0, 0, 0);
       break;
     case MENUID_LEAVE:
       this->SendMsg(nullptr, UM_COMMAND, ID_LEAVE, 0, 0, 0);

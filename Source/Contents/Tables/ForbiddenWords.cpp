@@ -2,7 +2,6 @@
 #include "File/CommonObject.h"
 #include "Network/TextEncoding.h"
 
-#include <algorithm>
 #include <atlconv.h>
 #include <atlexcept.h>
 #include <cctype>
@@ -47,6 +46,14 @@ namespace {
     }
 
     return text;
+  }
+
+  // INLINED
+  bool StartsWithWord(const char* text, const char* word) {
+    if (std::strncmp(word, text, std::strlen(word)) == 0) {
+      return true;
+    }
+    return false;
   }
 }
 
@@ -116,7 +123,7 @@ bool ForbiddenWords::Allows(const char* text) const {
       }
     }
     for (auto it = this->words.begin(); it != this->words.end(); ++it) {
-      if (std::strncmp(*it, current, std::strlen(*it)) == 0) {
+      if (StartsWithWord(current, *it)) {
         _freea(storage);
         return false;
       }
@@ -156,7 +163,7 @@ void ForbiddenWords::Mask(char* text, std::string* value) const {
 
   std::string lowercase(text);
 
-  std::transform(lowercase.begin(), lowercase.end(), lowercase.begin(), [](unsigned char byte) { return static_cast<char>(std::tolower(byte)); });
+  std::transform(lowercase.begin(), lowercase.end(), lowercase.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
   strcpy_s(scanBuffer, sizeof(scanBuffer), text);
   char* current = Lowercase(scanBuffer);
@@ -175,9 +182,8 @@ void ForbiddenWords::Mask(char* text, std::string* value) const {
 
     int advance = 1;
 
-    auto& wordsRef = this->words;
-    for (auto it = wordsRef.begin(); it != wordsRef.end(); ++it) {
-      if (std::strncmp(*it, current, std::strlen(*it)) == 0) {
+    for (auto it = this->words.begin(); it != this->words.end(); ++it) {
+      if (StartsWithWord(current, *it)) {
         std::strcpy(matchedWord, *it);
         LowercaseMatchedWord(matchedWord);
         advance = 0;
@@ -210,7 +216,7 @@ void ForbiddenWords::Mask(char* text, std::string* value) const {
       }
     }
 
-    for (int index = 0; index < advance; ++index) {
+    for (int step = 0; step < advance; ++step) {
       current = CharNextExA(static_cast<WORD>(g_textCodePage), current, 0);
     }
   }

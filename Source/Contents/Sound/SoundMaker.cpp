@@ -272,15 +272,18 @@ bool CSoundMaker::OnProcess() {
 
   const float deltaX = player->placement.position.x - this->placement.position.x;
   const float deltaZ = player->placement.position.z - this->placement.position.z;
-  float signZ = 1.0f;
-  float signX = 1.0f;
+  float signX = 1.0f, signZ = 1.0f;
   if (deltaX >= 0.0f && deltaZ >= 0.0f) {
+    signX = 1.0f;
+    signZ = 1.0f;
   } else if (deltaX < 0.0f && deltaZ >= 0.0f) {
     signX = -1.0f;
+    signZ = 1.0f;
   } else if (deltaX < 0.0f && deltaZ < 0.0f) {
     signX = -1.0f;
     signZ = -1.0f;
   } else if (deltaX >= 0.0f && deltaZ < 0.0f) {
+    signX = 1.0f;
     signZ = -1.0f;
   }
 
@@ -949,29 +952,25 @@ void CNpc::SetSprAct(int job, int value, int) {
 void CNpc::SetSprJob(int job) {
   char spriteName[128];
   char actionName[128];
-  const char* spriteFormat;
-  const char* actionFormat;
 
   this->render.spriteJob = 0;
   this->render.shadowScale = g_session.GetNpcLocationRadius(job, false);
   if (g_session.IsNpcJob(job) == true) {
     this->render.spriteJob = job;
-    actionFormat = "NPC\\%s.act";
-    spriteFormat = "NPC\\%s.spr";
+    std::sprintf(spriteName, "NPC\\%s.spr", g_session.GetJobName(job, -1));
+    std::sprintf(actionName, "NPC\\%s.act", g_session.GetJobName(job, -1));
   } else if (job >= JT_MER_ARCHER01 && job <= JT_MER_SWORDMAN10) {
-    actionFormat = "인간족\\몸통\\%s.act";
-    spriteFormat = "인간족\\몸통\\%s.spr";
+    std::sprintf(spriteName, "인간족\\몸통\\%s.spr", g_session.GetJobName(job, -1));
+    std::sprintf(actionName, "인간족\\몸통\\%s.act", g_session.GetJobName(job, -1));
   } else if (job >= JT_MER_LIF && job <= JT_MER_ELEANOR) {
-    actionFormat = "homun\\%s.act";
-    spriteFormat = "homun\\%s.spr";
+    std::sprintf(spriteName, "homun\\%s.spr", g_session.GetJobName(job, -1));
+    std::sprintf(actionName, "homun\\%s.act", g_session.GetJobName(job, -1));
   } else {
     this->render.spriteJob = job;
-    actionFormat = "몬스터\\%s.act";
-    spriteFormat = "몬스터\\%s.spr";
+    std::sprintf(spriteName, "몬스터\\%s.spr", g_session.GetJobName(job, -1));
+    std::sprintf(actionName, "몬스터\\%s.act", g_session.GetJobName(job, -1));
   }
 
-  std::sprintf(spriteName, spriteFormat, g_session.GetJobName(job, -1));
-  std::sprintf(actionName, actionFormat, g_session.GetJobName(job, -1));
   this->SetSpriteName(spriteName);
   this->SetActionName(actionName);
 }
@@ -1646,24 +1645,16 @@ void CNpc::SetState(int state, int) {
       this->placement.position.y -= static_cast<float>(this->ySize * 5);
       break;
     case JT_WARPNPC: {
-      int height = this->ySize;
-      if (height <= 10) {
+      if (this->ySize <= 10) {
         this->ySize = 10;
-        height = 10;
       }
-      int width = this->xSize;
-      if (width <= 10) {
+      if (this->xSize <= 10) {
         this->xSize = 10;
-        width = 10;
       }
-      const float x = this->placement.position.x;
-      const float z = this->placement.position.z;
-      const float halfWidth = static_cast<float>(width / 2);
-      const float halfHeight = static_cast<float>(height / 2);
-      this->boundsLeft = x - halfWidth;
-      this->boundsRight = halfWidth + x;
-      this->boundsTop = z - halfHeight;
-      this->boundsBottom = halfHeight + z;
+      this->boundsLeft = this->placement.position.x - static_cast<float>(this->xSize / 2);
+      this->boundsTop = this->placement.position.z - static_cast<float>(this->ySize / 2);
+      this->boundsRight = this->placement.position.x + static_cast<float>(this->xSize / 2);
+      this->boundsBottom = this->placement.position.z + static_cast<float>(this->ySize / 2);
       if (this->appearanceInitialized == 0 && this->render.enabled) {
         this->appearanceInitialized = 1;
         this->LaunchEffect(EF_WARPZONE2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);

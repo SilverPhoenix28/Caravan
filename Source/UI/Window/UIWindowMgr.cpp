@@ -954,14 +954,20 @@ void UIWindowMgr::Shutdown() {
   for (std::list<UIWindow*>::iterator it = this->rendered.begin(); it != this->rendered.end(); ++it) {
     if (this->HasModalWindow() && this->persistentWindows.count(*it)) {
       this->retainedPersistentWindow = true;
-    } else if (!this->HasModalWindow() || this->modalWindows.end() == std::find(this->modalWindows.begin(), this->modalWindows.end(), *it)) {
-      if (this->persistentWindows.count(*it)) {
-        this->persistentWindows.erase(*it);
-      }
-      (*it)->StoreInfo();
-      delete *it;
-      *it = nullptr;
+      continue;
     }
+    if (this->HasModalWindow()) {
+      const auto end = this->modalWindows.end();
+      if (std::find(this->modalWindows.begin(), end, *it) != end) {
+        continue;
+      }
+    }
+    if (this->persistentWindows.count(*it)) {
+      this->persistentWindows.erase(*it);
+    }
+    (*it)->StoreInfo();
+    delete *it;
+    *it = nullptr;
   }
 
   for (std::map<HWND, CWebBrowser*>::iterator entry = this->browsers.begin(); entry != this->browsers.end(); ++entry) {
@@ -1899,9 +1905,8 @@ int UIWindowMgr::LoadReplayWindows(const std::vector<unsigned char>& data) {
 }
 
 // INLINED
-static void SetWhisperCode(UIWhisperWnd* window, const char* text) {
-  std::string code(text);
-  window->m_code = std::move(code);
+static void SetWhisperCode(UIWhisperWnd* window, const char* code) {
+  window->m_code = std::string(code);
 }
 
 // OFFSET: 0x00AA9100
@@ -1936,15 +1941,18 @@ int UIWindowMgr::SendNotice(int selector, std::intptr_t a, std::intptr_t b, std:
       }
       const int count = static_cast<int>(this->namedWindows.size());
       if (count != 0) {
-        const int offset = count * 17;
-        const int x = this->m_whisperPlacement.x + offset;
-        const int y = this->m_whisperPlacement.y + offset;
-        if (x > 0 && this->m_whisperPlacement.width + x < g_renderer->viewport.width - 17 && y > 0 &&
-            this->m_whisperPlacement.height + y < g_renderer->viewport.height - 17) {
-          window->Move(x, y);
-        } else if (offset > 0 && this->m_whisperPlacement.width + offset < g_renderer->viewport.width - 17 &&
-                   this->m_whisperPlacement.height + offset < g_renderer->viewport.height - 17) {
-          window->Move(offset, offset);
+        const int x = this->m_whisperPlacement.x + count * 17;
+        const int y = this->m_whisperPlacement.y + count * 17;
+        const int width = this->m_whisperPlacement.width;
+        const int height = this->m_whisperPlacement.height;
+        if (x > 0 && x + width < g_renderer->viewport.width - 17 && y > 0 && y + height < g_renderer->viewport.height - 17) {
+          window->Move(this->m_whisperPlacement.x + count * 17, this->m_whisperPlacement.y + count * 17);
+        } else {
+          const int offsetX = count * 17;
+          const int offsetY = count * 17;
+          if (offsetX > 0 && offsetX + width < g_renderer->viewport.width - 17 && offsetY > 0 && offsetY + height < g_renderer->viewport.height - 17) {
+            window->Move(offsetX, offsetY);
+          }
         }
       }
       this->RegisterNamedWindow(name, window);
@@ -2388,20 +2396,20 @@ void UIWindowMgr::DrawLoginOverlay() {
         this->loginDragRegion = 5;
       }
 
-      if (static_cast<float>(g_mouse.y) > static_cast<float>(third) * 2.7f + this->loginBottomPanelOffset.x) {
-        this->loginDragRegion = static_cast<float>(g_mouse.y) < static_cast<float>(third) * g_masterReachDistance + this->loginBottomPanelOffset.x
-                                  ? 4 : this->loginDragRegion;
+      if (static_cast<float>(g_mouse.y) > static_cast<float>(third) * 2.7f + this->loginBottomPanelOffset.x &&
+          static_cast<float>(g_mouse.y) < static_cast<float>(third) * 3.0f + this->loginBottomPanelOffset.x) {
+        this->loginDragRegion = 4;
       }
     }
   }
 
   if (g_mouse.buttons[0] == 2 && !this->inputWindow) {
     if (this->loginDragRegion == 1) {
-      this->loginGridY += static_cast<short>(g_mouse.deltaY);
       this->loginGridX += static_cast<short>(g_mouse.deltaX);
+      this->loginGridY += static_cast<short>(g_mouse.deltaY);
     } else if (this->loginDragRegion == 2) {
-      this->loginButtonPanelOffset.y += static_cast<short>(g_mouse.deltaY);
       this->loginButtonPanelOffset.x += static_cast<short>(g_mouse.deltaX);
+      this->loginButtonPanelOffset.y += static_cast<short>(g_mouse.deltaY);
     } else if (this->loginDragRegion == 3) {
       this->gradeImageX += g_mouse.deltaX;
       this->gradeImageY += g_mouse.deltaY;
@@ -2413,14 +2421,18 @@ void UIWindowMgr::DrawLoginOverlay() {
         this->loginBottomPanelOffset.x += static_cast<short>(g_mouse.deltaY);
       }
     } else if (this->loginDragRegion == 5) {
-      if (g_serviceType != ServiceKorea || this->loginSidePanelOffset.x + g_mouse.deltaX >= 0) {
+      if (g_serviceType == ServiceKorea) {
+        if (this->loginSidePanelOffset.x + g_mouse.deltaX >= 0) {
+          this->loginSidePanelOffset.x += static_cast<short>(g_mouse.deltaX);
+        }
+      } else {
         this->loginSidePanelOffset.x += static_cast<short>(g_mouse.deltaX);
       }
     }
   }
 
   RECT rect = {0, 0, g_renderer->viewport.width, g_renderer->viewport.height};
-  const TextureRegion region = {0.0f, 0.0f, 1.0f, 1.0f};
+  const UnitTextureRegion region;
   if (CTexture* login = g_texMgr.Load("유저인터페이스\\t_login.jpg", 0, false, true, false)) {
     g_modeMgr.GetGameMode()->DrawTexture(rect, 0, 0.0999f, 0xFFFFFFFF, login, region);
   }
@@ -2433,7 +2445,7 @@ void UIWindowMgr::DrawLoginOverlay() {
     x += step;
     rect.right = x;
     rect.top = static_cast<int>(this->loginBottomPanelOffset.x + static_cast<float>(third) * 2.5f);
-    rect.bottom = static_cast<int>(this->loginBottomPanelOffset.x + static_cast<float>(third) * g_masterReachDistance);
+    rect.bottom = static_cast<int>(this->loginBottomPanelOffset.x + static_cast<float>(third) * 3.0f);
     this->loginBottomPanelOffset.y = static_cast<short>(rect.top);
     std::sprintf(name, "유저인터페이스\\T_테입%d.tga", tape);
     g_modeMgr.GetGameMode()->DrawTexture(rect, 0, 0.0999f, 0xFFFFFFFF, g_texMgr.Load(name, 0, false, true, false), region);
@@ -4221,12 +4233,14 @@ bool UIWindowMgr::CloseWindow(int id) {
 // FUNCTION: fn_17217
 void UIWindowMgr::ShowDropDown(UIWindow* owner, UIWindow* child, int x, int y) {
   CUIDropDownBox*& popup = this->dropDownBoxWnd;
-  if (popup && popup->geometry.visible != 0) {
-    popup->Detach();
+  CUIDropDownBox* existing = popup;
+  if (existing && existing->geometry.visible != 0) {
+    existing->Detach();
     popup->Show(WINDOW_HIDDEN);
+    existing = popup;
   }
 
-  if (!popup) {
+  if (!existing) {
     popup = new CUIDropDownBox();
   }
 
@@ -4440,7 +4454,7 @@ bool UIWindowMgr::ProcessShortcutKey(int action) {
     break;
   case HK_EXEWND_ONOFF + 100:
     if (this->basicInfoWnd) {
-      ToggleGameSettingsTab4();
+      this->ToggleGameSettingsTab4();
     }
     break;
   case HK_ALLWND_OFF + 100:
@@ -4629,13 +4643,10 @@ bool UIWindowMgr::ProcessShortcutKey(int action) {
     ShortcutRotatePacket packet;
     packet.id = ID_CZ_SHORTCUTKEYBAR_ROTATE_V2;
     packet.option = static_cast<std::uint16_t>(g_session.GetOption(10));
-    switch (packet.option) {
-    case 0:
+    if (packet.option == 0) {
       packet.state = static_cast<unsigned char>(g_session.mainShortcutRow);
-      break;
-    case 1:
+    } else if (packet.option == 1) {
       packet.state = static_cast<unsigned char>(g_session.alternateShortcutRow);
-      break;
     }
     CRagConnection& connection = GetRagConnection();
     const int size = GetRagConnection().GetPacketSize(packet.id);

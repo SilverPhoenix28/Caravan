@@ -21,8 +21,7 @@ bool CGPak::Extract(const myGPack::PakEntry* entry, void* buffer) {
     return false;
   }
   if (static_cast<signed char>(entry->flags) < 0) {
-    const std::string_view fileName(entry->name.m_name);
-    return this->m_auxiliary.Extract(fileName, mapped, entry->alignedSize, this->m_scratch, buffer, entry->originalSize, false);
+    return this->m_auxiliary.Extract(entry->name.m_name, mapped, entry->alignedSize, std::span<const std::uint8_t>(this->m_scratch), buffer, entry->originalSize, false);
   }
 
   int decodedLength = 0;

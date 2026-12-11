@@ -1025,58 +1025,18 @@ void CUIBasicButton::Paint() {
 // OFFSET: 0x009E20B0
 // FUNCTION: fn_14406
 void CUIBasicButton::LoadSkin(bool resolveSkin) {
-  bool skin = resolveSkin;
-  int index = 0;
-  auto& leftImagesRef = this->leftImages;
-  leftImagesRef[std::move(index)] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_out_left.bmp", skin));
-  index = 1;
-  leftImagesRef[std::move(index)] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_press_left.bmp", skin));
-  index = 2;
-  leftImagesRef[std::move(index)] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_over_left.bmp", skin));
-  this->disabledLeft = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_disable_left.bmp", skin));
-  auto& middleImagesRef = this->middleImages;
-  index = 0;
-  middleImagesRef[std::move(index)] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_out_mid.bmp", skin));
-  {
-    std::string name;
-    index = 1;
-    name = "유저인터페이스\\basic_interface\\btn_press_mid.bmp";
-    middleImagesRef[std::move(index)] = CResPtr<CBitmapRes>(this->LoadBitmapResource(name, skin));
-  }
-  {
-    std::string name;
-    name = "유저인터페이스\\basic_interface\\btn_over_mid.bmp";
-    index = 2;
-    middleImagesRef[std::move(index)] = CResPtr<CBitmapRes>(this->LoadBitmapResource(name, skin));
-  }
-  {
-    std::string name;
-    name = "유저인터페이스\\basic_interface\\btn_disable_mid.bmp";
-    this->disabledMiddle = CResPtr<CBitmapRes>(this->LoadBitmapResource(name, skin));
-  }
-  auto& rightImagesRef = this->rightImages;
-  {
-    std::string name;
-    name = "유저인터페이스\\basic_interface\\btn_out_right.bmp";
-    index = 0;
-    rightImagesRef[std::move(index)] = CResPtr<CBitmapRes>(this->LoadBitmapResource(name, skin));
-  }
-  {
-    std::string name;
-    name = "유저인터페이스\\basic_interface\\btn_press_right.bmp";
-    index = 1;
-    rightImagesRef[std::move(index)] = CResPtr<CBitmapRes>(this->LoadBitmapResource(name, skin));
-  }
-  {
-    std::string name;
-    name = "유저인터페이스\\basic_interface\\btn_over_right.bmp";
-    index = 2;
-    rightImagesRef[std::move(index)] = CResPtr<CBitmapRes>(this->LoadBitmapResource(name, skin));
-  }
-  {
-    const std::string name("유저인터페이스\\basic_interface\\btn_disable_right.bmp");
-    this->disabledRight = CResPtr<CBitmapRes>(this->LoadBitmapResource(name, skin));
-  }
+  this->leftImages[0] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_out_left.bmp", resolveSkin));
+  this->leftImages[1] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_press_left.bmp", resolveSkin));
+  this->leftImages[2] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_over_left.bmp", resolveSkin));
+  this->disabledLeft = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_disable_left.bmp", resolveSkin));
+  this->middleImages[0] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_out_mid.bmp", resolveSkin));
+  this->middleImages[1] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_press_mid.bmp", resolveSkin));
+  this->middleImages[2] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_over_mid.bmp", resolveSkin));
+  this->disabledMiddle = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_disable_mid.bmp", resolveSkin));
+  this->rightImages[0] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_out_right.bmp", resolveSkin));
+  this->rightImages[1] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_press_right.bmp", resolveSkin));
+  this->rightImages[2] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_over_right.bmp", resolveSkin));
+  this->disabledRight = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_disable_right.bmp", resolveSkin));
 }
 
 // OFFSET: 0x009F26B0
@@ -1139,7 +1099,8 @@ void CUITab::Select(CUITabButton* button) {
 // OFFSET: 0x009F0FF0
 // FUNCTION: fn_14686
 void CUITab::SelectPage(UIWindow* page) {
-  CUITabButton* button = this->FindButton(page);
+  auto found = std::find_if(this->m_children.begin(), this->m_children.end(), [page](UIWindow* child) { return static_cast<CUITabButton*>(child)->page == page; });
+  CUITabButton* button = found != this->m_children.end() ? static_cast<CUITabButton*>(*found) : nullptr;
   if (this->current == button) {
     return;
   }
@@ -1637,7 +1598,7 @@ void CUIRadioItem::SetChecked(bool checked, bool notify) {
 // OFFSET: 0x009E89C0
 // FUNCTION: fn_45573
 void CUIRadioItem::OnCreate(int width, int height) {
-  this->radioButton = new CUIRadioButton();
+  this->radioButton = new CUIRadioButton(CUIRadioButton::CheckBoxInit);
   this->radioButton->SetSize(12, 12);
   this->radioButton->SetOnSelect([this](CUIRadioButton* button) {
     if (this->parent) {
@@ -2620,6 +2581,25 @@ void CUITextViewer::Resize(int width, int height) {
 }
 
 // OFFSET: 0x009EA580
+// FUNCTION: fn_48585
+void CUITextViewer::ScrollTo(int position) {
+  int y = this->paddingTop;
+  const CUIVScrollBar* bar = this->scrollBar;
+  if (bar->dragging || bar->total <= bar->visible) {
+    const int space = this->geometry.height - this->paddingBottom - this->paddingTop;
+    if (this->textY == 6) {
+      y += (space - this->contentHeight) / 2;
+    } else if (this->textY == 8) {
+      y += space - this->contentHeight;
+    }
+  }
+
+  for (const auto& child : this->childPositions) {
+    UIWindow* window = child.first;
+    window->Move(this->paddingLeft + child.second.x, child.second.y - position + y);
+    window->Show(window->geometry.y + window->geometry.height >= 0 && window->geometry.y < this->geometry.height);
+  }
+}
 
 // OFFSET: 0x009E9400
 // FUNCTION: fn_14503
@@ -3487,53 +3467,54 @@ inline int MeasureTextWidth(UIWindow* window, const char* text, unsigned bytes, 
 // OFFSET: 0x00A829D0
 // FUNCTION: fn_16994
 const char* UIWindow::ClipTextToWidth(const char* text, int maxWidth, int family, int height, unsigned char bold) {
-  const char* result = text;
-  if (text) {
-    const int width = this->TextWidth(text, static_cast<unsigned>(std::strlen(text)), family, height, bold, 0);
-    int ellipsisWidth;
-    {
-      TextContext context(*this->geometry.surface);
-      context.SetFont(family, height, bold, 0);
-      SIZE size;
-      context.Measure("...", 3, &size);
-      ellipsisWidth = size.cx;
-    }
+  if (!text) {
+    return text;
+  }
 
-    if (width > maxWidth) {
-      const char* current = text;
-      int total = 0;
-      int bytes = 0;
-      const char* end = text + std::strlen(text);
-      if (current < end) {
-        maxWidth -= ellipsisWidth;
-        do {
-          const int previous = bytes;
-          const char* start = current;
-          current = g_serverLanguage->NextChar(start, static_cast<int>(end - start));
-          const int step = static_cast<int>(current - start);
-          const int stepWidth = MeasureTextWidth(this, start, step, family, height, bold, 0);
-          bytes += step;
-          total += stepWidth;
-          if (total > maxWidth) {
-            bytes = previous;
-            break;
-          }
-        } while (current < end);
+  const int width = this->TextWidth(text, static_cast<unsigned>(std::strlen(text)), family, height, bold, 0);
+  int ellipsisWidth;
+  {
+    TextContext context(*this->geometry.surface);
+    context.SetFont(family, height, bold, 0);
+    SIZE size;
+    context.Measure("...", 3, &size);
+    ellipsisWidth = size.cx;
+  }
 
-        if (bytes > 0) {
-          char* buffer = new char[bytes + 1];
-          std::memcpy(buffer, text, bytes);
-          buffer[bytes] = '\0';
-          // GLOBAL: gl_24797
-          static std::string clipped;
-          clipped = buffer + std::string("...");
-          delete[] buffer;
-          result = clipped.c_str();
-        }
+  if (width > maxWidth) {
+    int bytes = 0;
+    int total = 0;
+    const char* source = text;
+    const char* current = text;
+    const char* end = text + std::strlen(text);
+
+    while (current < end) {
+      const int previous = bytes;
+      const char* start = current;
+      current = g_serverLanguage->NextChar(start, static_cast<int>(end - start));
+      const int step = static_cast<int>(current - start);
+      const int stepWidth = MeasureTextWidth(this, start, step, family, height, bold, 0);
+      bytes += step;
+      total += stepWidth;
+      if (total > maxWidth - ellipsisWidth) {
+        bytes = previous;
+        break;
       }
     }
+
+    if (bytes > 0) {
+      char* buffer = new char[bytes + 1];
+      std::memcpy(buffer, source, bytes);
+      buffer[bytes] = '\0';
+      // GLOBAL: gl_24797
+      static std::string clipped;
+      clipped = buffer + std::string("...");
+      delete[] buffer;
+      return clipped.c_str();
+    }
   }
-  return result;
+
+  return text;
 }
 
 // OFFSET: 0x009EBF40
@@ -3851,10 +3832,10 @@ void TitleBarHelper::ToggleParentHeight() {
   const int parentHeight = this->parent->geometry.height;
   if (parentHeight == height) {
     int savedHeight;
-    std::memcpy(&savedHeight, this->unknown_00D8, sizeof(savedHeight));
+    std::memcpy(&savedHeight, this->savedParentHeight, sizeof(savedHeight));
     this->parent->Resize(this->parent->geometry.width, savedHeight);
   } else {
-    std::memcpy(this->unknown_00D8, &parentHeight, sizeof(parentHeight));
+    std::memcpy(this->savedParentHeight, &parentHeight, sizeof(parentHeight));
     this->parent->Resize(this->parent->geometry.width, height);
   }
   g_windowMgr.StoreSnapRectangle(this->parent);

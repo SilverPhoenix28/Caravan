@@ -3694,7 +3694,7 @@ int GetPlayerValue(lua_State* state) {
     ++number;
   }
 
-  std::map<int, int>& traitStats = g_session.m_traits.stats;
+  std::map<int, int>& traitStats = g_session.m_traitStats;
   int value = 0;
   switch (static_cast<int>(args[0])) {
   case SP_BASELEVEL:
@@ -4049,7 +4049,13 @@ bool CGameMode::GetClosestValidCell(int* x, int* y) {
   int row;
   int subColumn;
   int subRow;
-  this->WorldSubcell(player->placement.position.x, player->placement.position.z, column, row, subColumn, subRow);
+  {
+    int convertedColumn;
+    int convertedRow;
+    this->WorldSubcell(player->placement.position.x, player->placement.position.z, convertedColumn, convertedRow, subColumn, subRow);
+    column = convertedColumn;
+    row = convertedRow;
+  }
   const int deltaX = column - *x;
   const int deltaY = row - *y;
   const int offsets[9][2] = {{0, 0}, {1, 0}, {1, 1}, {1, -1}, {-1, 0}, {-1, 1}, {-1, -1}, {0, 1}, {0, -1}};
@@ -4907,7 +4913,7 @@ int GetEquipTempValue(lua_State* state) {
 
   std::unordered_map<int, EquipmentValueC> values = EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->GetDisplayValues();
   auto found = values.find(args[0]);
-  lua_pushnumber(state, values.end() != found ? found->second.value : 0);
+  lua_pushnumber(state, (values.end() != found ? found->second : EquipmentValueC{}).value);
   return 1;
 }
 
@@ -4928,8 +4934,8 @@ int SetEquipTempValue(lua_State* state) {
 
   std::unordered_map<int, EquipmentValueC>& displayValues = EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->GetDisplayValues();
   const int key = args[0];
-  const int value = args[1];
-  displayValues[key].value = value;
+  const EquipmentValueC value{static_cast<int>(args[1])};
+  displayValues[key] = value;
   return 0;
 }
 
@@ -5109,16 +5115,17 @@ void CSession::InitClientData() {
 // FUNCTION: fn_06203
 void EquipmentProperties::CEquipmentPropertiesMgr::UnequipWearable(const int& mask) {
   this->m_dirty = true;
-  auto found = this->properties1.find(GetEquipLocationIndex(mask));
-  if (this->properties1.end() != found) {
-    CEquipmentWearable* wearable = found->second;
+  auto& wearables = this->properties1;
+  auto found = wearables.find(GetEquipLocationIndex(mask));
+  if (wearables.end() != found) {
+    auto& wearable = found->second;
     for (CEquipmentAttachable& attachable : wearable->GetAttachables()) {
       this->UnequipItem(attachable.GetId(), true);
     }
     this->UnequipItem(wearable->GetId(), true);
     wearable->Clear();
     delete wearable;
-    this->properties1.erase(found);
+    wearables.erase(found);
   }
   if (this->notifyWindow != nullptr) {
     this->notifyWindow->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
@@ -5137,10 +5144,10 @@ void EquipmentProperties::CEquipmentPropertiesMgr::RefreshWearable(const std::ui
   found->second->IsPretend();
   auto combinations = this->m_itemCombinations.find(found->second->GetId());
   if (this->m_itemCombinations.end() != combinations) {
+    auto& properties = this->properties3;
     for (const unsigned int& combinationId : combinations->second) {
-      auto& properties = this->properties3;
-      if (properties.end() != properties.find(combinationId)) {
-        properties[combinationId]->IsPretend();
+      if (properties.end() != this->properties3.find(combinationId)) {
+        this->properties3[combinationId]->IsPretend();
       }
     }
   }
@@ -5314,8 +5321,8 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadEquipmentPropertiesOrder(
                 break;
               }
 
-              for (const std::string& function : definition->functions) {
-                std::string text = fmt::format("{0}", function);
+              for (auto it = definition->functions.cbegin(); it != definition->functions.cend(); ++it) {
+                std::string text = fmt::format("{0}", *it);
                 for (const auto& condition : conditions) {
                   text = fmt::format("{0} arg{1}:{2}", text, condition.first, condition.second);
                 }
@@ -5399,7 +5406,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadEquipmentPropertiesOrder(
                                   0);
                 }
                 if (!this->loadValid) {
-                  break;
+                  continue;
                 }
                 this->randomOptionDefinitions[randomOption] = definition;
               }
@@ -5482,13 +5489,13 @@ void EquipmentProperties::CEquipmentPropertiesMgr::EquipWearable(const ITEM_INFO
   }
 
   this->m_dirty = true;
-  const int key = GetEquipLocationIndex(reinterpret_cast<const int&>(item->identity[3]));
+  const unsigned int key = GetEquipLocationIndex(reinterpret_cast<const int&>(item->identity[3]));
   const auto found = this->properties1.find(static_cast<int>(key));
   if (this->properties1.end() != found) {
     delete found->second;
     this->properties1.erase(found);
   }
-  CEquipmentWearable* wearable = this->properties1.insert({key, new CEquipmentWearable(item)}).first->second;
+  CEquipmentWearable* wearable = this->properties1.insert(std::pair<unsigned int, CEquipmentWearable*>(key, new CEquipmentWearable(item))).first->second;
   wearable->UpdateActive();
   if (!wearable->IsActive()) {
     wearable->Load(false);
@@ -6018,8 +6025,8 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadItems() {
         continue;
       }
       if (result == 0) {
-        for (const unsigned int& combination : combinations) {
-          this->m_itemCombinations[key].push_back(combination);
+        for (unsigned int& combination : combinations) {
+          this->m_itemCombinations[key].emplace_back(combination);
         }
       }
     }

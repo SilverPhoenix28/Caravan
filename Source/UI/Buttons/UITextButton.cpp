@@ -69,6 +69,10 @@
 #include <cstring>
 #include "Resource/MSGSTRINGID.h"
 
+#if !defined(RODECOMP_PORT)
+template std::map<int, IdListLine>::map(const std::map<int, IdListLine>&);
+#endif
+
 // OFFSET: 0x0086D400
 // FUNCTION: fn_45618
 UIImgMenu::UIImgMenu()
@@ -3101,18 +3105,20 @@ void UIListBoxTitle::Paint() {
   std::uint32_t color = 0;
 
   for (int index = first; index < static_cast<int>(end); ++index) {
-    if (index == this->selected) {
-      this->FillRegion(0, (index - first) * this->lineHeight, this->geometry.width, this->lineHeight - 1, this->selectionColor);
-    } else {
+    if (index != this->selected) {
       const auto titleEnd = g_savedWindowCloseValue;
       const int& id = this->lines[index].id;
       if (std::find(g_windowCloseValue, g_savedWindowCloseValue, id) != titleEnd) {
         this->FillRegion(0, (index - first) * this->lineHeight, this->geometry.width, this->lineHeight - 1, this->titleColor);
       }
+    } else {
+      this->FillRegion(0, (index - first) * this->lineHeight, this->geometry.width, this->lineHeight - 1, this->selectionColor);
     }
 
+    const int x = 3 - this->horizontalOffset;
+    const int y = (index - first) * this->lineHeight;
     this->DrawColoredText(
-      3 - this->horizontalOffset, (index - first) * this->lineHeight, this->lines[index].text.c_str(),
+      x, y, this->lines[index].text.c_str(),
       static_cast<unsigned>(this->lines[index].text.size()), color, 0, 12, false
     );
   }

@@ -1260,22 +1260,23 @@ bool CSession::UnequipItem(int location, std::uint32_t identity) {
       ITEM_INFO* const items = this->equippedItems.data();
       if (slot != -1) {
         const char* message = LookupMessage(MSI_ITEM_IS_REMOVED);
-        ITEM_INFO& item = items[slot];
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%s%s", item.DisplayName(0).c_str(), message).c_str()), 0xFF, 7, 0, 0);
+        const ITEM_INFO& removed = items[slot];
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%s%s", removed.DisplayName(0).c_str(), message).c_str()), 0xFF, 7, 0, 0);
+        ITEM_INFO& item = this->equippedItems[slot];
         item.identity[3] = 0;
 
         bool merged = false;
         for (ITEM_INFO& value : this->m_inventoryItems) {
-          if (value.identity[1] == item.identity[1]) {
-            value.quantity += item.quantity;
-            value.selected = item.selected;
-            value.placeEtcTab = item.placeEtcTab;
+          if (value.identity[1] == removed.identity[1]) {
+            value.quantity += removed.quantity;
+            value.selected = removed.selected;
+            value.placeEtcTab = removed.placeEtcTab;
             merged = true;
             break;
           }
         }
         if (!merged) {
-          this->m_inventoryItems.push_back(item);
+          this->m_inventoryItems.push_back(removed);
         }
 
         RefreshItemWindows(&g_windowMgr);
@@ -1559,7 +1560,10 @@ __declspec(noinline) int CSession::IsDifferentName(const char* name, const char*
   const short secondLength = static_cast<short>(std::strlen(second));
 
   const short difference = firstLength < secondLength ? secondLength - firstLength : firstLength - secondLength;
-  const short length = std::min(firstLength, secondLength);
+  short length = secondLength;
+  if (firstLength < secondLength) {
+    length = firstLength;
+  }
 
   if (firstLength >= secondLength + 2 && firstLength <= secondLength + 4) {
     short matched = 0;

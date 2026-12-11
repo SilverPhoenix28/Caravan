@@ -807,7 +807,7 @@ int AiTraceAI(lua_State* state) {
   }
   std::strcat(path, "\\TraceAI.txt");
 
-  char* buffer = const_cast<char*>(text);
+  char* buffer;
   if (file.Open(path, 0, true, false)) {
     size = file.GetSize();
     buffer = new char[size];
@@ -849,7 +849,7 @@ int AiTraceValue(lua_State* state) {
 
 // OFFSET: 0x00DA0D90
 // FUNCTION: fn_22351
-__declspec(noinline) void AiSetTableNumber(lua_State* state, int key, int value) {
+void AiSetTableNumber(lua_State* state, int key, int value) {
   lua_pushnumber(state, key);
   lua_pushnumber(state, value);
   lua_settable(state, -3);
@@ -903,30 +903,34 @@ int AiGetMsg(lua_State* state) {
 
   AiMessage message = *actor->GetMsg2AI(index);
   lua_newtable(state);
-  const int type = message.type;
-  lua_pushnumber(state, 1);
-  lua_pushnumber(state, type);
-  lua_settable(state, -3);
+  int key = 1;
+  AiSetTableNumber(state, key, message.type);
   switch (message.type) {
   case MOVE_CMD:
-  case ATTACK_AREA_CMD:
-  case PATROL_CMD:
-    AiSetTableNumber(state, 2, message.x);
-    AiSetTableNumber(state, 3, message.y);
+    AiSetTableNumber(state, ++key, message.x);
+    AiSetTableNumber(state, ++key, message.y);
     break;
   case ATTACK_OBJECT_CMD:
-    AiSetTableNumber(state, 2, message.target);
+    AiSetTableNumber(state, ++key, message.target);
+    break;
+  case ATTACK_AREA_CMD:
+    AiSetTableNumber(state, ++key, message.x);
+    AiSetTableNumber(state, ++key, message.y);
+    break;
+  case PATROL_CMD:
+    AiSetTableNumber(state, ++key, message.x);
+    AiSetTableNumber(state, ++key, message.y);
     break;
   case SKILL_OBJECT_CMD:
-    AiSetTableNumber(state, 2, message.level);
-    AiSetTableNumber(state, 3, message.skill);
-    AiSetTableNumber(state, 4, message.target);
+    AiSetTableNumber(state, ++key, message.level);
+    AiSetTableNumber(state, ++key, message.skill);
+    AiSetTableNumber(state, ++key, message.target);
     break;
   case SKILL_AREA_CMD:
-    AiSetTableNumber(state, 2, message.level);
-    AiSetTableNumber(state, 3, message.skill);
-    AiSetTableNumber(state, 4, message.x);
-    AiSetTableNumber(state, 5, message.y);
+    AiSetTableNumber(state, ++key, message.level);
+    AiSetTableNumber(state, ++key, message.skill);
+    AiSetTableNumber(state, ++key, message.x);
+    AiSetTableNumber(state, ++key, message.y);
     break;
   }
 
@@ -947,30 +951,34 @@ int AiGetResMsg(lua_State* state) {
 
   AiMessage message = *actor->GetResMsg2AI(index);
   lua_newtable(state);
-  const int type = message.type;
-  lua_pushnumber(state, 1);
-  lua_pushnumber(state, type);
-  lua_settable(state, -3);
+  int key = 1;
+  AiSetTableNumber(state, key, message.type);
   switch (message.type) {
   case MOVE_CMD:
-  case ATTACK_AREA_CMD:
-  case PATROL_CMD:
-    AiSetTableNumber(state, 2, message.x);
-    AiSetTableNumber(state, 3, message.y);
+    AiSetTableNumber(state, ++key, message.x);
+    AiSetTableNumber(state, ++key, message.y);
     break;
   case ATTACK_OBJECT_CMD:
-    AiSetTableNumber(state, 2, message.target);
+    AiSetTableNumber(state, ++key, message.target);
+    break;
+  case ATTACK_AREA_CMD:
+    AiSetTableNumber(state, ++key, message.x);
+    AiSetTableNumber(state, ++key, message.y);
+    break;
+  case PATROL_CMD:
+    AiSetTableNumber(state, ++key, message.x);
+    AiSetTableNumber(state, ++key, message.y);
     break;
   case SKILL_OBJECT_CMD:
-    AiSetTableNumber(state, 2, message.level);
-    AiSetTableNumber(state, 3, message.skill);
-    AiSetTableNumber(state, 4, message.target);
+    AiSetTableNumber(state, ++key, message.level);
+    AiSetTableNumber(state, ++key, message.skill);
+    AiSetTableNumber(state, ++key, message.target);
     break;
   case SKILL_AREA_CMD:
-    AiSetTableNumber(state, 2, message.level);
-    AiSetTableNumber(state, 3, message.skill);
-    AiSetTableNumber(state, 4, message.x);
-    AiSetTableNumber(state, 5, message.y);
+    AiSetTableNumber(state, ++key, message.level);
+    AiSetTableNumber(state, ++key, message.skill);
+    AiSetTableNumber(state, ++key, message.x);
+    AiSetTableNumber(state, ++key, message.y);
     break;
   }
 
@@ -988,7 +996,6 @@ int AiIsMonster(lua_State* state) {
   double result = 0.0;
   if (actor) {
     int job = actor->GetEffectiveJob(-1);
-    bool checkState = false;
     if (((job > JT_MON_BEGIN && job < JT_MONSTER_LAST) ||
          static_cast<unsigned>(job - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) &&
         actor->objectType != NPC_PET_TYPE) {
@@ -1000,30 +1007,24 @@ int AiIsMonster(lua_State* state) {
         result = 0.0;
         break;
       default:
-        checkState = true;
+        result = 1.0;
         break;
       }
     } else if (g_session.IsPlayerJobId(job)) {
       CWorld* world = mode->scene;
-      int ally;
       if (world->isPKZone || world->isEventPVPMode) {
-        ally = g_session.IsPartyMember(actor->render.accountId, true);
+        if (!g_session.IsPartyMember(actor->render.accountId, true)) {
+          result = 1.0;
+        }
       } else if (world->isSiegeMode) {
-        ally = g_session.IsLocalPlayerAid(actor->GetGdid());
-      } else {
-        ally = 1;
-      }
-      if (!ally) {
-        checkState = true;
+        if (!g_session.IsLocalPlayerAid(actor->GetGdid())) {
+          result = 1.0;
+        }
       }
     }
 
-    if (checkState) {
-      if (IsInvisible(actor->GetStateFlags()) || IsHiding(actor->GetStateFlags()) || IsCloaking(actor->GetStateFlags())) {
-        result = 0.0;
-      } else {
-        result = 1.0;
-      }
+    if (result != 0.0 && (IsInvisible(actor->GetStateFlags()) || IsHiding(actor->GetStateFlags()) || IsCloaking(actor->GetStateFlags()))) {
+      result = 0.0;
     }
   }
 
