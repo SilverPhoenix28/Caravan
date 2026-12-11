@@ -1789,6 +1789,69 @@ TranslateText, AllowMultipleInstances).
   `ProcessHitEmitter`) are only called from that unit, so GCC / Clang need no
   out-of-line copy (compare "Typical link failure" in the sync skill).
 
+## rodecomp sync up to c27a36f03 (2026-12-11)
+
+587 upstream commits (7613943ea..c27a36f03). 22 conflict hunks in 15 files,
+all of them upstream rewriting code that carried a port edit; each took
+upstream's code with the edit applied again.
+
+- **Pointer-in-`int` arguments.** The rewritten `MM_REQ_JOIN_GROUP` /
+  `MM_OPEN_WRITE_RODEX` menu cases (`GameMode.cpp`), `AM_SETPOS`
+  (`GameModeNotices.cpp`), `AM_MOVEENTRY2` (`GameModePackets.cpp`),
+  `AM_PROCEEDTOUCHSKILL` (`GameModeActorPick.cpp`), `MM_SEND_TEXT_TO_NPC`
+  (`UINpcTextEditDialogWnd::SendMsg`) and `FuncDrawWNDChar::Draw` use
+  `reinterpret_cast<std::intptr_t>` again. `CGameMode::SendMsg` keeps its
+  `std::intptr_t` signature on top of upstream's new locals; the chat text
+  request keeps reading the pointer through `request + 4`, now with
+  upstream's `StringFormat`.
+- **Moved code.** The signboard objects moved from `SignBoard.cpp` to the
+  new `SignBoardObjects.cpp`; `C3DCooRendering::Render` and `CIcon::Render`
+  take `std::intptr_t` there. `SessionTraits` is gone upstream.
+  `SpriteLayerResourcesMapDtor` now derives from the MSVC `_Mybase` and
+  stays inside the port's `#if !defined(RODECOMP_PORT)` block.
+- **Hook points kept** on upstream's rewritten code: `CaravanApBar` in both
+  player-gauge cases (upstream inlined the toggle into an `else` branch),
+  `CaravanAllowGuildNameSpaces` (upstream dropped the `invalid` flag),
+  `CaravanLoadBoneAnimation` (upstream added `< 0` checks), and
+  `CaravanCharacterServerChosen`, now right after upstream's new
+  `g_session.m_serverName` assignment, which it needs.
+- **x86-only asserts.** The new `GroundLightmapInfo` / `GroundLightmapIndex`
+  size asserts went into the existing x86 block in `GroundResource.h`
+  (fixed-width members, so they would hold anyway). `ClientAngles.cpp`
+  keeps `SquareRoot` (inline x87 asm) out of the port; upstream's new
+  `QuaternionToMatrix` / `matrix::MakeInverseScaled` / `MakeView` follow it
+  outside the guard.
+- **New upstream code the port could not compile.**
+  - `EmotionHotkeys.cpp` explicitly instantiates `std::_Traits_equal`
+    (MSVC STL internal) in the game unit itself, not in a Linkage prelude;
+    guarded with `#if !defined(RODECOMP_PORT)`.
+  - `GameMode.cpp` passes `&(std::string&)std::string("")` to
+    `ForbiddenWords::Mask` (7 places): binding a temporary to a non-const
+    reference is an MSVC extension. They use the standard form upstream
+    already writes in `UIFrameWnd.cpp`,
+    `&const_cast<std::string&>(static_cast<const std::string&>(std::string("")))`.
+  - `MM_REQ_GIVE_MANNER_POINT` clamps `argument3` with
+    `std::min(std::max(argument3, 0), 30000)`; with the port's
+    `std::intptr_t` argument the deduction fails, so both take
+    `<std::intptr_t>` (the same instantiation as `<int>` on x86, compare
+    `UIRuneSystemWnd.cpp`).
+  - The GPak RC6 decryptor uses `_rotr`; `compat/msvc/MsvcCrt.h` now has it
+    next to `_rotl`.
+  - `JobNameInitialization.cpp` and `UITextButton.cpp` explicitly
+    instantiate `std::map`'s copy constructor in the game unit. libstdc++
+    declares it `= default`, and GCC rejects an explicit instantiation of a
+    defaulted member ("definition of explicitly-defaulted"); Clang and
+    libc++ accept it. Both are guarded with `#if !defined(RODECOMP_PORT)`,
+    like the other instantiations that exist only for MSVC's linkage.
+  - GCC link failure: `CEquipmentPropertiesMgr::GetInstance` is `inline`
+    in `EquipmentProperties.h`, and `Launcher.cpp` / `GameModePackets.cpp`
+    call it through the plain declaration in `EquipmentPropertiesMgr.h`.
+    Upstream moved its other callers into the new `EquipmentPropertyStore.cpp`;
+    GCC inlines them all and emits no copy (Clang still emits one).
+    `client/linkage/PortLinkage.cpp` takes its address in a `volatile`
+    global, as it does for `CTokenizer::operator[]`. A header inline needs
+    no replacement unit.
+
 ## Inventory icon tabs (2026-12-09)
 
 Requested: the inventory's tabs as icons, as in the Latin American client,

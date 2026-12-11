@@ -41,7 +41,7 @@ public:
 
 class CSkillAction_Direction {
 public:
-  int GetDirection(float angle);
+  __declspec(noinline) int GetDirection(float angle);
   bool IsValidDirection(unsigned int direction);
 };
 
@@ -433,18 +433,39 @@ void CSkillAction_ThunderingExpand::PlayThunderEffect(CGameActor* source) {
   }
 }
 
+// INLINED
+static bool ScreenDirection(float angle, int& direction) {
+  if (angle > 60.0f && angle <= 120.0f) {
+    direction = 0;
+  } else if (angle > 120.0f && angle <= 240.0f) {
+    direction = 1;
+  } else if (angle > 240.0f && angle <= 300.0f) {
+    direction = 2;
+  } else if ((angle > 300.0f && angle <= 360.0f) || (angle >= 0.0f && angle <= 60.0f)) {
+    direction = 3;
+  } else {
+    return false;
+  }
+  return true;
+}
+
 // OFFSET: 0x005A5AC0
 // FUNCTION: fn_03160
 void CSkillAction_DamageWereRaptorForm::SpawnDirectionalEffect(CGameActor* source, CGameActor* target, std::string_view name) {
   const float angle = ScreenAngle(
     &source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
   );
-  const int direction = this->GetDirection(angle);
-  if (!this->IsValidDirection(direction)) {
+  int direction = 0;
+  if (!ScreenDirection(angle, direction)) {
     return;
   }
 
-  const bool flipped = direction == 1 ? true : direction == 2;
+  bool flipped;
+  if (direction == 1 || direction == 2) {
+    flipped = true;
+  } else {
+    flipped = false;
+  }
   EffectLists* effects = g_effectMgr;
   if (CEffect* effect = effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(name.data()), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
     effect->SetFlipX(flipped);
@@ -1112,7 +1133,8 @@ void CSkillAction_AT_ROARING_PIERCER::OnSkillEffect(int level, CGameActor* sourc
   }
 
   const int effectId = CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("roaring_piercer_g", 0x078333BB9725B7C9ULL));
-  if (CEffect* effect = g_effectMgr->Spawn(source->render.accountId, effectId, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0)) {
+  EffectLists* effects = g_effectMgr;
+  if (CEffect* effect = effects->Spawn(source->render.accountId, effectId, ZeroVector3d(), 0, -1, 0, 0)) {
     const float angle = ScreenAngle(
       &target->placement.position.x, &source->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
     );
@@ -1132,7 +1154,8 @@ void CSkillAction_AT_ROARING_PIERCER_S::OnSkillEffect(int level, CGameActor* sou
   }
 
   const int effectId = CEZ2STREffectMgr::GetInstance()->EffectId(OBFUSCATE_TEXT("roaring_piercer_y", 0x8F1B5BFD5F6175B5ULL));
-  if (CEffect* effect = g_effectMgr->Spawn(source->render.accountId, effectId, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0)) {
+  EffectLists* effects = g_effectMgr;
+  if (CEffect* effect = effects->Spawn(source->render.accountId, effectId, ZeroVector3d(), 0, -1, 0, 0)) {
     const float angle = ScreenAngle(
       &target->placement.position.x, &source->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
     );
@@ -1759,10 +1782,11 @@ void CSkillAction_DamageWereRaptorForm::SpawnAttack02Effect(CGameActor* source, 
     return;
   }
 
+  CGameMode* mode = g_modeMgr.GetGameMode();
   const vector3d& targetPosition = target->placement.position;
   const vector3d& sourcePosition = source->placement.position;
   const float angle = ScreenAngle(
-    &sourcePosition.x, &targetPosition.x, g_modeMgr.GetGameMode()->camera->frame.view.values
+    &sourcePosition.x, &targetPosition.x, mode->camera->frame.view.values
   );
   const int direction = this->GetDirection(angle);
   if (!this->IsValidDirection(direction)) {
@@ -1786,9 +1810,9 @@ void CSkillAction_DamageWereRaptorForm::SpawnAttack02Effect(CGameActor* source, 
   for (int alpha = 150; alpha < 525; alpha += 125) {
     const float advance = static_cast<float>(row + 1) / g_masterReachDistance;
     const float shift = static_cast<float>(row);
-    const float baseX = (forward.x * advance + source->placement.position.x) - right.x * shift;
-    const float baseY = (forward.y * advance + source->placement.position.y) - right.y * shift;
-    const float baseZ = (forward.z * advance + source->placement.position.z) - right.z * shift;
+    vector3d base = forward * advance;
+    base += sourcePosition;
+    base -= right * shift;
 
     for (int column = 0; column < count; ++column) {
       const int skip = std::rand() % 2;
@@ -1799,7 +1823,9 @@ void CSkillAction_DamageWereRaptorForm::SpawnAttack02Effect(CGameActor* source, 
       const int pick = std::rand() % 3;
       const float offset = g_featherOffsets[pick >= 0 ? pick : 0];
       const float step = static_cast<float>(column);
-      const vector3d position = {right.x * step + baseX + offset * forward.x, right.y * step + baseY + offset * forward.y, right.z * step + baseZ + offset * forward.z};
+      vector3d position = right * step;
+      position += base;
+      position += forward * offset;
       int jitter = std::rand() % 101;
       if (jitter < 0) {
         jitter = 0;
@@ -1809,7 +1835,8 @@ void CSkillAction_DamageWereRaptorForm::SpawnAttack02Effect(CGameActor* source, 
       if (scale < 7) {
         scale = 7;
       }
-      if (CEffect* effect = g_effectMgr->Spawn(0, effectId, position, 0, -1, 0, 0)) {
+      EffectLists* effects = g_effectMgr;
+      if (CEffect* effect = effects->Spawn(0, effectId, position, 0, -1, 0, 0)) {
         effect->SetFlipX(flipped);
         effect->SetDelay(fade);
         effect->SetScale(static_cast<float>(scale) * 0.1f);

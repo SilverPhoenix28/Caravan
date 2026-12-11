@@ -63,23 +63,18 @@ void CRenderer::DrawBattleFieldIcon() {
     return;
   }
 
-  const TextureRegion region = {0.0f, 0.0f, 1.0f, 1.0f};
   RECT rect;
   rect.left = this->viewport.width - 280;
   rect.top = 26;
   rect.right = this->viewport.width - 232;
   rect.bottom = 74;
-  CGameMode* mode = g_modeMgr.GetGameMode();
-  CTexture* texture = g_texMgr.Load("effect\\사자(A).bmp", 0, false, true, false);
-  mode->DrawTexture(rect, 0, 0.0999f, 0xCDFFFFFF, texture, region);
+  g_modeMgr.GetGameMode()->DrawTexture(rect, 0, 0.0999f, 0xCDFFFFFF, g_texMgr.Load("effect\\사자(A).bmp", 0, false, true, false), UnitTextureRegion());
 
   rect.left = this->viewport.width - 280;
   rect.top = 84;
   rect.right = this->viewport.width - 232;
   rect.bottom = 132;
-  mode = g_modeMgr.GetGameMode();
-  texture = g_texMgr.Load("effect\\독수리(B).bmp", 0, false, true, false);
-  mode->DrawTexture(rect, 0, 0.0999f, 0xCDFFFFFF, texture, region);
+  g_modeMgr.GetGameMode()->DrawTexture(rect, 0, 0.0999f, 0xCDFFFFFF, g_texMgr.Load("effect\\독수리(B).bmp", 0, false, true, false), UnitTextureRegion());
 
   const unsigned char width = g_session.m_score1 > 9 || g_session.m_score2 > 9 ? 2 : 1;
   CActRes* action = static_cast<CActRes*>(ResourceMgr::Instance().Load("이팩트\\RankFont.act"));
@@ -204,8 +199,8 @@ void CRenderer::DrawOverlays() {
   }
 
   for (int y = this->viewport.height - 1; y >= 0; --y) {
-    const unsigned char period = s_screenShakeStep > 10 ? 20 - s_screenShakeStep : s_screenShakeStep;
     char* row = static_cast<char*>(this->backBuffer.pixels) + this->backBuffer.pitch * y;
+    const unsigned char period = s_screenShakeStep > 10 ? 20 - s_screenShakeStep : s_screenShakeStep;
     if (y == this->viewport.height - 1) {
       std::memcpy(line, row, this->backBuffer.pitch);
     }

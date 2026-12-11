@@ -221,12 +221,14 @@ void CGameMode::DrawMiniMapMembers(const TextureRegion& view) {
     }
   }
 
-  if (g_session.storeSearchX > -1) {
-    const int y = g_session.storeSearchY;
-    if (y > -1) {
-      this->DrawMiniMapMarker(view, g_session.storeSearchX, y, 4, "유저인터페이스\\basic_interface\\search_store.bmp", MINIMAP_MARKER_TEXTURE, 0, true);
+  [&]() {
+    if (g_session.storeSearchX > -1) {
+      const int y = g_session.storeSearchY;
+      if (y > -1) {
+        this->DrawMiniMapMarker(view, g_session.storeSearchX, y, 4, "유저인터페이스\\basic_interface\\search_store.bmp", MINIMAP_MARKER_TEXTURE, 0, true);
+      }
     }
-  }
+  }();
 }
 
 // OFFSET: 0x00CD0840
@@ -453,14 +455,10 @@ void CGameMode::DrawMiniMapMarker(
     }
     if (drawY - size < 16.0) {
       drawY = size + 16.0;
-      if (direction == 0) {
-        direction = 3;
-      }
+      direction = direction == 0 ? 3 : direction;
     } else if (drawY + size > 144.0) {
       drawY = 144.0 - size;
-      if (direction == 0) {
-        direction = 4;
-      }
+      direction = direction == 0 ? 4 : direction;
     }
     if (kind != MINIMAP_MARKER_BOSS && direction != 0) {
       const std::string arrow = FormatOwnedString("유저인터페이스\\basic_interface\\quest_arrow%d.bmp", direction);
@@ -934,7 +932,7 @@ void CGameMode::RefreshMiniMapTooltips() {
 // FUNCTION: fn_21254
 void CGameMode::UpdateMiniMapTooltip() {
   int id = this->miniMapIllustration.id;
-  if (id > ILLUSTRATION_MULTI_CENTER - 1) {
+  if (id == ILLUSTRATION_CLEAR) {
     this->RefreshMiniMapTooltips();
     id = this->miniMapIllustration.id;
     if (id == ILLUSTRATION_CLEAR && g_windowMgr.illustWnd != nullptr) {
@@ -943,7 +941,7 @@ void CGameMode::UpdateMiniMapTooltip() {
     return;
   }
 
-  if (id == ILLUSTRATION_CLEAR) {
+  if (id > ILLUSTRATION_MULTI_CENTER - 1) {
     this->RefreshMiniMapTooltips();
     id = this->miniMapIllustration.id;
     if (id == ILLUSTRATION_CLEAR && g_windowMgr.illustWnd != nullptr) {

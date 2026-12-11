@@ -91,17 +91,21 @@ void matrix::AppendXRotation(float radians) {
 // OFFSET: 0x00553270
 // FUNCTION: fn_02017
 void matrix::AppendYRotation(float radians) {
+  matrix temp;
   matrix rotation;
   rotation.MakeYRotation(radians);
-  Rotate(this->values, rotation);
+  temp.Compose(*this, rotation);
+  *this = temp;
 }
 
 // OFFSET: 0x00553570
 // FUNCTION: fn_02018
 void matrix::AppendZRotation(float radians) {
+  matrix temp;
   matrix rotation;
   rotation.MakeZRotation(radians);
-  Rotate(this->values, rotation);
+  temp.Compose(*this, rotation);
+  *this = temp;
 }
 
 // OFFSET: 0x005550C0
@@ -125,24 +129,11 @@ void matrix::SetScale(float x, float y, float z) {
 // OFFSET: 0x005529C0
 // FUNCTION: fn_02014
 void matrix::AppendScale(float x, float y, float z) {
+  matrix temp;
   matrix scale;
   scale.SetScale(x, y, z);
-  float* v = this->values;
-  const float* r = scale.values;
-  float ax[4], ay[4], az[4];
-  for (unsigned row = 0; row < 4; ++row) {
-    ax[row] = v[row * 3];
-    ay[row] = v[row * 3 + 1];
-    az[row] = v[row * 3 + 2];
-  }
-  for (unsigned row = 0; row < 4; ++row) {
-    v[row * 3 + 0] = (az[row] * r[6] + ax[row] * r[0]) + ay[row] * r[3];
-    v[row * 3 + 1] = (az[row] * r[7] + ax[row] * r[1]) + ay[row] * r[4];
-    v[row * 3 + 2] = (az[row] * r[8] + ax[row] * r[2]) + ay[row] * r[5];
-  }
-  v[9] += r[9];
-  v[10] += r[10];
-  v[11] += r[11];
+  temp.Compose(*this, scale);
+  *this = temp;
 }
 
 // OFFSET: 0x00552CA0
@@ -221,15 +212,15 @@ int matrix::IsIdentity() const {
 // OFFSET: 0x00554E10
 // FUNCTION: fn_45850
 void matrix::MakeTransform(const float* position, const float* rotaxis, float rotangle) {
-  const float omega = rotangle * g_depthAverageHalf;
+  const float omega = rotangle / 2.0f;
   const float s = ClientSin(omega);
   const float qx = rotaxis[0] * s;
   const float qy = rotaxis[1] * s;
   const float qz = rotaxis[2] * s;
   const float qw = ClientCos(omega);
 
-  const float y2 = qy + qy;
   const float x2 = qx + qx;
+  const float y2 = qy + qy;
   const float z2 = qz + qz;
   const float wx = qw * x2;
   const float wy = qw * y2;
@@ -241,16 +232,15 @@ void matrix::MakeTransform(const float* position, const float* rotaxis, float ro
   const float yz = qy * z2;
   const float zz = qz * z2;
 
-  const float projectionDepthNumerator = g_projectionDepthNumerator;
-  this->values[0] = projectionDepthNumerator - (yy + zz);
+  this->values[0] = 1.0f - (yy + zz);
   this->values[1] = xy + wz;
-  this->values[3] = xy - wz;
   this->values[2] = xz - wy;
-  this->values[6] = xz + wy;
-  this->values[4] = projectionDepthNumerator - (xx + zz);
+  this->values[3] = xy - wz;
+  this->values[4] = 1.0f - (xx + zz);
   this->values[5] = yz + wx;
+  this->values[6] = xz + wy;
   this->values[7] = yz - wx;
-  this->values[8] = projectionDepthNumerator - (xx + yy);
+  this->values[8] = 1.0f - (xx + yy);
   this->values[9] = position[0];
   this->values[10] = position[1];
   this->values[11] = position[2];
@@ -259,44 +249,43 @@ void matrix::MakeTransform(const float* position, const float* rotaxis, float ro
 // OFFSET: 0x00554F70
 // FUNCTION: fn_02031
 void matrix::MakeTransform(const float* rotaxis, float rotangle) {
-  const float omega = rotangle * g_depthAverageHalf;
+  const float omega = rotangle / 2.0f;
   const float s = ClientSin(omega);
-  const float qx = s * rotaxis[0];
-  const float qy = s * rotaxis[1];
-  const float qz = s * rotaxis[2];
+  const float qx = rotaxis[0] * s;
+  const float qy = rotaxis[1] * s;
+  const float qz = rotaxis[2] * s;
   const float qw = ClientCos(omega);
 
-  const float y2 = qy + qy;
   const float x2 = qx + qx;
+  const float y2 = qy + qy;
   const float z2 = qz + qz;
   const float wx = qw * x2;
   const float wy = qw * y2;
   const float wz = qw * z2;
   const float xx = qx * x2;
-  const float xz = qx * z2;
   const float xy = qx * y2;
+  const float xz = qx * z2;
   const float yy = qy * y2;
   const float yz = qy * z2;
   const float zz = qz * z2;
 
-  this->values[9] = 0.0f;
-  this->values[10] = 0.0f;
-  this->values[11] = 0.0f;
-  const float projectionDepthNumerator = g_projectionDepthNumerator;
-  this->values[0] = projectionDepthNumerator - (yy + zz);
+  this->values[0] = 1.0f - (yy + zz);
   this->values[1] = xy + wz;
-  this->values[3] = xy - wz;
   this->values[2] = xz - wy;
-  this->values[6] = xz + wy;
-  this->values[4] = projectionDepthNumerator - (xx + zz);
+  this->values[3] = xy - wz;
+  this->values[4] = 1.0f - (xx + zz);
   this->values[5] = yz + wx;
+  this->values[6] = xz + wy;
   this->values[7] = yz - wx;
-  this->values[8] = projectionDepthNumerator - (xx + yy);
+  this->values[8] = 1.0f - (xx + yy);
+  this->values[9] = 0;
+  this->values[10] = 0;
+  this->values[11] = 0;
 }
 
 // OFFSET: 0x005544C0
 // FUNCTION: fn_46340
-void SlerpQuaternion(RotationQuaternion& result, double amount, const RotationQuaternion& first, const RotationQuaternion& second) {
+RotationQuaternion SlerpQuaternion(double amount, const RotationQuaternion& first, const RotationQuaternion& second) {
   double dot = second.w * first.w + second.x * first.x + second.y * first.y + second.z * first.z;
   RotationQuaternion end;
   if (0.0 > dot) {
@@ -309,28 +298,26 @@ void SlerpQuaternion(RotationQuaternion& result, double amount, const RotationQu
     end = second;
   }
 
-  double firstWeight;
-  double secondWeight;
+  float firstWeight;
+  float secondWeight;
   if (1.0 - dot > 0.00001f) {
     const double angle = std::acos(dot);
     const double sine = ClientSin(static_cast<float>(angle));
-    firstWeight = ClientSin(static_cast<float>((1.0 - amount) * angle)) / sine;
-    secondWeight = ClientSin(static_cast<float>(amount * angle)) / sine;
+    const float firstSine = ClientSin(static_cast<float>((1.0 - amount) * angle));
+    const float secondSine = ClientSin(static_cast<float>(amount * angle));
+    firstWeight = static_cast<float>(firstSine / sine);
+    secondWeight = static_cast<float>(secondSine / sine);
   } else {
-    firstWeight = 1.0 - amount;
-    secondWeight = amount;
+    firstWeight = static_cast<float>(1.0 - amount);
+    secondWeight = static_cast<float>(amount);
   }
 
-  const float secondScale = static_cast<float>(secondWeight);
-  const float firstScale = static_cast<float>(firstWeight);
-  float start[4];
-  float finish[4];
-  std::memcpy(start, &first, sizeof(start));
-  std::memcpy(finish, &end, sizeof(finish));
-  for (int component = 0; component < 4; ++component) {
-    start[component] = firstScale * start[component] + secondScale * finish[component];
-  }
-  std::memcpy(&result, start, sizeof(result));
+  RotationQuaternion result;
+  result.w = firstWeight * first.w + secondWeight * end.w;
+  result.x = firstWeight * first.x + secondWeight * end.x;
+  result.y = firstWeight * first.y + secondWeight * end.y;
+  result.z = firstWeight * first.z + secondWeight * end.z;
+  return result;
 }
 
 // OFFSET: 0x005546F0
@@ -534,3 +521,87 @@ float SquareRoot(float value) {
   return value;
 }
 #endif
+
+// OFFSET: 0x00555ED0
+// FUNCTION: fn_48536
+void QuaternionToMatrix(matrix& result, const RotationQuaternion& quaternion) {
+  const float xx = quaternion.x * quaternion.x;
+  const float yy = quaternion.y * quaternion.y;
+  const float zz = quaternion.z * quaternion.z;
+  const float xy = quaternion.x * quaternion.y;
+  const float xz = quaternion.x * quaternion.z;
+  const float yz = quaternion.y * quaternion.z;
+  const float wx = quaternion.w * quaternion.x;
+  const float wy = quaternion.w * quaternion.y;
+  const float wz = quaternion.w * quaternion.z;
+
+  result.values[0] = 1.0f - 2.0f * (yy + zz);
+  result.values[1] = 2.0f * (xy - wz);
+  result.values[2] = 2.0f * (xz + wy);
+
+  result.values[3] = 2.0f * (xy + wz);
+  result.values[4] = 1.0f - 2.0f * (xx + zz);
+  result.values[5] = 2.0f * (yz - wx);
+
+  result.values[6] = 2.0f * (xz - wy);
+  result.values[7] = 2.0f * (yz + wx);
+  result.values[8] = 1.0f - 2.0f * (xx + yy);
+
+  result.values[9] = result.values[10] = result.values[11] = 0.0f;
+}
+
+// OFFSET: 0x005560D0
+// FUNCTION: fn_48537
+void matrix::MakeInverseScaled(const matrix& source) {
+  const float firstScale = g_projectionDepthNumerator / (source.values[0] * source.values[0] + source.values[1] * source.values[1] + source.values[2] * source.values[2]);
+  const float secondScale = g_projectionDepthNumerator / (source.values[3] * source.values[3] + source.values[4] * source.values[4] + source.values[5] * source.values[5]);
+  const float thirdScale = g_projectionDepthNumerator / (source.values[6] * source.values[6] + source.values[7] * source.values[7] + source.values[8] * source.values[8]);
+
+  values[0] = source.values[0];
+  values[3] = source.values[1];
+  values[6] = source.values[2];
+  values[1] = source.values[3];
+  values[4] = source.values[4];
+  values[7] = source.values[5];
+  values[2] = source.values[6];
+  values[5] = source.values[7];
+  values[8] = source.values[8];
+
+  values[9] = -(values[0] * source.values[9] + values[3] * source.values[10] + values[6] * source.values[11]);
+  values[10] = -(values[1] * source.values[9] + values[4] * source.values[10] + values[7] * source.values[11]);
+  values[11] = -(values[2] * source.values[9] + values[5] * source.values[10] + values[8] * source.values[11]);
+
+  values[0] *= firstScale;
+  values[1] *= secondScale;
+  values[2] *= thirdScale;
+  values[3] *= firstScale;
+  values[4] *= secondScale;
+  values[5] *= thirdScale;
+  values[6] *= firstScale;
+  values[7] *= secondScale;
+  values[8] *= thirdScale;
+  values[9] *= firstScale;
+  values[10] *= secondScale;
+  values[11] *= thirdScale;
+}
+
+// OFFSET: 0x00556A70
+// FUNCTION: fn_48538
+void matrix::MakeView(const vector3d& from, const vector3d& viewDir, const vector3d& up, const vector3d& right) {
+  values[0] = right.x;
+  values[3] = right.y;
+  values[6] = right.z;
+  values[1] = up.x;
+  values[4] = up.y;
+  values[7] = up.z;
+  values[2] = viewDir.x;
+  values[5] = viewDir.y;
+  values[8] = viewDir.z;
+  values[9] = DotProduct(right, from);
+  values[10] = DotProduct(up, from);
+  values[11] = DotProduct(viewDir, from);
+
+  values[9] = -values[9];
+  values[10] = -values[10];
+  values[11] = -values[11];
+}

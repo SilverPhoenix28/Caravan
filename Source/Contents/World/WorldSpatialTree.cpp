@@ -167,109 +167,6 @@ void WorldSpatialTree::CopyBounds(int depth, const WorldSpatialTree& source) {
   }
 }
 
-// OFFSET: 0x00ACB400
-// FUNCTION: fn_17703
-void WorldSpatialTree::RefreshBounds(int depth) {
-  this->dirty = 0;
-
-  if (depth == 5) {
-    float groundMinimum;
-    float groundMaximum;
-    float terrainMinimum;
-    float terrainMaximum;
-    this->ground->HeightBounds(this->groundCells, groundMinimum, groundMaximum);
-    this->terrain->HeightBounds(this->terrainCells, terrainMinimum, terrainMaximum);
-    this->maximum[1] = terrainMaximum > groundMaximum ? terrainMaximum : groundMaximum;
-    this->minimum[1] = terrainMinimum < groundMinimum ? terrainMinimum : groundMinimum;
-
-    auto object = this->objects.begin();
-
-    while (object != this->objects.end()) {
-      if (*object) {
-        const float low = (*object)->minimum[1];
-
-        if (this->minimum[1] > low) {
-          this->minimum[1] = low;
-        }
-
-        const float high = (*object)->maximum[1];
-
-        if (high > this->maximum[1]) {
-          this->maximum[1] = high;
-        }
-
-        ++object;
-      }
-    }
-
-    WorldSpatialTree* node = this;
-    const float averageHalf = g_depthAverageHalf;
-    do {
-      if (node->minimum[1] > this->minimum[1]) {
-        node->minimum[1] = this->minimum[1];
-      }
-
-      if (node->maximum[1] < this->maximum[1]) {
-        node->maximum[1] = this->maximum[1];
-      }
-
-      node->halfSize[0] = node->maximum[0] - node->center[0];
-      const float halfZ = node->maximum[2] - node->center[2];
-      const float middleY = (node->maximum[1] + node->minimum[1]) * averageHalf;
-      node->center[1] = middleY;
-      node->halfSize[2] = halfZ;
-      node->halfSize[1] = node->maximum[1] - middleY;
-      node = node->parent;
-    } while (node);
-  } else {
-    for (int index = 0; index < 4; ++index) {
-      if (this->children[index]->dirty) {
-        this->children[index]->RefreshBounds(depth + 1);
-      }
-    }
-  }
-}
-
-// OFFSET: 0x00AC84F0
-// FUNCTION: fn_17673
-void WorldSpatialTree::InsertModel(C3dActor* model, int depth) {
-  if (depth == 5) {
-    this->objects.push_back(model);
-
-    for (WorldSpatialTree* node = this; node; node = node->parent) {
-      node->dirty = 1;
-    }
-
-    return;
-  }
-
-  for (int index = 0; index < 4; ++index) {
-    if (IntersectsBounds(model->oriented, this->children[index]->minimum)) {
-      this->children[index]->InsertModel(model, depth + 1);
-    }
-  }
-}
-
-// OFFSET: 0x00AC86B0
-// FUNCTION: fn_17676
-void WorldSpatialTree::InsertModelAfter(C3dActor* model, int depth) {
-  if (depth == 5) {
-    this->objects.push_back(model);
-
-    for (WorldSpatialTree* node = this; node; node = node->parent) {
-      node->dirty = 1;
-    }
-
-    return;
-  }
-
-  for (int index = 0; index < 4; ++index) {
-    if (IntersectsBounds(model->oriented, this->children[index]->minimum)) {
-      this->children[index]->InsertModel(model, depth + 1);
-    }
-  }
-}
-
 // OFFSET: 0x00ACA5D0
 // FUNCTION: fn_17694
 void WorldSpatialTree::RemoveModel(C3dActor* model, int depth) {
@@ -329,7 +226,6 @@ std::vector<C3dActor*>& WorldSpatialTree::ModelsAt(float x, float z, int depth) 
 // FUNCTION: fn_17704
 void WorldSpatialTree::RefreshModelBounds(int depth) {
   this->dirty = 0;
-
   if (depth == 5) {
     float groundMinimum;
     float groundMaximum;
@@ -337,51 +233,41 @@ void WorldSpatialTree::RefreshModelBounds(int depth) {
     float terrainMaximum;
     this->ground->HeightBounds(this->groundCells, groundMinimum, groundMaximum);
     this->terrain->HeightBounds(this->terrainCells, terrainMinimum, terrainMaximum);
-    float& minimum = this->minimum[1];
-    float& maximum = this->maximum[1];
-    maximum = terrainMaximum > groundMaximum ? terrainMaximum : groundMaximum;
-    minimum = terrainMinimum < groundMinimum ? terrainMinimum : groundMinimum;
-    const auto expand = [&minimum, &maximum](C3dActor* const& object) {
-      if (minimum > object->minimum[1]) {
-        minimum = object->minimum[1];
-      }
+    this->maximum[1] = terrainMaximum > groundMaximum ? terrainMaximum : groundMaximum;
+    this->minimum[1] = terrainMinimum < groundMinimum ? terrainMinimum : groundMinimum;
 
-      if (object->maximum[1] > maximum) {
-        maximum = object->maximum[1];
+    std::vector<C3dActor*>::iterator object = this->objects.begin();
+    while (object != this->objects.end()) {
+      if (this->minimum[1] > (*object)->minimum[1]) {
+        this->minimum[1] = (*object)->minimum[1];
       }
-    };
-    for (C3dActor* const& object : this->objects) {
-      expand(object);
+      if (this->maximum[1] < (*object)->maximum[1]) {
+        this->maximum[1] = (*object)->maximum[1];
+      }
+      ++object;
     }
 
-    WorldSpatialTree* node = this;
-    const float averageHalf = g_depthAverageHalf;
-    do {
-      float low = node->minimum[1];
-      if (low > this->minimum[1]) {
+    WorldSpatialTree* node;
+    for (node = this; node; node = node->parent) {
+      if (node->minimum[1] > this->minimum[1]) {
         node->minimum[1] = this->minimum[1];
-        low = node->minimum[1];
       }
-
-      float high = node->maximum[1];
-      if (this->maximum[1] > high) {
+      if (node->maximum[1] < this->maximum[1]) {
         node->maximum[1] = this->maximum[1];
-        high = node->maximum[1];
       }
-
+      const float low = node->minimum[1];
+      const float high = node->maximum[1];
+      node->center[1] = (low + high) / 2;
       node->halfSize[0] = node->maximum[0] - node->center[0];
-      const float halfZ = node->maximum[2] - node->center[2];
-      const float middleY = (high + low) * averageHalf;
-      node->center[1] = middleY;
-      node->halfSize[2] = halfZ;
-      node->halfSize[1] = high - middleY;
-      node = node->parent;
-    } while (node);
-  } else {
-    for (WorldSpatialTree* child : this->children) {
-      if (child->dirty) {
-        child->RefreshModelBounds(depth + 1);
-      }
+      node->halfSize[1] = high - node->center[1];
+      node->halfSize[2] = node->maximum[2] - node->center[2];
+    }
+    return;
+  }
+
+  for (int index = 0; index < 4; ++index) {
+    if (this->children[index]->dirty) {
+      this->children[index]->RefreshModelBounds(depth + 1);
     }
   }
 }

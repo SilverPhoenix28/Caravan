@@ -1973,7 +1973,7 @@ void CLoginMode::ShowLoginError(int code, std::intptr_t argument) {
         ShellExecuteA(hWnd, OBFUSCATE_DECRYPT(0xFD69A9B3F311818DULL, source), file, nullptr, nullptr, SW_SHOWNORMAL);
         g_modeMgr.Quit();
       }
-      message.clear();
+      message = "";
     }
     break;
   case ACCEPT_LOGIN_USER_PHONE_BLOCK:
@@ -1987,7 +1987,7 @@ void CLoginMode::ShowLoginError(int code, std::intptr_t argument) {
     if (g_windowMgr.Confirm(message.c_str(), 2, true, true, 0, "메시지", 280, 120, 0) == ID_YES) {
       g_modeMgr.Quit();
     }
-    message.clear();
+    message = "";
     break;
   }
   case REFUSE_WARNING:
@@ -2803,7 +2803,7 @@ void CLoginMode::PollNetworkStatus() {
       _snprintf(text, sizeof(text), LookupMessage(MSI_SHOUTDOWN_TIME), when.tm_year + 1900, when.tm_mon + 1, when.tm_mday, when.tm_hour, when.tm_min, when.tm_sec);
       g_windowMgr.Confirm(text, 0, true, true, 0, "메시지", 280, 120, 0);
       CPartialShutDownSchedule* schedule = new CPartialShutDownSchedule(
-        static_cast<std::int64_t>(startTime) * 10000000LL, static_cast<std::int64_t>(3600000), SCHEDULE_FIXED_INTERVAL);
+        static_cast<std::uint64_t>(startTime) * 10000000, static_cast<std::int64_t>(3600000), SCHEDULE_FIXED_INTERVAL);
       schedule->SetPeriod(endTime, startTime);
       g_timeScheduler->AddSchedule(schedule);
       break;
@@ -3032,7 +3032,7 @@ std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intpt
     g_session.selectedCharacterSlot = g_charInfo.slot;
     g_windowMgr.LoadShortcutItems();
     for (int i = 0; i < this->characterCount; ++i) {
-      if (this->characters[i].slot == g_charInfo.slot) {
+      if (g_charInfo.slot == this->characters[i].slot) {
         g_session.m_charSlot = this->characters[i].slot;
         g_session.SetJob(this->characters[i].job);
         g_session.m_gid = this->characters[i].gid;
@@ -3172,8 +3172,8 @@ std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intpt
       endpoint.port = servers[this->selectedServer].address.port;
       StringFormat(endpoint.overrideAddress, sizeof(endpoint.overrideAddress), static_cast<std::size_t>(-1), OBFUSCATE_BYTES_TEXT("%s", 0x2BAD156DE3E1F9D9ULL), servers[this->selectedServer].domain);
       g_charServerEndpoint = endpoint;
-      g_session.m_serverName = servers[this->selectedServer].address.name;
       g_charServerIp = servers[this->selectedServer].address.ip;
+      g_session.m_serverName = servers[this->selectedServer].address.name;
 #if defined(RODECOMP_PORT)
       CaravanCharacterServerChosen();
 #endif
@@ -3206,18 +3206,18 @@ std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intpt
     case SLOT_BILLING_MONTHLY_CARD:
       time = this->slotExtension.time1;
       std::sprintf(output, LookupMessage(MSI_BILLING_100), time / 60);
-      return 0;
+      break;
     case SLOT_BILLING_TIME_CARD:
       time = this->slotExtension.time1;
       std::sprintf(output, LookupMessage(MSI_BILLING_200), time / 3600, (time / 60) % 60, time % 60);
-      return 0;
+      break;
     case SLOT_BILLING_FREE:
       std::sprintf(output, LookupMessage(MSI_BILLING_300));
-      return 0;
+      break;
     case SLOT_BILLING_FREE_PERIOD:
       time = this->slotExtension.time2 - this->slotExtension.time1;
       std::sprintf(output, LookupMessage(MSI_BILLING_400), time / 3600, (time / 60) % 60, time % 60);
-      return 0;
+      break;
     case SLOT_BILLING_INTERNET_CAFE_CARD:
       if (this->slotExtension.time1) {
         time = this->slotExtension.time1;
@@ -3226,20 +3226,21 @@ std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intpt
         time = this->slotExtension.time2;
         std::sprintf(output, LookupMessage(MSI_BILLING_501), time / 3600, (time / 60) % 60, time % 60);
       }
-      return 0;
+      break;
     case SLOT_BILLING_INTERNET_CAFE_FREE_PERIOD:
       std::sprintf(output, LookupMessage(MSI_BILLING_600));
-      return 0;
+      break;
     case SLOT_BILLING_INTERNET_CAFE_FREE:
       std::sprintf(output, LookupMessage(MSI_BILLING_700));
-      return 0;
+      break;
     case SLOT_BILLING_TIME_CARD_REGION:
       std::sprintf(output, LookupMessage(MSI_BILLING_800));
-      return 0;
+      break;
     default:
       std::sprintf(output, LookupMessage(MSI_CHARACTER_INFO));
-      return 0;
+      break;
     }
+    return 0;
   }
   case LMM_SELECT_REPLAY_DATA:
     GetRagConnection().m_replayMode = 1;
@@ -3294,7 +3295,7 @@ struct SsoLoginPacket {
   /* 0009 */ char name[51];
   /* 003C */ char mac[17];
   /* 004D */ char ip[15];
-  /* 005C */ char token[500];
+  /* 005C */ char token[308];
 };
 
 constexpr std::int16_t kStoveLoginPacketId = 0xC0E;

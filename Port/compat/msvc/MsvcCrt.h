@@ -295,6 +295,11 @@ inline unsigned int _rotl(unsigned int value, int shift) {
   shift &= 31;
   return shift == 0 ? value : (value << shift) | (value >> (32 - shift));
 }
+// The GPak RC6 decryptor (rodecomp sync up to c27a36f03) rotates right too.
+inline unsigned int _rotr(unsigned int value, int shift) {
+  shift &= 31;
+  return shift == 0 ? value : (value >> shift) | (value << (32 - shift));
+}
 
 // --- files and directories (paths are normalised by the platform layer in phase 3) --
 inline int _access(const char* path, int mode) {

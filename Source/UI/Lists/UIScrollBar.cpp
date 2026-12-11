@@ -854,13 +854,11 @@ void UIBasicItemCtrl::DrawItemIcon(int x, int y, int, bool compact) {
     if (compact) {
       this->DrawTextAt(x + 16, y + 20, count.c_str(), 0, 0, 11, 0, 0, 0);
     } else {
+      const char* text = count.c_str();
       const int textY = y + 15;
-      int offset = 0;
-      if (this->m_item.quantity < 1000) {
-        offset = 14;
-      }
+      const int offset = this->m_item.quantity < 1000 ? 14 : 0;
       const int textX = x + offset;
-      this->DrawTextAt(textX + 1, textY, count.c_str(), 0, 0, 11, 0xFFFFFF, 0, 0);
+      this->DrawTextAt(textX + 1, textY, text, 0, 0, 11, 0xFFFFFF, 0, 0);
       this->DrawTextAt(textX - 1, textY, count.c_str(), 0, 0, 11, 0xFFFFFF, 0, 0);
       this->DrawTextAt(textX, y + 16, count.c_str(), 0, 0, 11, 0xFFFFFF, 0, 0);
       this->DrawTextAt(textX, y + 14, count.c_str(), 0, 0, 11, 0xFFFFFF, 0, 0);
@@ -963,6 +961,75 @@ void UIScrollBar::SetRange(int maximum, int visible, int total) {
   if (this->position > this->maximum) {
     this->position = this->maximum;
   }
+}
+
+// OFFSET: 0x00895ED0
+// FUNCTION: fn_11512
+void UIListBox::Refresh() {
+  const int visible = this->geometry.height / this->lineHeight;
+  int overflow = static_cast<int>(this->lines.size()) - visible;
+  if (overflow < 0) {
+    overflow = 0;
+  }
+  if (overflow != 0) {
+    this->verticalOverflow = 1;
+  } else {
+    this->verticalOverflow = 0;
+  }
+
+  if (this->verticalOverflow != 0) {
+    this->verticalBar->SetRange(this->bottomMargin + overflow, visible, static_cast<int>(this->lines.size()));
+  } else {
+    this->verticalBar->SetRange(0, visible, static_cast<int>(this->lines.size()));
+  }
+
+  this->verticalBar->Invalidate();
+}
+
+// OFFSET: 0x00895FC0
+// FUNCTION: fn_11513
+void UIListBoxEx::Refresh() {
+  const int visible = this->geometry.height / this->lineHeight;
+  int overflow = static_cast<int>(this->lines.size()) - visible;
+  if (overflow < 0) {
+    overflow = 0;
+  }
+  if (overflow != 0) {
+    this->verticalOverflow = 1;
+  } else {
+    this->verticalOverflow = 0;
+  }
+
+  if (this->verticalOverflow != 0) {
+    this->verticalBar->SetRange(this->bottomMargin + overflow, visible, static_cast<int>(this->lines.size()));
+  } else {
+    this->verticalBar->SetRange(0, visible, static_cast<int>(this->lines.size()));
+  }
+
+  this->verticalBar->Invalidate();
+}
+
+// OFFSET: 0x00896100
+// FUNCTION: fn_11515
+void UITextViewEX::Refresh() {
+  const int visible = this->geometry.height / this->lineHeight;
+  int overflow = static_cast<int>(this->lineLinks.size()) - visible;
+  if (overflow < 0) {
+    overflow = 0;
+  }
+  if (overflow != 0) {
+    this->verticalOverflow = 1;
+  } else {
+    this->verticalOverflow = 0;
+  }
+
+  if (this->verticalOverflow != 0) {
+    this->verticalBar->SetRange(this->bottomMargin + overflow, visible, static_cast<int>(this->lineLinks.size()));
+  } else {
+    this->verticalBar->SetRange(0, visible, static_cast<int>(this->lineLinks.size()));
+  }
+
+  this->verticalBar->Invalidate();
 }
 
 // OFFSET: 0x0087DF00
@@ -2004,6 +2071,11 @@ static const char linkCloseTag[] = ">";
 // STRING: st_03267
 static const char titleLinkPrefix[] = "00000T";
 
+// INLINED
+static std::string ItemTagButtonLabel(const UIItemTagButton* button) {
+  return button->label;
+}
+
 // OFFSET: 0x00882460
 // FUNCTION: fn_11305
 std::string UIChatHisBox::RenderItemLinks(const char* lineText, std::string& source) {
@@ -2016,6 +2088,7 @@ std::string UIChatHisBox::RenderItemLinks(const char* lineText, std::string& sou
   unsigned previous = 0;
   std::vector<UIItemTagButton*> buttons;
   unsigned position;
+  UIItemTagButton* button;
 
   for (;;) {
     std::string encoded = "";
@@ -2031,10 +2104,7 @@ std::string UIChatHisBox::RenderItemLinks(const char* lineText, std::string& sou
     if (result.size() + prefix.size() > std::strlen(lineText)) {
       const int available = static_cast<int>(std::strlen(lineText) - result.size());
       if (available > 0) {
-        const unsigned clippedLength = prefix.size() < static_cast<unsigned>(available)
-            ? static_cast<unsigned>(prefix.size()) : static_cast<unsigned>(available);
-        const std::string clipped(prefix.data(), clippedLength);
-        result.append(clipped.data(), clipped.size());
+        result += prefix.substr(0, available);
         previous += available;
         break;
       }
@@ -2046,15 +2116,11 @@ std::string UIChatHisBox::RenderItemLinks(const char* lineText, std::string& sou
       if (g_itemTagOwner->maxTipId >= titleId) {
         std::string label = "";
         const std::string title = g_itemTagOwner->Title(titleId, &label, 17);
-        if (!title.empty()) {
-          UIItemTagButton* button = this->CreateItemTagButton(title, label, titleId, this, 0x7F00E4);
-          if (button) {
-            buttons.push_back(button);
-            button->line = static_cast<int>(this->lines.size());
-            button->column = this->TextWidth(result.c_str(), 0, 0, 12, 0, 0) - this->horizontalOffset;
-            const std::string buttonLabel(button->label);
-            result.append(buttonLabel.data(), buttonLabel.size());
-          }
+        if (!title.empty() && (button = this->CreateItemTagButton(title, label, titleId, this, 0x7F00E4)) != nullptr) {
+          buttons.push_back(button);
+          button->line = static_cast<int>(this->lines.size());
+          button->column = this->TextWidth(result.c_str(), 0, 0, 12, 0, 0) - this->horizontalOffset;
+          result += ItemTagButtonLabel(button);
         }
         position += static_cast<unsigned>(encoded.size() + g_itemLinkTagEnd.size() + g_itemLinkTagBegin.size());
         previous = position;
@@ -2072,7 +2138,7 @@ std::string UIChatHisBox::RenderItemLinks(const char* lineText, std::string& sou
         break;
       }
 
-      UIItemTagButton* button = new (std::nothrow) UIItemTagButton();
+      button = new (std::nothrow) UIItemTagButton();
       button->item = item;
       button->Configure(label.c_str(), 0x82F2E1, 0, 12, 0, 0);
       button->SetTooltip(item.DisplayName(0).c_str());
@@ -2156,14 +2222,17 @@ std::string UIChatHisBox::RenderNavigationLinks(const char* text, std::string& s
     std::string tail;
     const std::string line(text);
     const std::size_t position = line.find(label);
-    if (position != std::string::npos) {
-      tail = std::string(line, position + label.size());
-    }
+    do {
+      if (position == std::string::npos) {
+        break;
+      }
+      tail = line.substr(position + label.size());
+    } while (false);
 
     UINaviLinkButton* button = new (std::nothrow) UINaviLinkButton();
     button->link = link;
     button->Configure(label.c_str(), 0x82F2E1, 0, 12, 0, 0);
-    if (label.size() - 2 < name.size()) {
+    if (name.size() > label.size() - 2) {
       button->SetTooltip(name.c_str());
     }
     button->m_hoverColor = 0x82F2E1;

@@ -226,6 +226,24 @@ struct HomunculusInfoPacket3 {
   /* 0053 */ std::int16_t attackRange;
 };
 
+struct HomunculusInfoPacket4 {
+  /* 0000 */ std::int16_t id;
+  /* 0002 */ char name[24];
+  /* 001A */ unsigned char flags;
+  /* 001B */ std::int16_t level;
+  /* 001D */ std::int16_t hunger;
+  /* 001F */ std::int16_t intimacy;
+  /* 0021 */ std::int16_t stats[8];
+  /* 0031 */ int hp;
+  /* 0035 */ int maxHp;
+  /* 0039 */ int sp;
+  /* 003D */ int maxSp;
+  /* 0041 */ int exp;
+  /* 0045 */ int maxExp;
+  /* 0049 */ std::int16_t skillPoints;
+  /* 004B */ std::int16_t attackRange;
+};
+
 using ItemRewardOption = ItemOptionRecord;
 
 struct ItemRewardPacket {
@@ -621,11 +639,12 @@ static_assert(sizeof(GroundSkillArgumentData) == 0x24);
 void CGameMode::ReceivePartyRoster(const unsigned char* packet) {
   const auto* value = reinterpret_cast<const PACKET_ZC_GROUP_LIST3*>(packet);
   std::vector<PartyRosterEntry> members;
-  const int count = (value->packetLength - 28) / sizeof(PartyRosterEntry);
+  auto remaining = (value->packetLength - offsetof(PACKET_ZC_GROUP_LIST3, members)) / sizeof(PartyRosterEntry);
   const PartyRosterEntry* entries = value->members;
-  for (int i = 1; i <= count; ++i) {
+  while (remaining != 0) {
     members.push_back(*entries);
     ++entries;
+    --remaining;
   }
   this->SetPartyMemberList(value->partyName, &members);
 }
@@ -1025,8 +1044,7 @@ void CGameMode::ReceivePetAct(unsigned char* packet) {
     return;
   }
 
-  const int kind = pet->data % 10;
-  const int value = pet->data / 10;
+  const auto [kind, value] = std::make_pair(pet->data % 10, pet->data / 10);
   if (kind == PET_ACT_CASH_EMOTION) {
     const std::int64_t emotion = value;
     const std::int64_t basePack = g_cashEmotionMgr->BasePackId();
@@ -1194,6 +1212,58 @@ void CGameMode::ReceiveHomunculusInfo(const unsigned char* data) {
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_HOMUN_HUNGRY)), 0xFF, 0, 0, 0);
     notified = packet->hunger;
   }
+}
+
+// OFFSET: 0x00D3D560
+// FUNCTION: fn_48562
+void CGameMode::ReceiveHomunculusInfo4(const unsigned char* data) {
+  if (!data) {
+    return;
+  }
+
+  const HomunculusInfoPacket4* packet = reinterpret_cast<const HomunculusInfoPacket4*>(data);
+  int* stats = g_session.m_homunStats;
+  StringFormat(g_session.m_homunName, 32, static_cast<std::size_t>(-1), "%s", packet->name);
+  g_session.homunNameModified = packet->flags;
+  g_session.m_homunLevel = packet->level;
+  g_session.homunHunger = packet->hunger;
+  g_session.RefreshHomunculusInfo();
+
+  int& notified = g_session.m_homunHungerNotified;
+  const int state = packet->hunger;
+  switch (state) {
+  case 1:
+  case 5:
+  case 10:
+    if (notified != state) {
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_HOMUN_HUNGRY)), 0xFF, 0, 0, 0);
+      notified = packet->hunger;
+    }
+  }
+
+  g_session.homunFriendly = packet->intimacy;
+  for (int i = 0; i < 8; ++i) {
+    stats[i] = packet->stats[i];
+  }
+  g_session.m_homunHp = packet->hp;
+  g_session.RefreshHomunculusInfo();
+  g_session.m_homunMaxHp = packet->maxHp;
+  g_session.RefreshHomunculusInfo();
+  g_session.m_homunSp = packet->sp;
+  g_session.RefreshHomunculusInfo();
+  g_session.homunMaxSp = packet->maxSp;
+  g_session.RefreshHomunculusInfo();
+  g_session.m_homunExp = packet->exp;
+  g_session.RefreshHomunculusInfo();
+  g_session.m_homunMaxExp = packet->maxExp;
+  g_session.RefreshHomunculusInfo();
+  g_session.m_homunSkillPoint = packet->skillPoints;
+  g_session.InvalidateWindowFrames();
+  if (g_windowMgr.homunculusSkillWnd) {
+    g_windowMgr.homunculusSkillWnd->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+  }
+
+  g_session.m_homunAttackRange = packet->attackRange;
 }
 
 // OFFSET: 0x00D3D710
@@ -1970,7 +2040,8 @@ void CGameMode::SpawnSkillWarningPlanes(std::uint32_t aid, std::uint16_t skillId
     return;
   }
 
-  CWarningPlaneEffect* effect = static_cast<CWarningPlaneEffect*>(g_effectMgr->Spawn(actor->render.accountId, EF_WARNING_PLANE, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0));
+  EffectLists* effects = g_effectMgr;
+  CWarningPlaneEffect* effect = static_cast<CWarningPlaneEffect*>(effects->Spawn(actor->render.accountId, EF_WARNING_PLANE, ZeroVector3d(), 0, -1, 0, 0));
   if (!effect) {
     return;
   }
@@ -2211,7 +2282,6 @@ void CGameMode::ReceiveRuneRewardSteps(const unsigned char* data) {
 // OFFSET: 0x00D66B10
 // FUNCTION: fn_22021
 void CGameMode::ReceiveRodexMailDeleteResult(int mailId, int result) {
-  int message;
   if (result == 0) {
     if (g_windowMgr.rodexContentsWnd) {
       static_cast<UIWindow*>(g_windowMgr.rodexContentsWnd)->SendMsg(nullptr, UM_COMMAND, ID_CLOSE, 0, 0, 0);
@@ -2236,15 +2306,12 @@ void CGameMode::ReceiveRodexMailDeleteResult(int mailId, int result) {
         g_windowMgr.rodexInboxWnd->RemoveInboxMail(mailId);
       }
     }
-    message = MSI_RODEX_SPAMOPTION_RETURN_SUCCESS;
+    g_windowMgr.Confirm(LookupMessage(MSI_RODEX_SPAMOPTION_RETURN_SUCCESS), 0, true, false, 0, "메시지", 280, 120, false);
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_RODEX_SPAMOPTION_RETURN_SUCCESS)), 0x64FFFF, 0, 0, 0);
   } else {
-    message = MSI_RODEX_SPAMOPTION_RETURN_FAIL;
+    g_windowMgr.Confirm(LookupMessage(MSI_RODEX_SPAMOPTION_RETURN_FAIL), 0, true, false, 0, "메시지", 280, 120, false);
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_RODEX_SPAMOPTION_RETURN_FAIL)), 0x64FFFF, 0, 0, 0);
   }
-
-  const char* text = LookupMessage(message);
-  g_windowMgr.Confirm(text, 0, true, false, 0, "메시지", 280, 120, false);
-  const char* notice = LookupMessage(message);
-  g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(notice), 0x64FFFF, 0, 0, 0);
 }
 
 // INLINED
@@ -2742,7 +2809,8 @@ void CGameMode::ReceiveDdukddakBoxTest(const unsigned char* packet) {
   const int count = static_cast<unsigned int>(value->packetLength - 8) / sizeof(DdukddakBoxTestEntry);
   for (int i = 0; i < count; ++i) {
     DdukddakBoxTestEntry entry;
-    memcpy_s(&entry, sizeof(entry), source, sizeof(entry));
+    void* const destination = &entry;
+    memcpy_s(destination, sizeof(entry), source, sizeof(entry));
     if (counts.end() == counts.find(entry.itemId)) {
       counts.insert(std::make_pair(entry.itemId, 0));
     }

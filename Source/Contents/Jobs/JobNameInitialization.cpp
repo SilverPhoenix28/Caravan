@@ -6,6 +6,10 @@
 #include <cstring>
 #include <list>
 
+#if !defined(RODECOMP_PORT)
+template std::map<unsigned, const char*>::map(const std::map<unsigned, const char*>&);
+#endif
+
 // OFFSET: 0x00DE67E0
 // FUNCTION: fn_23495
 void CSession::InitJobNameTable() {
@@ -29,10 +33,9 @@ void CSession::InitJobNameTable() {
 
   name = nullptr;
   auto& names = this->m_jobNameTable;
-  auto& womanNames = this->m_jobNameTableWoman;
   for (const int id : jobs) {
     if (this->m_hotkeyScript->Call("ReqPCJobName", "d>s", id, &name) && std::strlen(name) != 0) {
-      names[id] = name;
+      this->m_jobNameTable[id] = name;
     }
 
     if (this->m_hotkeyScript->Call("ReqPCJobNameMan", "d>s", id, &name) && std::strlen(name) != 0) {
@@ -40,7 +43,7 @@ void CSession::InitJobNameTable() {
     }
 
     if (this->m_hotkeyScript->Call("ReqPCJobNameWoman", "d>s", id, &name) && std::strlen(name) != 0) {
-      womanNames[id] = name;
+      this->m_jobNameTableWoman[id] = name;
     }
   }
 

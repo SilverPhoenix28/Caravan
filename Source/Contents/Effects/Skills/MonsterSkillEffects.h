@@ -154,6 +154,7 @@ public:
   bool IsAlive() override;
   void Close() override;
   __forceinline void RenderParticle(CParticle* particle);
+  void UpdateParticle(CParticle* particle);
 
   /* 00CC */ unsigned int startTime;
   /* 00D0 */ std::vector<CParticle*> emitters;
@@ -189,6 +190,7 @@ public:
   bool IsAlive() override;
   void Close() override;
   void RenderEmitter(CEZ2STRParticle* emitter);
+  void ProcessEmitter(CEZ2STRParticle* emitter);
 
   /* 00CC */ std::vector<CEZ2STRParticle*> emitters;
 };
@@ -555,6 +557,11 @@ public:
   void ResetCloudParticle(CParticle* particle);
   void ResetLightning(CParticle* particle);
   void ResetSmokeParticle(CParticle* particle);
+  void UpdateMistParticle(CParticle* particle);
+  void UpdateCircleParticle(CParticle* particle);
+  void UpdateCloudParticle(CParticle* particle);
+  void UpdateLightningParticle(CParticle* particle);
+  void UpdateSmokeParticle(CParticle* particle);
 
   /* 00CC */ std::list<CParticle*> circleEmitters;
   /* 00D4 */ std::list<CParticle*> cloudEmitters;

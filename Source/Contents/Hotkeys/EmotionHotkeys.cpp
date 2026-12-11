@@ -11,6 +11,10 @@
 #include <json/value.h>
 #include <io.h>
 
+#if !defined(RODECOMP_PORT)
+template __declspec(noinline) bool std::_Traits_equal<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
+#endif
+
 // OFFSET: 0x005BC230
 // FUNCTION: fn_03463
 void CAccountLinkedUserDataMgr::LoadEmotionHotkeys(Json::Value& data) {
@@ -32,9 +36,8 @@ bool CSession::HasEmotionHotkeyChanges() const {
     return true;
   }
 
-  auto current = this->m_emotionHotkeys.begin();
   for (int i = 0; i < 10; ++i) {
-    if (saved[i] != current[i]) {
+    if (saved[i] != this->m_emotionHotkeys[i]) {
       return true;
     }
   }

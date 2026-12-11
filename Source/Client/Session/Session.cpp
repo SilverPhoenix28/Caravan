@@ -1211,8 +1211,8 @@ int CSession::GetTalkType(const char* text, int* talkType, std::string* parts) {
     offset = -1;
     for (int index = 1; index < tokenizer.TokenCount(); ++index) {
       const std::string& token = tokenizer[index];
-      parts[0].append(token.c_str(), token.size());
-      parts[0].append(" ");
+      parts[0] += token;
+      parts[0] += " ";
     }
   } else if ((tokenizer[0] == "/" "\xB0\xC5" "\xB7\xA1" || tokenizer[0] == "/" "r" "j" "f" "o" || tokenizer[0] == "/" "\xB1\xB3" "\xC8\xAF" || tokenizer[0] == "/" "r" "y" "g" "h" "k" "s" || tokenizer[0] == "/" "deal" || tokenizer[0] == "/" "\xA4\xB7" "\xA4\xA7" "\xB9\xCC") && tokenizer.TokenCount() == 2) {
     *talkType = TT_REQ_EXCHANGE_ITEM;
@@ -1224,8 +1224,8 @@ int CSession::GetTalkType(const char* text, int* talkType, std::string* parts) {
     offset = -1;
   } else if ((tokenizer[0] == "/" "\xC7\xD8" "\xC3\xBC" || tokenizer[0] == "/gocp" || tokenizer[0] == "/breakguild") && tokenizer.TokenCount() == 2) {
     *talkType = TT_REQ_BREAK_GUILD;
-    offset = -1;
     parts[0] = tokenizer[1];
+    offset = -1;
   } else if ((tokenizer[0] == "/결성" || tokenizer[0] == "/ruftjd" || tokenizer[0] == "/organize") && tokenizer.TokenCount() == 2) {
     *talkType = TT_REQ_MAKE_GROUP;
     parts[0] = tokenizer[1];
@@ -2004,15 +2004,16 @@ bool CSession::IsPartyRecommendTarget(std::uint32_t aid) {
 // OFFSET: 0x00E2F710
 // FUNCTION: fn_24158
 int CSession::GetBodyStyle(int job, int style, int renderJob) {
-  if (style >= 2 || static_cast<unsigned>(renderJob - JT_RUNE_KNIGHT_2ND) <= JT_SECOND_JOB_END - JT_RUNE_KNIGHT_2ND - 1) {
-    return style;
+  int bodyStyle = style;
+  if (style < 2 && static_cast<unsigned>(renderJob - JT_RUNE_KNIGHT_2ND) > JT_SECOND_JOB_END - JT_RUNE_KNIGHT_2ND - 1) {
+    if (job >= JT_NOVICE_H && job <= JT_CHICKEN2_H) {
+      bodyStyle = job >= JT_NOVICE_H && job <= JT_THIEF_H;
+    } else {
+      const int bodyJob = g_session.GetBodyStyleJob(job);
+      bodyStyle = bodyJob >= JT_NOVICE_H && bodyJob <= JT_THIEF_H;
+    }
   }
-
-  if (static_cast<unsigned>(job - JT_NOVICE_H) <= 21) {
-    return job <= JT_THIEF_H;
-  }
-
-  return static_cast<unsigned>(g_session.GetBodyStyleJob(job) - JT_NOVICE_H) < 7;
+  return bodyStyle;
 }
 
 // INLINED
@@ -3155,7 +3156,9 @@ void CSession::LoadExternalSettings() {
 static int GetSystemMilliseconds() {
   SYSTEMTIME systemTime;
   GetSystemTime(&systemTime);
-  return (((((static_cast<unsigned char>(systemTime.wYear) * 12 + systemTime.wMonth) * 31 + systemTime.wDay) * 24 + systemTime.wHour + 9) * 60 + systemTime.wMinute) * 60 + systemTime.wSecond) * 1000 +
+  return ((systemTime.wYear & 0xff) * 32140800 + systemTime.wMonth * 2678400 + systemTime.wDay * 86400 + (systemTime.wHour + 9) * 3600 + systemTime.wMinute * 60 +
+          systemTime.wSecond) *
+           1000 +
     systemTime.wMilliseconds;
 }
 
@@ -3349,7 +3352,7 @@ void CSession::Init() {
 // OFFSET: 0x00DF7C40
 // FUNCTION: fn_23508
 void CSession::InitVariables() {
-  this->unknown_1620[1] = SquareRoot(50.0f);
+  this->replayCharacterValues[1] = SquareRoot(50.0f);
 
   const int roll = std::rand() % 1024;
   const int randomValue = (roll >= 0 ? roll : 0) + 1;
@@ -3449,7 +3452,7 @@ void CSession::InitVariables() {
   std::memset(this->m_blockedCharacters, 0, sizeof(this->m_blockedCharacters));
   this->replayPacketMode = 0;
 
-  std::map<int, int>& traitStats = this->m_traits.stats;
+  std::map<int, int>& traitStats = this->m_traitStats;
   traitStats[0xE7] = 0;
   traitStats[0xDB] = 0;
   traitStats[0xDC] = 0;
@@ -3609,47 +3612,45 @@ const std::vector<std::string>* CSession::GetMapViewParameters(const char* rswNa
 
 // OFFSET: 0x00DF8150
 // FUNCTION: fn_23509
-bool CSession::LoadMapViewParameters() {
+BOOL CSession::LoadMapViewParameters() {
   this->m_mapViewParameters.clear();
 
   CFile file;
   if (!file.Open("ViewPointTable.txt", 0, true, false)) {
-    return false;
+    return FALSE;
   }
 
   const char* cursor = static_cast<const char*>(file.GetData());
   const char* end = cursor + file.GetSize();
+  const char* start = cursor;
   std::vector<std::string> values;
   std::string name;
 
-  for (const char* start = cursor; cursor < end; ++cursor) {
-    const char value = *cursor;
-    if (value == '\n' || value == '\r') {
+  for (; cursor < end; ++cursor) {
+    switch (*cursor) {
+    case '#':
+      if (name.empty()) {
+        name.assign(start, cursor);
+      } else if (values.size() < 8) {
+        values.push_back(std::string(start, cursor));
+      } else {
+        values.push_back(std::string(start, cursor));
+        this->m_mapViewParameters.push_back(std::pair<std::string, std::vector<std::string>>(name, values));
+        name.erase();
+        values.clear();
+      }
       start = cursor + 1;
-      continue;
+      break;
+    case '\n':
+    case '\r':
+      start = cursor + 1;
+      break;
     }
-
-    if (value != '#') {
-      continue;
-    }
-
-    if (name.empty()) {
-      name.assign(start, cursor - start);
-    } else if (values.size() < 8) {
-      values.push_back(std::string(start, cursor));
-    } else {
-      values.push_back(std::string(start, cursor));
-      this->m_mapViewParameters.push_back(std::pair<std::string, std::vector<std::string>>(name, values));
-      name.clear();
-      values.clear();
-    }
-
-    start = cursor + 1;
   }
 
   std::sort(this->m_mapViewParameters.begin(), this->m_mapViewParameters.end(), SessionParameterNameLess());
   file.Close();
-  return true;
+  return TRUE;
 }
 
 // OFFSET: 0x00DF8670
@@ -4227,11 +4228,6 @@ void CSession::InitCommandTables() {
   this->m_shortcutCommands.push_back("Alt + M");
   this->m_shortcutCommands.push_back("Alt + L");
   this->m_shortcutCommands.push_back("Alt + J");
-}
-
-// OFFSET: 0x00DC2710
-// FUNCTION: fn_22757
-__declspec(noinline) SessionTraits::SessionTraits() {
 }
 
 union SessionShopMapDtor {

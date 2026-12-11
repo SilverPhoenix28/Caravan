@@ -206,20 +206,18 @@ void CRenderObject::ProcessMotion() {
       ++this->render.sequenceIndex;
     }
     if (this->render.sequenceIndex > this->render.sequenceLast) {
-      if (this->render.sequenceLoop == 0) {
-        this->render.sequenceIndex = this->render.sequenceLast;
-        this->render.sequenceFinished = 1;
-      } else {
+      if (this->render.sequenceLoop != 0) {
+
         ++this->render.sequenceTick;
         this->render.sequenceIndex = 0;
         return;
+      } else {
+        this->render.sequenceIndex = this->render.sequenceLast;
+        this->render.sequenceFinished = 1;
       }
     }
     ++this->render.sequenceTick;
-    return;
-  }
-
-  if (this->render.timedSequenceActive != 0) {
+  } else if (this->render.timedSequenceActive != 0) {
     if (this->render.sequenceFinished != 0) {
       this->render.animation = this->render.sequenceFinishAnimation;
       this->render.previousAnimation = this->render.sequenceFinishAnimation + this->Get8Dir(this->render.angle);
@@ -262,10 +260,7 @@ void CRenderObject::ProcessMotion() {
       this->render.sequenceFinished = 1;
     }
     ++this->render.sequenceTick;
-    return;
-  }
-
-  if (this->render.frameSequenceActive != 0) {
+  } else if (this->render.frameSequenceActive != 0) {
     if (this->render.sequenceFinished != 0) {
       this->render.animation = this->render.sequenceFinishAnimation;
       this->render.previousAnimation = this->render.sequenceFinishAnimation + this->Get8Dir(this->render.angle);
@@ -312,54 +307,53 @@ void CRenderObject::ProcessMotion() {
       }
     }
     ++this->render.sequenceTick;
-    return;
-  }
-
-  if (this->render.isMotionFinished || this->render.isMotionFreezed) {
-    const int last = static_cast<int>(action->FrameCount(this->render.previousAnimation)) - 1;
-    if (this->render.curMotion > last) {
-      this->render.curMotion = last;
-    }
-    return;
-  }
-
-  int count;
-  int motion;
-  float progress;
-  switch (this->render.motionType) {
-    case MT_LOOP:
-      this->render.curMotion =
-        static_cast<int>(frame / this->render.speed) % static_cast<int>(action->FrameCount(this->render.previousAnimation));
+  } else {
+    if (this->render.isMotionFinished || this->render.isMotionFreezed) {
+      const int last = static_cast<int>(action->FrameCount(this->render.previousAnimation)) - 1;
+      if (this->render.curMotion > last) {
+        this->render.curMotion = last;
+      }
       return;
-    case MT_ONETIME:
-      count = static_cast<int>(action->FrameCount(this->render.previousAnimation));
-      progress = frame / this->render.speed;
-      motion = static_cast<int>(progress);
-      break;
-    case MT_STATIC: {
-      if (this->render.state != ST_ATTACK) {
+    }
+
+    int count;
+    int motion;
+    float progress;
+    switch (this->render.motionType) {
+      case MT_LOOP:
+        this->render.curMotion =
+          static_cast<int>(frame / this->render.speed) % static_cast<int>(action->FrameCount(this->render.previousAnimation));
         return;
+      case MT_ONETIME:
+        count = static_cast<int>(action->FrameCount(this->render.previousAnimation));
+        progress = frame / this->render.speed;
+        motion = static_cast<int>(progress);
+        break;
+      case MT_STATIC: {
+        if (this->render.state != ST_ATTACK) {
+          return;
+        }
+        count = static_cast<int>(action->FrameCount(this->render.previousAnimation));
+        float elapsed = frame;
+        motion = static_cast<int>(frame / this->render.speed);
+        if (motion == 2 || motion == 3) {
+          elapsed = this->render.speed * g_effectIconRadius;
+          motion = 4;
+        }
+        progress = elapsed / this->render.speed;
+        break;
       }
-      count = static_cast<int>(action->FrameCount(this->render.previousAnimation));
-      float elapsed = frame;
-      motion = static_cast<int>(frame / this->render.speed);
-      if (motion == 2 || motion == 3) {
-        elapsed = this->render.speed * g_effectIconRadius;
-        motion = 4;
-      }
-      progress = elapsed / this->render.speed;
-      break;
+      default:
+        return;
     }
-    default:
-      return;
-  }
 
-  this->render.curMotion = motion % count;
-  progress /= static_cast<float>(count);
-  if (progress >= g_projectionDepthNumerator) {
-    this->render.curMotion = count - 1;
-    if (progress >= this->render.motionFinishThreshold) {
-      this->render.isMotionFinished = true;
+    this->render.curMotion = motion % count;
+    progress /= static_cast<float>(count);
+    if (progress >= g_projectionDepthNumerator) {
+      this->render.curMotion = count - 1;
+      if (progress >= this->render.motionFinishThreshold) {
+        this->render.isMotionFinished = true;
+      }
     }
   }
 }
@@ -521,7 +515,7 @@ void CRenderObject::SetAction(unsigned animation, int, int repeat) {
   if (g_replayAnimationScaling != 0) {
     speed *= Replay::Instance().AnimationScale();
   }
-  if (speed > 0.0f) {
+  if (speed > g_zeroValue) {
     this->render.speed = speed;
   }
 
@@ -690,35 +684,46 @@ void CGameActor::SetAction(unsigned animation, int motion, int repeat) {
 // OFFSET: 0x00CC15F0
 // FUNCTION: fn_21121
 int CRenderObject::HoverHeight() {
+  short height;
+  char warm;
+
   this->render.hoverAngle += 2;
   if (this->render.hoverAngle >= 360) {
     this->render.hoverAngle -= 360;
   }
-  const bool frozen = (this->render.flags & 0x40000) != 0;
-  const int state = this->render.state;
-  if (state == ST_STAND || state == ST_MOVE || frozen) {
+
+  warm = 0;
+  if ((this->render.flags & 0x40000) == 0x40000) {
+    warm = 1;
+  }
+
+  if (this->render.state == ST_STAND || this->render.state == ST_MOVE || warm == 1) {
     if (this->render.hoverHeight < 20) {
       if (this->render.hoverAngle % 30 == 0) {
         ++this->render.hoverHeight;
       }
-    } else if (this->render.hoverHeight > 20 && this->render.hoverAngle % 30 == 0) {
-      --this->render.hoverHeight;
+    } else if (this->render.hoverHeight > 20) {
+      if (this->render.hoverAngle % 30 == 0) {
+        --this->render.hoverHeight;
+      }
     }
-  } else if (state == ST_SIT) {
+  } else if (this->render.state == ST_SIT) {
     if (this->render.hoverHeight < 100) {
       if (this->render.hoverAngle % 30 == 0) {
         ++this->render.hoverHeight;
       }
-    } else if (this->render.hoverHeight > 100 && this->render.hoverAngle % 30 == 0) {
-      --this->render.hoverHeight;
+    } else if (this->render.hoverHeight > 100) {
+      if (this->render.hoverAngle % 30 == 0) {
+        --this->render.hoverHeight;
+      }
     }
-  } else if (this->render.hoverHeight != 0) {
+  } else if (this->render.hoverHeight > 0) {
     --this->render.hoverHeight;
   }
 
-  const short height = static_cast<short>(g_sinTable[this->render.hoverAngle] * g_effectIconRadius + this->render.hoverHeight);
-  CGameMode* mode = g_modeMgr.GetGameMode();
-  const unsigned short scaled = static_cast<short>(400.0f / mode->camera->camera.desiredDistance * height);
+  height = this->render.hoverHeight;
+  height += g_sinTable[this->render.hoverAngle] * g_effectIconRadius;
+  const unsigned short scaled = static_cast<short>(height * (400.0f / g_modeMgr.GetGameMode()->camera->camera.desiredDistance));
   return static_cast<short>(scaled) < 0 ? 0 : scaled;
 }
 
@@ -1843,7 +1848,8 @@ void CGameActor::SetState(int state, int resetPosition) {
     break;
   }
 
-  this->render.previousAnimation = this->render.animation + this->Get8Dir(this->render.angle);
+  const int direction = this->Get8Dir(this->render.angle);
+  this->render.previousAnimation = direction + this->render.animation;
   const int previous = this->render.state;
   if (previous == ST_STAND || previous == ST_SIT) {
     this->render.previousState = previous;
@@ -1869,6 +1875,8 @@ void CRenderObject::RenderBlur(
   topRhw += 0.1f;
 
   SpriteQuad quad;
+  float top;
+  float bottom;
   for (int direction = 1; direction <= 4; ++direction) {
     const float distance = static_cast<float>(this->render.effectPhase) * scale;
     CGameMode* mode = g_modeMgr.GetGameMode();
@@ -1879,31 +1887,33 @@ void CRenderObject::RenderBlur(
     }
 
     if (direction == 1) {
-      quad.top = static_cast<float>(box->top);
+      top = static_cast<float>(box->top);
       quad.left = static_cast<float>(box->left) + offset + spread;
-      quad.bottom = static_cast<float>(box->bottom);
+      bottom = static_cast<float>(box->bottom);
       quad.right = static_cast<float>(box->right) + offset + spread;
     } else if (direction == 2) {
-      quad.top = static_cast<float>(box->top);
+      top = static_cast<float>(box->top);
       quad.left = static_cast<float>(box->left) + offset - spread;
-      quad.bottom = static_cast<float>(box->bottom);
+      bottom = static_cast<float>(box->bottom);
       quad.right = static_cast<float>(box->right) + offset - spread;
     } else if (direction == 3) {
-      quad.bottom = static_cast<float>(box->bottom) + spread;
-      quad.top = static_cast<float>(box->top) + spread;
+      bottom = static_cast<float>(box->bottom) + spread;
+      top = static_cast<float>(box->top) + spread;
       quad.left = static_cast<float>(box->left) + offset;
       quad.right = static_cast<float>(box->right) + offset;
     } else if (direction == 4) {
-      quad.bottom = static_cast<float>(box->bottom) - spread;
-      quad.top = static_cast<float>(box->top) - spread;
+      bottom = static_cast<float>(box->bottom) - spread;
+      top = static_cast<float>(box->top) - spread;
       quad.left = static_cast<float>(box->left) + offset;
       quad.right = static_cast<float>(box->right) + offset;
     }
 
     quad.image = image;
     quad.color = (alpha << 24) + 0xFFFFFF;
-    quad.top -= static_cast<float>(shift);
-    quad.bottom -= static_cast<float>(shift);
+    top -= static_cast<float>(shift);
+    bottom -= static_cast<float>(shift);
+    quad.top = top;
+    quad.bottom = bottom;
     quad.bottomRhw = bottomRhw;
     quad.topRhw = topRhw;
     quad.angle = static_cast<float>(cell->rotation + static_cast<int>(this->render.spriteAngle));
@@ -2047,7 +2057,7 @@ void CRenderObject::DrawSpriteEffects(
     }
   }
 
-  if (static_cast<unsigned char>(color >> 24) < 0xFF) {
+  if ((color >> 24) < 0xFF) {
     *blend = 1;
   }
   if ((this->render.flags & 1) != 0) {
@@ -2057,7 +2067,7 @@ void CRenderObject::DrawSpriteEffects(
   this->DrawPulseOutline(*cell, box, offset, bottomRhw, topRhw, palette, image, color);
 
   if ((this->render.flags & 0x800) != 0) {
-    short step = 1;
+    int step = 1;
     for (int distance = 3; distance <= 30; distance += 3, ++step) {
       short alpha;
       if (this->render.effectPhase <= 130) {
@@ -2951,7 +2961,8 @@ void CGameActor::SetTetraBall(int index, int on, int value) {
     const int ballType = value & 3;
     if (ballType == TETRA_BALL_FIRE) {
       if (ball == nullptr) {
-        CTetraBallEffect* spawned = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_1, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0));
+        EffectLists* effects = g_effectMgr;
+        CTetraBallEffect* spawned = dynamic_cast<CTetraBallEffect*>(effects->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_1, ZeroVector3d(), 0, -1, 0, 0));
         if (spawned != nullptr) {
           spawned->MoveFirstTo(index);
         }
@@ -2960,7 +2971,8 @@ void CGameActor::SetTetraBall(int index, int on, int value) {
       }
     } else if (ballType == TETRA_BALL_WIND) {
       if (ball == nullptr) {
-        CTetraBallEffect* spawned = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_3, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0));
+        EffectLists* effects = g_effectMgr;
+        CTetraBallEffect* spawned = dynamic_cast<CTetraBallEffect*>(effects->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_3, ZeroVector3d(), 0, -1, 0, 0));
         if (spawned != nullptr) {
           spawned->MoveFirstTo(index);
         }
@@ -2969,7 +2981,8 @@ void CGameActor::SetTetraBall(int index, int on, int value) {
       }
     } else if (ballType == TETRA_BALL_WATER) {
       if (ball == nullptr) {
-        CTetraBallEffect* spawned = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_2, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0));
+        EffectLists* effects = g_effectMgr;
+        CTetraBallEffect* spawned = dynamic_cast<CTetraBallEffect*>(effects->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_2, ZeroVector3d(), 0, -1, 0, 0));
         if (spawned != nullptr) {
           spawned->MoveFirstTo(index);
         }
@@ -2978,7 +2991,8 @@ void CGameActor::SetTetraBall(int index, int on, int value) {
       }
     } else if (ballType == TETRA_BALL_EARTH) {
       if (ball == nullptr) {
-        CTetraBallEffect* spawned = dynamic_cast<CTetraBallEffect*>(g_effectMgr->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_4, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0));
+        EffectLists* effects = g_effectMgr;
+        CTetraBallEffect* spawned = dynamic_cast<CTetraBallEffect*>(effects->Spawn(this->render.accountId, EF_TETRA_VORTEX_BALL_4, ZeroVector3d(), 0, -1, 0, 0));
         if (spawned != nullptr) {
           spawned->MoveFirstTo(index);
         }
@@ -3960,8 +3974,8 @@ void C3dGrannyGameActor::ProcessMotion() {
 // FUNCTION: fn_21183
 void CGrannyCorpse3d::Render(std::intptr_t argument) {
   const matrix& view = *reinterpret_cast<const matrix*>(argument);
-  std::uint16_t* indices = nullptr;
   CTexture* texture = nullptr;
+  std::uint16_t* indices = nullptr;
   RenderCommand* command;
 
   this->clock = GrannyGetSystemSeconds();
@@ -3987,22 +4001,23 @@ void CGrannyCorpse3d::Render(std::intptr_t argument) {
   g_modeMgr.GetGameMode();
   matrix inverse;
   inverse.MakeInverse(view);
-  float lightX = inverse.values[0] * 0.0f - inverse.values[3] * 300.0f + inverse.values[6] * 0.0f + inverse.values[9];
-  float lightY = inverse.values[1] * 0.0f - inverse.values[4] * 300.0f + inverse.values[7] * 0.0f + inverse.values[10];
-  float lightZ = inverse.values[2] * 0.0f - inverse.values[5] * 300.0f + inverse.values[8] * 0.0f + inverse.values[11];
-  const float scale = 1.0f / SquareRoot(lightY * lightY + lightX * lightX + lightZ * lightZ);
-  lightZ *= scale;
-  lightX *= scale;
-  lightY *= scale;
+  float light[3];
+  light[0] = inverse.values[0] * 0.0f - inverse.values[3] * 300.0f + inverse.values[6] * 0.0f + inverse.values[9];
+  light[1] = inverse.values[1] * 0.0f - inverse.values[4] * 300.0f + inverse.values[7] * 0.0f + inverse.values[10];
+  light[2] = inverse.values[2] * 0.0f - inverse.values[5] * 300.0f + inverse.values[8] * 0.0f + inverse.values[11];
+  const float scale = 1.0f / SquareRoot(light[1] * light[1] + light[0] * light[0] + light[2] * light[2]);
+  light[0] *= scale;
+  light[1] *= scale;
+  light[2] *= scale;
 
   float screenX;
   float screenY;
   float reciprocalDepth;
   g_renderer->ProjectViewport(&this->position.x, view.values, &screenX, &screenY, &reciprocalDepth);
 
+  int triangleCount;
   for (int mesh = 0; mesh < this->model->instance->meshCount; ++mesh) {
     this->model->deformBuffer = this->vertices[mesh];
-    int triangleCount;
     const GrannyPNT332Vertex* source = static_cast<const GrannyPNT332Vertex*>(
       this->model->GetMeshRenderData(mesh, &texture, &indices, &triangleCount, &transform, nullptr)
     );
@@ -4029,10 +4044,11 @@ void CGrannyCorpse3d::Render(std::intptr_t argument) {
         g_renderer->Project(&position.x, world.values, output);
         output.u = vertex.uv[0];
         output.v = vertex.uv[1];
-        const float shade = lightX * vertex.normal[0] + lightY * vertex.normal[1] + lightZ * vertex.normal[2];
+        const float shade = light[0] * vertex.normal[0] + light[1] * vertex.normal[1] + light[2] * vertex.normal[2];
         const float clamped = 1.0f < shade ? 1.0f : shade;
-        this->brightness = static_cast<unsigned>((0.0f > clamped ? 0.0f : clamped) * 100.0f + 155.0f);
-        output.diffuse = (this->alpha << 24) + static_cast<unsigned char>(this->brightness) * 0x10101;
+        const unsigned intensity = static_cast<unsigned>((0.0f > clamped ? 0.0f : clamped) * 100.0f + 155.0f);
+        this->brightness = intensity;
+        output.diffuse = (this->alpha << 24) + static_cast<unsigned char>(intensity) * 0x10101;
       }
     }
 
@@ -4158,7 +4174,7 @@ void C3dGrannyGameActor::RenderLit(std::intptr_t argument, const GrannyActorLigh
   rotation.MakeXRotation(std::strstr(this->name, "90") != nullptr ? 1.570796f : 3.141592f);
   rotation.AppendYRotation((this->angle + 180.0f) / 180.0f * 3.141592f);
   const vector3d& renderPosition = this->placement.position;
-  vector3d position;
+  ZeroVector3d position;
   position.y = renderPosition.y;
   position.x = renderPosition.x - 2.0f;
   position.z = renderPosition.z - 2.0f;
@@ -4171,15 +4187,18 @@ void C3dGrannyGameActor::RenderLit(std::intptr_t argument, const GrannyActorLigh
 
   matrix inverse;
   inverse.MakeInverse(view);
-  const auto lightDirection = [&]() -> const vector3d& { return light.direction; };
-  const vector3d& direction = lightDirection();
-  float lightX = direction.x * inverse.values[0] + direction.y * inverse.values[3] + direction.z * inverse.values[6] + inverse.values[9];
-  float lightZ = direction.x * inverse.values[2] + direction.y * inverse.values[5] + direction.z * inverse.values[8] + inverse.values[11];
-  float lightY = direction.x * inverse.values[1] + direction.y * inverse.values[4] + direction.z * inverse.values[7] + inverse.values[10];
-  const float scale = 1.0f / SquareRoot(lightY * lightY + lightX * lightX + lightZ * lightZ);
-  lightX *= scale;
-  lightY *= scale;
-  lightZ *= scale;
+  const auto transformLight = [&](const GrannyActorLight& l) {
+    return vector3d{
+      l.direction.x * inverse.values[0] + l.direction.y * inverse.values[3] + l.direction.z * inverse.values[6] + inverse.values[9],
+      l.direction.x * inverse.values[1] + l.direction.y * inverse.values[4] + l.direction.z * inverse.values[7] + inverse.values[10],
+      l.direction.x * inverse.values[2] + l.direction.y * inverse.values[5] + inverse.values[8] * l.direction.z + inverse.values[11]
+    };
+  };
+  const vector3d direction = transformLight(light);
+  const float scale = 1.0f / SquareRoot(direction.y * direction.y + direction.x * direction.x + direction.z * direction.z);
+  const float lightX = scale * direction.x;
+  const float lightY = scale * direction.y;
+  const float lightZ = scale * direction.z;
 
   float bounds[5];
   bounds[0] = static_cast<float>(g_renderer->viewport.width);
@@ -4214,8 +4233,9 @@ void C3dGrannyGameActor::RenderLit(std::intptr_t argument, const GrannyActorLigh
       command = this->commands[mesh];
       for (int corner = 0; corner < 3; ++corner) {
         RenderVertex& output = command->vertices[vertexCount];
-        const GrannyPNT332Vertex& vertex = source[index[vertexCount]];
+        const int vertexIndex = index[vertexCount];
         ++vertexCount;
+        const GrannyPNT332Vertex& vertex = source[vertexIndex];
         position.x = vertex.position[0];
         position.y = vertex.position[1];
         position.z = vertex.position[2];
@@ -4232,7 +4252,7 @@ void C3dGrannyGameActor::RenderLit(std::intptr_t argument, const GrannyActorLigh
                          ((light.blue + 0x38 + this->brightness) & 0xFF) + (this->alpha << 24);
       }
 
-      this->litPositions.emplace_back(position);
+      this->litPositions.push_back(position);
     }
 
     command->texture = texture;
@@ -4291,14 +4311,17 @@ void C3dGrannyGameActor::RenderShadowed(std::intptr_t argument) {
   matrix world;
   world.Compose(rotation, view);
 
-  vector3d position{0.0f, 0.0f, 0.0f};
+  ZeroVector3d position;
   auto* camera = mode->camera;
-  vector3d light{0.0f, 0.0f, 0.0f};
+  ZeroVector3d light;
   camera->Forward(&light.x);
+  const auto transformPoint = [](const matrix& transform, const vector3d& direction, vector3d& point) {
+    point.x = direction.x * transform.values[0] + direction.y * transform.values[3] + direction.z * transform.values[6] + transform.values[9];
+    point.y = direction.x * transform.values[1] + direction.y * transform.values[4] + direction.z * transform.values[7] + transform.values[10];
+    point.z = direction.x * transform.values[2] + direction.y * transform.values[5] + direction.z * transform.values[8] + transform.values[11];
+  };
   const vector3d direction = light;
-  light.x = direction.y * view.values[3] + direction.x * view.values[0] + direction.z * view.values[6] + view.values[9];
-  light.y = direction.y * view.values[4] + direction.x * view.values[1] + direction.z * view.values[7] + view.values[10];
-  light.z = direction.y * view.values[5] + direction.x * view.values[2] + direction.z * view.values[8] + view.values[11];
+  transformPoint(view, direction, light);
   const float scale = 1.0f / SquareRoot(light.y * light.y + light.x * light.x + light.z * light.z);
   light *= scale;
 
@@ -4315,9 +4338,9 @@ void C3dGrannyGameActor::RenderShadowed(std::intptr_t argument) {
   bounds[4] = reciprocalDepth;
 
   RenderCommand* command;
+  int triangleCount;
   for (int mesh = 0; mesh < this->model->instance->meshCount; ++mesh) {
     this->model->deformBuffer = this->vertices[mesh];
-    int triangleCount;
     const GrannyPNT332Vertex* source = static_cast<const GrannyPNT332Vertex*>(
       this->model->GetMeshRenderData(mesh, &texture, &indices, &triangleCount, &transform, nullptr)
     );
@@ -4343,7 +4366,8 @@ void C3dGrannyGameActor::RenderShadowed(std::intptr_t argument) {
         g_renderer->Project(&position.x, world.values, output);
         output.u = vertex.uv[0];
         output.v = vertex.uv[1];
-        const float shade = light.y * vertex.normal[1] + light.x * vertex.normal[0] + light.z * vertex.normal[2];
+        const float* normal = vertex.normal;
+        const float shade = light.x * normal[0] + light.y * normal[1] + light.z * normal[2];
         const float limited = 1.0f < shade ? 1.0f : shade;
         this->brightness = static_cast<unsigned>((0.0f > limited ? 0.0f : limited) * 100.0f + 155.0f);
         output.diffuse = static_cast<unsigned char>(this->brightness) * 0x10101 + (this->alpha << 24);
@@ -4351,12 +4375,10 @@ void C3dGrannyGameActor::RenderShadowed(std::intptr_t argument) {
     }
 
     const vector3d corner = position;
-    position.y = spin.values[4] * corner.y + spin.values[1] * corner.x + spin.values[7] * corner.z + spin.values[10];
-    position.x = spin.values[0] * corner.x + spin.values[3] * corner.y + spin.values[6] * corner.z + spin.values[9] +
-                 static_cast<float>(static_cast<int>(this->placement.position.x) % 5);
-    position.z = spin.values[5] * corner.y + spin.values[2] * corner.x + spin.values[8] * corner.z + spin.values[11] +
-                 static_cast<float>(static_cast<int>(this->placement.position.z) % 5);
-    this->litPositions.emplace_back(position);
+    transformPoint(spin, corner, position);
+    position.x += static_cast<float>(static_cast<int>(this->placement.position.x) % 5);
+    position.z += static_cast<float>(static_cast<int>(this->placement.position.z) % 5);
+    this->litPositions.push_back(position);
 
     if (mesh == 1) {
       command->texture = this->UpdateEmblemTexture();
@@ -4393,24 +4415,29 @@ void CGameActor::SetCharm(int type, int count) {
   if (g_effectMgr->HasAllocator(EF_CHOOKGI)) {
     CEffect* effect;
     if (type == ACTOR_CHARM_WATER) {
-      effect = g_effectMgr->Spawn(
-        this->render.accountId, EF_CHOOKGI_WATER, this->placement.position, 0, -1, 0, 0
+      EffectLists* effects = g_effectMgr;
+      effect = effects->Spawn(
+        this->render.accountId, EF_CHOOKGI_WATER, vector3d(this->placement.position), 0, -1, 0, 0
       );
     } else if (type == ACTOR_CHARM_EARTH) {
-      effect = g_effectMgr->Spawn(
-        this->render.accountId, EF_CHOOKGI_GROUND, this->placement.position, 0, -1, 0, 0
+      EffectLists* effects = g_effectMgr;
+      effect = effects->Spawn(
+        this->render.accountId, EF_CHOOKGI_GROUND, vector3d(this->placement.position), 0, -1, 0, 0
       );
     } else if (type == ACTOR_CHARM_FIRE) {
-      effect = g_effectMgr->Spawn(
-        this->render.accountId, EF_CHOOKGI_FIRE, this->placement.position, 0, -1, 0, 0
+      EffectLists* effects = g_effectMgr;
+      effect = effects->Spawn(
+        this->render.accountId, EF_CHOOKGI_FIRE, vector3d(this->placement.position), 0, -1, 0, 0
       );
     } else if (type == ACTOR_CHARM_WIND) {
-      effect = g_effectMgr->Spawn(
-        this->render.accountId, EF_CHOOKGI_WIND, this->placement.position, 0, -1, 0, 0
+      EffectLists* effects = g_effectMgr;
+      effect = effects->Spawn(
+        this->render.accountId, EF_CHOOKGI_WIND, vector3d(this->placement.position), 0, -1, 0, 0
       );
     } else if (type == ACTOR_CHARM_SPIRIT_SPHERE) {
-      effect = g_effectMgr->Spawn(
-        this->render.accountId, EF_CHOOKGI, this->placement.position, 0, -1, 0, 0
+      EffectLists* effects = g_effectMgr;
+      effect = effects->Spawn(
+        this->render.accountId, EF_CHOOKGI, vector3d(this->placement.position), 0, -1, 0, 0
       );
     } else {
       return;
@@ -5445,7 +5472,7 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
     if (target != nullptr) {
       if (!this->IsSkillWithoutAction(skillId)) {
         const float speed = static_cast<float>(motionSpeed) / 288.0f;
-        const unsigned delay = static_cast<unsigned>(this->attackMotion * this->render.speed * 24.0f);
+        const unsigned delay = static_cast<unsigned>(this->attackMotion * this->render.speed * g_attackMotionTimeMultiplier);
         int effect = -1;
         int followEffect = -1;
         switch (skillId) {
@@ -5474,11 +5501,12 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
           break;
         }
 
+        const auto attackerAid = this->render.accountId;
         message.targetAid = this->hitTargetAid;
         message.action = 0x60;
         message.damage = damage;
         message.time = timeGetTime() + delay;
-        message.attackerAid = this->render.accountId;
+        message.attackerAid = attackerAid;
         message.cellX = cellX;
         message.cellY = cellY;
         message.hitEffect = effect;
@@ -5498,12 +5526,13 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
     g_session.PlaySkillEffect(skillId, hitCount, this, static_cast<CGameActor*>(target));
     if (target != nullptr) {
       if (!this->IsSkillWithoutAction(skillId)) {
-        const unsigned delay = static_cast<unsigned>(this->attackMotion * this->render.speed * 24.0f);
+        const unsigned delay = static_cast<unsigned>(this->attackMotion * this->render.speed * g_attackMotionTimeMultiplier);
+        const auto attackerAid = this->render.accountId;
         message.targetAid = this->hitTargetAid;
         message.action = 0x61;
         message.damage = damage;
         message.time = timeGetTime() + delay;
-        message.attackerAid = this->render.accountId;
+        message.attackerAid = attackerAid;
         message.cellX = cellX;
         message.cellY = cellY;
         message.hitEffect = -1;
@@ -5594,7 +5623,7 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
     break;
   }
 
-  unsigned delay = static_cast<unsigned>(this->attackMotion * this->render.speed * 24.0f);
+  unsigned delay = static_cast<unsigned>(this->attackMotion * this->render.speed * g_attackMotionTimeMultiplier);
   if (this->GetEffectiveJob(-1) == JT_ARCHER_SKELETON || this->GetEffectiveJob(-1) == JT_G_ARCHER_SKELETON) {
     delay += 0xC0;
   }
@@ -5745,11 +5774,12 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
     break;
   }
 
+  const auto attackerAid = this->render.accountId;
   message.targetAid = this->hitTargetAid;
   message.action = action;
   message.damage = damage;
   message.time = timeGetTime() + delay;
-  message.attackerAid = this->render.accountId;
+  message.attackerAid = attackerAid;
   message.cellX = cellX;
   message.cellY = cellY;
   message.hitEffect = effect;

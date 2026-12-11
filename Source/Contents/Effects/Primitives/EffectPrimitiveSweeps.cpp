@@ -14,11 +14,12 @@ static int Random(int range) {
 }
 
 // INLINED
-static void SetBladeCorner(vector3d& corner, int angle, float distance, float height, float cosRot, float sinRot) {
-  corner.z = distance * g_sinTable[angle];
-  const float radial = distance * g_cosTable[angle];
-  corner.x = radial * cosRot;
-  corner.y = radial * sinRot + height;
+static void SetBladeCorner(vector3d& corner, int angle, const EffectPrimitiveSlot& slot) {
+  corner.x = g_cosTable[angle] * slot.distance;
+  corner.z = g_sinTable[angle] * slot.distance;
+  const float radial = corner.x;
+  corner.x = g_cosTable[slot.rotStart] * radial;
+  corner.y = g_sinTable[slot.rotStart] * radial + slot.height[0];
 }
 
 // OFFSET: 0x00BF1F00
@@ -63,22 +64,14 @@ __declspec(safebuffers) void CEffectPrim::RenderSpinSquares(matrix& wtm) {
     vec4.z = radius * g_sinTable[angle4];
     this->Tei_TowardScreen(vec1, vec2, vec3, vec4, this->state.slots[0].alphaT, this->state.slots[1].alphaT);
 
-    vec1.x = slot.vecBNow.x + vec1.x;
-    vec1.z = slot.vecBNow.z + vec1.z;
-    vec2.x = slot.vecBNow.x + vec2.x;
-    vec1.y = slot.vecBNow.y + vec1.y;
-    vec2.y = slot.vecBNow.y + vec2.y;
-    vec2.z = slot.vecBNow.z + vec2.z;
-    vec3.x = slot.vecBNow.x + vec3.x;
-    vec3.y = slot.vecBNow.y + vec3.y;
-    vec3.z = slot.vecBNow.z + vec3.z;
-    vec4.x = slot.vecBNow.x + vec4.x;
-    vec4.y = slot.vecBNow.y + vec4.y;
-    vec4.z = slot.vecBNow.z + vec4.z;
+    vec1 += slot.vecBNow;
+    vec2 += slot.vecBNow;
+    vec3 += slot.vecBNow;
+    vec4 += slot.vecBNow;
 
     for (int drop = 0, turn = 0; drop < 72; drop += 2, ++turn) {
       const short spin = static_cast<short>(static_cast<short>(turn * 45 + slot.process) % 360);
-      const float offsetX = g_cosTable[spin] * g_projectionDepthOffset;
+      const float offsetX = g_cosTable[spin] * 10.0f;
       vector3d corner1;
       vector3d corner2;
       vector3d corner3;
@@ -87,7 +80,7 @@ __declspec(safebuffers) void CEffectPrim::RenderSpinSquares(matrix& wtm) {
       corner2.x = offsetX + vec2.x;
       corner3.x = offsetX + vec3.x;
       corner4.x = offsetX + vec4.x;
-      const float offsetZ = g_sinTable[spin] * g_projectionDepthOffset;
+      const float offsetZ = g_sinTable[spin] * 10.0f;
       corner1.z = offsetZ + vec1.z;
       corner2.z = offsetZ + vec2.z;
       corner3.z = offsetZ + vec3.z;
@@ -129,14 +122,26 @@ __declspec(safebuffers) void CEffectPrim::RenderSpinSquare(
   vec4.y = 0.0f;
 
   const float radius = distance * g_sinTable[static_cast<int>(tilt)] * 0.05f + scaled;
-  const int angle2 = angle1 + (angle1 < 270 ? 90 : -270);
-  vec1.x = radius * g_cosTable[angle1];
-  vec1.z = radius * g_sinTable[angle1];
-  const int turn3 = angle2 + 90 < 360 ? 90 : -270;
-  const int angle3 = turn3 + angle2;
+  int angle = angle1;
+  vec1.x = radius * g_cosTable[angle];
+  vec1.z = radius * g_sinTable[angle];
+  angle += 90;
+  if (angle >= 360) {
+    angle -= 360;
+  }
+  const int angle2 = angle;
+  angle += 90;
+  if (angle >= 360) {
+    angle -= 360;
+  }
+  const int angle3 = angle;
+  angle += 90;
+  if (angle >= 360) {
+    angle -= 360;
+  }
+  const int angle4 = angle;
   vec2.x = radius * g_cosTable[angle2];
   vec2.z = radius * g_sinTable[angle2];
-  const int angle4 = angle3 + (angle3 + 90 < 360 ? 90 : -270);
   vec3.x = radius * g_cosTable[angle3];
   vec3.z = radius * g_sinTable[angle3];
   vec4.x = radius * g_cosTable[angle4];
@@ -184,22 +189,10 @@ __declspec(safebuffers) void CEffectPrim::RenderSpinSquare(
 // OFFSET: 0x00BF27D0
 // FUNCTION: fn_19990
 void CEffectPrim::RenderTrailingArc(matrix& wtm) {
-  vector3d prevT;
-  prevT.x = 0.0f;
-  prevT.y = 0.0f;
-  prevT.z = 0.0f;
-  vector3d prevB;
-  prevB.x = 0.0f;
-  prevB.y = 0.0f;
-  prevB.z = 0.0f;
-  vector3d curB;
-  curB.x = 0.0f;
-  curB.y = 0.0f;
-  curB.z = 0.0f;
-  vector3d curT;
-  curT.x = 0.0f;
-  curT.y = 0.0f;
-  curT.z = 0.0f;
+  ZeroVector3d prevT;
+  ZeroVector3d prevB;
+  ZeroVector3d curB;
+  ZeroVector3d curT;
   int rpCnt = 0;
 
   for (int ec = 0; ec < 4; ++ec) {
@@ -217,16 +210,25 @@ void CEffectPrim::RenderTrailingArc(matrix& wtm) {
         angle = this->state.slots[ec].rotStart;
       }
 
-      const float baseZ = this->state.slots[ec].distance * g_sinTable[angle];
-      const float baseX = this->state.slots[ec].distance * g_cosTable[angle];
-      const float rise = this->state.slots[ec].height[i];
-      const float riseX = rise * g_cosTable[this->state.slots[ec].riseAngle];
-      curT.y = -(rise * g_sinTable[this->state.slots[ec].riseAngle]);
-      curB.x = baseX - this->state.slots[0].vecTNow.x * 0.75f;
+      const float cosine = g_cosTable[angle];
+      const float sine = g_sinTable[angle];
+      curB.x = cosine * this->state.slots[ec].distance;
+      curB.z = sine * this->state.slots[ec].distance;
       curB.y = 0.0f;
-      curB.z = baseZ - this->state.slots[0].vecTNow.z * 0.75f;
-      curT.z = riseX * g_sinTable[angle] + baseZ - this->state.slots[0].vecTNow.z;
-      curT.x = riseX * g_cosTable[angle] + baseX - this->state.slots[0].vecTNow.x;
+
+      const int riseAngle = this->state.slots[ec].riseAngle;
+      const float height = this->state.slots[ec].height[i];
+      const float radial = g_cosTable[riseAngle] * height;
+      const float vertical = g_sinTable[riseAngle] * height;
+      curT.x = curB.x + cosine * radial;
+      curT.z = curB.z + sine * radial;
+      curT.y = -vertical;
+
+      const vector3d& displacement = this->state.slots[0].vecTNow;
+      curB.x -= displacement.x * 0.75f;
+      curB.z -= displacement.z * 0.75f;
+      curT.x -= displacement.x;
+      curT.z -= displacement.z;
 
       if (i > 0) {
         this->state.size = this->state.slots[ec].vecTPre.x;
@@ -246,97 +248,128 @@ void CEffectPrim::RenderTrailingArc(matrix& wtm) {
 // OFFSET: 0x00BF34D0
 // FUNCTION: fn_19992
 void CEffectPrim::RenderBladeQuads(matrix& wtm) {
+  int angle;
+  float cosine;
+  float sine;
+  float radial;
+  vector3d vec4{};
   vector3d vec1{};
   vector3d vec2{};
   vector3d vec3{};
-  vector3d vec4{};
   int rpCnt = 0;
 
   for (int ec = 0; ec < 4; ++ec) {
-    EffectPrimitiveSlot& slot = this->state.slots[ec];
-    if (slot.life == 1 && slot.alphaB > 0) {
-      const int angle = slot.riseAngle;
-      int angle1 = angle - 2;
-      if (angle1 < 0) {
-        angle1 += 360;
+    if (this->state.slots[ec].life == 1 && this->state.slots[ec].alphaB > 0) {
+      angle = this->state.slots[ec].riseAngle - 2;
+      if (angle < 0) {
+        angle += 360;
       }
-      int angle2 = angle + 2;
-      if (angle2 >= 360) {
-        angle2 -= 360;
-      }
-      int angle3 = angle - 182;
-      if (angle3 < 0) {
-        angle3 += 360;
-      }
-      const float distance = slot.distance;
-      const float height = slot.height[0];
-      const float cosRot = g_cosTable[slot.rotStart];
-      const float sinRot = g_sinTable[slot.rotStart];
+      cosine = g_cosTable[angle];
+      sine = g_sinTable[angle];
+      vec1.x = cosine * this->state.slots[ec].distance;
+      vec1.z = sine * this->state.slots[ec].distance;
+      radial = vec1.x;
+      cosine = g_cosTable[this->state.slots[ec].rotStart];
+      sine = g_sinTable[this->state.slots[ec].rotStart];
+      vec1.x = cosine * radial;
+      vec1.y = sine * radial;
+      vec1.y += this->state.slots[ec].height[0];
 
-      SetBladeCorner(vec1, angle1, distance, height, cosRot, sinRot);
-      SetBladeCorner(vec2, angle2, distance, height, cosRot, sinRot);
-      SetBladeCorner(vec3, angle3, distance, height, cosRot, sinRot);
-      int angle4 = slot.riseAngle + 182;
-      if (angle4 >= 360) {
-        angle4 -= 360;
+      angle = this->state.slots[ec].riseAngle + 2;
+      if (angle >= 360) {
+        angle -= 360;
       }
-      SetBladeCorner(vec4, angle4, distance, height, cosRot, sinRot);
+      cosine = g_cosTable[angle];
+      sine = g_sinTable[angle];
+      vec2.x = cosine * this->state.slots[ec].distance;
+      vec2.z = sine * this->state.slots[ec].distance;
+      radial = vec2.x;
+      cosine = g_cosTable[this->state.slots[ec].rotStart];
+      sine = g_sinTable[this->state.slots[ec].rotStart];
+      vec2.x = cosine * radial;
+      vec2.y = sine * radial;
+      vec2.y += this->state.slots[ec].height[0];
 
-      vec1 += slot.vecBNow;
-      vec2 += slot.vecBNow;
-      vec4 += slot.vecBNow;
-      vec3 += slot.vecBNow;
+      angle = this->state.slots[ec].riseAngle - 182;
+      if (angle < 0) {
+        angle += 360;
+      }
+      cosine = g_cosTable[angle];
+      sine = g_sinTable[angle];
+      vec3.x = cosine * this->state.slots[ec].distance;
+      vec3.z = sine * this->state.slots[ec].distance;
+      radial = vec3.x;
+      cosine = g_cosTable[this->state.slots[ec].rotStart];
+      sine = g_sinTable[this->state.slots[ec].rotStart];
+      vec3.x = cosine * radial;
+      vec3.y = sine * radial;
+      vec3.y += this->state.slots[ec].height[0];
 
-      if (slot.flag1[2] == BLADE_QUAD_CYAN_AND_RED) {
-        this->RenderTeiRect(&rpCnt, slot.alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 0, 250, 250, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-      } else if (slot.flag1[2] == BLADE_QUAD_WHITE_AND_YELLOW) {
-        this->RenderTeiRect(&rpCnt, slot.alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 250, 250, 250, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-      } else if (slot.flag1[2] == BLADE_QUAD_RED_AND_PINK) {
-        this->RenderTeiRect(&rpCnt, slot.alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 250, 100, 100, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-      } else if (slot.flag1[2] == BLADE_QUAD_PALE_BLUE_AND_BLUE) {
-        this->RenderTeiRect(&rpCnt, slot.alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 200, 200, 255, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+      angle = this->state.slots[ec].riseAngle + 182;
+      if (angle >= 360) {
+        angle -= 360;
+      }
+      cosine = g_cosTable[angle];
+      sine = g_sinTable[angle];
+      vec4.x = cosine * this->state.slots[ec].distance;
+      vec4.z = sine * this->state.slots[ec].distance;
+      radial = vec4.x;
+      cosine = g_cosTable[this->state.slots[ec].rotStart];
+      sine = g_sinTable[this->state.slots[ec].rotStart];
+      vec4.x = cosine * radial;
+      vec4.y = sine * radial;
+      vec4.y += this->state.slots[ec].height[0];
+      vec4 += this->state.slots[ec].vecBNow;
+      vec1 += this->state.slots[ec].vecBNow;
+      vec2 += this->state.slots[ec].vecBNow;
+      vec3 += this->state.slots[ec].vecBNow;
+
+      if (this->state.slots[ec].flag1[2] == BLADE_QUAD_CYAN_AND_RED) {
+        this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 0, 250, 250, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+      } else if (this->state.slots[ec].flag1[2] == BLADE_QUAD_WHITE_AND_YELLOW) {
+        this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 250, 250, 250, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+      } else if (this->state.slots[ec].flag1[2] == BLADE_QUAD_RED_AND_PINK) {
+        this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 250, 100, 100, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+      } else if (this->state.slots[ec].flag1[2] == BLADE_QUAD_PALE_BLUE_AND_BLUE) {
+        this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 200, 200, 255, 0.0f, 1.0f, 0.0f, 1.0f, 0);
       }
 
-      const int angleB = slot.riseAngle;
-      int angleB1 = angleB - 8;
-      if (angleB1 < 0) {
-        angleB1 += 360;
+      angle = this->state.slots[ec].riseAngle - 8;
+      if (angle < 0) {
+        angle += 360;
       }
-      int angleB2 = angleB + 8;
-      if (angleB2 >= 360) {
-        angleB2 -= 360;
-      }
-      const float distanceB = slot.distance;
-      const float cosRotB = g_cosTable[slot.rotStart];
-      const float heightB = slot.height[0];
-      const float sinRotB = g_sinTable[slot.rotStart];
+      SetBladeCorner(vec1, angle, this->state.slots[ec]);
 
-      SetBladeCorner(vec1, angleB1, distanceB, heightB, cosRotB, sinRotB);
-      SetBladeCorner(vec2, angleB2, distanceB, heightB, cosRotB, sinRotB);
-      int angleB3 = slot.riseAngle - 188;
-      if (angleB3 < 0) {
-        angleB3 += 360;
+      angle = this->state.slots[ec].riseAngle + 8;
+      if (angle >= 360) {
+        angle -= 360;
       }
-      SetBladeCorner(vec3, angleB3, distanceB, heightB, cosRotB, sinRotB);
-      int angleB4 = angleB + 188;
-      if (angleB4 >= 360) {
-        angleB4 -= 360;
+      SetBladeCorner(vec2, angle, this->state.slots[ec]);
+
+      angle = this->state.slots[ec].riseAngle - 188;
+      if (angle < 0) {
+        angle += 360;
       }
-      SetBladeCorner(vec4, angleB4, distanceB, heightB, cosRotB, sinRotB);
+      SetBladeCorner(vec3, angle, this->state.slots[ec]);
 
-      vec1 += slot.vecBNow;
-      vec2 += slot.vecBNow;
-      vec4 += slot.vecBNow;
-      vec3 += slot.vecBNow;
+      angle = this->state.slots[ec].riseAngle + 188;
+      if (angle >= 360) {
+        angle -= 360;
+      }
+      SetBladeCorner(vec4, angle, this->state.slots[ec]);
+      vec4 += this->state.slots[ec].vecBNow;
+      vec1 += this->state.slots[ec].vecBNow;
+      vec2 += this->state.slots[ec].vecBNow;
+      vec3 += this->state.slots[ec].vecBNow;
 
-      if (slot.flag1[2] == BLADE_QUAD_CYAN_AND_RED) {
-        this->RenderTeiRect(&rpCnt, slot.alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 250, 0, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-      } else if (slot.flag1[2] == BLADE_QUAD_WHITE_AND_YELLOW) {
-        this->RenderTeiRect(&rpCnt, slot.alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 250, 250, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-      } else if (slot.flag1[2] == BLADE_QUAD_RED_AND_PINK) {
-        this->RenderTeiRect(&rpCnt, slot.alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 255, 166, 210, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-      } else if (slot.flag1[2] == BLADE_QUAD_PALE_BLUE_AND_BLUE) {
-        this->RenderTeiRect(&rpCnt, slot.alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 5, 5, 255, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+      if (this->state.slots[ec].flag1[2] == BLADE_QUAD_CYAN_AND_RED) {
+        this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 250, 0, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+      } else if (this->state.slots[ec].flag1[2] == BLADE_QUAD_WHITE_AND_YELLOW) {
+        this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 250, 250, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+      } else if (this->state.slots[ec].flag1[2] == BLADE_QUAD_RED_AND_PINK) {
+        this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 255, 166, 210, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+      } else if (this->state.slots[ec].flag1[2] == BLADE_QUAD_PALE_BLUE_AND_BLUE) {
+        this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 0, 0, 0, 5, 5, 255, 0.0f, 1.0f, 0.0f, 1.0f, 0);
       }
     }
   }

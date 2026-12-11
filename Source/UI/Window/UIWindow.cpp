@@ -751,10 +751,11 @@ RenderPrimitive* UIWindow::DrawPrimitive() {
   primitive->quad[0].y = static_cast<float>(this->geometry.y);
   primitive->quad[0].u = g_textureOffsetX / static_cast<float>(textureWidth);
   primitive->quad[0].v = g_textureOffsetY / static_cast<float>(textureHeight);
-  primitive->quad[1].x = static_cast<float>(this->geometry.x + this->geometry.width);
-  primitive->quad[1].y = static_cast<float>(this->geometry.y);
-  primitive->quad[1].u = (static_cast<float>(this->geometry.width) + g_textureOffsetX) / static_cast<float>(textureWidth);
-  primitive->quad[1].v = g_textureOffsetY / static_cast<float>(textureHeight);
+  RenderVertex& topRight = primitive->quad[1];
+  topRight.x = static_cast<float>(this->geometry.x + this->geometry.width);
+  topRight.y = static_cast<float>(this->geometry.y);
+  topRight.u = (static_cast<float>(this->geometry.width) + g_textureOffsetX) / static_cast<float>(textureWidth);
+  topRight.v = g_textureOffsetY / static_cast<float>(textureHeight);
   primitive->quad[2].x = static_cast<float>(this->geometry.x);
   primitive->quad[2].y = static_cast<float>(this->geometry.y + this->geometry.height);
   primitive->quad[2].u = g_textureOffsetX / static_cast<float>(textureWidth);
@@ -1787,6 +1788,12 @@ const std::string UIWindow::DisplayTipBoxTextTag(const std::string& text) {
   return DisplayTextTag(text, g_tipBoxTagBegin, g_tipBoxTagEnd);
 }
 
+// OFFSET: 0x00A7FEC0
+// FUNCTION: fn_16968
+const std::string UIWindow::DisplayUrlTextTag(const std::string& text) {
+  return DisplayTextTag(text, g_urlTagBegin, g_urlTagEnd);
+}
+
 // OFFSET: 0x00A80880
 // FUNCTION: fn_16977
 std::string UIWindow::FitDisplayText(int width, const char* text, int family, int height, unsigned char bold) {
@@ -1809,7 +1816,8 @@ std::string UIWindow::FitDisplayText(int width, const char* text, int family, in
     display = g_windowMgr.chatWnd->ConvertChat(display);
   }
 
-  display = g_navigationLinkParser->DisplayNavigationLink(display);
+  NavigationLinkParser* parser = g_navigationLinkParser;
+  display = parser->DisplayNavigationLink(display);
   {
     const std::string label = DisplayQuestTextTag(display);
     display = label;
@@ -1821,30 +1829,28 @@ std::string UIWindow::FitDisplayText(int width, const char* text, int family, in
   if (width >= extent) {
     return display;
   } else {
+    std::string fitted(display);
     std::wstring remaining(ATL::CA2WEX<128>(display.c_str(), CP_THREAD_ACP));
 
     while (width < extent) {
       if (remaining.size() <= 1) {
-        display = std::string(ATL::CW2AEX<128>(remaining.c_str(), CP_THREAD_ACP)) + "...";
+        fitted = std::string(ATL::CW2AEX<128>(remaining.c_str(), CP_THREAD_ACP)) + "...";
         break;
       }
 
       if (remaining.size() >= 2) {
-        std::size_t length;
         if ((remaining[remaining.size() - 2] & 0x80) != 0 && (remaining[remaining.size() - 1] & 0x80) != 0) {
-          length = remaining.size() - 2;
+          remaining.resize(remaining.size() - 2);
         } else {
-          length = remaining.size() - 1;
+          remaining.resize(remaining.size() - 1);
         }
-
-        remaining.resize(length);
       }
 
-      display = std::string(ATL::CW2AEX<128>(remaining.c_str(), CP_THREAD_ACP)) + "...";
-      extent = this->TextWidth(display.c_str(), 0, family, height, bold, 0);
+      fitted = std::string(ATL::CW2AEX<128>(remaining.c_str(), CP_THREAD_ACP)) + "...";
+      extent = this->TextWidth(fitted.c_str(), 0, family, height, bold, 0);
     }
 
-    return display;
+    return fitted;
   }
 }
 
@@ -1864,16 +1870,14 @@ std::string UIWindow::FitVerticalDisplayText(int height, const char* text, int f
     const std::string label = DisplayItemTextTag(display);
     display = label;
   }
-  {
-    const std::string label = RemoveTextLinkInfo(display);
-    display = label;
-  }
+  display = RemoveTextLinkInfo(display);
 
   if (g_windowMgr.chatWnd) {
     display = g_windowMgr.chatWnd->ConvertChat(display);
   }
 
-  display = g_navigationLinkParser->DisplayNavigationLink(display);
+  NavigationLinkParser* parser = g_navigationLinkParser;
+  display = parser->DisplayNavigationLink(display);
   {
     const std::string label = DisplayQuestTextTag(display);
     display = label;
@@ -1928,7 +1932,8 @@ const char* UIWindow::TruncateText(const char* text, int maxBytes) {
     if (bytes > 0) {
       char* buffer = new char[bytes + 1];
       std::memcpy(buffer, text, bytes);
-      buffer[bytes] = '\0';
+      char* terminator = buffer + bytes;
+      *terminator = '\0';
       // GLOBAL: gl_25070
       static std::string truncated = "";
       truncated = buffer;
@@ -1948,53 +1953,48 @@ void UIWindow::WrapTextWithBreaks(const char* text, std::vector<std::string>* li
 
   const int totalWidth = this->TextWidth(text, 0, 0, 12, 0, 0);
   const int length = static_cast<int>(std::strlen(text));
-  if (totalWidth <= 0) {
-    return;
-  }
-
-  for (int offset = 0; offset < length;) {
-    int lineWidth = 0;
-    int bytes = 0;
-    const char* start = text + offset;
-    const std::size_t remaining = std::strlen(start);
-    const char* end = text + remaining + offset;
-    if (start >= end) {
-      continue;
-    }
-
-    bool newline = false;
-    const char* current = start;
-    do {
-      const int previous = bytes;
-      const char* last = current;
-      current = g_serverLanguage->NextChar(last, static_cast<int>(end - last));
-      const int characterBytes = static_cast<int>(current - last);
-      const int characterWidth = this->TextWidth(last, characterBytes, 0, 12, 0, 0);
-      bytes += characterBytes;
-      lineWidth += characterWidth;
-      if (characterBytes == 1 && *last == '\r') {
-        newline = true;
-        ++bytes;
-        break;
+  if (totalWidth > 0) {
+    int offset = 0;
+    while (offset < length) {
+      int bytes = 0;
+      int lineWidth = 0;
+      bool newline = false;
+      const char* start = text + offset;
+      const char* current = text + offset;
+      const char* end = text + offset + std::strlen(text + offset);
+      while (current < end) {
+        newline = false;
+        const char* last = current;
+        current = g_serverLanguage->NextChar(current, static_cast<int>(end - current));
+        int characterBytes = static_cast<int>(current - last);
+        lineWidth += this->TextWidth(last, characterBytes, 0, 12, 0, 0);
+        bytes += characterBytes;
+        if (characterBytes == 1) {
+          if (last[0] == '\r') {
+            newline = true;
+            ++bytes;
+            break;
+          }
+        }
+        if (lineWidth > width) {
+          bytes -= characterBytes;
+          break;
+        }
       }
-      if (lineWidth > width) {
-        bytes = previous;
-        break;
-      }
-    } while (current < end);
 
-    if (bytes > 0) {
-      char* buffer = new char[bytes + 1];
-      std::memcpy(buffer, start, bytes);
-      buffer[bytes] = '\0';
-      lines->push_back(std::string(buffer));
-      delete[] buffer;
-      if (newline) {
-        breaks->push_back(true);
-      } else {
-        breaks->push_back(false);
+      if (bytes > 0) {
+        char* buffer = new char[bytes + 1];
+        std::memcpy(buffer, start, bytes);
+        buffer[bytes] = '\0';
+        lines->push_back(buffer);
+        delete[] buffer;
+        if (newline) {
+          breaks->push_back(true);
+        } else {
+          breaks->push_back(false);
+        }
+        offset += bytes;
       }
-      offset += bytes;
     }
   }
 }
@@ -2270,14 +2270,11 @@ std::string UIWindow::FitTextToWidth(const std::string& source, int width) {
     }
 
     if (remaining.size() >= 2) {
-      std::size_t length;
       if ((remaining[remaining.size() - 2] & 0x80) != 0 && (remaining[remaining.size() - 1] & 0x80) != 0) {
-        length = remaining.size() - 2;
+        remaining.resize(remaining.size() - 2);
       } else {
-        length = remaining.size() - 1;
+        remaining.resize(remaining.size() - 1);
       }
-
-      remaining.resize(length);
     }
     text = std::string(ATL::CW2AEX<128>(remaining.c_str(), CP_THREAD_ACP)) + "...";
     extent = this->TextWidth(text.c_str(), 0, 0, 12, 0, 0);
@@ -2322,22 +2319,21 @@ static __forceinline bool FitSpriteFrame(const ActionFrame* frame, const CSprRes
 
     const int cellX = static_cast<int>(static_cast<float>(cell->x) * cell->scaleX);
     const int cellWidth = static_cast<int>(static_cast<float>(part->width) * cell->scaleX);
-    const int cellY = static_cast<int>(static_cast<float>(cell->y) * cell->scaleY);
     const int cellHeight = static_cast<int>(static_cast<float>(part->height) * cell->scaleY);
-    if (left > cellX) {
-      left = cellX;
+    if (cellX < left) {
       originX = -cellX;
     }
+    left = std::min(left, cellX);
 
-    if (right < cellX + cellWidth) {
+    if (cellX + cellWidth > right) {
       right = cellX + cellWidth;
     }
 
+    const int cellY = static_cast<int>(static_cast<float>(cell->y) * cell->scaleY);
     if (top > cellY) {
       top = cellY;
       originY = -cellY;
     }
-
     if (bottom < cellY + cellHeight) {
       bottom = cellY + cellHeight;
     }
@@ -2621,17 +2617,21 @@ void UINavigationV4Wnd::DrawTargetSprite(int x, int y, int width, int height, co
   }
 
   CNavi_Object* target = static_cast<CNavi_Object*>(g_navigationManager.GetCurrentTarget().object);
-  NavigationTargetLook look = *reinterpret_cast<const NavigationTargetLook*>(&target->look);
+  const NaviNpcLook& appearance = target->look;
+  NavigationTargetLook look{
+    appearance.job, appearance.sex, appearance.bodyPalette, appearance.head, appearance.headPalette,
+    appearance.accessory0, appearance.accessory1, appearance.accessory2, appearance.robe
+  };
   if (!look.job) {
     owner->DrawActionSprite(g_navigationManager.previewSprite, g_navigationManager.previewAction, x, y, width, height, 1500, true, background);
     return;
   }
 
   std::vector<CActRes*> actions(9, nullptr);
-  float scale = 1.0f;
   std::vector<CSprRes*> sprites(9, nullptr);
   int offsetX = 0;
   int offsetY = 0;
+  float scale = 1.0f;
   actions[0] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetBodyActionResourceName(look.job, look.sex, look.job, 0)));
   sprites[0] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetBodySprName(look.job, look.sex, look.job, 0)));
   if (!sprites[0] || !actions[0]) {

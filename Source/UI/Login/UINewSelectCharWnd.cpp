@@ -425,7 +425,9 @@ void UINewSelectCharWnd::OnCreate(int width, int height) {
     }
     UIStaticText* name = new UIStaticText();
     name->SetSize(100, 0x14);
-    name->Move((column % 5) * 0x9D + 0x58, (column / 5) * 0xC3 + 0x15);
+    const int centerX = (column % 5) * 0x9D + 0x58;
+    const int rowY = (column / 5) * 0xC3;
+    name->Move(centerX, rowY + 0x15);
     name->SetFont(0, 0xB, 1, 0);
     name->SetColor(0x37, 0x41, 0x77);
     this->AddChild(name);
@@ -434,7 +436,7 @@ void UINewSelectCharWnd::OnCreate(int width, int height) {
     const CharacterInfo* character = reinterpret_cast<const CharacterInfo*>(g_modeMgr.currentMode->SendMsg(MM_QUERYCHARICTORINFO, index, 0, 0, 0));
     if (character != nullptr) {
       name->SetTextFitted(character->name);
-      name->Move((column % 5) * 0x9D + 0x58 - this->TextWidth(name->GetText().c_str(), 0, 0, 0xC, 0, 0) / 2, (column / 5) * 0xC3 + 0xBD);
+      name->Move(centerX - this->TextWidth(name->GetText().c_str(), 0, 0, 0xC, 0, 0) / 2, rowY + 0xBD);
     }
   }
 
@@ -1181,11 +1183,13 @@ void UINewSelectCharWnd::UpdateCharacterInfo() {
   }
 
   if (this->m_slotStatus[current] == 1) {
-    this->m_windowFC->SetDisabled(1);
-    this->m_windowFC->Invalidate();
+    UIButton* button = this->m_windowFC;
+    button->SetDisabled(1);
+    button->Invalidate();
   } else {
-    this->m_windowFC->SetDisabled(0);
-    this->m_windowFC->Invalidate();
+    UIButton* button = this->m_windowFC;
+    button->SetDisabled(0);
+    button->Invalidate();
   }
 
   struct UpdateSlotButtonsInlined {
