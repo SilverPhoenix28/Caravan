@@ -14,6 +14,9 @@ extern "C" {
 #include <cstring>
 #include <new>
 #include <windows.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24729
 CItemInfoMgr* g_itemInfoMgr;
@@ -82,6 +85,11 @@ int CItemInfoMgr::GetPackageId(int id) {
 // OFFSET: 0x00ADFF90
 // FUNCTION: fn_17982
 bool CItemInfoMgr::Load() {
+#if defined(RODECOMP_PORT)
+  if (CaravanDeferItemInfo()) {
+    return true;
+  }
+#endif
   NLuaState lua;
   if (!lua.IsValid()) {
     return false;

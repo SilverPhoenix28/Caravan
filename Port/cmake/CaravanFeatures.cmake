@@ -210,6 +210,8 @@ caravan_plugin_capability(CARAVAN_WINDOW_FRAME WindowFrame
   "Main window: custom title, minimize/close buttons, small title bar, borderless full screen")
 caravan_plugin_capability(CARAVAN_IGNORE_ERRORS IgnoreErrors
   "Lua, palette, quest, resource (and entry queue) error boxes only logged, not shown")
+caravan_plugin_capability(CARAVAN_DATA_TWEAKS DataTweaks
+  "Data limits and loading: emblem size, headgear view ids, 3D monster bones, EffectTool, status icons, item info per server, captcha buffer, homunculus AI skills")
 
 # The clientinfo.xml name, as a generated header (a string with backslashes
 # survives that better than a -D on every compiler's command line). "/" is

@@ -1,0 +1,49 @@
+# Caravan's default DataTweaks settings, built into the client when
+# CARAVAN_DATA_TWEAKS is on and CARAVAN_DATA_TWEAKS_FILE is empty
+# (Port/cmake/CaravanFeatures.cmake). Same format as the DataTweaks plugin's
+# plugins/DataTweaks.toml. These are the plugin's defaults, which change
+# nothing: give your own file with the settings your server's data needs.
+
+# Largest guild emblem file in bytes, for upload and display. 51200 is the
+# client's.
+[settings.EmblemMaxSize]
+value = 51200
+
+# Number of headgear view ids read from accname (ReqAccName), 3000 to 32000.
+# 3000 is the client's.
+[settings.ViewIdLimit]
+value = 3000
+
+# 3D monster ids from 10 to 99 load their animations from
+# model\3dmob_bone\<id>_<action>.gr2, and the "too many vertex" error is not
+# shown.
+[settings.No3DBoneLimit]
+value = false
+
+# Lua Files\EffectTool\<map> is loaded on every map, not only maps with
+# emitter effects.
+[settings.EffectToolAllMaps]
+value = false
+
+# Status icons come only from stateiconimginfo.lub's GetEFSTImgFileName,
+# never from the client's built-in list.
+[settings.StateIconsFromLub]
+value = false
+
+# The item info file is run when a character server is chosen, and its main
+# function gets the server name as argument.
+[settings.ItemInfoPerServer]
+value = false
+
+# Decompression buffer for captcha images, in bytes (1 to 100000). 39600 is
+# the client's.
+[settings.CaptchaBufferSize]
+value = 39600
+
+# The homunculus and mercenary AI's SkillGround and SkillObject accept every
+# skill, not only homunculus and mercenary skills; the server still decides.
+[settings.HomunAiSkills]
+value = false
+
+# The plugin's CpsUncompress (Gravity's cps.dll) is not available in Caravan:
+# that DLL is 32-bit Windows code. Turning it on only logs a warning.

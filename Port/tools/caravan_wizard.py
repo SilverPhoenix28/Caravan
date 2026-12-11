@@ -326,6 +326,13 @@ PLUGIN_CAPABILITIES: list[PluginCapability] = [
                      "Lua, palette, quest and resource errors only logged",
                      "The client's Lua, palette, quest and resource error message boxes (and optionally the entry "
                      "queue one) are written to the log instead of being shown."),
+    PluginCapability("data-tweaks", "CARAVAN_DATA_TWEAKS", "DataTweaks", "Data tweaks",
+                     "data limits: emblems, view ids, 3D bones, item info per server",
+                     "Raises data limits and changes how some data is loaded, each a setting: the guild emblem size, "
+                     "the headgear view id limit, 3D monster animations for ids 10 to 99, EffectTool scripts on "
+                     "every map, status icons only from stateiconimginfo, the item info file run per character "
+                     "server, the captcha buffer and any skill for homunculus / mercenary AI. The defaults change "
+                     "nothing."),
 ]
 
 for _plugin in PLUGIN_CAPABILITIES:
@@ -347,7 +354,7 @@ CAPABILITY_GROUPS: list[tuple[str, list[str]]] = [
     ("Server and login", ["clientinfo", "skip-eula", "skip-sso", "service-fixes", "network-tweaks",
                           "input-limits", "character-deletion", "disable-doram"]),
     ("Data and text", ["data-folder-first", "data-ini", "custom-paths", "translate", "text-code-page",
-                       "korean-notices", "ignore-errors"]),
+                       "korean-notices", "ignore-errors", "data-tweaks"]),
     ("Chat", ["chat-filters", "chat-repeat", "chat-box-limits", "slash-commands", "flag-emotes"]),
     ("Interface", ["hide-features", "inventory-icon-tabs", "ap-bar-all-jobs", "fix-minimap-window-fps"]),
     ("Graphics and camera", ["vsync", "fps-counter", "aura-limits", "client-fixes", "cam-angle", "free-indoor-camera"]),

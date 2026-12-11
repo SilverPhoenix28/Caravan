@@ -2,6 +2,9 @@
 #include "Contents/Emblems/GuildEmblemReqBundle.h"
 
 #include <new>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24555
 CGuildMgr* g_guildMgr = nullptr;
@@ -40,6 +43,9 @@ bool CGuildMgr::Create() {
     return false;
   }
 
+#if defined(RODECOMP_PORT)
+  CaravanGuildMgrCreated(*g_guildMgr);
+#endif
   return true;
 }
 
