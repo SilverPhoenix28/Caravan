@@ -40,6 +40,10 @@ set(RODECOMP_PORT_GLUE_SOURCES
   "${rodecomp_port_SOURCE_DIR}/stubs/ServiceStubs.cpp"
 )
 rodecomp_port_client_glue(${RODECOMP_PORT_GLUE_SOURCES})
+# The glue compiles with the include shape of a unit without Lua; DataTweaks
+# reimplements Lua-facing client functions (item info, the AI's skill calls).
+set_property(SOURCE "${rodecomp_port_SOURCE_DIR}/features/plugins/DataTweaks.cpp" APPEND PROPERTY
+             INCLUDE_DIRECTORIES "${RODECOMP_ROOT}/ThirdParty/lua/src")
 
 add_library(rodecomp_client_objects OBJECT ${RODECOMP_PORT_UNITS})
 add_library(rodecomp_client_glue OBJECT ${RODECOMP_PORT_GLUE_SOURCES})

@@ -23,6 +23,9 @@
 #include <cstring>
 #include <list>
 #include <string>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24708
 char g_modelPath[MAX_PATH];
@@ -757,6 +760,11 @@ granny_animation* GrannyAnimationLibrary::GetAnimation(unsigned job, unsigned ac
   }
 
   g_modelPath[0] = '\0';
+#if defined(RODECOMP_PORT)
+  if (CaravanLoadBoneAnimation(*this, job, action)) {
+    return animation;
+  }
+#endif
   if (job > JT_WIZARD || action > 4) {
     return nullptr;
   }

@@ -34,6 +34,9 @@ extern "C" {
 #include <string>
 #include <windows.h>
 #include <timeapi.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 namespace {
 
@@ -1090,6 +1093,12 @@ int AiMoveToOwner(lua_State* state) {
 // OFFSET: 0x00DA0300
 // FUNCTION: fn_22346
 int AiSkillGround(lua_State* state) {
+#if defined(RODECOMP_PORT)
+  int results = 0;
+  if (CaravanAiSkillGround(state, &results)) {
+    return results;
+  }
+#endif
   std::uint32_t aid = static_cast<std::uint32_t>(luaL_checknumber(state, 1));
   int skillArgs[4];
   skillArgs[0] = static_cast<int>(luaL_checknumber(state, 3));
@@ -1116,6 +1125,12 @@ int AiSkillGround(lua_State* state) {
 // OFFSET: 0x00DA0420
 // FUNCTION: fn_22347
 int AiSkillObject(lua_State* state) {
+#if defined(RODECOMP_PORT)
+  int results = 0;
+  if (CaravanAiSkillObject(state, &results)) {
+    return results;
+  }
+#endif
   std::uint32_t aid = static_cast<std::uint32_t>(luaL_checknumber(state, 1));
   unsigned int level = static_cast<unsigned int>(luaL_checknumber(state, 2));
   std::uint32_t skillId = static_cast<std::uint32_t>(luaL_checknumber(state, 3));

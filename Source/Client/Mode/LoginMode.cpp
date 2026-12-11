@@ -3174,6 +3174,9 @@ std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intpt
       g_charServerEndpoint = endpoint;
       g_session.m_serverName = servers[this->selectedServer].address.name;
       g_charServerIp = servers[this->selectedServer].address.ip;
+#if defined(RODECOMP_PORT)
+      CaravanCharacterServerChosen();
+#endif
       CCheckAttendanceMgr* attendanceMgr = g_checkAttendanceMgr;
       attendanceMgr->LoadLocal(g_session.m_serverName);
       this->pendingCursorType = LOGIN_STATE_CONNECT_CHARACTER_SERVER;

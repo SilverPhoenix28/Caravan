@@ -12,6 +12,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24742
 GrannyAnimationLibrary g_grannyAnimationLibrary;
@@ -426,6 +429,11 @@ bool C3dGrannyModelRes::Load(const char* name) {
 
   for (int index = 0; index < this->instance->meshCount; ++index) {
     if (GrannyGetMeshIndexCount(this->instance->meshes[index].mesh) / 3 > 10000) {
+#if defined(RODECOMP_PORT)
+      if (CaravanHideTooManyVertices()) {
+        continue;
+      }
+#endif
       ShowErrorDialog("too many vertex granny model!", 0);
     }
   }

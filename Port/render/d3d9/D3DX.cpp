@@ -107,6 +107,18 @@ HRESULT WriteSurface(IDirect3DSurface9* surface, const RECT* rect, const Image& 
   return D3D_OK;
 }
 
+// True when `filename` ends in ".png", in any case (Windows names are
+// case-insensitive, and the client's names may come from the player).
+bool HasPngExtension(const char* filename) {
+  const std::size_t length = std::strlen(filename);
+  if (length < 4) {
+    return false;
+  }
+  const char* extension = filename + length - 4;
+  return extension[0] == '.' && (extension[1] | 0x20) == 'p' && (extension[2] | 0x20) == 'n' &&
+         (extension[3] | 0x20) == 'g';
+}
+
 }  // namespace
 
 bool WritePng(const char* path, std::uint32_t width, std::uint32_t height, const std::uint32_t* bgra) {
@@ -195,6 +207,14 @@ HRESULT WINAPI D3DXSaveSurfaceToFileA(const char* filename, int format, IDirect3
   const int width = static_cast<int>(image.width);
   const int height = static_cast<int>(image.height);
   // D3DXIMAGE_FILEFORMAT: BMP 0, JPG 1, TGA 2, PNG 3.
+  // A ".png" name is written as PNG whatever the format: the client saves
+  // every screenshot as JPG (CRendererDX9::SaveLogo), and CARAVAN_PNG_SCREENSHOTS
+  // changes only the file name it builds (CaravanScreenshotExtension). Real
+  // D3DX would put JPEG bytes in that file; nothing in the client asks for
+  // that, and the renderer then needs no link to the capabilities.
+  if (HasPngExtension(filename)) {
+    format = 3;
+  }
   int written = 0;
   switch (format) {
     case 1: written = stbi_write_jpg(filename, width, height, 3, rgb.data(), 90); break;

@@ -89,6 +89,9 @@
 #include <string>
 
 #include "Contents/Effects/Core/EffectAllocator.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // OFFSET: 0x00B25750
 // FUNCTION: fn_18783
@@ -5326,7 +5329,13 @@ void ReadEffectScriptV2(std::string name) {
 // FUNCTION: fn_18792
 void EffectLists::LoadMapEffectScript(bool reload) {
   if (this->indexed.empty()) {
+#if defined(RODECOMP_PORT)
+    if (!CaravanEffectToolAllMaps()) {
+      return;
+    }
+#else
     return;
+#endif
   }
 
   std::string directory = "Lua Files\\EffectTool\\";

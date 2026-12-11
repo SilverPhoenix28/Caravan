@@ -5246,6 +5246,9 @@ void CSession::InitResourceNameTables() {
       this->m_accessoryNames[index] = name;
     }
   }
+#if defined(RODECOMP_PORT)
+  CaravanAccessoryNamesLoaded(*this);
+#endif
   this->m_shieldJobNames.resize(28053, OBFUSCATE_ARRAY("초보자\\초보자", 0x234977DDB54BC71DULL, char).Text());
   this->m_shieldJobNames[0] = OBFUSCATE_ARRAY("초보자\\초보자", 0xEF6D1D893F2B2DC5ULL, char).Text();
   this->m_shieldJobNames[1] = OBFUSCATE_ARRAY("검사\\검사", 0xE55723712993051DULL, char).Text();

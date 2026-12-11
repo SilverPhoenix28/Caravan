@@ -1469,6 +1469,24 @@ TranslateText, AllowMultipleInstances).
   `port_fps_overlay_test` covers the counter, the image and the parser.
   It sits over the corner of the minimap, which the game also places
   top-right.
+
+- **PNG screenshots (2026-12-11).** Requested: screenshots saved as PNG.
+  `CMode::TakeScreenshot` (Client/Mode/ModeScreenshot.cpp) names the file
+  `ScreenShot\<name>screen<server>NNN.jpg`, skips names already taken, saves
+  it through `CRendererDX9::SaveLogo` with `D3DXIFF_JPG` (1) after drawing
+  `scr_logo.bmp` over the corner, and prints "<path> is Saved." in the chat.
+  `CARAVAN_PNG_SCREENSHOTS` changes only the extension, at one hook point
+  after `std::string extension(".jpg")` (`CaravanScreenshotExtension`), so
+  the free-name loop and the chat line use `.png` too. The format the client
+  passes stays JPG; instead the port's `D3DXSaveSurfaceToFileA`
+  (render/d3d9/D3DX.cpp) writes any name ending in `.png` (any case) as PNG.
+  Real D3DX would write JPEG bytes into such a file, but no client code
+  saves a `.png` name otherwise, and a second hook point in `SaveLogo`
+  (Render/DX9) would add a link from the renderer to the capabilities for
+  nothing. The PNG is 24-bit RGB without alpha, like the JPEG (the back
+  buffer is opaque); stb_image_write's PNG is lossless but not the
+  smallest (roughly 2-4x a 90-quality JPEG at 1080p). Trade screenshots
+  (`MM_SCREENSHOT` from the exchange windows) go through the same function.
 ## CI: clang jobs, macOS runner, artifacts (2026-12-03)
 
 - **linux-clang: sized `operator delete`.** The merge of rodecomp/main
@@ -2176,3 +2194,52 @@ Differences from the plugin: Resource also drops the inlined
 ShowErrorDialog copies (the plugin keeps those), and the HatEffectInfo loads
 still report failure; `LoadLuaDataFiles` only shows a box for those and
 goes on.
+
+### DataTweaks
+
+Requested: the DataTweaks plugin (rodecomp-plugins, `Plugins/Data/DataTweaks`,
+1.1.0) as a capability, `CARAVAN_DATA_TWEAKS`
+(features/plugins/DataTweaks.cpp). One hook point per setting, each where
+the plugin's detour acts:
+
+- **EmblemMaxSize**: the end of `CGuildMgr::Create` sets `m_timeout`, the
+  limit the upload check (UIGuildWnd) and `CEmblemRes::Load` (buffer 1.2x)
+  read.
+- **ViewIdLimit**: after `InitResourceNameTables`' 3000 accname names, the
+  table grows to the limit and ids from 3000 are asked from `ReqAccName`.
+  The filler is the client's `_병아리모자`, written as CP949 bytes. An id
+  ReqAccName answers with nil keeps the filler (the client would store null).
+- **No3DBoneLimit**: `GrannyAnimationLibrary::GetAnimation`, before its
+  `job > JT_WIZARD` test, loads `model\3dmob_bone\<job>_<action>.gr2` for
+  ids 10 to 99 and every action (the plugin hooks `PlayAnimation`, which only
+  calls GetAnimation). The "too many vertex granny model!" box in
+  `C3dGrannyModelRes::Load` is skipped with it.
+- **EffectToolAllMaps**: `LoadMapEffectScript`'s early return on maps without
+  emitter effects is skipped.
+- **StateIconsFromLub**: after `GetEFSTImgFileName`'s Lua call, its answer
+  (null for "") is returned without the built-in fallback; the one caller
+  (RagEffect.cpp) checks for null.
+- **ItemInfoPerServer**: `CItemInfoMgr::Load` returns at once at launch;
+  `CaravanCharacterServerChosen` (LoginMode, right after `m_serverName` is
+  set, where the plugin hooks `CCheckAttendanceMgr::LoadLocal`) clears the
+  description lines, runs the item info file with `main(serverName)` and
+  calls `SetItemInfo(g_itemDescriptions)`, a global the port links directly.
+  The file is the client's own name (`CItemInfoMgr::GetFileName`), not the
+  plugin's literal `SystemEN\iteminfo.lua`: `luaL_loadfile` goes through
+  `CaravanCustomPath`, and CustomPaths' default `ItemInfo` setting maps the
+  client's name to that same file, so the two agree when both capabilities
+  are on, and the client's file is used when CustomPaths is off.
+- **CaptchaBufferSize**: both `AddImageData` functions take the buffer size
+  from the hook (`#if`/`#else` around the two lines, since the size is both
+  the length and the allocation).
+- **HomunAiSkills**: `AiSkillGround` / `AiSkillObject` hand the call to
+  Caravan's copy without the homunculus / mercenary skill checks (and
+  SkillObject's "skill known" check, as the plugin does), with null checks on
+  the actors the client dereferences unchecked.
+- **CpsUncompress is not offered.** It forwards zlib's `uncompress` to
+  Gravity's `cps.dll` from the client folder; that DLL is 32-bit Windows
+  code, which the 64-bit client (and Linux / macOS) cannot load. A settings
+  file that turns it on logs a warning and keeps zlib.
+
+The defaults file is the plugin's defaults (nothing changes); the plugin's own
+`DataTweaks.toml` can be given as `CARAVAN_DATA_TWEAKS_FILE`.

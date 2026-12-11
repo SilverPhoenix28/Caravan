@@ -21,6 +21,7 @@
 //   UI/Lists/UIScrollBar.cpp         UITabControl::DrawVerticalTab
 //   Contents/Actors/RenderObject.cpp CGameActor::UpdateMaxLevelAura
 //   UI/Window/WindowMgrState.cpp     UIWindowMgr::SendFlagEffect
+//   Client/Mode/ModeScreenshot.cpp   CMode::TakeScreenshot (the file extension)
 //
 // Plugin capabilities (Port/features/plugins/<Plugin>.cpp, one per plugin):
 //   DisableDoram         Client/Session/Session.cpp: end of CSession::LoadExternalSettings
@@ -60,6 +61,16 @@
 //   NetworkTweaks        Security/ReassemblyPacketMgr.cpp: CReassemblyPacketImpl::Notify
 //   IgnoreErrors         Script/LuaScript.cpp: LuaScript::Error;
 //   IgnoreErrors         UI/Window/WindowDialogs.cpp: UIWindowMgr::Confirm
+//   DataTweaks           Contents/Guild/GuildMgr.cpp: end of CGuildMgr::Create;
+//   DataTweaks           Client/Session/Session.cpp: InitResourceNameTables' accessory names;
+//   DataTweaks           Resource/Models/ModelResource.cpp: GrannyAnimationLibrary::GetAnimation;
+//   DataTweaks           Resource/Models/AnimatedModelResource.cpp: the "too many vertex" box;
+//   DataTweaks           Contents/Effects/Core/EffectLists.cpp: LoadMapEffectScript;
+//   DataTweaks           Contents/Actors/Resources/StatusIconImages.cpp: GetEFSTImgFileName;
+//   DataTweaks           Contents/Items/ItemInfoMgr.cpp: CItemInfoMgr::Load;
+//   DataTweaks           Client/Mode/LoginMode.cpp: the character server choice;
+//   DataTweaks           UI/Macro/UICaptchaPreviewWnd.cpp: both AddImageData;
+//   DataTweaks           Contents/Actors/MercenaryAI.cpp: AiSkillGround, AiSkillObject
 //
 // Each capability is chosen at build time (CMake options CARAVAN_*, see
 // Port/cmake/CaravanFeatures.cmake, or the wizard Port/tools/caravan_wizard.py).
@@ -86,12 +97,15 @@ const char* CaravanCustomPath(const char* path);
 
 class CGameActor;
 class CGameMode;
+class CGuildMgr;
+class GrannyAnimationLibrary;
 class CMode;
 class CRagEffect;
 class CSession;
 class UIMinimapZoomWnd;
 class PakRegistry;
 class UITabControl;
+struct lua_State;
 struct sockaddr_in;
 
 // CARAVAN_MULTIPLE_INSTANCES: true lets WinMain start although another client
@@ -188,6 +202,11 @@ bool CaravanUpdateMaxLevelAura(CGameActor& actor);
 // MM_CASH_EMOTION; UIWindowMgr::SendFlagEffect then skips its per-service
 // choice. False with the capability off or no name for that hotkey.
 bool CaravanSendFlagEmote(CMode& mode, int hotkey);
+
+// CARAVAN_PNG_SCREENSHOTS: the extension CMode::TakeScreenshot names its file
+// with, given the client's `extension` (".jpg"): ".png" with the capability
+// on, which the port's D3DXSaveSurfaceToFileA then writes as PNG.
+const char* CaravanScreenshotExtension(const char* extension);
 
 // --- Plugin capabilities ----------------------------------------------------
 // Each follows the rodecomp-plugin of the same name, with that plugin's
@@ -318,5 +337,38 @@ struct CaravanLuaErrorScope {
   CaravanLuaErrorScope& operator=(const CaravanLuaErrorScope&) = delete;
 };
 bool CaravanSuppressConfirm(const char* text);
+
+// CARAVAN_DATA_TWEAKS (features/plugins/DataTweaks.cpp), one hook per setting:
+// EmblemMaxSize: CaravanGuildMgrCreated runs once CGuildMgr::Create made
+// g_guildMgr, and sets its emblem size limit (m_timeout).
+void CaravanGuildMgrCreated(CGuildMgr& guildMgr);
+// ViewIdLimit: runs after InitResourceNameTables read the 3000 headgear view
+// names, and reads the ids above them from ReqAccName.
+void CaravanAccessoryNamesLoaded(CSession& session);
+// No3DBoneLimit: true when GrannyAnimationLibrary::GetAnimation's `job`
+// (10 to 99) and `action` were handled here (the animation loaded when the
+// file exists); GetAnimation then returns its slot. True from
+// CaravanHideTooManyVertices drops the "too many vertex" error box.
+bool CaravanLoadBoneAnimation(GrannyAnimationLibrary& library, unsigned job, unsigned action);
+bool CaravanHideTooManyVertices();
+// EffectToolAllMaps: true makes EffectLists::LoadMapEffectScript load the
+// map's EffectTool script on maps without emitter effects too.
+bool CaravanEffectToolAllMaps();
+// StateIconsFromLub: true when only stateiconimginfo's answer counts;
+// *fileName (the Lua result) is then what GetEFSTImgFileName returns, null
+// for none.
+bool CaravanStateIconFromLubOnly(const char** fileName);
+// ItemInfoPerServer: true makes CItemInfoMgr::Load do nothing at launch;
+// CaravanCharacterServerChosen runs once g_session.m_serverName is set and
+// loads the item info, its main() given the server name.
+bool CaravanDeferItemInfo();
+void CaravanCharacterServerChosen();
+// CaptchaBufferSize: the captcha images' decompression buffer, given the
+// client's `size` (39600).
+unsigned long CaravanCaptchaBufferSize(unsigned long size);
+// HomunAiSkills: true when the AI's SkillGround / SkillObject call was
+// handled here (any skill accepted), with its Lua result count in *results.
+bool CaravanAiSkillGround(lua_State* state, int* results);
+bool CaravanAiSkillObject(lua_State* state, int* results);
 
 #endif  // __cplusplus

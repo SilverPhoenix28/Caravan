@@ -5,6 +5,9 @@
 #include "Script/LuaScript.h"
 
 #include <cstring>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // INLINED
 static __forceinline bool IsTaekwonDisplayJob() {
@@ -19,6 +22,11 @@ static __forceinline bool IsTaekwonDisplayJob() {
 const char* CSession::GetEFSTImgFileName(int efstId, int type) {
   const char* fileName = nullptr;
   this->m_hotkeyScript->Call("GetEFSTImgFileName", "dd>s", efstId, type, &fileName);
+#if defined(RODECOMP_PORT)
+  if (CaravanStateIconFromLubOnly(&fileName)) {
+    return fileName;
+  }
+#endif
   if (strcmp(fileName, "") != 0) {
     return fileName;
   }

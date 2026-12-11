@@ -141,6 +141,11 @@ constexpr bool kFpsCounter = true;
 #else
 constexpr bool kFpsCounter = false;
 #endif
+#if defined(CARAVAN_PNG_SCREENSHOTS)
+constexpr bool kPngScreenshots = true;
+#else
+constexpr bool kPngScreenshots = false;
+#endif
 #if defined(CARAVAN_INVENTORY_ICON_TABS)
 constexpr bool kInventoryIconTabs = true;
 #else
@@ -184,6 +189,7 @@ void LogCapabilities() {
   add(kMultipleInstances, "multiple instances");
   add(kNoConsole, "no console window");
   add(kFpsCounter, "FPS counter (/fps)");
+  add(kPngScreenshots, "PNG screenshots");
   add(kInventoryIconTabs, "inventory icon tabs");
   add(kAuraLimits, "aura limits");
   add(kFlagEmotes, "flag emotes");
@@ -809,6 +815,14 @@ int CaravanLoginWindowState(int state) {
     return LOGIN_STATE_CONNECT_ACCOUNT_SERVER;
   }
   return state;
+}
+
+const char* CaravanScreenshotExtension(const char* extension) {
+  // The port's D3DXSaveSurfaceToFileA (render/d3d9/D3DX.cpp) writes a ".png"
+  // name as PNG whatever format the client asks for (JPG), so the name is all
+  // that has to change; the client's free-name loop and its "is Saved." chat
+  // line then use it too.
+  return kPngScreenshots ? ".png" : extension;
 }
 
 void CaravanInventoryTabsCreated(UITabControl& tabs) {
