@@ -16,6 +16,9 @@
 #include <direct.h>
 #include <io.h>
 #include <windows.h>
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 // GLOBAL: gl_24743
 int g_screenshotIndex;
@@ -120,6 +123,9 @@ void CMode::TakeScreenshot() {
 
     std::string base = directory + std::string("\\") + this->screenshotName + std::string("screen");
     std::string extension(".jpg");
+#if defined(RODECOMP_PORT)
+    extension = CaravanScreenshotExtension(extension.c_str());
+#endif
     base += characterName;
 
     std::string path = base + static_cast<const std::string&>(FormatOwnedString("%03d", g_screenshotIndex++)) + extension;

@@ -1469,6 +1469,24 @@ TranslateText, AllowMultipleInstances).
   `port_fps_overlay_test` covers the counter, the image and the parser.
   It sits over the corner of the minimap, which the game also places
   top-right.
+
+- **PNG screenshots (2026-12-11).** Requested: screenshots saved as PNG.
+  `CMode::TakeScreenshot` (Client/Mode/ModeScreenshot.cpp) names the file
+  `ScreenShot\<name>screen<server>NNN.jpg`, skips names already taken, saves
+  it through `CRendererDX9::SaveLogo` with `D3DXIFF_JPG` (1) after drawing
+  `scr_logo.bmp` over the corner, and prints "<path> is Saved." in the chat.
+  `CARAVAN_PNG_SCREENSHOTS` changes only the extension, at one hook point
+  after `std::string extension(".jpg")` (`CaravanScreenshotExtension`), so
+  the free-name loop and the chat line use `.png` too. The format the client
+  passes stays JPG; instead the port's `D3DXSaveSurfaceToFileA`
+  (render/d3d9/D3DX.cpp) writes any name ending in `.png` (any case) as PNG.
+  Real D3DX would write JPEG bytes into such a file, but no client code
+  saves a `.png` name otherwise, and a second hook point in `SaveLogo`
+  (Render/DX9) would add a link from the renderer to the capabilities for
+  nothing. The PNG is 24-bit RGB without alpha, like the JPEG (the back
+  buffer is opaque); stb_image_write's PNG is lossless but not the
+  smallest (roughly 2-4x a 90-quality JPEG at 1080p). Trade screenshots
+  (`MM_SCREENSHOT` from the exchange windows) go through the same function.
 ## CI: clang jobs, macOS runner, artifacts (2026-12-03)
 
 - **linux-clang: sized `operator delete`.** The merge of rodecomp/main
