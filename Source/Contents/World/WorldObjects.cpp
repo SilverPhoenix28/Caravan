@@ -401,16 +401,22 @@ static bool IntersectsBounds(const OrientedBounds& obb, const float* aabb) {
   afEB[2] = (aabb[5] - aabb[2]) / 2;
 
   vector3d aabbCenter;
-  aabbCenter.x = (aabb[3] + aabb[0]) / 2;
-  aabbCenter.y = (aabb[4] + aabb[1]) / 2;
-  aabbCenter.z = (aabb[5] + aabb[2]) / 2;
-  vector3d kD;
-  kD.x = obb.center[0] - aabbCenter.x;
-  kD.y = obb.center[1] - aabbCenter.y;
-  kD.z = obb.center[2] - aabbCenter.z;
+  const auto set = [](vector3d& v, float x, float y, float z) {
+    v.x = x;
+    v.y = y;
+    v.z = z;
+  };
+  set(aabbCenter, (aabb[3] + aabb[0]) / 2, (aabb[4] + aabb[1]) / 2, (aabb[5] + aabb[2]) / 2);
+  const auto subtract = [](const float (&a)[3], const vector3d& b) {
+    return vector3d{a[0] - b.x, a[1] - b.y, a[2] - b.z};
+  };
+  const vector3d kD = subtract(obb.center, aabbCenter);
 
   float aafC[3][3];
   float aafAbsC[3][3];
+  const auto dot = [](const vector3d& a, const vector3d& b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+  };
   float afAD[3];
   double fR0;
   double fR1;
@@ -418,10 +424,10 @@ static bool IntersectsBounds(const OrientedBounds& obb, const float* aabb) {
   double fR01;
   double errorRange = 0.000001f;
 
-  aafC[0][0] = obb.axes[0][0];
-  aafC[0][1] = obb.axes[0][1];
-  aafC[0][2] = obb.axes[0][2];
-  afAD[0] = kD.x * obb.axes[0][0] + kD.y * obb.axes[0][1] + kD.z * obb.axes[0][2];
+  aafC[0][0] = obb.u.x;
+  aafC[0][1] = obb.u.y;
+  aafC[0][2] = obb.u.z;
+  afAD[0] = dot(kD, obb.u);
   aafAbsC[0][0] = std::fabs(aafC[0][0]);
   aafAbsC[0][1] = std::fabs(aafC[0][1]);
   aafAbsC[0][2] = std::fabs(aafC[0][2]);
@@ -432,10 +438,10 @@ static bool IntersectsBounds(const OrientedBounds& obb, const float* aabb) {
     return false;
   }
 
-  aafC[1][0] = obb.axes[1][0];
-  aafC[1][1] = obb.axes[1][1];
-  aafC[1][2] = obb.axes[1][2];
-  afAD[1] = kD.x * obb.axes[1][0] + kD.y * obb.axes[1][1] + kD.z * obb.axes[1][2];
+  aafC[1][0] = obb.v.x;
+  aafC[1][1] = obb.v.y;
+  aafC[1][2] = obb.v.z;
+  afAD[1] = dot(kD, obb.v);
   aafAbsC[1][0] = std::fabs(aafC[1][0]);
   aafAbsC[1][1] = std::fabs(aafC[1][1]);
   aafAbsC[1][2] = std::fabs(aafC[1][2]);
@@ -446,10 +452,10 @@ static bool IntersectsBounds(const OrientedBounds& obb, const float* aabb) {
     return false;
   }
 
-  aafC[2][0] = obb.axes[2][0];
-  aafC[2][1] = obb.axes[2][1];
-  aafC[2][2] = obb.axes[2][2];
-  afAD[2] = kD.x * obb.axes[2][0] + kD.y * obb.axes[2][1] + kD.z * obb.axes[2][2];
+  aafC[2][0] = obb.w.x;
+  aafC[2][1] = obb.w.y;
+  aafC[2][2] = obb.w.z;
+  afAD[2] = dot(kD, obb.w);
   aafAbsC[2][0] = std::fabs(aafC[2][0]);
   aafAbsC[2][1] = std::fabs(aafC[2][1]);
   aafAbsC[2][2] = std::fabs(aafC[2][2]);
@@ -754,8 +760,9 @@ __declspec(safebuffers) bool CGameMode::LaunchTargetEffect(int effectId, CGameAc
     return false;
   }
 
-  if (g_effectMgr->HasAllocator(effectId)) {
-    CEffect* effect = g_effectMgr->Spawn(source->render.accountId, effectId, vector3d(source->placement.position), target->render.accountId, -1, 0, 0);
+  auto& effectMgr = g_effectMgr;
+  if (effectMgr->HasAllocator(effectId)) {
+    CEffect* effect = effectMgr->Spawn(source->render.accountId, effectId, vector3d(source->placement.position), target->render.accountId, -1, 0, 0);
     if (!effect) {
       return false;
     }
@@ -765,7 +772,7 @@ __declspec(safebuffers) bool CGameMode::LaunchTargetEffect(int effectId, CGameAc
     }
 
     if (effectId == EF_THROWITEM4) {
-      g_effectMgr->Spawn(source->render.accountId, EF_THROWITEM4_1, source->placement.position,
+      effectMgr->Spawn(source->render.accountId, EF_THROWITEM4_1, source->placement.position,
                          target->render.accountId, -1, 0, 0);
     }
     return true;
@@ -1328,6 +1335,23 @@ CMsgEffect* CGameMode::SpawnDamageMsgEffect(const vector3d* position, std::uint3
   return effect;
 }
 
+// OFFSET: 0x00CD3580
+// FUNCTION: fn_21267
+const char* CSession::GetDamageSkinAuxiliaryName() const {
+  return damageSkinAuxiliaryName.c_str();
+}
+
+// OFFSET: 0x00CD35A0
+// FUNCTION: fn_21268
+const char* CSession::GetDamageSpriteName() const {
+  return damageSpriteName.c_str();
+}
+
+// INLINED
+static int GetDamageSkinIndex(const CSession& session) {
+  return session.m_damageSkinIndex;
+}
+
 // OFFSET: 0x00CDA580
 // FUNCTION: fn_21309
 CMsgEffect* CGameMode::SpawnMsgEffect(int effectId, const vector3d* position, std::uint32_t accountId, bool visible) {
@@ -1514,7 +1538,8 @@ CMsgEffect* CGameMode::SpawnMsgEffect(int effectId, const vector3d* position, st
     type = MET_SILENCE_EFFECT;
     break;
   case MAKETYPE_ANGELUS_EFFECT: {
-    names.sprite = static_cast<const std::string&>(FormatOwnedString("%s.spr", g_session.GetDamageSpriteName())), names.action = static_cast<const std::string&>(FormatOwnedString("%s.act", g_session.GetDamageSpriteName()));
+    names.sprite = static_cast<const std::string&>(FormatOwnedString("%s.spr", g_session.GetDamageSpriteName()));
+    names.action = static_cast<const std::string&>(FormatOwnedString("%s.act", g_session.GetDamageSpriteName()));
     animation = 1;
     type = MET_ANGELUS_EFFECT;
     break;
@@ -1535,7 +1560,7 @@ CMsgEffect* CGameMode::SpawnMsgEffect(int effectId, const vector3d* position, st
   }
   case MAKETYPE_BLUE_EFFECT: {
     names.sprite = static_cast<const std::string&>(FormatOwnedString("%s.spr", g_session.GetDamageSkinAuxiliaryName()));
-    if (g_session.m_damageSkinIndex == 0) {
+    if (GetDamageSkinIndex(g_session) == 0) {
       names.action = "이팩트\\msg.act";
     } else {
       names.action = static_cast<const std::string&>(FormatOwnedString("%s.act", g_session.GetDamageSkinAuxiliaryName()));
@@ -1574,22 +1599,22 @@ CMsgEffect* CGameMode::SpawnMsgEffect(int effectId, const vector3d* position, st
     names.action = "이팩트\\emotion.act";
     if (effectId == MAKETYPE_QUEST_MARKER_0) {
       animation = 80;
-      type = effectId - (static_cast<int>(MAKETYPE_QUEST_MARKER_0) - MET_UNKNOWN_28);
+      type = MET_UNKNOWN_28;
     } else if (effectId == MAKETYPE_QUEST_MARKER_1) {
       animation = 81;
-      type = effectId - (static_cast<int>(MAKETYPE_QUEST_MARKER_1) - MET_UNKNOWN_28);
+      type = MET_UNKNOWN_28;
     } else if (effectId == MAKETYPE_QUEST_MARKER_2) {
       animation = 82;
-      type = effectId - (static_cast<int>(MAKETYPE_QUEST_MARKER_2) - MET_UNKNOWN_29);
+      type = MET_UNKNOWN_29;
     } else if (effectId == MAKETYPE_QUEST_MARKER_3) {
       animation = 83;
-      type = effectId - (static_cast<int>(MAKETYPE_QUEST_MARKER_3) - MET_UNKNOWN_29);
+      type = MET_UNKNOWN_29;
     } else if (effectId == MAKETYPE_QUEST_MARKER_4) {
       animation = 84;
-      type = effectId - (static_cast<int>(MAKETYPE_QUEST_MARKER_4) - MET_UNKNOWN_30);
+      type = MET_UNKNOWN_30;
     } else if (effectId == MAKETYPE_QUEST_MARKER_5) {
       animation = 85;
-      type = effectId - (static_cast<int>(MAKETYPE_QUEST_MARKER_5) - MET_UNKNOWN_30);
+      type = MET_UNKNOWN_30;
     }
     break;
   case MAKETYPE_QUEST_MARKER_6:

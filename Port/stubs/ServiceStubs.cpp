@@ -65,6 +65,12 @@ CWebBrowser* UIWindowMgr::EnsureSpecialBrowser(int, int) {
 
 CWebBrowser* UIWindowMgr::FindBrowser(HWND) { return nullptr; }
 
+// Defined in Client/Browser/BrowserPopupDispatch.cpp upstream, because the
+// original executable keeps it among the browser's data, but used by game code
+// (CHitLineEffect::RenderParticle, client/linkage/HitLineEffect.cpp). The
+// browser units are not compiled, so the definition lives here.
+float g_effectScaleSeventyPercent = 0.7f;
+
 // --- Crash handler --------------------------------------------------------------------------
 
 bool InitUnhandledExceptionHandler(int (*)()) { return true; }

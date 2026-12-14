@@ -1,3 +1,4 @@
+#include "Resource/Json/JsonCppLoader.h"
 #include "UI/Rodex/UIRodexComposeWnd.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Client/Input/InputCharset.h"
@@ -59,21 +60,21 @@ bool UIEditCtrl::RemoveInvalidLink(int type, std::list<UIWindow*>::iterator& ent
 
     int boundary;
 
-    if (before.find("<") != std::string::npos && after.find(">") == std::string::npos) {
+    if (before.find("<", 0, 1) != std::string::npos && after.find(">", 0, 1) == std::string::npos) {
       if (g_windowMgr.rodexComposeWnd &&
           g_windowMgr.rodexComposeWnd->m_contents != g_windowMgr.GetHoverWindow()) {
         continue;
       }
 
       boundary = position + bytes;
-    } else if (before.find("<") == std::string::npos && after.find(">") != std::string::npos) {
+    } else if (before.find("<", 0, 1) == std::string::npos && after.find(">", 0, 1) != std::string::npos) {
       if (g_windowMgr.rodexComposeWnd &&
           g_windowMgr.rodexComposeWnd->m_contents != g_windowMgr.GetHoverWindow()) {
         continue;
       }
 
       boundary = position;
-    } else if (before.find("<") != std::string::npos && after.find(">") != std::string::npos) {
+    } else if (before.find("<", 0, 1) != std::string::npos && after.find(">", 0, 1) != std::string::npos) {
       return false;
     } else {
       remaining = remaining.substr(found + bytes);
@@ -89,19 +90,18 @@ bool UIEditCtrl::RemoveInvalidLink(int type, std::list<UIWindow*>::iterator& ent
       continue;
     }
 
-    if (before.find("<") != std::string::npos) {
+    if (before.find("<", 0, 1) != std::string::npos) {
       remaining = current.substr(0, position - 1);
     } else {
       remaining = current.substr(0, position);
     }
 
-    if (after.find(">") != std::string::npos) {
+    if (after.find(">", 0, 1) != std::string::npos) {
       ++position;
     }
 
     remaining.append(current.substr(position + bytes));
-    g_serverLanguage->ResetInput();
-    g_serverLanguage->Insert(remaining.c_str());
+    g_serverLanguage->ReplaceInput(remaining.c_str());
     this->RemoveChild(*entry, 1);
     entry = this->links.erase(entry);
     return true;
@@ -145,6 +145,81 @@ __declspec(noinline) void UIEditCtrl::SnapLinkSelection(const std::string& prefi
       g_serverLanguage->Select(end, end);
     } else {
       g_serverLanguage->Select(start, start);
+    }
+  }
+}
+
+// OFFSET: 0x00861B50
+// FUNCTION: fn_10903
+void UIEditCtrl3::PlaceLinks(const std::string& value, int y, int line, int firstLine, int endLine) {
+  if (this->links.size() == 0) {
+    return;
+  }
+
+  bool tagged = false;
+
+  for (auto entry = this->links.begin(); entry != this->links.end(); ++entry) {
+    UIWindow* window = *entry;
+
+    if (window->geometry.id != ID_NAVI_LINK) {
+      continue;
+    }
+
+    tagged = true;
+
+    if (static_cast<UINaviLinkButton*>(window)->line < firstLine || static_cast<UINaviLinkButton*>(window)->line > endLine - 1) {
+      window->Move(-1000, -1000);
+    }
+  }
+
+  if (!tagged) {
+    return;
+  }
+
+  const std::string remaining = value;
+
+  {
+    std::string prefix, rest;
+
+    if (value.find("<") == std::string::npos && value.find(">") == std::string::npos) {
+      return;
+    }
+
+    std::list<UIWindow*>::iterator it;
+    for (auto entry = this->links.begin(); entry != this->links.end(); entry = ++it) {
+      if (this->RemoveInvalidLink(ID_NAVI_LINK, entry)) {
+        break;
+      }
+
+      it = entry;
+      auto* button = static_cast<UINaviLinkButton*>(*it);
+      NavigationLinkParser* parser = g_navigationLinkParser;
+      const std::string name = parser->FormatNavigationLink(button->Link(), false);
+      const std::string fitted = this->FitTextToWidth(name, this->geometry.width / 2);
+      std::string display = "<";
+      display += fitted;
+      display += ">";
+      const std::size_t found = remaining.find(display);
+
+      if (found != std::string::npos) {
+        this->pendingText[line].clear();
+        prefix = remaining.substr(0, found);
+        rest = remaining.substr(found + std::strlen(display.c_str()));
+
+        int x = 3;
+        if (this->invalidatesParent == 0 && this->firstVisible != 0) {
+          x = 3 - this->TextWidth(this->text.c_str(), this->firstVisible, 0, 12, 0, 0);
+        }
+
+        button->line = line;
+        (*it)->Move(x - 1 + this->TextWidth(prefix.c_str(), 0, 0, 12, 0, 0), y);
+      }
+
+      const std::string visible = this->FitTextToWidth(name, this->geometry.width / 2);
+      this->SnapLinkSelection(prefix, static_cast<int>(std::strlen(visible.c_str())));
+      this->pendingText[line] += prefix;
+      this->pendingText[line] += button->Link();
+      this->pendingText[line] += rest;
     }
   }
 }

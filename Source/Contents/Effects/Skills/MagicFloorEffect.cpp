@@ -263,12 +263,11 @@ __forceinline void CMagicFloorEffect::UpdateCloud(CParticle* particle) {
                        particle->angle) %
       360;
     const int tilt = particle->phaseParameter;
-    const float spread = radius * g_cosTable[tilt];
-    const float height = radius * g_sinTable[tilt];
     const float cosine = g_cosTable[angle];
     const float sine = g_sinTable[angle];
-    const float offsetX = cosine * spread;
-    const float offsetZ = sine * spread;
+    const float offsetX = radius * g_cosTable[tilt] * cosine;
+    const float height = radius * g_sinTable[tilt];
+    const float offsetZ = radius * g_cosTable[tilt] * sine;
 
     EffectPoint points[4];
     const float floorRadius = this->scaleParameter;
@@ -279,12 +278,12 @@ __forceinline void CMagicFloorEffect::UpdateCloud(CParticle* particle) {
     points[1].y = points[0].y - height;
     points[1].z = points[0].z + offsetZ;
 
-    particle->vertices[3].x = points[0].x;
-    particle->vertices[3].y = points[0].y;
-    particle->vertices[3].z = points[0].z;
     particle->vertices[1].x = points[1].x;
     particle->vertices[1].y = points[1].y;
     particle->vertices[1].z = points[1].z;
+    particle->vertices[3].x = points[0].x;
+    particle->vertices[3].y = points[0].y;
+    particle->vertices[3].z = points[0].z;
 
     if (segment != 0) {
       particle->vertices[0].x = this->lastPoints[1].x;

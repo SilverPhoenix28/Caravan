@@ -18,12 +18,13 @@ namespace {
 }
 
 // INLINED
-static EffectPoint TransformPoint(const matrix& transform, const EffectPoint& point) {
-  EffectPoint result;
-  result.x = point.y * transform.values[3] + point.x * transform.values[0] + point.z * transform.values[6] + transform.values[9];
-  result.y = point.y * transform.values[4] + point.x * transform.values[1] + point.z * transform.values[7] + transform.values[10];
-  result.z = point.y * transform.values[5] + point.x * transform.values[2] + point.z * transform.values[8] + transform.values[11];
-  return result;
+static void TransformPoint(const matrix& transform, EffectPoint& result) {
+  const float x = result.x;
+  const float y = result.y;
+  const float z = result.z;
+  result.x = y * transform.values[3] + x * transform.values[0] + z * transform.values[6] + transform.values[9];
+  result.y = y * transform.values[4] + x * transform.values[1] + z * transform.values[7] + transform.values[10];
+  result.z = y * transform.values[5] + x * transform.values[2] + z * transform.values[8] + transform.values[11];
 }
 
 // OFFSET: 0x00730210
@@ -107,7 +108,7 @@ bool CWindEffect::IsAlive() {
 // FUNCTION: fn_07544
 void CWindEffect::OnProcess() {
   for (std::vector<CParticle*>::iterator it = this->particles.begin(); it != this->particles.end(); ++it) {
-    this->UpdateParticle(*it);
+    this->UpdateParticleForProcess(*it);
   }
 }
 
@@ -121,7 +122,7 @@ void CWindEffect::Render() {
 
 // OFFSET: 0x00730C70
 // FUNCTION: fn_46087
-__forceinline void CWindEffect::UpdateParticle(CParticle* particle) {
+void CWindEffect::UpdateParticle(CParticle* particle) {
   if (!particle) {
     return;
   }
@@ -140,8 +141,8 @@ __forceinline void CWindEffect::UpdateParticle(CParticle* particle) {
 
   EffectPoint points[4];
   const float scale = particle->scale;
-  points[0].x += scale * cosine;
-  points[0].z += scale * sine;
+  points[0].x = scale * cosine + 0.0f;
+  points[0].z = sine * scale + 0.0f;
   points[0].y = scale * 0.0f - particle->animationParameter;
   points[1].y = this->width + points[0].y;
   points[1].x = (cosine + 0.0f) * this->width + points[0].x;
@@ -152,8 +153,72 @@ __forceinline void CWindEffect::UpdateParticle(CParticle* particle) {
   transform.AppendZRotation(this->rotation.z / g_angleDivisor * 3.141592f);
   transform.AppendTranslate(this->position);
 
-  const EffectPoint bottom = TransformPoint(transform, points[0]);
-  const EffectPoint top = TransformPoint(transform, points[1]);
+  for (int i = 0; i < 2; ++i) {
+    TransformPoint(transform, points[i]);
+  }
+  const EffectPoint& bottom = points[0];
+  const EffectPoint& top = points[1];
+  particle->vertices[1].x = top.x;
+  particle->vertices[3].y = bottom.y;
+  particle->vertices[1].y = top.y;
+  particle->vertices[3].x = bottom.x;
+  particle->vertices[3].z = bottom.z;
+  particle->vertices[1].z = top.z;
+
+  if (particle->columnIndex != 0) {
+    particle->vertices[0].x = this->lastPoints[1].x;
+    particle->vertices[0].y = this->lastPoints[1].y;
+    particle->vertices[0].z = this->lastPoints[1].z;
+    particle->vertices[2].x = this->lastPoints[0].x;
+    particle->vertices[2].y = this->lastPoints[0].y;
+    particle->vertices[2].z = this->lastPoints[0].z;
+  }
+
+  this->lastPoints[0].z = bottom.z;
+  this->lastPoints[0].x = bottom.x;
+  this->lastPoints[0].y = bottom.y;
+  this->lastPoints[1].x = top.x;
+  this->lastPoints[1].y = top.y;
+  this->lastPoints[1].z = top.z;
+}
+
+// INLINED
+__forceinline void CWindEffect::UpdateParticleForProcess(CParticle* particle) {
+  if (!particle) {
+    return;
+  }
+
+  this->UpdateParticleAlpha(particle);
+
+  float& angle = particle->angle;
+  float nextAngle = particle->speedParameter + angle;
+  if (nextAngle > 360.0f) {
+    nextAngle -= 360.0f;
+  }
+  angle = nextAngle;
+
+  const float cosine = ClientCos(angle / g_angleDivisor * 3.141592f);
+  const float sine = ClientSin(angle / g_angleDivisor * 3.141592f);
+
+  EffectPoint points[4];
+  const float scale = particle->scale;
+  points[0].y = scale * 0.0f - particle->animationParameter;
+  points[0].x = scale * cosine + 0.0f;
+  points[0].z = sine * scale + 0.0f;
+  points[1].y = this->width + points[0].y;
+  points[1].x = (cosine + 0.0f) * this->width + points[0].x;
+  points[1].z = (sine + 0.0f) * this->width + points[0].z;
+
+  matrix transform;
+  transform.MakeXRotation(this->rotation.x / g_angleDivisor * 3.141592f);
+  transform.AppendZRotation(this->rotation.z / g_angleDivisor * 3.141592f);
+  transform.AppendTranslate(this->position);
+
+  for (int i = 0; i < 2; ++i) {
+    TransformPoint(transform, points[i]);
+  }
+  const EffectPoint& bottom = points[0];
+  const EffectPoint& top = points[1];
   particle->vertices[1].x = top.x;
   particle->vertices[3].y = bottom.y;
   particle->vertices[1].y = top.y;

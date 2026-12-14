@@ -1,5 +1,16 @@
 #pragma once
 #include <map>
+namespace AdventureGuide {
+class CUIPage;
+}
+namespace std {
+template <>
+class map<int, AdventureGuide::CUIPage*, less<int>, allocator<pair<int const, AdventureGuide::CUIPage*>>>
+    : public _Tree<_Tmap_traits<int, AdventureGuide::CUIPage*, less<int>, allocator<pair<int const, AdventureGuide::CUIPage*>>, false>> {
+public:
+  ~map() noexcept;
+};
+}
 #include <string>
 template <>
 inline std::map<int,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::less<int>,std::allocator<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >::map();
@@ -102,7 +113,7 @@ constexpr __declspec(allocator) AdventureGuide::CUIQuestInfo * * std::allocator<
 template <>
 // OFFSET: 0x009E1990
 // FUNCTION: fn_14398
-inline unsigned int & std::map<int,unsigned int,std::less<int>,std::allocator<std::pair<int const ,unsigned int> > >::operator[](int && _Keyval) {
+inline unsigned int& std::map<int, unsigned int, std::less<int>, std::allocator<std::pair<int const, unsigned int>>>::operator[](int&& _Keyval) {
   return _Try_emplace(std::move(_Keyval)).first->_Myval.second;
 }
 
@@ -114,39 +125,16 @@ inline CResPtr<CBitmapRes> & std::map<int,CResPtr<CBitmapRes>,std::less<int>,std
 }
 
 template <>
-// OFFSET: 0x009E1B90
-// FUNCTION: fn_14400
-inline CResPtr<CBitmapRes> & std::map<int,CResPtr<CBitmapRes>,std::less<int>,std::allocator<std::pair<int const ,CResPtr<CBitmapRes> > > >::operator[](int const & _Keyval) {
-  return _Try_emplace(_Keyval).first->_Myval.second;
-}
-
-template <>
-// OFFSET: 0x009E9290
-// FUNCTION: fn_14501
-inline void std::_Func_class<void,CUIRadioButton *>::_Swap(_Func_class& _Right) noexcept {
-  if (!_Local() && !_Right._Local()) {
-    _Ptrt* _Temp = _Getimpl();
-    _Set(_Right._Getimpl());
-    _Right._Set(_Temp);
-  } else {
-    _Func_class _Temp;
-    _Temp._Reset_move(std::move(*this));
-    _Reset_move(std::move(_Right));
-    _Right._Reset_move(std::move(_Temp));
-  }
-}
-
-template <>
 // OFFSET: 0x009EC850
 // FUNCTION: fn_14560
-inline unsigned int & std::map<int,unsigned int,std::less<int>,std::allocator<std::pair<int const ,unsigned int> > >::operator[](int const & _Keyval) {
+inline unsigned int& std::map<int, unsigned int, std::less<int>, std::allocator<std::pair<int const, unsigned int>>>::operator[](int const& _Keyval) {
   return _Try_emplace(_Keyval).first->_Myval.second;
 }
 
 template <>
 // OFFSET: 0x009F0000
 // FUNCTION: fn_14654
-inline CBitmapRes * & std::map<int,CBitmapRes *,std::less<int>,std::allocator<std::pair<int const ,CBitmapRes *> > >::operator[](int const & _Keyval) {
+inline CBitmapRes*& std::map<int, CBitmapRes*, std::less<int>, std::allocator<std::pair<int const, CBitmapRes*>>>::operator[](int const& _Keyval) {
   return _Try_emplace(_Keyval).first->_Myval.second;
 }
 
@@ -171,7 +159,6 @@ inline void std::_Tree_val<std::_Tree_simple_types<std::pair<const int,unsigned 
     std::allocator<std::_Tree_node<std::pair<const int,unsigned int>,void *>>::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
   }
 }
-
 
 template __declspec(noinline) char* std::allocator<char>::allocate(const std::size_t);
 template <>
@@ -203,6 +190,7 @@ template __forceinline std::map<int, CBitmapRes*>::~map() noexcept;
 template __forceinline void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, unsigned int>>>::_Erase_tree(std::allocator<std::_Tree_node<std::pair<const int, unsigned int>, void*>>&, std::_Tree_node<std::pair<const int, unsigned int>, void*>*) noexcept;
 template __forceinline void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, CBitmapRes*>>>::_Erase_tree(std::allocator<std::_Tree_node<std::pair<const int, CBitmapRes*>, void*>>&, std::_Tree_node<std::pair<const int, CBitmapRes*>, void*>*) noexcept;
 template __forceinline bool std::_Func_class<bool, CUITabButton*, CUITabButton*>::operator()(CUITabButton*, CUITabButton*) const;
+
 
 template <>
 // OFFSET: 0x009D6E80
@@ -544,6 +532,11 @@ std::_Tree<std::_Tmap_traits<int, AdventureGuide::CUIPage *, std::less<int>, std
   scary->_Erase_head(this->_Getal());
 }
 
+template __declspec(noinline) std::_Tree<std::_Tmap_traits<int, AdventureGuide::CUIPage*, std::less<int>, std::allocator<std::pair<int const, AdventureGuide::CUIPage*>>, 0>>::~_Tree() noexcept;
+// OFFSET: 0x009D9FA0
+// FUNCTION: fn_48633
+inline __declspec(noinline) std::map<int, AdventureGuide::CUIPage*>::~map() noexcept {}
+
 // OFFSET: 0x009E1200
 // FUNCTION: fn_14393
 template <>
@@ -747,7 +740,6 @@ constexpr void std::vector<AdventureGuide::CUIItemInfo *,std::allocator<Adventur
 
   const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
   const size_type _Newcapacity = _Calculate_growth(_Newsize);
-
   const pointer _Newvec = _Getal().allocate(_Newcapacity);
   const pointer _Appended_first = _Newvec + _Oldsize;
   pointer _Appended_last = _Appended_first;
@@ -779,7 +771,6 @@ constexpr void std::vector<AdventureGuide::CUIMonsterInfo *,std::allocator<Adven
 
   const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
   const size_type _Newcapacity = _Calculate_growth(_Newsize);
-
   const pointer _Newvec = _Getal().allocate(_Newcapacity);
   const pointer _Appended_first = _Newvec + _Oldsize;
   pointer _Appended_last = _Appended_first;
@@ -811,7 +802,6 @@ constexpr void std::vector<AdventureGuide::CUIQuestInfo *,std::allocator<Adventu
 
   const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
   const size_type _Newcapacity = _Calculate_growth(_Newsize);
-
   const pointer _Newvec = _Getal().allocate(_Newcapacity);
   const pointer _Appended_first = _Newvec + _Oldsize;
   pointer _Appended_last = _Appended_first;
@@ -843,7 +833,6 @@ constexpr void std::vector<AdventureGuide::CUITabInfo *,std::allocator<Adventure
 
   const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
   const size_type _Newcapacity = _Calculate_growth(_Newsize);
-
   const pointer _Newvec = _Getal().allocate(_Newcapacity);
   const pointer _Appended_first = _Newvec + _Oldsize;
   pointer _Appended_last = _Appended_first;

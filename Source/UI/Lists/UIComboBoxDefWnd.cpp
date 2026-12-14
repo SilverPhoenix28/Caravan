@@ -509,45 +509,7 @@ void UIString::ParseTags(std::string text) {
     TrimLeading(key, " \t");
     TrimTrailing(key, " \t");
 
-    if (key != "image") {
-      if (key == "color") {
-        const std::size_t start = tags.find_first_of(" \t", index) + 1;
-        index = tags.find_first_of(" \t", start);
-        const std::string value = tags.substr(start, index - start);
-        const std::string red = value.substr(0, 2);
-        const std::string green = value.substr(2, 2);
-        const std::string blue = value.substr(4, 2);
-        char* stop;
-        this->red = std::strtol(red.c_str(), &stop, 16);
-        this->green = std::strtol(green.c_str(), &stop, 16);
-        this->blue = std::strtol(blue.c_str(), &stop, 16);
-      } else if (key == "link") {
-        const std::size_t start = tags.find_first_of("\"", index) + 1;
-        index = tags.find_first_of("\"", start);
-        this->link = tags.substr(start, index - start);
-        TrimLeading(this->link, " \t");
-        TrimTrailing(this->link, " \t");
-        TrimLeading(this->link, "\"");
-        TrimTrailing(this->link, "\"");
-        this->red = 10;
-        this->green = 10;
-        this->blue = 255;
-      } else if (key == "font") {
-        const std::size_t start = tags.find_first_of("\"", index) + 1;
-        index = tags.find_first_of("\"", start);
-        this->fontName = tags.substr(start, index - start);
-        TrimLeading(this->fontName, " \t");
-        TrimTrailing(this->fontName, " \t");
-        TrimLeading(this->fontName, "\"");
-        TrimTrailing(this->fontName, "\"");
-      } else if (key == "bold") {
-      } else if (key == "size") {
-        const std::size_t start = tags.find_first_of(" \t", index) + 1;
-        index = tags.find_first_of(" \t", start);
-        const std::string value = tags.substr(start, index - start);
-        this->fontSize = std::atoi(value.c_str());
-      }
-    } else {
+    if (key == "image") {
       const std::size_t start = tags.find_first_of("\"", index) + 1;
       index = tags.find_first_of("\"", start);
       this->image = tags.substr(start, index - start);
@@ -555,6 +517,42 @@ void UIString::ParseTags(std::string text) {
       TrimTrailing(this->image, " \t");
       TrimLeading(this->image, "\"");
       TrimTrailing(this->image, "\"");
+    } else if (key == "color") {
+      const std::size_t start = tags.find_first_of(" \t", index) + 1;
+      index = tags.find_first_of(" \t", start);
+      const std::string value = tags.substr(start, index - start);
+      const std::string red = value.substr(0, 2);
+      const std::string green = value.substr(2, 2);
+      const std::string blue = value.substr(4, 2);
+      char* stop;
+      this->red = std::strtol(red.c_str(), &stop, 16);
+      this->green = std::strtol(green.c_str(), &stop, 16);
+      this->blue = std::strtol(blue.c_str(), &stop, 16);
+    } else if (key == "link") {
+      const std::size_t start = tags.find_first_of("\"", index) + 1;
+      index = tags.find_first_of("\"", start);
+      this->link = tags.substr(start, index - start);
+      TrimLeading(this->link, " \t");
+      TrimTrailing(this->link, " \t");
+      TrimLeading(this->link, "\"");
+      TrimTrailing(this->link, "\"");
+      this->red = 10;
+      this->green = 10;
+      this->blue = 255;
+    } else if (key == "font") {
+      const std::size_t start = tags.find_first_of("\"", index) + 1;
+      index = tags.find_first_of("\"", start);
+      this->fontName = tags.substr(start, index - start);
+      TrimLeading(this->fontName, " \t");
+      TrimTrailing(this->fontName, " \t");
+      TrimLeading(this->fontName, "\"");
+      TrimTrailing(this->fontName, "\"");
+    } else if (key == "bold") {
+    } else if (key == "size") {
+      const std::size_t start = tags.find_first_of(" \t", index) + 1;
+      index = tags.find_first_of(" \t", start);
+      const std::string value = tags.substr(start, index - start);
+      this->fontSize = std::atoi(value.c_str());
     }
 
     position = index + 1;
@@ -628,10 +626,12 @@ void UIDescriptRace::DrawRaceDescription() {
     POINT point = imf->GetLongPoint(layer, action, frame);
     if (layer == SPRITE_LAYER_HEAD) {
       const ActionFrame* body = &static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetBodyActionResourceName(job, g_session.m_sex, job, 0)))->Frame(action, frame);
-      if (actionFrame->anchorCount != 0 && body->anchorCount != 0 && actionFrame->anchors[0].attachmentId == body->anchors[0].attachmentId) {
-        point.x += body->anchors[0].x - actionFrame->anchors[0].x;
-        point.y += body->anchors[0].y - actionFrame->anchors[0].y;
-      }
+      [&]() {
+        if (actionFrame->anchorCount != 0 && body->anchorCount != 0 && actionFrame->anchors[0].attachmentId == body->anchors[0].attachmentId) {
+          point.x += body->anchors[0].x - actionFrame->anchors[0].x;
+          point.y += body->anchors[0].y - actionFrame->anchors[0].y;
+        }
+      }();
     }
 
     const SpriteFrameCell& cell = actionFrame->Cell(layer);
@@ -665,7 +665,11 @@ void UITextViewEX::SetText(std::string text) {
   for (;;) {
     const std::size_t tag = text.find_first_of("<", position);
     std::string segment = text.substr(position, tag - position);
-    int attached = segment.find_first_not_of(" \t") <= 0;
+    int attached = 0;
+    if (segment.find_first_not_of(" \t") <= 0) {
+      attached = 1;
+    }
+
     TrimLeading(segment, " \t");
     TrimTrailing(segment, " \t");
 
@@ -674,50 +678,45 @@ void UITextViewEX::SetText(std::string text) {
       const std::size_t caret = segment.find_first_of("^", offset);
       if (offset == caret) {
         const std::size_t next = segment.find_first_of("^", caret + 1);
-        do {
-          std::string colored = segment.substr(caret, next - caret + 7);
-          if (colored[0] == '^') {
-            std::string color = colored.substr(1, 6);
-            std::string words = colored.substr(7, colored.size() - 14);
-            std::string red = color.substr(0, 2);
-            std::string green = color.substr(2, 2);
-            std::string blue = color.substr(4, 2);
-            char* stop;
-            const int redValue = std::strtol(red.c_str(), &stop, 16);
-            const int greenValue = std::strtol(green.c_str(), &stop, 16);
-            const int blueValue = std::strtol(blue.c_str(), &stop, 16);
-            attached = this->AddWords(words, attached, redValue, greenValue, blueValue);
-          }
-        } while (false);
+        std::string colored = segment.substr(caret, next - caret + 7);
+        if (colored[0] == '^') {
+          std::string color = colored.substr(1, 6);
+          std::string words = colored.substr(7, colored.size() - 14);
+          std::string red = color.substr(0, 2);
+          std::string green = color.substr(2, 2);
+          std::string blue = color.substr(4, 2);
+          char* stop;
+          const int redValue = std::strtol(red.c_str(), &stop, 16);
+          const int greenValue = std::strtol(green.c_str(), &stop, 16);
+          const int blueValue = std::strtol(blue.c_str(), &stop, 16);
+          attached = this->AddWords(words, attached, redValue, greenValue, blueValue);
+        }
 
         offset = next + 7;
-        continue;
-      }
-
-      if (caret == std::string::npos) {
+      } else if (caret == std::string::npos) {
         this->AddWords(segment.substr(offset, caret - offset), attached, 0, 0, 0);
         break;
-      }
+      } else {
+        attached = this->AddWords(segment.substr(offset, caret - offset), attached, 0, 0, 0);
+        const std::size_t next = segment.find_first_of("^", caret + 1);
+        std::string colored = segment.substr(caret, next - caret + 7);
+        if (colored[0] == '^') {
+          std::string color = colored.substr(1, 6);
+          std::string words = colored.substr(7, colored.size() - 14);
+          std::string red = color.substr(0, 2);
+          std::string green = color.substr(2, 2);
+          std::string blue = color.substr(4, 2);
+          char* stop;
+          const int redValue = std::strtol(red.c_str(), &stop, 16);
+          const int greenValue = std::strtol(green.c_str(), &stop, 16);
+          const int blueValue = std::strtol(blue.c_str(), &stop, 16);
+          attached = this->AddWords(words, attached, redValue, greenValue, blueValue);
+        }
 
-      attached = this->AddWords(segment.substr(offset, caret - offset), attached, 0, 0, 0);
-      const std::size_t next = segment.find_first_of("^", caret + 1);
-      std::string colored = segment.substr(caret, next - caret + 7);
-      if (colored[0] == '^') {
-        std::string color = colored.substr(1, 6);
-        std::string words = colored.substr(7, colored.size() - 14);
-        std::string red = color.substr(0, 2);
-        std::string green = color.substr(2, 2);
-        std::string blue = color.substr(4, 2);
-        char* stop;
-        const int redValue = std::strtol(red.c_str(), &stop, 16);
-        const int greenValue = std::strtol(green.c_str(), &stop, 16);
-        const int blueValue = std::strtol(blue.c_str(), &stop, 16);
-        attached = this->AddWords(words, attached, redValue, greenValue, blueValue);
-      }
-
-      offset = next + 7;
-      if (offset >= segment.size()) {
-        break;
+        offset = next + 7;
+        if (offset >= segment.size()) {
+          break;
+        }
       }
     }
 

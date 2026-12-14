@@ -297,9 +297,6 @@ CMiniPartyWndAreaMgr* g_miniPartyWndAreaMgr = nullptr;
 // GLOBAL: gl_24366
 UIWindowMgr g_windowMgr;
 
-// GLOBAL: gl_24603
-CInstantVar g_modalFrameOptions;
-
 // GLOBAL: gl_24683
 const int* g_windowCloseValue;
 
@@ -957,17 +954,18 @@ void UIWindowMgr::Shutdown() {
       continue;
     }
     if (this->HasModalWindow()) {
-      const auto end = this->modalWindows.end();
-      if (std::find(this->modalWindows.begin(), end, *it) != end) {
+      auto found = std::find(this->modalWindows.begin(), this->modalWindows.end(), *it);
+      if (this->modalWindows.end() != found) {
         continue;
       }
     }
-    if (this->persistentWindows.count(*it)) {
-      this->persistentWindows.erase(*it);
+    UIWindow*& window = *it;
+    if (this->persistentWindows.count(window)) {
+      this->persistentWindows.erase(window);
     }
-    (*it)->StoreInfo();
-    delete *it;
-    *it = nullptr;
+    window->StoreInfo();
+    delete window;
+    window = nullptr;
   }
 
   for (std::map<HWND, CWebBrowser*>::iterator entry = this->browsers.begin(); entry != this->browsers.end(); ++entry) {
@@ -990,11 +988,12 @@ void UIWindowMgr::Shutdown() {
   this->messageBoxes.erase(this->messageBoxes.begin(), this->messageBoxes.end());
   this->ResetWindows();
 
-  for (std::list<UIWindow*>::iterator it = this->snapExcluded.begin(); it != this->snapExcluded.end(); ++it) {
+  std::list<UIWindow*>& excluded = this->snapExcluded;
+  for (std::list<UIWindow*>::iterator it = excluded.begin(); it != excluded.end(); ++it) {
     this->Destroy(*it);
     *it = nullptr;
   }
-  this->snapExcluded.clear();
+  excluded.clear();
 }
 
 bool ContainsValue(const std::deque<UIWindow*>& values, UIWindow* const& value);
@@ -1036,12 +1035,13 @@ void UIWindowMgr::ClearMapWindows() {
         g_session.memorialWindowY = window->geometry.y;
       }
 
-      if (!this->modalWindows.empty() && this->modalWindows.back() && this->persistentWindows.count(window)) {
+      if ((this->modalWindows.empty() ? nullptr : this->modalWindows.back()) &&
+          this->persistentWindows.count(window)) {
         this->retainedPersistentWindow = true;
         ++entry;
         continue;
       }
-      if (!this->modalWindows.empty() && this->modalWindows.back() &&
+      if ((this->modalWindows.empty() ? nullptr : this->modalWindows.back()) &&
           ContainsValue(this->modalWindows, window)) {
         ++entry;
         continue;
@@ -1217,7 +1217,7 @@ const char* g_newWhisperWave = "..\\..\\BGM\\Msg_NewMsg.wav";
 int UIWindowMgr::ShowWhisperFrom(const char* name, const char* text, int color, std::uint32_t accountId) {
   const int isFriend = g_session.IsFriendName(name) != 0;
   int shown = 0;
-  if ((g_session.m_autoOpenWhisperWindow != 0 && !isFriend) || (g_session.m_autoOpenFriendWhisperWindow != 0 && isFriend)) {
+  if ((g_session.m_autoOpenWhisperWindow != 0 && !static_cast<char>(isFriend)) || (g_session.m_autoOpenFriendWhisperWindow != 0 && static_cast<char>(isFriend))) {
     const char* label = nullptr;
     if (isFriend) {
       label = LookupMessage(MSI_FRIEND);
@@ -1498,8 +1498,7 @@ static __forceinline std::vector<unsigned char> MakeReplayValue(std::int16_t tag
 
 // INLINED
 static __forceinline std::vector<unsigned char> MakeReplayChunk(int tag, const std::vector<unsigned char>& state) {
-  std::vector<unsigned char> chunk;
-  chunk.resize(state.size() + 6);
+  std::vector<unsigned char> chunk(state.size() + 6, 0);
   ReplaySettingHeader* header = reinterpret_cast<ReplaySettingHeader*>(chunk.data());
   header->tag = static_cast<std::int16_t>(tag);
   header->size = static_cast<int>(state.size());
@@ -1982,26 +1981,22 @@ int UIWindowMgr::SendNotice(int selector, std::intptr_t a, std::intptr_t b, std:
       break;
     }
     if (this->chatWnd != nullptr) {
-      if (b == 0) {
-        b = 0xFFFFFF;
-      }
+      const std::intptr_t color = b == 0 ? 0xFFFFFF : b;
       if (std::strcmp(text, "No Msg") != 0 && std::strcmp(text, "NO MSG") != 0) {
         if (selector == UIM_PUSHINTOCHATHISTORY2) {
-          this->chatWnd->SendMsg(nullptr, UM_ADDCHAT2, a, b, c, d);
+          this->chatWnd->SendMsg(nullptr, UM_ADDCHAT2, a, color, c, d);
         } else {
-          this->chatWnd->SendMsg(nullptr, UM_ADDCHAT, a, b, c, d);
+          this->chatWnd->SendMsg(nullptr, UM_ADDCHAT, a, color, c, d);
         }
       }
     } else {
-      if (b == 0) {
-        b = 0xFFFFFF;
-      }
+      const std::intptr_t color = b == 0 ? 0xFFFFFF : b;
       std::vector<std::string> lines;
       WrapPlainText(text, lines, 94);
       for (unsigned int index = 0; index < lines.size(); ++index) {
         WindowTextEntry entry;
         entry.text = lines[index];
-        entry.color = static_cast<std::uint32_t>(b);
+        entry.color = static_cast<std::uint32_t>(color);
         this->pendingNoticeLines.push_back(entry);
       }
     }
@@ -2136,12 +2131,13 @@ int UIWindowMgr::TranslateHotkey(int key, int keyData) {
   } else {
     this->keyCode = key;
   }
+  int& primary = this->keyCode;
   this->modifierKey = 0;
   if (key == VK_ESCAPE) {
     return HOTKEY_ASSIGN_ACCEPT;
   }
 
-  int& primary = this->keyCode;
+  const int& pressed = primary;
   if (HIBYTE(GetAsyncKeyState(VK_MENU)) && primary != VK_MENU) {
     this->modifierKey = VK_MENU;
   } else if (HIBYTE(GetAsyncKeyState(VK_SHIFT)) && primary != VK_SHIFT) {
@@ -2153,7 +2149,6 @@ int UIWindowMgr::TranslateHotkey(int key, int keyData) {
   }
 
   const int modifier = this->modifierKey;
-  const int pressed = primary;
   if (modifier == 0) {
     if (pressed == VK_TAB || pressed == VK_MENU || pressed == VK_CONTROL || pressed == VK_SHIFT) {
       return HOTKEY_ASSIGN_INCOMPLETE;
@@ -2308,7 +2303,7 @@ UIWindow* UIWindowMgr::OpenSubChatWindow(int id, int x, int y, int width, int he
     width = 300;
   }
   if (height == 0 || height > g_renderer->viewport.height) {
-    height = 0x5F;
+    height = 95;
   }
   const int posX = x > g_renderer->viewport.width ? g_renderer->viewport.width - width : x;
   const int posY = y > g_renderer->viewport.height ? 100 : y;
@@ -2356,22 +2351,19 @@ void UIWindowMgr::DrawLoginOverlay() {
     this->gradeImageHeight = grade->Height();
   }
 
-  int gradeLeft = this->gradeImageX;
-  if (gradeLeft == 0) {
-    gradeLeft = g_renderer->viewport.width - this->gradeImageWidth - 10;
-    this->gradeImageX = gradeLeft;
+  if (this->gradeImageX == 0) {
+    this->gradeImageX = g_renderer->viewport.width - this->gradeImageWidth - 10;
   }
 
-  int gradeTop = this->gradeImageY;
-  if (gradeTop == 0) {
+  if (this->gradeImageY == 0) {
     this->gradeImageY = 10;
-    gradeTop = 10;
   }
 
   if (g_mouse.buttons[0] == 1) {
     if (!this->inputWindow) {
       this->loginDragRegion = 0;
-      if (g_mouse.x > gradeLeft && g_mouse.x < this->gradeImageWidth + gradeLeft && g_mouse.y > gradeTop && g_mouse.y < this->gradeImageHeight + gradeTop) {
+      if (g_mouse.x > this->gradeImageX && g_mouse.x < this->gradeImageWidth + this->gradeImageX &&
+          g_mouse.y > this->gradeImageY && g_mouse.y < this->gradeImageHeight + this->gradeImageY) {
         this->loginDragRegion = 3;
       }
 
@@ -2442,9 +2434,9 @@ void UIWindowMgr::DrawLoginOverlay() {
   for (int x = 0; x < step * 4;) {
     ++tape;
     rect.left = x;
+    rect.top = static_cast<int>(this->loginBottomPanelOffset.x + static_cast<float>(third) * 2.5f);
     x += step;
     rect.right = x;
-    rect.top = static_cast<int>(this->loginBottomPanelOffset.x + static_cast<float>(third) * 2.5f);
     rect.bottom = static_cast<int>(this->loginBottomPanelOffset.x + static_cast<float>(third) * 3.0f);
     this->loginBottomPanelOffset.y = static_cast<short>(rect.top);
     std::sprintf(name, "유저인터페이스\\T_테입%d.tga", tape);
@@ -2452,14 +2444,14 @@ void UIWindowMgr::DrawLoginOverlay() {
   }
 
   rect.left = this->gradeImageX;
-  rect.right = this->gradeImageWidth + this->gradeImageX;
   rect.top = this->gradeImageY;
+  rect.right = this->gradeImageWidth + this->gradeImageX;
   rect.bottom = this->gradeImageHeight + this->gradeImageY;
   g_modeMgr.GetGameMode()->DrawTexture(rect, 0, 0.0999f, 0xFFFFFFFF, g_texMgr.Load("유저인터페이스\\T_GameGrade.tga", 0, false, true, false), region);
 
   rect.left = static_cast<int>(this->loginButtonPanelOffset.x + static_cast<float>(step) * 3.1f);
-  rect.right = step + rect.left;
   rect.top = static_cast<int>(this->loginButtonPanelOffset.y + static_cast<float>(third) * 2.4f);
+  rect.right = step + rect.left;
   const float half = static_cast<float>(third) * g_depthAverageHalf;
   rect.bottom = static_cast<int>(static_cast<float>(rect.top) + half);
   g_modeMgr.GetGameMode()->DrawTexture(rect, 0, 0.0999f, 0xFFFFFFFF, g_texMgr.Load("유저인터페이스\\T_중력성인.tga", 0, false, true, false), region);
@@ -2467,8 +2459,10 @@ void UIWindowMgr::DrawLoginOverlay() {
   char row = -2;
   for (int column = this->loginGridX; column < this->loginGridX + step * 2; column += step) {
     ++row;
-    int y = static_cast<int>(this->loginGridY + static_cast<float>(third) * 0.1f);
-    if (this->loginGridY + (static_cast<float>(third) + static_cast<float>(third)) > static_cast<float>(y)) {
+    const short& gridY = this->loginGridY;
+    int y = static_cast<int>(gridY + static_cast<float>(third) * 0.1f);
+    float top = static_cast<float>(y);
+    if (gridY + (static_cast<float>(third) + static_cast<float>(third)) > top) {
       const int left = static_cast<int>(static_cast<float>(step) * 0.05f + column);
       char index = row;
       do {
@@ -2480,12 +2474,13 @@ void UIWindowMgr::DrawLoginOverlay() {
           y += third;
           rect.bottom = y;
         } else {
-          rect.bottom = static_cast<int>(static_cast<float>(y) + half);
+          rect.bottom = static_cast<int>(top + half);
           y += third;
         }
         std::sprintf(name, "유저인터페이스\\T_R%d.tga", index);
         g_modeMgr.GetGameMode()->DrawTexture(rect, 0, 0.0999f, 0xFFFFFFFF, g_texMgr.Load(name, 0, false, true, false), region);
-      } while (this->loginGridY + (static_cast<float>(third) + static_cast<float>(third)) > static_cast<float>(y));
+        top = static_cast<float>(y);
+      } while (this->loginGridY + (static_cast<float>(third) + static_cast<float>(third)) > top);
     }
   }
 }
@@ -2498,7 +2493,7 @@ bool UIWindowMgr::ProcessHotkeyAction(int action, int pressed) {
     if (this->modifierKey == 0) {
       if (UIWindow* window = this->LookupWindow(WID_ROMAPWND)) {
         window->SendMsg(nullptr, UM_COMMAND, ID_MAP, 0, 0, 0);
-        return false;
+        break;
       }
     }
     break;
@@ -2521,12 +2516,12 @@ bool UIWindowMgr::ProcessHotkeyAction(int action, int pressed) {
       UINewChatWnd* suggestions = this->chatWnd;
       if (suggestions && suggestions->SuggestionsVisible()) {
         suggestions->ShowSuggestions(0);
-        return false;
+        break;
       }
 
       this->inputSuggestionsEnabled = 0;
       this->chatWnd->ApplyInputLayout();
-      return false;
+      break;
     }
 
     if (this->chatWnd && this->hoverWindow) {
@@ -2542,23 +2537,24 @@ bool UIWindowMgr::ProcessHotkeyAction(int action, int pressed) {
         };
         if (parent == this->chatWnd->m_tabControl || isRetained(parent)) {
           parent->SendMsg(this->hoverWindow, UM_DEFPUSH, 1, 0, 0, 0);
-          return false;
+          break;
         }
       }
     }
 
     if (this->HasModalWindow()) {
       this->modalResponse = ID_NO;
-      return false;
+      break;
     }
 
     const auto historyIt = this->windowHistory.begin();
     const int id = historyIt != this->windowHistory.end() ? *historyIt : -1;
     const int replaying = g_replayAnimationScaling;
     if (replaying != 0 && (static_cast<unsigned int>(id) > 10040 || this->policy[id].actions[3] == 0)) {
-      return false;
+      break;
     }
 
+    bool handled = false;
     if (UIWindow* window = g_windowMgr.LookupWindow(static_cast<WindowId>(id))) {
       switch (id) {
       case WID_BATTLEMSGOPTIONWND:
@@ -2566,7 +2562,8 @@ bool UIWindowMgr::ProcessHotkeyAction(int action, int pressed) {
       case WID_NCASHWND:
       case WID_NAVIGATIONV4WND:
         window->SendMsg(nullptr, UM_COMMAND, ID_CLOSE, 0, 0, 0);
-        return false;
+        handled = true;
+        break;
       case WID_ITEMSHOPWND:
       case WID_ITEMPURCHASEWND:
       case WID_ITEMSELLWND:
@@ -2576,19 +2573,24 @@ bool UIWindowMgr::ProcessHotkeyAction(int action, int pressed) {
       case WID_ITEMSELLWND2:
       case WID_MERCHANTSHOPMAKEWND_MODE_1:
       case WID_MERCHANTITEMPURCHASEWND_MODE_1:
-        if (replaying != 0) {
-          return false;
+        if (replaying == 0) {
+          window->SendMsg(nullptr, UM_COMMAND, ID_CANCEL, replaying, replaying, replaying);
         }
-        window->SendMsg(nullptr, UM_COMMAND, ID_CANCEL, replaying, replaying, replaying);
-        return false;
+        handled = true;
+        break;
       case WID_STYLINGSHOPWND:
       case WID_REQUESTJOINPARTYWND:
         window->SendMsg(nullptr, UM_COMMAND, ID_CLOSE, 0, 0, 0);
-        return false;
+        handled = true;
+        break;
       case WID_BALLOONOPENBTN:
       case WID_WAITDBSAVEWND:
-        return false;
+        handled = true;
+        break;
       }
+    }
+    if (handled) {
+      break;
     }
 
     if (id == -1) {
@@ -2602,46 +2604,46 @@ bool UIWindowMgr::ProcessHotkeyAction(int action, int pressed) {
           g_worldViewMgr.ResetSelection();
           g_windowMgr.CloseWindow(WID_NAVIGATIONRUIDEWND);
         }
-        return false;
+        break;
       }
     } else if (this->CloseWindow(id) == true) {
-      return false;
+      break;
     }
 
     if (g_modalImmediate != 0 || g_modeMgr.running == 0) {
-      return false;
+      break;
     }
 
     if (this->LookupWindow(WID_SAYDIALOGWND) || this->LookupWindow(WID_SAYDIALOGWND_OVERLAY)) {
-      return false;
+      break;
     }
 
     if (g_modeMgr.GetGameMode()) {
       if (g_replayAnimationScaling != 0) {
-        return false;
+        break;
       }
 
       UIWindow* window = this->LookupWindow(WID_WAITDBSAVEWND);
       if (this->CloseWindow(WID_ESCOPTIONWND) || window) {
-        return false;
+        break;
       }
 
       this->EnsureWindow(WID_ESCOPTIONWND);
-      return false;
+      break;
     }
 
     if (this->LookupWindow(WID_NEWSELECTCHARWND) && g_session.m_loginModeFlag == 1) {
       if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_WANT_TO_BACK_LOGINWND), 2, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
         g_modeMgr.currentMode->SendMsg(LMM_GOTO_LOGIN, 0, 0, 0, 0);
       }
-      return false;
+      break;
     }
 
     if (this->Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_TO_QUIT), 2, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
       GetRagConnection().Close();
       g_modeMgr.currentMode->SendMsg(MM_QUIT, 0, 0, 0, 0);
     }
-    return false;
+    break;
   }
 
   case VK_TAB:
@@ -2652,12 +2654,12 @@ bool UIWindowMgr::ProcessHotkeyAction(int action, int pressed) {
     if (this->modifierKey == 0) {
       if (UIWindow* window = this->LookupWindow(WID_ROMAPWND)) {
         window->SendMsg(nullptr, UM_COMMAND, ID_STATUS, 0, 0, 0);
-        return false;
+        break;
       }
 
       if (UIWindow* window = this->LookupWindow(WID_SKILLLISTWND)) {
         window->SendMsg(nullptr, UM_COMMAND, ID_PLUS, 0, 0, 0);
-        return false;
+        break;
       }
     }
 
@@ -2673,11 +2675,11 @@ bool UIWindowMgr::ProcessHotkeyAction(int action, int pressed) {
       } else {
         this->FocusNext();
       }
-      return false;
+      break;
     }
 
     this->RestoreInput();
-    return false;
+    break;
 
   case VK_RETURN:
     if (pressed) {
@@ -2688,52 +2690,52 @@ bool UIWindowMgr::ProcessHotkeyAction(int action, int pressed) {
   case VK_PRIOR:
     if (this->keyboardCommandRootWnd) {
       this->keyboardCommandRootWnd->BroadcastMsg3();
-      return false;
+      break;
     }
     break;
 
   case VK_NEXT:
     if (this->keyboardCommandRootWnd) {
       this->keyboardCommandRootWnd->BroadcastMsg4();
-      return false;
+      break;
     }
     break;
 
   case VK_UP:
     this->ConfirmActiveDialog();
-    return false;
+    break;
 
   case VK_DOWN:
     this->SubmitActiveDialog();
-    return false;
+    break;
 
   case VK_LEFT:
     this->CancelActiveDialog();
-    return false;
+    break;
 
   case VK_RIGHT:
     this->BroadcastMessage21();
-    return false;
+    break;
 
   case VK_SNAPSHOT:
   case VK_SCROLL:
     if (pressed) {
       g_modeMgr.currentMode->SendMsg(MM_SCREENSHOT, 0, 0, 0, 0);
-      return false;
+      break;
     }
     break;
 
   case 'F':
     if (HIBYTE(GetAsyncKeyState(VK_CONTROL)) && this->keyboardCommandRootWnd) {
       this->keyboardCommandRootWnd->SendMsg(nullptr, UM_FINDPUSH, 0, 0, 0, 0);
-      return false;
+      break;
     }
     break;
 
   case VK_HOME:
     if (this->keyboardCommandRootWnd) {
       this->keyboardCommandRootWnd->SendMsg(nullptr, UM_HOMEPUSH, 0, 0, 0, 0);
-      return false;
+      break;
     }
     break;
 
@@ -4329,7 +4331,7 @@ bool UIWindowMgr::ProcessShortcutKey(int action) {
     }
   }
 
-  if (static_cast<int>(g_modalFrameOptions.Get(5)) > 0) {
+  if (static_cast<int>(g_session.m_options.Get(5)) > 0) {
     return false;
   }
 
@@ -4338,9 +4340,10 @@ bool UIWindowMgr::ProcessShortcutKey(int action) {
   }
 
   if (static_cast<unsigned int>(hotkey) <= 44) {
-    if (this->shortCutWnd) {
-      this->shortCutWnd->SendMsg(nullptr, UM_USE_SHORTEN_ITEM, hotkey % 9, hotkey / 9, 0, 0);
+    if (!this->shortCutWnd) {
+      return true;
     }
+    this->shortCutWnd->SendMsg(nullptr, UM_USE_SHORTEN_ITEM, hotkey % 9, hotkey / 9, 0, 0);
     return true;
   }
 
@@ -4643,9 +4646,9 @@ bool UIWindowMgr::ProcessShortcutKey(int action) {
     ShortcutRotatePacket packet;
     packet.id = ID_CZ_SHORTCUTKEYBAR_ROTATE_V2;
     packet.option = static_cast<std::uint16_t>(g_session.GetOption(10));
-    if (packet.option == 0) {
+    if (0 == packet.option) {
       packet.state = static_cast<unsigned char>(g_session.mainShortcutRow);
-    } else if (packet.option == 1) {
+    } else if (1 == packet.option) {
       packet.state = static_cast<unsigned char>(g_session.alternateShortcutRow);
     }
     CRagConnection& connection = GetRagConnection();
@@ -4721,11 +4724,11 @@ bool UIWindowMgr::ProcessShortcutKey(int action) {
   case HK_MACRO_8 + 200:
   case HK_MACRO_9 + 200:
   case HK_MACRO_10 + 200:
-    if (g_modeMgr.currentMode) {
-      this->SendEmotionHotkey(hotkey - 200);
-      return true;
+    if (!g_modeMgr.currentMode) {
+      break;
     }
-    break;
+    this->SendEmotionHotkey(hotkey - 200);
+    return true;
   case HK_FLAG_1 + 200:
   case HK_FLAG_2 + 200:
   case HK_FLAG_3 + 200:
@@ -4809,8 +4812,8 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
       this->basicInfoWnd->SendMsg(this->basicInfoWnd, UM_SETINFO, reinterpret_cast<std::intptr_t>(&this->basicInfoWndInfo), 0, 0, 0);
       g_snapMgr.SetRoot(window);
       if (UIWindow* navigation = g_windowMgr.EnsureWindow(WID_MENUICONWND)) {
-        int y = 0;
         int x = 0;
+        int y = 0;
         window->ToScreen(x, y);
         navigation->Move(x, window->geometry.height + y);
       }
@@ -5343,11 +5346,10 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
     window->Show(WINDOW_VISIBLE);
     break;
   case WID_GUILDWND: {
-    GuildWndInfo* guildInfo = &this->guildWndInfo;
-    if (!guildInfo->IsValid()) {
-      guildInfo->Reset();
+    if (!this->guildWndInfo.IsValid()) {
+      this->guildWndInfo.Reset();
     }
-    switch (guildInfo->tab) {
+    switch (this->guildWndInfo.tab) {
     case GUILD_TAB_INFO:
       window = g_windowMgr.EnsureWindow(WID_GUILDINFOMANAGEWND);
       break;
@@ -6426,8 +6428,8 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
     break;
   case WID_NAVIGATIONRUIDEWND:
     if (this->LookupWindow(WID_NAVIGATIONRUIDEWND) == nullptr) {
-      int y = 200;
       int x = 200;
+      int y = 200;
       if (this->navigationWnd) {
         x = this->navigationWnd->geometry.x;
         y = this->navigationWnd->geometry.y;
@@ -6994,9 +6996,8 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
   case WID_MINIMAPWND:
     if (this->miniMapWnd == nullptr) {
       window = this->miniMapWnd = new UIMiniMapWnd();
-      MiniMapWndInfo* miniMapInfo = &this->miniMapWndInfo;
-      window->SetSize(miniMapInfo->expandedWidth, miniMapInfo->expandedHeight);
-      window->SendMsg(nullptr, UM_SETINFO, reinterpret_cast<std::intptr_t>(miniMapInfo), 0, 0, 0);
+      window->SetSize(this->miniMapWndInfo.expandedWidth, this->miniMapWndInfo.expandedHeight);
+      window->SendMsg(nullptr, UM_SETINFO, reinterpret_cast<std::intptr_t>(&this->miniMapWndInfo), 0, 0, 0);
       window->Show(WINDOW_VISIBLE);
       this->AddRendered(window);
     }
@@ -7088,8 +7089,8 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
   case WID_VIEWCAMERAINFOWND:
     window = this->LookupWindow(WID_VIEWCAMERAINFOWND);
     if (window == nullptr) {
-      int y = 200;
       int x = g_renderer->viewport.width - 200;
+      int y = 200;
       window = new UIViewCameraInfoWnd();
       window->SetSize(150, 100);
       if (this->miniMapWnd) {

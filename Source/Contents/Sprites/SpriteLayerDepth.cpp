@@ -53,7 +53,17 @@ void CCharacterRender::OffsetLayerDepth(int layer, SpriteQuad& quad, float botto
 void CCharacterRender::OffsetAccessoryLayerDepth(int layer, SpriteQuad& quad, float bottomDepth, float topDepth) const {
   switch (layer) {
   case SPRITE_LAYER_HEAD:
-    if (this->upperHeadgear != ACCESSORY_RABBIT_HEAD_DRESS) {
+    switch (this->upperHeadgear) {
+    case ACCESSORY_RABBIT_HEAD_DRESS:
+      if (g_cameraDistance < 32.0f) {
+        quad.bottomRhw = bottomDepth - 0.000008f;
+        quad.topRhw = topDepth - 0.000008f;
+      } else {
+        quad.bottomRhw = bottomDepth - 0.0000005f;
+        quad.topRhw = topDepth - 0.0000005f;
+      }
+      break;
+    default:
       if (g_cameraDistance < robeTopLayerThreshold) {
         quad.bottomRhw = bottomDepth + 0.000025f;
         quad.topRhw = topDepth + 0.000025f;
@@ -61,12 +71,7 @@ void CCharacterRender::OffsetAccessoryLayerDepth(int layer, SpriteQuad& quad, fl
         quad.bottomRhw = bottomDepth;
         quad.topRhw = topDepth;
       }
-    } else if (g_cameraDistance < 32.0f) {
-      quad.bottomRhw = bottomDepth - 0.000008f;
-      quad.topRhw = topDepth - 0.000008f;
-    } else {
-      quad.bottomRhw = bottomDepth - 0.0000005f;
-      quad.topRhw = topDepth - 0.0000005f;
+      break;
     }
     break;
   case SPRITE_LAYER_HEAD_TOP:
@@ -81,92 +86,68 @@ void CCharacterRender::OffsetAccessoryLayerDepth(int layer, SpriteQuad& quad, fl
   case SPRITE_LAYER_HEAD_MID:
     if (this->upperHeadgear == ACCESSORY_BELIEVERS_CAP) {
       if (g_cameraDistance < robeTopLayerThreshold) {
-        quad.bottomRhw = 0.00035f + bottomDepth;
+        quad.bottomRhw = 0.00035f;
+        quad.bottomRhw += bottomDepth;
         quad.topRhw = 0.0006f + topDepth;
       } else {
-        quad.bottomRhw = 0.00001f + bottomDepth;
+        quad.bottomRhw = 0.00001f;
+        quad.bottomRhw += bottomDepth;
         quad.topRhw = 0.00015f + topDepth;
       }
-    } else {
-      switch (this->middleHeadgear) {
-      case ACCESSORY_LOVE_CHEEK:
-        if (g_cameraDistance < robeTopLayerThreshold) {
-          quad.bottomRhw = 0.00025f + bottomDepth;
-          quad.topRhw = 0.0001f + topDepth;
-        } else {
-          quad.bottomRhw = 0.00005f + bottomDepth;
-          quad.topRhw = 0.00005f + topDepth;
-        }
-        break;
-      case ACCESSORY_CHARLESTON_ANTENNA:
-        if (g_cameraDistance < robeTopLayerThreshold) {
-          quad.bottomRhw = bottomDepth + 0.00009f;
-          quad.topRhw = topDepth - 0.00005f;
-        } else {
-          quad.bottomRhw = bottomDepth;
-          quad.topRhw = topDepth;
-        }
-        break;
-      case ACCESSORY_LITTLE_AQUARIUM:
-        if (g_cameraDistance < robeTopLayerThreshold) {
-          quad.bottomRhw = bottomDepth + 0.000027f + 0.0004f;
-          quad.topRhw = topDepth + 0.000027f + 0.0007f;
-        } else {
-          quad.bottomRhw = bottomDepth + 0.00007f;
-          quad.topRhw = topDepth + 0.00017f;
-        }
-        break;
-      case ACCESSORY_C_BLACK_CAT:
-        if (g_cameraDistance < robeTopLayerThreshold) {
-          quad.bottomRhw = bottomDepth + 0.0002f;
-          quad.topRhw = topDepth + 0.0002f;
-        } else {
-          quad.bottomRhw = bottomDepth + 0.00004f;
-          quad.topRhw = topDepth + 0.00006f;
-        }
-        break;
-      default:
-        if (g_cameraDistance < robeTopLayerThreshold) {
-          quad.bottomRhw = bottomDepth + 0.00003f;
-          quad.topRhw = topDepth + 0.00003f;
-        } else {
-          quad.bottomRhw = bottomDepth;
-          quad.topRhw = topDepth;
-        }
-        break;
+      break;
+    }
+
+    switch (this->middleHeadgear) {
+    case ACCESSORY_LOVE_CHEEK:
+      if (g_cameraDistance < robeTopLayerThreshold) {
+        quad.bottomRhw = 0.00025f + bottomDepth;
+        quad.topRhw = 0.0001f + topDepth;
+      } else {
+        quad.bottomRhw = 0.00005f + bottomDepth;
+        quad.topRhw = 0.00005f + topDepth;
       }
+      break;
+    case ACCESSORY_CHARLESTON_ANTENNA:
+      if (g_cameraDistance < robeTopLayerThreshold) {
+        quad.bottomRhw = bottomDepth + 0.00009f;
+        quad.topRhw = topDepth - 0.00005f;
+      } else {
+        quad.bottomRhw = bottomDepth;
+        quad.topRhw = topDepth;
+      }
+      break;
+    case ACCESSORY_LITTLE_AQUARIUM:
+      if (g_cameraDistance < robeTopLayerThreshold) {
+        quad.bottomRhw = bottomDepth + 0.000027f + 0.0004f;
+        quad.topRhw = topDepth + 0.000027f + 0.0007f;
+      } else {
+        quad.bottomRhw = bottomDepth + 0.00007f;
+        quad.topRhw = topDepth + 0.00017f;
+      }
+      break;
+    case ACCESSORY_C_BLACK_CAT:
+      if (g_cameraDistance < robeTopLayerThreshold) {
+        quad.bottomRhw = bottomDepth + 0.0002f;
+        quad.topRhw = topDepth + 0.0002f;
+      } else {
+        quad.bottomRhw = bottomDepth + 0.00004f;
+        quad.topRhw = topDepth + 0.00006f;
+      }
+      break;
+    default:
+      if (g_cameraDistance < robeTopLayerThreshold) {
+        quad.bottomRhw = bottomDepth + 0.00003f;
+        quad.topRhw = topDepth + 0.00003f;
+      } else {
+        quad.bottomRhw = bottomDepth;
+        quad.topRhw = topDepth;
+      }
+      break;
     }
     break;
   case SPRITE_LAYER_HEAD_LOW:
     switch (this->lowerHeadgear) {
     case ACCESSORY_JACK_CASTLE_BAT:
-      if (g_cameraDistance < robeTopLayerThreshold) {
-        quad.bottomRhw = 0.0008f + bottomDepth;
-        quad.topRhw = 0.0008f + topDepth;
-      } else {
-        quad.bottomRhw = 0.00019f + bottomDepth;
-        quad.topRhw = 0.00019f + topDepth;
-      }
-      break;
-    case ACCESSORY_FLYING_GALAPAGO:
-      if (g_cameraDistance < robeTopLayerThreshold) {
-        quad.bottomRhw = 0.0008f + bottomDepth;
-        quad.topRhw = 0.0008f + topDepth;
-      } else {
-        quad.bottomRhw = 0.00019f + bottomDepth;
-        quad.topRhw = 0.00019f + topDepth;
-      }
-      break;
-    case ACCESSORY_WHISTLE:
-      if (g_cameraDistance < robeTopLayerThreshold) {
-        quad.bottomRhw = 0.0008f + bottomDepth;
-        quad.topRhw = 0.0008f + topDepth;
-      } else {
-        quad.bottomRhw = 0.00019f + bottomDepth;
-        quad.topRhw = 0.00019f + topDepth;
-      }
-      break;
-    case ACCESSORY_C_PORING_SOAP_PIPE:
       if (g_cameraDistance < robeTopLayerThreshold) {
         quad.bottomRhw = 0.0008f + bottomDepth;
         quad.topRhw = 0.0008f + topDepth;
@@ -182,6 +163,17 @@ void CCharacterRender::OffsetAccessoryLayerDepth(int layer, SpriteQuad& quad, fl
       } else {
         quad.bottomRhw = 0.00013f + bottomDepth;
         quad.topRhw = 0.00013f + topDepth;
+      }
+      break;
+    case ACCESSORY_FLYING_GALAPAGO:
+    case ACCESSORY_WHISTLE:
+    case ACCESSORY_C_PORING_SOAP_PIPE:
+      if (g_cameraDistance < robeTopLayerThreshold) {
+        quad.bottomRhw = 0.0008f + bottomDepth;
+        quad.topRhw = 0.0008f + topDepth;
+      } else {
+        quad.bottomRhw = 0.00019f + bottomDepth;
+        quad.topRhw = 0.00019f + topDepth;
       }
       break;
     case ACCESSORY_SURVIVE_ORB:
@@ -223,16 +215,12 @@ void CCharacterRender::OffsetAccessoryLayerDepth(int layer, SpriteQuad& quad, fl
       farOffset = 0.0001;
     }
 
-    double bottom = bottomDepth;
-    double top = topDepth;
     if (g_cameraDistance < robeTopLayerThreshold) {
-      bottom += nearOffset;
-      top += nearOffset;
+      quad.bottomRhw = static_cast<float>(bottomDepth + nearOffset);
+      quad.topRhw = static_cast<float>(topDepth + nearOffset);
     } else {
-      bottom += farOffset;
-      top += farOffset;
+      quad.bottomRhw = static_cast<float>(bottomDepth + farOffset);
+      quad.topRhw = static_cast<float>(topDepth + farOffset);
     }
-    quad.bottomRhw = static_cast<float>(bottom);
-    quad.topRhw = static_cast<float>(top);
   }
 }

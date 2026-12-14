@@ -608,37 +608,35 @@ void UIFrameWnd::DrawBorder(int x, int y, int width, int height) {
   if (height == 0) {
     height = this->geometry.height;
   }
-  const auto load = [&](const char* name) {
-    return static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(name)));
-  };
+  int i;
+  CBitmapRes* bitmap;
   const int innerWidth = width - 28;
   const int columns = TileCount(innerWidth, 14);
-  for (int i = 0; i < columns; ++i) {
-    auto* bitmap = load("유저인터페이스\\sysbox_mu.bmp");
+  for (i = 0; i < columns; ++i) {
+    bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\sysbox_mu.bmp")));
     this->DrawBitmap(x + 14 + i * 14, y, bitmap, false);
   }
-  auto* bitmap = load("유저인터페이스\\sysbox_lu.bmp");
+  bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\sysbox_lu.bmp")));
   this->DrawBitmap(x, y, bitmap, false);
-  bitmap = load("유저인터페이스\\sysbox_ru.bmp");
+  bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\sysbox_ru.bmp")));
   this->DrawBitmap(x + width - bitmap->image.width, y, bitmap, false);
   const int innerHeight = height - 28;
   const int rows = TileCount(innerHeight, 14);
-  for (int i = 0; i < rows; ++i) {
-    bitmap = load("유저인터페이스\\sysbox_lm.bmp");
+  for (i = 0; i < rows; ++i) {
+    bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\sysbox_lm.bmp")));
     this->DrawBitmap(x, y + 14 + i * 14, bitmap, false);
   }
-  const int top = y + 14;
-  for (int i = 0; i < rows; ++i) {
-    bitmap = load("유저인터페이스\\sysbox_rm.bmp");
-    this->DrawBitmap(x + width - bitmap->image.width, top + i * 14, bitmap, false);
+  for (i = 0; i < TileCount(innerHeight, 14); ++i) {
+    bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\sysbox_rm.bmp")));
+    this->DrawBitmap(x + width - bitmap->image.width, y + 14 + i * 14, bitmap, false);
   }
-  for (int i = 0; i < TileCount(innerWidth, 14); ++i) {
-    bitmap = load("유저인터페이스\\sysbox_md.bmp");
+  for (i = 0; i < TileCount(innerWidth, 14); ++i) {
+    bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\sysbox_md.bmp")));
     this->DrawBitmap(x + 14 + i * 14, y + height - bitmap->image.height, bitmap, false);
   }
-  bitmap = load("유저인터페이스\\sysbox_ld.bmp");
+  bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\sysbox_ld.bmp")));
   this->DrawBitmap(x, y + height - bitmap->image.height, bitmap, false);
-  bitmap = load("유저인터페이스\\sysbox_rd.bmp");
+  bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\sysbox_rd.bmp")));
   this->DrawBitmap(x + width - bitmap->image.width, y + height - bitmap->image.height, bitmap, false);
   {
     unsigned red, green, blue;
@@ -661,12 +659,11 @@ void UIFrameWnd::DrawSkinBox(const char* name, int x, int y, int width, int heig
     height = this->geometry.height;
   }
 
-  const int innerWidth = width - 28;
-  const int columns = TileCount(innerWidth, 14);
+  const int columns = (width - 28) / 14 + ((width - 28) % 14 != 0);
   std::string path = prefix + "mu.bmp";
   for (int i = 0; i < columns; ++i) {
     auto* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
-    this->DrawBitmap(x + 14 + i * 14, y, bitmap, false);
+    this->DrawBitmap(x + (i + 1) * 14, y, bitmap, false);
   }
 
   path = prefix + "lu.bmp";
@@ -674,40 +671,43 @@ void UIFrameWnd::DrawSkinBox(const char* name, int x, int y, int width, int heig
   this->DrawBitmap(x, y, bitmap, false);
   path = prefix + "ru.bmp";
   bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
-  this->DrawBitmap(x - bitmap->image.width + width, y, bitmap, false);
+  this->DrawBitmap(x + width - bitmap->image.width, y, bitmap, false);
 
   path = prefix + "lm.bmp";
-  const int innerHeight = height - 28;
-  const int rows = TileCount(innerHeight, 14);
-  for (int i = 0; i < rows; ++i) {
+  for (int i = 0; i < (height - 28) / 14 + ((height - 28) % 14 != 0); ++i) {
     bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
-    this->DrawBitmap(x, y + 14 + i * 14, bitmap, false);
+    this->DrawBitmap(x, y + (i + 1) * 14, bitmap, false);
   }
   path = prefix + "rm.bmp";
-  for (int i = 0; i < rows; ++i) {
+  for (int i = 0; i < (height - 28) / 14 + ((height - 28) % 14 != 0); ++i) {
     bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
-    this->DrawBitmap(x - bitmap->image.width + width, y + 14 + i * 14, bitmap, false);
+    this->DrawBitmap(x + width - bitmap->image.width, y + (i + 1) * 14, bitmap, false);
   }
   path = prefix + "md.bmp";
-  for (int i = 0; i < columns; ++i) {
+  for (int i = 0; i < (width - 28) / 14 + ((width - 28) % 14 != 0); ++i) {
     bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
-    this->DrawBitmap(x + 14 + i * 14, y - bitmap->image.height + height, bitmap, false);
+    this->DrawBitmap(x + (i + 1) * 14, y + height - bitmap->image.height, bitmap, false);
   }
 
   path = prefix + "ld.bmp";
   bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
-  this->DrawBitmap(x, y - bitmap->image.height + height, bitmap, false);
+  this->DrawBitmap(x, y + height - bitmap->image.height, bitmap, false);
   path = prefix + "rd.bmp";
   bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
-  this->DrawBitmap(x - bitmap->image.width + width, y - bitmap->image.height + height, bitmap, false);
+  this->DrawBitmap(x + width - bitmap->image.width, y + height - bitmap->image.height, bitmap, false);
 
-  this->FillRegion(x + 14, y + 14, innerWidth, innerHeight, bitmap->Pixel(1, 1));
+  const int innerWidth = width - 28;
+  const int innerHeight = height - 28;
+  const int left = x + 14;
+  const std::uint32_t pixel = bitmap->Pixel(1, 1);
+  const int top = y + 14;
+  this->FillRegion(left, top, innerWidth, innerHeight, pixel);
   if (customColor) {
-    this->FillRegion(x + 14, y + 14, innerWidth, innerHeight, color);
+    this->FillRegion(left, top, innerWidth, innerHeight, color);
   } else {
     unsigned red, green, blue;
     g_skinInfo.PaletteChannels(2, 2, red, green, blue);
-    this->FillRegion(x + 14, y + 14, innerWidth, innerHeight, RGB(red, green, blue));
+    this->FillRegion(left, top, innerWidth, innerHeight, RGB(red, green, blue));
   }
 }
 
@@ -716,6 +716,16 @@ __forceinline void UIMessageBox::FormatCountdown() {
   char text[512];
   std::sprintf(text, this->format.c_str(), this->remaining);
   this->messageText = text;
+}
+
+// INLINED
+static int UIX(int x) {
+  return (g_renderer->viewport.width - 640) / 2 + x;
+}
+
+// INLINED
+static int UIY(int y) {
+  return (g_renderer->viewport.height - 480) / 2 + y;
 }
 
 // OFFSET: 0x008A7350
@@ -741,8 +751,7 @@ void UIMessageBox::Configure(
   this->SetSize(width, height);
   this->OnCreate(width, height);
   this->OnSize(width, height);
-  int y = (g_renderer->viewport.height - 480) / 2 + 180;
-  this->Move((g_renderer->viewport.width - 640) / 2 + 185, y);
+  this->Move(UIX(185), UIY(180));
   int inset = 0;
 
   if (icon) {
@@ -758,10 +767,15 @@ void UIMessageBox::Configure(
   this->viewer->Configure(inset + 10, 22, width - inset - 20, height - 55, 0);
   unsigned red, green, blue;
   g_skinInfo.PaletteChannels(2, 2, red, green, blue);
-  this->viewer->SetBackgroundColor(RGB(red, green, blue) | 0xFF000000u);
+  const COLORREF rgb = RGB(red, green, blue);
+  this->viewer->SetBackgroundColor(rgb | 0xFF000000u);
   this->AddChild(this->viewer);
   this->viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(this->messageText.data()), static_cast<int>(static_cast<double>(width) / 7.5), 0, 0);
-  this->m_message0 = type != MESSAGE_BOX_YES_NO ? ID_CANCEL : ID_NO;
+  if (type == MESSAGE_BOX_YES_NO) {
+    this->m_message0 = ID_NO;
+  } else {
+    this->m_message0 = ID_CANCEL;
+  }
 
   const std::string prefix(g_uiTexturePathPrefix);
   const char* names[3][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}};
@@ -783,8 +797,8 @@ void UIMessageBox::Configure(
     break;
   }
   case MESSAGE_BOX_OK: {
-    auto* button = new UIBitmapButton();
     int x = width - 46;
+    auto* button = new UIBitmapButton();
     button->SetBitmap((prefix + names[0][0] + ".bmp").c_str(), 0, 0);
     button->SetBitmap((prefix + names[0][1] + ".bmp").c_str(), 1, 0);
     button->SetBitmap((prefix + names[0][2] + ".bmp").c_str(), 2, 0);
@@ -796,10 +810,8 @@ void UIMessageBox::Configure(
     break;
   }
   case MESSAGE_BOX_YES_NO: {
-    int x = width - 91;
-
     for (int index = 1; index < 3; ++index) {
-      positions[index][0] = x;
+      positions[index][0] = width - 91 + (index - 1) * 45;
       auto* button = new UIBitmapButton();
       button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
       button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
@@ -808,13 +820,12 @@ void UIMessageBox::Configure(
       button->Move(positions[index][0], positions[index][1]);
       button->SetId(ids[index]);
       this->AddChild(button);
-      x += 45;
     }
 
     if (defaultAccept) {
-      this->m_message0 = ID_YES;
+      this->m_message0 = ids[1];
     } else {
-      this->m_message0 = ID_NO;
+      this->m_message0 = ids[2];
     }
     this->m_message1 = 188;
     break;
@@ -951,9 +962,10 @@ int UIMonsterInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, st
 // OFFSET: 0x008C1DB0
 // FUNCTION: fn_11817
 int UITalkboxTrapInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  const std::intptr_t arg = a;
   switch (message) {
   case UM_COMMAND:
-    switch (a) {
+    switch (arg) {
     case ID_OK: {
       TalkboxTrapRequest request;
       request.target.skillId = this->target.skillId;
@@ -970,7 +982,7 @@ int UITalkboxTrapInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
     return 0;
   case UM_SET_SKILL_INFO:
   {
-    const auto* target = reinterpret_cast<const TalkboxTrapTarget*>(a);
+    const auto* target = reinterpret_cast<const TalkboxTrapTarget*>(arg);
     this->target.skillId = target->skillId;
     this->target.cellX = target->cellX;
     this->target.cellY = target->cellY;
@@ -978,7 +990,7 @@ int UITalkboxTrapInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
   }
     return 0;
   default:
-    return UIFrameWnd::SendMsg(sender, message, a, b, c, d);
+    return UIFrameWnd::SendMsg(sender, message, arg, b, c, d);
   }
 }
 
@@ -1477,36 +1489,38 @@ int UINoticeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
             }
           }
         }
+        std::fwrite(&position, 1, 1, file);
+        std::fclose(file);
       } else {
         position = 255;
+        std::fwrite(&position, 1, 1, file);
+        std::fclose(file);
       }
 
-      std::fwrite(&position, 1, 1, file);
-      std::fclose(file);
       g_windowMgr.CloseWindow(WID_NOTICEWND);
-      return 0;
+      break;
     }
     }
-    break;
+    return 0;
   case UM_SCROLLVERT:
   case UM_SCROLLVERTPAGEUP:
   case UM_SCROLLVERTPAGEDOWN: {
     const int previous = this->m_scroll;
+    int& scroll = this->m_scroll;
     if (message == UM_SCROLLVERTPAGEUP) {
-      this->m_scroll = previous - 1;
+      scroll = previous - 1;
     } else if (message == UM_SCROLLVERTPAGEDOWN) {
-      this->m_scroll = previous + 1;
+      scroll = this->m_scroll + 1;
     } else {
-      this->m_scroll = previous + static_cast<int>(a);
+      scroll = previous + static_cast<int>(a);
     }
 
-    const int index = this->m_index;
-    if (this->m_scroll > this->m_bottomPositions[index] - 19) {
-      this->m_scroll = this->m_bottomPositions[index] - 19;
+    if (scroll > this->m_bottomPositions[this->m_index] - 19) {
+      scroll = this->m_bottomPositions[this->m_index] - 19;
     }
 
-    if (this->m_scroll < this->m_scrollPositions[index]) {
-      this->m_scroll = this->m_scrollPositions[index];
+    if (scroll < this->m_scrollPositions[this->m_index]) {
+      scroll = this->m_scrollPositions[this->m_index];
     }
 
     this->LoadNotice();
@@ -1515,8 +1529,6 @@ int UINoticeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
   default:
     return UIFrameWnd::SendMsg(sender, message, a, b, c, d);
   }
-
-  return 0;
 }
 
 // OFFSET: 0x008BB070
@@ -1532,16 +1544,16 @@ void UINoticeWnd::OnWheel(int delta) {
 // OFFSET: 0x008A8AD0
 // FUNCTION: fn_11715
 void UIPayConfirmWnd::Configure(const std::string& text, int itemId) {
-  UIMessageBox::Configure(text.c_str(), 2, 187, 0, LookupMessage(MSI_WARNING), 0xDC, 0x85, 1, nullptr);
+  UIMessageBox::Configure(text.c_str(), 2, 187, 0, LookupMessage(MSI_WARNING), 220, 133, 1, nullptr);
 
-  this->viewer->Resize(0xA5, 0x50);
-  this->viewer->Move(7, 0x17);
+  this->viewer->Resize(165, 80);
+  this->viewer->Move(7, 23);
   this->viewer->SetBackgroundColor(0xFFFF00FF);
 
   auto& children = this->m_children;
   auto accept = std::find_if(children.begin(), children.end(), [](UIWindow* child) { return child->geometry.id == ID_YES; });
   if (children.end() != accept) {
-    (*accept)->Move(0x59, 0x6D);
+    (*accept)->Move(89, 109);
   }
 
   auto cancel = std::find_if(children.begin(), children.end(), [](UIWindow* child) { return child->geometry.id == ID_NO; });
@@ -1551,7 +1563,7 @@ void UIPayConfirmWnd::Configure(const std::string& text, int itemId) {
     button->SetBitmap("유저인터페이스\\basic_interface\\sys_close_on.bmp", 1, 0);
     button->SetBitmap("유저인터페이스\\basic_interface\\sys_close_on.bmp", 2, 0);
     button->Resize(button->BitmapWidth(), button->BitmapHeight());
-    button->Move(this->geometry.width - 0xE, 3);
+    button->Move(this->geometry.width - 14, 3);
   }
 
   std::string resource(FindItemDescription(itemId).identifiedResource);
@@ -2478,8 +2490,8 @@ int UIReplayRECControlWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
     this->UpdateRecordTime();
     return 0;
   case UM_SETPOS:
-    Replay::Instance().recordingState = this->geometry.x;
-    Replay::Instance().playbackState = this->geometry.y;
+    Replay::Instance().cipherState.recordingState = this->geometry.x;
+    Replay::Instance().cipherState.playbackState = this->geometry.y;
     return 0;
   case UM_REFRESH:
     this->Invalidate();
@@ -2593,7 +2605,7 @@ void UIChatRoomWnd::WriteChatToFile() {
 std::vector<unsigned char> UIChatRoomWnd::SerializeReplayData() {
   std::vector<unsigned char> records;
   AppendRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_CHAT_ROOM_BEGIN, nullptr, 0));
-  AppendRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_CHAT_ROOM_SAVED, this->saved, 0x10));
+  AppendRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_CHAT_ROOM_SAVED, this->saved, 16));
   AppendRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_CHAT_ROOM_TITLE, this->info.title.data(), static_cast<std::uint32_t>(this->info.title.size())));
   AppendRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_CHAT_ROOM_PASSWORD, this->info.password.data(), static_cast<std::uint32_t>(this->info.password.size())));
   AppendRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_CHAT_ROOM_TYPE, &this->info.type, 4));
@@ -4054,7 +4066,9 @@ void UIFrameWnd::DrawSkinBox(const char* name, int x, int y, int width, int heig
     this->FillRegion(left, top, innerWidth, height - 28, RGB(red, green, blue));
   }
 
-  const int columns = TileCount(innerWidth, 14);
+  const std::div_t columnTiles = std::div(innerWidth, 14);
+  const int columnExtra = columnTiles.rem != 0;
+  const int columns = columnTiles.quot + columnExtra;
   for (int i = 0; i < columns; ++i) {
     auto* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((prefix + "mu.bmp").c_str())));
     this->DrawBitmap(left + i * 14, y, bitmap, false);
@@ -4095,16 +4109,6 @@ void UIFrameWnd::DrawSkinBox(const char* name, int x, int y, int width, int heig
   }
 }
 
-// INLINED
-static int AutoreturnLeft(int x) {
-  return (g_renderer->viewport.width - 640) / 2 + x;
-}
-
-// INLINED
-static int AutoreturnTop(int y) {
-  return (g_renderer->viewport.height - 480) / 2 + y;
-}
-
 // OFFSET: 0x008A8280
 // FUNCTION: fn_11714
 void UIMessageBoxAutoreturn::Configure(const char* text, int timeout) {
@@ -4128,7 +4132,7 @@ void UIMessageBoxAutoreturn::Configure(const char* text, int timeout) {
   this->SetSize(280, 120);
   this->OnCreate(280, 120);
   this->OnSize(280, 120);
-  this->Move(AutoreturnLeft(185), AutoreturnTop(180));
+  this->Move(UIX(185), UIY(180));
 
   this->viewer = new UITextViewer();
   this->viewer->Configure(10, 22, 260, 48, 0);

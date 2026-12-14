@@ -592,13 +592,12 @@ void CGameActor::UpdateGaugePositions() {
         this->render.screenX - 30,
         static_cast<int>(static_cast<float>(this->render.screenY) - s_gaugeOffsetY * this->render.distanceScale)
       );
-      const std::uint32_t total = this->skillRechargeEndTick - this->skillRechargeStartTick;
-      const std::uint32_t elapsed = timeGetTime() - this->skillRechargeStartTick;
+      const std::int64_t total = this->skillRechargeEndTick - this->skillRechargeStartTick;
+      std::int64_t elapsed = timeGetTime() - this->skillRechargeStartTick;
       if (elapsed > total) {
-        static_cast<UIRechargeGage*>(this->actorWindows[3])->SetValues(total, total);
-      } else {
-        static_cast<UIRechargeGage*>(this->actorWindows[3])->SetValues(elapsed, total);
+        elapsed = total;
       }
+      static_cast<UIRechargeGage*>(this->actorWindows[3])->SetValues(static_cast<int>(elapsed), static_cast<int>(total));
     }
   }
 
@@ -1136,16 +1135,6 @@ void CGameActor::ResetTransformJobs() {
   this->transformJobs[2] = -1;
   this->monsterTransformJob = -1;
   this->transformPriority = 0;
-}
-
-// OFFSET: 0x00CADC90
-// FUNCTION: fn_21065
-__declspec(noinline) bool CSession::IsMonsterClass(int job) {
-  if ((job > JT_MON_BEGIN && job < JT_MONSTER_LAST) ||
-      static_cast<unsigned int>(job - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
-    return true;
-  }
-  return false;
 }
 
 // OFFSET: 0x00CADC80

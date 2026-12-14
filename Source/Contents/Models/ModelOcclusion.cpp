@@ -9,10 +9,10 @@ namespace {
   }
 
   // INLINED
-  __forceinline int ClipSlab(const float* ray, float deltaX, float deltaY, float deltaZ, const float* direction, float radius, float& near, float& far) {
-    const float d0 = direction[0];
-    const float d1 = direction[1];
-    const float d2 = direction[2];
+  __forceinline int ClipSlab(const float* ray, float deltaX, float deltaY, float deltaZ, const vector3d& direction, const float& radius, float& near, float& far) {
+    const float d0 = direction.x;
+    const float d1 = direction.y;
+    const float d2 = direction.z;
     const float x = deltaX * d0;
     const float y = deltaY * d1;
     const float distance = (y + x) + deltaZ * d2;
@@ -49,18 +49,16 @@ __declspec(noinline) int Intersects(const float* ray, const OrientedBounds& boun
   float far = 999999.0f;
   const float deltaX = bounds.center[0] - ray[0];
   const float deltaY = bounds.center[1] - ray[1];
-  const float deltaZ = bounds.center[2] - ray[2];
 
-  auto& axesRef = bounds.axes;
-  if (!ClipSlab(ray, deltaX, deltaY, deltaZ, axesRef[0], bounds.halfSize[0], near, far)) {
+  if (!ClipSlab(ray, deltaX, deltaY, bounds.center[2] - ray[2], bounds.u, bounds.halfSize[0], near, far)) {
     return 0;
   }
 
-  if (!ClipSlab(ray, deltaX, deltaY, deltaZ, axesRef[1], bounds.halfSize[1], near, far)) {
+  if (!ClipSlab(ray, deltaX, deltaY, bounds.center[2] - ray[2], bounds.v, bounds.halfSize[1], near, far)) {
     return 0;
   }
 
-  if (!ClipSlab(ray, deltaX, deltaY, deltaZ, axesRef[2], bounds.halfSize[2], near, far)) {
+  if (!ClipSlab(ray, deltaX, deltaY, bounds.center[2] - ray[2], bounds.w, bounds.halfSize[2], near, far)) {
     return 0;
   }
 

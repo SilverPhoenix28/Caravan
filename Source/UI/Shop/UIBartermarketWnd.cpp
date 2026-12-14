@@ -214,12 +214,12 @@ int UIBarterItemPurchaseWnd::GetInventoryItemCount(int itemId) {
 // FUNCTION: fn_18076
 __declspec(noinline) ITEM_INFO BarterMarketItem::ToItemInfo() const {
   ITEM_INFO item;
-  item.identity[0] = this->itemType;
+  item.itemType = this->itemType;
   item.quantity = this->value;
-  item.prices[0] = this->price;
+  item.price = this->price;
   item.itemId = this->name;
   item.identified = 1;
-  item.identity[2] = this->location;
+  item.location = this->location;
   item.sprite = this->viewSprite;
   return item;
 }
@@ -228,14 +228,14 @@ __declspec(noinline) ITEM_INFO BarterMarketItem::ToItemInfo() const {
 // FUNCTION: fn_18077
 __declspec(noinline) ITEM_INFO BarterMarketEntry::ToItemInfo() const {
   ITEM_INFO item;
-  item.identity[0] = this->field_0;
+  item.itemType = this->field_0;
   item.quantity = this->value;
-  item.prices[0] = this->field_8;
+  item.price = this->field_8;
   item.itemId = this->name;
   item.refiningLevel = this->refine;
   item.identified = 1;
   item.priceFactor = static_cast<std::uint16_t>(this->factor);
-  item.identity[2] = this->location;
+  item.location = this->location;
   item.sprite = this->viewSprite;
   return item;
 }
@@ -557,34 +557,29 @@ int UIBarterItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     }
 
-    const char* message;
-    char buffer[200];
     CBarterMarketItemMgr* itemMgr = g_barterMarketItemMgr;
     if (itemMgr->HasItemByName(mode->drag.name) == true) {
-      int messageId = 0;
       if (g_session.IsEquipItemType(mode->drag.type) == true) {
         mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
-        messageId = MSI_EQUIPITEM_OLNY_ONE;
+        g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_EQUIPITEM_OLNY_ONE)), 255, 0, 0, 0);
+        return 0;
       } else if (g_session.IsShadowItemType(mode->drag.type) == true) {
         mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
-        messageId = MSI_BUY_ONE_AT_A_TIME;
-      }
-      if (messageId != 0) {
         g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-        message = LookupMessage(messageId);
-        goto notice;
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BUY_ONE_AT_A_TIME)), 255, 0, 0, 0);
+        return 0;
       }
     }
 
     itemMgr = g_barterMarketItemMgr;
     if (mode->drag.quantity + itemMgr->GetAllItemValueByName(mode->drag.name) > 30000) {
+      char buffer[200];
       std::memset(buffer, 0, sizeof(buffer));
       StringFormat(buffer, 200, static_cast<std::size_t>(-1), LookupMessage(MSI_LIMIT_BUY_ITEM2), 30000);
       g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-      message = buffer;
-    notice:
-      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 255, 0, 0, 0);
-      break;
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(buffer), 255, 0, 0, 0);
+      return 0;
     }
 
     const int amountById = g_barterMarketItemMgr->GetAmountById(mode->drag.barterId);
@@ -621,7 +616,7 @@ int UIBarterItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intptr_
     switch (a) {
     case ID_OK:
       if (!this->Purchase()) {
-        return 0;
+        break;
       }
       mode->SendMsg(MM_NPC_BARTER_MARKET_PURCHASE, 0, 0, 0, 0);
       mode->SendMsg(MM_RELEASE_QUEST, 0, 0, 0, 0);
@@ -639,16 +634,22 @@ int UIBarterItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     }
 
-    int width = b <= 320 ? static_cast<int>(b) : 320;
-    int height = c <= 336 ? static_cast<int>(c) : 336;
+    int width = static_cast<int>(b);
+    int height = static_cast<int>(c);
+    if (width > 320) {
+      width = 320;
+    }
+    if (height > 336) {
+      height = 336;
+    }
     if (width < 232) {
       width = 232;
     }
     if (height < 120) {
       height = 120;
     }
-    height = (height - 120) / 32 * 32 + 120;
     width = (width - 280) / 32 * 32 + 280;
+    height = (height - 120) / 32 * 32 + 120;
 
     if (width != this->geometry.width || height != this->geometry.height) {
       this->Resize(width, height);
@@ -854,7 +855,7 @@ void UIBarterItemPurchaseWnd::Paint() {
       unsigned hoverGreen;
       unsigned hoverBlue;
       g_skinInfo.PaletteChannels(6, 2, hoverRed, hoverGreen, hoverBlue);
-      this->FillRegion(x + 72, y + 19, 0xBF, 0x1C, RGB(hoverRed, hoverGreen, hoverBlue));
+      this->FillRegion(x + 72, y + 19, 191, 28, RGB(hoverRed, hoverGreen, hoverBlue));
     }
 
     const ITEM_INFO item = it->ToItemInfo();
@@ -923,9 +924,9 @@ void UIBartermarketWnd::Paint() {
   g_skinInfo.PaletteChannels(2, 2, red, green, blue);
   this->FillRegion(72, 17, columns * 32 - 32, rows * 32, RGB(red, green, blue));
 
+  int visible = 0;
   int index = 0;
   std::list<BarterMarketItem> items = *g_barterMarketItemMgr->GetItems();
-  int visible = 0;
   for (std::list<BarterMarketItem>::iterator it = items.begin(); it != items.end(); ++it, ++index) {
     if (index < this->scroll * this->columns) {
       continue;
@@ -938,29 +939,28 @@ void UIBartermarketWnd::Paint() {
       unsigned hoverGreen;
       unsigned hoverBlue;
       g_skinInfo.PaletteChannels(6, 2, hoverRed, hoverGreen, hoverBlue);
-      this->FillRegion(x + 72, y + 19, this->geometry.width - 0x58, 0x1C, RGB(hoverRed, hoverGreen, hoverBlue));
+      this->FillRegion(x + 72, y + 19, this->geometry.width - 88, 28, RGB(hoverRed, hoverGreen, hoverBlue));
     }
 
-    const int iconY = y + 21;
     if (it->flag_38 == true) {
-      this->DrawItemIcon(x + 44, iconY, it->ToItemInfo(), 0);
+      this->DrawItemIcon(x + 44, (y + 21), it->ToItemInfo(), 0);
     } else {
-      this->DrawItemAndQuantity(x + 44, iconY, it->ToItemInfo(), 0, 0);
+      this->DrawItemAndQuantity(x + 44, (y + 21), it->ToItemInfo(), 0, 0);
     }
     DrawEntryItemName(this, x + 76, y + 29, 120, it->ToItemInfo());
     char iconId[64];
     StringFormat(iconId, sizeof(iconId), static_cast<std::size_t>(-1), "%d", it->currencyItemId);
-    this->DrawItemIconFromId(this->geometry.width - 70, iconY, iconId, 1);
+    this->DrawItemIconFromId(this->geometry.width - 70, (y + 21), iconId, 1);
     if (it->currencyAmount > 0) {
       char amount[64];
       const int bytes = StringFormat(amount, sizeof(amount), static_cast<std::size_t>(-1), "%d", it->currencyAmount);
       this->DrawRightAlignedText(this->geometry.width - 25, y + 29, amount, bytes, 0, 12, 0, 0);
     }
 
-    if (++visible == this->visibleRows * this->columns) {
-      ++index;
+    if (visible + 1 == this->visibleRows * this->columns) {
       break;
     }
+    ++visible;
   }
 }
 

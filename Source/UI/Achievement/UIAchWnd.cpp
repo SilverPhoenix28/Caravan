@@ -223,12 +223,13 @@ void UIAchievementWnd::CreateTab() {
   tab->tabWidth = 102;
   tab->groupHeight = 40;
   tab->subHeight = 26;
+  tab->tabState = 0;
   tab->selectedGroupColor = 0x9C1810;
   tab->groupColor = 0x9C6B5A;
   tab->selectedSubColor = 0x9B6A59;
   tab->subColor = 0x9B6A59;
-  tab->tabState = 0;
-  tab->ClearGroups();
+  UIAchTab* tabs[1] = {tab};
+  tabs[0]->ClearGroups();
 
   tab->scrollBar = new UIAchScrollBar();
   tab->scrollBar->Configure(tab->scrollBarX, 0, 1, tab->visibleSubs * tab->subHeight);
@@ -805,12 +806,12 @@ void UIAchListWnd::UpdateScroll() {
 
   for (int index = 0; index < this->rowCount; ++index) {
     UIButton* button = this->buttons[index];
-    if (static_cast<unsigned>(this->firstRow + index) >= this->achievementList->size()) {
+    if (static_cast<size_t>(this->firstRow + index) >= this->achievementList->size()) {
       button->SetDisabled(1);
-      button->Invalidate();
+      this->buttons[index]->Invalidate();
     } else {
       button->SetDisabled(0);
-      button->Invalidate();
+      this->buttons[index]->Invalidate();
     }
   }
 }
@@ -1467,11 +1468,11 @@ void UIAchViewWnd::UpdateInfo() {
 
     for (unsigned int index = 0; index < this->info->rewards.size(); ++index) {
       this->conditions[index]->Show(WINDOW_VISIBLE);
-      this->conditions[index]->SetId(this->info->rewards[index].conditionId);
+      this->conditions[index]->SetId((this->info->rewards.begin() + index)->conditionId);
 
       if (this->info->progressMode == 1) {
         const int progress = record.objectives[index];
-        const int target = this->info->rewards[index].targetCount;
+        const int target = (this->info->rewards.begin() + index)->targetCount;
         const std::string text = FormatOwnedString("%s ( %d / %d )", this->info->rewards[index].text.c_str(), progress, target);
         this->conditions[index]->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(text.c_str()), 56, 0, 0);
         this->gauges[index]->Show(WINDOW_VISIBLE);

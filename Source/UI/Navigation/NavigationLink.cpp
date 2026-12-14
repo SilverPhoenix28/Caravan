@@ -853,7 +853,8 @@ int CCreateLineInfo::LayoutEmotion(int x, const std::string& text) {
           emotion->m_animation = data->actionIndex;
           emotion->Invalidate();
           emotion->m_maxLoops = loops;
-          emotion->m_loops = 1;
+          unsigned& currentLoops = emotion->m_loops;
+          currentLoops = 1;
           int position = x;
           if (emotion->geometry.width + position > this->m_width) {
             this->NewLine();
@@ -1202,11 +1203,19 @@ UITextButton* CCreateLineInfo::CreateLinkWindow(const std::string& text, const s
   }
 
   const int width = MeasureText(this->m_parent, text, style).cx;
-  const std::uint32_t color = type == LINE_SEGMENT_URL ? 0xE6A300 : 0xF4934A;
-  const std::uint32_t hoverColor = type == LINE_SEGMENT_URL ? 0xEFB700 : 0xFF7864;
+  std::pair<std::uint32_t, std::uint32_t> colors;
+  switch (type) {
+  case LINE_SEGMENT_URL:
+    colors = std::make_pair(0xE6A300u, 0xEFB700u);
+    break;
+  default:
+    colors = std::make_pair(0xF4934Au, 0xFF7864u);
+    break;
+  }
+
   UITextButton* button = new UITextButton();
-  button->Configure(text.c_str(), color, 0, 12, 0, 1);
-  button->m_hoverColor = hoverColor;
+  button->Configure(text.c_str(), colors.first, 0, 12, 0, 1);
+  button->m_hoverColor = colors.second;
   button->SetId(type);
   button->ResizeToTextClipped(width + 1, button->geometry.height);
 
@@ -1274,7 +1283,7 @@ void ShowTextButtonItem(UITextButton* button) {
   const int index = std::atoi(button->GetLine(1).c_str());
   ITEM_INFO item;
   item.identified = 1;
-  item.identity[0] = static_cast<std::uint32_t>(index);
+  item.itemType = static_cast<std::uint32_t>(index);
   item.itemId = itemId;
   UIWindow* window = g_windowMgr.EnsureWindow(WID_ITEMCOLLECTIONWND);
   if (window) {
@@ -1626,11 +1635,9 @@ void CCreateLineInfo::ArrangeLines() {
   for (auto lineIt = this->m_lines.begin(); lineIt != this->m_lines.end(); ++lineIt) {
     std::vector<UIWindow*>& line = lineIt->windows;
     unsigned lineHeight = 0;
-    unsigned maxHeight = 0;
-    for (UIWindow* window : line) {
-      lineHeight = static_cast<unsigned>(window->geometry.height) > maxHeight ? window->geometry.height : maxHeight;
-      maxHeight = lineHeight;
-    }
+    std::for_each(line.begin(), line.end(), [&lineHeight](UIWindow* window) {
+      lineHeight = static_cast<unsigned>(window->geometry.height) > lineHeight ? window->geometry.height : lineHeight;
+    });
 
     switch (this->m_align) {
     case TEXT_ALIGN_LEFT: {
@@ -1827,7 +1834,7 @@ bool NavigationLinkParser::HasUnownedItemLink(std::string text) {
       continue;
     }
 
-    const bool unowned = !(g_session.LookupClientItem(itemId, 0).identity[1] > 0 || g_session.HasItemId(itemId) ||
+    const bool unowned = !(g_session.LookupClientItem(itemId, 0).itemIndex > 0 || g_session.HasItemId(itemId) ||
                            g_session.HasItem1740Number(itemId));
     if (!unowned) {
       offset += static_cast<int>(link.size() + g_parserItemLinkTag.size() + g_parserItemLinkCloseTag.size());

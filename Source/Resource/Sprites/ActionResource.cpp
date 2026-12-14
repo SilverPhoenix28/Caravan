@@ -22,7 +22,6 @@ namespace {
 
 // INLINED
 CActRes::~CActRes() = default;
-
 // OFFSET: 0x00745FB0
 // FUNCTION: fn_07767
 CActRes::CActRes() {
@@ -59,7 +58,8 @@ bool CActRes::Load(const char* name) {
   RECT range2;
 
   if (!file.Open(name, 0, true, false)) {
-    ShowErrorDialog((std::string("Cannot find File : ") + std::string(name)).c_str(), 0);
+    const char* message = "Cannot find File : ";
+    ShowErrorDialog((std::string(message) + std::string(name)).c_str(), 0);
     return false;
   }
 
@@ -70,19 +70,16 @@ bool CActRes::Load(const char* name) {
     unsigned char reserved[10];
   } header;
   file.Read(&header, sizeof(header));
-
   if (header.magic != 0x4341) {
     ShowErrorDialog("Illegal file format", 0);
     ShowErrorDialog(name, 0);
     file.Close();
-
     return false;
   }
 
   std::string spriteName(name);
   spriteName.resize(spriteName.size() - 4);
   spriteName.append(".spr", 4);
-
   if (header.version > 0x0205) {
     ShowErrorDialog("Unsupported Version. Content may be corrupted", 0);
     file.Close();
@@ -90,13 +87,11 @@ bool CActRes::Load(const char* name) {
   }
 
   this->InitializeAnimations(header.count);
-
   for (unsigned animationIndex = 0; animationIndex < this->animations.size(); ++animationIndex) {
     std::vector<ActionFrame>& animation = this->animations[animationIndex].frames;
     int frameCount;
     file.Read(&frameCount, sizeof(frameCount));
     animation.resize(frameCount);
-
     for (int frameIndex = 0; frameIndex < frameCount; ++frameIndex) {
       file.Read(&range1, sizeof(range1));
       file.Read(&range2, sizeof(range2));
@@ -150,30 +145,28 @@ bool CActRes::Load(const char* name) {
 
           if (legacy.image != -1) {
             auto* sprite = static_cast<CSprRes*>(ResourceMgr::Instance().Load(spriteName.c_str()));
-
             if (sprite) {
               const SpriteRleImage* image = sprite->images[cell.imageType][cell.image];
 
               if (image) {
-                this->ReCalcClipXY(&cell, image->width, image->height, image->doubleWidth, image->doubleHeight);
+                const int width = image->width;
+                const int height = image->height;
+                this->ReCalcClipXY(&cell, width, height, image->doubleWidth, image->doubleHeight);
               }
             }
           }
         } else {
           file.Read(&cell, sizeof(cell));
-
           if (header.version >= 0x0205) {
             int imageWidth;
             int imageHeight;
             file.Read(&imageWidth, sizeof(imageWidth));
             file.Read(&imageHeight, sizeof(imageHeight));
-
             if (cell.image != -1) {
               this->ReCalcClipXY(&cell, imageWidth, imageHeight, 0, 0);
             }
           } else if (cell.image != -1) {
             auto* sprite = static_cast<CSprRes*>(ResourceMgr::Instance().Load(spriteName.c_str()));
-
             if (sprite) {
               const SpriteRleImage* image = sprite->images[cell.imageType][cell.image];
 
@@ -187,7 +180,6 @@ bool CActRes::Load(const char* name) {
 
       if (header.version >= 0x0200) {
         file.Read(&frame.sound, sizeof(frame.sound));
-
         if (header.version == 0x0200) {
           frame.sound = -1;
         }
@@ -198,7 +190,6 @@ bool CActRes::Load(const char* name) {
         file.Read(&count, sizeof(count));
         frame.anchorCount = count;
         frame.anchors.resize(static_cast<unsigned>(count));
-
         for (int index = 0; index < count; ++index) {
           ActionAnchor records[2];
           file.Read(&records[0].attachmentId, 16);
@@ -212,7 +203,6 @@ bool CActRes::Load(const char* name) {
     int count;
     file.Read(&count, sizeof(count));
     this->sounds.resize(static_cast<unsigned>(count));
-
     for (int index = 0; index < count; ++index) {
       char sound[40];
       file.Read(sound, sizeof(sound));

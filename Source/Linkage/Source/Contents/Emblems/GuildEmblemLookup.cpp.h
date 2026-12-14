@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 
 #include "Contents/Guild/GuildMgr.h"
@@ -9,12 +10,11 @@
 #include <map>
 
 extern template std::string::basic_string(const std::string&);
-
+extern template std::string::basic_string(std::_String_constructor_concat_tag, const std::string&, const char*, std::size_t, const char*, std::size_t);
 using GuildTree = std::_Tree<std::_Tmap_traits<unsigned int, CGuild, std::less<unsigned int>, std::allocator<std::pair<const unsigned int, CGuild>>, false>>;
 extern template std::_Tree_find_result<std::_Tree_node<std::pair<const unsigned int, CGuild>, void*>*> GuildTree::_Find_lower_bound<unsigned int>(const unsigned int&) const;
 template std::_Tree_find_result<std::_Tree_node<std::pair<const unsigned int, CGuild>, void*>*>
 std::map<unsigned int, CGuild>::_Mybase::_Find_lower_bound<unsigned int>(const unsigned int&) const;
-
 template <>
 // OFFSET: 0x0065EFA0
 // FUNCTION: fn_05182

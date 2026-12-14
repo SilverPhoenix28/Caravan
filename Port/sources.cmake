@@ -58,6 +58,8 @@ set(RODECOMP_PORT_REPLACED
   "Source/UI/Party/MiniPartyPlacement.cpp;client/linkage/MiniPartyPlacement.cpp"
   # Emits CSession::GetTraitStat, defined inline there and called elsewhere.
   "Source/UI/Acceptance/UIChooseSellBuyWnd.cpp;client/linkage/UIChooseSellBuyWnd.cpp"
+  # Keeps the excluded browser's COM header (IDispatch) out of the unit.
+  "Source/Contents/Effects/Skills/HitLineEffect.cpp;client/linkage/HitLineEffect.cpp"
 )
 if(APPLE)
   list(APPEND RODECOMP_PORT_REPLACED

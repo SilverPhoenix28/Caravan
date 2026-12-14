@@ -48,7 +48,6 @@ const wchar_t g_stoveCategoryIdA[] = L"44C71118750747D";
 // STRING: st_01260
 const wchar_t g_stoveCategoryIdB[] = L"14A6891F90E24D7";
 
-
 // OFFSET: 0x0063EEE0
 // FUNCTION: fn_04800
 void CStoveMgr::FetchAllProducts() {
@@ -62,7 +61,6 @@ void CStoveMgr::FetchAllProducts() {
     Base_RunCallback();
     Sleep(200);
   } while (g_stoveWaitingCallback);
-
   g_session.ClearInventoryCategoryItems(9);
   Stove::PCSDK::IAP::StovePCFetchProductParam categoryParam;
   if (this->m_environment == 2) {
@@ -205,7 +203,6 @@ void OnStoveShutdown(Stove::PCSDK::CallbackResult callbackResult, Stove::PCSDK::
   static_cast<const ShutdownCallback*>(nullptr)->operator()(callbackResult, shutdown);
 }
 
-
 // OFFSET: 0x0063AAE0
 // FUNCTION: fn_04778
 CStoveMgr::CStoveMgr()
@@ -231,8 +228,7 @@ CStoveMgr* g_stoveMgr;
 // FUNCTION: fn_04781
 void ShutdownCallback::operator()(Stove::PCSDK::CallbackResult callbackResult, Stove::PCSDK::Base::StovePCShutdown shutdown) const {
   if (callbackResult.GetResult().IsSuccessful()) {
-    std::string message =
-        EncodeText(CP_ACP, std::wstring(reinterpret_cast<const Stove::PCSDK::Base::StovePCLogEvent&>(shutdown).GetCategory1()));
+    std::string message = EncodeText(CP_ACP, std::wstring(reinterpret_cast<const Stove::PCSDK::Base::StovePCLogEvent&>(shutdown).GetCategory1()));
     if (reinterpret_cast<const Stove::PCSDK::Base::StovePCToken&>(shutdown).GetAccessToken() == nullptr) {
       const char* caption = OBFUSCATE_TEXT("메시지", 0x91E147EBBD47C39FULL);
       MessageBoxA(hWnd, message.c_str(), caption, MB_OK);
@@ -266,10 +262,10 @@ void FetchProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackResu
     for (unsigned int index = 0; index < count; ++index) {
       const Stove::PCSDK::IAP::StovePCProduct& product = products[index];
       ITEM_INFO item;
-      item.identity[1] = 0xFFFFFFFF;
-      item.prices[0] = static_cast<int>(product.GetSalePrice());
-      item.prices[1] = static_cast<int>(product.GetSalePrice());
-      item.identity[0] = 4;
+      item.itemIndex = 0xFFFFFFFF;
+      item.price = static_cast<int>(product.GetSalePrice());
+      item.realPrice = static_cast<int>(product.GetSalePrice());
+      item.itemType = 4;
       item.identified = 1;
       item.damaged = 0;
       item.refiningLevel = 0;
@@ -287,10 +283,10 @@ void FetchProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackResu
       }
       item.bindOnEquip = 8;
       const int guidQuantity = product.GetGuidQuantity();
-      item.saleData.purchaseCount = product.GetPurchaseLimitCount() - guidQuantity;
+      item.purchaseCount = product.GetPurchaseLimitCount() - guidQuantity;
       item.quantity = product.GetPurchaseLimitCount();
-      item.saleData.startTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleBeginDate()))));
-      item.saleData.endTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleEndDate()))));
+      item.startTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleBeginDate()))));
+      item.endTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleEndDate()))));
       g_session.AddInventoryCategoryItem(item, 9);
     }
   } else {
@@ -382,10 +378,10 @@ void CategoryProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackR
       }
 
       ITEM_INFO item;
-      item.identity[1] = 0xFFFFFFFF;
-      item.prices[0] = static_cast<int>(product.GetSalePrice());
-      item.prices[1] = static_cast<int>(product.GetSalePrice());
-      item.identity[0] = 4;
+      item.itemIndex = 0xFFFFFFFF;
+      item.price = static_cast<int>(product.GetSalePrice());
+      item.realPrice = static_cast<int>(product.GetSalePrice());
+      item.itemType = 4;
       item.identified = 1;
       item.damaged = 0;
       item.refiningLevel = 0;
@@ -404,10 +400,10 @@ void CategoryProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackR
         }
         item.bindOnEquip = 8;
         const int guidQuantity = product.GetGuidQuantity();
-        item.saleData.purchaseCount = product.GetPurchaseLimitCount() - guidQuantity;
+        item.purchaseCount = product.GetPurchaseLimitCount() - guidQuantity;
         item.quantity = product.GetPurchaseLimitCount();
-        item.saleData.startTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleBeginDate()))));
-        item.saleData.endTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleEndDate()))));
+        item.startTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleBeginDate()))));
+        item.endTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleEndDate()))));
         g_session.AddInventoryCategoryItem(item, 9);
       } else {
         if (product.GetPurchaseLimitCount() != 0 || 0 != product.GetSaleBeginDate() || 0 != product.GetSaleEndDate()) {
@@ -592,7 +588,7 @@ void CStoveMgr::StartPurchase(const std::vector<ITEM_INFO>& items) {
   for (const ITEM_INFO& item : items) {
     Stove::PCSDK::IAP::StovePCOrderProduct orderProduct;
     orderProduct.SetProductId(item.productId);
-    reinterpret_cast<Stove::PCSDK::IAP::StovePCChargeInfo&>(orderProduct).SetChargeDisplayDeductVal(static_cast<int>(item.prices[0]));
+    reinterpret_cast<Stove::PCSDK::IAP::StovePCChargeInfo&>(orderProduct).SetChargeDisplayDeductVal(static_cast<int>(item.price));
     reinterpret_cast<Stove::PCSDK::IAP::StovePCChargeInfo&>(orderProduct).SetChargeType(item.quantity);
     param.SetOrderProduct(index, &orderProduct);
     ++index;
@@ -607,7 +603,6 @@ void CStoveMgr::StartPurchase(const std::vector<ITEM_INFO>& items) {
     Base_RunCallback();
     Sleep(200);
   } while (g_stoveWaitingCallback);
-
   if (this->m_purchaseUrl.size() == 0) {
     constexpr auto parametersSourceText = OBFUSCATE_SOURCE("https://cs.onstove.com/service/RAGNAROK_IND", 0x69D345DB950F336DULL);
     const auto& parametersSource = parametersSourceText.data;

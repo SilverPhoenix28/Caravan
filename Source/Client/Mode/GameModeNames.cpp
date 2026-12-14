@@ -100,18 +100,6 @@ const CActorNameCard& CGameMode::LookupNameCard(std::uint32_t id) {
   return this->nameCard.Lookup(id);
 }
 
-// OFFSET: 0x00CD3580
-// FUNCTION: fn_21267
-const char* CSession::GetDamageSkinAuxiliaryName() const {
-  return this->damageSkinAuxiliaryName.c_str();
-}
-
-// OFFSET: 0x00CD35A0
-// FUNCTION: fn_21268
-const char* CSession::GetDamageSpriteName() const {
-  return this->damageSpriteName.c_str();
-}
-
 // OFFSET: 0x00CD3A30
 // FUNCTION: fn_21272
 const char* CGameMode::DragItemName() {
@@ -119,7 +107,7 @@ const char* CGameMode::DragItemName() {
   case DRAG_ITEM_EQUIP:
   case DRAG_ITEM_EQUIP_COSTUME: {
     const ITEM_INFO item = g_session.GetEquippedItemAt(this->drag.slot);
-    return item.identity[1] > 0 ? item.itemId.c_str() : nullptr;
+    return item.itemIndex > 0 ? item.itemId.c_str() : nullptr;
   }
   default:
     if (this->drag.name.size() == 0) {
@@ -154,11 +142,12 @@ bool CGameMode::AppendGuildEmblem(std::vector<char>& output, std::vector<std::st
     return false;
   }
 
-  output.resize(file.GetSize() + 4 + name.size(), 0);
+  std::vector<char>& emblem = output;
+  emblem.resize(file.GetSize() + 4 + name.size(), 0);
   const std::uint32_t length = name.size();
-  std::memcpy(output.data(), &length, 4);
-  std::memcpy(output.data() + 4, name.c_str(), length);
-  file.Read(output.data() + name.size() + 4, file.GetSize());
+  std::memcpy(emblem.data(), &length, 4);
+  std::memcpy(emblem.data() + 4, name.c_str(), length);
+  file.Read(emblem.data() + name.size() + 4, file.GetSize());
   file.Close();
   names.push_back(name);
   return true;

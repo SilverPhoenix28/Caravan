@@ -9,6 +9,7 @@
 #include "UI/Window/WindowBorder.h"
 
 #include "Contents/Map/MapSkyMgr.h"
+#include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Render/Primitives/AlphaRectangle.h"
 #include "Render/Renderer.h"
 #include "Render/Projection/RenderProjection.h"
@@ -38,6 +39,9 @@ void UIRoMapWnd::DrawDashedArrow(
   ScreenPoint start, ScreenPoint end, int stepWidth, int thickness, CTexture* body, int headSize, CTexture* head, float progress, std::uint32_t color,
   int offset
 ) {
+  ScreenPoint current;
+  ScreenPoint next;
+  ScreenPoint visibleEnd;
   const float visibleDistance = PointDistance(start, end) * progress;
   ScreenPoint direction = {end.x - start.x, end.y - start.y};
   NormalizePoint(direction);
@@ -54,21 +58,25 @@ void UIRoMapWnd::DrawDashedArrow(
   std::uint32_t segmentColor = 0x33FFFFFF;
   const float sideX = static_cast<float>(thickness) * normal.x;
   const float sideY = static_cast<float>(thickness) * normal.y;
-  ScreenPoint current = {start.x - static_cast<float>(offset) * normal.x, start.y - static_cast<float>(offset) * normal.y};
+  current = {start.x - static_cast<float>(offset) * normal.x, start.y - static_cast<float>(offset) * normal.y};
   const float stepX = static_cast<float>(stepWidth) * direction.x;
   const float stepY = static_cast<float>(stepWidth) * direction.y;
-  ScreenPoint next = {stepX + current.x, stepY + current.y};
-  const ScreenPoint visibleEnd = {direction.x * visibleDistance + start.x, direction.y * visibleDistance + start.y};
+  visibleEnd = {direction.x * visibleDistance + start.x, direction.y * visibleDistance + start.y};
+  next = {stepX + current.x, stepY + current.y};
 
   if (PointDistance(start, next) < visibleDistance) {
     const float halfStepX = stepX * 0.5f;
     const float halfStepY = stepY * 0.5f;
+    ScreenPoint p0;
+    ScreenPoint p1;
+    ScreenPoint p2;
+    ScreenPoint p3;
     do {
-      const ScreenPoint p0 = {current.x, current.y};
-      const ScreenPoint p1 = {current.x + sideX, current.y + sideY};
-      const ScreenPoint p2 = {next.x, next.y};
-      const ScreenPoint p3 = {next.x + sideX, next.y + sideY};
-      if (PointDistance(current, visibleEnd) < 100.0f) {
+      p0 = {current.x, current.y};
+      p1 = {current.x + sideX, current.y + sideY};
+      p2 = {next.x, next.y};
+      p3 = {next.x + sideX, next.y + sideY};
+      if (PointDistance(current, visibleEnd) < g_fireflyArcLength) {
         DrawScreenQuad(p0, p1, p2, p3, body, segmentColor);
         segmentColor += 0x33000000;
       }
@@ -84,16 +92,11 @@ void UIRoMapWnd::DrawDashedArrow(
     const float tipBaseX = (sideX * 0.5f + next.x) - static_cast<float>(thickness) * direction.x;
     const float tipBaseY = (sideY * 0.5f + next.y) - static_cast<float>(thickness) * direction.y;
     const int headX = headSize;
-    const float otherBaseX = tipBaseX - headX * normal.x;
-    const float tipX = tipBaseX + headX * normal.x;
-    const float otherBaseY = tipBaseY - headX * normal.y;
-    const float tipY = tipBaseY + headX * normal.y;
+    const ScreenPoint p0 = {tipBaseX - headX * normal.x, tipBaseY - headX * normal.y};
+    const ScreenPoint p1 = {tipBaseX + headX * normal.x, tipBaseY + headX * normal.y};
     const float doubledStepX = headX * direction.x + headX * direction.x;
-    const float doubledStepY = headX * direction.y + headX * direction.y;
-    const ScreenPoint p0 = {otherBaseX, otherBaseY};
-    const ScreenPoint p1 = {tipX, tipY};
-    const ScreenPoint p2 = {doubledStepX + otherBaseX, doubledStepY + otherBaseY};
-    const ScreenPoint p3 = {tipX + doubledStepX, tipY + doubledStepY};
+    const ScreenPoint p2 = {doubledStepX + p0.x, (headX * direction.y + headX * direction.y) + p0.y};
+    const ScreenPoint p3 = {p1.x + doubledStepX, p1.y + (headX * direction.y + headX * direction.y)};
     DrawScreenQuad(p3, p2, p1, p0, head, color);
   }
 }
@@ -244,6 +247,8 @@ void UIRoMapWnd::DrawArrow(
   ScreenPoint from, ScreenPoint to, ScreenPoint startMin, ScreenPoint startMax, ScreenPoint endMin, ScreenPoint endMax, int bodyWidth, CTexture* body,
   int headWidth, CTexture* head, float progress, std::uint32_t color
 ) {
+  ScreenPoint sideStart;
+  ScreenPoint sideEnd;
   float dx = to.x - from.x;
   float dy = to.y - from.y;
   const float length = 1.0f / SquareRoot(dy * dy + dx * dx);
@@ -258,17 +263,19 @@ void UIRoMapWnd::DrawArrow(
   const float cosine = ClientCos(angle);
   const float normal = 1.0f / SquareRoot(cosine * cosine + sine * sine);
   const float normalX = normal * cosine;
-  const float offsetX = static_cast<float>(bodyWidth) * normalX;
   const float normalY = normal * sine;
+  const float offsetX = static_cast<float>(bodyWidth) * normalX;
   const float offsetY = static_cast<float>(bodyWidth) * normalY;
-  ScreenPoint end = {to.x, to.y};
-  ScreenPoint sideStart = {offsetX + from.x, offsetY + from.y};
-  ScreenPoint sideEnd = {offsetX + to.x, offsetY + to.y};
-  ScreenPoint start = {from.x, from.y};
+  ScreenPoint ends[2] = {from, to};
+  ScreenPoint& start = ends[0];
+  ScreenPoint& end = ends[1];
+  sideStart = {offsetX + from.x, offsetY + from.y};
+  sideEnd = {offsetX + to.x, offsetY + to.y};
 
+  ScreenPoint mid;
+  ScreenPoint corner;
   while (start.x > startMin.x && startMax.x > start.x && start.y > startMin.y && startMax.y > start.y) {
-    start.x += dirX;
-    start.y += dirY;
+    start = {start.x + dirX, start.y + dirY};
   }
   while (end.x > endMin.x && endMax.x > end.x && end.y > endMin.y && endMax.y > end.y) {
     end.x -= dirX;
@@ -283,30 +290,30 @@ void UIRoMapWnd::DrawArrow(
     sideEnd.y -= dirY;
   }
 
-  ScreenPoint mid;
   mid.x = (end.x - start.x) * progress + start.x;
   mid.y = (end.y - start.y) * progress + start.y;
-  ScreenPoint corner;
   if (progress != g_projectionDepthNumerator) {
     corner.x = mid.x + offsetX;
     corner.y = mid.y + offsetY;
   } else {
-    corner.y = (sideEnd.y - sideStart.y) + sideStart.y;
     corner.x = (sideEnd.x - sideStart.x) + sideStart.x;
+    corner.y = (sideEnd.y - sideStart.y) + sideStart.y;
   }
   DrawScreenQuad(start, sideStart, mid, corner, body, color);
-
+  ScreenPoint tip;
+  ScreenPoint left;
+  ScreenPoint right;
+  ScreenPoint point;
   if (progress < g_projectionDepthNumerator) {
     const float width = static_cast<float>(bodyWidth);
     const float size = static_cast<float>(headWidth);
-    ScreenPoint tip;
     tip.x = (offsetX * g_depthAverageHalf + mid.x) - width * dirX;
     tip.y = (offsetY * g_depthAverageHalf + mid.y) - width * dirY;
     const float halfX = size * normalX * g_depthAverageHalf;
     const float halfY = size * normalY * g_depthAverageHalf;
-    ScreenPoint left = {tip.x - halfX, tip.y - halfY};
-    ScreenPoint right = {tip.x + halfX, tip.y + halfY};
-    ScreenPoint point = {size * dirX + tip.x, size * dirY + tip.y};
+    left = {tip.x - halfX, tip.y - halfY};
+    right = {tip.x + halfX, tip.y + halfY};
+    point = {size * dirX + tip.x, size * dirY + tip.y};
     DrawScreenQuad(tip, left, right, point, head, color);
   }
 }
@@ -381,14 +388,12 @@ void UIRoMapWnd::DrawSelectedMapPreview() {
   {
     tagRECT area = {x, y, x + 130, y + 130};
     this->FillSurface(0xFFFF00FF, &area);
-
     std::string name = this->selectedRecord->name;
     if (name.size() > 4) {
       name.resize(name.size() - 4);
     }
 
     this->DrawOutlinedText(x + 3, y + 115, name.c_str(), 0, 0xFFFFFF, 0x5C5C5C, 0, 12, 1, 0);
-
     {
       std::string path = "유저인터페이스\\map\\";
       path += name;

@@ -57,12 +57,12 @@ int UIEditCtrl2::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
 int UIEditCtrl3::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
   switch (message) {
   case UM_DEFPUSH:
-    if (this->multiline == 0 || HIBYTE(GetKeyState(VK_SHIFT)) != 0 || this->multiline == 0) {
+    if ((this->multiline && HIBYTE(GetKeyState(VK_SHIFT))) || !this->multiline) {
       char newline[3] = {'\r', '\n', '\0'};
       g_serverLanguage->Insert(newline);
-      return 0;
+    } else {
+      this->UIWindow::SendMsg(sender, UM_DEFPUSH, a, b, c, d);
     }
-    this->UIWindow::SendMsg(sender, UM_DEFPUSH, a, b, c, d);
     return 0;
   case UM_SCROLLVERT:
   case UM_SCROLLVERTPAGEUP:
@@ -96,56 +96,6 @@ int UIEditCtrl3::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
 
     return this->firstVisibleLine - previous;
   }
-  case UM_UPPUSH: {
-    this->caretAtLineEnd = 0;
-
-    const unsigned count = this->wrappedLines.size();
-    if (count > 1 || (count == 1 && this->lineBreaks[0])) {
-      g_serverLanguage->Selection(this->anchor, this->cursor);
-      if (this->verticalCursorStep > 0 && this->previousCursor == this->cursor && this->movingUp == 0) {
-        g_serverLanguage->RetreatCursor(this->verticalCursorStep);
-      } else {
-        const char* current = this->previousLineText;
-        this->movingDown = 0;
-        int width = 0;
-        const char* const end = current + std::strlen(current);
-
-        int bytes = 0;
-        if (this->previousLineLength != 0) {
-          while (current < end) {
-            const int previousBytes = bytes;
-            const char* const start = current;
-            current = g_serverLanguage->NextChar(start, static_cast<int>(end - start));
-            const int length = static_cast<int>(current - start);
-            const int previousWidth = width;
-            width += this->TextWidth(start, length, 0, 12, 0, 0);
-            bytes += length;
-
-            if (length == 1 && *start == '\n') {
-              --bytes;
-              break;
-            }
-
-            if (width > this->caretPixelX) {
-              if (width - this->caretPixelX > this->caretPixelX - previousWidth) {
-                bytes = previousBytes;
-              }
-              break;
-            }
-          }
-        }
-
-        this->verticalCursorStep = this->previousLineLength - bytes + static_cast<int>(std::strlen(this->previousLineText));
-        g_serverLanguage->RetreatCursor(this->verticalCursorStep);
-      }
-
-      this->movingUp = 1;
-      this->caretAtLineEnd = 1;
-      g_serverLanguage->Selection(this->anchor, this->cursor);
-      this->previousCursor = this->cursor;
-    }
-    break;
-  }
   case UM_DOWNPUSH: {
     this->caretAtLineEnd = 0;
 
@@ -160,10 +110,9 @@ int UIEditCtrl3::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
         int width = 0;
         if (this->wrappedLines.size() > 1 && static_cast<unsigned>(this->textY) < this->wrappedLines.size() - 1) {
           const char* current = this->nextLineText;
-          const char* const end = current + std::strlen(current);
+          const char* const end = this->nextLineText + std::strlen(this->nextLineText);
 
           while (current < end) {
-            const int previousBytes = bytes;
             const char* const start = current;
             current = g_serverLanguage->NextChar(start, static_cast<int>(end - start));
             const int length = static_cast<int>(current - start);
@@ -178,7 +127,7 @@ int UIEditCtrl3::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
 
             if (width > this->caretPixelX) {
               if (width - this->caretPixelX > this->caretPixelX - previousWidth) {
-                bytes = previousBytes;
+                bytes -= length;
               }
               break;
             }
@@ -190,6 +139,55 @@ int UIEditCtrl3::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
       }
 
       this->movingDown = 1;
+      g_serverLanguage->Selection(this->anchor, this->cursor);
+      this->previousCursor = this->cursor;
+    }
+    break;
+  }
+  case UM_UPPUSH: {
+    this->caretAtLineEnd = 0;
+
+    const unsigned count = this->wrappedLines.size();
+    if (count > 1 || (count == 1 && this->lineBreaks[0])) {
+      g_serverLanguage->Selection(this->anchor, this->cursor);
+      if (this->verticalCursorStep > 0 && this->previousCursor == this->cursor && this->movingUp == 0) {
+        g_serverLanguage->RetreatCursor(this->verticalCursorStep);
+      } else {
+        this->movingDown = 0;
+        int bytes;
+        int width;
+        bytes = width = 0;
+        const char* current = this->previousLineText;
+        const char* const end = current + std::strlen(current);
+        if (this->previousLineLength != 0) {
+          while (current < end) {
+            const char* const start = current;
+            current = g_serverLanguage->NextChar(start, static_cast<int>(end - start));
+            const int length = static_cast<int>(current - start);
+            const int previousWidth = width;
+            width += this->TextWidth(start, length, 0, 12, 0, 0);
+            bytes += length;
+
+            if (length == 1 && *start == '\n') {
+              --bytes;
+              break;
+            }
+
+            if (width > this->caretPixelX) {
+              if (width - this->caretPixelX > this->caretPixelX - previousWidth) {
+                bytes -= length;
+              }
+              break;
+            }
+          }
+        }
+
+        this->verticalCursorStep = this->previousLineLength - bytes + static_cast<int>(std::strlen(this->previousLineText));
+        g_serverLanguage->RetreatCursor(this->verticalCursorStep);
+      }
+
+      this->movingUp = 1;
+      this->caretAtLineEnd = 1;
       g_serverLanguage->Selection(this->anchor, this->cursor);
       this->previousCursor = this->cursor;
     }
@@ -444,7 +442,7 @@ void UIEditCtrl3::PaintText() {
     x = 3 - this->TextWidth(this->text.c_str(), this->firstVisible, 0, 12, 0, 0);
   }
 
-  std::string display;
+  std::string display = "";
   std::uint32_t color = this->textColor;
   if (g_windowMgr.GetHoverWindow() == this) {
     this->Synchronize();
@@ -631,7 +629,8 @@ void UIEditCtrl3::PaintText() {
       readingColumn -= 2;
     }
 
-    const int readingX = readingColumn != 0 ? this->TextWidth(this->wrappedLines[this->textY].c_str(), readingColumn, 0, 12, 0, 0) : 0;
+    const std::string& readingLine = this->wrappedLines[this->textY];
+    const int readingX = readingColumn != 0 ? this->TextWidth(readingLine.c_str(), readingColumn, 0, 12, 0, 0) : 0;
 
     if (g_serverLanguage->candidate.size() != 0) {
       int gap = readingX - caretX;
@@ -760,22 +759,26 @@ static int SelectionLength(const CLanguageBase& language) {
 void UIEditCtrl4::PaintText() {
   int x = 3;
   if (this->invalidatesParent == 0 && this->firstVisible != 0) {
-    x -= this->TextWidth(this->text.c_str(), this->firstVisible, 0, 12, 0, 0);
+    const int offset = this->TextWidth(this->text.c_str(), this->firstVisible, 0, 12, 0, 0);
+    x -= offset;
   }
 
   std::string display = "";
-  if (g_windowMgr.GetHoverWindow() == this) {
+  UIWindow* hover = g_windowMgr.GetHoverWindow();
+  if (hover == this) {
     this->Synchronize();
     unsigned begin;
     unsigned end;
     if (this->mask != 0) {
-      display.assign(this->text.size(), static_cast<char>(this->mask));
+      const std::size_t length = this->text.size();
+      display.assign(length, static_cast<char>(this->mask));
       begin = std::min(this->anchor, this->cursor);
       end = std::max(this->anchor, this->cursor);
     } else {
       const char* prefix = g_serverLanguage->Prefix(false);
-      display = prefix + this->text;
-      begin = std::min(this->cursor, this->anchor) + std::strlen(prefix);
+      const std::string& text = this->text;
+      display = prefix + text;
+      begin = std::min(this->anchor, this->cursor) + std::strlen(prefix);
       end = std::max(this->anchor, this->cursor) + g_serverLanguage->candidate.size() + std::strlen(prefix);
     }
 
@@ -792,7 +795,8 @@ void UIEditCtrl4::PaintText() {
     } else if (!g_serverLanguage->candidate.empty()) {
       this->MoveCandidateWindow(left);
       this->MoveReadingWindow(right);
-      if (0 == timeGetTime() / 500 % 2) {
+      const unsigned now = timeGetTime();
+      if (0 == now / 500 % 2) {
         this->DrawSelection(left + x, std::max(right - left, 2));
       }
       if (this->secondColor == 0xFFFFFFFF) {
@@ -806,7 +810,8 @@ void UIEditCtrl4::PaintText() {
       } else {
         this->DrawEmboldenedText(x, this->textY, display.c_str(), this->textColor, this->secondColor, 0, 0, 12);
       }
-      if (0 == timeGetTime() / 500 % 2 && IsInputSuggestionAllowed()) {
+      const unsigned now = timeGetTime();
+      if (0 == now / 500 % 2 && IsInputSuggestionAllowed()) {
         this->DrawTextAt(left + x - 2, this->textY, "|", 0, 0, 12, this->textColor, 0, 0);
       }
       if (this->invalidatesParent != 0 && this->parent) {
@@ -815,7 +820,8 @@ void UIEditCtrl4::PaintText() {
     }
   } else {
     if (this->mask != 0) {
-      display.assign(this->text.size(), static_cast<char>(this->mask));
+      const std::size_t length = this->text.size();
+      display.assign(length, static_cast<char>(this->mask));
     } else {
       display = this->text;
     }

@@ -98,13 +98,13 @@ void CFlowerCastingEffect::AddRing(int kind) {
 }
 
 // INLINED
-template <bool framesFirst>
-static __forceinline void UpdateFlowerSegmentVertices(CFlowerCastingEffect* effect, CParticle* particle) {
+template <bool framesFirst, bool heightFirst, typename Angle>
+static __forceinline void UpdateFlowerSegmentVertices(CFlowerCastingEffect* effect, CParticle* particle, int segment) {
   if (!particle) {
     return;
   }
 
-  const int segment = particle->columnIndex;
+  Angle baseAngle = particle->angle;
   float radius;
   if (framesFirst) {
     const int frames = particle->elapsedFrames;
@@ -120,15 +120,30 @@ static __forceinline void UpdateFlowerSegmentVertices(CFlowerCastingEffect* effe
   }
   radius = (std::max)(radius, 0.0f);
 
-  const float baseAngle = particle->angle;
   const int angle = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * segment + baseAngle) % 360;
   const int tilt = particle->phaseParameter;
   const float cosine = g_cosTable[angle];
   const float sine = g_sinTable[angle];
-  const float spread = radius * g_cosTable[tilt];
-  const float height = radius * g_sinTable[tilt];
-  const float offsetX = spread * cosine;
-  const float offsetZ = spread * sine;
+  float spread;
+  float height;
+  float offsetX;
+  float offsetZ;
+  if constexpr (framesFirst) {
+    height = radius * g_sinTable[tilt];
+    spread = radius * g_cosTable[tilt];
+    offsetZ = spread * sine;
+    offsetX = spread * cosine;
+  } else if constexpr (heightFirst) {
+    height = radius * g_sinTable[tilt];
+    spread = radius * g_cosTable[tilt];
+    offsetZ = spread * sine;
+    offsetX = spread * cosine;
+  } else {
+    spread = radius * g_cosTable[tilt];
+    height = radius * g_sinTable[tilt];
+    offsetX = spread * cosine;
+    offsetZ = spread * sine;
+  }
 
   EffectPoint points[2];
   EffectPoint& inner = points[0];
@@ -156,18 +171,25 @@ static __forceinline void UpdateFlowerSegmentVertices(CFlowerCastingEffect* effe
     particle->vertices[2].z = effect->lastPoints[0].z;
   }
 
-  effect->lastPoints[0].x = inner.x;
-  effect->lastPoints[0].y = inner.y;
-  effect->lastPoints[0].z = inner.z;
-  effect->lastPoints[1].x = outer.x;
-  effect->lastPoints[1].y = outer.y;
-  effect->lastPoints[1].z = outer.z;
+  if constexpr (framesFirst) {
+    effect->lastPoints[0] = inner;
+    effect->lastPoints[1].x = outer.x;
+    effect->lastPoints[1].y = outer.y;
+    effect->lastPoints[1].z = outer.z;
+  } else {
+    effect->lastPoints[0].x = inner.x;
+    effect->lastPoints[0].y = inner.y;
+    effect->lastPoints[0].z = inner.z;
+    effect->lastPoints[1].x = outer.x;
+    effect->lastPoints[1].y = outer.y;
+    effect->lastPoints[1].z = outer.z;
+  }
 }
 
 // OFFSET: 0x00B66AA0
 // FUNCTION: fn_46003
 void CFlowerCastingEffect::UpdateSegmentVertices(CParticle* particle) {
-  UpdateFlowerSegmentVertices<true>(this, particle);
+  UpdateFlowerSegmentVertices<true, false, const float&>(this, particle, particle ? particle->columnIndex : 0);
 }
 
 // OFFSET: 0x00B66C60
@@ -199,9 +221,9 @@ bool CFlowerCastingEffect::IsAlive() {
   return !this->IsFinished();
 }
 
-// OFFSET: 0x00B66F90
-// FUNCTION: fn_46004
-__forceinline void CFlowerCastingEffect::UpdateSegment(CParticle* particle) {
+// INLINED
+template <bool heightFirst, typename Angle>
+static __forceinline void UpdateFlowerSegment(CFlowerCastingEffect* effect, CParticle* particle) {
   if (!particle || particle->elapsedFrames <= 0) {
     return;
   }
@@ -216,13 +238,16 @@ __forceinline void CFlowerCastingEffect::UpdateSegment(CParticle* particle) {
     const int faded = alpha - 1;
     alpha = faded >= 0 ? faded : 0;
   } else if (age < 20) {
-    alpha += 5;
-    if (alpha > 180) {
-      alpha = 180;
-    }
+    alpha = alpha + 5 > 180 ? 180 : alpha + 5;
   }
   particle->alpha = alpha;
-  UpdateFlowerSegmentVertices<false>(this, particle);
+  UpdateFlowerSegmentVertices<false, heightFirst, Angle>(effect, particle, particle->columnIndex);
+}
+
+// OFFSET: 0x00B66F90
+// FUNCTION: fn_46004
+void CFlowerCastingEffect::UpdateSegment(CParticle* particle) {
+  UpdateFlowerSegment<true, const float&>(this, particle);
 }
 
 // OFFSET: 0x00B66D30
@@ -230,12 +255,8 @@ __forceinline void CFlowerCastingEffect::UpdateSegment(CParticle* particle) {
 void CFlowerCastingEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& particlePosition = particle->position;
-    particlePosition.x = this->position[0];
-    particlePosition.y = this->position[1];
-    particlePosition.z = this->position[2];
-
-    this->UpdateSegment(particle);
+    particle->position = this->positionVector;
+    UpdateFlowerSegment<false, const float>(this, particle);
     ++particle->elapsedFrames;
   }
 }

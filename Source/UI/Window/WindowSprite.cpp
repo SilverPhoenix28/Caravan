@@ -31,11 +31,13 @@ void UIWindow::AddSpriteCellOverlay(
   const SpriteRleImage* rle = image;
   const SpriteFrameCell* frame = cell;
 
+  const int cellX = frame->x;
+  const int cellY = frame->y;
   record.u0 = record.v0 = 0.0f;
-  float left = static_cast<float>(frame->x) * scale * frame->scaleX;
-  float right = static_cast<float>((static_cast<std::int16_t>(rle->doubleWidth) + 1) * rle->width + (frame->x - 1)) * scale * frame->scaleX * extentScale;
-  float bottom = static_cast<float>((static_cast<std::int16_t>(rle->doubleHeight) + 1) * rle->height - 1 + frame->y) * scale * frame->scaleY * extentScale;
-  float top = static_cast<float>(frame->y) * scale * frame->scaleY;
+  float left = static_cast<float>(cellX) * scale * frame->scaleX;
+  float right = static_cast<float>((static_cast<std::int16_t>(rle->doubleWidth) + 1) * rle->width + (cellX - 1)) * scale * frame->scaleX * extentScale;
+  float top = static_cast<float>(cellY) * scale * frame->scaleY;
+  float bottom = static_cast<float>((static_cast<std::int16_t>(rle->doubleHeight) + 1) * rle->height - 1 + cellY) * scale * frame->scaleY * extentScale;
   CTexture* texture;
   if (frame->imageType == 0) {
     texture = g_renderer->atlas.Find(rle, palette, record);
@@ -49,97 +51,73 @@ void UIWindow::AddSpriteCellOverlay(
   }
   primitive->texture = texture;
 
-  float x0;
-  float y0;
-  float x1;
-  float y1;
-  float x2;
-  float y2;
-  float x3;
-  float y3;
+  RenderVertex* vertices = primitive->quad;
   if (angle != 0.0f) {
     const float cosine = ClientCosine(static_cast<int>(angle));
     const float sine = ClientSine(static_cast<int>(angle));
     const float upper = static_cast<float>(frame->y) * scale + static_cast<float>(y);
-    const float lower = static_cast<float>((static_cast<std::int16_t>(rle->doubleHeight) + 1) * rle->height + frame->y) * scale + static_cast<float>(y);
+    const float lower = static_cast<float>((static_cast<std::int16_t>(rle->doubleHeight) + 1) * rle->height + frame->y) * scale + static_cast<float>(y) + 1.0f;
     float startX;
     float endX;
     if (frame->mirrored & 1) {
       startX = static_cast<float>((static_cast<std::int16_t>(rle->doubleWidth) + 1) * rle->width + frame->x) * scale + static_cast<float>(x);
-      endX = static_cast<float>(frame->x) * scale + static_cast<float>(x);
+      endX = static_cast<float>(frame->x) * scale + static_cast<float>(x) + 1.0f;
     } else {
       startX = static_cast<float>(frame->x) * scale + static_cast<float>(x);
-      endX = static_cast<float>((static_cast<std::int16_t>(rle->doubleWidth) + 1) * rle->width + frame->x) * scale + static_cast<float>(x);
+      endX = static_cast<float>((static_cast<std::int16_t>(rle->doubleWidth) + 1) * rle->width + frame->x) * scale + static_cast<float>(x) + 1.0f;
     }
-    const float halfHeight = (lower + 1.0f - upper) * 0.5f;
-    const float halfWidth = (endX + 1.0f - startX) * 0.5f;
+    const float halfWidth = (endX - startX) * 0.5f;
+    const float halfHeight = (lower - upper) * 0.5f;
     const float centerX = startX + halfWidth;
-    const float centerY = upper + halfHeight;
-    const float rightSin = halfWidth * sine;
-    const float leftCos = -halfWidth * cosine;
-    const float bottomCos = halfHeight * cosine;
-    const float topSin = -halfHeight * sine;
-    const float bottomSin = halfHeight * sine;
-    const float topCos = -halfHeight * cosine;
-    const float rightCos = halfWidth * cosine;
-
-    x0 = leftCos - topSin + centerX;
-    y0 = topCos - rightSin + centerY;
-    x1 = rightCos - topSin + centerX;
-    y1 = rightSin - bottomCos + centerY;
-    x2 = leftCos - bottomSin + centerX;
-    y2 = bottomCos - rightSin + centerY;
-    x3 = rightCos - bottomSin + centerX;
-    y3 = bottomCos + rightSin + centerY;
+    const float centerY = halfHeight + upper;
+    vertices[0].x = -halfWidth * cosine + halfHeight * sine + centerX + 0.5f;
+    vertices[0].y = -halfHeight * cosine - halfWidth * sine + centerY + 0.5f;
+    vertices[1].x = halfWidth * cosine + halfHeight * sine + centerX + 0.5f;
+    vertices[1].y = halfWidth * sine - halfHeight * cosine + centerY + 0.5f;
+    vertices[2].x = -halfWidth * cosine - halfHeight * sine + centerX + 0.5f;
+    vertices[2].y = halfHeight * cosine - halfWidth * sine + centerY + 0.5f;
+    vertices[3].x = halfWidth * cosine - halfHeight * sine + centerX + 0.5f;
+    vertices[3].y = halfHeight * cosine + halfWidth * sine + centerY + 0.5f;
   } else {
+    float first;
+    float second;
     if (!(frame->mirrored & 1)) {
-      x0 = left;
-      x1 = right;
+      first = left;
+      second = right;
     } else {
-      x0 = right;
-      x1 = left;
+      first = right;
+      second = left;
     }
-    y0 = static_cast<float>(y) + top;
-    x0 += static_cast<float>(x);
-    x1 += static_cast<float>(x);
-    y2 = static_cast<float>(y) + bottom;
-    y1 = y0;
-    x2 = x0;
-    x3 = x1;
-    y3 = y2;
+    vertices[0].x = first + static_cast<float>(x) + 0.5f;
+    vertices[0].y = static_cast<float>(y) + top + 0.5f;
+    vertices[1].x = second + static_cast<float>(x) + 0.5f;
+    vertices[1].y = static_cast<float>(y) + top + 0.5f;
+    vertices[2].x = first + static_cast<float>(x) + 0.5f;
+    vertices[2].y = static_cast<float>(y) + bottom + 0.5f;
+    vertices[3].x = second + static_cast<float>(x) + 0.5f;
+    vertices[3].y = static_cast<float>(y) + bottom + 0.5f;
   }
-
-  RenderVertex* vertices = primitive->quad;
-  const float halfPixel = 0.5f;
-  vertices[0].x = x0 + halfPixel;
-  vertices[0].y = y0 + halfPixel;
-  vertices[1].x = x1 + halfPixel;
-  vertices[1].y = y1 + halfPixel;
-  vertices[2].x = x2 + halfPixel;
-  vertices[2].y = y2 + halfPixel;
-  vertices[3].x = x3 + halfPixel;
-  vertices[3].y = y3 + halfPixel;
 
   vertices[0].z = 0.000001f;
   vertices[0].rhw = 0.999999f;
   vertices[0].u = record.u0;
-  vertices[0].diffuse = color;
   vertices[0].v = record.v0;
+  vertices[0].diffuse = color;
   vertices[1].z = 0.000001f;
   vertices[1].rhw = 0.999999f;
   vertices[1].u = record.u1;
-  vertices[1].diffuse = color;
   vertices[1].v = record.v0;
+  vertices[1].diffuse = color;
   vertices[2].z = 0.000001f;
   vertices[2].rhw = 0.999999f;
   vertices[2].u = record.u0;
-  vertices[2].diffuse = color;
   vertices[2].v = record.v1;
+  vertices[2].diffuse = color;
   vertices[3].z = 0.000001f;
   vertices[3].rhw = 0.999999f;
   vertices[3].u = record.u1;
-  vertices[3].diffuse = color;
   vertices[3].v = record.v1;
+  vertices[3].diffuse = color;
 
   PushOverlay(this->m_overlayPrimitives, primitive);
 }

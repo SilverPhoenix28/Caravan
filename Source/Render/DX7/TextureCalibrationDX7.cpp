@@ -8,29 +8,22 @@
 #include <bit>
 #include <cstring>
 
-namespace {
-  // INLINED
-  unsigned Component(unsigned pixel, DWORD mask, const DeviceOwnerDX7::Channel& channel) {
-    return ((pixel & mask) >> channel.shift) << channel.expansion;
-  }
-}
-
 // OFFSET: 0x0054A740
 // FUNCTION: fn_45916
 DWORD DeviceOwnerDX7::UnpackBlue(std::uint16_t pixel) const {
-  return Component(pixel, this->blueMask, this->blue);
+  return ((pixel & this->blueMask) >> this->blue.shift) << this->blue.expansion;
 }
 
 // OFFSET: 0x0054A770
 // FUNCTION: fn_45917
 DWORD DeviceOwnerDX7::UnpackGreen(std::uint16_t pixel) const {
-  return Component(pixel, this->greenMask, this->green);
+  return ((pixel & this->greenMask) >> this->green.shift) << this->green.expansion;
 }
 
 // OFFSET: 0x0054A7A0
 // FUNCTION: fn_45918
 DWORD DeviceOwnerDX7::UnpackRed(std::uint16_t pixel) const {
-  return Component(pixel, this->redMask, this->red);
+  return ((pixel & this->redMask) >> this->red.shift) << this->red.expansion;
 }
 
 // OFFSET: 0x0054B040
@@ -38,6 +31,7 @@ DWORD DeviceOwnerDX7::UnpackRed(std::uint16_t pixel) const {
 bool DeviceOwnerDX7::CalibrateTextureCoordinates() {
   std::uint32_t pattern[16] = {0, 0, 0xFFFFFFFF, 0xFFFFFFFF, 0, 0, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0, 0, 0xFFFFFFFF, 0xFFFFFFFF, 0, 0};
   CSurfaceDX7 readback(*this, this->width, this->height);
+  auto& surface = readback.m_surface;
   CTextureDX7 texture(*this, 4, 4, TextureFormat::A1R5G5B5);
   texture.Upload(0, 0, 4, 4, pattern, 0, 0);
   this->device->SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, 0);
@@ -46,7 +40,6 @@ bool DeviceOwnerDX7::CalibrateTextureCoordinates() {
   this->device->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
   this->device->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
   this->device->SetTexture(0, texture.NativeSurface());
-
   unsigned i = 0, columns = this->width >> 2;
   unsigned rows = this->height >> 2;
   int bestScore = -1024;
@@ -70,7 +63,6 @@ bool DeviceOwnerDX7::CalibrateTextureCoordinates() {
       int y = static_cast<int>(j / columns) * 4;
       float tu = static_cast<float>(static_cast<int>(i + j) % 256) * 0.00390625f;
       float tv = static_cast<float>(static_cast<int>(i + j) / 256) * 0.00390625f;
-
       ScreenPoint xy[2] = {ScreenPoint(static_cast<float>(x), static_cast<float>(y)), ScreenPoint(static_cast<float>(x + 4), static_cast<float>(y + 4))};
       ScreenPoint uv[2] = {
         ScreenPoint((tu + 0.0f) / texture.TextureWidth(), (tv + 0.0f) / texture.TextureHeight()),
@@ -86,11 +78,10 @@ bool DeviceOwnerDX7::CalibrateTextureCoordinates() {
     }
 
     this->device->EndScene();
-    readback.m_surface->Blt(nullptr, this->renderTarget, nullptr, DDBLT_WAIT, nullptr);
-
+    surface->Blt(nullptr, this->renderTarget, nullptr, DDBLT_WAIT, nullptr);
     locked.dwSize = sizeof(locked);
     ZeroMemory(&locked.dwFlags, sizeof(locked) - 4);
-    if (FAILED(readback.m_surface->Lock(nullptr, &locked, DDLOCK_WAIT, nullptr))) {
+    if (FAILED(surface->Lock(nullptr, &locked, DDLOCK_WAIT, nullptr))) {
       return false;
     }
 
@@ -102,38 +93,38 @@ bool DeviceOwnerDX7::CalibrateTextureCoordinates() {
 
       const int left = static_cast<int>(j % columns) * 4;
       const int top = static_cast<int>(j / columns) * 4;
-      int bright = 0;
       int dark = 0;
+      int bright = 0;
 
       for (int k = 0; k < 16; ++k) {
         int x = left + k % 4;
         int y = top + k / 4;
         DWORD pixel;
         if (pixelBytes == 2) {
-          pixel = *reinterpret_cast<WORD*>(static_cast<BYTE*>(locked.lpSurface) + y * locked.lPitch + x * 2);
+          pixel = *reinterpret_cast<WORD*>(static_cast<BYTE*>(locked.lpSurface) + y * locked.lPitch + x * pixelBytes);
         } else {
           pixel = *reinterpret_cast<DWORD*>(static_cast<BYTE*>(locked.lpSurface) + y * locked.lPitch + x * pixelBytes);
         }
 
         const WORD sample = static_cast<WORD>(pixel);
-        const DWORD intensity = this->UnpackGreen(sample) + this->UnpackBlue(sample) + this->UnpackRed(sample);
+        const DWORD green = this->UnpackGreen(sample);
+        const DWORD blue = this->UnpackBlue(sample);
+        const DWORD red = this->UnpackRed(sample);
         if (pattern[k]) {
-          bright += intensity;
+          bright += green + blue + red;
         } else {
-          dark += intensity;
+          dark += green + blue + red;
         }
       }
 
       if (bright >= 0x1680 && dark <= 0x180) {
-        int difference = bright - dark;
-        if (difference > bestScore) {
-          bestScore = difference;
+        if (bright - dark > bestScore) {
+          bestScore = bright - dark;
           best = static_cast<int>(i + j);
         }
       }
     }
-    readback.m_surface->Unlock(nullptr);
-
+    surface->Unlock(nullptr);
     i += columns * rows;
   }
 

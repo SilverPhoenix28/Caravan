@@ -34,6 +34,15 @@ static __declspec(noinline) void DrawLineQuad(ScreenPoint p0, ScreenPoint p1, Sc
   g_renderer->Submit(primitive, 513);
 }
 
+// INLINED
+static float PerpendicularAngle(ScreenPoint direction) {
+  float angle = static_cast<float>(std::acos(static_cast<double>(direction.x)));
+  if (direction.y < 0.0f) {
+    angle = 6.283184f - angle;
+  }
+  return angle + 1.570796f;
+}
+
 // OFFSET: 0x0054E2B0
 // FUNCTION: fn_01951
 void DrawScreenLine(ScreenPoint start, ScreenPoint end, int thickness, CTexture* texture, std::uint32_t color) {
@@ -43,11 +52,7 @@ void DrawScreenLine(ScreenPoint start, ScreenPoint end, int thickness, CTexture*
 
   ScreenPoint direction = {end.x - start.x, end.y - start.y};
   NormalizePoint(direction);
-  float angle = static_cast<float>(std::acos(static_cast<double>(direction.x)));
-  if (direction.y < 0.0f) {
-    angle = 6.283184f - angle;
-  }
-  angle += 1.570796f;
+  const float angle = PerpendicularAngle(direction);
   const float width = static_cast<float>(thickness);
   const float offsetY = ClientSin(angle) * width;
   const float offsetX = ClientCos(angle) * width;
@@ -68,44 +73,40 @@ void DrawDashedScreenLine(
     return;
   }
 
-  ScreenPoint direction = {end.x - start.x, end.y - start.y};
-  NormalizePoint(direction);
-  const float directionX = direction.x;
-  const float directionY = direction.y;
-  float angle = static_cast<float>(std::acos(static_cast<double>(directionX)));
-  if (0.0f > directionY) {
-    angle = 6.283184f - angle;
-  }
-
-  angle += 1.570796f;
+  float dy = end.y - start.y;
+  float dx = end.x - start.x;
+  const float inverse = 1.0f / SquareRoot(dx * dx + dy * dy);
+  dx = inverse * dx;
+  dy = inverse * dy;
+  const float angle = PerpendicularAngle(ScreenPoint(dx, dy));
   const float width = static_cast<float>(thickness);
-  const float sideY = ClientSin(angle) * width;
-  const float sideX = ClientCos(angle) * width;
+  float sideXY[2];
+  float& sideX = sideXY[0];
+  float& sideY = sideXY[1];
+  sideY = ClientSin(angle) * width;
+  sideX = ClientCos(angle) * width;
   const float dash = static_cast<float>(dashLength);
-  const float dashY = dash * directionY;
   float currentX = start.x;
-  const float dashX = dash * directionX;
   float currentY = start.y;
-  float nextY = dashY + currentY;
-  float nextX = dashX + currentX;
+  const ScreenPoint dashStep = {dash * dx, dash * dy};
+  float nextY = dashStep.y + currentY;
+  float nextX = dashStep.x + currentX;
   float distance = PointDistance(start, ScreenPoint(nextX, nextY));
   if (!(length > distance)) {
     return;
   }
 
-  const float halfDashX = dashX * g_depthAverageHalf;
-  const float halfDashY = dashY * g_depthAverageHalf;
+  const ScreenPoint halfDash = {dashStep.x * g_depthAverageHalf, dashStep.y * g_depthAverageHalf};
   do {
     const ScreenPoint p0 = {currentX, currentY};
     const ScreenPoint p1 = {currentX + sideX, currentY + sideY};
     const ScreenPoint p2 = {nextX, nextY};
     const ScreenPoint p3 = {nextX + sideX, nextY + sideY};
     DrawLineQuad(p0, p1, p2, p3, texture, color);
-
-    currentX = halfDashX + nextX;
-    currentY = halfDashY + nextY;
-    nextX = dashX + currentX;
-    nextY = dashY + currentY;
+    currentX = halfDash.x + nextX;
+    currentY = halfDash.y + nextY;
+    nextX = dashStep.x + currentX;
+    nextY = dashStep.y + currentY;
     distance = PointDistance(start, ScreenPoint(nextX, nextY));
   } while (length > distance);
 }

@@ -68,9 +68,9 @@ void CooldownState::AddEdge(unsigned key, float origin, int radius, unsigned cha
 // FUNCTION: fn_45875
 float CooldownState::EdgePosition(float origin, int radius, unsigned char increasing) const {
   const float radians = this->angle * 0.017453292f;
-  const float tangent = static_cast<float>(std::tan(static_cast<double>(radians)));
-  const float distance = static_cast<float>(radius) / tangent;
-  return increasing != 0 ? distance + origin : origin - distance;
+  return increasing != 0
+      ? static_cast<float>(radius) / static_cast<float>(std::tan(static_cast<double>(radians))) + origin
+      : origin - static_cast<float>(radius) / static_cast<float>(std::tan(static_cast<double>(radians)));
 }
 
 // OFFSET: 0x00CA5600
@@ -82,45 +82,29 @@ void CooldownState::UpdateSegment(std::uint32_t progress) {
     } else {
       this->angle = static_cast<float>((static_cast<double>(progress) / static_cast<double>(this->duration)) * 360.0);
     }
-    int backwardCount = 0;
-    int forwardCount = 0;
     if (this->angle >= 0 && this->angle < 45) {
       this->segment = 0;
-      backwardCount = 24;
-      forwardCount = 3;
     } else if (this->angle >= 45 && this->angle < 90) {
       this->segment = 1;
-      backwardCount = 21;
-      forwardCount = 6;
     } else if (this->angle >= 90 && this->angle < 135) {
       this->segment = 2;
-      backwardCount = 18;
-      forwardCount = 9;
     } else if (this->angle >= 135 && this->angle < 180) {
       this->segment = 3;
-      backwardCount = 15;
-      forwardCount = 12;
     } else if (this->angle >= 180 && this->angle < 225) {
       this->segment = 4;
-      backwardCount = 12;
-      forwardCount = 15;
     } else if (this->angle >= 225 && this->angle < 270) {
       this->segment = 5;
-      backwardCount = 9;
-      forwardCount = 18;
     } else if (this->angle >= 270 && this->angle < 315) {
       this->segment = 6;
-      backwardCount = 6;
-      forwardCount = 21;
     } else {
       this->segment = 7;
-      backwardCount = 3;
-      forwardCount = 24;
     }
 
-    this->vertexCount = this->reverse != 0 ? forwardCount : backwardCount;
-  }
-  if (this->duration != 0) {
+    if (this->reverse == 0) {
+      this->vertexCount = 24 - this->segment * 3;
+    } else {
+      this->vertexCount = 3 + this->segment * 3;
+    }
     this->angle = 90.0f - (this->angle - static_cast<float>(this->segment) * 45.0f);
   }
 }
@@ -128,8 +112,13 @@ void CooldownState::UpdateSegment(std::uint32_t progress) {
 // OFFSET: 0x00CA5180
 // FUNCTION: fn_20948
 float CooldownState::Update() {
-  std::uint32_t progress = CooldownNow();
-  progress += this->elapsed - this->start;
+  std::uint32_t progress;
+  if (g_replayAnimationScaling != 0) {
+    const std::uint32_t& elapsed = this->elapsed;
+    progress = elapsed - this->start + Replay::Instance().elapsed;
+  } else {
+    progress = this->elapsed - this->start + timeGetTime();
+  }
   if (this->duration - progress <= 60000 && this->finalMinute == 0 && this->reverse == 1) {
     const std::uint32_t previous = this->duration;
     this->finalMinute = 1;
@@ -149,5 +138,6 @@ float CooldownState::Update() {
     return edge.current;
   }
 
-  return this->edges.find(this->segment)->second.origin;
+  const float origin = this->edges.find(this->segment)->second.origin;
+  return origin;
 }

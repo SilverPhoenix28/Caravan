@@ -102,8 +102,8 @@ constexpr void std::vector<SearchStoreResult>::_Destroy(SearchStoreResult* _Firs
 #include <chrono>
 
 extern template std::uint32_t& std::map<std::uint32_t, std::uint32_t>::operator[](const std::uint32_t&);
-using RodexMailTree = std::_Tree<std::_Tmap_traits<
-  std::int64_t, RodexMail, std::greater<std::int64_t>, std::allocator<std::pair<const std::int64_t, RodexMail>>, false>>;
+using RodexMailTree =
+  std::_Tree<std::_Tmap_traits<std::int64_t, RodexMail, std::greater<std::int64_t>, std::allocator<std::pair<const std::int64_t, RodexMail>>, false>>;
 extern template std::_Tree_find_result<std::_Tree_node<std::pair<const std::int64_t, RodexMail>, void*>*>
 RodexMailTree::_Find_lower_bound<std::int64_t>(const std::int64_t&) const;
 extern template decltype(auto) std::list<BroadcastBalloonLine>::emplace_back<std::string&, std::uint32_t&>(std::string&, std::uint32_t&);
@@ -113,6 +113,7 @@ RodexMailTree::_Find_lower_bound<std::int64_t>(const std::int64_t&) const;
 template __declspec(noinline) void std::list<ShortcutCooldownRecord>::push_back(const ShortcutCooldownRecord&);
 template void std::_Destroy_range<std::allocator<SearchStoreResult>>(SearchStoreResult*, SearchStoreResult* const, std::allocator<SearchStoreResult>&) noexcept;
 template void std::vector<SearchStoreResult>::clear() noexcept;
+
 
 template <>
 template <>
@@ -126,65 +127,18 @@ constexpr auto std::vector<SearchStoreResult,std::allocator<SearchStoreResult> >
 
   const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
   const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
-
   if (_Oldsize == max_size()) {
     _Xlength();
   }
 
   const size_type _Newsize = _Oldsize + 1;
   const size_type _Newcapacity = _Calculate_growth(_Newsize);
-
   const pointer _Newvec = _Al.allocate(_Newcapacity);
   const pointer _Constructed_last = _Newvec + _Whereoff + 1;
   pointer _Constructed_first = _Constructed_last;
 
   _TRY_BEGIN
   _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<SearchStoreResult const &>(_Val));
-  _Constructed_first = _Newvec + _Whereoff;
-
-  if (_Whereptr == _Mylast) {
-    _Umove_if_noexcept(_Myfirst, _Mylast, _Newvec);
-  } else {
-    _Umove(_Myfirst, _Whereptr, _Newvec);
-    _Constructed_first = _Newvec;
-    _Umove(_Whereptr, _Mylast, _Newvec + _Whereoff + 1);
-  }
-  _CATCH_ALL
-  _Destroy(_Constructed_first, _Constructed_last);
-  _Al.deallocate(_Newvec, _Newcapacity);
-  _RERAISE;
-  _CATCH_END
-
-  _Change_array(_Newvec, _Newsize, _Newcapacity);
-  return _Newvec + _Whereoff;
-}
-
-template <>
-template <>
-// OFFSET: 0x00D539A0
-// FUNCTION: fn_21925
-constexpr auto std::vector<PartyRosterEntry,std::allocator<PartyRosterEntry> >::_Emplace_reallocate<PartyRosterEntry const &>(const pointer _Whereptr, PartyRosterEntry const & _Val) -> pointer {
-  _Alty& _Al = _Getal();
-  auto& _My_data = _Mypair._Myval2;
-  pointer& _Myfirst = _My_data._Myfirst;
-  pointer& _Mylast = _My_data._Mylast;
-
-  const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
-  const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
-
-  if (_Oldsize == max_size()) {
-    _Xlength();
-  }
-
-  const size_type _Newsize = _Oldsize + 1;
-  const size_type _Newcapacity = _Calculate_growth(_Newsize);
-
-  const pointer _Newvec = _Al.allocate(_Newcapacity);
-  const pointer _Constructed_last = _Newvec + _Whereoff + 1;
-  pointer _Constructed_first = _Constructed_last;
-
-  _TRY_BEGIN
-  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<PartyRosterEntry const &>(_Val));
   _Constructed_first = _Newvec + _Whereoff;
 
   if (_Whereptr == _Mylast) {

@@ -37,7 +37,6 @@ BOOL ClipApplicationCursor() {
   POINT last{rectangle.right, rectangle.bottom};
   ClientToScreen(hWnd, &first);
   ClientToScreen(hWnd, &last);
-
   RECT clip{first.x, first.y, last.x, last.y};
   return ClipCursor(&clip);
 }
@@ -58,12 +57,14 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       std::string candidates[9];
       int info[4];
       const int first = g_serverLanguage->selection - g_serverLanguage->selection % 9;
-      const int last = first + 9 < g_serverLanguage->candidateCount ? first + 9 : g_serverLanguage->candidateCount;
-      info[0] = g_serverLanguage->selection - first;
+      const int total = g_serverLanguage->candidateCount;
+      const int last = std::min(first + 9, total);
+      info[0] = g_serverLanguage->selection % 9;
       info[1] = (g_serverLanguage->selection + 8) / 9;
       info[2] = (g_serverLanguage->candidateCount + 8) / 9;
-      info[3] = last - first;
-      for (int i = 0; i < last - first; ++i) {
+      const int count = last - first;
+      info[3] = count;
+      for (int i = 0; i < count; ++i) {
         candidates[i] = g_serverLanguage->Candidate(first + i);
       }
       g_windowMgr.EnsureWindow(WID_CANDIDATEWND)->SendMsg(nullptr, UM_IME_SET_CANDIDATE, reinterpret_cast<std::intptr_t>(candidates), reinterpret_cast<std::intptr_t>(info), 0, 0);
@@ -100,13 +101,13 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     }
     break;
   case WM_ACTIVATE: {
-    const short state = static_cast<short>(wParam);
-    if (state == WA_INACTIVE) {
+    const int state = LOWORD(wParam);
+    if (WA_INACTIVE == state) {
       if (g_mouse.active) {
         g_mouse.Reset();
         g_mouse.active = 0;
       }
-    } else if ((state == WA_ACTIVE || state == WA_CLICKACTIVE) && g_mouse.active != 1) {
+    } else if ((WA_ACTIVE == state || WA_CLICKACTIVE == state) && g_mouse.active != 1) {
       g_mouse.Reset();
       g_mouse.active = 1;
     }
@@ -128,6 +129,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 
     if (g_isAppActive == 1) {
       g_restoreSurfaces = 1;
+      return 1;
     }
     return 1;
   }
@@ -158,7 +160,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     return 0;
   case WM_SETCURSOR:
     if (!GetRenderSystemHolder()->IsWindowed()) {
-      if (!g_serviceOptions.Get(ServiceOption::ConfineCursor) && static_cast<short>(lParam) != HTCLIENT) {
+      if (!g_serviceOptions.Get(ServiceOption::ConfineCursor) && HTCLIENT != LOWORD(lParam)) {
         SetCursor(LoadCursorA(nullptr, IDC_ARROW));
         g_mouse.SetX(-100);
         g_mouse.SetY(-100);

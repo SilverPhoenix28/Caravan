@@ -31,6 +31,27 @@ void MatrixMult(vector3d& result, const vector3d& v, const float* m) {
 }
 
 // INLINED
+vector3d Transformed(const vector3d& v, const float* m) {
+  vector3d result;
+  const float y = v.y;
+  const float x = v.x;
+  const float z = v.z;
+  result.x = y * m[3];
+  result.x += x * m[0];
+  result.x += z * m[6];
+  result.x += m[9];
+  result.y = x * m[1];
+  result.y += y * m[4];
+  result.y += z * m[7];
+  result.y += m[10];
+  result.z = y * m[5];
+  result.z += x * m[2];
+  result.z += z * m[8];
+  result.z += m[11];
+  return result;
+}
+
+// INLINED
 __forceinline bool IsParticleActive(const CSpriteParticle* particle) {
   if (0.0f == particle->life) {
     return true;
@@ -194,15 +215,14 @@ __forceinline void CHealSp::UpdateSprite(CSpriteParticle* sprite) {
 }
 
 // INLINED
-static void SetMotion(CSpriteParticle* sprite, float angle, float lift, float acceleration, float delay, float fade, const vector3d& velocity) {
-  sprite->animationParameters[0] = angle;
-  sprite->animationParameters[1] = lift;
-  sprite->animationParameters[2] = acceleration;
-  sprite->animationParameters[3] = delay;
-  sprite->animationParameters[4] = fade;
-  sprite->velocity.x = velocity.x;
-  sprite->velocity.y = velocity.y;
-  sprite->velocity.z = velocity.z;
+static void SetMotion(CSpriteParticle* sprite, float radius, float angle, float lift, float acceleration, float delay, float fade) {
+  auto& particle = sprite;
+  particle->animationParameter = radius;
+  particle->animationParameters[0] = angle;
+  particle->animationParameters[1] = lift;
+  particle->animationParameters[2] = acceleration;
+  particle->animationParameters[3] = delay;
+  particle->animationParameters[4] = fade;
 }
 
 // OFFSET: 0x00B458E0
@@ -214,13 +234,12 @@ void CHealSp::OnProcess() {
     const float angle = static_cast<float>(roll >= 0 ? roll : 0);
     rotation.MakeYRotation(GetRadian(static_cast<int>(angle)));
     const vector3d offset{0.0f, 0.0f, 3.0f};
-    vector3d point;
-    MatrixMult(point, offset, rotation.values);
+    const vector3d point = Transformed(offset, rotation.values);
     CSpriteParticle* sprite = static_cast<CSpriteParticle*>(CreateSpriteParticle(&this->positionVector, 1));
     sprite->life = 0.5f;
     sprite->scale = 0.55f;
-    sprite->animationParameter = 3.0f;
-    SetMotion(sprite, angle, -1.2f, 0.02666667f, 20.0f, 0.0f, point);
+    SetMotion(sprite, 3.0f, angle, -1.2f, 0.02666667f, 20.0f, 0.0f);
+    sprite->velocity = point;
     sprite->SetSprite("이팩트\\particle2.spr");
     sprite->SetAction("이팩트\\particle2.act");
     sprite->alpha = 254;

@@ -15,7 +15,6 @@ class UIItemTagButton;
 template <>
 constexpr void std::allocator<UIItemTagButton *>::deallocate(UIItemTagButton ** const _Ptr, const size_t _Count);
 
-
 #include <string>
 #include <vector>
 #include "UI/Buttons/ButtonState.h"
@@ -154,6 +153,7 @@ extern template std::vector<const char*>::vector(const std::vector<const char*>&
 extern template std::string std::operator+(const char* const, const std::string&);
 extern template std::string std::operator+(const std::string&, const std::string&);
 extern template void std::vector<unsigned char>::_Tidy() noexcept;
+template __declspec(noinline) std::_List_node<std::vector<UIItemTagButton*>, void*>* std::allocator<std::_List_node<std::vector<UIItemTagButton*>, void*>>::allocate(const std::size_t);
 template __declspec(noinline) bool std::_Traits_equal<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
 
 class UIItemTagButton;
@@ -168,11 +168,9 @@ constexpr void std::vector<unsigned int,std::allocator<unsigned int>>::_Tidy() n
   pointer& _Myend = _My_data._Myend;
 
   _My_data._Orphan_all();
-
   if (_Myfirst) {
     _Destroy(_Myfirst, _Mylast);
     _Getal().deallocate(_Myfirst, static_cast<size_type>(_Myend - _Myfirst));
-
     _Myfirst = nullptr;
     _Mylast = nullptr;
     _Myend = nullptr;
@@ -189,11 +187,9 @@ constexpr void std::vector<UIItemTagButton*,std::allocator<UIItemTagButton*>>::_
   pointer& _Myend = _My_data._Myend;
 
   _My_data._Orphan_all();
-
   if (_Myfirst) {
     _Destroy(_Myfirst, _Mylast);
     _Getal().deallocate(_Myfirst, static_cast<size_type>(_Myend - _Myfirst));
-
     _Myfirst = nullptr;
     _Mylast = nullptr;
     _Myend = nullptr;
@@ -212,14 +208,12 @@ constexpr auto std::vector<UIItemTagButton *,std::allocator<UIItemTagButton *> >
 
   const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
   const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
-
   if (_Oldsize == max_size()) {
     _Xlength();
   }
 
   const size_type _Newsize = _Oldsize + 1;
   const size_type _Newcapacity = _Calculate_growth(_Newsize);
-
   const pointer _Newvec = _Al.allocate(_Newcapacity);
   const pointer _Constructed_last = _Newvec + _Whereoff + 1;
   pointer _Constructed_first = _Constructed_last;
@@ -272,14 +266,12 @@ constexpr auto std::vector<unsigned int,std::allocator<unsigned int> >::_Emplace
 
   const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
   const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
-
   if (_Oldsize == max_size()) {
     _Xlength();
   }
 
   const size_type _Newsize = _Oldsize + 1;
   const size_type _Newcapacity = _Calculate_growth(_Newsize);
-
   const pointer _Newvec = _Al.allocate(_Newcapacity);
   const pointer _Constructed_last = _Newvec + _Whereoff + 1;
   pointer _Constructed_first = _Constructed_last;
@@ -317,14 +309,12 @@ constexpr auto std::vector<std::basic_string<char,std::char_traits<char>,std::al
 
   const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
   const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
-
   if (_Oldsize == max_size()) {
     _Xlength();
   }
 
   const size_type _Newsize = _Oldsize + 1;
   const size_type _Newcapacity = _Calculate_growth(_Newsize);
-
   const pointer _Newvec = _Al.allocate(_Newcapacity);
   const pointer _Constructed_last = _Newvec + _Whereoff + 1;
   pointer _Constructed_first = _Constructed_last;
@@ -375,6 +365,7 @@ template __declspec(noinline) unsigned int* std::allocator<unsigned int>::alloca
 template __forceinline std::string* std::allocator<std::string>::allocate(const std::size_t);
 template __forceinline void std::vector<std::string>::_Change_array(std::string* const, const std::size_t, const std::size_t);
 template __forceinline void std::vector<std::string>::_Destroy(std::string*, std::string*);
+
 
 template <>
 // OFFSET: 0x0086A950

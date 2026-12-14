@@ -329,21 +329,31 @@ bool CEZ2STRParticle::Process(float x, float y, float z) {
       continue;
     }
 
-    if ((clip->frameCount == 1 && key->frame == this->m_frame)
-        || (clip->frameCount != 1
-            && (this->m_cursors[i] + 1 < clip->frameCount ? elapsed != 0 && key[1].frame == this->m_frame
-                                                           : key->frame == this->m_frame))) {
+    EZeffectTransform& transform = this->m_transforms[i];
+    bool advance = false;
+    if (clip->frameCount == 1) {
+      if (key->frame == this->m_frame) {
+        advance = true;
+      }
+    } else if (this->m_cursors[i] + 1 < clip->frameCount) {
+      if (elapsed != 0 && key[1].frame == this->m_frame) {
+        advance = true;
+      }
+    } else if (key->frame == this->m_frame) {
+      advance = true;
+    }
+
+    if (advance) {
       const int cursor = this->m_cursors[i] + 1;
       this->m_cursors[i] = cursor;
-      if (cursor < clip->frameCount - 1) {
-        ++key;
-      } else {
+      if (clip->frameCount - 1 <= cursor) {
         this->m_cursors[i] = -1;
         ++this->m_finishedClips;
+      } else {
+        ++key;
       }
     }
 
-    EZeffectTransform& transform = this->m_transforms[i];
     if (key->type == 0) {
       transform = key->transform;
       if (this->m_cursors[i] != -1 && clip->frameCount > 1) {
@@ -391,13 +401,12 @@ bool CEZ2STRParticle::Process(float x, float y, float z) {
         int last = clip->textureCount - 1;
         int frame = static_cast<int>(static_cast<float>(elapsed) * key->transform.anidelta + transform.aniframe);
         int bounce = frame / last;
-        int value;
         if (bounce & 1) {
-          value = (bounce + 1) * last - frame;
+          frame = (bounce + 1) * last - frame;
         } else {
-          value = frame - bounce * last;
+          frame -= bounce * last;
         }
-        transform.aniframe = static_cast<float>(value);
+        transform.aniframe = static_cast<float>(frame);
         break;
       }
       case EZ_ANIMATION_FORWARD_LOOP: {
@@ -847,18 +856,11 @@ void CParticle::SetQuad(RenderVertex* vertices, float top, float bottom, float l
 // OFFSET: 0x00B3FC80
 // FUNCTION: fn_18837
 void CParticle::InitParticleQuad(RenderVertex* vertices) {
-  vertices[0].x = -1.0f;
-  vertices[0].y = 1.0f;
-  vertices[0].z = 1.0f;
-  vertices[1].x = 1.0f;
-  vertices[1].y = 1.0f;
-  vertices[1].z = 1.0f;
-  vertices[2].x = -1.0f;
-  vertices[2].y = -1.0f;
-  vertices[2].z = 1.0f;
-  vertices[3].x = 1.0f;
-  vertices[3].y = -1.0f;
-  vertices[3].z = 1.0f;
+  for (int i = 0; i < 4; ++i) {
+    vertices[i].x = (i % 2 == 0) ? -1.0f : 1.0f;
+    vertices[i].y = (i < 2) ? 1.0f : -1.0f;
+    vertices[i].z = 1.0f;
+  }
 }
 
 // OFFSET: 0x00B3FCE0
@@ -888,8 +890,7 @@ void CParticle::Render(bool billboard, float top, float bottom, float left, floa
 
   RenderVertex* output = this->primitive.vertices;
   const matrix& view = g_modeMgr.GetGameMode()->camera->frame.view;
-  const matrix* local;
-  matrix placed;
+  matrix world;
   if (!billboard) {
     matrix translation;
     std::memcpy(translation.values, g_identityMatrix, sizeof(g_identityMatrix));
@@ -899,28 +900,27 @@ void CParticle::Render(bool billboard, float top, float bottom, float left, floa
     rotation.AppendYRotation(ToRadians(g_modeMgr.GetGameMode()->camera->camera.yaw));
     matrix facing;
     facing.Compose(rotation, translation);
+    matrix placed;
     placed.Compose(this->transform, facing);
-    local = &placed;
+    world.Compose(placed, view);
   } else {
-    local = &this->transform;
+    world.Compose(this->transform, view);
   }
 
-  matrix world;
-  world.Compose(*local, view);
   for (int i = 0; i < 4; ++i) {
-    vector3d point = {output[i].x, output[i].y, output[i].z};
-    g_renderer->Project(&point.x, world.values, output[i]);
-    const float rhw = this->depthOffset + output[i].rhw;
-    output[i].rhw = rhw;
-    if (0.0f > rhw) {
+    RenderVertex& vertex = output[i];
+    vector3d point = {vertex.x, vertex.y, vertex.z};
+    g_renderer->Project(&point.x, world.values, vertex);
+    vertex.rhw += this->depthOffset;
+    if (0.0f > vertex.rhw) {
       return;
     }
 
     float z = 0.0f;
     if (depth) {
-      z = RhwToDepth(rhw);
+      z = RhwToDepth(vertex.rhw);
     }
-    output[i].z = z;
+    vertex.z = z;
   }
 
   this->primitive.texture = this->texture;

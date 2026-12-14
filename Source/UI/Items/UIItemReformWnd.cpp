@@ -390,9 +390,11 @@ void UIItemReformWnd::SelectItem(ITEM_INFO* item) {
   }
 
   this->resultItem.SetItemId(info->resultItem);
-  this->resultItem.refiningLevel = this->selectedItem->refiningLevel + static_cast<int>(info->changeRefineValue);
-  this->resultItem.identity[0] = 5;
+  this->resultItem.itemType = 5;
   this->resultItem.identified = 1;
+  ITEM_INFO* const& selected = this->selectedItem;
+  const ITEM_INFO& source = *selected;
+  this->resultItem.refiningLevel = source.refiningLevel + static_cast<int>(info->changeRefineValue);
   SecureZeroMemory(this->resultItem.options, sizeof(this->resultItem.options));
   if (info->randomOptionCode.size() == 0) {
     this->resultItem.optionCount = this->selectedItem->optionCount;
@@ -410,15 +412,13 @@ void UIItemReformWnd::SelectItem(ITEM_INFO* item) {
     this->resultItem.grade = this->selectedItem->grade;
   }
 
-  for (std::map<int, std::uint64_t>::iterator it = info->materials.begin(), end = info->materials.end(); it != end; ++it) {
-    const int id = it->first;
-    const int quantity = static_cast<int>(it->second);
+  std::for_each(info->materials.begin(), info->materials.end(), [this](std::pair<int, std::uint64_t> entry) {
     ITEM_INFO material;
-    material.SetItemId(id);
-    material.quantity = quantity;
+    material.SetItemId(entry.first);
+    material.quantity = static_cast<int>(entry.second);
     material.identified = 1;
     this->materials.push_back(material);
-  }
+  });
 
   {
     UIButton* button = this->reformButton;
@@ -486,7 +486,7 @@ int UIItemReformWnd::SendMsg(
         PACKET_CZ_ITEM_REFORM packet;
         packet.packetType = ID_CZ_ITEM_REFORM;
         packet.itemId = this->reformItem.GetItemId();
-        packet.index = static_cast<std::int16_t>(this->selectedItem->identity[1]);
+        packet.index = static_cast<std::int16_t>(this->selectedItem->itemIndex);
         GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
       }
       break;

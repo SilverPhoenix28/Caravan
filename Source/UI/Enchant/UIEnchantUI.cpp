@@ -996,7 +996,7 @@ void CUINormalPerfect::RequestEnchant() {
       ++it;
     }
     EnchantManager()->RequestPerfectEnchant(
-      this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->identity[1]), static_cast<int16_t>(this->selectedSlot), it->itemId
+      this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot), it->itemId
     );
   }
 }
@@ -1005,14 +1005,14 @@ void CUINormalPerfect::RequestEnchant() {
 // FUNCTION: fn_14966
 void CUINormalRandom::RequestEnchant() {
   EnchantManager()->RequestRandomEnchant(
-    this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->identity[1]), static_cast<int16_t>(this->selectedSlot)
+    this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot)
   );
 }
 
 // OFFSET: 0x00A04F10
 // FUNCTION: fn_14967
 void CUIReset::RequestEnchant() {
-  EnchantManager()->RequestResetEnchant(this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->identity[1]));
+  EnchantManager()->RequestResetEnchant(this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex));
 }
 
 // OFFSET: 0x00A04FB0
@@ -1020,7 +1020,7 @@ void CUIReset::RequestEnchant() {
 void CUIUpgradePerfect::RequestEnchant() {
   if (this->isUpgrade) {
     EnchantManager()->RequestUpgradeEnchant(
-      this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->identity[1]), static_cast<int16_t>(this->selectedSlot)
+      this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot)
     );
     return;
   }
@@ -1030,7 +1030,7 @@ void CUIUpgradePerfect::RequestEnchant() {
     auto it = list->data.begin();
     std::advance(it, static_cast<int>(list->selected));
     Singleton<CEnchantMgr>::GetInstance()->RequestUpgradePerfectEnchant(
-      this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->identity[1]), static_cast<int16_t>(this->selectedSlot), it->itemId
+      this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot), it->itemId
     );
   }
 }
@@ -1039,7 +1039,7 @@ void CUIUpgradePerfect::RequestEnchant() {
 // FUNCTION: fn_14969
 void CUIUpgradeRandom::RequestEnchant() {
   EnchantManager()->RequestUpgradeRandomEnchant(
-    this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->identity[1]), static_cast<int16_t>(this->selectedSlot)
+    this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot)
   );
 }
 }
@@ -1095,7 +1095,7 @@ void CUIEnchantUI::SetEnchantGroup(uint64_t group) {
   this->textViewer->AddLine(this->enchantInfo->caution);
   for (int itemId : this->enchantInfo->targetItems) {
     const std::vector<int> indices = g_session.FindInventoryIndicesByItemId(itemId, 1);
-    for (const int& index : indices) {
+    for (int index : indices) {
       if (g_session.HasSwapEquipmentItem(index)) {
         continue;
       }
@@ -1109,7 +1109,7 @@ void CUIEnchantUI::SetEnchantGroup(uint64_t group) {
       if (!this->enchantInfo->approveRandomOption && target.optionCount > 0) {
         continue;
       }
-      this->targetList->data.push_back(target);
+      this->targetList->AddData(target, false);
     }
     this->targetList->UpdateScrollBar();
   }
@@ -1443,7 +1443,7 @@ bool CUIReset::LoadEnchantList() {
 // OFFSET: 0x00A079E0
 // FUNCTION: fn_15014
 bool CUIEnchantPage::SetItem(const ITEM_INFO& item) {
-  if (item.identity[1] <= 0) {
+  if (item.itemIndex <= 0) {
     return false;
   }
 
@@ -1876,7 +1876,7 @@ void CUIEnchantUI::OnCreate(int width, int height) {
     // GLOBAL: gl_25292
     // GLOBAL: gl_25291
     // GLOBAL: gl_25290
-    this->targetList->SetImages(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear.bmp", 0xFFABE3D5D1BBEF73ULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear_press.bmp", 0x0399459DAF454F0FULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear_over.bmp", 0xD5A78DB38D8DAFABULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear.bmp", 0x8783C33941E15117ULL));
+    this->targetList->SetImages(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear.bmp", 0xFFABE3D5D1BBEF73ULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear_press.bmp", 0x0399459DAF454F0FULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear_over.bmp", 0xD5A78DB38D8DAFABULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear.bmp", 0x8783C33941E15117ULL));
   }
   {
     auto* const list = this->targetList;
@@ -1889,7 +1889,7 @@ void CUIEnchantUI::OnCreate(int width, int height) {
   {
     // GLOBAL: gl_25295
     // GLOBAL: gl_25294
-    this->targetList->SetScrollBarButtonImages(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_up.bmp", 0x271B45771F83DD9FULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_dowm.bmp", 0xC70319B5EB61598FULL));
+    this->targetList->SetScrollBarButtonImages(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_up.bmp", 0x271B45771F83DD9FULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_dowm.bmp", 0xC70319B5EB61598FULL));
   }
   {
     // GLOBAL: gl_25296

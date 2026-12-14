@@ -23,16 +23,16 @@ namespace {
     float x[4];
     float y[4];
     float z[4];
-    for (unsigned row = 0; row < 4; ++row) {
-      x[row] = values[row * 3];
-      y[row] = values[row * 3 + 1];
-      z[row] = values[row * 3 + 2];
+    for (unsigned row = 0, index = 0; row < 4; ++row, index += 3) {
+      y[row] = values[index + 1];
+      x[row] = values[index];
+      z[row] = values[index + 2];
     }
 
-    for (unsigned row = 0; row < 4; ++row) {
-      values[row * 3] = (x[row] * rotation[0] + y[row] * rotation[3]) + z[row] * rotation[6];
-      values[row * 3 + 1] = (x[row] * rotation[1] + y[row] * rotation[4]) + z[row] * rotation[7];
-      values[row * 3 + 2] = (x[row] * rotation[2] + y[row] * rotation[5]) + z[row] * rotation[8];
+    for (unsigned row = 0, index = 0; row < 4; ++row, index += 3) {
+      values[index] = (x[row] * rotation[0] + y[row] * rotation[3]) + z[row] * rotation[6];
+      values[index + 1] = (x[row] * rotation[1] + y[row] * rotation[4]) + z[row] * rotation[7];
+      values[index + 2] = (x[row] * rotation[2] + y[row] * rotation[5]) + z[row] * rotation[8];
     }
 
     values[9] += rotation[9];
@@ -93,7 +93,13 @@ void matrix::AppendXRotation(float radians) {
 void matrix::AppendYRotation(float radians) {
   matrix temp;
   matrix rotation;
-  rotation.MakeYRotation(radians);
+  rotation.Identity();
+  const float cosine = ClientCos(radians);
+  const float sine = ClientSin(radians);
+  rotation.values[0] = cosine;
+  rotation.values[8] = cosine;
+  rotation.values[2] = -sine;
+  rotation.values[6] = sine;
   temp.Compose(*this, rotation);
   *this = temp;
 }
@@ -164,7 +170,9 @@ void matrix::Compose(const matrix& first, const matrix& second) {
 // OFFSET: 0x00554920
 // FUNCTION: fn_02027
 void matrix::MakeInverse(const matrix& source) {
-  const float determinant = ((source.values[4] * source.values[8] - source.values[5] * source.values[7]) * source.values[0] - (source.values[3] * source.values[8] - source.values[6] * source.values[5]) * source.values[1]) + (source.values[3] * source.values[7] - source.values[6] * source.values[4]) * source.values[2];
+  const float determinant = ((source.values[4] * source.values[8] - source.values[5] * source.values[7]) * source.values[0] -
+                             (source.values[3] * source.values[8] - source.values[6] * source.values[5]) * source.values[1]) +
+                            (source.values[3] * source.values[7] - source.values[6] * source.values[4]) * source.values[2];
   const float inverse = g_projectionDepthNumerator / determinant;
   const float negative = -inverse;
   const float firstX = (source.values[4] * source.values[8] - source.values[5] * source.values[7]) * inverse;
@@ -198,12 +206,10 @@ void matrix::MakeInverse(const matrix& source) {
 // FUNCTION: fn_02026
 int matrix::IsIdentity() const {
   const float tolerance = 1.0e-5f;
-  if (std::fabs(this->values[0] - 1.0f) > tolerance || std::fabs(this->values[4] - 1.0f) > tolerance ||
-      std::fabs(this->values[8] - 1.0f) > tolerance || std::fabs(this->values[1]) > tolerance ||
-      std::fabs(this->values[2]) > tolerance || std::fabs(this->values[3]) > tolerance ||
-      std::fabs(this->values[5]) > tolerance || std::fabs(this->values[6]) > tolerance ||
-      std::fabs(this->values[7]) > tolerance || std::fabs(this->values[9]) > tolerance ||
-      std::fabs(this->values[10]) > tolerance || std::fabs(this->values[11]) > tolerance) {
+  if (std::fabs(this->values[0] - 1.0f) > tolerance || std::fabs(this->values[4] - 1.0f) > tolerance || std::fabs(this->values[8] - 1.0f) > tolerance ||
+      std::fabs(this->values[1]) > tolerance || std::fabs(this->values[2]) > tolerance || std::fabs(this->values[3]) > tolerance ||
+      std::fabs(this->values[5]) > tolerance || std::fabs(this->values[6]) > tolerance || std::fabs(this->values[7]) > tolerance ||
+      std::fabs(this->values[9]) > tolerance || std::fabs(this->values[10]) > tolerance || std::fabs(this->values[11]) > tolerance) {
     return 0;
   }
   return 1;
@@ -553,9 +559,12 @@ void QuaternionToMatrix(matrix& result, const RotationQuaternion& quaternion) {
 // OFFSET: 0x005560D0
 // FUNCTION: fn_48537
 void matrix::MakeInverseScaled(const matrix& source) {
-  const float firstScale = g_projectionDepthNumerator / (source.values[0] * source.values[0] + source.values[1] * source.values[1] + source.values[2] * source.values[2]);
-  const float secondScale = g_projectionDepthNumerator / (source.values[3] * source.values[3] + source.values[4] * source.values[4] + source.values[5] * source.values[5]);
-  const float thirdScale = g_projectionDepthNumerator / (source.values[6] * source.values[6] + source.values[7] * source.values[7] + source.values[8] * source.values[8]);
+  const float firstScale =
+    g_projectionDepthNumerator / (source.values[0] * source.values[0] + source.values[1] * source.values[1] + source.values[2] * source.values[2]);
+  const float secondScale =
+    g_projectionDepthNumerator / (source.values[3] * source.values[3] + source.values[4] * source.values[4] + source.values[5] * source.values[5]);
+  const float thirdScale =
+    g_projectionDepthNumerator / (source.values[6] * source.values[6] + source.values[7] * source.values[7] + source.values[8] * source.values[8]);
 
   values[0] = source.values[0];
   values[3] = source.values[1];
@@ -588,20 +597,20 @@ void matrix::MakeInverseScaled(const matrix& source) {
 // OFFSET: 0x00556A70
 // FUNCTION: fn_48538
 void matrix::MakeView(const vector3d& from, const vector3d& viewDir, const vector3d& up, const vector3d& right) {
-  values[0] = right.x;
-  values[3] = right.y;
-  values[6] = right.z;
-  values[1] = up.x;
-  values[4] = up.y;
-  values[7] = up.z;
-  values[2] = viewDir.x;
-  values[5] = viewDir.y;
-  values[8] = viewDir.z;
-  values[9] = DotProduct(right, from);
-  values[10] = DotProduct(up, from);
-  values[11] = DotProduct(viewDir, from);
+  m[0][0] = right.x;
+  m[1][0] = right.y;
+  m[2][0] = right.z;
+  m[0][1] = up.x;
+  m[1][1] = up.y;
+  m[2][1] = up.z;
+  m[0][2] = viewDir.x;
+  m[1][2] = viewDir.y;
+  m[2][2] = viewDir.z;
+  m[3][0] = DotProduct(right, from);
+  m[3][1] = DotProduct(up, from);
+  m[3][2] = DotProduct(viewDir, from);
 
-  values[9] = -values[9];
-  values[10] = -values[10];
-  values[11] = -values[11];
+  m[3][0] = -m[3][0];
+  m[3][1] = -m[3][1];
+  m[3][2] = -m[3][2];
 }

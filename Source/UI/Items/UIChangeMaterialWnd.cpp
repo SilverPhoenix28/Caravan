@@ -262,7 +262,9 @@ void UIChangeMaterialWnd_List::UpdateScrollBar() {
 // FUNCTION: fn_03891
 void UIChangeMaterialWnd_List::ApplyFilter(std::string text) {
   const int rowHeight = this->rowHeight;
-  this->m_pageSize = this->geometry.height / rowHeight;
+  const int height = this->geometry.height;
+  const int pageSize = height / rowHeight;
+  this->m_pageSize = pageSize;
   this->m_selectedIndex = 0;
   this->m_scrollOffset = 0;
   this->m_previousScrollOffset = 0;
@@ -275,10 +277,14 @@ void UIChangeMaterialWnd_List::ApplyFilter(std::string text) {
   int index = 0;
   for (auto entryIt = this->m_entries.begin(); entryIt != this->m_entries.end(); ++entryIt, ++index) {
     const MaterialListEntry& entry = *entryIt;
-    std::string name = ItemDisplayName(entry.results.front().itemId);
+    const auto& results = entry.results;
+    const auto& product = results.front();
+    const int itemId = product.itemId;
+    std::string name = ItemDisplayName(itemId);
     std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
 
-    if (name.find(filter) == std::string::npos) {
+    const std::size_t found = name.find(filter);
+    if (found == std::string::npos) {
       continue;
     }
 
@@ -331,7 +337,7 @@ void UIChangeMaterialWnd_List::RefreshVisibleEntries() {
 // FUNCTION: fn_03893
 void UIChangeMaterialWnd::SendChangeMaterial() {
   const std::int16_t count = static_cast<std::int16_t>(this->m_materials.size());
-  const int length = count * 4 + 0xC;
+  const int length = count * 4 + 12;
   auto* packet = static_cast<ChangeMaterialPacket*>(_malloca(static_cast<std::size_t>(length)));
 
   if (!packet) {
@@ -346,7 +352,7 @@ void UIChangeMaterialWnd::SendChangeMaterial() {
   auto* entry = reinterpret_cast<ChangeMaterialPacketItem*>(packet + 1);
   for (auto it = this->m_materials.begin(); it != this->m_materials.end(); ++it) {
     entry->quantity = static_cast<std::uint16_t>(it->quantity);
-    entry->index = static_cast<std::uint16_t>(it->identity[1]);
+    entry->index = static_cast<std::uint16_t>(it->itemIndex);
     ++entry;
   }
 
@@ -416,7 +422,7 @@ int UIChangeMaterialWnd::SendMsg(
         info.SetItemId(it->itemId);
         info.quantity = it->count;
         const ITEM_INFO stock = g_session.LookupClientItem(it->itemId, 1);
-        info.identity[1] = stock.identity[1];
+        info.itemIndex = stock.itemIndex;
         info.identified = stock.quantity >= it->count;
         this->m_materials.push_back(info);
       }
@@ -538,7 +544,7 @@ void UIChangeMaterialWnd::Paint() {
   this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\ChangeMaterial\\bg_ChangeMaterial.bmp"))), true);
 
   const std::string mixName = FormatOwnedString("유저인터페이스\\ChangeMaterial\\bg_mix_%d.bmp", static_cast<int>(this->m_materials.size()));
-  this->DrawBitmap(0x50, 0x1E, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(mixName.c_str()))), true);
+  this->DrawBitmap(80, 30, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(mixName.c_str()))), true);
 
   int slot = 0;
   for (auto it = this->m_materials.begin(); it != this->m_materials.end(); ++it, ++slot) {
@@ -553,11 +559,11 @@ void UIChangeMaterialWnd::Paint() {
 
   {
     const std::string amount = FormatOwnedString(LookupMessage(MSI_CHANGE_MATERIAL_SUCCESS_RATE), this->m_resultAmount / 10);
-    this->DrawOutlinedText(0x4F + (0xC8 - this->TextWidth(amount.c_str(), 0, 0x1D, 0x17, 1, 0)) / 2, 0x64, amount.c_str(), 0, 0x5082DC, 0x643C00, 0x1D, 0x17, 1, 0);
+    this->DrawOutlinedText(79 + (200 - this->TextWidth(amount.c_str(), 0, 29, 23, 1, 0)) / 2, 100, amount.c_str(), 0, 0x5082DC, 0x643C00, 29, 23, 1, 0);
   }
 
   if (!this->m_resultText.empty()) {
-    this->DrawTextAt(0x50, 0x103, this->m_resultText.c_str(), 0, 0, 0xC, 0x1E00E6, 0, 0);
+    this->DrawTextAt(80, 259, this->m_resultText.c_str(), 0, 0, 12, 0x1E00E6, 0, 0);
   }
 }
 
@@ -783,12 +789,12 @@ void UIChangeMaterialWnd_CheckBox::Paint() {
   if (this->geometry.state == CHECKBOX_UNCHECKED) {
     this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->m_unchecked.c_str()))), false);
     if (!this->ascendingText.empty()) {
-      this->DrawTextAt(0xc, 1, this->ascendingText.c_str(), 0, 0, 0xc, 0, 0, 0);
+      this->DrawTextAt(12, 1, this->ascendingText.c_str(), 0, 0, 12, 0, 0, 0);
     }
   } else if (this->geometry.state == CHECKBOX_CHECKED) {
     this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->m_checked.c_str()))), false);
     if (!this->descendingText.empty()) {
-      this->DrawTextAt(0xc, 1, this->descendingText.c_str(), 0, 0, 0xc, 0, 0, 0);
+      this->DrawTextAt(12, 1, this->descendingText.c_str(), 0, 0, 12, 0, 0, 0);
     }
   }
 }

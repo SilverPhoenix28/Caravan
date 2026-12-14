@@ -31,15 +31,15 @@ ULONG AES::Decrypt(std::span<const UCHAR> input, std::span<UCHAR> output, UCHAR 
 
   ULONG result = 0;
   UCHAR scratch[16]{};
-  const NTSTATUS status = BCryptDecrypt(m_key, const_cast<PUCHAR>(input.data()), input.size(), nullptr, iv, ivSize, output.empty() ? scratch : output.data(), output.size(), &result, decryptFlags);
+  const NTSTATUS status = BCryptDecrypt(
+    m_key, const_cast<PUCHAR>(input.data()), input.size(), nullptr, iv, ivSize, output.empty() ? scratch : output.data(), output.size(), &result, decryptFlags
+  );
   return status < 0 ? static_cast<ULONG>(-1) : result;
 }
 
 // OFFSET: 0x0061B1A0
 // FUNCTION: fn_04419
-bool AES::Initialize(std::span<UCHAR> secret, std::span<UCHAR> iv, int mode) {
-  UCHAR* ivData = iv.data();
-  const ULONG ivSize = iv.size();
+bool AES::Initialize(std::span<UCHAR> secret, std::span<const UCHAR> iv, int mode) {
   if (m_key != nullptr) {
     BCryptDestroyKey(m_key);
     m_key = nullptr;
@@ -49,7 +49,7 @@ bool AES::Initialize(std::span<UCHAR> secret, std::span<UCHAR> iv, int mode) {
     m_algorithm = nullptr;
   }
 
-  if (ivSize != 16 || !SetIV(std::span<UCHAR>(ivData, ivSize))) {
+  if (!SetIV(iv)) {
     return false;
   }
   if (BCryptOpenAlgorithmProvider(&m_algorithm, BCRYPT_AES_ALGORITHM, nullptr, 0) < 0) {
@@ -65,7 +65,10 @@ bool AES::Initialize(std::span<UCHAR> secret, std::span<UCHAR> iv, int mode) {
   if (BCryptGenerateSymmetricKey(m_algorithm, &m_key, m_keyObject.data(), m_keyObject.size(), secret.data(), secret.size(), 0) < 0) {
     return false;
   }
-  return SetMode(mode);
+  if (!SetMode(mode)) {
+    return false;
+  }
+  return true;
 }
 
 // OFFSET: 0x0061B3C0
@@ -99,17 +102,20 @@ bool AES::SetMode(int mode) {
 
   NTSTATUS status;
   switch (mode) {
-    case ECB:
-      status = BCryptSetProperty(m_key, BCRYPT_CHAINING_MODE, reinterpret_cast<PUCHAR>(const_cast<wchar_t*>(BCRYPT_CHAIN_MODE_ECB)), sizeof(BCRYPT_CHAIN_MODE_ECB), 0);
-      break;
-    case CBC:
-      status = BCryptSetProperty(m_key, BCRYPT_CHAINING_MODE, reinterpret_cast<PUCHAR>(const_cast<wchar_t*>(BCRYPT_CHAIN_MODE_CBC)), sizeof(BCRYPT_CHAIN_MODE_CBC), 0);
-      break;
-    case CFB:
-      status = BCryptSetProperty(m_key, BCRYPT_CHAINING_MODE, reinterpret_cast<PUCHAR>(const_cast<wchar_t*>(BCRYPT_CHAIN_MODE_CFB)), sizeof(BCRYPT_CHAIN_MODE_CFB), 0);
-      break;
-    default:
-      return false;
+  case ECB:
+    status =
+      BCryptSetProperty(m_key, BCRYPT_CHAINING_MODE, reinterpret_cast<PUCHAR>(const_cast<wchar_t*>(BCRYPT_CHAIN_MODE_ECB)), sizeof(BCRYPT_CHAIN_MODE_ECB), 0);
+    break;
+  case CBC:
+    status =
+      BCryptSetProperty(m_key, BCRYPT_CHAINING_MODE, reinterpret_cast<PUCHAR>(const_cast<wchar_t*>(BCRYPT_CHAIN_MODE_CBC)), sizeof(BCRYPT_CHAIN_MODE_CBC), 0);
+    break;
+  case CFB:
+    status =
+      BCryptSetProperty(m_key, BCRYPT_CHAINING_MODE, reinterpret_cast<PUCHAR>(const_cast<wchar_t*>(BCRYPT_CHAIN_MODE_CFB)), sizeof(BCRYPT_CHAIN_MODE_CFB), 0);
+    break;
+  default:
+    return false;
   }
   if (status < 0) {
     return false;

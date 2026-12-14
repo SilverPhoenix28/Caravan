@@ -40,10 +40,10 @@ void UICaptchaPreviewWnd::AddImageData(const void* data, int size) {
 
   if (this->m_imageSize == this->m_imageReceived && this->m_imageData && this->m_imageReceived) {
 #if defined(RODECOMP_PORT)
-    uLongf length = CaravanCaptchaBufferSize(0x9AB0);
+    uLongf length = CaravanCaptchaBufferSize(39600);
     Bytef* image = new (std::nothrow) Bytef[length];
 #else
-    uLongf length = 0x9AB0;
+    uLongf length = 39600;
     Bytef* image = new (std::nothrow) Bytef[0x9AB0];
 #endif
     uncompress(image, &length, this->m_imageData, this->m_imageReceived);
@@ -64,10 +64,10 @@ void UIMacroDetectorWnd::AddImageData(const void* data, int size) {
   if (this->m_imageSize == this->m_imageReceived) {
     if (this->m_imageData && this->m_imageReceived) {
 #if defined(RODECOMP_PORT)
-      uLongf length = CaravanCaptchaBufferSize(0x9AB0);
+      uLongf length = CaravanCaptchaBufferSize(39600);
       Bytef* image = new (std::nothrow) Bytef[length];
 #else
-      uLongf length = 0x9AB0;
+      uLongf length = 39600;
       Bytef* image = new (std::nothrow) Bytef[0x9AB0];
 #endif
       uncompress(image, &length, this->m_imageData, this->m_imageReceived);

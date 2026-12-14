@@ -21,7 +21,9 @@ bool CGPak::Extract(const myGPack::PakEntry* entry, void* buffer) {
     return false;
   }
   if (static_cast<signed char>(entry->flags) < 0) {
-    return this->m_auxiliary.Extract(entry->name.m_name, mapped, entry->alignedSize, std::span<const std::uint8_t>(this->m_scratch), buffer, entry->originalSize, false);
+    return this->m_auxiliary.Extract(
+      entry->name.m_name, mapped, entry->alignedSize, std::span<const std::uint8_t>(this->m_scratch), buffer, entry->originalSize, false
+    );
   }
 
   int decodedLength = 0;
@@ -68,18 +70,10 @@ bool CGPak::Extract(const myGPack::PakEntry* entry, void* buffer) {
       magnitude = size >= 10u ? 1 : 0;
     }
     cipher.Decode(mapped, static_cast<int>(entry->alignedSize), this->m_scratch.empty() ? nullptr : this->m_scratch.data(), &decodedLength, magnitude + 1);
-    if (!this->m_scratch.empty()) {
-      source = this->m_scratch.data();
-    } else {
-      source = nullptr;
-    }
+    source = this->m_scratch.empty() ? nullptr : this->m_scratch.data();
   } else if (entry->flags & myGPack::PAK_ENTRY_ENCRYPT_HEADER) {
     cipher.DecodePrefix(mapped, static_cast<int>(entry->alignedSize), this->m_scratch.empty() ? nullptr : this->m_scratch.data(), &decodedLength);
-    if (!this->m_scratch.empty()) {
-      source = this->m_scratch.data();
-    } else {
-      source = nullptr;
-    }
+    source = this->m_scratch.empty() ? nullptr : this->m_scratch.data();
   } else {
     decodedLength = entry->compressedSize;
     source = mapped;
@@ -175,8 +169,7 @@ std::string FormatDecimal(double value, int precision, bool trimZeros) {
 // OFFSET: 0x0058B170
 // FUNCTION: fn_02765
 std::vector<std::string> Split(std::string_view text, std::string_view delimiter) {
-  auto parts = text | std::views::split(delimiter)
-    | std::views::transform([](auto&& part) { return std::string_view(part.begin(), part.end()); });
+  auto parts = text | std::views::split(delimiter) | std::views::transform([](auto&& part) { return std::string_view(part.begin(), part.end()); });
   std::vector<std::string> result(parts.begin(), parts.end());
   return result;
 }

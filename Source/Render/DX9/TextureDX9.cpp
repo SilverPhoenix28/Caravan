@@ -193,12 +193,10 @@ bool CTextureDX9::Create(int width, int height, int format) {
 
   if (this->m_allowDynamic && this->m_owner->dynamicTextures) {
     const bool dynamic = this->m_owner->CanAutoGenerateMipmaps(nativeFormat);
-    width = this->m_textureWidth;
-    height = this->m_textureHeight;
     levels = 0;
     this->m_dynamic = dynamic;
     if (dynamic) {
-      usage = (renderTarget ? 0 : D3DUSAGE_DYNAMIC) | D3DUSAGE_AUTOGENMIPMAP;
+      usage = !renderTarget ? (D3DUSAGE_DYNAMIC | D3DUSAGE_AUTOGENMIPMAP) : D3DUSAGE_AUTOGENMIPMAP;
     }
   } else {
     this->m_dynamic = false;
@@ -211,7 +209,6 @@ bool CTextureDX9::Create(int width, int height, int format) {
   }
 
   this->ClearTextureLevels();
-
   return true;
 }
 
@@ -472,10 +469,9 @@ void CTextureDX9::Upload(int x, int y, int width, int height, const std::uint32_
 
   if (this->m_renderTarget) {
     const UINT levels = !this->m_owner->dynamicTextures;
-    if (FAILED(device->CreateTexture(
-          this->m_textureWidth, this->m_textureHeight, levels, 0, this->m_description.Format, D3DPOOL_SYSTEMMEM,
-          &temporary, nullptr
-        ))) {
+    if (FAILED(
+          device->CreateTexture(this->m_textureWidth, this->m_textureHeight, levels, 0, this->m_description.Format, D3DPOOL_SYSTEMMEM, &temporary, nullptr)
+        )) {
       return;
     }
 
@@ -527,7 +523,6 @@ void CTextureDX9::UploadSprite(int x, int y, int width, int height, const Sprite
   }
 
   DecodeSprite(*rawImage, palette, locked.pBits, locked.Pitch);
-
   if (SUCCEEDED(this->m_surface->UnlockRect())) {
     this->Filter();
   }
@@ -538,9 +533,7 @@ void CTextureDX9::UploadSprite(int x, int y, int width, int height, const Sprite
 bool CTextureDX9::CopyTexture(CTexture* source, int sourceX, int sourceY, int sourceWidth, int sourceHeight, int x, int y, int width, int height) {
   RECT src{sourceX, sourceY, sourceX + sourceWidth, sourceY + sourceHeight};
   RECT dst{x, y, x + width, y + height};
-  if (FAILED(
-        D3DXLoadSurfaceFromSurface(this->m_surface, nullptr, &dst, static_cast<CTextureDX9*>(source)->m_surface, nullptr, &src, 3, 0)
-      )) {
+  if (FAILED(D3DXLoadSurfaceFromSurface(this->m_surface, nullptr, &dst, static_cast<CTextureDX9*>(source)->m_surface, nullptr, &src, 3, 0))) {
     return false;
   }
 

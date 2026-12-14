@@ -490,15 +490,19 @@ bool UIListBox::CopyText(char* buffer, int length) {
     text += this->lines[index].c_str();
   }
 
-  std::memcpy(buffer, text.c_str(), length != 0 ? length : this->TextLength());
+  if (length == 0) {
+    std::memcpy(buffer, text.c_str(), this->TextLength());
+  } else {
+    std::memcpy(buffer, text.c_str(), length);
+  }
   return true;
 }
 
 // OFFSET: 0x00880F60
 // FUNCTION: fn_11292
 int UIListBox::TextLength() {
-  int length = 0;
   const int count = static_cast<int>(this->lines.size());
+  int length = 0;
 
   for (int index = 0; index < count; ++index) {
     length += static_cast<int>(this->lines[index].size());

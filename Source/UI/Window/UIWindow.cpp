@@ -319,6 +319,26 @@ void UIWindow::RecordDrop(int x, int y, const ModeDragState& drag, int target) {
   Replay::Instance().Record(packet.bytes, &packet, 42, 0);
 }
 
+// OFFSET: 0x00A83180
+// FUNCTION: fn_17001
+int UIWindow::RecordData(std::uint16_t type, std::vector<unsigned char> data) {
+  if (Replay::Instance().state != REPLAY_STATE_RECORDING || data.empty()) {
+    return 0;
+  }
+
+  std::uint16_t header[6];
+  std::vector<unsigned char> record(data.size() + 6, 0);
+  std::memcpy(record.data() + 6, data.data(), data.size());
+  header[0] = ID_CC_REPLAYPACKET;
+  header[1] = type;
+  const std::size_t bytes = record.size();
+  unsigned char* buffer = record.data();
+  std::memcpy(buffer, header, 4);
+  *reinterpret_cast<std::uint16_t*>(buffer + 4) = static_cast<std::uint16_t>(bytes);
+  Replay::Instance().RecordPacket(record, 41, 0);
+  return static_cast<int>(record.size());
+}
+
 // OFFSET: 0x00A83300
 // FUNCTION: fn_17002
 void UIWindow::RecordValues(int value, int argument1, int argument2, int argument3, int argument4) {
@@ -647,12 +667,11 @@ bool UIWindow::Update(int redraw) {
     return false;
   }
 
-  UIWindow* parentWindow = this->parent;
-  if (!parentWindow) {
+  if (!this->parent) {
     return false;
   }
 
-  if (parentWindow->m_cached == 0) {
+  if (this->parent->m_cached == 0) {
     if (redraw != 1 && changed != true) {
       return false;
     }
@@ -669,29 +688,28 @@ bool UIWindow::Update(int redraw) {
         sourceX = 0;
       }
 
-      if (parentWindow->geometry.width < (x + width)) {
-        width = (parentWindow->geometry.width - x);
-      }
+      width = std::min(width, this->parent->geometry.width - x);
 
-      const int y = this->geometry.y < 0 ? 0 : this->geometry.y;
+      int y = this->geometry.y;
       int height = this->geometry.height;
       int sourceY;
-      if (this->geometry.y < 0) {
-        height += this->geometry.y;
-        sourceY = -this->geometry.y;
+      if (y < 0) {
+        height += y;
+        sourceY = -y;
+        y = 0;
       } else {
         sourceY = 0;
       }
 
-      if (parentWindow->geometry.height < (y + height)) {
-        height = (parentWindow->geometry.height - y);
+      if (this->parent->geometry.height < (y + height)) {
+        height = (this->parent->geometry.height - y);
       }
 
       if (width > 0 && height > 0) {
-        parentWindow->geometry.surface->CopyFrom(x, y, sourceX, sourceY, width, height, *static_cast<CDCBitmap*>(this->geometry.surface));
+        this->parent->geometry.surface->CopyFrom(x, y, sourceX, sourceY, width, height, *static_cast<CDCBitmap*>(this->geometry.surface));
       }
     } else {
-      parentWindow->geometry.surface->BlendFrom(this->geometry.x, this->geometry.y, this->geometry.width, this->geometry.height, *static_cast<CDCBitmap*>(this->geometry.surface));
+      this->parent->geometry.surface->BlendFrom(this->geometry.x, this->geometry.y, this->geometry.width, this->geometry.height, *static_cast<CDCBitmap*>(this->geometry.surface));
     }
     return true;
   }
@@ -823,6 +841,18 @@ __declspec(noinline) void UIWindow::AddChild(UIWindow* child) {
 void UIWindow::AddChildFront(UIWindow* child) {
   child->parent = this;
   this->m_children.push_front(child);
+}
+
+// OFFSET: 0x00A7D870
+// FUNCTION: fn_16956
+void UIWindow::ToScreen(int& x, int& y) const {
+  x += this->geometry.x;
+  y += this->geometry.y;
+
+  for (const UIWindow* node = this->parent; node; node = node->parent) {
+    x += node->geometry.x;
+    y += node->geometry.y;
+  }
 }
 
 // OFFSET: 0x00A7AA90
@@ -1177,7 +1207,7 @@ int UIWindow::ColoredTextWidth(const char* text, unsigned bytes, int family, int
 
 // OFFSET: 0x00A84360
 // FUNCTION: fn_17009
-__declspec(noinline) void UIWindow::DrawTextAt(int x, int y, const char* text, int bytes, int family, int height, std::uint32_t color, unsigned char bold,
+void UIWindow::DrawTextAt(int x, int y, const char* text, int bytes, int family, int height, std::uint32_t color, unsigned char bold,
   unsigned char italic
 ) {
   if (!bytes) {
@@ -1349,6 +1379,20 @@ void UIWindow::DrawShadowedText(
   context.Draw(x, y, text, bytes);
 }
 
+// INLINED
+static int AlignedTextLeft(int x, int width, int textWidth, int align) {
+  switch (align) {
+  case TA_RIGHT:
+    x -= textWidth;
+    break;
+  case TA_CENTER:
+    x = static_cast<int>((width - textWidth) * g_depthAverageHalf + x);
+    break;
+  }
+
+  return x;
+}
+
 // OFFSET: 0x00A865E0
 // FUNCTION: fn_17023
 void UIWindow::DrawFormattedText(int x, int y, const std::string& text, int width, int align, int family, int height, std::uint32_t color, unsigned char bold) {
@@ -1358,16 +1402,7 @@ void UIWindow::DrawFormattedText(int x, int y, const std::string& text, int widt
     drawWidth = textWidth;
   }
 
-  int drawX = x;
-  switch (align) {
-  case TA_RIGHT:
-    drawX -= textWidth;
-    break;
-  case TA_CENTER:
-    drawX = static_cast<int>((drawWidth - textWidth) * g_depthAverageHalf + drawX);
-    break;
-  }
-
+  const int drawX = AlignedTextLeft(x, drawWidth, textWidth, align);
   int offset = 0;
   unsigned char currentBold = bold;
   const char* current = text.c_str();
@@ -1401,16 +1436,7 @@ void UIWindow::DrawFormattedText(int x, int y, const std::string& text, int widt
 
     const char* const next = CharNextExA(static_cast<WORD>(g_textCodePage), current, 0);
     const int advance = this->TextWidth(std::string(current, next).c_str(), 0, family, height, currentBold, 0);
-
-    {
-      const std::string character(current, next);
-      const char* const drawn = character.c_str();
-      const int bytes = static_cast<int>(std::strlen(drawn));
-      TextContext context(*this->geometry.surface);
-      context.SetFont(family, height, currentBold, 0);
-      context.SetColor(color);
-      context.Draw(drawX + offset, y, drawn, bytes);
-    }
+    this->DrawTextAt(drawX + offset, y, std::string(current, next).c_str(), 0, family, height, color, currentBold, 0);
 
     offset += advance;
     if (offset > drawWidth) {
@@ -1545,10 +1571,10 @@ void UIWindow::DrawAmount(int amount, std::string text, int x, int y) {
     shadow = 0xFF;
   } else if (amount >= 100) {
     color = 0xFFFF00;
-    shadow = 0xFF0000;
+    shadow = 16711680;
   } else if (amount >= 10) {
     color = 0xC800C8;
-    shadow = 0xFF0000;
+    shadow = 16711680;
   } else {
     color = 0xFFFF00;
     shadow = 0;
@@ -2008,13 +2034,17 @@ void UIWindow::WrapPixelText(const char* text, std::vector<std::string>& lines, 
 
   const int totalWidth = this->TextWidth(text, 0, 0, 12, 0, 0);
   const int bytes = static_cast<int>(std::strlen(text));
+  int row = 0;
   if (totalWidth <= 0) {
     return;
   }
 
   int offset = 0;
+  if (bytes <= 0) {
+    return;
+  }
 
-  for (int row = 0; offset < bytes;) {
+  while (offset < bytes) {
     if (row > 1000) {
       return;
     }
@@ -2024,17 +2054,17 @@ void UIWindow::WrapPixelText(const char* text, std::vector<std::string>& lines, 
     int extent = 0;
     int count = 0;
     const char* begin = text + offset;
-    const char* current = begin;
+    const char* current = text + offset;
     const char* end = text + std::strlen(begin) + offset;
     bool newline = false;
 
     for (; current < end;) {
-      newline = false;
       const int previous = count;
       if (step > 1000) {
         break;
       }
       ++step;
+      newline = false;
       const char* glyphStart = current;
       current = g_serverLanguage->NextChar(glyphStart, static_cast<int>(end - glyphStart));
       const int length = static_cast<int>(current - glyphStart);
@@ -2054,10 +2084,16 @@ void UIWindow::WrapPixelText(const char* text, std::vector<std::string>& lines, 
       }
 
       if (*glyphStart == '^') {
-        const unsigned char blue = static_cast<unsigned char>(g_hexDigits[glyphStart[5]] * 16 + g_hexDigits[glyphStart[6]]);
-        const unsigned char green = static_cast<unsigned char>(g_hexDigits[glyphStart[3]] * 16 + g_hexDigits[glyphStart[4]]);
-        const unsigned char red = static_cast<unsigned char>(g_hexDigits[glyphStart[1]] * 16 + g_hexDigits[glyphStart[2]]);
-        const std::uint32_t color = (((blue << 8) | green) << 8) | red;
+        struct Rgb {
+          unsigned char red;
+          unsigned char green;
+          unsigned char blue;
+        };
+        Rgb rgb;
+        rgb.blue = static_cast<unsigned char>(g_hexDigits[glyphStart[5]] * 16 + g_hexDigits[glyphStart[6]]);
+        rgb.green = static_cast<unsigned char>(g_hexDigits[glyphStart[3]] * 16 + g_hexDigits[glyphStart[4]]);
+        rgb.red = static_cast<unsigned char>(g_hexDigits[glyphStart[1]] * 16 + g_hexDigits[glyphStart[2]]);
+        const unsigned int color = (((rgb.blue << 8) | rgb.green) << 8) | rgb.red;
 
         if (color != 0) {
           extent = (extent - this->TextWidth("^000000", 7, 0, 12, 0, 0));
@@ -2078,7 +2114,8 @@ void UIWindow::WrapPixelText(const char* text, std::vector<std::string>& lines, 
         const auto* close = _mbsstr(reinterpret_cast<const unsigned char*>(glyphStart), reinterpret_cast<const unsigned char*>("]"));
 
         if (close) {
-          const int bracketBytes = static_cast<int>(reinterpret_cast<const char*>(close) - glyphStart) + 1;
+          const auto closeOffset = reinterpret_cast<const char*>(close) - glyphStart;
+          const int bracketBytes = static_cast<int>(closeOffset) + 1;
           const int bracketWidth = this->TextWidth(glyphStart, bracketBytes, 0, 12, 0, 0);
           const int characterWidth = this->TextWidth(glyphStart, length, 0, 12, 0, 0);
 
@@ -2102,7 +2139,11 @@ void UIWindow::WrapPixelText(const char* text, std::vector<std::string>& lines, 
     char* buffer = new char[count + 1];
     std::memcpy(buffer, begin, count);
 
-    buffer[newline ? count - 1 : count] = '\0';
+    if (newline) {
+      buffer[count - 1] = '\0';
+    } else {
+      buffer[count] = '\0';
+    }
     if (newline && std::strlen(buffer) == 0) {
       lines.push_back(" ");
     } else {
@@ -2299,12 +2340,17 @@ static __forceinline bool FitSpriteFrame(const ActionFrame* frame, const CSprRes
     return false;
   }
 
-  int left = static_cast<int>(static_cast<float>(first->x) * first->scaleX);
-  int top = static_cast<int>(static_cast<float>(first->y) * first->scaleY);
-  int right = static_cast<int>(static_cast<float>(image->width) * first->scaleX) + left;
-  int bottom = static_cast<int>(static_cast<float>(image->height) * first->scaleY) + top;
-  int originX = -left;
-  int originY = -top;
+  int bounds[4];
+  const int firstX = static_cast<int>(static_cast<float>(first->x) * first->scaleX);
+  const int firstWidth = static_cast<int>(static_cast<float>(image->width) * first->scaleX);
+  const int firstY = static_cast<int>(static_cast<float>(first->y) * first->scaleY);
+  const int firstHeight = static_cast<int>(static_cast<float>(image->height) * first->scaleY);
+  bounds[0] = firstX;
+  bounds[1] = firstX + firstWidth;
+  bounds[2] = firstY;
+  bounds[3] = firstY + firstHeight;
+  int originX = -firstX;
+  int originY = -firstY;
 
   for (int index = 1; index < frame->cellCount; ++index) {
     const SpriteFrameCell* cell = &frame->Cell(index);
@@ -2319,48 +2365,52 @@ static __forceinline bool FitSpriteFrame(const ActionFrame* frame, const CSprRes
 
     const int cellX = static_cast<int>(static_cast<float>(cell->x) * cell->scaleX);
     const int cellWidth = static_cast<int>(static_cast<float>(part->width) * cell->scaleX);
-    const int cellHeight = static_cast<int>(static_cast<float>(part->height) * cell->scaleY);
-    if (cellX < left) {
-      originX = -cellX;
-    }
-    left = std::min(left, cellX);
-
-    if (cellX + cellWidth > right) {
-      right = cellX + cellWidth;
-    }
-
     const int cellY = static_cast<int>(static_cast<float>(cell->y) * cell->scaleY);
-    if (top > cellY) {
-      top = cellY;
-      originY = -cellY;
+    const int cellHeight = static_cast<int>(static_cast<float>(part->height) * cell->scaleY);
+    if (bounds[0] > cellX) {
+      bounds[0] = cellX;
+      originX = -bounds[0];
     }
-    if (bottom < cellY + cellHeight) {
-      bottom = cellY + cellHeight;
+    if (bounds[1] < cellX + cellWidth) {
+      bounds[1] = cellX + cellWidth;
+    }
+    if (bounds[2] > cellY) {
+      bounds[2] = cellY;
+      originY = -bounds[2];
+    }
+    if (bounds[3] < cellY + cellHeight) {
+      bounds[3] = cellY + cellHeight;
     }
   }
 
-  const int spanX = std::abs(left - right);
-  const int spanY = std::abs(top - bottom);
+  const int spanX = std::abs(bounds[0] - bounds[1]);
+  const int spanY = std::abs(bounds[2] - bounds[3]);
   bool horizontal = true;
-  float fit;
   if (spanX < spanY) {
     horizontal = false;
-    fit = height < spanY ? static_cast<float>(height) / static_cast<float>(spanY) : 1.0f;
+    if (height < spanY) {
+      *scale = static_cast<float>(height) / static_cast<float>(spanY);
+    } else {
+      *scale = 1.0f;
+    }
   } else {
-    fit = width < spanX ? static_cast<float>(width) / static_cast<float>(spanX) : 1.0f;
+    if (width < spanX) {
+      *scale = static_cast<float>(width) / static_cast<float>(spanX);
+    } else {
+      *scale = 1.0f;
+    }
   }
 
-  *scale = fit;
   if (1.0 == *scale) {
-    *x = originX - static_cast<int>(static_cast<float>(width - spanX) * -0.5f);
-    *y = originY - static_cast<int>(static_cast<float>(height - spanY) * -0.5f);
+    *x = originX + static_cast<int>(static_cast<float>(width - spanX) * 0.5f);
+    *y = originY + static_cast<int>(static_cast<float>(height - spanY) * 0.5f);
     return true;
   }
 
-  *x = static_cast<int>(static_cast<float>(originX) * fit);
+  *x = static_cast<int>(static_cast<float>(originX) * *scale);
   *y = static_cast<int>(static_cast<float>(originY) * *scale);
   if (horizontal) {
-    *y -= static_cast<int>((static_cast<float>(height) - static_cast<float>(spanY) * *scale) * -0.5f);
+    *y += static_cast<int>((static_cast<float>(height) - static_cast<float>(spanY) * *scale) * 0.5f);
   } else {
     *x += static_cast<int>((static_cast<float>(width) - static_cast<float>(spanX) * *scale) * 0.5f);
   }
@@ -2482,16 +2532,18 @@ void UIWindow::DrawActionSprite(
 
   const int count = static_cast<int>(frames->size());
   int index;
-  if (interval > 0) {
-    const float elapsed = static_cast<float>(timeGetTime() % static_cast<unsigned>(interval));
-    const int scaledFrame = static_cast<int>(elapsed * (static_cast<float>(count) / static_cast<float>(interval)));
-    const int frame = scaledFrame >= 0 ? scaledFrame : 0;
-    index = count - 1;
-    if (count > frame) {
-      index = frame;
-    }
-  } else {
+  if (interval <= 0) {
     index = 0;
+  } else {
+    const float elapsed = static_cast<float>(timeGetTime() % static_cast<unsigned>(interval));
+    int frame = static_cast<int>(elapsed * (static_cast<float>(count) / static_cast<float>(interval)));
+    if (frame < 0) {
+      frame = 0;
+    }
+    if (count <= frame) {
+      frame = count - 1;
+    }
+    index = frame;
   }
 
   if (frames->size() > static_cast<unsigned>(index)) {
@@ -2505,73 +2557,22 @@ void UIWindow::DrawAlignedText(
   int x, int y, std::string text, int width, int align, std::uint32_t color, int outlineColor, int family, int height, unsigned char bold, unsigned char outlined
 ) {
   const int textWidth = this->TextWidth(text.c_str(), static_cast<unsigned>(text.size()), family, height, bold, 0);
-  int drawX = x;
-  switch (align) {
-  case TA_RIGHT:
-    drawX -= textWidth;
-    break;
-  case TA_CENTER:
-    drawX = static_cast<int>((width - textWidth) * g_depthAverageHalf + drawX);
-    break;
-  }
-
+  const int drawX = AlignedTextLeft(x, width, textWidth, align);
   int offset = 0;
   const char* current = text.c_str();
   const char* const end = current + std::strlen(current);
   while (current != end) {
     const char* const next = CharNextExA(static_cast<WORD>(g_textCodePage), current, 0);
     const int glyphWidth = this->TextWidth(std::string(current, next).c_str(), 0, family, height, bold, 0);
-    const int glyphX = drawX + offset;
 
     if (outlined == 1) {
-      {
-        const std::string glyph(current, next);
-        const char* const string = glyph.c_str();
-        const int bytes = static_cast<int>(std::strlen(string));
-        TextContext context(*this->geometry.surface);
-        context.SetFont(family, height, bold, 0);
-        context.SetColor(outlineColor);
-        context.Draw(glyphX + 1, y, string, bytes);
-      }
-      {
-        const std::string glyph(current, next);
-        const char* const string = glyph.c_str();
-        const int bytes = static_cast<int>(std::strlen(string));
-        TextContext context(*this->geometry.surface);
-        context.SetFont(family, height, bold, 0);
-        context.SetColor(outlineColor);
-        context.Draw(glyphX - 1, y, string, bytes);
-      }
-      {
-        const std::string glyph(current, next);
-        const char* const string = glyph.c_str();
-        const int bytes = static_cast<int>(std::strlen(string));
-        TextContext context(*this->geometry.surface);
-        context.SetFont(family, height, bold, 0);
-        context.SetColor(outlineColor);
-        context.Draw(glyphX, y + 1, string, bytes);
-      }
-      {
-        const std::string glyph(current, next);
-        const char* const string = glyph.c_str();
-        const int bytes = static_cast<int>(std::strlen(string));
-        TextContext context(*this->geometry.surface);
-        context.SetFont(family, height, bold, 0);
-        context.SetColor(outlineColor);
-        context.Draw(glyphX, y - 1, string, bytes);
-      }
+      this->DrawTextAt(drawX + offset + 1, y, std::string(current, next).c_str(), 0, family, height, outlineColor, bold, 0);
+      this->DrawTextAt(drawX + offset - 1, y, std::string(current, next).c_str(), 0, family, height, outlineColor, bold, 0);
+      this->DrawTextAt(drawX + offset, y + 1, std::string(current, next).c_str(), 0, family, height, outlineColor, bold, 0);
+      this->DrawTextAt(drawX + offset, y - 1, std::string(current, next).c_str(), 0, family, height, outlineColor, bold, 0);
     }
 
-    {
-      const std::string glyph(current, next);
-      const char* const string = glyph.c_str();
-      const int bytes = static_cast<int>(std::strlen(string));
-      TextContext context(*this->geometry.surface);
-      context.SetFont(family, height, bold, 0);
-      context.SetColor(color);
-      context.Draw(glyphX, y, string, bytes);
-    }
-
+    this->DrawTextAt(drawX + offset, y, std::string(current, next).c_str(), 0, family, height, color, bold, 0);
     offset += glyphWidth;
     if (offset > width) {
       break;
@@ -2605,188 +2606,6 @@ UIItemTagButton* UIWindow::CreateItemTagButton(const std::string& title, const s
   }
 
   return button;
-}
-
-// OFFSET: 0x005C34B0
-// FUNCTION: fn_03558
-void UINavigationV4Wnd::DrawTargetSprite(int x, int y, int width, int height, const CBitmapRes* background) {
-  UINavigationV4Wnd* const owner = this;
-
-  if (!g_navigationManager.GetCurrentTarget().object) {
-    return;
-  }
-
-  CNavi_Object* target = static_cast<CNavi_Object*>(g_navigationManager.GetCurrentTarget().object);
-  const NaviNpcLook& appearance = target->look;
-  NavigationTargetLook look{
-    appearance.job, appearance.sex, appearance.bodyPalette, appearance.head, appearance.headPalette,
-    appearance.accessory0, appearance.accessory1, appearance.accessory2, appearance.robe
-  };
-  if (!look.job) {
-    owner->DrawActionSprite(g_navigationManager.previewSprite, g_navigationManager.previewAction, x, y, width, height, 1500, true, background);
-    return;
-  }
-
-  std::vector<CActRes*> actions(9, nullptr);
-  std::vector<CSprRes*> sprites(9, nullptr);
-  int offsetX = 0;
-  int offsetY = 0;
-  float scale = 1.0f;
-  actions[0] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetBodyActionResourceName(look.job, look.sex, look.job, 0)));
-  sprites[0] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetBodySprName(look.job, look.sex, look.job, 0)));
-  if (!sprites[0] || !actions[0]) {
-    return;
-  }
-
-  const std::vector<ActionFrame>* fitFrames = &actions[0]->Animation(0);
-  if (!fitFrames || fitFrames->empty()) {
-    return;
-  }
-
-  if (!owner->FitSprite(&(*fitFrames)[0], sprites[0], width, height, &offsetX, &offsetY, &scale)) {
-    return;
-  }
-
-  offsetY += 10;
-  scale = 1.0f;
-  if (background) {
-    const BitmapImage& image = background->image;
-    owner->geometry.surface->Copy(offsetX - image.width / 2 + x, offsetY - image.height / 2 + y, image.width, image.height, image.pixels, true);
-  }
-
-  const std::vector<ActionFrame>* bodyFrames = &actions[0]->Animation(0);
-  if (!bodyFrames) {
-    return;
-  }
-
-  const DWORD now = timeGetTime();
-  // GLOBAL: gl_25176
-  static DWORD bodyTime = now;
-  // GLOBAL: gl_25177
-  static DWORD accessoryTime0 = now;
-  // GLOBAL: gl_25178
-  static DWORD accessoryTime1 = now;
-  // GLOBAL: gl_25179
-  static DWORD accessoryTime2 = now;
-  // GLOBAL: gl_25180
-  static int bodyFrame = 0;
-  // GLOBAL: gl_25181
-  static int accessoryFrame0 = 0;
-  // GLOBAL: gl_25182
-  static int accessoryFrame1 = 0;
-  // GLOBAL: gl_25183
-  static int accessoryFrame2 = 0;
-
-  bodyFrame = 0;
-  const int bodyCount = static_cast<int>(bodyFrames->size());
-  if (static_cast<int>(now - bodyTime) / (owner->animationDuration / bodyCount) >= bodyCount) {
-    bodyTime = now;
-  }
-
-  if (target->look.robe) {
-    actions[8] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetRobeActName(look.job, look.job, look.sex, look.robe, 0, look.job)));
-    sprites[8] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetRobeSprName(look.job, look.job, look.sex, look.robe, 0, look.job)));
-    if (sprites[8] && actions[8]) {
-      const std::vector<ActionFrame>* robeFrames = &actions[8]->Animation(0);
-      if (robeFrames && !robeFrames->empty()) {
-        const ActionFrame* robeFrame = &(*robeFrames)[bodyFrame];
-        if (robeFrame) {
-          owner->geometry.surface->DrawScaledSprite(x, y, width, height, sprites[8], robeFrame, offsetX, offsetY, scale, nullptr);
-        }
-      }
-    }
-  }
-
-  if (bodyFrames->empty()) {
-    return;
-  }
-
-  const std::uint32_t* bodyPalette = nullptr;
-  if (look.bodyPalette > 0) {
-    std::string paletteName = g_session.GetBodyPalName(look.job, look.sex, look.bodyPalette, look.job, 0, 0);
-    bodyPalette = static_cast<CPaletteRes*>(ResourceMgr::Instance().Load(paletteName.c_str()))->palette;
-  }
-
-  const ActionFrame* body = &(*bodyFrames)[bodyFrame];
-  owner->geometry.surface->DrawScaledSprite(x, y, width, height, sprites[0], body, offsetX, offsetY, scale, bodyPalette);
-
-  actions[1] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetHeadActName(look.job, look.sex, &look.head)));
-  sprites[1] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetHeadSprName(look.job, look.sex, &look.head)));
-  if (sprites[1] && actions[1]) {
-    const std::vector<ActionFrame>* headFrames = &actions[1]->Animation(0);
-    if (headFrames) {
-      const std::uint32_t* headPalette = nullptr;
-      const ActionFrame* headFrame = &(*headFrames)[bodyFrame];
-      const int headX = body->anchors[0].x - headFrame->anchors[0].x;
-      const int headY = body->anchors[0].y - headFrame->anchors[0].y;
-      if (look.headPalette > 0) {
-        std::string paletteName = g_session.GetHeadPalName(look.head, look.job, look.sex, look.headPalette);
-        headPalette = static_cast<CPaletteRes*>(ResourceMgr::Instance().Load(paletteName.c_str()))->palette;
-      }
-
-      owner->geometry.surface->DrawScaledSprite(x + headX, y + headY, width, height, sprites[1], headFrame, offsetX, offsetY, scale, headPalette);
-    }
-  }
-
-  if (target->look.accessory0) {
-    actions[2] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetAccessoryActName(look.job, look.sex, look.head, look.accessory0)));
-    sprites[2] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetAccessorySprName(look.job, look.sex, look.head, look.accessory0)));
-    if (sprites[2] && actions[2]) {
-      const std::vector<ActionFrame>* accessoryFrames = &actions[2]->Animation(0);
-      if (accessoryFrames) {
-        const int count = static_cast<int>(accessoryFrames->size());
-        const ActionFrame* frame = &(*accessoryFrames)[accessoryFrame0];
-        if (static_cast<int>(now - accessoryTime0) / (owner->animationDuration / count) >= count) {
-          accessoryTime0 = now;
-          frame = &(*accessoryFrames)[accessoryFrame0];
-        }
-        accessoryFrame0 = 0;
-        const int accessoryY = body->anchors[0].y - frame->anchors[0].y;
-        const int accessoryX = body->anchors[0].x - frame->anchors[0].x;
-        owner->geometry.surface->DrawScaledSprite(x + accessoryX, y + accessoryY, width, height, sprites[2], frame, offsetX, offsetY, scale, nullptr);
-      }
-    }
-  }
-
-  if (target->look.accessory1) {
-    actions[3] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetAccessoryActName(look.job, look.sex, look.head, look.accessory1)));
-    sprites[3] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetAccessorySprName(look.job, look.sex, look.head, look.accessory1)));
-    if (sprites[3] && actions[3]) {
-      const std::vector<ActionFrame>* accessoryFrames = &actions[3]->Animation(0);
-      if (accessoryFrames) {
-        const int count = static_cast<int>(accessoryFrames->size());
-        if (static_cast<int>(now - accessoryTime1) / (owner->animationDuration / count) >= count) {
-          accessoryTime1 = now;
-        }
-
-        accessoryFrame1 = 0;
-        const ActionFrame* frame = &(*accessoryFrames)[accessoryFrame1];
-        const int accessoryX = body->anchors[0].x - frame->anchors[0].x;
-        const int accessoryY = body->anchors[0].y - frame->anchors[0].y;
-        owner->geometry.surface->DrawScaledSprite(x + accessoryX, y + accessoryY, width, height, sprites[3], frame, offsetX, offsetY, scale, nullptr);
-      }
-    }
-  }
-
-  if (target->look.accessory2) {
-    actions[4] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetAccessoryActName(look.job, look.sex, look.head, look.accessory2)));
-    sprites[4] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetAccessorySprName(look.job, look.sex, look.head, look.accessory2)));
-    if (sprites[4] && actions[4]) {
-      const std::vector<ActionFrame>* accessoryFrames = &actions[4]->Animation(0);
-      if (accessoryFrames) {
-        const int count = static_cast<int>(accessoryFrames->size());
-        if (static_cast<int>(now - accessoryTime2) / (owner->animationDuration / count) >= count) {
-          accessoryTime2 = now;
-        }
-
-        accessoryFrame2 = 0;
-        const ActionFrame* frame = &(*accessoryFrames)[accessoryFrame2];
-        const int accessoryY = body->anchors[0].y - frame->anchors[0].y;
-        const int accessoryX = body->anchors[0].x - frame->anchors[0].x;
-        owner->geometry.surface->DrawScaledSprite(x + accessoryX, y + accessoryY, width, height, sprites[4], frame, offsetX, offsetY, scale, nullptr);
-      }
-    }
-  }
 }
 
 // OFFSET: 0x00A84400

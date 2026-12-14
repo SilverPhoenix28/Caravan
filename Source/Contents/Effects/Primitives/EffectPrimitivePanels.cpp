@@ -49,7 +49,7 @@ void CEffectPrim::RenderFoldingRibbon(matrix& wtm) {
     const unsigned char shade = slot.height[3] == g_projectionDepthNumerator ? 30 : 155;
 
     {
-      const float dist = slot.distance;
+      const float& dist = slot.distance;
       const float edge = g_fireflyModeTwelve - slot.height[9] * g_attackMotionTimeMultiplier;
       vector3d* v = vec;
       v[0].x = dist;
@@ -64,47 +64,54 @@ void CEffectPrim::RenderFoldingRibbon(matrix& wtm) {
       v[3].x = -dist;
       v[3].y = slot.height[0];
       v[3].z = base;
+      const float cosine = g_cosTable[slot.riseAngle];
+      const float& sine = g_sinTable[slot.riseAngle];
       for (int i = 0; i < 4; ++i) {
         const float x = v[i].x;
         const float z = v[i].z;
-        v[i].x = x * g_cosTable[slot.riseAngle] - z * g_sinTable[slot.riseAngle];
-        v[i].z = z * g_cosTable[slot.riseAngle] + x * g_sinTable[slot.riseAngle];
+        v[i].x = x * cosine - z * sine;
+        v[i].z = z * cosine + x * sine;
       }
-      const int angle = slot.riseAngle + (slot.riseAngle >= 270 ? -270 : 90);
+      const int angle = (slot.riseAngle >= 270 ? -270 : 90) + slot.riseAngle;
+      const float shiftSin = g_sinTable[angle];
+      const float shiftCos = g_cosTable[angle];
       for (int i = 0; i < 4; ++i) {
-        v[i].x += g_cosTable[angle] * 12.0f;
-        v[i].z += g_sinTable[angle] * 12.0f;
+        v[i].x += shiftCos * 12.0f;
+        v[i].z += shiftSin * 12.0f;
       }
     }
-    this->RenderTeiRect(&rpCnt, slot.alphaB, vec[0], vec[1], vec[2], vec[3], wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, slot.height[9], 1.0f, 0);
+    this->RenderTeiRect(&rpCnt, slot.alphaB, static_cast<vector3d&>(vec[0]), static_cast<vector3d&>(vec[1]), static_cast<vector3d&>(vec[2]), static_cast<vector3d&>(vec[3]), wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, slot.height[9], 1.0f, 0);
 
-    const float dist = slot.distance;
     const float edge = g_fireflyModeTwelve - slot.height[9] * g_attackMotionTimeMultiplier;
     vector3d* v = vec;
-    v[0].x = dist;
+    v[0].x = slot.distance;
     v[0].y = slot.height[0];
     v[0].z = edge;
-    v[1].x = dist;
+    v[1].x = slot.distance;
     v[1].y = slot.height[0];
     v[1].z = g_fireflyModeTwelve;
-    v[2].x = -dist;
+    v[2].x = -slot.distance;
     v[2].y = slot.height[0];
     v[2].z = g_fireflyModeTwelve;
-    v[3].x = -dist;
+    v[3].x = -slot.distance;
     v[3].y = slot.height[0];
     v[3].z = edge;
+    const float cosine = g_cosTable[slot.riseAngle];
+    const float& sine = g_sinTable[slot.riseAngle];
     for (int i = 0; i < 4; ++i) {
       const float x = v[i].x;
       const float z = v[i].z;
-      v[i].x = x * g_cosTable[slot.riseAngle] - z * g_sinTable[slot.riseAngle];
-      v[i].z = z * g_cosTable[slot.riseAngle] + x * g_sinTable[slot.riseAngle];
+      v[i].x = x * cosine - z * sine;
+      v[i].z = x * sine + z * cosine;
     }
-    const int angle = slot.riseAngle + (slot.riseAngle >= 270 ? -270 : 90);
+    const int angle = (slot.riseAngle >= 270 ? -270 : 90) + slot.riseAngle;
+    const float shiftSin = g_sinTable[angle];
+    const float shiftCos = g_cosTable[angle];
     for (int i = 0; i < 4; ++i) {
-      v[i].x += g_cosTable[angle] * 12.0f;
-      v[i].z += g_sinTable[angle] * 12.0f;
+      v[i].x += shiftCos * 12.0f;
+      v[i].z += shiftSin * 12.0f;
     }
-    this->RenderTeiRect(&rpCnt, slot.alphaB, vec[0], vec[1], vec[2], vec[3], wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, 0.0f, slot.height[9], 0);
+    this->RenderTeiRect(&rpCnt, slot.alphaB, static_cast<vector3d&>(vec[0]), static_cast<vector3d&>(vec[1]), static_cast<vector3d&>(vec[2]), static_cast<vector3d&>(vec[3]), wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, 0.0f, slot.height[9], 0);
 
     int bend = angle - 20;
     if (bend < 0) {
@@ -116,17 +123,19 @@ void CEffectPrim::RenderFoldingRibbon(matrix& wtm) {
     vec[0].z = g_sinTable[bend] * (rest * g_foldingRibbonHalfWidth) + vec[1].z;
     vec[3].x = g_cosTable[bend] * (rest * g_fogDepthOffset) + vec[2].x;
     vec[3].z = g_sinTable[bend] * (rest * g_fogDepthOffset) + vec[2].z;
-    this->RenderTeiRect(&rpCnt, slot.alphaB, vec[1], vec[0], vec[3], vec[2], wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, slot.height[9], 1.0f, 0);
+    this->RenderTeiRect(&rpCnt, slot.alphaB, static_cast<vector3d&>(vec[1]), static_cast<vector3d&>(vec[0]), static_cast<vector3d&>(vec[3]), static_cast<vector3d&>(vec[2]), wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, slot.height[9], 1.0f, 0);
 
-    vector3d mid1 = vec[0];
-    vector3d mid2 = vec[3];
-    vec[0].x = g_cosTable[bend] * g_foldingRibbonHalfWidth + vec[1].x;
+    vector3d mid1;
+    vector3d mid2;
+    mid1 = vec[0];
+    mid2 = vec[3];
     vec[0].z = g_sinTable[bend] * g_foldingRibbonHalfWidth + vec[1].z;
-    vec[3].x = g_cosTable[bend] * g_fogDepthOffset + vec[2].x;
+    vec[0].x = g_cosTable[bend] * g_foldingRibbonHalfWidth + vec[1].x;
     vec[3].z = g_sinTable[bend] * g_fogDepthOffset + vec[2].z;
+    vec[3].x = g_cosTable[bend] * g_fogDepthOffset + vec[2].x;
     vec[1] = mid1;
     vec[2] = mid2;
-    this->RenderTeiRect(&rpCnt, slot.alphaB, vec[1], vec[0], vec[3], vec[2], wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, 0.0f, slot.height[9], 0);
+    this->RenderTeiRect(&rpCnt, slot.alphaB, static_cast<vector3d&>(vec[1]), static_cast<vector3d&>(vec[0]), static_cast<vector3d&>(vec[3]), static_cast<vector3d&>(vec[2]), wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, 0.0f, slot.height[9], 0);
 
     bend -= 20;
     if (bend < 0) {
@@ -134,23 +143,25 @@ void CEffectPrim::RenderFoldingRibbon(matrix& wtm) {
     }
 
     rest = g_projectionDepthNumerator - slot.height[9];
-    vec[1] = vec[0];
-    vec[2] = vec[3];
-    vec[0].x = g_cosTable[bend] * (rest * g_foldingRibbonHalfWidth) + vec[1].x;
-    vec[0].z = g_sinTable[bend] * (rest * g_foldingRibbonHalfWidth) + vec[1].z;
-    vec[3].x = g_cosTable[bend] * (rest * g_fogDepthOffset) + vec[2].x;
-    vec[3].z = g_sinTable[bend] * (rest * g_fogDepthOffset) + vec[2].z;
-    this->RenderTeiRect(&rpCnt, slot.alphaB, vec[1], vec[0], vec[3], vec[2], wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, slot.height[9], 1.0f, 0);
+    mid1 = vec[0];
+    mid2 = vec[3];
+    vec[0].x = g_cosTable[bend] * (rest * g_foldingRibbonHalfWidth) + vec[0].x;
+    vec[0].z = g_sinTable[bend] * (rest * g_foldingRibbonHalfWidth) + vec[0].z;
+    vec[3].z = g_sinTable[bend] * (rest * g_fogDepthOffset) + vec[3].z;
+    vec[3].x = g_cosTable[bend] * (rest * g_fogDepthOffset) + vec[3].x;
+    vec[1] = mid1;
+    vec[2] = mid2;
+    this->RenderTeiRect(&rpCnt, slot.alphaB, static_cast<vector3d&>(vec[1]), static_cast<vector3d&>(vec[0]), static_cast<vector3d&>(vec[3]), static_cast<vector3d&>(vec[2]), wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, slot.height[9], 1.0f, 0);
 
     mid1 = vec[0];
     mid2 = vec[3];
+    vec[3].z = g_sinTable[bend] * g_fogDepthOffset + vec[2].z;
     vec[0].x = g_cosTable[bend] * g_foldingRibbonHalfWidth + vec[1].x;
     vec[3].x = g_cosTable[bend] * g_fogDepthOffset + vec[2].x;
     vec[0].z = g_sinTable[bend] * g_foldingRibbonHalfWidth + vec[1].z;
-    vec[3].z = g_sinTable[bend] * g_fogDepthOffset + vec[2].z;
     vec[1] = mid1;
     vec[2] = mid2;
-    this->RenderTeiRect(&rpCnt, slot.alphaB, vec[1], vec[0], vec[3], vec[2], wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, 0.0f, slot.height[9], 0);
+    this->RenderTeiRect(&rpCnt, slot.alphaB, static_cast<vector3d&>(vec[1]), static_cast<vector3d&>(vec[0]), static_cast<vector3d&>(vec[3]), static_cast<vector3d&>(vec[2]), wtm, 0, static_cast<char>(slot.height[1]), 0, shade, shade, 255, 0.0f, 1.0f, 0.0f, slot.height[9], 0);
     base = g_ribbonNegativeTwelve;
   }
 }
@@ -170,55 +181,55 @@ void CEffectPrim::RenderStandingPanels(matrix& wtm) {
     }
 
     float dist = this->state.slots[ec].distance;
-    float cs = g_cosTable[this->state.slots[ec].rotStart];
     float sn = g_sinTable[this->state.slots[ec].rotStart];
-    const int frame = this->state.slots[ec].process % 30;
-    vec1.x = cs * dist * g_depthAverageHalf - sn * 0.0f;
-    vec1.z = sn * dist * g_depthAverageHalf + cs * 0.0f;
-    vec2.x = cs * dist * g_effectHoverUpperY - sn * 0.0f;
-    vec1.y = -dist + -dist;
+    float cs = g_cosTable[this->state.slots[ec].rotStart];
+    const int frame = static_cast<char>(this->state.slots[ec].process % 30);
+    vec2.x = cs * (dist * -0.5f) - sn * 0.0f;
+    vec2.z = sn * (dist * -0.5f) + cs * 0.0f;
     vec2.y = -dist + -dist;
-    vec2.z = sn * dist * g_effectHoverUpperY + cs * 0.0f;
-    vec3.x = cs * dist * g_effectHoverUpperY - sn * dist;
+    vec3.x = cs * (dist * -0.5f) - sn * dist;
     vec3.y = -dist + -dist;
-    vec3.z = sn * dist * g_effectHoverUpperY + cs * dist;
-    vec4.z = sn * dist * g_depthAverageHalf + cs * dist;
-    vec4.x = cs * dist * g_depthAverageHalf - sn * dist;
+    vec3.z = sn * (dist * -0.5f) + cs * dist;
+    vec4.x = cs * (dist * 0.5f) - sn * dist;
     vec4.y = -dist + -dist;
+    vec4.z = sn * (dist * 0.5f) + cs * dist;
+    vec1.x = cs * (dist * 0.5f) - sn * 0.0f;
+    vec1.y = -dist + -dist;
+    vec1.z = sn * (dist * 0.5f) + cs * 0.0f;
     this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 1, frame + 87, 0, 255, 255, 255, 0.0f, 1.0f, 0.0f, 1.0f, 0);
 
     dist = this->state.slots[ec].distance;
     cs = g_cosTable[this->state.slots[ec].rotStart];
     sn = g_sinTable[this->state.slots[ec].rotStart];
-    vec1.x = cs * dist * g_depthAverageHalf - sn * 0.0f;
-    vec1.y = 0.0f;
-    vec1.z = sn * dist * g_depthAverageHalf + cs * 0.0f;
-    vec2.x = cs * dist * g_effectHoverUpperY - sn * 0.0f;
+    vec2.x = cs * (dist * -0.5f) - sn * 0.0f;
     vec2.y = 0.0f;
-    vec2.z = sn * dist * g_effectHoverUpperY + cs * 0.0f;
-    vec3.x = cs * dist * g_effectHoverUpperY - sn * 0.0f;
+    vec2.z = sn * (dist * -0.5f) + cs * 0.0f;
+    vec3.x = cs * (dist * -0.5f) - sn * 0.0f;
     vec3.y = -dist;
-    vec3.z = sn * dist * g_effectHoverUpperY + cs * 0.0f;
-    vec4.x = cs * dist * g_depthAverageHalf - sn * 0.0f;
+    vec3.z = sn * (dist * -0.5f) + cs * 0.0f;
+    vec4.x = cs * (dist * 0.5f) - sn * 0.0f;
     vec4.y = -dist;
-    vec4.z = sn * dist * g_depthAverageHalf + cs * 0.0f;
+    vec4.z = sn * (dist * 0.5f) + cs * 0.0f;
+    vec1.x = cs * (dist * 0.5f) - sn * 0.0f;
+    vec1.y = 0.0f;
+    vec1.z = sn * (dist * 0.5f) + cs * 0.0f;
     this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 1, frame, 0, 255, 255, 255, 0.0f, 1.0f, 0.0f, 1.0f, 0);
 
     dist = this->state.slots[ec].distance;
     cs = g_cosTable[this->state.slots[ec].rotStart];
     sn = g_sinTable[this->state.slots[ec].rotStart];
-    vec1.x = cs * dist * g_depthAverageHalf - sn * 0.0f;
-    vec1.y = -dist;
-    vec1.z = sn * dist * g_depthAverageHalf + cs * 0.0f;
-    vec2.x = cs * dist * g_effectHoverUpperY - sn * 0.0f;
+    vec2.x = cs * (dist * -0.5f) - sn * 0.0f;
     vec2.y = -dist;
-    vec2.z = sn * dist * g_effectHoverUpperY + cs * 0.0f;
-    vec3.x = cs * dist * g_effectHoverUpperY - sn * 0.0f;
+    vec2.z = sn * (dist * -0.5f) + cs * 0.0f;
+    vec3.x = cs * (dist * -0.5f) - sn * 0.0f;
     vec3.y = -dist + -dist;
-    vec3.z = sn * dist * g_effectHoverUpperY + cs * 0.0f;
-    vec4.x = cs * dist * g_depthAverageHalf - sn * 0.0f;
+    vec3.z = sn * (dist * -0.5f) + cs * 0.0f;
+    vec4.x = cs * (dist * 0.5f) - sn * 0.0f;
     vec4.y = -dist + -dist;
-    vec4.z = sn * dist * g_depthAverageHalf + cs * 0.0f;
+    vec4.z = sn * (dist * 0.5f) + cs * 0.0f;
+    vec1.x = cs * (dist * 0.5f) - sn * 0.0f;
+    vec1.y = -dist;
+    vec1.z = sn * (dist * 0.5f) + cs * 0.0f;
     this->RenderTeiRect(&rpCnt, this->state.slots[ec].alphaB, vec1, vec2, vec3, vec4, wtm, 1, frame + 30, 0, 255, 255, 255, 0.0f, 1.0f, 0.0f, 1.0f, 0);
 
     dist = this->state.slots[ec].distance;
@@ -226,12 +237,12 @@ void CEffectPrim::RenderStandingPanels(matrix& wtm) {
     sn = g_sinTable[this->state.slots[ec].rotStart];
     const float y1 = dist * -0.0f;
     const float y3 = dist * -0.6f;
-    vec1.x = cs * dist * 0.47f - sn * g_heightSpeedSign;
-    vec1.z = sn * dist * 0.47f + cs * g_heightSpeedSign;
-    vec2.x = cs * dist * g_standingPanelHalfWidthNegative - sn * g_heightSpeedSign;
-    vec2.z = sn * dist * g_standingPanelHalfWidthNegative + cs * g_heightSpeedSign;
+    vec2.x = cs * (dist * -0.47f) - sn * -1.0f;
+    vec2.z = sn * (dist * -0.47f) + cs * -1.0f;
     vec3.x = vec2.x;
     vec3.z = vec2.z;
+    vec1.x = cs * (dist * 0.47f) - sn * -1.0f;
+    vec1.z = sn * (dist * 0.47f) + cs * -1.0f;
     vec4.x = vec1.x;
     vec4.z = vec1.z;
     vec1.y = y1;

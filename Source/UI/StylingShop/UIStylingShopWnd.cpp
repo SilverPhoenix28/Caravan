@@ -221,9 +221,9 @@ void UIStylingShopWnd::OnProcess() {
   for (std::map<UIWindow*, UIStylingshopTabParentWnd*>::iterator it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
     int id = it->first->geometry.id;
     if (id == ID_BASE) {
-      it->second->primaryTabVisible = it->second->geometry.visible == 1;
+      it->second->tabVisible[0] = it->second->geometry.visible == 1;
     } else if (id == STYLINGSHOP_LAYOUT_2ND_COSTUME || id == STYLINGSHOP_TAB_COSTUME_CHANGE) {
-      it->second->accessoryTabVisible = it->second->geometry.visible == 1;
+      it->second->tabVisible[2] = it->second->geometry.visible == 1;
     }
 
     if (it->second->geometry.visible != 0) {
@@ -683,9 +683,40 @@ bool UIStylingshopTabParentWnd::IsBuyable() const {
   return this->m_showInfo->m_buyable;
 }
 
+// INLINED
+bool UIMyStyleWnd::IsBuyable() const {
+  if (this->m_selectedSlot < 2) {
+    UISlotOfMyStyleWnd* slot = this->m_slots[this->m_selectedSlot];
+    if (slot) {
+      return slot->IsBuyable();
+    }
+    return false;
+  }
+  return false;
+}
+
+// INLINED
+bool UIStylingShopWnd::RefreshBuyButton() {
+  for (auto it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
+    if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
+      UIMyStyleWnd* myStyle = static_cast<UIMyStyleWnd*>(it->second);
+      this->SetBuyEnabled(myStyle->IsBuyable());
+    }
+  }
+  return false;
+}
+
+// INLINED
+bool UIStylingshopTabParentWnd::IsTabVisible(unsigned int index) const {
+  if (index <= 4) {
+    return this->tabVisible[index];
+  }
+  return false;
+}
+
 // OFFSET: 0x00827750
 // FUNCTION: fn_10329
-__declspec(noinline) void UIStylingShopWnd::SetBuyEnabled(bool enabled) {
+void UIStylingShopWnd::SetBuyEnabled(bool enabled) {
   if (!enabled) {
     this->m_buyButton->m_argument = 1;
     this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", 0, 0);
@@ -992,22 +1023,37 @@ std::string UIDisplayCharacter::GetStyleTable(const int& type) {
   }
 }
 
+// INLINED
+int UIStylingShopWnd::IsFavoriteVisible() {
+  for (auto it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
+    if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
+      return it->second->geometry.visible;
+    }
+  }
+  return 0;
+}
+
+// INLINED
+bool UIShowInfoWnd::CheckZeny(int zeny, int index) {
+  if (g_session.m_zeny >= zeny) {
+    this->m_checks[index]->SetTooltip("");
+    return true;
+  }
+
+  if (g_session.m_zeny + g_session.m_bankBalance >= zeny) {
+    this->m_checks[index]->SetTooltip(LookupMessage(MSI_STYLING_SHOP_SUGGEST_TO_GO_TO_BANK));
+    return false;
+  }
+
+  this->m_checks[index]->SetTooltip(LookupMessage(MSI_BANK_0_MINI));
+  return false;
+}
+
 // OFFSET: 0x00827900
 // FUNCTION: fn_10330
 bool UIShowInfoWnd::CheckPayment(const int& index, const int& zeny, const int& itemId, const int& costumeItemId) {
   if (zeny) {
-    bool enough;
-    if (g_session.m_zeny >= zeny) {
-      this->m_checks[index]->SetTooltip("");
-      enough = true;
-    } else if (g_session.m_zeny + g_session.m_bankBalance >= zeny) {
-      this->m_checks[index]->SetTooltip(LookupMessage(MSI_STYLING_SHOP_SUGGEST_TO_GO_TO_BANK));
-      enough = false;
-    } else {
-      this->m_checks[index]->SetTooltip(LookupMessage(MSI_BANK_0_MINI));
-      enough = false;
-    }
-    return enough;
+    return this->CheckZeny(zeny, index);
   }
 
   if (itemId) {
@@ -1682,28 +1728,42 @@ void UIDisplayCharacter::Paint() {
 #include <cstdio>
 #include <vector>
 
+// INLINED
+void UIShowInfoWnd::UpdatePayable(const bool& payable, const int& row, std::uint32_t* color, const int& zeny, int* totalZeny) {
+  if (payable == true) {
+    *color = 0x5A5A84;
+    if (this->m_checks[row]->geometry.state != CHECKBOX_UNCHECKED) {
+      *totalZeny += zeny;
+    }
+    this->m_checks[row]->SetChecked(CHECKBOX_CHECKED);
+  } else {
+    this->m_buyable = false;
+    this->m_checks[row]->SetChecked(CHECKBOX_UNCHECKED);
+  }
+}
+
 // OFFSET: 0x0082BB70
 // FUNCTION: fn_10364
 void UIShowInfoWnd::DrawPayments() {
   int positions[8][2];
-  const bool primary = dynamic_cast<UIStylingshopTabParentWnd*>(this->parent)->primaryTabVisible;
-  const auto accessoryVisible = [this]() {
-    const bool accessory = dynamic_cast<UIStylingshopTabParentWnd*>(this->parent)->accessoryTabVisible;
-    return accessory;
-  };
-  if (primary == true || accessoryVisible() == true) {
+  if (dynamic_cast<UIStylingshopTabParentWnd*>(this->parent)->IsTabVisible(0) == true ||
+      dynamic_cast<UIStylingshopTabParentWnd*>(this->parent)->IsTabVisible(2) == true) {
     for (int i = 0; i < 8; ++i) {
       positions[i][0] = this->m_paymentLayout.textX + 3;
       positions[i][1] = this->m_paymentLayout.textYOffset + this->geometry.height / 8 * i;
     }
   } else {
+    int index = 0;
     for (int i = 0; i < 4; ++i) {
-      positions[i * 2][0] = this->m_paymentLayout.textX - 4;
-      positions[i * 2][1] = i != 0 ? this->geometry.height / 8 * i + this->m_paymentLayout.textYOffset
-                                   : this->m_paymentLayout.textYOffset;
-      positions[i * 2 + 1][0] = this->m_paymentLayout.textX + 101;
-      positions[i * 2 + 1][1] = i != 0 ? this->geometry.height / 8 * i + this->m_paymentLayout.textYOffset
-                                       : this->m_paymentLayout.textYOffset;
+      for (int j = 0; j < 2; ++j) {
+        positions[index][0] = this->m_paymentLayout.textX - 4 + 105 * j;
+        if (i != 0) {
+          positions[index][1] = this->geometry.height / 8 * i + this->m_paymentLayout.textYOffset;
+        } else {
+          positions[index][1] = this->m_paymentLayout.textYOffset;
+        }
+        ++index;
+      }
     }
   }
 
@@ -1718,32 +1778,20 @@ void UIShowInfoWnd::DrawPayments() {
       this->DrawBitmap(this->m_checks[row]->geometry.x, this->m_checks[row]->geometry.y, off, false);
     }
 
-    int itemId = 0;
+    std::uint32_t color = 0xBFBFBF;
     int zeny = 0;
+    int itemId = 0;
     int costumeItemId = 0;
     this->GetPayment(*it, &zeny, &itemId, &costumeItemId);
 
     bool payable;
     if (zeny) {
-      const int total = zeny + totalZeny;
-      const int none = 0;
-      payable = this->CheckPayment(row, total, itemId, none);
+      payable = this->CheckPayment(row, zeny + totalZeny, itemId, 0);
     } else {
-      const int none = 0;
-      payable = this->CheckPayment(row, zeny, itemId, none);
+      payable = this->CheckPayment(row, zeny, itemId, 0);
     }
 
-    std::uint32_t color = 0xBFBFBF;
-    if (payable == true) {
-      color = 0x5A5A84;
-      if (this->m_checks[row]->geometry.state != CHECKBOX_UNCHECKED) {
-        totalZeny += zeny;
-      }
-      this->m_checks[row]->SetChecked(CHECKBOX_CHECKED);
-    } else {
-      this->m_buyable = false;
-      this->m_checks[row]->SetChecked(CHECKBOX_UNCHECKED);
-    }
+    this->UpdatePayable(payable, row, &color, zeny, &totalZeny);
 
     if (zeny) {
       this->DrawPaymentItem(*it, zeny, itemId, payable, row);
@@ -1759,9 +1807,7 @@ void UIShowInfoWnd::DrawPayments() {
       if (!payable) {
         this->m_checks[row]->SetTooltip(LookupMessage(MSI_STYLING_SHOP_NEED_COUPON));
         if (costumeItemId) {
-          const int noZeny = 0;
-          const int noItem = 0;
-          const bool costumePayable = this->CheckPayment(row, noZeny, noItem, costumeItemId);
+          const bool costumePayable = this->CheckPayment(row, 0, 0, costumeItemId);
           if (costumePayable == true) {
             this->DrawPaymentItem(*it, zeny, itemId, true, row);
             this->m_checks[row]->SetTooltip(LookupMessage(MSI_STYLING_SHOP_OPEN_COUPON));
@@ -1827,43 +1873,10 @@ void UIShowInfoWnd::DrawPayments() {
     return;
   }
 
-  bool favoriteVisible = false;
-  const auto first = shop->m_tabs.begin();
-  const auto end = shop->m_tabs.end();
-  for (auto it = first; it != end; ++it) {
-    if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
-      favoriteVisible = it->second->geometry.visible != 0;
-      if (favoriteVisible) {
-        for (auto tab = first; tab != shop->m_tabs.end(); ++tab) {
-          if (tab->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
-            UIMyStyleWnd* myStyle = static_cast<UIMyStyleWnd*>(tab->second);
-            bool buyable;
-            if (myStyle->m_selectedSlot < 2 && myStyle->m_slots[myStyle->m_selectedSlot]) {
-              buyable = myStyle->m_slots[myStyle->m_selectedSlot]->m_showInfo->m_buyable;
-            } else {
-              buyable = false;
-            }
-            shop->SetBuyEnabled(buyable);
-          }
-        }
-      }
-      break;
-    }
-  }
-
-  if (!favoriteVisible) {
-    if (!this->m_buyable) {
-      shop->m_buyButton->m_argument = 1;
-      shop->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", 0, 0);
-      shop->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", 1, 0);
-      shop->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", 2, 0);
-    } else {
-      shop->m_buyButton->m_argument = 0;
-      shop->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_out.bmp", 0, 0);
-      shop->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_over.bmp", 1, 0);
-      shop->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_down.bmp", 2, 0);
-    }
-    shop->m_buyButton->Invalidate();
+  if (shop->IsFavoriteVisible()) {
+    shop->RefreshBuyButton();
+  } else {
+    shop->SetBuyEnabled(this->m_buyable);
   }
   shop->Invalidate();
 }
@@ -1892,16 +1905,14 @@ void UIShowInfoWnd::Paint() {
 // OFFSET: 0x00824EE0
 // FUNCTION: fn_10318
 bool UIShowInfoWnd::SendStyleChange() {
-  char packet[2048];
   StyleChangeHeader header = {ID_CZ_REQ_STYLE_CHANGE_V3, 0, 0};
   SecureZeroMemory(&header, sizeof(header));
   header.packetType = ID_CZ_REQ_STYLE_CHANGE_V3;
-  const unsigned short count = static_cast<unsigned short>(this->m_list.size());
-  header.packetLength = count * 8 + 6;
+  header.count = static_cast<unsigned short>(this->m_list.size());
+  header.packetLength = header.count * 8 + sizeof(header);
 
-  memset(&packet[sizeof(header)], 0, sizeof(packet) - sizeof(header));
-  memcpy(packet, &header, offsetof(StyleChangeHeader, count));
-  reinterpret_cast<StyleChangeHeader*>(packet)->count = count;
+  char packet[2048] = {};
+  memcpy_s(packet, sizeof(packet), &header, sizeof(header));
 
   bool changed = false;
   int index = 0;

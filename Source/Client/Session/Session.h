@@ -97,7 +97,6 @@ struct SessionRecord6144 {
   }
 
   SessionRecord6144(const struct AchievementRecordPacket& packet);
-
   /* 0000 */ unsigned char registered;
   /* 0001 */ unsigned char completed;
   /* 0004 */ std::uint32_t objectives[10];
@@ -151,7 +150,6 @@ struct MapObjectLightEntry {
 static_assert(sizeof(MapObjectLightEntry) == 8);
 static_assert(offsetof(MapObjectLightEntry, enabled) == 4);
 #endif
-
 struct SessionRecord6178Entry {
   /* 0000 */ std::string text;
   /* 0018 */ bool completed = false;
@@ -227,7 +225,6 @@ struct SearchStoreResult {
 static_assert(sizeof(SearchStoreResult) == 0x158);
 static_assert(offsetof(SearchStoreResult, item) == 0x60);
 #endif
-
 struct SubChatWndInfo {
   /* 0000 */ std::string name;
   /* 0018 */ bool options[25];
@@ -253,7 +250,6 @@ struct PendingActorNames {
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(PendingActorNames) == 0x8);
 #endif
-
 enum AdminSubMode : int {
   ADMIN_SUBMODE_MONSTER_ACTION_VALIDATION = 1,
   ADMIN_SUBMODE_EXP_DEBUG = 2,
@@ -615,7 +611,19 @@ public:
   /* 5624 */ int m_homunAttackRange;
   /* 5628 */ std::uint32_t m_mercenaryAid;
   /* 562C */ char m_mercenaryName[32];
-  /* 564C */ int m_mercenaryStats[8];
+  union {
+    /* 564C */ int m_mercenaryStats[8];
+    struct {
+      /* 564C */ int m_mercenaryAtk;
+      /* 5650 */ int m_mercenaryMatk;
+      /* 5654 */ int m_mercenaryHit;
+      /* 5658 */ int m_mercenaryCritical;
+      /* 565C */ int m_mercenaryDef;
+      /* 5660 */ int m_mercenaryMdef;
+      /* 5664 */ int m_mercenaryFlee;
+      /* 5668 */ int m_mercenaryAspd;
+    };
+  };
   /* 566C */ int m_mercenaryHp;
   /* 5670 */ int m_mercenaryMaxHp;
   /* 5674 */ int m_mercenaryClass;
@@ -1493,7 +1501,6 @@ void SetMemberFlags(std::uint32_t* flags);
 void ClearMemberFlags(std::uint32_t* flags);
 void __fastcall RefreshPartyWindows(CSession* session);
 std::vector<unsigned char> SerializeMessengerMembers(const std::list<MessengerMember>& members);
-
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(BlockedCharacter) == 0x18);
 static_assert(sizeof(SessionRecord6144) == 0x38);

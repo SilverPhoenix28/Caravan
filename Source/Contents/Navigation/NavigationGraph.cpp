@@ -18,16 +18,15 @@ static bool IsLinkBlocked(CNavi_Link* link, bool allowGates, bool allowWarps, in
       return true;
     }
     if (type == NAVIGATION_OBJECT_UNKNOWN_202) {
-      if (side != NAVIGATION_ROUTE_SIDE_UNKNOWN_2) {
-        return true;
+      if (side == NAVIGATION_ROUTE_SIDE_UNKNOWN_2) {
+        return false;
       }
     } else if (type == NAVIGATION_OBJECT_UNKNOWN_203) {
-      if (side != NAVIGATION_ROUTE_SIDE_UNKNOWN_1) {
-        return true;
+      if (side == NAVIGATION_ROUTE_SIDE_UNKNOWN_1) {
+        return false;
       }
-    } else {
-      return true;
     }
+    return true;
   }
   return false;
 }
@@ -44,7 +43,7 @@ int CNaviData::FindRoute(std::vector<CNavi_Link*>* route, bool direct, bool allo
   if (includeObjects) {
     for (std::vector<CNavi_Link*>::iterator it = this->objects.begin(); it != this->objects.end(); ++it) {
       (*it)->SetDepth(0);
-      NaviDataEntry entry = {-1, *it, 1};
+      NaviDataEntry entry(-1, *it, 1);
       this->entries.push_back(entry);
     }
   }
@@ -55,16 +54,17 @@ int CNaviData::FindRoute(std::vector<CNavi_Link*>* route, bool direct, bool allo
       continue;
     }
     it->link->SetDepth(0);
-    NaviDataEntry entry = {-1, it->link, it->cost};
+    NaviDataEntry entry(-1, it->link, it->cost);
     this->entries.push_back(entry);
   }
 
   int first = 0;
-  int count = static_cast<int>(this->entries.size());
+  int depth = 1;
   int best = -1;
+  int count = static_cast<int>(this->entries.size());
   int result = 0;
 
-  for (int depth = 1; depth < 100; ++depth) {
+  for (; depth < 100; ++depth) {
     for (int i = first; i < count; ++i) {
       NaviDataEntry& entry = this->entries[i];
       if (this->info != entry.link->GetLinkedInfo()) {

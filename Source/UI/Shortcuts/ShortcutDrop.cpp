@@ -27,7 +27,7 @@ namespace {
   // INLINED
   __forceinline void RemoveFirst(std::list<ShortcutCooldownRecord>& cooldowns, int slot) {
     for (std::list<ShortcutCooldownRecord>::iterator record = cooldowns.begin(); record != cooldowns.end(); ++record) {
-      for (std::list<CooldownState>::iterator state = record->main.begin(); state != record->main.end(); ++state) {
+      for (std::list<CooldownState>::iterator state = record->main.begin(), stop = record->main.end(); state != stop; ++state) {
         if (state->slot == slot) {
           record->main.erase(state);
           return;
@@ -144,36 +144,43 @@ void UIShortCutWnd::DragAndDrop(int x, int y, std::intptr_t argument) {
       g_session.AssignShortcut(1, 0, 0, value.slot, static_cast<int>(bank));
       Refresh(window);
     }
+
+    g_modeMgr.currentMode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
+    return;
   } else if (value.source != DRAG_ITEM_STORAGE && value.source != DRAG_ITEM_MERCHANT_INVENTORY) {
     ITEM_INFO item = g_session.LookupClientItemByIdentity(value.id);
-    if (item.identity[1] <= 0 || item.identified == 0) {
+    if (item.itemIndex <= 0 || item.identified == 0) {
       g_modeMgr.currentMode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
       return;
     }
 
-    switch (item.identity[0]) {
+    const auto itemType = item.itemType;
+    switch (itemType) {
     case TYPE_EVENT:
     case TYPE_ARROW:
     case TYPE_AMMO:
     case TYPE_THROWWEAPON:
     case TYPE_CANNONBALL: {
       const int column = this->HitTestSlot(x, y);
-      if (column != -1 && 9 * grid.rows <= 9 * g_session.m_hotkeyPage + column) {
-        if (g_session.ItemSlotActive()) {
-          g_session.AssignItemShortcut(static_cast<std::uint32_t>(item.GetItemId()), column);
-          Refresh(window);
-        }
+      if (column != -1) {
+        const int index = 9 * g_session.m_hotkeyPage + column;
+        if (9 * grid.rows <= index) {
+          if (g_session.ItemSlotActive()) {
+            g_session.AssignItemShortcut(static_cast<std::uint32_t>(item.GetItemId()), column);
+            Refresh(window);
+          }
 
-        if (g_modeMgr.currentMode) {
-          g_modeMgr.currentMode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
-        }
+          if (g_modeMgr.currentMode) {
+            g_modeMgr.currentMode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
+          }
 
-        return;
+          return;
+        }
       }
     }
     }
 
-    switch (item.identity[0]) {
+    switch (itemType) {
     case TYPE_ARMOR:
     case TYPE_WEAPON:
     case TYPE_BOW:
@@ -183,7 +190,7 @@ void UIShortCutWnd::DragAndDrop(int x, int y, std::intptr_t argument) {
     case TYPE_ARMORMB:
     case TYPE_ARMORTMB:
     case TYPE_GUN:
-      if (item.identity[2] == 0) {
+      if (item.location == 0) {
         break;
       }
     case TYPE_HEAL:
@@ -296,8 +303,8 @@ void UIQuickSlotWnd::DragAndDrop(int x, int y, std::intptr_t argument) {
     }
   } else if (value.source != DRAG_ITEM_STORAGE && value.source != DRAG_ITEM_MERCHANT_INVENTORY) {
     ITEM_INFO item = g_session.LookupClientItemByIdentity(value.id);
-    if (item.identity[1] > 0 && item.identified != 0) {
-      switch (item.identity[0]) {
+    if (item.itemIndex > 0 && item.identified != 0) {
+      switch (item.itemType) {
       case TYPE_ARMOR:
       case TYPE_WEAPON:
       case TYPE_BOW:
@@ -307,7 +314,7 @@ void UIQuickSlotWnd::DragAndDrop(int x, int y, std::intptr_t argument) {
       case TYPE_ARMORMB:
       case TYPE_ARMORTMB:
       case TYPE_GUN:
-        if (item.identity[2] == 0) {
+        if (item.location == 0) {
           break;
         }
       case TYPE_HEAL:

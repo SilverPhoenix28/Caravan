@@ -38,7 +38,7 @@ struct RenewQuestReplayHeader {
 
 struct RenewQuestOngoingRecord {
   /* 0000 */ unsigned int questId;
-  /* 0004 */ unsigned char state;
+  /* 0004 */ bool state;
   /* 0005 */ unsigned char padding_0005;
   /* 0006 */ short huntCount;
   /* 0008 */ short year;
@@ -97,7 +97,7 @@ CRenewQuestMgr* g_renewQuestMgr;
 // OFFSET: 0x006765C0
 // FUNCTION: fn_05420
 RenewQuestInfo::RenewQuestInfo()
-    : m_state(1), m_title(""), m_icon(""), m_iconTooltip(""), summary(""), unknown_0064(""), npcSprite(""), destinationMap(""),
+    : m_state(true), m_title(""), m_icon(""), m_iconTooltip(""), summary(""), unknown_0064(""), npcSprite(""), destinationMap(""),
       destinationX(0), destinationY(0) {}
 
 // OFFSET: 0x00676770
@@ -340,29 +340,28 @@ std::string RenewQuestOngoingInfo::GetHuntText(int index) const {
   const short minLevel = this->m_huntMinLevel[index];
   const short maxLevel = this->m_huntMaxLevel[index];
   if (this->m_huntMobId[index] == QUEST_HUNT_CONDITIONAL_MONSTER) {
-    text = static_cast<const std::string&>(g_renewQuestMgr->GetMonsterConditionText(this->m_huntConditionFlags[index], minLevel, maxLevel));
+    CRenewQuestMgr* manager = g_renewQuestMgr;
+    const int maxLevelValue = maxLevel;
+    const int minLevelValue = minLevel;
+    text = static_cast<const std::string&>(manager->GetMonsterConditionText(this->m_huntConditionFlags[index], minLevelValue, maxLevelValue));
   } else {
     const char* name = this->m_huntName[index];
-    if (-1 < minLevel && -1 < maxLevel && (0 != minLevel || 0 != maxLevel)) {
-      if (0 == minLevel) {
-        text = std::format("{} Lv.{}▼", name, maxLevel);
-      } else if (0 == maxLevel) {
-        text = std::format("{} Lv.{}▲", name, minLevel);
-      } else {
-        text = std::format("{} Lv.{}~Lv.{}", name, minLevel, maxLevel);
-      }
-    } else {
+    if (-1 >= minLevel || -1 >= maxLevel || (0 == minLevel && 0 == maxLevel)) {
       text = name;
+    } else if (0 == minLevel && 0 != maxLevel) {
+      text = std::format("{} Lv.{}▼", name, maxLevel);
+    } else if (0 != minLevel && 0 == maxLevel) {
+      text = std::format("{} Lv.{}▲", name, minLevel);
+    } else {
+      text = std::format("{} Lv.{}~Lv.{}", name, minLevel, maxLevel);
     }
   }
 
-  const short goal = this->m_huntMaxCount[index];
-  if (0 < goal) {
-    const short count = this->m_huntKillCount[index];
-    if (count == goal) {
+  if (0 < this->m_huntMaxCount[index]) {
+    if (this->m_huntKillCount[index] == this->m_huntMaxCount[index]) {
       text = std::format("{} ( {} )", text, LookupMessage(MSI_COMPLETE_HUNTING_QUEST));
     } else {
-      text = std::format("{} ( {} / {} )", text, count, goal);
+      text = std::format("{} ( {} / {} )", text, this->m_huntKillCount[index], this->m_huntMaxCount[index]);
     }
   }
 
@@ -425,11 +424,10 @@ void CRenewQuestMgr::WriteOngoingQuests(char* buffer) {
 
   for (auto it = this->m_ongoingQuests.begin(); it != this->m_ongoingQuests.end(); ++it) {
     const RenewQuestOngoingInfo& info = it->second;
-    const char huntCount = info.m_huntCount;
 
     RenewQuestOngoingRecord record = {};
     record.state = info.m_state;
-    record.huntCount = huntCount;
+    record.huntCount = info.m_huntCount;
     record.year = info.m_year;
     record.month = info.m_month;
     record.day = info.m_day;
@@ -439,9 +437,8 @@ void CRenewQuestMgr::WriteOngoingQuests(char* buffer) {
     *reinterpret_cast<RenewQuestOngoingRecord*>(buffer + offset) = record;
     offset += sizeof(RenewQuestOngoingRecord);
 
-    if (huntCount > 0) {
-      RenewQuestHuntRecord* huntDestination = reinterpret_cast<RenewQuestHuntRecord*>(buffer + offset);
-      for (int index = 0; index < huntCount; ++index) {
+    if (record.huntCount > 0) {
+      for (int index = 0; index < record.huntCount; ++index) {
         RenewQuestHuntRecord hunt;
         SecureZeroMemory(&hunt, sizeof(hunt));
         hunt.killCount = info.m_huntKillCount[index];
@@ -452,9 +449,9 @@ void CRenewQuestMgr::WriteOngoingQuests(char* buffer) {
         hunt.monsterId = info.m_huntMobId[index];
         hunt.monsterCondition = info.m_huntConditionFlags[index];
         strncpy_s(hunt.name, sizeof(hunt.name), info.m_huntName[index], _TRUNCATE);
-        *huntDestination++ = hunt;
+        *reinterpret_cast<RenewQuestHuntRecord*>(buffer + offset) = hunt;
+        offset += sizeof(RenewQuestHuntRecord);
       }
-      offset += static_cast<int>(huntCount) * sizeof(RenewQuestHuntRecord);
     }
   }
 }
@@ -615,9 +612,9 @@ int CRenewQuestMgr::L_AddQuestFilterInfo(lua_State* state) {
   }
 
   CRenewQuestMgr* manager = g_renewQuestMgr;
-  RenewQuestFilter filter(name.c_str(), name.size(), std::move(icons));
-  const int filterId = static_cast<int>(id);
-  manager->m_filters.emplace(filterId, std::move(filter));
+  RenewQuestFilter filter(name, std::move(icons));
+  int filterId = static_cast<int>(id);
+  manager->m_filters.emplace(std::move(filterId), std::move(filter));
   return 0;
 }
 
@@ -694,7 +691,7 @@ void CRenewQuestMgr::SendQuestStatusRequest() {
 
 // OFFSET: 0x0067B800
 // FUNCTION: fn_05462
-bool CRenewQuestMgr::SetOngoingQuestState(unsigned int id, unsigned char state) {
+bool CRenewQuestMgr::SetOngoingQuestState(unsigned int id, bool state) {
   const auto found = this->m_ongoingQuests.find(id);
   if (this->m_ongoingQuests.end() != found) {
     found->second.m_state = state;
@@ -736,9 +733,9 @@ void CRenewQuestMgr::ReadOngoingQuests(const char* buffer, unsigned int) {
   for (unsigned int index = 0; index < count; ++index) {
     const RenewQuestOngoingRecord record = *reinterpret_cast<const RenewQuestOngoingRecord*>(buffer + offset);
     offset += sizeof(RenewQuestOngoingRecord);
-    if (!this->SetOngoingQuestState(record.questId, static_cast<unsigned char>(record.state))) {
+    if (!this->SetOngoingQuestState(record.questId, record.state)) {
       RenewQuestOngoingInfo info;
-      info.m_state = static_cast<unsigned char>(record.state);
+      info.m_state = record.state;
       info.m_year = record.year;
       info.m_month = record.month;
       info.m_day = record.day;

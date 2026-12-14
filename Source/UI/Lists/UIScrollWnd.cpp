@@ -14,25 +14,6 @@
 #include <list>
 #include <utility>
 
-namespace {
-struct PrimitivePoolAccess : RenderPrimitivePool {
-  // INLINED
-  inline RenderPrimitive* AcquireLocal() {
-    if (this->m_commands.end() == this->m_current) {
-      this->m_commands.emplace_back();
-      this->m_current = this->m_commands.end();
-      return &this->m_commands.back();
-    }
-
-    RenderPrimitive* command = &*this->m_current;
-    ++this->m_current;
-    new (command) RenderPrimitive;
-
-    return command;
-  }
-};
-}
-
 // OFFSET: 0x009AC800
 // FUNCTION: fn_45752
 void UIScrollWnd::InitializeScrollWindow(int width, int height) {
@@ -219,42 +200,37 @@ __declspec(noinline) bool UIScrollWnd::UpdateChild(UIWindow* child, int redraw) 
   }
 
   int x = child->geometry.x;
-  int width = child->geometry.width;
   int y = child->geometry.y;
-  int height = child->geometry.height;
   int sourceX = 0;
   int sourceY = 0;
+  int width = child->geometry.width;
+  int height = child->geometry.height;
 
-  const int right = width + x;
-  if (child->geometry.x < 0) {
+  const int right = child->geometry.width + child->geometry.x;
+  if (child->geometry.x < 0 && this->geometry.width >= right) {
     x = 0;
     sourceX = std::abs(child->geometry.x);
     width = child->geometry.width - sourceX;
-  }
-  const bool xOverflows = child->geometry.x < 0 && this->geometry.width < right;
-  if (xOverflows) {
+  } else if (child->geometry.x < 0 && this->geometry.width < right) {
     x = 0;
     sourceX = std::abs(child->geometry.x);
     width = this->geometry.width;
-  }
-  if (child->geometry.x >= 0 && this->geometry.width < right) {
+  } else if (child->geometry.x >= 0 && this->geometry.width < right) {
     x = child->geometry.x;
     sourceX = 0;
     width = this->geometry.width - std::abs(child->geometry.x);
   }
 
-  const int bottom = y + height;
-  if (child->geometry.y < 0) {
-    y = 0;
-    sourceY = std::abs(child->geometry.y);
-    height = child->geometry.height - sourceY;
-  }
+  const int bottom = child->geometry.y + height;
   if (child->geometry.y < 0 && this->geometry.height < bottom) {
     y = 0;
     sourceY = std::abs(child->geometry.y);
     height = this->geometry.height;
-  }
-  if (child->geometry.y >= 0 && this->geometry.height < bottom) {
+  } else if (child->geometry.y < 0 && this->geometry.height >= bottom) {
+    y = 0;
+    sourceY = std::abs(child->geometry.y);
+    height = child->geometry.height - sourceY;
+  } else if (child->geometry.y >= 0 && this->geometry.height < bottom) {
     y = child->geometry.y;
     sourceY = 0;
     height = this->geometry.height - std::abs(child->geometry.y);
@@ -279,7 +255,7 @@ RenderPrimitive* UIScrollWnd::DrawPrimitive() {
 // OFFSET: 0x009AD100
 // FUNCTION: fn_13782
 RenderPrimitive* UIScrollWnd::BuildPrimitive(int x, int y, int sourceX, int sourceY, int width, int height, CTexture* texture, std::uint32_t color) {
-  RenderPrimitive* primitive = static_cast<PrimitivePoolAccess&>(g_renderer->primitives).AcquireLocal();
+  RenderPrimitive* primitive = g_renderer->primitives.Acquire();
   primitive->texture = texture;
   const std::int32_t textureWidth = static_cast<std::int32_t>(texture->TextureWidth());
   const std::int32_t textureHeight = static_cast<std::int32_t>(texture->TextureHeight());

@@ -450,13 +450,15 @@ const float g_spritePoenitentiaDoramLift = 13.7f;
 // OFFSET: 0x00B79780
 // FUNCTION: fn_19200
 void CSpriteEffect::OnProcess() {
-  for (CSpriteParticle* particle : this->particles) {
+  for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
+    CSpriteParticle* particle = *it;
     ++particle->elapsedFrames;
 
     switch (this->id) {
     case EF_BAKURETSU_HADOU: {
+      CGameActor* actor = static_cast<CGameActor*>(FindRenderObject(this->actor));
       int height = 8;
-      if (CGameActor* actor = static_cast<CGameActor*>(FindRenderObject(this->actor))) {
+      if (actor) {
         height = static_cast<int>(actor->GetNameOffset() + 8.0f);
       }
 
@@ -464,9 +466,12 @@ void CSpriteEffect::OnProcess() {
       SetOffsetPosition(particle->position, this->position, offset);
       break;
     }
-    case EF_POPCORN:
+    case EF_POPCORN: {
+      particle->position = vector3d{this->position[0] + 0.0f, this->position[1] - 10.0f, this->position[2] + 0.0f};
+      break;
+    }
     case EF_RANDOM_OPT_YELLOW: {
-      particle->position = vector3d{this->position[0] + 0.0f, this->position[1] - g_projectionDepthOffset, this->position[2] + 0.0f};
+      particle->position = vector3d{this->position[0] + 0.0f, this->position[1] - 10.0f, this->position[2] + 0.0f};
       break;
     }
     case EF_IMMUNE_PROPERTY_NOTHING:
@@ -551,7 +556,7 @@ void CSpriteEffect::OnProcess() {
       }
 
       const float height = actor->GetNameOffset();
-      const float lift = g_session.IsDoramJob(actor->GetEffectiveJob(-1)) ? height + g_spritePoenitentiaDoramLift : height + g_spritePoenitentiaLift;
+      const float lift = height + (g_session.IsDoramJob(actor->GetEffectiveJob(-1)) ? g_spritePoenitentiaDoramLift : g_spritePoenitentiaLift);
       const vector3d offset = {0.0f, -lift, 0.0f};
       SetOffsetPosition(particle->position, this->position, offset);
       break;
@@ -568,27 +573,19 @@ void CSpriteEffect::OnProcess() {
       break;
     }
     case EF_S_BEELZEBUB_WING:
-      particle->applyActorExtent = 1;
-      particle->applyActorLift = 1;
+      particle->applyActorExtentLift = {true, true};
       particle->screenOffsetY = -105.0f;
       particle->screenOffsetX = 0.0f;
-      particle->position.x = this->position[0];
-      particle->position.y = this->position[1];
-      particle->position.z = this->position[2];
+      particle->position = this->positionVector;
       break;
     case EF_C_2025ROSFESTA:
-      particle->applyActorExtent = 1;
-      particle->applyActorLift = 1;
+      particle->applyActorExtentLift = {true, true};
       particle->screenOffsetY = 0.0f;
       particle->screenOffsetX = 0.0f;
-      particle->position.x = this->position[0];
-      particle->position.y = this->position[1];
-      particle->position.z = this->position[2];
+      particle->position = this->positionVector;
       break;
     default:
-      particle->position.x = this->position[0];
-      particle->position.y = this->position[1];
-      particle->position.z = this->position[2];
+      particle->position = this->positionVector;
       break;
     }
   }

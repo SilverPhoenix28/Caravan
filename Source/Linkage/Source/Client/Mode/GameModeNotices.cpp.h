@@ -5,7 +5,6 @@ template <>
 template <>
 inline auto std::list<BroadcastBalloonLine,std::allocator<BroadcastBalloonLine> >::_Emplace<char const *, int>(const _Nodeptr _Where, char const *&& _Val0, int&& _Val1) -> _Nodeptr;
 
-
 #include "UI/Chat/UINewChatWnd.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Contents/Actors/ActorEnums.h"
@@ -323,7 +322,6 @@ constexpr void std::vector<GuildStorageLogEntry,std::allocator<GuildStorageLogEn
   _Mylast = _Myfirst;
 }
 
-
 #include <atlbase.h>
 #include <statreg.h>
 #include "Client/Mode/GameModeEnums.h"
@@ -454,6 +452,7 @@ constexpr void std::vector<GuildStorageLogEntry,std::allocator<GuildStorageLogEn
 template __forceinline void std::vector<std::pair<unsigned int, unsigned int>>::_Buy_raw(const std::size_t);
 template __declspec(noinline) std::pair<unsigned int, unsigned int>* std::allocator<std::pair<unsigned int, unsigned int>>::allocate(const std::size_t);
 
+
 template <>
 template <>
 // OFFSET: 0x00D00FF0
@@ -466,7 +465,6 @@ constexpr void std::vector<std::pair<unsigned int,unsigned int>,std::allocator<s
   pointer& _Myend = _My_data._Myend;
 
   _My_data._Orphan_all();
-
   if constexpr (std::conjunction_v<std::bool_constant<std::_Ptr_copy_cat<std::pair<unsigned int,unsigned int> *, std::pair<unsigned int,unsigned int>*>::_Trivially_copyable>,
                     std::_Uses_default_construct<_Alty, std::pair<unsigned int,unsigned int>*, decltype(*_First)>,
                     std::_Uses_default_destroy<_Alty, std::pair<unsigned int,unsigned int>*>>) {
@@ -479,7 +477,6 @@ constexpr void std::vector<std::pair<unsigned int,unsigned int>,std::allocator<s
     return;
   }
   auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
-
   if (_Newsize > _Oldsize) {
     const auto _Oldcapacity = static_cast<size_type>(_Myend - _Myfirst);
     if (_Newsize > _Oldcapacity) {
@@ -511,4 +508,47 @@ inline auto std::list<BroadcastBalloonLine,std::allocator<BroadcastBalloonLine> 
   std::_List_node_emplace_op2<_Alnode> _Op{_Getal(), std::forward<char const *>(_Val0), std::forward<int>(_Val1)};
   ++_Mysize;
   return _Op._Transfer_before(_Where);
+}
+
+template <>
+template <>
+// OFFSET: 0x00D539A0
+// FUNCTION: fn_21925
+constexpr auto std::vector<PartyRosterEntry,std::allocator<PartyRosterEntry> >::_Emplace_reallocate<PartyRosterEntry const &>(const pointer _Whereptr, PartyRosterEntry const & _Val) -> pointer {
+  _Alty& _Al = _Getal();
+  auto& _My_data = _Mypair._Myval2;
+  pointer& _Myfirst = _My_data._Myfirst;
+  pointer& _Mylast = _My_data._Mylast;
+
+  const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
+  const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
+  if (_Oldsize == max_size()) {
+    _Xlength();
+  }
+
+  const size_type _Newsize = _Oldsize + 1;
+  const size_type _Newcapacity = _Calculate_growth(_Newsize);
+  const pointer _Newvec = _Al.allocate(_Newcapacity);
+  const pointer _Constructed_last = _Newvec + _Whereoff + 1;
+  pointer _Constructed_first = _Constructed_last;
+
+  _TRY_BEGIN
+  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<PartyRosterEntry const &>(_Val));
+  _Constructed_first = _Newvec + _Whereoff;
+
+  if (_Whereptr == _Mylast) {
+    _Umove_if_noexcept(_Myfirst, _Mylast, _Newvec);
+  } else {
+    _Umove(_Myfirst, _Whereptr, _Newvec);
+    _Constructed_first = _Newvec;
+    _Umove(_Whereptr, _Mylast, _Newvec + _Whereoff + 1);
+  }
+  _CATCH_ALL
+  _Destroy(_Constructed_first, _Constructed_last);
+  _Al.deallocate(_Newvec, _Newcapacity);
+  _RERAISE;
+  _CATCH_END
+
+  _Change_array(_Newvec, _Newsize, _Newcapacity);
+  return _Newvec + _Whereoff;
 }

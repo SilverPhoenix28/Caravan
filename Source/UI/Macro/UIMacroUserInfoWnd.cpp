@@ -117,7 +117,7 @@ void UIMacroReporterWnd::AddActorRow(int aid, std::string name) {
   btn1->Enable(0);
   this->AddChild(btn1);
 
-  std::string truncated = this->EllipsizeText(0x8E, name.c_str(), 0, 13, 0);
+  std::string truncated = this->EllipsizeText(142, name.c_str(), 0, 13, 0);
   auto* btn2 = new UITextButton();
   btn2->Configure("", 0, 0, 13, 0, 1);
   btn2->m_hoverColor = 0x2D2D2D;
@@ -182,7 +182,8 @@ void UIMacroUserInfoWnd::OnCreate(int, int) {
 void UIMacroReporterWnd::Paint() {
   if (this->m_mode == MACRO_REPORT_MODE_CHARACTER || this->m_mode == MACRO_REPORT_MODE_CELL) {
     if (this->m_entries.size() == 0) {
-      UIButton* button = this->m_reportButton;
+      auto& reportButton = this->m_reportButton;
+      UIButton* button = reportButton;
       button->SetDisabled(1);
       button->Invalidate();
     } else {

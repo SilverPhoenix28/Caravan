@@ -99,18 +99,18 @@ void UISerachStoreInfoWnd::OnCreate(int width, int height) {
   this->m_radios[this->m_searchType]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
 
   this->m_edits[1] = new UIEditCtrl();
-  this->m_edits[1]->SetSize(0x4C, 0x10);
-  this->m_edits[1]->Move(100, 0x24);
-  this->m_edits[1]->maximum = 0x32;
+  this->m_edits[1]->SetSize(76, 16);
+  this->m_edits[1]->Move(100, 36);
+  this->m_edits[1]->maximum = 50;
   this->m_edits[1]->Background(0xE8, 0xE8, 0xE8);
   this->m_edits[1]->Border(0xC0, 0xC0, 0xC0);
   this->m_edits[1]->flat = 0;
   this->AddChild(this->m_edits[1]);
 
   this->m_edits[0] = new UIEditCtrl();
-  this->m_edits[0]->SetSize(0x4C, 0x10);
-  this->m_edits[0]->Move(0xBB, 0x24);
-  this->m_edits[0]->maximum = 0x32;
+  this->m_edits[0]->SetSize(76, 16);
+  this->m_edits[0]->Move(187, 36);
+  this->m_edits[0]->maximum = 50;
   this->m_edits[0]->Background(0xE8, 0xE8, 0xE8);
   this->m_edits[0]->Border(0xC0, 0xC0, 0xC0);
   this->m_edits[0]->flat = 0;
@@ -125,9 +125,9 @@ void UISerachStoreInfoWnd::OnCreate(int width, int height) {
   this->AddChild(this->m_edits[0]);
 
   this->m_edits[2] = new UIEditCtrl();
-  this->m_edits[2]->SetSize(0x4C, 0x10);
-  this->m_edits[2]->Move(0x113, 0x24);
-  this->m_edits[2]->maximum = 0x32;
+  this->m_edits[2]->SetSize(76, 16);
+  this->m_edits[2]->Move(275, 36);
+  this->m_edits[2]->maximum = 50;
   this->m_edits[2]->Background(0xE8, 0xE8, 0xE8);
   this->m_edits[2]->Border(0xC0, 0xC0, 0xC0);
   this->m_edits[2]->flat = 0;
@@ -137,9 +137,9 @@ void UISerachStoreInfoWnd::OnCreate(int width, int height) {
   this->AddChild(this->m_edits[2]);
 
   this->m_edits[3] = new UIEditCtrl();
-  this->m_edits[3]->SetSize(0x4C, 0x10);
-  this->m_edits[3]->Move(0x16C, 0x24);
-  this->m_edits[3]->maximum = 0x32;
+  this->m_edits[3]->SetSize(76, 16);
+  this->m_edits[3]->Move(364, 36);
+  this->m_edits[3]->maximum = 50;
   this->m_edits[3]->Background(0xE8, 0xE8, 0xE8);
   this->m_edits[3]->Border(0xC0, 0xC0, 0xC0);
   this->m_edits[3]->flat = 0;
@@ -149,9 +149,9 @@ void UISerachStoreInfoWnd::OnCreate(int width, int height) {
   this->AddChild(this->m_edits[3]);
 
   UICheckBox* check = new UICheckBox();
-  check->SetSize(0xA0, 0xC);
+  check->SetSize(160, 12);
   check->SetImages("유저인터페이스\\checkbox_1.bmp", "유저인터페이스\\checkbox_0.bmp", LookupMessage(MSI_SEARCH_INCLUDED));
-  check->Move(100, 0x3C);
+  check->Move(100, 60);
   check->SetChecked(this->m_matchOption);
   this->AddChild(check);
 
@@ -162,7 +162,7 @@ void UISerachStoreInfoWnd::OnCreate(int width, int height) {
     this->m_findButton->SetBitmap((path + "btn_find_a" + ".bmp").c_str(), 1, 0);
     this->m_findButton->SetBitmap((path + "btn_find_b" + ".bmp").c_str(), 2, 0);
     this->m_findButton->SetSize(this->m_findButton->BitmapWidth(), this->m_findButton->BitmapHeight());
-    this->m_findButton->Move(this->geometry.width - 0x2D, 0x38);
+    this->m_findButton->Move(this->geometry.width - 45, 56);
     this->m_findButton->SetId(ID_FIND);
     this->AddChild(this->m_findButton);
   }
@@ -171,7 +171,7 @@ void UISerachStoreInfoWnd::OnCreate(int width, int height) {
   this->m_prevButton->Configure(LookupMessage(MSI_PREV_PAGE), 0x8E8E8E, 0, 0xC, 0, 0);
   this->m_prevButton->m_hoverColor = 0xEFB700;
   this->m_prevButton->Move(
-      this->geometry.width / 2 - this->TextWidth(LookupMessage(MSI_PREV_PAGE), 0, 0, 0xC, 0, 0) - 0x14,
+      this->geometry.width / 2 - this->TextWidth(LookupMessage(MSI_PREV_PAGE), 0, 0, 12, 0, 0) - 0x14,
       this->geometry.height - 0x15);
   this->m_prevButton->SetTooltip(LookupMessage(MSI_PREV_PAGE));
   this->m_prevButton->SetId(ID_PREV_PAGE);
@@ -180,7 +180,7 @@ void UISerachStoreInfoWnd::OnCreate(int width, int height) {
   this->m_nextButton = new UITextButton();
   this->m_nextButton->Configure(LookupMessage(MSI_NEXT_PAGE), 0x8E8E8E, 0, 0xC, 0, 0);
   this->m_nextButton->m_hoverColor = 0xEFB700;
-  this->m_nextButton->Move(this->geometry.width / 2 + 0x14, this->geometry.height - 0x15);
+  this->m_nextButton->Move(this->geometry.width / 2 + 20, this->geometry.height - 21);
   this->m_nextButton->SetTooltip(LookupMessage(MSI_NEXT_PAGE));
   this->m_nextButton->SetId(ID_NEXT_PAGE);
   this->AddChild(this->m_nextButton);
@@ -260,8 +260,7 @@ int UISerachStoreInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
         }
 
         const int count = static_cast<int>(itemIds.size() + cardIds.size());
-        const unsigned char pending = this->m_searchPending;
-        if (pending != 0) {
+        if (this->m_searchPending != 0) {
           if (count > 20) {
             this->SendMsg(this, UM_REFRESH, 1, 1, 0, 0);
             return 0;
@@ -288,34 +287,34 @@ int UISerachStoreInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
           if (this->m_searchPending == 0) {
             this->m_statusText = LookupMessage(MSI_SSI_FAILED_PRICE_ISNOT_VALID);
           }
+        }
+        if (this->m_searchPending != 0) {
+          const short length = count * 4 + 15;
+          const int maxPrice = std::atoi(this->m_edits[3]->Text());
+          const int minPrice = std::atoi(this->m_edits[2]->Text());
+          const unsigned char searchType = static_cast<unsigned char>(this->m_searchType);
+          if (0x800 < length) {
+            this->m_searchPending = 0;
+          }
           if (this->m_searchPending != 0) {
-            const short length = static_cast<short>(count * 4 + 15);
-            maxPrice = std::atoi(this->m_edits[3]->Text());
-            minPrice = std::atoi(this->m_edits[2]->Text());
-            const unsigned char searchType = static_cast<unsigned char>(this->m_searchType);
-            if (0x800 < length) {
-              this->m_searchPending = 0;
+            char buffer[0x800];
+            SearchStoreQueryPacket* packet = reinterpret_cast<SearchStoreQueryPacket*>(buffer);
+            packet->packetType = ID_CZ_SEARCH_STORE_INFO;
+            packet->packetLength = count * 4 + 15;
+            packet->searchType = searchType;
+            packet->maxPrice = maxPrice;
+            packet->minPrice = minPrice;
+            packet->itemCount = static_cast<unsigned char>(itemIds.size());
+            packet->cardCount = static_cast<unsigned char>(cardIds.size());
+            int index = 0;
+            for (std::list<int>::iterator it = itemIds.begin(); it != itemIds.end(); ++it) {
+              packet->ids[index++] = *it;
             }
-            if (this->m_searchPending != 0) {
-              char buffer[0x800];
-              SearchStoreQueryPacket* packet = reinterpret_cast<SearchStoreQueryPacket*>(buffer);
-              packet->packetType = ID_CZ_SEARCH_STORE_INFO;
-              packet->packetLength = count * 4 + 15;
-              packet->searchType = searchType;
-              packet->maxPrice = maxPrice;
-              packet->minPrice = minPrice;
-              packet->itemCount = static_cast<unsigned char>(itemIds.size());
-              packet->cardCount = static_cast<unsigned char>(cardIds.size());
-              int index = 0;
-              for (std::list<int>::iterator it = itemIds.begin(); it != itemIds.end(); ++it) {
-                packet->ids[index++] = *it;
-              }
-              index = itemIds.size();
-              for (std::list<int>::iterator it = cardIds.begin(); it != cardIds.end(); ++it) {
-                packet->ids[index++] = *it;
-              }
-              GetRagConnection().Send(length, buffer);
+            index = itemIds.size();
+            for (std::list<int>::iterator it = cardIds.begin(); it != cardIds.end(); ++it) {
+              packet->ids[index++] = *it;
             }
+            GetRagConnection().Send(static_cast<short>(count * 4 + 15), buffer);
           }
         }
       }
@@ -386,7 +385,7 @@ int UISerachStoreInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
         this->m_hoverRow = -1;
         --this->m_page;
         this->SendMsg(this, UM_REFRESH, 0, 0, 0, 0);
-        return 0;
+        break;
       }
       break;
     case ID_NEXT_PAGE: {
@@ -435,7 +434,7 @@ void UISerachStoreInfoWnd::OnLBtnDblClk(int x, int y) {
   }
 
   if (g_session.m_storeSearchPage != 0 &&
-      g_windowMgr.Confirm(LookupMessage(MSI_OPEN_SEARCH_STORE), 2, true, false, 0, "메시지", 0x118, 0x78, 0) != ID_YES) {
+      g_windowMgr.Confirm(LookupMessage(MSI_OPEN_SEARCH_STORE), 2, true, false, 0, "메시지", 280, 120, 0) != ID_YES) {
     return;
   }
 

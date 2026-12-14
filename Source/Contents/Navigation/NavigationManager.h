@@ -10,6 +10,8 @@
 #include <utility>
 #include <vector>
 
+struct tagPOINT;
+
 enum NavigationTargetType : int {
   NAVIGATION_TARGET_NONE = -1,
   NAVIGATION_TARGET_CELL = 0,
@@ -244,8 +246,7 @@ public:
   /* 0010 */ std::string name;
   /* 0028 */ std::string title;
   /* 0040 */ CNaviInfo* info;
-  /* 0044 */ int cellX;
-  /* 0048 */ int cellY;
+  /* 0044 */ std::pair<int, int> cell;
   /* 004C */ std::vector<NaviLink> links;
   /* 0058 */ NaviNpcLook look;
 
@@ -280,8 +281,7 @@ public:
 class CNavi_Link : public CNavi_Object {
 public:
   /* 007C */ CNaviInfo* linkedInfo;
-  /* 0080 */ int linkedCellX;
-  /* 0084 */ int linkedCellY;
+  /* 0080 */ std::pair<int, int> linkedCell;
   /* 0088 */ int depth;
   /* 008C */ std::vector<NaviLink> linkedLinks;
 
@@ -296,7 +296,7 @@ public:
   void ClearLinkedLinks();
   int LinkedLinkCount() const;
   CNavi_Link();
-  CNavi_Link(int type, int index, const char* name, const char* title, int cellX, int cellY, CNaviInfo* info, CNaviInfo* linkedInfo, int linkedCellX, int linkedCellY);
+  CNavi_Link(int type, int index, const char* name, const char* title, tagPOINT cell, CNaviInfo* info, CNaviInfo* linkedInfo, tagPOINT linkedCell);
 
   ~CNavi_Link() override;
   int GetId() const override;
@@ -539,7 +539,7 @@ public:
   bool BuildRoute(int startX, int startY, int destX, int destY, bool collectCells);
   void RequestPrivateAirship(std::string mapName, int itemId);
   bool SavedTargetText(char* out, int size);
-  int RequestRoute(int cellX, int cellY);
+  int RequestRoute(std::pair<int, int> cell);
   NaviCell* MapCellToView(NaviCell* out, const char* mapName, int cellX, int cellY, float size);
   std::string RouteText();
   __declspec(noinline) void ShowRouteResult(int result, int mode);
@@ -581,7 +581,7 @@ public:
   int GetSelectedNode() const;
   CNavi_Link* GetNode(int index) const;
   void ResetCurrentTarget();
-  int AddWrappedRouteLines(int kind, int x, int y, const char* text);
+  int AddWrappedRouteLines(int kind, std::pair<int, int> position, const char* text);
   bool SelectState(int index);
   bool SelectNodeState();
   bool SetDestinationMap(std::string mapName, int x, int y);
@@ -593,7 +593,7 @@ public:
   void DrawRoute(const float* matrix);
   void CheckArrival(int cellX, int cellY);
   int RouteFromPlayer();
-  int Navigate(int cellX, int cellY);
+  int Navigate(std::pair<int, int> cell);
   int LoadReplayState(const std::vector<unsigned char>& data);
   void ResumeRoute();
 
@@ -625,8 +625,7 @@ public:
   /* 1280 */ int routeSide;
   /* 1284 */ int previewType;
   /* 1288 */ CTexture* previewTexture;
-  /* 128C */ int previewX = 0;
-  /* 1290 */ int previewY = 0;
+  /* 128C */ std::pair<int, int> previewCell;
   /* 1294 */ std::vector<NaviCell> cells;
   /* 12A0 */ CActRes* previewAction;
   /* 12A4 */ CSprRes* previewSprite;
@@ -665,7 +664,7 @@ static_assert(offsetof(CNavi_Object, id) == 0x04);
 static_assert(offsetof(CNavi_Object, name) == 0x10);
 static_assert(offsetof(CNavi_Object, title) == 0x28);
 static_assert(offsetof(CNavi_Object, info) == 0x40);
-static_assert(offsetof(CNavi_Object, cellX) == 0x44);
+static_assert(offsetof(CNavi_Object, cell) == 0x44);
 static_assert(offsetof(CNavi_Object, links) == 0x4C);
 static_assert(sizeof(CNaviInfo) == 0x68);
 static_assert(offsetof(CNaviInfo, name) == 0x08);
