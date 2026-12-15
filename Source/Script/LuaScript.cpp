@@ -123,7 +123,6 @@ int SetSubChatWndList(lua_State* state) {
   const int y = static_cast<int>(luaL_checknumber(state, 4));
   const int width = static_cast<int>(luaL_checknumber(state, 5));
   const int height = static_cast<int>(luaL_checknumber(state, 6));
-
   SubChatWndInfo info;
   std::memset(info.options, 0, sizeof(info.options));
   info.name = name;
@@ -154,7 +153,6 @@ int SetSubChatWndOption(lua_State* state) {
   const int index = static_cast<int>(luaL_checknumber(state, 2));
   const int option = static_cast<int>(luaL_checknumber(state, 3));
   const int value = static_cast<int>(luaL_checknumber(state, 4));
-
   if (type == "On") {
     const auto window = g_session.m_noSubChatWnds.find(index);
     if (window != g_session.m_noSubChatWnds.end()) {
@@ -758,7 +756,6 @@ int AddEntryQueue(lua_State* state) {
   std::string rewardText = luaL_checkstring(state, 15);
   std::string extraText = luaL_checkstring(state, 16);
   std::string bitmapName = luaL_checkstring(state, 17);
-
   EntryQueueInfo* info = new EntryQueueInfo;
   info->id = id;
   strcpy_s(info->name, sizeof(info->name), name.c_str());
@@ -777,7 +774,6 @@ int AddEntryQueue(lua_State* state) {
   strcpy_s(info->rewardText, sizeof(info->rewardText), rewardText.c_str());
   strcpy_s(info->extraText, sizeof(info->extraText), extraText.c_str());
   strcpy_s(info->bitmapName, sizeof(info->bitmapName), bitmapName.c_str());
-
   g_entryQueueList.insert(std::make_pair(id, info));
   return 0;
 }
@@ -977,7 +973,6 @@ bool LuaScript::Load(const char* name, bool resourcePath, bool looseOnly) {
   }
 
   std::string path = prefix + std::string(name) + ".lub";
-
   if (resourcePath) {
     if (!ResourceExists(path.c_str(), looseOnly)) {
       path = prefix + std::string(name) + ".lua";
@@ -1004,7 +999,6 @@ bool LuaScript::Load(const char* name, bool resourcePath, bool looseOnly) {
   file.Read(buffer, size);
   buffer[size] = '\0';
   file.Close();
-
   if (luaL_loadbuffer(this->m_state, buffer, size, "buf") != 0 || lua_pcall(this->m_state, 0, 0, 0) != 0) {
     std::string error = lua_tostring(this->m_state, -1);
     this->Error(name, "%s\n", error.c_str());
@@ -1036,7 +1030,6 @@ void LuaScript::Error(const char* caption, const char* format, ...) {
 bool LuaScript::TableField(const char* signature, ...) {
   va_list arguments;
   va_start(arguments, signature);
-
   if (*signature == 'd') {
     lua_pushnumber(this->m_state, va_arg(arguments, int));
     lua_gettable(this->m_state, -2);
@@ -1156,10 +1149,8 @@ bool LuaScript::CallTable(std::string table, std::string function, const char* s
 
   va_list arguments;
   va_start(arguments, signature);
-
   lua_getglobal(this->m_state, table.c_str());
   lua_getfield(this->m_state, -1, function.c_str());
-
   int inputCount = 0;
 
   while (*signature) {
@@ -1288,13 +1279,11 @@ std::list<int> LuaScript::TableKeys(std::string_view name) {
   }
 
   lua_getglobal(this->m_state, name.data());
-
   if (lua_type(this->m_state, -1) != LUA_TTABLE) {
     return keys;
   }
 
   lua_pushnil(this->m_state);
-
   while (lua_next(this->m_state, -2)) {
     keys.push_back(lua_tointeger(this->m_state, -2));
     lua_pop(this->m_state, 1);
@@ -1314,7 +1303,6 @@ int LuaScript::TableInteger(std::string table, int keyType, const void* key) {
 
   int value = -1;
   lua_getglobal(this->m_state, table.c_str());
-
   if (lua_type(this->m_state, -1) == LUA_TTABLE) {
     std::string signature;
 
@@ -1337,12 +1325,11 @@ int LuaScript::TableInteger(std::string table, int keyType, const void* key) {
 // FUNCTION: fn_48594
 std::string LuaScript::TableString(std::string table, int keyType, const void* key) {
   if (!this->m_state) {
-    return std::string();
+    return "";
   }
 
   const char* value = nullptr;
   lua_getglobal(this->m_state, table.c_str());
-
   if (lua_type(this->m_state, -1) == LUA_TTABLE) {
     std::string signature;
 

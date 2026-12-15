@@ -18,13 +18,13 @@ public:
     CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
   ) override;
   void Render(std::intptr_t argument) override;
-  void SetState(int state, int unused) override;
+  void SetState(int state, bool unused) override;
   void RegisterPos() override;
   void UnRegisterPos() override;
   void SetSprAct(int job, int value, int unused) override;
   void SetSprJob(int value) override;
   void SetSprHead(int value) override;
-  void SetSprWeapon(int first, int second) override;
+  void SetSprWeapon(std::int64_t weapon) override;
   void SetSprAccessory(int value) override;
   void SetImfFileName() override;
 

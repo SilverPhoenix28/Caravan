@@ -22,20 +22,22 @@ namespace {
     /* 0000 */ std::uint32_t value;
   };
 #pragma pack(pop)
-static_assert(sizeof(RecordHeader) == 10);
-static_assert(sizeof(ReplayCipherWord) == 4);
+  static_assert(sizeof(RecordHeader) == 10);
+  static_assert(sizeof(ReplayCipherWord) == 4);
 }
 
 // OFFSET: 0x00B86880
 // FUNCTION: fn_19332
 __forceinline bool Replay::Record(std::uint16_t bytes, const void* packet, int event, std::uint32_t delay) {
-  if (0 == bytes || !packet) {
+  if (0 == bytes) {
+    return false;
+  }
+  if (!packet) {
     return false;
   }
 
   std::uint16_t id;
   std::memcpy(&id, packet, sizeof(id));
-
   if (ID_CC_REPLAYPACKET != id) {
     if (g_packetLengths.IsRecorded(id) == 0) {
       return false;
@@ -74,18 +76,17 @@ __forceinline bool Replay::Record(std::uint16_t bytes, const void* packet, int e
   }
 
   std::memcpy(record.data() + 10, packet, bytes);
-
   auto* words = reinterpret_cast<ReplayCipherWord*>(record.data() + 10);
   if (words) {
     const std::uint32_t key = this->header.key1 >> 3;
     const int count = bytes / 4;
     const std::uint32_t base = this->header.key0 >> 5;
-    this->cipherKey = key;
-    this->cipherIndex = 0;
-    this->cipherBase = base;
+    this->cipherState.cipherKey = key;
+    this->cipherState.cipherIndex = 0;
+    this->cipherState.cipherBase = base;
     for (int index = 0; index < count; ++index) {
-      ++this->cipherIndex;
-      words[index].value ^= (this->cipherBase + this->cipherIndex) * this->cipherKey;
+      ++this->cipherState.cipherIndex;
+      words[index].value ^= (this->cipherState.cipherBase + this->cipherState.cipherIndex) * this->cipherState.cipherKey;
     }
   }
 
@@ -127,10 +128,11 @@ bool Replay::WriteFinalSection() {
 // OFFSET: 0x00B86660
 // FUNCTION: fn_19331
 __declspec(noinline) bool Replay::RecordPacket(const std::vector<unsigned char>& packet, int event, std::uint32_t delay) {
-  if (packet.end() == packet.begin()) {
+  const auto end = packet.end();
+  if (packet.begin() == end) {
     return false;
   }
-  return this->Record(static_cast<std::uint16_t>(packet.size()), &packet[0], event, delay);
+  return this->Record(static_cast<std::uint16_t>(packet.size()), packet.data(), event, delay);
 }
 // OFFSET: 0x00B86500
 // FUNCTION: fn_19330
@@ -143,28 +145,6 @@ void Replay::RecordCachedPackets() {
   if (g_session.replayPacketMode != 0) {
     Replay::Instance().RecordPacket(g_session.BuildStatusReplayPacket(), 41, 0);
   }
-}
-
-// OFFSET: 0x00A83180
-// FUNCTION: fn_17001
-int UIWindow::RecordData(std::uint16_t type, std::vector<unsigned char> data) {
-  if (Replay::Instance().state != REPLAY_STATE_RECORDING || data.empty()) {
-    return 0;
-  }
-
-  std::uint16_t header[6];
-  std::vector<unsigned char> record(data.size() + 6);
-  std::memcpy(record.data() + 6, data.data(), data.size());
-
-  header[0] = ID_CC_REPLAYPACKET;
-  header[1] = type;
-  const std::size_t bytes = record.size();
-  unsigned char* buffer = record.data();
-  std::memcpy(buffer, header, 4);
-  *reinterpret_cast<std::uint16_t*>(buffer + 4) = static_cast<std::uint16_t>(bytes);
-
-  Replay::Instance().RecordPacket(record, 41, 0);
-  return static_cast<int>(record.size());
 }
 
 // INLINED

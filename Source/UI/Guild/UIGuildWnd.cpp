@@ -2663,7 +2663,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
       this->m_button->Move(-200, -200);
     }
     this->Invalidate();
-    return 0;
+    break;
   }
   case UM_COMMAND:
     switch (a1) {
@@ -2677,7 +2677,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
         button->SetDisabled(1);
         button->Invalidate();
         this->m_buttonTime = timeGetTime();
-        return 0;
+        break;
       }
       break;
     case ID_OPEN_MEMBER_POS_COMBO:
@@ -2711,16 +2711,16 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
         int y = (this->m_rowSpacing + 36) * row + this->m_rowSpacing + 101;
         this->ToScreen(x, y);
         menu->Move(x + 1, y + 1);
-        return 0;
+        break;
       }
       break;
     case ID_CLOSE:
       g_windowMgr.CloseWindow(WID_GUILDWND);
-      return 0;
+      break;
     case ID_CHECK:
       g_session.m_guildMemberListSort = !g_session.m_guildMemberListSort;
       this->Invalidate();
-      return 0;
+      break;
     }
     break;
   case UM_SCROLLVERT:
@@ -2733,7 +2733,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
     } else if (message == UM_SCROLLVERTPAGEDOWN) {
       top = this->m_visibleRows - 1 + previous;
     } else {
-      top = a1 + previous;
+      top = previous + a1;
     }
     this->m_scrollTop = top;
     if (previous != top) {
@@ -2798,19 +2798,22 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
       int y = std::max(1, g_mouse.y + 1);
       y = std::min(g_renderer->viewport.height - menu->geometry.height, y);
       menu->Move(x, y);
-      return 0;
+      break;
     }
     break;
   case UM_MENU_SELECTED: {
     GuildInfo::Member member;
-    if ((this->GetMember(this->m_hoverRow, member) && member.name.find(g_guildNamelessTag, 0) != std::string::npos) ||
-        !g_playerNameDictionary->Contains(member.characterId)) {
+    if (this->GetMember(this->m_hoverRow, member) && member.name.find(g_guildNamelessTag, 0) != std::string::npos) {
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CALLING_USERNAME)), 0xFF, 0, 0, 0);
-      return 0;
+      break;
     }
-    GuildInfo::Member target;
+    if (!g_playerNameDictionary->Contains(member.characterId)) {
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CALLING_USERNAME)), 0xFF, 0, 0, 0);
+      break;
+    }
     switch (this->memberMenuEntries[a1].value) {
     case MENUID_REMOVE_GUILE_MEMBER: {
+      GuildInfo::Member target;
       if (this->GetMember(this->m_hoverRow, target)) {
         struct {
           std::uint32_t guildId;
@@ -2822,6 +2825,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
       break;
     }
     case MENUID_LEAVE_GUILD: {
+      GuildInfo::Member target;
       if (this->GetMember(this->m_hoverRow, target) && target.accountId == static_cast<int>(g_session.m_aid)) {
         g_session.m_guildTargetCharacter = static_cast<float>(static_cast<std::uint32_t>(target.characterId));
         g_windowMgr.EnsureWindow(WID_GUILDLEAVEREASONDESCWND);
@@ -2829,18 +2833,21 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
       break;
     }
     case MENUID_VIEW_GUILD_MEMBER_INFO: {
+      GuildInfo::Member target;
       if (this->GetMember(this->m_hoverRow, target)) {
         g_modeMgr.currentMode->SendMsg(MM_REQ_OPEN_MEMBER_INFO, target.accountId, 0, 0, 0);
       }
       break;
     }
     case MENUID_INVITE_IN_PARTY: {
+      GuildInfo::Member target;
       if (this->GetMember(this->m_hoverRow, target)) {
         g_modeMgr.currentMode->SendMsg(MM_REQ_JOIN_GROUP, reinterpret_cast<std::intptr_t>(target.name.c_str()), 0, 0, 0);
       }
       break;
     }
     case MENUID_MAKE_WHISPER_WINDOW: {
+      GuildInfo::Member target;
       if (this->GetMember(this->m_hoverRow, target) == true) {
         const char* relation = nullptr;
         if (g_windowMgr.IsFriend(target.name.c_str()) == true) {
@@ -2854,19 +2861,21 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
       break;
     }
     case MENUID_WRITE_RODEX: {
+      GuildInfo::Member target;
       if (this->GetMember(this->m_hoverRow, target) == true) {
         g_modeMgr.GetGameMode()->SendMsg(MM_OPEN_WRITE_RODEX, reinterpret_cast<std::intptr_t>(target.name.c_str()), 0, 0, 0);
       }
       break;
     }
     case MENUID_CHANGE_GUILD_MASTER: {
+      GuildInfo::Member target;
       if (this->GetMember(this->m_hoverRow, target) == true) {
         const std::string text = FormatOwnedString(LookupMessage(MSI_CONFIRM_CHANGING_GUILD_MASTER), target.name.c_str(), target.name.c_str());
         if (g_windowMgr.Confirm(text.c_str(), 2, false, false, 0, "메시지", 280, 120, 0) != ID_NO) {
-          this->membersByCharacterId[static_cast<int>(target.characterId)].accountId = target.accountId;
-          this->membersByCharacterId[static_cast<int>(target.characterId)].characterId = target.characterId;
           target.positionId = 0;
           target.positionName = g_guildInfo.m_positions[target.positionId];
+          this->membersByCharacterId[static_cast<int>(target.characterId)].accountId = target.accountId;
+          this->membersByCharacterId[static_cast<int>(target.characterId)].characterId = target.characterId;
           this->membersByCharacterId[static_cast<int>(target.characterId)].positionId = target.positionId;
           g_guildInfo.pendingMemberPositions.clear();
           g_guildInfo.pendingMemberPositions = this->membersByCharacterId;
@@ -2889,7 +2898,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
       this->m_button->Move(-200, -200);
     }
     this->UpdateScroll();
-    return 0;
+    break;
   }
   case UM_SET_DISABLE: {
     this->m_members = g_guildInfo.m_members;
@@ -2920,7 +2929,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
       const GuildInfo::Member member = *it;
       g_guildInfo.AddMember(member);
     }
-    return 0;
+    break;
   }
   default:
     return UIGuildWnd::SendMsg(sender, message, a1, a2, a3, a4);
@@ -3229,7 +3238,7 @@ int UIGuildInfoManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
       CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
       if (!bitmap) {
         g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_REGIST_FAILED_INCORRECT_SIZE), 0, true, false, 0, "메시지", 280, 120, 0);
-        return 0;
+        break;
       }
 
       if (bitmap->image.width == 24 && bitmap->image.height == 24) {
@@ -3237,17 +3246,18 @@ int UIGuildInfoManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
         if (file.Open(FormatOwnedString("..\\emblem\\%s", name.c_str()).c_str(), 0, true, false) == true) {
           if (g_guildMgr->m_timeout < file.GetSize()) {
             g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_REGIST_FAILED_INCORRECT_SIZE), 0, true, false, 0, "메시지", 280, 120, 0);
-          } else {
-            std::string uploadPath = FormatOwnedString("emblem\\%s", name.c_str());
-            CEmblemDataMgr* emblemManager = g_emblemDataMgr;
-            const int guildId = this->m_guildId;
-            if (!emblemManager->Upload(guildId, uploadPath)) {
-              g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_UPLOAD_FAILED_BUSY), 0, true, false, 0, "메시지", 280, 120, 0);
-            }
+            break;
+          }
+          std::string uploadPath = FormatOwnedString("emblem\\%s", name.c_str());
+          CEmblemDataMgr* emblemManager = g_emblemDataMgr;
+          const int guildId = this->m_guildId;
+          if (!emblemManager->Upload(guildId, uploadPath)) {
+            g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_UPLOAD_FAILED_BUSY), 0, true, false, 0, "메시지", 280, 120, 0);
           }
         }
       } else {
         g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_REGIST_FAILED_INCORRECT_SIZE), 0, true, false, 0, "메시지", 280, 120, 0);
+        break;
       }
     }
     break;

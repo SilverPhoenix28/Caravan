@@ -370,35 +370,37 @@ void CWorldViewMgr::ClearLevels() {
 // OFFSET: 0x00617730
 // FUNCTION: fn_04388
 int* CWorldViewMgr::LevelAreaAt(int& kind, unsigned int index, bool currentWorldOnly) {
-  if (static_cast<int>(index) >= 0 && this->levels.size() > index && (!currentWorldOnly || this->levels[index].worldIndex == this->currentWorld)) {
-    int base = 10;
-    int value = this->levels[index].level;
-    if (value < 10000) {
-      base = kind;
-    }
-    value %= 10000;
-
-    if (value > 99) {
-      kind = base + 5;
-      return &this->levels[index].area.left;
-    }
-    if (value >= 50) {
-      kind = base + 4;
-      return &this->levels[index].area.left;
-    }
-    if (value >= 20 && value < 50) {
-      kind = base + 3;
-      return &this->levels[index].area.left;
-    }
-    if (value >= 5 && value < 20) {
-      kind = base + 2;
-      return &this->levels[index].area.left;
-    }
-    kind = base + (value >= 1 && value < 5 ? 1 : 0);
-    return &this->levels[index].area.left;
+  if (static_cast<int>(index) < 0 || this->levels.size() <= index) {
+    return nullptr;
   }
 
-  return nullptr;
+  if (currentWorldOnly && this->levels[index].worldIndex != this->currentWorld) {
+    return nullptr;
+  }
+
+  int value = this->levels[index].level;
+  if (value >= 10000) {
+    kind = 10;
+  }
+  value %= 10000;
+
+  int delta;
+  if (value > 99) {
+    delta = 5;
+  } else if (value > 49 && value <= 99) {
+    delta = 4;
+  } else if (value > 19 && value <= 49) {
+    delta = 3;
+  } else if (value > 4 && value <= 19) {
+    delta = 2;
+  } else if (value > 0 && value <= 4) {
+    delta = 1;
+  } else {
+    delta = 0;
+  }
+  kind += delta;
+
+  return &this->levels[index].area.left;
 }
 
 // OFFSET: 0x00617860
@@ -426,24 +428,22 @@ bool CWorldViewMgr::IsMapDisplayNameTranslated(const char* mapName) {
 // OFFSET: 0x00615450
 // FUNCTION: fn_04373
 void CWorldViewMgr::Load(LuaScript& script) {
-  if (!script.Load("Lua Files\\worldviewdata\\worldviewdata_Language", true, false) ||
-      !script.Load("Lua Files\\worldviewdata\\worldviewdata_list", true, false) ||
-      !script.Load("Lua Files\\worldviewdata\\worldviewdata_table", true, false) ||
-      !script.Load("Lua Files\\worldviewdata\\worldviewdata_f", true, false) ||
-      !script.Load("Lua Files\\worldviewdata\\worldviewdata_Info", true, false)) {
+  const bool loaded = script.Load("Lua Files\\worldviewdata\\worldviewdata_Language", true, false) &&
+                      script.Load("Lua Files\\worldviewdata\\worldviewdata_list", true, false) &&
+                      script.Load("Lua Files\\worldviewdata\\worldviewdata_table", true, false) &&
+                      script.Load("Lua Files\\worldviewdata\\worldviewdata_f", true, false) &&
+                      script.Load("Lua Files\\worldviewdata\\worldviewdata_Info", true, false);
+  if (!loaded) {
     return;
   }
 
-  // STRING: st_01115
-  static constexpr char mapQuery[] = "querymaptable_load";
-  // STRING: st_01117
-  static constexpr char fieldQuery[] = "queryfieldtable_load";
   int mapId = -1;
   WorldViewArea area = {};
   const char* mapName;
   const char* fieldName;
   const char* description;
-  for (int worldIndex = 1; worldIndex < 400; ++worldIndex) {
+  int worldIndex = 1;
+  do {
     const char* imageName = nullptr;
     const char* fieldTable = nullptr;
     const char* mapTable = nullptr;
@@ -463,7 +463,8 @@ void CWorldViewMgr::Load(LuaScript& script) {
     if (mapTable) {
       const std::string tableName(mapTable);
       if (!tableName.empty()) {
-        for (int index = 1; index < 400; ++index) {
+        int index = 1;
+        do {
           description = nullptr;
           fieldName = nullptr;
           mapName = nullptr;
@@ -472,7 +473,7 @@ void CWorldViewMgr::Load(LuaScript& script) {
           area.right = -1;
           area.top = -1;
           area.left = -1;
-          if (!script.Call(std::string(mapQuery, sizeof(mapQuery) - 1), "sd>dsddddss", mapTable, index, &mapId, &mapName,
+          if (!script.Call("querymaptable_load", "sd>dsddddss", mapTable, index, &mapId, &mapName,
                            &area.left, &area.top, &area.right, &area.bottom, &fieldName, &description)) {
             char error[260] = {};
             std::sprintf(error, "querymaptable_load // %s Line %d 읽기 실패", mapTable, worldIndex);
@@ -486,14 +487,15 @@ void CWorldViewMgr::Load(LuaScript& script) {
             CWorldViewField* field = new CWorldViewField(area, mapName, fieldName, description);
             world->AddField(mapId, mapName, field);
           }
-        }
+        } while (++index < 400);
       }
     }
 
     if (fieldTable) {
       const std::string tableName(fieldTable);
       if (!tableName.empty()) {
-        for (int index = 1; index < 400; ++index) {
+        int index = 1;
+        do {
           description = nullptr;
           mapName = nullptr;
           mapId = -1;
@@ -501,7 +503,7 @@ void CWorldViewMgr::Load(LuaScript& script) {
           area.right = -1;
           area.top = -1;
           area.left = -1;
-          if (!script.Call(std::string(fieldQuery, sizeof(fieldQuery) - 1), "sd>dddddss", fieldTable, index, &mapId,
+          if (!script.Call("queryfieldtable_load", "sd>dddddss", fieldTable, index, &mapId,
                            &area.left, &area.top, &area.right, &area.bottom, &mapName, &description)) {
             char error[260] = {};
             std::sprintf(error, "queryfieldtable_load // %s Line %d 읽기 실패", fieldTable, worldIndex);
@@ -516,10 +518,10 @@ void CWorldViewMgr::Load(LuaScript& script) {
             map->name = mapName;
             map->area = area;
           }
-        }
+        } while (++index < 400);
       }
     }
-  }
+  } while (++worldIndex < 400);
 
   int red = 0;
   int green = 0;

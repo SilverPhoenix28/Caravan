@@ -495,15 +495,13 @@ void CUIItemInfo::SetDescription(int type, const std::vector<const char*>& descr
       std::smatch match;
       std::regex pattern("\\^000000");
       std::regex_search(text, match, pattern);
-      if (!match.empty()) {
-        while (match.size() > 0) {
-          std::string line = std::string(match.prefix().first, match.prefix().second) + match.str();
-          this->descriptionViewer->AddLine(line);
-          ++lines;
-          text = match.suffix();
-          text.erase(0, text.find_first_not_of(" \r\n\t\v\f"));
-          std::regex_search(text, match, pattern);
-        }
+      while (!match.empty()) {
+        std::string line = match.prefix().str() + match.str();
+        this->descriptionViewer->AddLine(line);
+        ++lines;
+        text = match.suffix();
+        text.erase(0, text.find_first_not_of(" \r\n\t\v\f"));
+        std::regex_search(text, match, pattern);
       }
     }
   }
@@ -1334,7 +1332,7 @@ void CUIItemInfo::OnRBtnDown(int, int) {
   ITEM_INFO info;
   info.SetItemId(this->itemId);
   info.identified = 1;
-  info.identity[0] = this->type;
+  info.itemType = this->type;
   int location;
   if (this->type == TYPE_WEAPON) {
     location = this->location <= 9 ? 2 : 0x22;
@@ -1377,7 +1375,7 @@ void CUIItemInfo::OnRBtnDown(int, int) {
   } else {
     location = 0;
   }
-  info.identity[2] = location;
+  info.location = location;
 
   UIWindow* window = g_windowMgr.EnsureWindow(WID_ITEMCOLLECTIONWND);
   if (window) {
@@ -1727,7 +1725,7 @@ void CUIIntro::OnCreate(int width, int height) {
   this->contents->SetOnSelect([this](CUITabInfo* item, const Guide_Intro::Contents& contents) { this->OnSelectContents(item, contents); });
   this->contents->SetBinder([this](CUITabInfo* item, const Guide_Intro::Contents& contents) { this->BindContents(item, contents); });
   {
-    this->contents->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_1.bmp", 0x23BBD58F8B5FF5C9ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_1.bmp", 0x0B7109397F6B1387ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_1.bmp", 0x03772763F96D9DA5ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_1.bmp", 0x050505679903579BULL)));
+    this->contents->SetImages(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_1.bmp", 0x23BBD58F8B5FF5C9ULL), OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_1.bmp", 0x0B7109397F6B1387ULL), OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_1.bmp", 0x03772763F96D9DA5ULL), OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_1.bmp", 0x050505679903579BULL));
   }
   {
     CUIListBoxEx<CUITabInfo, Guide_Intro::Contents>* contents = this->contents;
@@ -1762,7 +1760,7 @@ void CUIItem::OnCreate(int width, int height) {
   this->itemList->SetOnSelect([this](CUIItemInfo* item, const CItemData& data) { this->OnSelectItem(item, data); });
   this->itemList->SetBinder([this](CUIItemInfo* item, const CItemData& data) { this->BindItem(item, data); });
   {
-    this->itemList->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_normal.bmp", 0xC9712D676B5B3943ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_press.bmp", 0xED15938D333D2DB9ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_over.bmp", 0xBD2BA1C11B01E73BULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_normal.bmp", 0x4B755DB19953E311ULL)));
+    this->itemList->SetImages(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_normal.bmp", 0xC9712D676B5B3943ULL), OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_press.bmp", 0xED15938D333D2DB9ULL), OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_over.bmp", 0xBD2BA1C11B01E73BULL), OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_3_normal.bmp", 0x4B755DB19953E311ULL));
   }
   {
     CUIListBoxEx<CUIItemInfo, CItemData>* itemList = this->itemList;
@@ -1825,7 +1823,7 @@ void CUIQuest::OnCreate(int width, int height) {
   this->questList->SetOnSelect([this](CUIQuestInfo* item, const CQuestInfo& data) { this->OnSelectQuest(item, data); });
   this->questList->SetBinder([this](CUIQuestInfo* item, const CQuestInfo& data) { BindQuestInfo(item, data); });
   {
-    this->questList->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_2_normal.bmp", 0x793F370985ED674FULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_2_press.bmp", 0x176F138D5DD7F365ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_2_over.bmp", 0xFBD599E117C547C1ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_2_normal.bmp", 0x0F41EBBDA32D1B17ULL)));
+    this->questList->SetImages(OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_2_normal.bmp", 0x793F370985ED674FULL), OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_2_press.bmp", 0x176F138D5DD7F365ULL), OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_2_over.bmp", 0xFBD599E117C547C1ULL), OBFUSCATE_TEXT("유저인터페이스\\AdventureGuide\\list_2_normal.bmp", 0x0F41EBBDA32D1B17ULL));
   }
   {
     CUIListBoxEx<CUIQuestInfo, CQuestInfo>* questList = this->questList;

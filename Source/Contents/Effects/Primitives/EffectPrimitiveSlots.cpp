@@ -21,22 +21,6 @@ static void TickLiveSlots(EffectPrimitiveSlot* slots) {
   }
 }
 
-// INLINED
-static __forceinline void RotatePairX(vector3d& point, int angle) {
-  const float z = point.z;
-  const float y = point.y;
-  point.z = z * g_cosTable[angle] - y * g_sinTable[angle];
-  point.y = y * g_cosTable[angle] + z * g_sinTable[angle];
-}
-
-// INLINED
-static __forceinline void RotatePairY(vector3d& point, int angle) {
-  const float x = point.x;
-  const float z = point.z;
-  point.x = x * g_cosTable[angle] - z * g_sinTable[angle];
-  point.z = z * g_cosTable[angle] + x * g_sinTable[angle];
-}
-
 namespace {
   // INLINED
   template <typename Retarget>
@@ -77,13 +61,14 @@ namespace {
 
   // INLINED
   __forceinline void MoveWanderingSlot(EffectPrimitiveSlot& slot) {
+    const float* angles = slot.height;
     const float speed = slot.maxHeight;
-    slot.vecBPre.x += speed * g_cosTable[static_cast<int>(slot.height[2])];
-    slot.vecBPre.z += speed * g_sinTable[static_cast<int>(slot.height[2])];
-    slot.vecBPre.y -= speed * g_sinTable[static_cast<int>(slot.height[4])];
-    slot.vecBNow.x += speed * g_cosTable[static_cast<int>(slot.height[7])];
-    slot.vecBNow.z += speed * g_sinTable[static_cast<int>(slot.height[7])];
-    slot.vecBNow.y += speed * g_sinTable[static_cast<int>(slot.height[9])];
+    slot.vecBPre.x += speed * g_cosTable[static_cast<int>(angles[2])];
+    slot.vecBPre.z += speed * g_sinTable[static_cast<int>(angles[2])];
+    slot.vecBPre.y -= speed * g_sinTable[static_cast<int>(angles[4])];
+    slot.vecBNow.x += speed * g_cosTable[static_cast<int>(angles[7])];
+    slot.vecBNow.z += speed * g_sinTable[static_cast<int>(angles[7])];
+    slot.vecBNow.y += speed * g_sinTable[static_cast<int>(angles[9])];
   }
 }
 
@@ -330,27 +315,6 @@ bool CEffectPrim::PrimCHOOKGI() {
   }
 
   return true;
-}
-
-// OFFSET: 0x00BE7320
-// FUNCTION: fn_19932
-void CEffectPrim::Tei_TowardScreen(vector3d& vec1, vector3d& vec2, vector3d& vec3, vector3d& vec4, short rot0, short rot1) {
-  RotatePairX(vec1, rot1);
-  RotatePairX(vec2, rot1);
-  RotatePairX(vec3, rot1);
-  RotatePairX(vec4, rot1);
-  RotatePairY(vec1, rot0);
-  RotatePairY(vec2, rot0);
-  RotatePairY(vec3, rot0);
-  RotatePairY(vec4, rot0);
-}
-
-// OFFSET: 0x00BE7570
-// FUNCTION: fn_19933
-RagEffectFaceVertex TransformVert(const matrix& view, const vector3d& position) {
-  RagEffectFaceVertex vertex;
-  g_renderer->Project(&position.x, view.values, reinterpret_cast<RenderVertex&>(vertex));
-  return vertex;
 }
 
 // OFFSET: 0x00BE8680
@@ -1200,10 +1164,8 @@ bool CEffectPrim::PrimSpiralFade() {
 
     slot.vecTNow.x += 0.05f;
     const int radius = static_cast<int>(slot.vecTNow.x);
-    int phase = process % 60;
-    if (mode == SPIRAL_FADE_REVERSED_EARLY_FADE) {
-      phase = 60 - phase;
-    }
+    const int step = process % 60;
+    int phase = mode != SPIRAL_FADE_REVERSED_EARLY_FADE ? step : 60 - step;
     slot.vecBPre.x = static_cast<float>(radius) * g_sinTable[6 * phase];
     slot.vecBPre.y = -25.0f;
     slot.vecBPre.z = static_cast<float>(radius) * g_cosTable[6 * phase];
@@ -1643,17 +1605,16 @@ bool CEffectPrim::PrimWanderingFlames() {
   EffectPrimitiveSlot* slots = this->state.slots;
   FaceCamera(slots);
 
-  for (int index = 0; index < 4; ++index) {
-    EffectPrimitiveSlot& slot = slots[index];
-
-    if (slot.life != 1) {
+  EffectPrimitiveSlot* slot = slots;
+  for (int index = 0; index < 4; ++index, ++slot) {
+    if (slot->life != 1) {
       continue;
     }
 
-    ++slot.process;
+    ++slot->process;
 
     for (int pair = 0; pair < 2; ++pair) {
-      float* values = &slot.height[pair * 5 + 1];
+      float* values = &slot->height[pair * 5 + 1];
 
       StepTowardAngle(values[1], values[0], 2.0f, [values] {
         values[0] = values[-1] - 45.0f + static_cast<float>(rand() % 91);
@@ -1665,27 +1626,27 @@ bool CEffectPrim::PrimWanderingFlames() {
     }
 
     for (int angle = 0; angle < 10; ++angle) {
-      WrapAngle(slot.height[angle]);
+      WrapAngle(slot->height[angle]);
     }
 
     for (int fade = 12; fade < 14; ++fade) {
-      if (slot.process < 10) {
+      if (slot->process < 10) {
         slots[index].height[fade] += 25.0f;
 
         if (slots[index].height[fade] >= 255.0f) {
           slots[index].height[fade] = 255.0f;
         }
-      } else if (slot.process > 20) {
+      } else if (slot->process > 20) {
         slots[index].height[fade] -= 3.0f;
 
         if (slots[index].height[fade] < 0.0f) {
-          slot.life = 0;
+          slot->life = 0;
           slots[index].height[fade] = 0.0f;
         }
       }
     }
 
-    MoveWanderingSlot(slots[index]);
+    MoveWanderingSlot(*slot);
   }
 
   return true;
@@ -1697,17 +1658,16 @@ bool CEffectPrim::PrimWanderingFlames2() {
   EffectPrimitiveSlot* slots = this->state.slots;
   FaceCamera(slots);
 
-  for (int index = 0; index < 4; ++index) {
-    EffectPrimitiveSlot& slot = slots[index];
-
-    if (slot.life != 1) {
+  EffectPrimitiveSlot* slot = slots;
+  for (int index = 0; index < 4; ++index, ++slot) {
+    if (slot->life != 1) {
       continue;
     }
 
-    ++slot.process;
+    ++slot->process;
 
     for (int pair = 0; pair < 2; ++pair) {
-      float* values = &slot.height[pair * 5 + 1];
+      float* values = &slot->height[pair * 5 + 1];
 
       StepTowardAngle(values[1], values[0], 2.0f, [values] {
         values[0] = static_cast<float>(rand() % 360) + values[-1];
@@ -1719,27 +1679,27 @@ bool CEffectPrim::PrimWanderingFlames2() {
     }
 
     for (int angle = 0; angle < 10; ++angle) {
-      WrapAngle(slot.height[angle]);
+      WrapAngle(slot->height[angle]);
     }
 
     for (int fade = 12; fade < 14; ++fade) {
-      if (slot.process < 50) {
+      if (slot->process < 50) {
         slots[index].height[fade] += 25.0f;
 
         if (slots[index].height[fade] >= 255.0f) {
           slots[index].height[fade] = 255.0f;
         }
-      } else if (slot.process > 60) {
+      } else if (slot->process > 60) {
         slots[index].height[fade] -= 3.0f;
 
         if (slots[index].height[fade] < 0.0f) {
-          slot.life = 0;
+          slot->life = 0;
           slots[index].height[fade] = 0.0f;
         }
       }
     }
 
-    MoveWanderingSlot(slots[index]);
+    MoveWanderingSlot(*slot);
   }
 
   return true;

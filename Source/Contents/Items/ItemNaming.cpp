@@ -36,7 +36,7 @@ const char g_emptyItemName[] = " ";
 // OFFSET: 0x006D8810
 // FUNCTION: fn_06597
 __declspec(noinline) bool ITEM_INFO::IsEquipment() const {
-  switch (this->identity[0]) {
+  switch (this->itemType) {
   case TYPE_ARMOR:
   case TYPE_WEAPON:
   case TYPE_BOW:
@@ -349,7 +349,7 @@ std::string ITEM_INFO::DisplayName(unsigned char detailed) const {
       }
     } else {
       bool equipment = true;
-      switch (this->identity[0]) {
+      switch (this->itemType) {
       case TYPE_ARMOR:
       case TYPE_WEAPON:
       case TYPE_BOW:
@@ -365,7 +365,7 @@ std::string ITEM_INFO::DisplayName(unsigned char detailed) const {
         equipment = false;
         break;
       }
-      if (detailed == 0 && !equipment) {
+      if (!equipment && detailed == 0) {
         AppendText(result, IdentifiedName(*this, text, capacity, 0) <= 0 ? "" : text);
       } else {
         if (this->refiningLevel > 0) {
@@ -384,17 +384,21 @@ std::string ITEM_INFO::DisplayName(unsigned char detailed) const {
         } else if (CardId(*this, 0) != 254 && CardId(*this, 0) != 255) {
           AppendText(result, IdentifiedName(*this, text, capacity, 0) <= 0 ? "" : text);
           AppendText(result, this->Slots(text, capacity, 0) > 0 ? text : "");
-        } else if (g_serviceType == ServiceBrazil) {
-          result += IdentifiedName(*this, text, capacity, 0) <= 0 ? "" : text;
-          result += this->Element(text, capacity, 0) <= 0 ? "" : text;
-          result += this->Star(text, capacity, 0) <= 0 ? "" : text;
-          result += this->Creator(text, capacity, 0) > 0 ? text : "";
-        } else if (g_serviceType == ServiceRussia) {
-          result += this->Star(text, capacity, 0) <= 0 ? "" : text;
-          result += IdentifiedName(*this, text, capacity, 0) <= 0 ? "" : text;
-          result += this->Element(text, capacity, 0) <= 0 ? "" : text;
-          result += this->Creator(text, capacity, 0) > 0 ? text : "";
         } else {
+          if (g_serviceType == ServiceBrazil) {
+            result += IdentifiedName(*this, text, capacity, 0) <= 0 ? "" : text;
+            result += this->Element(text, capacity, 0) <= 0 ? "" : text;
+            result += this->Star(text, capacity, 0) <= 0 ? "" : text;
+            result += this->Creator(text, capacity, 0) > 0 ? text : "";
+            goto finished;
+          }
+          if (g_serviceType == ServiceRussia) {
+            result += this->Star(text, capacity, 0) <= 0 ? "" : text;
+            result += IdentifiedName(*this, text, capacity, 0) <= 0 ? "" : text;
+            result += this->Element(text, capacity, 0) <= 0 ? "" : text;
+            result += this->Creator(text, capacity, 0) > 0 ? text : "";
+            goto finished;
+          }
           result += this->Star(text, capacity, 0) <= 0 ? "" : text;
           result += this->Creator(text, capacity, 0) > 0 ? text : "";
           result += this->Element(text, capacity, 0) <= 0 ? "" : text;
@@ -406,6 +410,7 @@ std::string ITEM_INFO::DisplayName(unsigned char detailed) const {
     AppendText(result, this->UnidentifiedName(text, capacity, 0) <= 0 ? "" : text);
   }
 
+finished:
   return result;
 }
 
@@ -459,13 +464,13 @@ static void AppendReplayRecord(std::vector<unsigned char>& records, const std::v
 std::vector<unsigned char> ITEM_INFO::Serialize() const {
   std::vector<unsigned char> result;
   AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_BEGIN, nullptr, 0));
-  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_ITEM_TYPE, &this->identity[0], 4));
-  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_ITEM_INDEX, &this->identity[1], 4));
-  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_LOCATION, &this->identity[2], 4));
-  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_WEAR_LOCATION, &this->identity[3], 4));
+  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_ITEM_TYPE, &this->itemType, 4));
+  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_ITEM_INDEX, &this->itemIndex, 4));
+  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_LOCATION, &this->location, 4));
+  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_WEAR_LOCATION, &this->wearLocation, 4));
   AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_QUANTITY, &this->quantity, 4));
-  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_PRICE, &this->prices[0], 4));
-  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_REAL_PRICE, &this->prices[1], 4));
+  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_PRICE, &this->price, 4));
+  AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_REAL_PRICE, &this->realPrice, 4));
   AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_CARDS, this->cards, 16));
   const int id = std::atoi(this->itemId.c_str());
   AppendReplayRecord(result, BuildReplayTaggedRecord(ITEM_INFO_TAG_ITEM_ID, &id, 4));
@@ -803,31 +808,31 @@ __declspec(noinline) void LoadItemNameTables() {
 
   std::vector<int> moveInfo;
   if (LoadItemIntegerTable(moveInfo, "ItemMoveInfoV5.txt") && !moveInfo.empty()) {
-    for (std::vector<int>::iterator value = moveInfo.begin(); value != moveInfo.end(); value += 9) {
+    for (std::vector<int>::iterator value = moveInfo.begin(); value != moveInfo.end(); ++value) {
       ItemMoveInfo flags;
-      flags.itemId = value[0];
-      if (value[1] != 0) {
+      flags.itemId = *value;
+      if (*(++value) != 0) {
         flags.drop = true;
       }
-      if (value[2] != 0) {
+      if (*(++value) != 0) {
         flags.trade = true;
       }
-      if (value[3] != 0) {
+      if (*(++value) != 0) {
         flags.storage = true;
       }
-      if (value[4] != 0) {
+      if (*(++value) != 0) {
         flags.cart = true;
       }
-      if (value[5] != 0) {
+      if (*(++value) != 0) {
         flags.sellToNpc = true;
       }
-      if (value[6] != 0) {
+      if (*(++value) != 0) {
         flags.mail = true;
       }
-      if (value[7] != 0) {
+      if (*(++value) != 0) {
         flags.auction = true;
       }
-      if (value[8] != 0) {
+      if (*(++value) != 0) {
         flags.guildStorage = true;
       }
       g_itemMoveInfo.insert(std::make_pair(flags.itemId, flags));

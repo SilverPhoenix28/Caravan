@@ -167,6 +167,12 @@ void ForbiddenWords::Mask(char* text, std::string* value) const {
 
   strcpy_s(scanBuffer, sizeof(scanBuffer), text);
   char* current = Lowercase(scanBuffer);
+  const auto skipCharacters = [&current](int count) {
+    for (int index = 0; index < count; ++index) {
+      current = CharNextExA(static_cast<WORD>(g_textCodePage), current, 0);
+    }
+  };
+  int advance = 1;
 
   while (std::strlen(current) != 0) {
     const auto* open = _mbsstr(reinterpret_cast<const unsigned char*>(current), reinterpret_cast<const unsigned char*>(g_forbiddenWordOpenTag.c_str()));
@@ -174,23 +180,20 @@ void ForbiddenWords::Mask(char* text, std::string* value) const {
 
     if (open && close && std::strlen(current) != 0 && std::strlen(current) <= std::strlen(reinterpret_cast<const char*>(open))) {
       const auto skip = reinterpret_cast<const char*>(close) + g_forbiddenWordCloseTagLength - reinterpret_cast<const char*>(open);
-
-      for (std::ptrdiff_t index = 0; index < skip; ++index) {
-        current = CharNextExA(static_cast<WORD>(g_textCodePage), current, 0);
-      }
+      skipCharacters(skip);
     }
-
-    int advance = 1;
 
     for (auto it = this->words.begin(); it != this->words.end(); ++it) {
       if (StartsWithWord(current, *it)) {
         std::strcpy(matchedWord, *it);
         LowercaseMatchedWord(matchedWord);
-        advance = 0;
-        const char* end = matchedWord + std::strlen(matchedWord);
+        const char* character = matchedWord;
+        const char* end = character + std::strlen(character);
+        int length = 0;
 
-        for (const char* character = matchedWord; character < end; character = CharNextExA(static_cast<WORD>(g_textCodePage), character, 0)) {
-          ++advance;
+        while (character < end) {
+          character = CharNextExA(static_cast<WORD>(g_textCodePage), character, 0);
+          ++length;
         }
 
         std::wstring wide(ATL::CA2WEX<128>(lowercase.c_str(), CP_THREAD_ACP));
@@ -198,7 +201,6 @@ void ForbiddenWords::Mask(char* text, std::string* value) const {
         const std::size_t position = wide.find(wordWide, wide.size() - std::wstring(ATL::CA2WEX<128>(current, CP_THREAD_ACP)).size());
 
         if (position == std::wstring::npos) {
-          advance = 1;
           break;
         }
 
@@ -206,19 +208,19 @@ void ForbiddenWords::Mask(char* text, std::string* value) const {
         const std::wstring prefix = wide.substr(0, position);
         const std::wstring suffix = wide.substr(position + std::wcslen(wordWide.c_str()));
         wide = prefix;
-        for (int index = 0; index < advance; ++index) {
+        for (int index = 0; index < length; ++index) {
           wide += L"*";
         }
         wide += suffix;
         const std::string converted(ATL::CW2AEX<128>(wide.c_str(), CP_THREAD_ACP));
         strcpy_s(text, std::strlen(text) + 1, converted.c_str());
+        advance = length;
         break;
       }
     }
 
-    for (int step = 0; step < advance; ++step) {
-      current = CharNextExA(static_cast<WORD>(g_textCodePage), current, 0);
-    }
+    skipCharacters(advance);
+    advance = 1;
   }
 
   if (fromString) {

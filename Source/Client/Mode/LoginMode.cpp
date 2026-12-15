@@ -133,7 +133,6 @@ struct CharacterAuthCodePacket {
 };
 
 static_assert(sizeof(CharacterAuthCodePacket) == 0x12);
-
 struct CharacterSlotsPacket {
   /* 0000 */ std::int16_t id;
   /* 0002 */ std::uint16_t length;
@@ -344,7 +343,6 @@ static_assert(sizeof(AcceptEnterNeoUnionPacket) == 0x18 + sizeof(CharacterInfo))
 static_assert(offsetof(CharacterSlotCountsPacket, extension) == 0xA);
 static_assert(sizeof(BlockedCharacter) == 0x18);
 static_assert(offsetof(AcceptEnterPacket, characters) == 0x1B);
-
 struct CharacterInfo2SizeErrorFormat {
   __declspec(noinline) EncryptedName<75, 0xED15938D333D2DB9ULL>& operator()() const;
 };
@@ -571,8 +569,10 @@ std::string GetMacAddress() {
 
   char text[100];
   memset(text, 0, sizeof(text));
-  _snprintf(text, sizeof(text), OBFUSCATE_ARRAY_TEXT("%02X-%02X-%02X-%02X-%02X-%02X", 0x0F41EBBDA32D1B17ULL, char), adapter->Address[0], adapter->Address[1], adapter->Address[2],
-    adapter->Address[3], adapter->Address[4], adapter->Address[5]);
+  _snprintf(
+    text, sizeof(text), OBFUSCATE_ARRAY_TEXT("%02X-%02X-%02X-%02X-%02X-%02X", 0x0F41EBBDA32D1B17ULL, char), adapter->Address[0], adapter->Address[1],
+    adapter->Address[2], adapter->Address[3], adapter->Address[4], adapter->Address[5]
+  );
   delete[] reinterpret_cast<char*>(adapter);
   return text;
 }
@@ -650,7 +650,6 @@ void CLoginMode::ReceiveAcceptEnter(const AcceptEnterPacket* packet) {
   this->slotExtension.code = htonl(this->slotExtension.code);
   this->slotExtension.time1 = htonl(this->slotExtension.time1);
   this->slotExtension.time2 = htonl(this->slotExtension.time2);
-
   this->characterCount = (packet->length - 27) / sizeof(CharacterInfo);
   const int remainder = (packet->length - 27) % sizeof(CharacterInfo);
   memcpy_s(this->characters, sizeof(this->characters), packet->characters, this->characterCount * sizeof(CharacterInfo));
@@ -744,8 +743,10 @@ void CLoginMode::ReceiveCharacterPage(const CharacterPagePacket* packet) {
     return;
   }
 
-  memcpy_s(&this->characters[this->receivedCharacterCount], sizeof(this->characters) - this->receivedCharacterCount * sizeof(CharacterInfo),
-    packet->characters, count * sizeof(CharacterInfo));
+  memcpy_s(
+    &this->characters[this->receivedCharacterCount], sizeof(this->characters) - this->receivedCharacterCount * sizeof(CharacterInfo), packet->characters,
+    count * sizeof(CharacterInfo)
+  );
   __time32_t now;
   _time32(&now);
   for (int i = 0; i < static_cast<int>(count); ++i) {
@@ -1004,8 +1005,9 @@ void CLoginMode::OnUpdateEx(int value) {
   if (ShouldRenderFrame()) {
     g_renderer->ClearDepth(1);
     g_windowMgr.UpdateFrameWindows();
-    if (g_serviceType == ServiceKorea || g_serviceType == ServiceTaiwan || g_serviceType == ServiceMalaysia || g_serviceType == ServiceSingapore || g_serviceType == ServiceChina || g_serviceType == ServiceGermany ||
-        g_serviceType == ServiceAmerica || g_serviceType == ServiceIndia || g_serviceType == ServiceBrazil || g_serviceType == ServiceThai || g_serviceType == ServicePhilippine || g_serviceType == ServiceRussia ||
+    if (g_serviceType == ServiceKorea || g_serviceType == ServiceTaiwan || g_serviceType == ServiceMalaysia || g_serviceType == ServiceSingapore ||
+        g_serviceType == ServiceChina || g_serviceType == ServiceGermany || g_serviceType == ServiceAmerica || g_serviceType == ServiceIndia ||
+        g_serviceType == ServiceBrazil || g_serviceType == ServiceThai || g_serviceType == ServicePhilippine || g_serviceType == ServiceRussia ||
         g_serviceType == ServiceEu) {
       g_windowMgr.DrawLoginOverlay();
       if (this->cursorType == LOGIN_STATE_WARNING) {
@@ -1152,8 +1154,9 @@ void CLoginMode::Update() {
   if (ShouldRenderFrame()) {
     g_renderer->ClearDepth(1);
     g_windowMgr.UpdateFrameWindows();
-    if (g_serviceType == ServiceKorea || g_serviceType == ServiceTaiwan || g_serviceType == ServiceMalaysia || g_serviceType == ServiceSingapore || g_serviceType == ServiceChina || g_serviceType == ServiceGermany ||
-        g_serviceType == ServiceAmerica || g_serviceType == ServiceIndia || g_serviceType == ServiceBrazil || g_serviceType == ServiceThai || g_serviceType == ServicePhilippine || g_serviceType == ServiceRussia ||
+    if (g_serviceType == ServiceKorea || g_serviceType == ServiceTaiwan || g_serviceType == ServiceMalaysia || g_serviceType == ServiceSingapore ||
+        g_serviceType == ServiceChina || g_serviceType == ServiceGermany || g_serviceType == ServiceAmerica || g_serviceType == ServiceIndia ||
+        g_serviceType == ServiceBrazil || g_serviceType == ServiceThai || g_serviceType == ServicePhilippine || g_serviceType == ServiceRussia ||
         g_serviceType == ServiceEu || g_serviceType == ServiceVietnam) {
       g_windowMgr.DrawLoginOverlay();
       if (this->cursorType == LOGIN_STATE_WARNING) {
@@ -1189,19 +1192,31 @@ void CLoginMode::OpenAccountRegistration() {
   case ServiceKorea:
     if (g_session.m_channelCopId == CHANNEL_COP_HANGAME) {
       const char* url = LookupMessage(MSI_SETTLE_WEB_URL_HANGAME);
-      constexpr std::array<char, 5> source = OBFUSCATE_SOURCE("open", 0xCFF3899D95AF355FULL);
-      ShellExecuteA(hWnd, OBFUSCATE_DECRYPT(0xCFF3899D95AF355FULL, source), url, nullptr, nullptr, SW_SHOWNORMAL);
+      ShellExecuteA(hWnd, []() {
+          constexpr auto crypted = OBFUSCATE_SOURCE("open", 0xCFF3899D95AF355FULL);
+          constexpr std::array<char, sizeof(crypted.data)> source = crypted;
+          thread_local EncryptedName<sizeof(source), 0xCFF3899D95AF355FULL> name(source);
+          return name.Text();
+      }(), url, nullptr, nullptr, SW_SHOWNORMAL);
     } else {
       const char* url = LookupMessage(MSI_SETTLE_WEB_URL);
-      constexpr std::array<char, 5> source = OBFUSCATE_SOURCE("open", 0xE52DF30DCBAF7125ULL);
-      ShellExecuteA(hWnd, OBFUSCATE_DECRYPT(0xE52DF30DCBAF7125ULL, source), url, nullptr, nullptr, SW_SHOWNORMAL);
+      ShellExecuteA(hWnd, []() {
+          constexpr auto crypted = OBFUSCATE_SOURCE("open", 0xE52DF30DCBAF7125ULL);
+          constexpr std::array<char, sizeof(crypted.data)> source = crypted;
+          thread_local EncryptedName<sizeof(source), 0xE52DF30DCBAF7125ULL> name(source);
+          return name.Text();
+      }(), url, nullptr, nullptr, SW_SHOWNORMAL);
     }
     break;
   case ServiceAmerica: {
     constexpr std::array<char, 61> urlSource = OBFUSCATE_SOURCE("https://iro.ragnarokonline.com/member/memberjoin1.asp?mNum=1", 0x13E33FA1A591AB67ULL);
     const char* file = OBFUSCATE_DECRYPT(0x13E33FA1A591AB67ULL, urlSource);
-    constexpr std::array<char, 5> source = OBFUSCATE_SOURCE("open", 0x17A9E5BF39AD4737ULL);
-    ShellExecuteA(hWnd, OBFUSCATE_DECRYPT(0x17A9E5BF39AD4737ULL, source), file, nullptr, nullptr, SW_SHOWNORMAL);
+      ShellExecuteA(hWnd, []() {
+        constexpr auto crypted = OBFUSCATE_SOURCE("open", 0x17A9E5BF39AD4737ULL);
+        constexpr std::array<char, sizeof(crypted.data)> source = crypted;
+        thread_local EncryptedName<sizeof(source), 0x17A9E5BF39AD4737ULL> name(source);
+        return name.Text();
+    }(), file, nullptr, nullptr, SW_SHOWNORMAL);
     break;
   }
   case ServiceJapan:
@@ -1299,8 +1314,7 @@ void CLoginMode::ReceiveLoginErrorDetail(const LoginErrorDetailPacket* packet) {
   case LOGIN_ERROR_CONNECT_ACCOUNT_SERVER: {
     const std::size_t length = packet->length - 28;
     SecureZeroMemory(g_session.m_loginErrorText, sizeof(g_session.m_loginErrorText));
-    memcpy_s(g_session.m_loginErrorText, sizeof(g_session.m_loginErrorText), packet->text,
-      std::min<std::size_t>(sizeof(g_session.m_loginErrorText), length));
+    memcpy_s(g_session.m_loginErrorText, sizeof(g_session.m_loginErrorText), packet->text, std::min<std::size_t>(sizeof(g_session.m_loginErrorText), length));
     GetRagConnection().Close();
     g_modeMgr.currentMode->SendMsg(LMM_CONNECT_TO_ACSVR, 0, 0, 0, 0);
     break;
@@ -1373,8 +1387,7 @@ void CLoginMode::ReceiveLoginError(const LoginErrorPacket* packet) {
   case LOGIN_ERROR_CONNECT_ACCOUNT_SERVER: {
     const std::size_t length = packet->length - 8;
     SecureZeroMemory(g_session.m_loginErrorText, sizeof(g_session.m_loginErrorText));
-    memcpy_s(g_session.m_loginErrorText, sizeof(g_session.m_loginErrorText), packet->text,
-      std::min<std::size_t>(sizeof(g_session.m_loginErrorText), length));
+    memcpy_s(g_session.m_loginErrorText, sizeof(g_session.m_loginErrorText), packet->text, std::min<std::size_t>(sizeof(g_session.m_loginErrorText), length));
     GetRagConnection().Close();
     g_modeMgr.currentMode->SendMsg(LMM_CONNECT_TO_ACSVR, 0, 0, 0, 0);
     break;
@@ -1515,7 +1528,6 @@ void CLoginMode::ConnectZoneServer(std::uint32_t gid, std::string mapName, std::
   std::string name = mapName;
   name.resize(name.size() - 4);
   g_session.SetNavigationPlayerMap(name.c_str());
-
   in_addr address;
   address.s_addr = ip;
   strcpy(g_zoneServerEndpoint.address, inet_ntoa(address));
@@ -1538,7 +1550,8 @@ void CLoginMode::ReceiveNotifyZoneServer2(const NotifyZoneServer2Packet* packet)
   const int port = packet->port;
   const std::uint32_t ip = packet->ip;
   const std::uint32_t gid = packet->gid;
-  this->ConnectZoneServer(gid, std::string(packet->mapName, packet->mapName + sizeof(packet->mapName)).c_str(), ip, port,
+  this->ConnectZoneServer(
+    gid, std::string(packet->mapName, packet->mapName + sizeof(packet->mapName)).c_str(), ip, port,
       std::string(std::begin(packet->host), std::end(packet->host)).c_str());
 }
 
@@ -1611,22 +1624,19 @@ void CLoginMode::SubD90C90(const PasswordModePacket* packet) {
   case PINCODE_UNKNOWN_9: {
     const char* text = LookupMessage(MSI_TAREN_LOGINREFUSE_FAIL_SYSTEM);
     constexpr std::array<char, 7> source = OBFUSCATE_SOURCE("%s(%d)", 0x0B8745519B1F95D7ULL);
-    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0x0B8745519B1F95D7ULL, source), text, PINCODE_UNKNOWN_9), 0, true, false, 0, "메시지",
-                                                          280, 120, 0);
+    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0x0B8745519B1F95D7ULL, source), text, PINCODE_UNKNOWN_9), 0, true, false, 0, "메시지", 280, 120, 0);
     break;
   }
   case PINCODE_UNKNOWN_10: {
     const char* text = LookupMessage(MSI_TAREN_LOGINREFUSE_FAIL_SYSTEM);
     constexpr std::array<char, 7> source = OBFUSCATE_SOURCE("%s(%d)", 0xA597A7E7492B39D5ULL);
-    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0xA597A7E7492B39D5ULL, source), text, PINCODE_UNKNOWN_10), 0, true, false, 0, "메시지",
-                                                          280, 120, 0);
+    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0xA597A7E7492B39D5ULL, source), text, PINCODE_UNKNOWN_10), 0, true, false, 0, "메시지", 280, 120, 0);
     break;
   }
   case PINCODE_UNKNOWN_11: {
     const char* text = LookupMessage(MSI_TAREN_LOGINREFUSE_FAIL_SYSTEM);
     constexpr std::array<char, 7> source = OBFUSCATE_SOURCE("%s(%d)", 0xFFABE3D5D1BBEF73ULL);
-    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0xFFABE3D5D1BBEF73ULL, source), text, PINCODE_UNKNOWN_11), 0, true, false, 0, "메시지",
-                                                          280, 120, 0);
+    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0xFFABE3D5D1BBEF73ULL, source), text, PINCODE_UNKNOWN_11), 0, true, false, 0, "메시지", 280, 120, 0);
     break;
   }
   }
@@ -1654,8 +1664,9 @@ void CLoginMode::SubD911C0(const PasswordModePacket* packet) {
       g_windowMgr.Confirm(LookupMessage(MSI_SECOND_PASSWORD_INFO_3), 0, true, false, 0, "메시지", 280, 120, 0);
       this->SendMsg(MM_QUIT, 0, 0, 0, 0);
     } else {
-      g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_SECOND_PASSWORD_LOGIN_FAILED), 3 - this->passwordRetryCount).c_str(), 0, true, false, 0,
-        "메시지", 280, 120, 0);
+      g_windowMgr.Confirm(
+        FormatOwnedString(LookupMessage(MSI_SECOND_PASSWORD_LOGIN_FAILED), 3 - this->passwordRetryCount).c_str(), 0, true, false, 0, "메시지", 280, 120, 0
+      );
     }
     break;
   }
@@ -1693,22 +1704,19 @@ void CLoginMode::SubD911C0(const PasswordModePacket* packet) {
   case PINCODE_UNKNOWN_9: {
     const char* text = LookupMessage(MSI_TAREN_LOGINREFUSE_FAIL_SYSTEM);
     constexpr std::array<char, 7> source = OBFUSCATE_SOURCE("%s(%d)", 0x49D33529F1556333ULL);
-    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0x49D33529F1556333ULL, source), text, PINCODE_UNKNOWN_9), 0, true, false, 0, "메시지",
-                                                          280, 120, 0);
+    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0x49D33529F1556333ULL, source), text, PINCODE_UNKNOWN_9), 0, true, false, 0, "메시지", 280, 120, 0);
     break;
   }
   case PINCODE_UNKNOWN_10: {
     const char* text = LookupMessage(MSI_TAREN_LOGINREFUSE_FAIL_SYSTEM);
     constexpr std::array<char, 7> source = OBFUSCATE_SOURCE("%s(%d)", 0x01CB4F1DF9D3F931ULL);
-    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0x01CB4F1DF9D3F931ULL, source), text, PINCODE_UNKNOWN_10), 0, true, false, 0, "메시지",
-                                                          280, 120, 0);
+    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0x01CB4F1DF9D3F931ULL, source), text, PINCODE_UNKNOWN_10), 0, true, false, 0, "메시지", 280, 120, 0);
     break;
   }
   case PINCODE_UNKNOWN_11: {
     const char* text = LookupMessage(MSI_TAREN_LOGINREFUSE_FAIL_SYSTEM);
     constexpr std::array<char, 7> source = OBFUSCATE_SOURCE("%s(%d)", 0xC5B1BBCD9BC9C997ULL);
-    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0xC5B1BBCD9BC9C997ULL, source), text, PINCODE_UNKNOWN_11), 0, true, false, 0, "메시지",
-                                                          280, 120, 0);
+    g_windowMgr.Confirm(FormatString(OBFUSCATE_DECRYPT(0xC5B1BBCD9BC9C997ULL, source), text, PINCODE_UNKNOWN_11), 0, true, false, 0, "메시지", 280, 120, 0);
     break;
   }
   }
@@ -1802,7 +1810,6 @@ void CLoginMode::Zc_Accept_Enter3(const AcceptEnterPositionPacket* packet) {
   waitWnd->SetMessage(LookupMessage(MSI_PLEASE_BE_PATIENT), 17, 1);
   GetRagConnection().SetBlock(0);
   g_session.SetOption(17, 0);
-
   if (g_pingLogEnabled) {
     FILE* file = fopen("PingLog.txt", "at");
     if (file) {
@@ -1835,8 +1842,9 @@ void CLoginMode::Zc_Accept_Enter3(const AcceptEnterPositionPacket* packet) {
 // FUNCTION: fn_22318
 void CLoginMode::Zc_Accept_Enter2(const AcceptEnterPositionPacket* packet) {
   g_session.SetServerTime(packet->startTime);
-  g_session.SetPlayerPosition((packet->posDir[0] << 2) | (packet->posDir[1] >> 6), ((packet->posDir[1] & 0x3F) << 4) | (packet->posDir[2] >> 4),
-    packet->posDir[2] & 0xF);
+  g_session.SetPlayerPosition(
+    (packet->posDir[0] << 2) | (packet->posDir[1] >> 6), ((packet->posDir[1] & 0x3F) << 4) | (packet->posDir[2] >> 4), packet->posDir[2] & 0xF
+  );
 
   char mapName[36];
   sprintf(mapName, "%s.rsw", g_session.m_navigationPlayerMap);
@@ -1844,7 +1852,6 @@ void CLoginMode::Zc_Accept_Enter2(const AcceptEnterPositionPacket* packet) {
   UIWaitWnd* waitWnd = static_cast<UIWaitWnd*>(g_windowMgr.EnsureWindow(WID_WAITWND));
   waitWnd->SetMessage(LookupMessage(MSI_PLEASE_BE_PATIENT), 17, 1);
   GetRagConnection().SetBlock(0);
-
   if (g_pingLogEnabled) {
     FILE* file = fopen("PingLog.txt", "at");
     if (file) {
@@ -2038,7 +2045,8 @@ void CLoginMode::ShowLoginError(int code, std::intptr_t argument) {
     if (g_launchPassCommandLine) {
       std::string url;
       if (g_stoveMgr->m_environment == 1) {
-        url = "https://member.gate8.com/auth/login/by_game?redirect_url=https%3A%2F%2Fro.game.gate8.com%2Faccount%2Fingamepopup&access_token=";
+        const char* loginUrl = "https://member.gate8.com/auth/login/by_game?redirect_url=https%3A%2F%2Fro.game.gate8.com%2Faccount%2Fingamepopup&access_token=";
+        url = loginUrl;
       } else {
         url.assign("https://member.onstove.com/auth/login/by_game?redirect_url=https://ro.game.onstove.com/account/ingamepopup/&access_token=", 121);
       }
@@ -2125,7 +2133,6 @@ void CLoginMode::ShowLoginError(int code, std::intptr_t argument) {
     message += FormatOwnedString(OBFUSCATE_DECRYPT(0xC9712D676B5B3943ULL, source), code);
     break;
   }
-
   }
 
   if (!message.empty()) {
@@ -2228,7 +2235,6 @@ bool CLoginMode::ShowNotice(int notice, bool append) {
 void CLoginMode::ReceiveAcceptLogin(const AcceptLoginPacket* packet, int version) {
   g_session.m_loginAcceptTime = timeGetTime();
   g_session.autoReplyText = LookupMessage(MSI_AUTO_MSG);
-
   g_session.m_authCode = packet->authCode;
   g_session.m_userLevel = packet->userLevel;
   g_session.m_aid = packet->aid;
@@ -2260,7 +2266,6 @@ void CLoginMode::ReceiveAcceptLogin(const AcceptLoginPacket* packet, int version
   }
   const unsigned char flags = g_serviceOptions.Get(TT_BOLD_NAME_TYPE_ON_OFF);
   g_session.SetServiceFlags(flags, flags);
-
   g_session.m_lastLoginIp = packet->lastLoginIp;
   memcpy_s(g_session.m_lastLoginTime, sizeof(packet->lastLoginTime), packet->lastLoginTime, sizeof(packet->lastLoginTime));
   g_session.m_lastLoginTime[26] = '\0';
@@ -2311,7 +2316,6 @@ void CLoginMode::ReceiveAcceptLogin(const AcceptLoginPacket* packet, int version
 }
 
 void IgnoreRemovedPacket(const unsigned char* packet);
-
 // OFFSET: 0x00D8CD40
 // FUNCTION: fn_48646
 void CLoginMode::ReceiveMobileOtpRequest(const unsigned char* packet) {
@@ -2322,8 +2326,6 @@ void CLoginMode::ReceiveMobileOtpRequest(const unsigned char* packet) {
 // OFFSET: 0x00D98470
 // FUNCTION: fn_22309
 void CLoginMode::PollNetworkStatus() {
-  int accountId;
-
   if (g_replayMode) {
     return;
   }
@@ -2334,6 +2336,7 @@ void CLoginMode::PollNetworkStatus() {
   }
 
   if (g_charServerAccountIdPending == 1) {
+    int accountId;
     if (GetRagConnection().Read(&accountId, 4, 1)) {
       g_charServerAccountIdPending = 0;
     }
@@ -2368,31 +2371,36 @@ void CLoginMode::PollNetworkStatus() {
       break;
     case ID_HC_REFUSE_ENTER:
       GetRagConnection().Close();
-      switch (reinterpret_cast<const ResultPacket*>(g_gameModePacketBuffer)->result) {
-      case REFUSE_ENTER_ID_MISMATCH:
-        g_windowMgr.Confirm(LookupMessage(MSI_ID_MISMATCH), 0, true, true, 0, "메시지", 280, 120, 0);
+      {
+        int messageId;
+        bool yesNo;
+        switch (reinterpret_cast<const ResultPacket*>(g_gameModePacketBuffer)->result) {
+        case REFUSE_ENTER_ID_MISMATCH:
+          messageId = MSI_ID_MISMATCH;
+          yesNo = true;
+          break;
+        case REFUSE_ENTER_OVER_CONNECT_USER:
+          messageId = MSI_OVER_CONNECT_USER;
+          yesNo = false;
+          break;
+        case REFUSE_ENTER_RESTRICTED_MAKE_CHAR:
+          g_windowMgr.Confirm(LookupMessage(MSI_BAN_THAI_GGT_RESTRICTED_MAKE_CHAR), 0, true, false, 0, "메시지", 280, 120, 0);
+          this->pendingCursorType = LOGIN_STATE_SELECT_SERVER;
+          continue;
+        case REFUSE_ENTER_LIMIT_USER:
+          g_windowMgr.Confirm(LookupMessage(MSI_LIMIT_USER_MSG), 0, true, false, 0, "메시지", 280, 120, 0);
+          this->pendingCursorType = LOGIN_STATE_SELECT_SERVER;
+          continue;
+        case REFUSE_ENTER_ACCESS_DENIED:
+        default:
+          messageId = MSI_ACCESS_DENIED;
+          yesNo = false;
+          break;
+        }
+        const char* message = LookupMessage(messageId);
+        g_windowMgr.Confirm(message, 0, true, yesNo, 0, "메시지", 280, 120, 0);
         g_charServerAccountIdPending = 0;
         this->pendingCursorType = LOGIN_STATE_LOGIN;
-        break;
-      case REFUSE_ENTER_OVER_CONNECT_USER:
-        g_windowMgr.Confirm(LookupMessage(MSI_OVER_CONNECT_USER), 0, true, false, 0, "메시지", 280, 120, 0);
-        g_charServerAccountIdPending = 0;
-        this->pendingCursorType = LOGIN_STATE_LOGIN;
-        break;
-      case REFUSE_ENTER_RESTRICTED_MAKE_CHAR:
-        g_windowMgr.Confirm(LookupMessage(MSI_BAN_THAI_GGT_RESTRICTED_MAKE_CHAR), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->pendingCursorType = LOGIN_STATE_SELECT_SERVER;
-        break;
-      case REFUSE_ENTER_LIMIT_USER:
-        g_windowMgr.Confirm(LookupMessage(MSI_LIMIT_USER_MSG), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->pendingCursorType = LOGIN_STATE_SELECT_SERVER;
-        break;
-      case REFUSE_ENTER_ACCESS_DENIED:
-      default:
-        g_windowMgr.Confirm(LookupMessage(MSI_ACCESS_DENIED), 0, true, false, 0, "메시지", 280, 120, 0);
-        g_charServerAccountIdPending = 0;
-        this->pendingCursorType = LOGIN_STATE_LOGIN;
-        break;
       }
       break;
     case ID_HC_REFUSE_MAKECHAR: {
@@ -2407,11 +2415,11 @@ void CLoginMode::PollNetworkStatus() {
       case CHARACTER_CREATE_DELETE_LIMIT:
         message = LookupMessage(MSI_LIMIT_CHAR_DELETE);
         break;
-      case CHARACTER_CREATE_INVALID_SLOT:
-        message = LookupMessage(MSI_FR_ERR_MKCHAR_INVALID_SLOT);
-        break;
       case CHARACTER_CREATE_PREMIUM_REQUIRED:
         message = LookupMessage(MSI_NEED_PREMIUM_SERVICE);
+        break;
+      case CHARACTER_CREATE_INVALID_SLOT:
+        message = LookupMessage(MSI_FR_ERR_MKCHAR_INVALID_SLOT);
         break;
       case CHARACTER_CREATE_INVALID_NAME:
         message = LookupMessage(MSI_CHARACTERNAME_ERROR);
@@ -2515,7 +2523,8 @@ void CLoginMode::PollNetworkStatus() {
       break;
     case ID_HC_CHARLIST_NOTIFY:
       for (int i = 1; i <= reinterpret_cast<const IntValuePacket*>(g_gameModePacketBuffer)->value; ++i) {
-        std::int16_t request = ID_CH_CHARLIST_REQ;
+        PacketIdOnly request;
+        request.id = ID_CH_CHARLIST_REQ;
         GetRagConnection().Send(sizeof(request), &request);
       }
       break;
@@ -2567,18 +2576,18 @@ void CLoginMode::PollNetworkStatus() {
     }
     case ID_AC_REFUSE_LOGIN_EX: {
       const LoginErrorCodePacket* packet = reinterpret_cast<const LoginErrorCodePacket*>(g_gameModePacketBuffer);
-      const std::string text(packet->text, sizeof(packet->text));
+      const std::string text(packet->text, packet->text + sizeof(packet->text));
       this->ShowLoginError(packet->code, reinterpret_cast<std::intptr_t>(text.c_str()));
       break;
     }
     case ID_SC_ACK_ENCRYPTION: {
-      ShowErrorDialog(OBFUSCATE_BYTES_TEXT("No Packet Encryption !!!", 0xB195637DAFCB0D59ULL), 0);
+      ShowErrorDialog(OBFUSCATE_TEXT("No Packet Encryption !!!", 0xB195637DAFCB0D59ULL), 0);
       break;
     }
     case ID_AC_NOTIFY_ERROR: {
       const LoginMessagePacket* packet = reinterpret_cast<const LoginMessagePacket*>(g_gameModePacketBuffer);
       std::string message;
-      message.assign(packet->text, reinterpret_cast<const char*>(packet) + packet->length - packet->text);
+      message.assign(packet->text, reinterpret_cast<const char*>(packet) + packet->length);
       g_windowMgr.Confirm(message.c_str(), 0, true, true, 0, "메시지", 280, 120, 0);
       g_charServerAccountIdPending = 0;
       this->pendingCursorType = LOGIN_STATE_LOGIN;
@@ -2590,12 +2599,14 @@ void CLoginMode::PollNetworkStatus() {
       this->slotExtension.code = htonl(this->slotExtension.code);
       this->slotExtension.time1 = htonl(this->slotExtension.time1);
       this->slotExtension.time2 = htonl(this->slotExtension.time2);
-
       this->characterCount = (packet->length - offsetof(AcceptEnterNeoUnionPacket, characters)) / sizeof(CharacterInfo);
       g_session.characterCount = this->characterCount;
-      const unsigned char* characters =
-        reinterpret_cast<const unsigned char*>(packet->characters) + (packet->length - offsetof(AcceptEnterNeoUnionPacket, characters)) % sizeof(CharacterInfo);
-      memcpy_s(this->characters, sizeof(this->characters), characters, this->characterCount * sizeof(CharacterInfo));
+      memcpy_s(
+        this->characters,
+        sizeof(this->characters),
+        reinterpret_cast<const unsigned char*>(packet->characters) +
+          (packet->length - offsetof(AcceptEnterNeoUnionPacket, characters)) % sizeof(CharacterInfo),
+        this->characterCount * sizeof(CharacterInfo));
       this->pendingCursorType = LOGIN_STATE_SELECT_UNION_CHARACTER;
       break;
     }
@@ -2644,7 +2655,11 @@ void CLoginMode::PollNetworkStatus() {
         g_windowMgr.Confirm(LookupMessage(MSI_FR_INVALID_MONEY), 0, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
-      this->pendingCursorType = GetRagConnection().NativeSocket() != INVALID_SOCKET ? LOGIN_STATE_SELECT_CHARACTER : LOGIN_STATE_LOGIN;
+      if (GetRagConnection().NativeSocket() != INVALID_SOCKET) {
+        this->pendingCursorType = LOGIN_STATE_SELECT_CHARACTER;
+      } else {
+        this->pendingCursorType = LOGIN_STATE_LOGIN;
+      }
       break;
     case ID_ZC_ACCEPT_ENTER2:
       this->Zc_Accept_Enter3(reinterpret_cast<const AcceptEnterPositionPacket*>(g_gameModePacketBuffer));
@@ -2786,8 +2801,10 @@ void CLoginMode::PollNetworkStatus() {
       break;
     case ID_HC_ACK_CHANGE_CHARACTER_SLOT:
     case ID_HC_ACK_CHANGE_CHARACTER_SLOT2:
-      if (reinterpret_cast<const SecondPasswordStatePacket*>(g_gameModePacketBuffer)->result == 1) {
+      switch (reinterpret_cast<const SecondPasswordStatePacket*>(g_gameModePacketBuffer)->result) {
+      case 1:
         g_windowMgr.Confirm(LookupMessage(MSI_CHANGE_CHARACTER_SLOT_FAILED), 0, true, false, 0, "메시지", 280, 120, 0);
+        break;
       }
       break;
     case ID_CH_ACK_CHANGE_CHARACTERNAME:
@@ -2802,8 +2819,8 @@ void CLoginMode::PollNetworkStatus() {
       memset(text, 0, sizeof(text));
       _snprintf(text, sizeof(text), LookupMessage(MSI_SHOUTDOWN_TIME), when.tm_year + 1900, when.tm_mon + 1, when.tm_mday, when.tm_hour, when.tm_min, when.tm_sec);
       g_windowMgr.Confirm(text, 0, true, true, 0, "메시지", 280, 120, 0);
-      CPartialShutDownSchedule* schedule = new CPartialShutDownSchedule(
-        static_cast<std::uint64_t>(startTime) * 10000000, static_cast<std::int64_t>(3600000), SCHEDULE_FIXED_INTERVAL);
+      CPartialShutDownSchedule* schedule =
+        new CPartialShutDownSchedule(static_cast<std::uint64_t>(startTime) * 10000000, static_cast<std::int64_t>(3600000), SCHEDULE_FIXED_INTERVAL);
       schedule->SetPeriod(endTime, startTime);
       g_timeScheduler->AddSchedule(schedule);
       break;
@@ -2831,9 +2848,9 @@ void CLoginMode::PollNetworkStatus() {
       this->SubD90C90(reinterpret_cast<const PasswordModePacket*>(g_gameModePacketBuffer));
       break;
     case ID_ZC_EXTEND_BODYITEM_SIZE: {
-      const std::int16_t slots = reinterpret_cast<const ShortResultPacket*>(g_gameModePacketBuffer)->result;
-      if (slots <= 100) {
-        g_session.extraInventorySlots = slots;
+      const ShortResultPacket* packet = reinterpret_cast<const ShortResultPacket*>(g_gameModePacketBuffer);
+      if (100 >= packet->result) {
+        g_session.extraInventorySlots = packet->result;
       }
       break;
     }
@@ -2854,11 +2871,11 @@ void CLoginMode::PollNetworkStatus() {
       CharacterSlotsPacket slots;
       slots.id = ID_HC_ACCEPT_ENTER2;
       slots.length = sizeof(CharacterSlotsPacket);
-      slots.normalSlots = packet->counts[0] + packet->counts[1];
-      slots.premiumSlots = packet->counts[2];
+      slots.normalSlots = static_cast<unsigned char>(g_session.restrictedCharacterSlots + packet->counts[0]);
       slots.billingSlots = packet->counts[3];
-      slots.producibleSlots = packet->counts[4];
+      slots.premiumSlots = packet->counts[2];
       slots.validSlots = packet->counts[5];
+      slots.producibleSlots = packet->counts[4];
       slots.extension = packet->extension;
       this->ReceiveCharacterSlots(&slots);
       break;
@@ -2887,7 +2904,6 @@ void CLoginMode::PollNetworkStatus() {
 // FUNCTION: fn_22313
 std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
   (void)argument4;
-
   switch (event) {
   case MM_SOCKETERROR:
     GetRagConnection().Close();
@@ -3167,8 +3183,10 @@ std::intptr_t CLoginMode::SendMsg(int event, std::intptr_t argument1, std::intpt
       g_session.m_accountName.assign(servers[argument1].address.name, std::strlen(servers[argument1].address.name));
       const int selected = this->selectedServer;
       ConnectionEndpoint endpoint;
-      wsprintfA(endpoint.address, OBFUSCATE_BYTES_TEXT("%d.%d.%d.%d", 0xF161095D0DE18F95ULL), servers[selected].address.ip & 0xFF, (servers[selected].address.ip >> 8) & 0xFF,
-        (servers[selected].address.ip >> 16) & 0xFF, servers[selected].address.ip >> 24);
+      wsprintfA(
+        endpoint.address, OBFUSCATE_BYTES_TEXT("%d.%d.%d.%d", 0xF161095D0DE18F95ULL), servers[selected].address.ip & 0xFF,
+        (servers[selected].address.ip >> 8) & 0xFF, (servers[selected].address.ip >> 16) & 0xFF, servers[selected].address.ip >> 24
+      );
       endpoint.port = servers[this->selectedServer].address.port;
       StringFormat(endpoint.overrideAddress, sizeof(endpoint.overrideAddress), static_cast<std::size_t>(-1), OBFUSCATE_BYTES_TEXT("%s", 0x2BAD156DE3E1F9D9ULL), servers[this->selectedServer].domain);
       g_charServerEndpoint = endpoint;
@@ -3370,7 +3388,6 @@ static_assert(sizeof(CharServerEnterPacket) == 0x11);
 static_assert(sizeof(MakeCharacterPacket) == 0x24);
 static_assert(sizeof(DeleteCharacterEmailPacket) == 0x38);
 static_assert(sizeof(ZoneEnterPacket) == 0x17);
-
 namespace {
   struct RandomKeySource {
     /* 0000 */ std::mt19937 m_engine;
@@ -3411,11 +3428,10 @@ void CLoginMode::OnChangeState(int value) {
 
   switch (value) {
   case LOGIN_STATE_WARNING: {
-    constexpr std::array<char, 44> koreanSource = OBFUSCATE_SOURCE("유저인터페이스\\login_interface\\warning2.bmp", 0xF3CB6F7711A71B6DULL);
-    constexpr std::array<char, 43> defaultSource = OBFUSCATE_SOURCE("유저인터페이스\\login_interface\\warning.bmp", 0x839B27DF8F5967B3ULL);
-    this->wallpaperName = g_serviceType == ServiceKorea
-        ? std::string(OBFUSCATE_DECRYPT(0xF3CB6F7711A71B6DULL, koreanSource))
-        : std::string(OBFUSCATE_DECRYPT(0x839B27DF8F5967B3ULL, defaultSource));
+    alignas(16) constexpr std::array<char, 44> koreanSource = OBFUSCATE_SOURCE("유저인터페이스\\login_interface\\warning2.bmp", 0xF3CB6F7711A71B6DULL);
+    alignas(16) constexpr std::array<char, 43> defaultSource = OBFUSCATE_SOURCE("유저인터페이스\\login_interface\\warning.bmp", 0x839B27DF8F5967B3ULL);
+    this->wallpaperName = g_serviceType != ServiceKorea ? std::string(OBFUSCATE_DECRYPT(0x839B27DF8F5967B3ULL, defaultSource))
+                                                        : std::string(OBFUSCATE_DECRYPT(0xF3CB6F7711A71B6DULL, koreanSource));
     g_windowMgr.SetBackgroundSurface(static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->wallpaperName.c_str()))));
     if (g_replayMode) {
       ReplayFileList::Instance().SetReplay(&Replay::Instance());
@@ -3431,15 +3447,11 @@ void CLoginMode::OnChangeState(int value) {
     UIWindow* window = g_windowMgr.EnsureWindow(WID_SAYDIALOGWND);
     window->Resize(400, 300);
     window->Move((g_renderer->viewport.width - 640) / 2 + 120, (g_renderer->viewport.height - 480) / 2 + 90);
-    constexpr std::array<char, 13> disagreeSource = OBFUSCATE_SOURCE("btn_disagree", 0x9FED7DA189490D5DULL);
+    alignas(16) constexpr std::array<char, 13> disagreeSource = OBFUSCATE_SOURCE("btn_disagree", 0x9FED7DA189490D5DULL);
     window->SendMsg(nullptr, UM_ADD_BUTTON, ID_CLOSE, reinterpret_cast<std::intptr_t>(OBFUSCATE_DECRYPT(0x9FED7DA189490D5DULL, disagreeSource)), 0, 0);
-    constexpr std::array<char, 10> agreeSource = OBFUSCATE_SOURCE("btn_agree", 0x452FEF0D7FC95565ULL);
+    alignas(16) constexpr std::array<char, 10> agreeSource = OBFUSCATE_SOURCE("btn_agree", 0x452FEF0D7FC95565ULL);
     window->SendMsg(nullptr, UM_ADD_BUTTON, ID_NEXT, reinterpret_cast<std::intptr_t>(OBFUSCATE_DECRYPT(0x452FEF0D7FC95565ULL, agreeSource)), 0, 0);
-    if (g_serviceType == ServiceIndonesia) {
-      window->SendMsg(nullptr, UM_SETSAYDIALOG, reinterpret_cast<std::intptr_t>(GetLicenceText()), 0, 53, 0);
-    } else {
-      window->SendMsg(nullptr, UM_SETSAYDIALOG, reinterpret_cast<std::intptr_t>(GetLicenceText()), 0, 58, 0);
-    }
+    window->SendMsg(nullptr, UM_SETSAYDIALOG, reinterpret_cast<std::intptr_t>(GetLicenceText()), 0, g_serviceType == ServiceIndonesia ? 53 : 58, 0);
     window->SendMsg(nullptr, UM_SET_TARGET, LMM_GOTOSELECTACCOUNT, 0, 0, 0);
     break;
   }
@@ -3448,23 +3460,21 @@ void CLoginMode::OnChangeState(int value) {
     this->SendMsg(LMM_RESET_TO_LOGIN, 0, 0, 0, 0);
     break;
   case LOGIN_STATE_CONNECT_AGENCY: {
-    ConnectionEndpoint endpoint;
-    std::memset(&endpoint, 0, sizeof(endpoint));
+    ConnectionEndpoint endpoint{};
     if (!std::strstr(g_session.m_launchServerName, "Dev")) {
       const int port = rand() % 3 + 6951;
       alignas(8) constexpr std::array<char, 26> hostSource = OBFUSCATE_SOURCE("kro-agency.ragnarok.co.kr", 0x7941D76335CFA14FULL);
       const char* hostText = OBFUSCATE_DECRYPT(0x7941D76335CFA14FULL, hostSource);
       StringFormat(endpoint.overrideAddress, sizeof(endpoint.overrideAddress), static_cast<std::size_t>(-1), OBFUSCATE_BYTES_TEXT("%s:%d", 0x7321C3814F8799E1ULL), hostText, port);
     } else {
-      constexpr std::array<char, 34> hostSource = OBFUSCATE_SOURCE("kro-qm-agency.ragnarok.co.kr:6951", 0x7115D9F973F913C9ULL);
+      alignas(16) constexpr std::array<char, 34> hostSource = OBFUSCATE_SOURCE("kro-qm-agency.ragnarok.co.kr:6951", 0x7115D9F973F913C9ULL);
       const char* hostText = OBFUSCATE_DECRYPT(0x7115D9F973F913C9ULL, hostSource);
       StringFormat(endpoint.overrideAddress, sizeof(endpoint.overrideAddress), static_cast<std::size_t>(-1), OBFUSCATE_BYTES_TEXT("%s", 0xCB1D253B7FE1F563ULL), hostText);
     }
 
     this->connectionReady = GetRagConnection().Connect(endpoint);
     if (this->connectionReady) {
-      ZoneLoginPacket packet;
-      std::memset(&packet, 0, sizeof(packet));
+      ZoneLoginPacket packet{};
       packet.id = ID_CT_AUTH;
       const std::array<std::uint8_t, 5> codeSource = OBFUSCATE_SOURCE_BYTES(5, "0011", 0x793F370985ED674FULL);
       thread_local EncryptedName<sizeof(codeSource), 0x793F370985ED674FULL> code(codeSource);
@@ -3511,12 +3521,11 @@ void CLoginMode::OnChangeState(int value) {
         break;
       }
 
-      if (g_session.m_launchAccountEnabled == true) {
-        g_session.m_launchAccountEnabled = false;
-      } else {
+      if (g_session.m_launchAccountEnabled != true) {
         g_modeMgr.Quit();
         break;
       }
+      g_session.m_launchAccountEnabled = false;
     }
     this->pendingCursorType = LOGIN_STATE_CONNECT_ACCOUNT_SERVER;
     break;
@@ -3526,7 +3535,6 @@ void CLoginMode::OnChangeState(int value) {
     g_windowMgr.SetBackgroundSurface(static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->wallpaperName.c_str()))));
     UISelectServerWnd* window = static_cast<UISelectServerWnd*>(g_windowMgr.EnsureWindow(WID_SELECTSERVERWND));
     window->SendMsg(nullptr, UM_SET_TARGET, LMM_SELECTSVR, reinterpret_cast<std::intptr_t>(OBFUSCATE_BYTES_TEXT("NUMSERVER", 0x6FE153231D879777ULL)), 0, 0);
-
     for (int i = 0; i < this->serverCount; ++i) {
       const ServerAddress2& server = this->serverList[i];
       char text[64];
@@ -3535,41 +3543,42 @@ void CLoginMode::OnChangeState(int value) {
         std::sprintf(text, LookupMessage(MSI_SERVER_PROPERTY_NEW));
       }
       std::sprintf(text + std::strlen(text), server.address.name);
+      {
+        std::string status;
+        std::string green("^00B509");
+        std::string orange("^FF7800");
+        std::string red("^FF0000", 7);
+        std::string purple("^BA00FF", 7);
+        switch (server.address.userCount) {
+        case SERVER_LOAD_NICE:
+          status = static_cast<const std::string&>(FormatOwnedString("%s%s  ^000000%s", green.c_str(), LookupMessage(MSI_SERVER_USERCOUNT_STATE_NICE), text));
+          break;
+        case SERVER_LOAD_NORMAL:
+          status = static_cast<const std::string&>(FormatOwnedString("%s%s  ^000000%s", orange.c_str(), LookupMessage(MSI_SERVER_USERCOUNT_STATE_NORMAL), text));
+          break;
+        case SERVER_LOAD_BUSY:
+          status = static_cast<const std::string&>(FormatOwnedString("%s%s  ^000000%s", red.c_str(), LookupMessage(MSI_SERVER_USERCOUNT_STATE_BUSY), text));
+          break;
+        case SERVER_LOAD_VERY_BUSY:
+          status = static_cast<const std::string&>(FormatOwnedString("%s%s  ^000000%s", purple.c_str(), LookupMessage(MSI_SERVER_USERCOUNT_STATE_VERY_BUSY), text));
+          break;
+        }
 
-      std::string status;
-      std::string green = "^00B509";
-      std::string orange = "^FF7800";
-      std::string red = "^FF0000";
-      std::string purple = "^BA00FF";
-      switch (server.address.userCount) {
-      case SERVER_LOAD_NICE:
-        status = static_cast<const std::string&>(FormatOwnedString("%s%s  ^000000%s", green.c_str(), LookupMessage(MSI_SERVER_USERCOUNT_STATE_NICE), text));
-        break;
-      case SERVER_LOAD_NORMAL:
-        status = static_cast<const std::string&>(FormatOwnedString("%s%s  ^000000%s", orange.c_str(), LookupMessage(MSI_SERVER_USERCOUNT_STATE_NORMAL), text));
-        break;
-      case SERVER_LOAD_BUSY:
-        status = static_cast<const std::string&>(FormatOwnedString("%s%s  ^000000%s", red.c_str(), LookupMessage(MSI_SERVER_USERCOUNT_STATE_BUSY), text));
-        break;
-      case SERVER_LOAD_VERY_BUSY:
-        status = static_cast<const std::string&>(FormatOwnedString("%s%s  ^000000%s", purple.c_str(), LookupMessage(MSI_SERVER_USERCOUNT_STATE_VERY_BUSY), text));
-        break;
-      }
+        switch (server.address.state) {
+        case SERVER_ACCESS_ADULT:
+          status.append(LookupMessage(MSI_SERVER_PROPERTY_ADULT_NO_COUNT));
+          break;
+        case SERVER_ACCESS_PAY:
+          status.append(LookupMessage(MSI_SERVER_PROPERTY_PAY_NO_COUNT));
+          break;
+        case SERVER_ACCESS_FREE:
+          status.append(LookupMessage(MSI_SERVER_PROPERTY_FREE_NO_COUNT));
+          break;
+        }
 
-      switch (server.address.state) {
-      case SERVER_ACCESS_ADULT:
-        status.append(LookupMessage(MSI_SERVER_PROPERTY_ADULT_NO_COUNT));
-        break;
-      case SERVER_ACCESS_PAY:
-        status.append(LookupMessage(MSI_SERVER_PROPERTY_PAY_NO_COUNT));
-        break;
-      case SERVER_ACCESS_FREE:
-        status.append(LookupMessage(MSI_SERVER_PROPERTY_FREE_NO_COUNT));
-        break;
-      }
-
-      if (!status.empty()) {
-        strcpy_s(text, sizeof(text), status.c_str());
+        if (!status.empty()) {
+          strcpy_s(text, sizeof(text), status.c_str());
+        }
       }
       window->m_serverList->AddLine(text);
     }
@@ -3643,8 +3652,6 @@ void CLoginMode::OnChangeState(int value) {
     this->wallpaperName = g_loginWallpaperName;
     g_windowMgr.SetBackgroundSurface(static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->wallpaperName.c_str()))));
     ConnectionEndpoint endpoint;
-    endpoint.address[0] = '\0';
-    endpoint.port = 0;
     if (!std::strstr(g_session.m_launchServerName, "Dev")) {
       StringFormat(endpoint.overrideAddress, sizeof(endpoint.overrideAddress), static_cast<std::size_t>(-1), OBFUSCATE_BYTES_TEXT("%s", 0x33133B977BCD03CDULL), OBFUSCATE_BYTES_TEXT("kro-acc1.ragnarok.co.kr:6900", 0x2FEB8739E5975BD1ULL));
     } else {
@@ -3662,8 +3669,8 @@ void CLoginMode::OnChangeState(int value) {
 #endif
         AccountLoginPacket packet;
         packet.id = ID_CA_LOGIN;
-        packet.version = g_serviceFlag07;
         std::memcpy(packet.name, this->m_accountId, sizeof(packet.name));
+        packet.version = g_serviceFlag07;
         if (g_serviceType == ServicePhilippine) {
           char password[24];
           DecryptAES(this->m_password, password, sizeof(password));
@@ -3749,10 +3756,10 @@ void CLoginMode::OnChangeState(int value) {
     g_charServerAccountIdPending = 1;
     CharServerEnterPacket packet;
     packet.id = ID_CH_ENTER;
-    packet.clientType = 0;
     packet.aid = g_session.m_aid;
     packet.authCode = g_session.m_authCode;
     packet.userLevel = g_session.m_userLevel;
+    packet.clientType = 0;
     packet.sex = static_cast<unsigned char>(g_session.m_sex);
     GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.id), &packet);
     static_cast<UIWaitWnd*>(g_windowMgr.EnsureWindow(WID_WAITWND))->SetMessage(LookupMessage(MSI_WAITING_RESPONSE_FROM_SERVER), 16, 1);
@@ -3766,9 +3773,9 @@ void CLoginMode::OnChangeState(int value) {
     MakeCharacterPacket packet;
     packet.id = ID_CH_MAKE_CHAR_TRIBE;
     std::memcpy(packet.name, g_charInfo.name, sizeof(packet.name));
-    packet.slot = g_charInfo.slot;
     packet.headPalette = g_charInfo.headPalette;
     packet.head = g_charInfo.head;
+    packet.slot = g_charInfo.slot;
     packet.job = g_charInfo.job;
     packet.sex = g_charInfo.sex;
     GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.id), &packet);
@@ -3870,8 +3877,12 @@ void CLoginMode::OnChangeState(int value) {
     g_windowMgr.EnsureWindow(WID_SELCHARFORUSERVERWND);
     break;
   case LOGIN_STATE_REPLAY_WARNING: {
-    if (g_serviceType == ServiceIndonesia || g_serviceType == ServiceGermany || g_serviceType == ServiceBrazil) {
+    switch (g_serviceType) {
+    case ServiceIndonesia:
+    case ServiceGermany:
+    case ServiceBrazil:
       g_serviceOptions.Set(TT_BOLD_NAME_TYPE_ON_OFF, 0);
+      break;
     }
     const unsigned char flags = g_serviceOptions.Get(TT_BOLD_NAME_TYPE_ON_OFF);
     g_session.SetServiceFlags(flags, flags);
@@ -3900,7 +3911,7 @@ void CLoginMode::OnChangeState(int value) {
     }
     this->SendMsg(LMM_SELECT_REPLAY_DATA, 0, 0, 0, 0);
   case LOGIN_STATE_SELECT_REPLAY: {
-    this->wallpaperName = g_loginWallpaperName;
+    this->wallpaperName.assign(g_loginWallpaperName);
     g_windowMgr.SetBackgroundSurface(static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->wallpaperName.c_str()))));
     UISelectReplayDataWnd* window = static_cast<UISelectReplayDataWnd*>(g_windowMgr.EnsureWindow(WID_SELECTREPLAYDATAWND));
     ReplayFileList::Instance().Refresh();

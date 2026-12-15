@@ -569,10 +569,11 @@ void CSkillAction_DR_LOW_FLIGHT::OnSkillEffect(int level, CGameActor* source, CG
     return;
   }
 
-  const float angle = ScreenAngle(
-    &source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values
+  std::pair<float, int> screen(
+    ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values), 0
   );
-  const int direction = this->GetDirection(angle);
+  screen.second = this->GetDirection(screen.first);
+  const int direction = screen.second;
   if (!this->IsValidDirection(direction)) {
     return;
   }
@@ -586,24 +587,17 @@ void CSkillAction_DR_LOW_FLIGHT::OnSkillEffect(int level, CGameActor* source, CG
   );
 
   EffectLists* effects = g_effectMgr;
-  float angleOffset = 0.0f;
+  float angleOffset[1] = {0.0f};
   if (CEffect* effect = effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(effectName), ZeroVector3d(), 0, -1, 0, 0)) {
     effect->SetDelay(static_cast<int>(scale));
     if (horizontal) {
       effect->SetFlipX(flag);
-      if (!flag) {
-        angleOffset = -180.0f;
-      }
+      angleOffset[0] = flag ? 0.0f : -180.0f;
     } else {
       effect->SetFlipY(flag);
-      if (flag) {
-        angleOffset = -90.0f;
-      } else {
-        angleOffset = -270.0f;
-      }
+      angleOffset[0] = flag ? -90.0f : -270.0f;
     }
-    const auto rotated = [&angleOffset](const float& value) { return (static_cast<int>(value + angleOffset) + 360) % 360; };
-    const int rotation = rotated(angle);
+    const int rotation = (static_cast<int>(screen.first + angleOffset[0]) + 360) % 360;
     effect->SetAngle(static_cast<float>(rotation));
   }
 

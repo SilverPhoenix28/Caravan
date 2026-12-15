@@ -7,9 +7,6 @@
 #include <cstring>
 #include <zlib.h>
 
-// GLOBAL: gl_26045
-const char gl_obsoleteName000[44] = "data\\texture\\유저인터페이스\\map\\1@20cn1.bmp";
-
 namespace {
 #pragma pack(push, 1)
 
@@ -116,7 +113,7 @@ namespace myGPack {
   // FUNCTION: fn_04014
   bool CGPakUpdate::RemoveObsoleteEntries() {
     std::list<std::string> names;
-    names.push_back(std::string(gl_obsoleteName000, 43));
+    names.push_back("data\\texture\\유저인터페이스\\map\\1@20cn1.bmp");
     names.push_back("data\\texture\\유저인터페이스\\map\\1@20cn2.bmp");
     names.push_back("data\\texture\\유저인터페이스\\map\\1@4cdn.bmp");
     names.push_back("data\\texture\\유저인터페이스\\map\\1@4drk.bmp");
@@ -540,8 +537,8 @@ namespace myGPack {
     this->m_freeBlocks.clear();
 
     for (const PakUsedBlock& block : used) {
-      const std::uint32_t size = block.second;
       const std::uint64_t offset = block.first;
+      const std::uint32_t size = block.second;
       if (position < offset) {
         const std::uint64_t gap = offset - position;
         this->m_freeBlocks.insert({static_cast<std::uint32_t>(gap), position});
@@ -610,8 +607,8 @@ namespace myGPack {
       return this->m_output.GetSize();
     }
 
-    const std::uint64_t offset = found->offset;
-    const std::uint32_t remaining = found->size - size;
+    const std::uint64_t offset = found->second;
+    const std::uint32_t remaining = found->first - size;
     if (remaining != 0) {
       this->m_freeBlocks.insert({remaining, offset + size});
     }
@@ -695,8 +692,7 @@ namespace myGPack {
 
     PakHeaderTable information;
     if (this->m_output.Write(offset, &header, sizeof(header)) && this->m_output.Write(offset + sizeof(header), compressed.data(), compressedLength) &&
-        this->m_output.Write(offset + compressedLength + sizeof(header), auxiliary.data(), auxiliarySize) &&
-        this->m_output.Write(0, "Event Horizon", 14)) {
+        this->m_output.Write(offset + compressedLength + sizeof(header), auxiliary.data(), auxiliarySize) && this->m_output.Write(0, "Event Horizon", 14)) {
       information.tableOffset = offset - kPakHeaderSize;
       information.entryCount = static_cast<std::uint32_t>(this->m_entries.size());
       information.version = kPakVersion;
@@ -740,8 +736,9 @@ namespace myGPack {
 
         entry.dataOffset = offset - kPakHeaderSize;
 
-        auto found = std::lower_bound(this->m_entries.begin(), this->m_entries.end(), entry.name,
-                                      [](const PakEntry& candidate, const PakName& key) { return candidate.name < key; });
+        auto found = std::lower_bound(this->m_entries.begin(), this->m_entries.end(), entry.name, [](const PakEntry& candidate, const PakName& key) {
+          return candidate.name < key;
+        });
         if (found != this->m_entries.end() && found->name == entry.name) {
           *found = entry;
         } else {

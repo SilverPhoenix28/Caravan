@@ -456,7 +456,9 @@ void CUIProbabilityTable::Search() {
 
   const unsigned int selected = list->selected;
   auto start = list->data.begin();
-  if (keyword == this->m_lastSearch) {
+  if (keyword != this->m_lastSearch) {
+    start = list->data.begin();
+  } else {
     int next = 0;
     if (list->data.size() - 1 != selected) {
       next = static_cast<int>(list->selected) + 1;
@@ -571,7 +573,7 @@ void CUIProbabilityTable::OnCreate(int width, int height) {
   closeButton->disabled = 0;
   closeButton->Invalidate();
   closeButton->SetImages(
-    std::string(OBFUSCATE_DECRYPT(0xD97D5DBDBB2F2709ULL, OBFUSCATE_SOURCE_ARRAY_CHAR("유저인터페이스\\basic_interface\\sys_close_off.bmp", 0xD97D5DBDBB2F2709ULL))),
+    std::string(OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_off.bmp", 0xD97D5DBDBB2F2709ULL)),
     std::string(OBFUSCATE_DECRYPT(0xED796785D1DF137FULL, OBFUSCATE_SOURCE_ARRAY_CHAR("유저인터페이스\\basic_interface\\sys_close_on.bmp", 0xED796785D1DF137FULL))),
     std::string(OBFUSCATE_DECRYPT(0x83EFBFBB37EDBDBDULL, OBFUSCATE_SOURCE_ARRAY_CHAR("유저인터페이스\\basic_interface\\sys_close_on.bmp", 0x83EFBFBB37EDBDBDULL))),
     std::string(OBFUSCATE_DECRYPT(0xBF2B4B31397FF5A7ULL, OBFUSCATE_SOURCE_ARRAY_CHAR("유저인터페이스\\basic_interface\\sys_close_off.bmp", 0xBF2B4B31397FF5A7ULL)))

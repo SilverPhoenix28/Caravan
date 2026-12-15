@@ -33,12 +33,12 @@ int g_serviceMode;
 // OFFSET: 0x00B8C870
 // FUNCTION: fn_19426
 CNavi_Object::CNavi_Object()
-    : cellX(0), cellY(0) {
+    : cell(0, 0) {
   this->id = -1;
   this->type = NAVIGATION_OBJECT_NPC;
   this->index = 0;
-  this->cellX = 0;
-  this->cellY = 0;
+  this->cell.first = 0;
+  this->cell.second = 0;
   this->info = nullptr;
 }
 
@@ -51,7 +51,7 @@ NaviNpcLook::NaviNpcLook()
 // OFFSET: 0x00B8C710
 // FUNCTION: fn_19425
 CNavi_Object::CNavi_Object(int type, int index, const char* name, const char* title, int cellX, int cellY, CNaviInfo* info)
-    : cellX(0), cellY(0) {
+    : cell(0, 0) {
   this->type = type;
   this->id = -1;
   this->index = index;
@@ -61,27 +61,27 @@ CNavi_Object::CNavi_Object(int type, int index, const char* name, const char* ti
   if (title) {
     this->title = title;
   }
-  this->cellX = cellX;
-  this->cellY = cellY;
+  this->cell.first = cellX;
+  this->cell.second = cellY;
   this->info = info;
 }
 
 // OFFSET: 0x00B8C520
 // FUNCTION: fn_19423
-CNavi_Link::CNavi_Link() : linkedCellX(0), linkedCellY(0) {
+CNavi_Link::CNavi_Link() : linkedCell(0, 0) {
   this->type = NAVIGATION_OBJECT_PORTAL;
   this->linkedInfo = nullptr;
-  this->linkedCellX = 0;
-  this->linkedCellY = 0;
+  this->linkedCell.first = 0;
+  this->linkedCell.second = 0;
   this->depth = -1;
 }
 
 // OFFSET: 0x00B8C2B0
 // FUNCTION: fn_19422
 CNavi_Link::CNavi_Link(
-  int type, int index, const char* name, const char* title, int cellX, int cellY, CNaviInfo* info, CNaviInfo* linkedInfo, int linkedCellX, int linkedCellY
+  int type, int index, const char* name, const char* title, tagPOINT cell, CNaviInfo* info, CNaviInfo* linkedInfo, tagPOINT linkedCell
 )
-    : linkedCellX(0), linkedCellY(0) {
+    : linkedCell(0, 0) {
   this->type = type;
   this->index = index;
   if (name) {
@@ -90,12 +90,12 @@ CNavi_Link::CNavi_Link(
   if (title) {
     this->title = title;
   }
-  this->cellX = cellX;
-  this->cellY = cellY;
+  this->cell.first = cell.x;
+  this->cell.second = cell.y;
   this->info = info;
   this->linkedInfo = linkedInfo;
-  this->linkedCellX = linkedCellX;
-  this->linkedCellY = linkedCellY;
+  this->linkedCell.first = linkedCell.x;
+  this->linkedCell.second = linkedCell.y;
   this->depth = 0;
 }
 
@@ -149,8 +149,7 @@ bool CNavigationManager::LoadScript(LuaScript* script) {
   int objectType;
   int objectIndex;
   POINT cell = {0, 0};
-  int linkedX = 0;
-  int linkedY = 0;
+  POINT linkedCell = {0, 0};
   int targetId = -1;
   int cost = 0;
   int index = 1;
@@ -225,14 +224,14 @@ bool CNavigationManager::LoadScript(LuaScript* script) {
     title = nullptr;
     name = nullptr;
     mapName = nullptr;
-    linkedY = 0;
-    linkedX = 0;
+    linkedCell.y = 0;
+    linkedCell.x = 0;
     cell.y = 0;
     cell.x = 0;
     objectIndex = 0;
     if (!script->Call(
-          "queryNavi_LinkInfo", "d>sdddssddsdd", index, &mapName, &id, &objectType, &objectIndex, &name, &title, &cell.x, &cell.y, &linkedMap, &linkedX,
-          &linkedY
+          "queryNavi_LinkInfo", "d>sdddssddsdd", index, &mapName, &id, &objectType, &objectIndex, &name, &title, &cell.x, &cell.y, &linkedMap, &linkedCell.x,
+          &linkedCell.y
         )) {
       std::sprintf(message, "Link 루아 읽기 실패 %d", index);
       MessageBoxA(hWnd, message, "Error", 0);
@@ -244,21 +243,21 @@ bool CNavigationManager::LoadScript(LuaScript* script) {
     CNaviInfo* info = this->FindObject(mapName);
     CNaviInfo* linked = this->FindObject(linkedMap);
     if (info && linked) {
-      CNavi_Link* link = new CNavi_Link(objectType, objectIndex, name, title, cell.x, cell.y, info, linked, linkedX, linkedY);
+      CNavi_Link* link = new CNavi_Link(objectType, objectIndex, name, title, cell, info, linked, linkedCell);
       link->SetId(id);
       info->AddLink(link);
     }
   }
 
-  int sex = 0;
   int job = 0;
+  int sex = 0;
+  int bodyPalette = 0;
+  int head = 0;
+  int headPalette = 0;
   int accessory0 = 0;
   int accessory1 = 0;
   int accessory2 = 0;
   int robe = 0;
-  int bodyPalette = 0;
-  int head = 0;
-  int headPalette = 0;
   for (index = 1; index < 9999; ++index) {
     mapName = nullptr;
     cell.y = 0;
@@ -387,11 +386,11 @@ bool CNavigationManager::LoadScript(LuaScript* script) {
   for (index = 1; index < 200; ++index) {
     linkedMap = nullptr;
     name = nullptr;
-    linkedY = 0;
-    linkedX = 0;
+    linkedCell.y = 0;
+    linkedCell.x = 0;
     objectIndex = 0;
     id = 0;
-    if (!script->Call("queryNavi_Scroll", "d>sddsdd", index, &name, &id, &objectIndex, &linkedMap, &linkedX, &linkedY)) {
+    if (!script->Call("queryNavi_Scroll", "d>sddsdd", index, &name, &id, &objectIndex, &linkedMap, &linkedCell.x, &linkedCell.y)) {
       char text[260];
       std::memset(text, 0, sizeof(text));
       std::sprintf(text, "Scroll 정보 읽기 실패 %d", index);
@@ -405,7 +404,7 @@ bool CNavigationManager::LoadScript(LuaScript* script) {
     if (!info) {
       continue;
     }
-    CNavi_Link* link = new CNavi_Link(400, objectIndex, name, nullptr, 0, 0, nullptr, info, linkedX, linkedY);
+    CNavi_Link* link = new CNavi_Link(400, objectIndex, name, nullptr, POINT{0, 0}, nullptr, info, linkedCell);
     if (link) {
       link->SetId(id);
       this->data.AddObject(link);
@@ -705,10 +704,10 @@ void CSession::LoadRobeAlpha() {
     alpha.to = 0;
     LuaScript* script = this->m_hotkeyScript;
 
-    if (!script->Call(OBFUSCATE_TEXT("querytransparentiteminfo", 0xD51953E763B94747ULL), OBFUSCATE_TEXT("d>dddd", 0x6373E5456BAD7B71ULL), index, &robeId, &alpha.from, &alpha.to, &alpha.period)) {
+    if (!script->Call(OBFUSCATE_SOURCE_TEXT("querytransparentiteminfo", 0xD51953E763B94747ULL), OBFUSCATE_TEXT("d>dddd", 0x6373E5456BAD7B71ULL), index, &robeId, &alpha.from, &alpha.to, &alpha.period)) {
       char message[260];
       std::memset(message, 0, sizeof(message));
-      std::sprintf(message, OBFUSCATE_TEXT("querytransparentiteminfo // %d 읽기 실패", 0x6BE143F5D31307DBULL), index);
+      std::sprintf(message, OBFUSCATE_SOURCE_TEXT("querytransparentiteminfo // %d 읽기 실패", 0x6BE143F5D31307DBULL), index);
       MessageBoxA(hWnd, message, OBFUSCATE_TEXT("Error", 0xAB5791D7AFF97F8DULL), 0);
       return;
     }
@@ -737,7 +736,7 @@ int CSession::GetPlayerSkillMode() const {
 // FUNCTION: fn_23647
 void CSession::UnflagInventoryItem(int id) {
   for (ITEM_INFO& entry : this->m_inventoryItems) {
-    if (entry.identity[1] == static_cast<std::uint32_t>(id)) {
+    if (entry.itemIndex == static_cast<std::uint32_t>(id)) {
       entry.flagged = 0;
       break;
     }
@@ -748,7 +747,7 @@ void CSession::UnflagInventoryItem(int id) {
 // FUNCTION: fn_23648
 void CSession::UnflagMerchantShopItem(int id) {
   for (ITEM_INFO& entry : this->m_merchantShopItems) {
-    if (entry.identity[1] == static_cast<std::uint32_t>(id)) {
+    if (entry.itemIndex == static_cast<std::uint32_t>(id)) {
       entry.flagged = 0;
       break;
     }
@@ -759,7 +758,7 @@ void CSession::UnflagMerchantShopItem(int id) {
 // FUNCTION: fn_23649
 void CSession::UnflagCartItem(int id) {
   for (ITEM_INFO& entry : this->m_cartItems) {
-    if (entry.identity[1] == static_cast<std::uint32_t>(id)) {
+    if (entry.itemIndex == static_cast<std::uint32_t>(id)) {
       entry.flagged = 0;
       break;
     }

@@ -196,7 +196,7 @@ void InitializeServiceStrings(char* protection) {
   GetLocalTime(&time);
 
   {
-    g_licenceFileName = OBFUSCATE_BYTES_TEXT("..\\licence.txt", 0x078143534999254DULL);
+    g_licenceFileName = OBFUSCATE_SOURCE_TEXT("..\\licence.txt", 0x078143534999254DULL);
   }
   g_startupSecondPhase = static_cast<unsigned char>(time.wSecond) & 3;
 
@@ -205,13 +205,13 @@ void InitializeServiceStrings(char* protection) {
   }
 
   {
-    g_windowName = OBFUSCATE_BYTES_TEXT("Ragnarok", 0xE50B2935073DD3E9ULL);
+    g_windowName = OBFUSCATE_TEXT("Ragnarok", 0xE50B2935073DD3E9ULL);
   }
 
   switch (g_serviceMode) {
   case ServerPrimary:
   default: {
-    if (std::strstr(g_launchServerName, OBFUSCATE_BYTES_TEXT("Dev", 0x3F5315DFE32B4FAFULL))) {
+    if (std::strstr(g_launchServerName, OBFUSCATE_TEXT("Dev", 0x3F5315DFE32B4FAFULL))) {
       g_clientExeName = OBFUSCATE_BYTES_TEXT("RagnarokQM.exe", 0x33832D4D3FDFBDBFULL);
       g_patcherExeName = OBFUSCATE_BYTES_TEXT("PatchupQM.exe", 0x7D750DADBDE9C3F1ULL);
       g_runPatcherMessage = OBFUSCATE_TEXT("Please run RagnarokQM.exe", 0xED5143E7C1B39315ULL);
@@ -497,9 +497,9 @@ void InitializeServiceConfiguration() {
 // FUNCTION: fn_17818
 void ReadClientInfo(XmlNode* clientInfo) {
   XmlNode* serviceType =
-      clientInfo->FindChild(OBFUSCATE_BYTES_TEXT("servicetype", 0x5B8F49AF09390D1BULL));
+      clientInfo->FindChild(OBFUSCATE_SOURCE_TEXT("servicetype", 0x5B8F49AF09390D1BULL));
   if (serviceType) {
-    if (serviceType->Text() == std::string(OBFUSCATE_BYTES_TEXT("korea", 0x3F557BE333F95F6DULL))) {
+    if (serviceType->Text() == std::string(OBFUSCATE_SOURCE_TEXT("korea", 0x3F557BE333F95F6DULL))) {
       g_serviceType = ServiceKorea;
     } else if (serviceType->Text() == std::string(OBFUSCATE_BYTES_TEXT("america", 0x474DC581D5E98357ULL))) {
       g_serviceType = ServiceAmerica;
@@ -512,7 +512,7 @@ void ReadClientInfo(XmlNode* clientInfo) {
     } else if (serviceType->Text() == std::string(OBFUSCATE_BYTES_TEXT("thai", 0x6DED3DD1CF75AD9BULL))) {
       g_serviceType = ServiceThai;
     } else if (serviceType->Text() ==
-               std::string(OBFUSCATE_BYTES_TEXT("indonesia", 0x91E147EBBD47C39FULL))) {
+               std::string(OBFUSCATE_DECRYPT(0x91E147EBBD47C39FULL, OBFUSCATE_SOURCE_ARRAY_CHAR("indonesia", 0x91E147EBBD47C39FULL)))) {
       g_serviceType = ServiceIndonesia;
     } else if (serviceType->Text() ==
                std::string(OBFUSCATE_BYTES_TEXT("philippine", 0xD1538513DF975701ULL))) {
@@ -548,7 +548,7 @@ void ReadClientInfo(XmlNode* clientInfo) {
       g_serviceType = ServiceEu;
     } else {
       ShowErrorDialog(
-                      OBFUSCATE_TEXT("ServiceType Error !!", 0x8F1B5BFD5F6175B5ULL),
+                      OBFUSCATE_SOURCE_TEXT("ServiceType Error !!", 0x8F1B5BFD5F6175B5ULL),
                       0);
     }
   } else if (!g_clientInfoLoaded) {

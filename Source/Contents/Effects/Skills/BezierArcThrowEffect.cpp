@@ -53,7 +53,7 @@ static vector3d TransformToWorld(const matrix& inverse, const vector3d& point) {
 }
 
 // INLINED
-static vector3d TransformPoint(const matrix& transform, const vector3d& point) {
+static vector3d TransformPoint(matrix transform, vector3d point) {
   vector3d result;
   result.x = point.x * transform.values[0] + point.y * transform.values[3] + point.z * transform.values[6] + transform.values[9];
   result.y = point.x * transform.values[1] + point.y * transform.values[4] + point.z * transform.values[7] + transform.values[10];
@@ -156,8 +156,8 @@ void CBezierArcThrowEffect::OnProcess() {
   float u = 1.0f - t;
   const vector3d first = start * static_cast<float>(std::pow(static_cast<double>(u), 2.0));
   const vector3d last = ctrlPt * static_cast<float>(std::pow(static_cast<double>(t), 2.0));
-  vector3d end{rotated.x + this->m_target.x, rotated.y + this->m_target.y, rotated.z + this->m_target.z};
-  const vector3d middle = end * ((t + t) * u);
+  rotated += this->m_target;
+  const vector3d middle = rotated * ((t + t) * u);
 
   CEZ2STRParticle* particle = this->m_particle;
   particle->position.x = middle.x + last.x + first.x;

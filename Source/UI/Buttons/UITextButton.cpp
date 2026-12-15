@@ -131,10 +131,9 @@ void UITextButton::Configure(const char* text, std::uint32_t color, int family, 
   this->m_underline = underline;
   const auto extent = static_cast<std::uint32_t>(height) * static_cast<std::uint32_t>(std::strlen(text));
   const int newHeight = height + 2;
-  const int width = static_cast<int>(extent / 2) + 4 * outline + 12;
-  this->UIWindow::Resize(width, newHeight);
-  this->OnCreate(width, newHeight);
-  this->OnSize(width, newHeight);
+  this->UIWindow::Resize(static_cast<int>(extent / 2) + 4 * outline + 12, newHeight);
+  this->OnCreate(static_cast<int>(extent / 2) + 4 * outline + 12, newHeight);
+  this->OnSize(static_cast<int>(extent / 2) + 4 * outline + 12, newHeight);
 }
 
 // OFFSET: 0x0088F820
@@ -489,9 +488,11 @@ void UITabControl::OnMouseHover(int x, int y) {
   int index = this->TabAt(x, y);
 
   if (index != -1) {
+    int screenX;
+    int screenY;
     if (!this->tooltips[index].empty() && this->labels[index] != this->tooltips[index]) {
-      int screenX = this->TabOffset(index);
-      int screenY = -20;
+      screenX = this->TabOffset(index);
+      screenY = -20;
       this->ToScreen(screenX, screenY);
       g_modeMgr.currentMode->ShowTooltip(this->tooltips[index].c_str(), screenX, screenY, -1, false, true);
     }
@@ -505,7 +506,7 @@ void UIBasicItemCtrl::OnMouseHover(int, int) {
 
   if (std::atoi(this->m_item.itemId.c_str()) <= 0) {
     text = this->m_tooltip;
-  } else if (this->m_item.identity[1] > 0) {
+  } else if (this->m_item.itemIndex > 0) {
     if (this->m_item.optionCount != 0) {
       text = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_EA5), this->m_item.DisplayName(0).c_str(), this->m_item.optionCount, this->m_item.quantity));
     } else {
@@ -574,7 +575,7 @@ void UIServerListBox::OnMouseHover(int x, int y) {
       this->balloon = new UIColorTransBalloonText();
       this->balloon->SetSize(8, 8);
       this->ToScreen(screenX, screenY);
-      this->balloon->Move(screenX + 0x50, height - 6);
+      this->balloon->Move(screenX + 80, height - 6);
       g_windowMgr.AddRendered(this->balloon);
       this->balloon->SetText(this->balloonTexts[index].c_str(), 50);
       return;
@@ -1144,10 +1145,10 @@ void UIEditCtrl_Currency::OnProcess() {
 
   const int length = static_cast<int>(this->text.size());
   const int totalSeparators = length / 4;
-  const int afterAnchor = (length - anchor) / 4;
-  const int afterCursor = (length - cursor) / 4;
-  anchor += totalSeparators - afterAnchor - separators;
-  cursor += totalSeparators - afterCursor - separators;
+  const int anchorCount = totalSeparators - (length - anchor) / 4;
+  const int cursorCount = totalSeparators - (length - cursor) / 4;
+  anchor += anchorCount - separators;
+  cursor += cursorCount - separators;
 
   if (digits.empty()) {
     cursor = 1;
@@ -2127,16 +2128,14 @@ void UIScrollBar_Custom::Paint() {
 
   switch (this->vertical) {
   case SCROLLBAR_VERTICAL: {
+    int middle = 0;
     int top = 0;
     if (this->m_trackTop) {
       top = this->m_trackTop->image.height;
       this->DrawBitmap(0, 0, this->m_trackTop, false);
     }
 
-    int middle;
-    if (!this->m_trackMiddle) {
-      middle = 0;
-    } else {
+    if (this->m_trackMiddle) {
       middle = this->m_trackMiddle->image.height;
       for (int index = 0; index < (this->geometry.height - top) / middle; ++index) {
         this->DrawBitmap(0, top + index * middle, this->m_trackMiddle, false);
@@ -2155,7 +2154,15 @@ void UIScrollBar_Custom::Paint() {
       this->DrawBitmap(0, this->geometry.height - this->m_arrowDown->image.height, this->m_arrowDown, true);
     }
 
-    const int length = this->vertical == SCROLLBAR_HORIZONTAL ? this->geometry.width : this->geometry.height;
+    int length = this->geometry.height;
+    switch (this->vertical) {
+    case SCROLLBAR_HORIZONTAL:
+      length = this->geometry.width;
+      break;
+    case SCROLLBAR_VERTICAL:
+      length = this->geometry.height;
+      break;
+    }
     const int thumb = this->arrowLength + ((length - 2 * this->arrowLength - this->ThumbLength()) * this->position) / this->maximum;
     const int thumbLength = this->ThumbLength();
 
@@ -2167,13 +2174,8 @@ void UIScrollBar_Custom::Paint() {
 
     if (this->m_thumbMiddle) {
       const int step = this->m_thumbMiddle->image.height;
-      int count = (thumbLength - thumbTop) / step;
-      if (count > 0) {
-        int y = thumb + thumbTop;
-        do {
-          this->DrawBitmap(0, y, this->m_thumbMiddle, true);
-          y += step;
-        } while (--count);
+      for (int index = 0; index < (thumbLength - thumbTop) / step; ++index) {
+        this->DrawBitmap(0, thumb + thumbTop + index * step, this->m_thumbMiddle, true);
       }
     }
 
@@ -2319,7 +2321,7 @@ void UIMemberListBox::Paint() {
 // OFFSET: 0x0087EEC0
 // FUNCTION: fn_45583
 void UIBasicItemCtrl::DrawItemBackground(int x, int y) {
-  const char* name = std::atoi(this->m_item.itemId.c_str()) <= 0 || this->m_item.identity[1] > 0
+  const char* name = std::atoi(this->m_item.itemId.c_str()) <= 0 || this->m_item.itemIndex > 0
     ? "유저인터페이스\\basic_interface\\itemwin_mid.bmp"
     : "유저인터페이스\\ExMacro\\no_item.bmp";
   CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(name)));
@@ -2873,12 +2875,13 @@ void UIItemTagOnChat::PlaceTagButton(UIWindow* button, const std::string& name, 
 // OFFSET: 0x00884870
 // FUNCTION: fn_11311
 void UIItemTagOnMail::PlaceTagButton(UIWindow* button, const std::string& name, const int&, const int&) {
-  if (!g_windowMgr.rodexComposeWnd) {
+  UIRodexComposeWnd* compose = g_windowMgr.rodexComposeWnd;
+  if (!compose) {
     return;
   }
 
-  const int top = g_windowMgr.rodexComposeWnd->m_contents->geometry.y;
-  const int left = g_windowMgr.rodexComposeWnd->m_contents->geometry.x;
+  const int left = compose->m_contents->geometry.x;
+  const int top = compose->m_contents->geometry.y;
   const int lineHeight = g_windowMgr.rodexComposeWnd->m_contents->lineHeight;
   unsigned line = 0;
   int consumed = 0;
@@ -2898,7 +2901,7 @@ void UIItemTagOnMail::PlaceTagButton(UIWindow* button, const std::string& name, 
     }
   }
 
-  UIRodexComposeWnd* compose = g_windowMgr.rodexComposeWnd;
+  compose = g_windowMgr.rodexComposeWnd;
   const int width = compose->MeasureText(name.c_str(), 0);
   const int row = static_cast<int>(line) - firstLine;
   if (row < 0 || static_cast<int>(line) >= firstLine + visibleLines) {
@@ -3105,14 +3108,15 @@ void UIListBoxTitle::Paint() {
   std::uint32_t color = 0;
 
   for (int index = first; index < static_cast<int>(end); ++index) {
-    if (index != this->selected) {
+    if (index == this->selected) {
+      this->FillRegion(0, (index - first) * this->lineHeight, this->geometry.width, this->lineHeight - 1, this->selectionColor);
+    } else {
+      const auto titleBegin = g_windowCloseValue;
       const auto titleEnd = g_savedWindowCloseValue;
       const int& id = this->lines[index].id;
-      if (std::find(g_windowCloseValue, g_savedWindowCloseValue, id) != titleEnd) {
+      if (std::find(titleBegin, g_savedWindowCloseValue, id) != titleEnd) {
         this->FillRegion(0, (index - first) * this->lineHeight, this->geometry.width, this->lineHeight - 1, this->titleColor);
       }
-    } else {
-      this->FillRegion(0, (index - first) * this->lineHeight, this->geometry.width, this->lineHeight - 1, this->selectionColor);
     }
 
     const int x = 3 - this->horizontalOffset;
@@ -3621,12 +3625,12 @@ void UISlotBmpButton::Paint() {
   }
 
   if (this->m_index == 0 && g_session.characterSlotState == 0) {
-    this->DrawBitmap(this->geometry.width / 2 - 0x2e, 0x1a, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\select_character_ver3\\balloon.bmp"))), false);
+    this->DrawBitmap(this->geometry.width / 2 - 46, 26, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\select_character_ver3\\balloon.bmp"))), false);
 
     std::vector<std::string> lines;
-    WrapPlainText(LookupMessage(MSI_CREATE_CHARACTER), lines, 0x14);
+    WrapPlainText(LookupMessage(MSI_CREATE_CHARACTER), lines, 20);
     for (unsigned index = 0; index < lines.size(); ++index) {
-      this->DrawCenteredText(0x21, index * 0xd + 0x22, lines[index].c_str(), 0x5c, 0, 0xb, 0xffffff, 0);
+      this->DrawCenteredText(33, index * 13 + 34, lines[index].c_str(), 92, 0, 11, 0xffffff, 0);
     }
   }
 
@@ -3637,7 +3641,7 @@ void UISlotBmpButton::Paint() {
         if (this->m_inRange) {
           this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\select_character_ver3\\buyslot_add_ons.bmp"))), true);
         } else {
-          this->DrawBitmap(0x13, 0x19, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\Add_Ons.bmp"))), false);
+          this->DrawBitmap(19, 25, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\Add_Ons.bmp"))), false);
         }
       }
 
@@ -3658,12 +3662,12 @@ void UISlotBmpButton::Paint() {
         const std::string time = FormatOwnedString(LookupMessage(MSI_DATE_HH_MM_SS), date.hour, date.minute, date.second);
 #if defined(RODECOMP_PORT)
         if (!countdown) {
-          this->DrawTextAt(0x4f - this->TextWidth(period.c_str(), 0, 0, 0xb, 0, 0) / 2, 0x28, period.c_str(), 0, 0, 0xb, color, 0, 0);
+          this->DrawTextAt(79 - this->TextWidth(period.c_str(), 0, 0, 11, 0, 0) / 2, 40, period.c_str(), 0, 0, 11, color, 0, 0);
         }
 #else
-        this->DrawTextAt(0x4f - this->TextWidth(period.c_str(), 0, 0, 0xb, 0, 0) / 2, 0x28, period.c_str(), 0, 0, 0xb, color, 0, 0);
+        this->DrawTextAt(79 - this->TextWidth(period.c_str(), 0, 0, 11, 0, 0) / 2, 40, period.c_str(), 0, 0, 11, color, 0, 0);
 #endif
-        this->DrawTextAt(0x4f - this->TextWidth(time.c_str(), 0, 0, 0xb, 0, 0) / 2, 0x34, time.c_str(), 0, 0, 0xb, color, 0, 0);
+        this->DrawTextAt(79 - this->TextWidth(time.c_str(), 0, 0, 11, 0, 0) / 2, 52, time.c_str(), 0, 0, 11, color, 0, 0);
       }
     }
   }

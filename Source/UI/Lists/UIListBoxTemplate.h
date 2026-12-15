@@ -106,8 +106,6 @@ public:
 
 class CUIMonsterInfo : public CUIListItem {
 public:
-  // OFFSET: 0x009D9FA0
-  // FUNCTION: fn_48633
   ~CUIMonsterInfo() override = default;
   __declspec(noinline) CUIMonsterInfo();
   void OnCreate(int width, int height) override;
@@ -362,11 +360,10 @@ public:
   // INLINED
   bool SelectIndex(int index) {
     this->scrollBar->SetPosition(this->rowHeight * index);
-    for (T* item : this->items) {
-      if (item->index == index) {
-        this->SelectItem(item);
-        return true;
-      }
+    auto it = std::find_if(this->items.begin(), this->items.end(), [index](T* item) { return index == item->index; });
+    if (it != this->items.end()) {
+      this->SelectItem(*it);
+      return true;
     }
     return false;
   }

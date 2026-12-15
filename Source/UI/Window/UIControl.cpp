@@ -962,83 +962,6 @@ void CUITextButton::SetShadow(bool enabled, std::uint32_t color) {
   this->shadowColor = color;
 }
 
-// OFFSET: 0x009E2CE0
-// FUNCTION: fn_14407
-void CUIBasicButton::Resize(int width, int height) {
-  UIWindow::Resize(width, height);
-  this->LoadSkin(0);
-}
-
-// OFFSET: 0x009E1DE0
-// FUNCTION: fn_14403
-void CUIBasicButton::Create(int width, int height) {
-  this->defaultWidth = width;
-  this->SetAlign(6, 6);
-  this->Resize(width, height);
-  this->OnCreate(width, height);
-  this->OnInit();
-}
-
-// OFFSET: 0x009E1F90
-// FUNCTION: fn_14405
-void CUIBasicButton::Paint() {
-  this->ClearSurface(0xFFFF00FF);
-  CBitmapRes* left;
-  if (this->disabled) {
-    left = this->disabledLeft;
-  } else {
-    left = this->leftImages[this->state];
-  }
-  CBitmapRes* middle;
-  if (this->disabled) {
-    middle = this->disabledMiddle;
-  } else {
-    middle = this->middleImages[this->state];
-  }
-  CBitmapRes* right;
-  if (this->disabled) {
-    right = this->disabledRight;
-  } else {
-    right = this->rightImages[this->state];
-  }
-  int x = 0;
-  const int end = this->geometry.width - (right ? right->image.width : 0);
-
-  if (left) {
-    this->DrawBitmap(0, 0, left, false);
-    x = left->image.width;
-  }
-
-  if (middle) {
-    for (; x < end; x += middle->image.width) {
-      this->DrawBitmap(x, 0, middle, false);
-    }
-  }
-
-  if (right) {
-    this->DrawBitmap(this->geometry.width - right->image.width, 0, right, false);
-  }
-
-  this->DrawLabel();
-}
-
-// OFFSET: 0x009E20B0
-// FUNCTION: fn_14406
-void CUIBasicButton::LoadSkin(bool resolveSkin) {
-  this->leftImages[0] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_out_left.bmp", resolveSkin));
-  this->leftImages[1] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_press_left.bmp", resolveSkin));
-  this->leftImages[2] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_over_left.bmp", resolveSkin));
-  this->disabledLeft = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_disable_left.bmp", resolveSkin));
-  this->middleImages[0] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_out_mid.bmp", resolveSkin));
-  this->middleImages[1] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_press_mid.bmp", resolveSkin));
-  this->middleImages[2] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_over_mid.bmp", resolveSkin));
-  this->disabledMiddle = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_disable_mid.bmp", resolveSkin));
-  this->rightImages[0] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_out_right.bmp", resolveSkin));
-  this->rightImages[1] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_press_right.bmp", resolveSkin));
-  this->rightImages[2] = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_over_right.bmp", resolveSkin));
-  this->disabledRight = CResPtr<CBitmapRes>(this->LoadBitmapResource("유저인터페이스\\basic_interface\\btn_disable_right.bmp", resolveSkin));
-}
-
 // OFFSET: 0x009F26B0
 // FUNCTION: fn_14718
 void CUIThumb::LoadSkin(bool resolveSkin) {
@@ -1252,25 +1175,28 @@ void CUIEditCtrl::Invalidate() {
 void CUIStaticImage::Paint() {
   this->ClearSurface(0xFFFF00FF);
 
-  CBitmapRes* res = this->image;
-  if (!res) {
+  if (this->image == nullptr) {
     return;
   }
 
-  const bool transparent = this->transparent != 0;
   if (100 != this->scale) {
-    const float factor = static_cast<float>(this->scale) / 100.0f;
-    const int height = static_cast<int>(static_cast<float>(res->image.height) * factor);
-    const int width = static_cast<int>(static_cast<float>(res->image.width) * factor);
-    if (transparent) {
-      this->DrawAuxiliaryScaled(1, 0, 0, width, height, res, 1, false);
+    if (this->transparent) {
+      this->DrawAuxiliaryScaled(
+        1, 0, 0, static_cast<int>(this->image->image.width * (this->scale / 100.0f)),
+        static_cast<int>(this->image->image.height * (this->scale / 100.0f)), this->image, 1, false
+      );
     } else {
-      this->DrawBitmapScaled(0, 0, width, height, res, 0);
+      this->DrawBitmapScaled(
+        0, 0, static_cast<int>(this->image->image.width * (this->scale / 100.0f)),
+        static_cast<int>(this->image->image.height * (this->scale / 100.0f)), this->image, 0
+      );
     }
-  } else if (transparent) {
-    this->DrawAuxiliary(1, 0, 0, res, true, false);
   } else {
-    this->DrawBitmap(0, 0, res, false);
+    if (this->transparent) {
+      this->DrawAuxiliary(1, 0, 0, this->image, true, false);
+    } else {
+      this->DrawBitmap(0, 0, this->image, false);
+    }
   }
 }
 
@@ -1576,55 +1502,6 @@ void CUICheckBox::OnLBtnUp(int, int) {
   if (this == g_windowMgr.Capture()) {
     g_windowMgr.ReleaseCapture();
   }
-}
-
-// OFFSET: 0x009E89B0
-// FUNCTION: fn_14495
-bool CUIRadioItem::IsChecked() {
-  return this->radioButton->checked;
-}
-
-// OFFSET: 0x009E9120
-// FUNCTION: fn_45737
-void CUIRadioItem::SetChecked(bool checked, bool notify) {
-  CUIRadioButton* button = this->radioButton;
-  button->checked = checked;
-  if (notify && button->onCheck) {
-    button->onCheck(checked);
-  }
-  button->Invalidate();
-}
-
-// OFFSET: 0x009E89C0
-// FUNCTION: fn_45573
-void CUIRadioItem::OnCreate(int width, int height) {
-  this->radioButton = new CUIRadioButton(CUIRadioButton::CheckBoxInit);
-  this->radioButton->SetSize(12, 12);
-  this->radioButton->SetOnSelect([this](CUIRadioButton* button) {
-    if (this->parent) {
-      for (UIWindow* child : this->parent->m_children) {
-        CUIRadioItem* item = dynamic_cast<CUIRadioItem*>(child);
-        if (item) {
-          item->SetChecked(this == item, false);
-        }
-      }
-    }
-    if (this->onSelect) {
-      this->onSelect(this);
-    }
-  });
-  CUIRadioButton* button = this->radioButton;
-  button->disabled = 0;
-  button->Invalidate();
-  {
-    // GLOBAL: gl_25961
-    // GLOBAL: gl_25962
-    // GLOBAL: gl_25963
-    // GLOBAL: gl_25964
-    this->radioButton->SetImages(std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x2BAD156DE3E1F9D9ULL)), std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\radiobtn_on.bmp", 0xF161095D0DE18F95ULL)), std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0xEDC74F6D13DF71EFULL)), std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x758F1D0B4F7705B9ULL)));
-  }
-  this->SetChecked(true, false);
-  this->AddChild(this->radioButton);
 }
 
 // OFFSET: 0x009E7D60
@@ -2658,15 +2535,20 @@ void CUIResizer::OnMouseMove(int x, int y) {
   x = y;
   this->ToScreen(screenX, x);
 
-  const int rows = static_cast<int>(std::round(static_cast<float>(x - this->startPosition.y) / static_cast<float>(this->stepY)) * static_cast<float>(this->stepY));
-  int width = static_cast<int>(std::round(static_cast<float>(screenX - this->startPosition.x) / static_cast<float>(this->stepX)) * static_cast<float>(this->stepX)) + this->startSize.x;
+  const auto snappedDistance = [](int offset, int step) {
+    return static_cast<int>(std::round(static_cast<float>(offset) / step) * step);
+  };
+  Extent delta;
+  delta.y = snappedDistance(x - this->startPosition.y, this->stepY);
+  delta.x = snappedDistance(screenX - this->startPosition.x, this->stepX);
+  int width = this->startSize.x + delta.x;
   if (this->maxWidth < width) {
     width = this->maxWidth;
   } else if (width < this->minWidth) {
     width = this->minWidth;
   }
 
-  int height = rows + this->startSize.y;
+  int height = this->startSize.y + delta.y;
   if (this->maxHeight < height) {
     height = this->maxHeight;
   } else if (height < this->minHeight) {
@@ -2894,10 +2776,6 @@ CUIRadioButton::~CUIRadioButton() = default;
 // OFFSET: 0x009E1840
 // FUNCTION: fn_14396
 CUITextButton::~CUITextButton() = default;
-
-// OFFSET: 0x009E1730
-// FUNCTION: fn_14395
-CUIBasicButton::~CUIBasicButton() = default;
 
 namespace AdventureGuide {
 
@@ -3247,35 +3125,6 @@ void CUITextButton::DrawLabel() {
   );
 }
 
-// OFFSET: 0x009E1E20
-// FUNCTION: fn_14404
-void CUIBasicButton::DrawLabel() {
-  if (this->displayText.size() == 0) {
-    return;
-  }
-
-  if (this->disabled) {
-    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, 12, 0xE2E2E2, 0, 0);
-    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, 12, 0x6F6F6F, 0, 0);
-    return;
-  }
-
-  switch (this->state) {
-  case BUTTON_STATE_NORMAL:
-    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, 12, 0xD7D7D7, 0, 0);
-    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, 12, 0, 0, 0);
-    break;
-  case BUTTON_STATE_HOVER:
-    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, 12, 0xFFFFFF, 0, 0);
-    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, 12, 0, 0, 0);
-    break;
-  case BUTTON_STATE_PRESSED:
-    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, 12, 0xC7A796, 0, 0);
-    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, 12, 0, 0, 0);
-    break;
-  }
-}
-
 // OFFSET: 0x009F0980
 // FUNCTION: fn_14669
 void CUIStaticText::Paint() {
@@ -3377,16 +3226,6 @@ CUITextButton::CUITextButton()
   this->textColors[2] = 0;
 }
 
-// OFFSET: 0x009E1250
-// FUNCTION: fn_14394
-CUIBasicButton::CUIBasicButton()
-    : CUITextButton(), enabledState(0), defaultWidth(0), leftImages(), disabledLeft(), middleImages(), disabledMiddle(), rightImages(),
-      disabledRight() {
-  this->textColors[0] = 0;
-  this->textColors[1] = 0;
-  this->textColors[2] = 0;
-}
-
 // OFFSET: 0x009E9F00
 // FUNCTION: fn_14513
 void CUITextViewer::OnCreate(int width, int height) {
@@ -3415,23 +3254,6 @@ void CUITextViewer::OnCreate(int width, int height) {
     }
   });
   this->AddChild(this->scrollBar);
-}
-
-// OFFSET: 0x009E2D10
-// FUNCTION: fn_14408
-void CUIBasicButton::SetAutoWidth(bool enabled) {
-  this->enabledState = enabled;
-  if (enabled) {
-    const int width = this->TextWidth(this->text.c_str(), 0, 0, 12, 0, 0) + 8;
-    if (width > this->geometry.width) {
-      this->Resize(width, this->geometry.height);
-    }
-    this->SetFitText(false);
-  } else {
-    this->Resize(this->defaultWidth, this->geometry.height);
-    this->SetFitText(true);
-  }
-  this->SetText(this->text);
 }
 
 // OFFSET: 0x009ED570
@@ -3484,10 +3306,14 @@ const char* UIWindow::ClipTextToWidth(const char* text, int maxWidth, int family
   if (width > maxWidth) {
     int bytes = 0;
     int total = 0;
-    const char* source = text;
     const char* current = text;
     const char* end = text + std::strlen(text);
 
+    if (current >= end) {
+      return text;
+    }
+
+    maxWidth -= ellipsisWidth;
     while (current < end) {
       const int previous = bytes;
       const char* start = current;
@@ -3496,7 +3322,7 @@ const char* UIWindow::ClipTextToWidth(const char* text, int maxWidth, int family
       const int stepWidth = MeasureTextWidth(this, start, step, family, height, bold, 0);
       bytes += step;
       total += stepWidth;
-      if (total > maxWidth - ellipsisWidth) {
+      if (total > maxWidth) {
         bytes = previous;
         break;
       }
@@ -3504,10 +3330,10 @@ const char* UIWindow::ClipTextToWidth(const char* text, int maxWidth, int family
 
     if (bytes > 0) {
       char* buffer = new char[bytes + 1];
-      std::memcpy(buffer, source, bytes);
+      std::memcpy(buffer, text, bytes);
       buffer[bytes] = '\0';
       // GLOBAL: gl_24797
-      static std::string clipped;
+      static std::string clipped = "";
       clipped = buffer + std::string("...");
       delete[] buffer;
       return clipped.c_str();
@@ -3587,8 +3413,11 @@ CUIFrameWnd* CUIRegisterMgr::Create(int key) {
   if (window->m_ownsBackgroundColor) {
     auto position = this->windowPositions.find(key);
     if (this->windowPositions.end() != position) {
-      RECT bounds{0, 0, g_renderer->viewport.width - window->geometry.width, g_renderer->viewport.height - window->geometry.height};
-      if (PtInRect(&bounds, position->second)) {
+      const BOOL onScreen = [&] {
+        RECT bounds{0, 0, g_renderer->viewport.width - window->geometry.width, g_renderer->viewport.height - window->geometry.height};
+        return PtInRect(&bounds, position->second);
+      }();
+      if (onScreen) {
         window->Move(position->second.x, position->second.y);
       }
     }
@@ -3596,7 +3425,7 @@ CUIFrameWnd* CUIRegisterMgr::Create(int key) {
 
   if (window->m_ownsBorderColor) {
     auto size = this->windowSizes.find(key);
-    if (size != this->windowSizes.end()) {
+    if (this->windowSizes.end() != size) {
       window->Grow(size->second.cx - window->geometry.width, size->second.cy - window->geometry.height);
     }
   }
@@ -3791,7 +3620,8 @@ void CUITextViewer::AddLine(const std::string& text) {
         this->AddLineChild(child);
       }
     }
-    const int visibleHeight = this->geometry.height - this->paddingBottom - this->paddingTop;
+    const int bottom = this->paddingBottom;
+    const int visibleHeight = this->geometry.height - bottom - this->paddingTop;
     this->contentHeight += lineInfo.m_height;
     this->scrollBar->Move(this->geometry.width - this->scrollBar->geometry.width, 0);
     this->scrollBar->SetTotal(this->contentHeight);
@@ -3808,9 +3638,7 @@ void CUITextViewer::AddLine(const std::string& text) {
 void CUITextViewer::AddLineChild(UIWindow* child) {
   child->Move(child->geometry.x, child->geometry.y + this->contentHeight);
   this->AddChildFront(child);
-  const int x = child->geometry.x;
-  const int y = child->geometry.y;
-  this->childPositions[child] = POINT{x, y};
+  this->childPositions[child] = {child->geometry.x, child->geometry.y};
 }
 
 // OFFSET: 0x009D8E30

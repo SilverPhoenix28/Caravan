@@ -92,16 +92,17 @@ void GameSettingsUI::CUIGroupSkin::OnCreate(int width, int height) {
   this->m_title->SetOutline(0, 0xFFFFFF);
   this->AddChild(this->m_title);
 
-  this->m_combo = new CUIComboBox<CUIComboItem, std::string>();
-  this->m_combo->Create(162, 16, 5);
-  this->m_combo->SetButton(std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x192D654D29337BE5ULL)), std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0xB3E307A5F753D5E3ULL)),
+  auto& combo = this->m_combo;
+  combo = new CUIComboBox<CUIComboItem, std::string>();
+  combo->Create(162, 16, 5);
+  combo->SetButton(std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x192D654D29337BE5ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0xB3E307A5F753D5E3ULL)),
                    std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x0B23D10F2F49D72BULL)), std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x136F2F9915D1DBCFULL)));
-  this->m_combo->Move(110, 9);
-  this->m_combo->SetOnSelect([this](CUIComboItem* item, const std::string& name) { this->OnSelect(item, name); });
-  this->m_combo->SetItemBinder([this](CUIComboItem* item, const std::string& name) {
+  combo->Move(110, 9);
+  combo->SetOnSelect([this](CUIComboItem* item, const std::string& name) { this->OnSelect(item, name); });
+  combo->SetItemBinder([this](CUIComboItem* item, const std::string& name) {
     this->BindItem(item, name);
   });
-  this->AddChild(this->m_combo);
+  this->AddChild(combo);
 }
 
 // OFFSET: 0x00A344D0
@@ -2680,61 +2681,65 @@ void GameSettingsUI::CUIGroupFullscreen::OnCreate(int width, int height) {
 // OFFSET: 0x00A259E0
 // FUNCTION: fn_15395
 void GameSettingsUI::CUIGroupGraphics::OnCreate(int width, int height) {
-  this->m_title = new CUIStaticText();
-  this->m_title->SetSize(130, 13);
-  this->m_title->Move(19, 12);
-  this->m_title->SetText(OBFUSCATE_TEXT("그래픽 장치 설정", 0xCB3FBD4183DB8323ULL));
-  this->m_title->SetFitText(0);
-  this->m_title->SetAlign(0, 0);
-  this->m_title->SetFont(std::string(OBFUSCATE_TEXT("Gulim", 0x7FCD77F9C7CBD14DULL)));
-  this->m_title->SetFontHeight(12);
-  this->m_title->SetBold(1);
-  this->m_title->SetColor(0);
-  this->m_title->SetShadow(0, 0xFFFFFF);
-  this->m_title->SetOutline(0, 0xFFFFFF);
-  this->AddChild(this->m_title);
+  auto& title = this->m_title;
+  title = new CUIStaticText();
+  title->SetSize(130, 13);
+  title->Move(19, 12);
+  title->SetText(OBFUSCATE_TEXT("그래픽 장치 설정", 0xCB3FBD4183DB8323ULL));
+  title->SetFitText(0);
+  title->SetAlign(0, 0);
+  title->SetFont(std::string(OBFUSCATE_TEXT("Gulim", 0x7FCD77F9C7CBD14DULL)));
+  title->SetFontHeight(12);
+  title->SetBold(1);
+  title->SetColor(0);
+  title->SetShadow(0, 0xFFFFFF);
+  title->SetOutline(0, 0xFFFFFF);
+  this->AddChild(title);
 
-  this->m_adapterCombo = new CUIComboBox<CUIComboItem, RenderAdapter>();
-  this->m_adapterCombo->Create(162, 16, 5);
-  this->m_adapterCombo->SetButton(
+  auto& adapterCombo = this->m_adapterCombo;
+  adapterCombo = new CUIComboBox<CUIComboItem, RenderAdapter>();
+  adapterCombo->Create(162, 16, 5);
+  adapterCombo->SetButton(
       OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x0753A7E1EFA9E139ULL),
       OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x7FC1015DFFCF6D19ULL),
       OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x474DC581D5E98357ULL),
       OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x3F557BE333F95F6DULL));
-  this->m_adapterCombo->Move(150, 9);
-  this->m_adapterCombo->SetOnSelect([this](CUIComboItem* item, const RenderAdapter& adapter) { this->OnAdapterSelect(item, adapter); });
-  this->m_adapterCombo->SetItemBinder([this](CUIComboItem* item, const RenderAdapter& adapter) {
+  adapterCombo->Move(150, 9);
+  adapterCombo->SetOnSelect([this](CUIComboItem* item, const RenderAdapter& adapter) { this->OnAdapterSelect(item, adapter); });
+  adapterCombo->SetItemBinder([this](CUIComboItem* item, const RenderAdapter& adapter) {
     this->BindAdapterItem(item, adapter);
   });
-  this->AddChild(this->m_adapterCombo);
+  this->AddChild(adapterCombo);
 
-  this->m_modeText = new CUIStaticText();
-  this->m_modeText->SetSize(130, 13);
-  this->m_modeText->Move(19, 44);
-  this->m_modeText->SetText(OBFUSCATE_TEXT("그래픽 해상도 설정", 0x5B8F49AF09390D1BULL));
-  this->m_modeText->SetFitText(0);
-  this->m_modeText->SetAlign(0, 0);
-  this->m_modeText->SetFont(std::string(OBFUSCATE_SOURCE_TEXT("Gulim", 0x3B915119EFD523EFULL)));
-  this->m_modeText->SetFontHeight(12);
-  this->m_modeText->SetBold(1);
-  this->m_modeText->SetColor(0);
-  this->m_modeText->SetShadow(0, 0xFFFFFF);
-  this->m_modeText->SetOutline(0, 0xFFFFFF);
-  this->AddChild(this->m_modeText);
+  auto& modeText = this->m_modeText;
+  modeText = new CUIStaticText();
+  modeText->SetSize(130, 13);
+  modeText->Move(19, 44);
+  modeText->SetText(OBFUSCATE_TEXT("그래픽 해상도 설정", 0x5B8F49AF09390D1BULL));
+  modeText->SetFitText(0);
+  modeText->SetAlign(0, 0);
+  modeText->SetFont(std::string(OBFUSCATE_DECRYPT(0x3B915119EFD523EFULL, OBFUSCATE_SOURCE_ARRAY_CHAR("Gulim", 0x3B915119EFD523EFULL))));
+  modeText->SetFontHeight(12);
+  modeText->SetBold(1);
+  modeText->SetColor(0);
+  modeText->SetShadow(0, 0xFFFFFF);
+  modeText->SetOutline(0, 0xFFFFFF);
+  this->AddChild(modeText);
 
-  this->m_modeCombo = new CUIComboBox<CUIComboItem, DisplayMode>();
-  this->m_modeCombo->Create(162, 16, 5);
-  this->m_modeCombo->SetButton(
+  auto& modeCombo = this->m_modeCombo;
+  modeCombo = new CUIComboBox<CUIComboItem, DisplayMode>();
+  modeCombo->Create(162, 16, 5);
+  modeCombo->SetButton(
       OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x6DED3DD1CF75AD9BULL),
       OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x49C3759B77DBD3C1ULL),
       OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x1BF915E1F37DFDFDULL),
       OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x01FF9313695DD9DFULL));
-  this->m_modeCombo->Move(150, 41);
-  this->m_modeCombo->SetOnSelect([this](CUIComboItem* item, const DisplayMode& mode) { this->OnModeSelect(item, mode); });
-  this->m_modeCombo->SetItemBinder([this](CUIComboItem* item, const DisplayMode& mode) {
+  modeCombo->Move(150, 41);
+  modeCombo->SetOnSelect([this](CUIComboItem* item, const DisplayMode& mode) { this->OnModeSelect(item, mode); });
+  modeCombo->SetItemBinder([this](CUIComboItem* item, const DisplayMode& mode) {
     this->BindModeItem(item, mode);
   });
-  this->AddChild(this->m_modeCombo);
+  this->AddChild(modeCombo);
 }
 
 // OFFSET: 0x00A27130
@@ -2754,16 +2759,17 @@ void GameSettingsUI::CUIGroupGraphicsAPI::OnCreate(int width, int height) {
   this->m_title->SetOutline(0, 0xFFFFFF);
   this->AddChild(this->m_title);
 
-  this->m_combo = new CUIComboBox<CUIComboItem, RenderBackend>();
-  this->m_combo->Create(162, 16, 5);
-  this->m_combo->SetButton(std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x4F637DC51307B759ULL)), std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x2DCB7567394DC1ABULL)),
+  auto& combo = this->m_combo;
+  combo = new CUIComboBox<CUIComboItem, RenderBackend>();
+  combo->Create(162, 16, 5);
+  combo->SetButton(std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x4F637DC51307B759ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x2DCB7567394DC1ABULL)),
                            std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0xB39FA7917BCFBB8DULL)), std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\basic_interface\\txtbox_btn_a.bmp", 0x8D1D0FF1AF2B13F7ULL)));
-  this->m_combo->Move(150, 9);
-  this->m_combo->SetOnSelect([this](CUIComboItem* item, const RenderBackend& backend) { this->OnSelect(item, backend); });
-  this->m_combo->SetItemBinder([this](CUIComboItem* item, const RenderBackend& backend) {
+  combo->Move(150, 9);
+  combo->SetOnSelect([this](CUIComboItem* item, const RenderBackend& backend) { this->OnSelect(item, backend); });
+  combo->SetItemBinder([this](CUIComboItem* item, const RenderBackend& backend) {
     this->BindItem(item, backend);
   });
-  this->AddChild(this->m_combo);
+  this->AddChild(combo);
 }
 
 // OFFSET: 0x00A27D00
@@ -2782,22 +2788,23 @@ void GameSettingsUI::CUIGroupLogInOut::OnCreate(int width, int height) {
   this->m_title->SetShadow(0, 0xFFFFFF);
   this->m_title->SetOutline(0, 0xFFFFFF);
   this->AddChild(this->m_title);
-  this->m_onButton = new CUIRadioButton();
-  this->m_onButton->SetSize(12, 12);
-  this->m_onButton->Move(110, 12);
-  this->m_onButton->SetOnSelect([this](CUIRadioButton* button) { this->OnSelect(button); });
+  auto& onButton = this->m_onButton;
+  onButton = new CUIRadioButton();
+  onButton->SetSize(12, 12);
+  onButton->Move(110, 12);
+  onButton->SetOnSelect([this](CUIRadioButton* button) { this->OnSelect(button); });
   {
     auto* const onButton = this->m_onButton;
     onButton->disabled = 0;
     onButton->Invalidate();
   }
-  this->m_onButton->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x7321C3814F8799E1ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_on.bmp", 0x7941D76335CFA14FULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x33133B977BCD03CDULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x2FEB8739E5975BD1ULL)));
+  onButton->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x7321C3814F8799E1ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_on.bmp", 0x7941D76335CFA14FULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x33133B977BCD03CDULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x2FEB8739E5975BD1ULL)));
   {
     auto* const onButton = this->m_onButton;
     onButton->checked = false;
     onButton->Invalidate();
   }
-  this->AddChild(this->m_onButton);
+  this->AddChild(onButton);
   this->m_onText = new CUIStaticText();
   this->m_onText->SetSize(100, 12);
   this->m_onText->Move(127, 12);
@@ -2811,22 +2818,23 @@ void GameSettingsUI::CUIGroupLogInOut::OnCreate(int width, int height) {
   this->m_onText->SetShadow(0, 0xFFFFFF);
   this->m_onText->SetOutline(0, 0xFFFFFF);
   this->AddChild(this->m_onText);
-  this->m_offButton = new CUIRadioButton();
-  this->m_offButton->SetSize(12, 12);
-  this->m_offButton->Move(205, 12);
-  this->m_offButton->SetOnSelect([this](CUIRadioButton* button) { this->OnSelect(button); });
+  auto& offButton = this->m_offButton;
+  offButton = new CUIRadioButton();
+  offButton->SetSize(12, 12);
+  offButton->Move(205, 12);
+  offButton->SetOnSelect([this](CUIRadioButton* button) { this->OnSelect(button); });
   {
     auto* const offButton = this->m_offButton;
     offButton->disabled = 0;
     offButton->Invalidate();
   }
-  this->m_offButton->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x234977DDB54BC71DULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_on.bmp", 0xEF6D1D893F2B2DC5ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x39A39F87DD5F535BULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x6FE153231D879777ULL)));
+  offButton->SetImages(std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x234977DDB54BC71DULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_on.bmp", 0xEF6D1D893F2B2DC5ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x39A39F87DD5F535BULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\radiobtn_off.bmp", 0x6FE153231D879777ULL)));
   {
     auto* const offButton = this->m_offButton;
     offButton->checked = false;
     offButton->Invalidate();
   }
-  this->AddChild(this->m_offButton);
+  this->AddChild(offButton);
   this->m_offText = new CUIStaticText();
   this->m_offText->SetSize(100, 12);
   this->m_offText->Move(222, 12);
@@ -3386,13 +3394,15 @@ void GameSettingsUI::CUIListPage::LoadOptions(int tab) {
 // OFFSET: 0x00A43BF0
 // FUNCTION: fn_16047
 void GameSettingsUI::CUIListPage::RefreshOptions() {
-  for (CUIOptionItem* item : this->m_optionList->items) {
-    if (!item->geometry.visible) {
-      continue;
+  if (!this->m_optionList->items.empty()) {
+    for (CUIOptionItem* item : this->m_optionList->items) {
+      if (!item->geometry.visible) {
+        continue;
+      }
+      CUICheckBox* check = item->m_check;
+      check->checked = IsServiceOption(item->m_optionId) ^ g_serviceOptions.Get(item->m_optionId);
+      check->Invalidate();
     }
-    CUICheckBox* check = item->m_check;
-    check->checked = IsServiceOption(item->m_optionId) ^ g_serviceOptions.Get(item->m_optionId);
-    check->Invalidate();
   }
   this->RefreshHotkeyLabels();
 }

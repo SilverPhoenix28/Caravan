@@ -46,6 +46,7 @@
 #include "Render/DeviceContext/DCSurface.h"
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -5197,9 +5198,10 @@ void CRagEffect::TexturedSlashCross(const char* name) {
     this->scene.lastPrim->state.slots[index].vecBNow.y = static_cast<float>(ClampedRandom(5)) + (this->placement.position.y - g_projectionDepthOffset);
     this->scene.lastPrim->state.slots[index].rotStart = static_cast<std::int16_t>(ClampedRandom(360));
     this->scene.lastPrim->state.slots[index].riseAngle = static_cast<std::int16_t>(index);
-    this->scene.lastPrim->state.slots[index].height[1] = 1.5f;
-    this->scene.lastPrim->state.slots[index].flag1[0] = 0;
-    this->scene.lastPrim->state.slots[index].flag1[3] = 1;
+    int slot = index;
+    this->scene.lastPrim->state.slots[slot].height[1] = 1.5f;
+    this->scene.lastPrim->state.slots[slot].flag1[0] = 0;
+    this->scene.lastPrim->state.slots[slot].flag1[3] = 1;
   }
 }
 
@@ -5417,7 +5419,9 @@ void CRagEffect::FirstAid() {
 // OFFSET: 0x00C51D80
 // FUNCTION: fn_20191
 void CRagEffect::GRANDCROSS2(char flag) {
-  CopyVector(this->placement.position, this->state.parent->placement.position);
+  this->placement.position.x = this->state.parent->placement.position.x;
+  this->placement.position.y = this->state.parent->placement.position.y;
+  this->placement.position.z = this->state.parent->placement.position.z;
   if (this->state.stateCnt != 0) {
     return;
   }
@@ -7363,9 +7367,11 @@ void CRagEffect::TexturedSpreadFlat(const char* name, char kind) {
     this->scene.lastPrim->state.slots[index].alphaT = 0;
     this->scene.lastPrim->state.slots[index].riseAngle = 90;
 
-    for (unsigned int step = 0; step < 21; ++step) {
-      this->scene.lastPrim->state.slots[index].height[step] = 0.0f;
-      this->scene.lastPrim->state.slots[index].flag1[step] = 0;
+    int heightSlot = index;
+    int flagSlot = index;
+    for (int step = 0; step < 21; ++step) {
+      this->scene.lastPrim->state.slots[heightSlot].height[step] = 0.0f;
+      this->scene.lastPrim->state.slots[flagSlot].flag1[step] = 0;
     }
 
     this->scene.lastPrim->state.slots[index].vecTPre.x = 0.0f;
@@ -7942,7 +7948,7 @@ void CRagEffect::TexturedDescendingRings(const char* name, char flag) {
     this->scene.lastPrim->state.slots[i].distance = 20.0f;
     this->scene.lastPrim->state.slots[i].flag1[2] = 2;
     float height = this->placement.position.y;
-    EffectPrimitiveSlot& slot = this->scene.lastPrim->state.slots[i];
+    EffectPrimitiveSlot* slots = this->scene.lastPrim->state.slots;
     if (i == 0) {
       height -= 30.0f;
     } else if (i == 1) {
@@ -7952,7 +7958,7 @@ void CRagEffect::TexturedDescendingRings(const char* name, char flag) {
     } else {
       height -= 0.0f;
     }
-    slot.vecBPre.y = height;
+    slots[i].vecBPre.y = height;
 
     this->scene.lastPrim->state.slots[i].fullDisplayAngle = 215;
     this->scene.lastPrim->state.slots[i].height[8] = 0.0f;
@@ -7982,20 +7988,20 @@ void CRagEffect::TexturedQuadSpiral(const char* name) {
   this->scene.lastPrim->state.size = TEI_RECT_WHITE_ALPHA_BLEND;
 
   for (long long i = 0; i < 4; ++i) {
-    this->scene.lastPrim->state.slots[i].life = 1;
-    this->scene.lastPrim->state.slots[i].process = 0;
-    this->scene.lastPrim->state.slots[i].fullDisplayAngle = 360;
-    this->scene.lastPrim->state.slots[i].maxHeight = 25.0f;
-    this->scene.lastPrim->state.slots[i].riseAngle = 80;
-    this->scene.lastPrim->state.slots[i].rotStart = static_cast<std::int16_t>(i * 90);
-    this->scene.lastPrim->state.slots[i].alphaB = 0;
-    this->scene.lastPrim->state.slots[i].alphaT = 5;
-    this->scene.lastPrim->state.slots[i].distance = static_cast<float>(i) + g_projectionDepthNumerator;
-    this->scene.lastPrim->state.slots[i].vecBNow.y = 0.0f;
+    this->scene.lastPrim->state.slots[static_cast<int>(i)].life = 1;
+    this->scene.lastPrim->state.slots[static_cast<int>(i)].process = 0;
+    this->scene.lastPrim->state.slots[static_cast<int>(i)].fullDisplayAngle = 360;
+    this->scene.lastPrim->state.slots[static_cast<int>(i)].maxHeight = 25.0f;
+    this->scene.lastPrim->state.slots[static_cast<int>(i)].riseAngle = 80;
+    this->scene.lastPrim->state.slots[static_cast<int>(i)].rotStart = static_cast<std::int16_t>(i * 90);
+    this->scene.lastPrim->state.slots[static_cast<int>(i)].alphaB = 0;
+    this->scene.lastPrim->state.slots[static_cast<int>(i)].alphaT = 5;
+    this->scene.lastPrim->state.slots[static_cast<int>(i)].distance = static_cast<float>(i) + g_projectionDepthNumerator;
+    this->scene.lastPrim->state.slots[static_cast<int>(i)].vecBNow.y = 0.0f;
     this->scene.lastPrim->state.accel = 99.0f;
     for (long long j = 0; j < 21; ++j) {
-      this->scene.lastPrim->state.slots[i].height[j] = 0.0f;
-      this->scene.lastPrim->state.slots[i].flag1[j] = 0;
+      this->scene.lastPrim->state.slots[static_cast<int>(i)].height[j] = 0.0f;
+      this->scene.lastPrim->state.slots[static_cast<int>(i)].flag1[j] = 0;
     }
   }
 }
@@ -8167,6 +8173,7 @@ void CRagEffect::FrostSplash(int, int) {
     this->scene.lastPrim->state.slots[index].fullDisplayAngle = static_cast<std::int16_t>(static_cast<int>(this->state.param[1]));
     this->scene.lastPrim->state.slots[index].fullDisplayAngle %= 360;
     const std::int16_t angle = this->scene.lastPrim->state.slots[index].fullDisplayAngle;
+
     if (this->state.param[0] < 10.0f) {
       this->state.param[0] = 10.0f;
     }
@@ -8197,12 +8204,12 @@ void CRagEffect::FrostSplash(int, int) {
     this->scene.lastPrim->state.slots[index].vecBPre.z = scale * this->scene.lastPrim->state.slots[index].vecBPre.z;
     this->scene.lastPrim->state.slots[index].vecBPre.y = scale * this->scene.lastPrim->state.slots[index].vecBPre.y;
     {
-      const float cosine = g_cosTable[angle];
-      const float sine = g_sinTable[angle];
       const float z = this->scene.lastPrim->state.slots[index].vecBPre.z;
       const float x = this->scene.lastPrim->state.slots[index].vecBPre.x;
-      this->scene.lastPrim->state.slots[index].vecBPre.x = cosine * x - sine * z;
-      this->scene.lastPrim->state.slots[index].vecBPre.z = sine * x + cosine * z;
+      const float cosValue = g_cosTable[angle];
+      const float sinValue = g_sinTable[angle];
+      this->scene.lastPrim->state.slots[index].vecBPre.x = cosValue * x - sinValue * z;
+      this->scene.lastPrim->state.slots[index].vecBPre.z = sinValue * x + cosValue * z;
     }
 
     this->scene.lastPrim->state.slots[index].vecBNow.x = static_cast<float>(ClampedRandom(45) - 22);
@@ -8216,12 +8223,12 @@ void CRagEffect::FrostSplash(int, int) {
     this->scene.lastPrim->state.slots[index].vecBNow.z = scale * this->scene.lastPrim->state.slots[index].vecBNow.z;
     this->scene.lastPrim->state.slots[index].vecBNow.y = scale * this->scene.lastPrim->state.slots[index].vecBNow.y;
     {
-      const float cosine = g_cosTable[angle];
-      const float sine = g_sinTable[angle];
       const float z = this->scene.lastPrim->state.slots[index].vecBNow.z;
       const float x = this->scene.lastPrim->state.slots[index].vecBNow.x;
-      this->scene.lastPrim->state.slots[index].vecBNow.x = cosine * x - sine * z;
-      this->scene.lastPrim->state.slots[index].vecBNow.z = sine * x + cosine * z;
+      const float cosValue = g_cosTable[angle];
+      const float sinValue = g_sinTable[angle];
+      this->scene.lastPrim->state.slots[index].vecBNow.x = cosValue * x - sinValue * z;
+      this->scene.lastPrim->state.slots[index].vecBNow.z = sinValue * x + cosValue * z;
     }
 
     this->scene.lastPrim->state.slots[index].vecTPre.x = static_cast<float>(ClampedRandom(45) - 22);
@@ -8235,12 +8242,12 @@ void CRagEffect::FrostSplash(int, int) {
     this->scene.lastPrim->state.slots[index].vecTPre.z = scale * this->scene.lastPrim->state.slots[index].vecTPre.z;
     this->scene.lastPrim->state.slots[index].vecTPre.y = scale * this->scene.lastPrim->state.slots[index].vecTPre.y;
     {
-      const float cosValue = g_cosTable[angle];
-      const float sinValue = g_sinTable[angle];
-      const float z = this->scene.lastPrim->state.slots[index].vecTPre.z;
       const float x = this->scene.lastPrim->state.slots[index].vecTPre.x;
-      this->scene.lastPrim->state.slots[index].vecTPre.x = x * cosValue - z * sinValue;
-      this->scene.lastPrim->state.slots[index].vecTPre.z = x * sinValue + z * cosValue;
+      const float cosValue = g_cosTable[angle];
+      const float z = this->scene.lastPrim->state.slots[index].vecTPre.z;
+      const float sinValue = g_sinTable[angle];
+      this->scene.lastPrim->state.slots[index].vecTPre.x = cosValue * x - sinValue * z;
+      this->scene.lastPrim->state.slots[index].vecTPre.z = sinValue * x + cosValue * z;
     }
 
     this->scene.lastPrim->state.slots[index].vecTNow.x = static_cast<float>(ClampedRandom(45) - 22);
@@ -8254,12 +8261,12 @@ void CRagEffect::FrostSplash(int, int) {
     this->scene.lastPrim->state.slots[index].vecTNow.z = scale * this->scene.lastPrim->state.slots[index].vecTNow.z;
     this->scene.lastPrim->state.slots[index].vecTNow.y = scale * this->scene.lastPrim->state.slots[index].vecTNow.y;
     {
-      const float cosValue = g_cosTable[angle];
-      const float sinValue = g_sinTable[angle];
-      const float z = this->scene.lastPrim->state.slots[index].vecTNow.z;
       const float x = this->scene.lastPrim->state.slots[index].vecTNow.x;
-      this->scene.lastPrim->state.slots[index].vecTNow.x = x * cosValue - z * sinValue;
-      this->scene.lastPrim->state.slots[index].vecTNow.z = x * sinValue + z * cosValue;
+      const float cosValue = g_cosTable[angle];
+      const float z = this->scene.lastPrim->state.slots[index].vecTNow.z;
+      const float sinValue = g_sinTable[angle];
+      this->scene.lastPrim->state.slots[index].vecTNow.x = cosValue * x - sinValue * z;
+      this->scene.lastPrim->state.slots[index].vecTNow.z = sinValue * x + cosValue * z;
     }
 
     this->scene.lastPrim->state.slots[index].flag1[0] = 2;
@@ -8579,9 +8586,10 @@ void CRagEffect::TexturedQuadRing(std::int16_t baseAlpha, const char* name, char
   this->scene.lastPrim->state.slots[3].vecBNow.y = 0.0f;
 
   for (int i = 0; i < 4; ++i) {
+    int slot = i;
     for (int j = 0; j < 21; ++j) {
-      this->scene.lastPrim->state.slots[i].height[j] = 0.0f;
-      this->scene.lastPrim->state.slots[i].flag1[j] = 0;
+      this->scene.lastPrim->state.slots[slot].height[j] = 0.0f;
+      this->scene.lastPrim->state.slots[slot].flag1[j] = 0;
     }
 
     if (this->state.duration <= 60) {
@@ -9010,31 +9018,32 @@ void CRagEffect::ScatterItemIcons(char kind) {
   }
 
   for (int i = 0; i < 4; ++i) {
-    this->scene.lastPrim->state.slots[i].life = 1;
-    this->scene.lastPrim->state.slots[i].process = 0;
-    this->scene.lastPrim->state.slots[i].height[7] = 3.0f;
-    this->scene.lastPrim->state.slots[i].fullDisplayAngle = static_cast<std::int16_t>(ClampedRandom(360));
-    this->scene.lastPrim->state.slots[i].alphaB = 0;
-    this->scene.lastPrim->state.slots[i].flag1[0] = 0;
-    this->scene.lastPrim->state.slots[i].rotStart = static_cast<std::int16_t>(static_cast<std::int16_t>(this->state.duration) - 50);
-    this->scene.lastPrim->state.slots[i].vecBNow.x = static_cast<float>(ClampedRandom(160) - 80);
-    this->scene.lastPrim->state.slots[i].vecBNow.z = static_cast<float>(ClampedRandom(160) - 80);
+    int slot = i;
+    this->scene.lastPrim->state.slots[slot].life = 1;
+    this->scene.lastPrim->state.slots[slot].process = 0;
+    this->scene.lastPrim->state.slots[slot].height[7] = 3.0f;
+    this->scene.lastPrim->state.slots[slot].fullDisplayAngle = static_cast<std::int16_t>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[slot].alphaB = 0;
+    this->scene.lastPrim->state.slots[slot].flag1[0] = 0;
+    this->scene.lastPrim->state.slots[slot].rotStart = static_cast<std::int16_t>(static_cast<std::int16_t>(this->state.duration) - 50);
+    this->scene.lastPrim->state.slots[slot].vecBNow.x = static_cast<float>(ClampedRandom(160) - 80);
+    this->scene.lastPrim->state.slots[slot].vecBNow.z = static_cast<float>(ClampedRandom(160) - 80);
     C3dAttr* terrain = g_modeMgr.GetGameMode()->scene->terrain;
     const int drop = ClampedRandom(66);
-    this->scene.lastPrim->state.slots[i].vecBNow.y =
+    this->scene.lastPrim->state.slots[slot].vecBNow.y =
       terrain->Height(
-        this->scene.lastPrim->state.slots[i].vecBNow.x + this->placement.position.x, this->scene.lastPrim->state.slots[i].vecBNow.z + this->placement.position.z
+        this->scene.lastPrim->state.slots[slot].vecBNow.x + this->placement.position.x, this->scene.lastPrim->state.slots[slot].vecBNow.z + this->placement.position.z
       ) -
       g_fireflyModeFive - static_cast<float>(drop);
-    this->scene.lastPrim->state.slots[i].vecBNow.x = this->placement.position.x + this->scene.lastPrim->state.slots[i].vecBNow.x;
-    this->scene.lastPrim->state.slots[i].vecBNow.z = this->placement.position.z + this->scene.lastPrim->state.slots[i].vecBNow.z;
-    this->scene.lastPrim->state.slots[i].height[0] = static_cast<float>(ClampedRandom(360));
-    this->scene.lastPrim->state.slots[i].height[1] = static_cast<float>(ClampedRandom(360));
-    this->scene.lastPrim->state.slots[i].height[2] = static_cast<float>(ClampedRandom(360));
-    this->scene.lastPrim->state.slots[i].height[3] = static_cast<float>(ClampedRandom(360));
-    this->scene.lastPrim->state.slots[i].distance = static_cast<float>(ClampedRandom(11)) * 0.1f + 3.0f;
-    this->scene.lastPrim->state.slots[i].height[8] = static_cast<float>(ClampedRandom(360));
-    this->scene.lastPrim->state.slots[i].flag1[2] = FIELD_PANEL_REVERSED_WHITE;
+    this->scene.lastPrim->state.slots[slot].vecBNow.x = this->placement.position.x + this->scene.lastPrim->state.slots[slot].vecBNow.x;
+    this->scene.lastPrim->state.slots[slot].vecBNow.z = this->placement.position.z + this->scene.lastPrim->state.slots[slot].vecBNow.z;
+    this->scene.lastPrim->state.slots[slot].height[0] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[slot].height[1] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[slot].height[2] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[slot].height[3] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[slot].distance = static_cast<float>(ClampedRandom(11)) * 0.1f + 3.0f;
+    this->scene.lastPrim->state.slots[slot].height[8] = static_cast<float>(ClampedRandom(360));
+    this->scene.lastPrim->state.slots[slot].flag1[2] = FIELD_PANEL_REVERSED_WHITE;
   }
 }
 
@@ -11429,6 +11438,7 @@ void CRagEffect::TexturedPulseKind(const char* name, char kind) {
   this->scene.lastPrim->state.textures = new CTexture*[this->scene.lastPrim->state.totalTexture];
   this->scene.lastPrim->state.textures[0] = g_texMgr.Load(name, 0, false, true, false);
   this->scene.lastPrim->state.size = 1.0f;
+  int type = kind;
   for (int ec = 0; ec < 1; ++ec) {
     this->scene.lastPrim->state.slots[ec].life = 1;
     this->scene.lastPrim->state.slots[ec].process = 0;
@@ -11436,9 +11446,9 @@ void CRagEffect::TexturedPulseKind(const char* name, char kind) {
 
     if (kind == 0) {
       if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF) != 0) {
-        this->scene.lastPrim->state.slots[ec].maxHeight = 10.0f;
+        this->scene.lastPrim->state.slots[ec].maxHeight = g_projectionDepthOffset;
       } else {
-        this->scene.lastPrim->state.slots[ec].maxHeight = 50.0f;
+        this->scene.lastPrim->state.slots[ec].maxHeight = g_effectHoverBaseAlpha;
       }
       this->scene.lastPrim->state.slots[ec].rotStart = 0;
       this->scene.lastPrim->state.slots[ec].alphaB = 30;
@@ -11455,8 +11465,8 @@ void CRagEffect::TexturedPulseKind(const char* name, char kind) {
     } else if (kind == 2) {
       this->scene.lastPrim->state.slots[ec].maxHeight = 32.0f;
       this->scene.lastPrim->state.slots[ec].rotStart = 0;
-      this->scene.lastPrim->state.slots[ec].alphaT = 29999;
       this->scene.lastPrim->state.slots[ec].alphaB = 30;
+      this->scene.lastPrim->state.slots[ec].alphaT = 29999;
       this->scene.lastPrim->state.slots[ec].height[0] = 2.5f;
       this->scene.lastPrim->state.slots[ec].height[1] = 2.5f;
     } else if (kind == 3) {
@@ -11464,25 +11474,26 @@ void CRagEffect::TexturedPulseKind(const char* name, char kind) {
       this->scene.lastPrim->state.slots[ec].rotStart = 0;
       this->scene.lastPrim->state.slots[ec].height[0] = 2.5f;
       this->scene.lastPrim->state.slots[ec].height[1] = 2.5f;
-    } else if (kind == 4) {
-      this->scene.lastPrim->state.slots[ec].rotStart = 0;
-      this->scene.lastPrim->state.slots[ec].maxHeight = 16.0f;
-      this->scene.lastPrim->state.slots[ec].alphaB = 120;
-      this->scene.lastPrim->state.slots[ec].alphaT = 1880;
-      this->scene.lastPrim->state.slots[ec].height[0] = 2.5f;
-      this->scene.lastPrim->state.slots[ec].height[1] = 2.5f;
-    } else {
-      this->scene.lastPrim->state.slots[ec].rotStart = 0;
-      this->scene.lastPrim->state.slots[ec].height[0] = 2.5f;
-      this->scene.lastPrim->state.slots[ec].height[1] = 2.5f;
+    } else if (static_cast<unsigned int>(kind) >= 4) {
+      if (kind == 4) {
+        this->scene.lastPrim->state.slots[ec].maxHeight = 16.0f;
+        this->scene.lastPrim->state.slots[ec].rotStart = 0;
+        this->scene.lastPrim->state.slots[ec].alphaB = 120;
+        this->scene.lastPrim->state.slots[ec].alphaT = 1880;
+        this->scene.lastPrim->state.slots[ec].height[0] = 2.5f;
+        this->scene.lastPrim->state.slots[ec].height[1] = 2.5f;
+        this->scene.lastPrim->state.slots[ec].height[2] = 0.0f;
+        this->scene.lastPrim->state.slots[ec].height[3] = static_cast<float>(type);
+        this->scene.lastPrim->state.slots[ec].height[4] = static_cast<float>(ClampedRandom(50));
+      } else {
+        this->scene.lastPrim->state.slots[ec].rotStart = 0;
+        this->scene.lastPrim->state.slots[ec].height[0] = 2.5f;
+        this->scene.lastPrim->state.slots[ec].height[1] = 2.5f;
+      }
     }
 
     this->scene.lastPrim->state.slots[ec].height[2] = 0.0f;
-    this->scene.lastPrim->state.slots[ec].height[3] = static_cast<float>(kind);
-    if (kind == 4) {
-      this->scene.lastPrim->state.slots[ec].height[4] = static_cast<float>(ClampedRandom(50));
-    }
-
+    this->scene.lastPrim->state.slots[ec].height[3] = static_cast<float>(type);
     this->scene.lastPrim->state.slots[ec].height[5] = 0.0f;
     this->scene.lastPrim->state.slots[ec].height[6] = 0.0f;
   }
@@ -15100,21 +15111,25 @@ void CRagEffect::RenderAniClip(EZeffectClip* clip, const EZeffectTransform* tran
   const int blue = static_cast<unsigned char>(static_cast<int>(transform->crB));
   const std::uint32_t color = ((((((static_cast<int>(transform->crA) << 8) + red) << 8) + green) << 8) + blue);
 
-  for (int i = 0; i < 4; ++i) {
-    vertices[i].diffuse = color;
-  }
+  vertices[0].diffuse = color;
+  vertices[1].diffuse = color;
+  vertices[2].diffuse = color;
+  vertices[3].diffuse = color;
 
-  for (int i = 0; i < 4; ++i) {
-    vertices[i].specular = 0xFFFFFFFF;
-  }
+  vertices[0].specular = 0xFFFFFFFF;
+  vertices[1].specular = 0xFFFFFFFF;
+  vertices[2].specular = 0xFFFFFFFF;
+  vertices[3].specular = 0xFFFFFFFF;
 
-  for (int i = 0; i < 4; ++i) {
-    vertices[i].z = 3.102122e-05f;
-  }
+  vertices[0].z = 3.102122e-05f;
+  vertices[1].z = 3.102122e-05f;
+  vertices[2].z = 3.102122e-05f;
+  vertices[3].z = 3.102122e-05f;
 
-  for (int i = 0; i < 4; ++i) {
-    vertices[i].rhw = rhw;
-  }
+  vertices[0].rhw = rhw;
+  vertices[1].rhw = rhw;
+  vertices[2].rhw = rhw;
+  vertices[3].rhw = rhw;
 
   primitive->texture = texture;
   primitive->sourceBlend = transform->srcalpha;
@@ -15159,8 +15174,10 @@ __declspec(safebuffers) void CRagEffect::SandScatter() {
 void CRagEffect::SendMsg(
   CGameObject* sender, int messageLow, int messageHigh, std::int64_t first, int secondLow, int secondHigh, int thirdLow, int thirdHigh
 ) {
-  const std::int64_t message = static_cast<std::int64_t>(static_cast<std::uint64_t>(static_cast<std::uint32_t>(messageHigh)) << 32 | static_cast<std::uint32_t>(messageLow));
-  const std::int64_t second = static_cast<std::int64_t>(static_cast<std::uint64_t>(static_cast<std::uint32_t>(secondHigh)) << 32 | static_cast<std::uint32_t>(secondLow));
+  const int messageParts[] = {messageLow, messageHigh};
+  const std::int64_t message = std::bit_cast<std::int64_t>(messageParts);
+  const int secondParts[] = {secondLow, secondHigh};
+  const std::int64_t second = std::bit_cast<std::int64_t>(secondParts);
 
   switch (message) {
   case AM_CHILD_DEAD:
@@ -15168,12 +15185,9 @@ void CRagEffect::SendMsg(
       if (sender == nullptr) {
         break;
       }
-      auto it = this->primList.begin();
-      const auto end = this->primList.end();
-      while (it != end) {
-        const auto child = it++;
-        if (static_cast<CGameObject*>(*child) == sender) {
-          this->primList.erase(child);
+      for (auto it = this->primList.begin(), end = this->primList.end(); it != end; ++it) {
+        if (static_cast<CGameObject*>(*it) == sender) {
+          this->primList.erase(it);
           return;
         }
       }
@@ -15455,11 +15469,17 @@ void CRagEffect::StatusIconColumn() {
       }
 
       bool known = false;
-      for (int index = 0; index < foundCount; ++index) {
-        if (g_session.m_statusIconIds[index] == id) {
-          known = true;
-          break;
-        }
+      if (foundCount > 0) {
+        int index = 0;
+        int* ids = g_session.m_statusIconIds - 1;
+        do {
+          ++ids;
+          ++index;
+          if (id == *ids) {
+            known = true;
+            break;
+          }
+        } while (index < foundCount);
       }
 
       if (known) {
@@ -15730,10 +15750,9 @@ void CRagEffect::VioletRingCloud(char type) {
     this->scene.lastPrim->state.slots[1].riseAngle = 90;
     this->scene.lastPrim->state.slots[1].alphaT = 1400;
     this->scene.lastPrim->state.slots[1].vecBNow.y = 0.0f;
-    int slot1 = 1;
     for (i = 0; i < 21; ++i) {
-      this->scene.lastPrim->state.slots[slot1].height[i] = 0.0f;
-      this->scene.lastPrim->state.slots[slot1].flag1[i] = 1;
+      this->scene.lastPrim->state.slots[1].height[i] = 0.0f;
+      this->scene.lastPrim->state.slots[1].flag1[i] = 1;
     }
 
     this->scene.lastPrim->state.slots[2].life = 1;
@@ -15841,9 +15860,10 @@ void CRagEffect::VioletRingCloud(char type) {
     this->scene.lastPrim->state.slots[0].distance = 9.0f;
     this->scene.lastPrim->state.slots[0].riseAngle = 90;
     this->scene.lastPrim->state.slots[0].alphaT = 0;
+    int slot6 = 0;
     for (i = 0; i < 21; ++i) {
-      this->scene.lastPrim->state.slots[0].height[i] = 1.5f;
-      this->scene.lastPrim->state.slots[0].flag1[i] = 0;
+      this->scene.lastPrim->state.slots[slot6].height[i] = 1.5f;
+      this->scene.lastPrim->state.slots[slot6].flag1[i] = 0;
     }
 
     this->scene.lastPrim->state.slots[1].life = 1;
@@ -16109,9 +16129,10 @@ void CRagEffect::TexturedRisingRing(const char* name) {
     this->scene.lastPrim->state.slots[3].maxHeight = this->scene.lastPrim->state.slots[3].distance;
     this->scene.lastPrim->state.slots[3].riseAngle = 50;
     this->scene.lastPrim->state.slots[3].vecBNow.y = 0.0f;
+    int slot3 = 3;
     for (int i = 0; i < 21; ++i) {
-      this->scene.lastPrim->state.slots[3].height[i] = 0.0f;
-      this->scene.lastPrim->state.slots[3].flag1[i] = 0;
+      this->scene.lastPrim->state.slots[slot3].height[i] = 0.0f;
+      this->scene.lastPrim->state.slots[slot3].flag1[i] = 0;
     }
   }
 
@@ -16268,9 +16289,10 @@ bool CRagEffect::TexturedRisingRingStages(const char* name, char level) {
       stored()->state.slots[0].riseAngle = 90;
       stored()->state.slots[0].alphaT = 3080;
       stored()->state.slots[0].vecBNow.y = 0.0f;
+      int flagSlot = 0;
       for (int i = 0; i < 21; ++i) {
         stored()->state.slots[0].height[i] = 0.0f;
-        stored()->state.slots[0].flag1[i] = 0;
+        stored()->state.slots[flagSlot].flag1[i] = 0;
       }
 
       stored()->state.slots[1].life = 1;
@@ -16443,43 +16465,44 @@ void CRagEffect::Cloud11Burst(char kind) {
     this->scene.lastPrim->state.size = TEI_RECT_WHITE_ADDITIVE;
   }
 
-  for (int i = 0; i < 4; ++i) {
-    this->scene.lastPrim->state.slots[i].life = 1;
-    this->scene.lastPrim->state.slots[i].process = 0;
-    this->scene.lastPrim->state.slots[i].fullDisplayAngle = 30;
+  int slot = 0;
+  for (int i = 0; i < 4; ++i, ++slot) {
+    this->scene.lastPrim->state.slots[slot].life = 1;
+    this->scene.lastPrim->state.slots[slot].process = 0;
+    this->scene.lastPrim->state.slots[slot].fullDisplayAngle = 30;
 
     if (kind == 1) {
-      this->scene.lastPrim->state.slots[i].maxHeight = static_cast<float>(i) * 2.0f + 3.0f;
+      this->scene.lastPrim->state.slots[slot].maxHeight = static_cast<float>(i) * 2.0f + 3.0f;
     } else if (kind == 2) {
-      this->scene.lastPrim->state.slots[i].maxHeight = 48.0f - static_cast<float>(i) * 5.0f;
+      this->scene.lastPrim->state.slots[slot].maxHeight = 48.0f - static_cast<float>(i) * 5.0f;
     } else if (kind == 3) {
-      this->scene.lastPrim->state.slots[i].maxHeight = 28.0f - static_cast<float>(i) * 5.0f;
+      this->scene.lastPrim->state.slots[slot].maxHeight = 28.0f - static_cast<float>(i) * 5.0f;
     } else {
-      this->scene.lastPrim->state.slots[i].maxHeight = static_cast<float>(i) * 2.0f + 5.0f;
+      this->scene.lastPrim->state.slots[slot].maxHeight = static_cast<float>(i) * 2.0f + 5.0f;
     }
 
-    this->scene.lastPrim->state.slots[i].rotStart = static_cast<std::int16_t>(i * 90);
-    this->scene.lastPrim->state.slots[i].alphaB = 0;
+    this->scene.lastPrim->state.slots[slot].rotStart = static_cast<std::int16_t>(i * 90);
+    this->scene.lastPrim->state.slots[slot].alphaB = 0;
 
     if (kind >= 2) {
-      this->scene.lastPrim->state.slots[i].alphaT = 2;
+      this->scene.lastPrim->state.slots[slot].alphaT = 2;
       if (kind == 2) {
-        this->scene.lastPrim->state.slots[i].distance = 14.0f - static_cast<float>(i) * 2.0f;
+        this->scene.lastPrim->state.slots[slot].distance = 14.0f - static_cast<float>(i) * 2.0f;
       } else if (kind == 3) {
-        this->scene.lastPrim->state.slots[i].distance = 6.0f - static_cast<float>(i);
+        this->scene.lastPrim->state.slots[slot].distance = 6.0f - static_cast<float>(i);
       } else {
-        this->scene.lastPrim->state.slots[i].distance = static_cast<float>(ClampedRandomAtZero(101)) * 0.03f + 4.5f;
+        this->scene.lastPrim->state.slots[slot].distance = static_cast<float>(ClampedRandomAtZero(101)) * 0.03f + 4.5f;
       }
     } else {
-      this->scene.lastPrim->state.slots[i].alphaT = 1;
-      this->scene.lastPrim->state.slots[i].distance = kind == 1 ? static_cast<float>(ClampedRandomAtZero(101)) * 0.01f + 2.5f : static_cast<float>(ClampedRandomAtZero(101)) * 0.03f + 4.5f;
+      this->scene.lastPrim->state.slots[slot].alphaT = 1;
+      this->scene.lastPrim->state.slots[slot].distance = kind == 1 ? static_cast<float>(ClampedRandomAtZero(101)) * 0.01f + 2.5f : static_cast<float>(ClampedRandomAtZero(101)) * 0.03f + 4.5f;
     }
 
-    this->scene.lastPrim->state.slots[i].riseAngle = static_cast<std::int16_t>(ClampedRandomAtZero(21) + 80);
+    this->scene.lastPrim->state.slots[slot].riseAngle = static_cast<std::int16_t>(ClampedRandomAtZero(21) + 80);
 
     for (int j = 0; j < 21; ++j) {
-      this->scene.lastPrim->state.slots[i].height[j] = 1.0f;
-      this->scene.lastPrim->state.slots[i].flag1[j] = 0;
+      this->scene.lastPrim->state.slots[slot].height[j] = 1.0f;
+      this->scene.lastPrim->state.slots[slot].flag1[j] = 0;
     }
   }
 }
@@ -18843,7 +18866,8 @@ void CRagEffect::FreezingCircle(char kind) {
       this->scene.lastPrim->state.slots[i].vecBPre.x = static_cast<float>(ClampedRandom(15) - 8);
       this->scene.lastPrim->state.slots[i].vecBPre.z = static_cast<float>(ClampedRandom(15) - 8);
     } else if (kind == 6) {
-      this->scene.lastPrim->state.slots[i].vecBPre.x = static_cast<float>(ClampedRandom(35) - 17);
+      const int offsetX = ClampedRandom(35) - 17;
+      this->scene.lastPrim->state.slots[i].vecBPre.x = static_cast<float>(offsetX);
       this->scene.lastPrim->state.slots[i].vecBPre.z = 0.0f;
     } else {
       this->scene.lastPrim->state.slots[i].vecBPre.x = 0.0f;
@@ -19997,7 +20021,10 @@ bool CRagEffect::OnProcess3() {
       PlayEffectWaveAt(*this, "effect\\mon_맹룡과강.wav", 0.0f);
     }
     {
-      const int count = g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF) ? 6 : 20;
+      int count = 20;
+      if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
+        count = 6;
+      }
       for (int index = 0; index < count; ++index) {
         this->TexturedScatter("effect\\alpha_center.tga", 2);
       }
@@ -20450,22 +20477,7 @@ bool CRagEffect::OnProcess3() {
     this->TexturedSprayKind("유저인터페이스\\item\\수제초콜렛.bmp", 5.0f, 1);
     break;
   case EF_RG_COIN6:
-    if (this->state.stateCnt != 1) {
-      if (this->state.stateCnt != 11) {
-        if (this->state.stateCnt != 21) {
-          if (this->state.stateCnt == 31) {
-            this->placement.position = this->state.parent->placement.position;
-            PlayEffectWaveAt(*this, "effect\\복호격.wav", 0.0f);
-          }
-        } else {
-          this->placement.position = this->state.parent->placement.position;
-          PlayEffectWaveAt(*this, "effect\\복호격.wav", 0.0f);
-        }
-      } else {
-        this->placement.position = this->state.parent->placement.position;
-        PlayEffectWaveAt(*this, "effect\\복호격.wav", 0.0f);
-      }
-    } else {
+    if (this->state.stateCnt == 1 || this->state.stateCnt == 11 || this->state.stateCnt == 21 || this->state.stateCnt == 31) {
       this->placement.position = this->state.parent->placement.position;
       PlayEffectWaveAt(*this, "effect\\복호격.wav", 0.0f);
     }
@@ -20963,9 +20975,11 @@ bool CRagEffect::OnProcess3() {
     if (this->state.stateCnt == 5 || this->state.stateCnt == 20 || this->state.stateCnt == 35 || this->state.stateCnt == 50 || this->state.stateCnt == 65) {
       this->placement.position = this->state.parent->placement.position;
       g_modeMgr.GetGameMode();
-      g_soundMgr->PlayWave(
-        "effect\\T_날라차기.wav", 0.0f, this->state.stateCnt <= 50 ? static_cast<float>(5 - this->state.stateCnt) : -50.0f, 0.0f, 250, 40, 1.0f, 0
-      );
+      if (this->state.stateCnt <= 50) {
+        g_soundMgr->PlayWave("effect\\T_날라차기.wav", 0.0f, static_cast<float>(5 - this->state.stateCnt), 0.0f, 250, 40, 1.0f, 0);
+      } else {
+        g_soundMgr->PlayWave("effect\\T_날라차기.wav", 0.0f, -50.0f, 0.0f, 250, 40, 1.0f, 0);
+      }
     }
     break;
   case EF_POTION_BERSERK2:
@@ -22257,9 +22271,11 @@ bool CRagEffect::OnProcess3() {
     if (this->state.stateCnt == 5 || this->state.stateCnt == 20 || this->state.stateCnt == 35 || this->state.stateCnt == 50 || this->state.stateCnt == 65) {
       this->placement.position = this->state.parent->placement.position;
       g_modeMgr.GetGameMode();
-      g_soundMgr->PlayWave(
-        "effect\\T_날라차기.wav", 0.0f, this->state.stateCnt <= 50 ? static_cast<float>(5 - this->state.stateCnt) : -50.0f, 0.0f, 250, 40, 1.0f, 0
-      );
+      if (this->state.stateCnt <= 50) {
+        g_soundMgr->PlayWave("effect\\T_날라차기.wav", 0.0f, static_cast<float>(5 - this->state.stateCnt), 0.0f, 250, 40, 1.0f, 0);
+      } else {
+        g_soundMgr->PlayWave("effect\\T_날라차기.wav", 0.0f, -50.0f, 0.0f, 250, 40, 1.0f, 0);
+      }
     }
     this->TexturedSlashLevel("effect\\270바람.tga", 0);
     this->TexturedSlashLevel("effect\\270바람.tga", 1);
@@ -22494,7 +22510,10 @@ bool CRagEffect::OnProcess3() {
     }
     break;
   case EF_NC_MAGMA_ERUPTION:
-    return this->ProcessEZ2STR(0.0f, -25.0f, 0.0f);
+    if (!this->ProcessEZ2STR(0.0f, -25.0f, 0.0f)) {
+      return false;
+    }
+    break;
   case EF_LG_KINGS_GRACE:
     this->placement.position = this->state.parent->placement.position;
     if (this->state.stateCnt == 0) {
@@ -22663,9 +22682,11 @@ bool CRagEffect::OnProcess3() {
     if (this->state.stateCnt == 5 || this->state.stateCnt == 20 || this->state.stateCnt == 35 || this->state.stateCnt == 50 || this->state.stateCnt == 65) {
       this->placement.position = this->state.parent->placement.position;
       g_modeMgr.GetGameMode();
-      g_soundMgr->PlayWave(
-        "effect\\T_날라차기.wav", 0.0f, this->state.stateCnt <= 50 ? static_cast<float>(5 - this->state.stateCnt) : -50.0f, 0.0f, 250, 40, 1.0f, 0
-      );
+      if (this->state.stateCnt <= 50) {
+        g_soundMgr->PlayWave("effect\\T_날라차기.wav", 0.0f, static_cast<float>(5 - this->state.stateCnt), 0.0f, 250, 40, 1.0f, 0);
+      } else {
+        g_soundMgr->PlayWave("effect\\T_날라차기.wav", 0.0f, -50.0f, 0.0f, 250, 40, 1.0f, 0);
+      }
     }
     this->TexturedSlashLevel("effect\\270바람.tga", 4);
     this->TexturedSlashLevel("effect\\270바람.tga", 5);
@@ -22783,7 +22804,10 @@ bool CRagEffect::OnProcess3() {
       this->placement.position = this->state.parent->placement.position;
       if (this->state.stateCnt % 40 == 0) {
         for (int index = 1; index < 4; ++index) {
-          const int distance = std::max(rand() % 17, 5);
+          int distance = rand() % 17;
+          if (distance < 5) {
+            distance = 5;
+          }
           matrix rotation;
           rotation.MakeYRotation(static_cast<float>(index) * 5.0f * 20.0f / 180.0f * 3.141592f);
           const float* m = rotation.values;
@@ -22792,17 +22816,17 @@ bool CRagEffect::OnProcess3() {
             m[1] * static_cast<float>(distance) + m[4] * offset.x + m[7] * offset.x + m[10] + this->placement.position.y,
             m[2] * static_cast<float>(distance) + m[5] * offset.x + m[8] * offset.x + m[11] + this->placement.position.z,
           };
-          int effectId = EF_NEW_JACKFROST_RUNE;
           if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
-            effectId = EF_MINEFFECT_JACKFROST_RUNE;
+            g_effectMgr->Spawn(0, EF_MINEFFECT_JACKFROST_RUNE, position, 0, -1, 0, 0);
+          } else {
+            g_effectMgr->Spawn(0, EF_NEW_JACKFROST_RUNE, position, 0, -1, 0, 0);
           }
-          g_effectMgr->Spawn(0, effectId, position, 0, -1, 0, 0);
         }
       }
       if (this->state.stateCnt == 0) {
-        this->scene.lastPrim = this->LaunchEffectPrim(PP_3DTEXTURE, offset);
-        this->scene.lastPrim->state.pattern |= 0x800;
+        this->scene.lastPrim = this->LaunchEffectPrim(PP_3DTEXTURE, vector3d{0.0f, 0.0f, 0.0f});
         this->scene.lastPrim->state.duration = this->state.duration;
+        this->scene.lastPrim->state.pattern |= 0x800;
         this->scene.lastPrim->state.longitude = 0.0f;
         this->scene.lastPrim->state.longSpeed = 2.5f;
         this->scene.lastPrim->state.roll = 90.0f;
@@ -23301,15 +23325,19 @@ bool CRagEffect::OnProcess3() {
     }
     break;
   case EF_FORCE_ANIM_27:
-    if (this->state.stateCnt == 5) {
+    switch (this->state.stateCnt) {
+    case 5: {
       EffectActor* parent = this->state.parent;
       this->placement.position = parent->placement.position;
       parent->render.state = ST_A_JUMPKICK;
       this->state.parent->SetFrameSequence(96, 5, 5, 96, 5, 1, 25, 0);
-    } else if (this->state.stateCnt == 35) {
+      break;
+    }
+    case 35:
       if (this->state.parent->render.state == ST_A_JUMPKICK) {
         this->state.parent->render.state = ST_ATTACK;
       }
+      break;
     }
     break;
   case EF_HEAL_BLUE_2:

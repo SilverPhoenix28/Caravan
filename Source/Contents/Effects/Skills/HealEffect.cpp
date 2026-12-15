@@ -435,6 +435,48 @@ void CHealEffect::SpawnParticles() {
   ++this->spawnTick;
 }
 
+// INLINED
+static __forceinline void SetHealSegment(CParticle* particle, EffectPoint* edge, int segment, int angle, float height) {
+  const int tilt = particle->phaseParameter;
+  const float cosine = g_cosTable[angle];
+  const float sine = g_sinTable[angle];
+  const float reachX = height * g_cosTable[tilt] * cosine;
+  const float rise = height * g_sinTable[tilt];
+  const float reachZ = height * g_cosTable[tilt] * sine;
+
+  EffectPoint points[2];
+  const float scale = particle->scale;
+  points[0].x = scale * cosine;
+  points[0].y = 0.0f;
+  points[0].z = scale * sine;
+  points[1].x = points[0].x + reachX;
+  points[1].y = 0.0f - rise;
+  points[1].z = reachZ + points[0].z;
+
+  particle->vertices[3].y = points[0].y;
+  particle->vertices[1].y = points[1].y;
+  particle->vertices[3].x = points[0].x;
+  particle->vertices[3].z = points[0].z;
+  particle->vertices[1].x = points[1].x;
+  particle->vertices[1].z = points[1].z;
+
+  if (segment != 0) {
+    particle->vertices[0].x = edge[1].x;
+    particle->vertices[0].y = edge[1].y;
+    particle->vertices[0].z = edge[1].z;
+    particle->vertices[2].x = edge[0].x;
+    particle->vertices[2].y = edge[0].y;
+    particle->vertices[2].z = edge[0].z;
+  }
+
+  edge[0].x = points[0].x;
+  edge[0].y = points[0].y;
+  edge[0].z = points[0].z;
+  edge[1].x = points[1].x;
+  edge[1].y = points[1].y;
+  edge[1].z = points[1].z;
+}
+
 // OFFSET: 0x00B68300
 // FUNCTION: fn_45996
 void CHealEffect::UpdateColumnParticle(CParticle* particle) {
@@ -450,45 +492,10 @@ void CHealEffect::UpdateColumnParticle(CParticle* particle) {
   }
   height = (std::max)(height, 0.0f);
 
-  const float baseAngle = particle->angle;
-  const int angle = static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / g_fireflyGroundOffset) * segment) + baseAngle) % 360;
-  const float tiltCos = g_cosTable[particle->phaseParameter];
-  const float cosine = g_cosTable[angle];
-  const float sine = g_sinTable[angle];
-  const float tiltSin = g_sinTable[particle->phaseParameter];
-  const float reach = height * tiltCos;
-  const float reachX = reach * cosine;
-  const float reachZ = reach * sine;
-  const float rise = height * tiltSin;
+  const int step = static_cast<int>(particle->angleParameter / g_fireflyGroundOffset);
+  const int angle = static_cast<int>(step * segment + particle->angle) % 360;
 
-  EffectPoint points[2];
-  const float bottomX = particle->scale * cosine;
-  const float bottomZ = particle->scale * sine;
-  const float topZ = reachZ + bottomZ;
-  const float topY = 0.0f - rise;
-  const float topX = bottomX + reachX;
-  particle->vertices[3].y = 0.0f;
-  particle->vertices[1].y = topY;
-  particle->vertices[3].x = bottomX;
-  particle->vertices[3].z = bottomZ;
-  particle->vertices[1].x = topX;
-  particle->vertices[1].z = topZ;
-
-  if (segment != 0) {
-    particle->vertices[0].x = this->columnEdge[1].x;
-    particle->vertices[0].y = this->columnEdge[1].y;
-    particle->vertices[0].z = this->columnEdge[1].z;
-    particle->vertices[2].x = this->columnEdge[0].x;
-    particle->vertices[2].y = this->columnEdge[0].y;
-    particle->vertices[2].z = this->columnEdge[0].z;
-  }
-
-  this->columnEdge[0].x = bottomX;
-  this->columnEdge[0].y = 0.0f;
-  this->columnEdge[0].z = bottomZ;
-  this->columnEdge[1].x = topX;
-  this->columnEdge[1].y = topY;
-  this->columnEdge[1].z = topZ;
+  SetHealSegment(particle, this->columnEdge, segment, angle, height);
 }
 
 // OFFSET: 0x00B684F0
@@ -506,45 +513,11 @@ void CHealEffect::UpdateConeParticle(CParticle* particle) {
   }
   height = (std::max)(height, 0.0f);
 
-  const float baseAngle = particle->angle;
-  const int angle = static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / g_fireflyGroundOffset) * segment) + baseAngle) % 360;
-  const float tiltCos = g_cosTable[particle->phaseParameter];
-  const float sine = g_sinTable[angle];
-  const float cosine = g_cosTable[angle];
-  const float tiltSin = g_sinTable[particle->phaseParameter];
-  const float reach = height * tiltCos;
-  const float reachX = reach * cosine;
-  const float reachZ = reach * sine;
-  const float rise = height * tiltSin;
+  const int step = static_cast<int>(particle->angleParameter / g_fireflyGroundOffset);
+  int angle = static_cast<int>(step * segment + particle->angle);
+  angle %= 360;
 
-  EffectPoint points[2];
-  const float bottomX = particle->scale * cosine;
-  const float bottomZ = particle->scale * sine;
-  const float topZ = bottomZ + reachZ;
-  const float topY = 0.0f - rise;
-  const float topX = reachX + bottomX;
-  particle->vertices[3].y = 0.0f;
-  particle->vertices[1].y = topY;
-  particle->vertices[3].x = bottomX;
-  particle->vertices[3].z = bottomZ;
-  particle->vertices[1].x = topX;
-  particle->vertices[1].z = topZ;
-
-  if (segment != 0) {
-    particle->vertices[0].x = this->coneEdge[1].x;
-    particle->vertices[0].y = this->coneEdge[1].y;
-    particle->vertices[0].z = this->coneEdge[1].z;
-    particle->vertices[2].x = this->coneEdge[0].x;
-    particle->vertices[2].y = this->coneEdge[0].y;
-    particle->vertices[2].z = this->coneEdge[0].z;
-  }
-
-  this->coneEdge[0].x = bottomX;
-  this->coneEdge[0].y = 0.0f;
-  this->coneEdge[0].z = bottomZ;
-  this->coneEdge[1].x = topX;
-  this->coneEdge[1].y = topY;
-  this->coneEdge[1].z = topZ;
+  SetHealSegment(particle, this->coneEdge, segment, angle, height);
 }
 
 // INLINED
@@ -583,24 +556,47 @@ void CHealEffect::ProcessCone(CParticle* particle) {
 
 // INLINED
 static __forceinline void UpdateSparkParticle(CParticle* particle, const int& effectId, const int& age, const int& segment) {
-  particle->angleParameter += particle->angleParameter - 5 >= 0 ? -5 : 355;
+  CParticle*& spark = particle;
+  spark->angleParameter += spark->angleParameter - 5 >= 0 ? -5 : 355;
 
-  int alpha = particle->alpha;
+  int alpha = spark->alpha;
   if (age <= 10) {
     alpha += 15;
   } else if (effectId != EF_HEAL) {
     if ((5 - segment) * 7 == age ||
         36 - segment * 7 == age) {
-      particle->SetTexture("effect\\pok3.tga");
+      spark->SetTexture("effect\\pok3.tga");
     } else {
-      particle->SetTexture("effect\\pok1.tga");
+      spark->SetTexture("effect\\pok1.tga");
     }
   }
-  alpha -= 3;
-  particle->alpha = alpha >= 0 ? alpha : 0;
+  const int faded = alpha - 3;
+  spark->alpha = faded >= 0 ? faded : 0;
 
-  const vector3d offset = {particle->offsetX - 0.0f, particle->offsetY - particle->animationParameter, particle->offsetZ - 0.0f};
-  particle->offset = offset;
+  const vector3d offset = {spark->offsetX - 0.0f, spark->offsetY - spark->animationParameter, spark->offsetZ - 0.0f};
+  spark->offset = offset;
+}
+
+// INLINED
+static __forceinline void UpdateProcessSparkParticle(CParticle* particle, const int& effectId, const int& age, const int& segment) {
+  CParticle*& spark = particle;
+  spark->angleParameter += spark->angleParameter < 5 ? 355 : -5;
+
+  int alpha = spark->alpha;
+  if (age <= 10) {
+    alpha += 15;
+  } else if (effectId != EF_HEAL) {
+    if ((5 - segment) * 7 == age ||
+        36 - segment * 7 == age) {
+      spark->SetTexture("effect\\pok3.tga");
+    } else {
+      spark->SetTexture("effect\\pok1.tga");
+    }
+  }
+  spark->alpha = alpha < 3 ? 0 : alpha - 3;
+
+  const vector3d offset = {spark->offsetX - 0.0f, spark->offsetY - spark->animationParameter, spark->offsetZ - 0.0f};
+  spark->offset = offset;
 }
 
 // OFFSET: 0x00B69060
@@ -609,7 +605,7 @@ void CHealEffect::ProcessSpark(CParticle* particle) {
   if (particle) {
     const int age = particle->elapsedFrames;
     const int segment = particle->columnIndex;
-    UpdateSparkParticle(particle, this->id, age, segment);
+    UpdateProcessSparkParticle(particle, this->id, age, segment);
   }
   this->UpdateParticleVertices(particle);
 }

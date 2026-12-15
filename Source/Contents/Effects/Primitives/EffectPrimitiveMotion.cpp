@@ -3052,53 +3052,53 @@ bool CEffectPrim::PrimAcidDemon() {
   const int m2 = 90 / middle;
 
   for (int ec = 0; ec < 4; ++ec) {
-    auto& slotsRef = this->state.slots;
-    if (slotsRef[ec].life == 1) {
-      slotsRef[ec].process += 1;
+  auto& slots = this->state.slots;
+    if (slots[ec].life == 1) {
+      slots[ec].process += 1;
 
       if (ec == 3) {
-        slotsRef[ec].rotStart = static_cast<std::int16_t>(slotsRef[3].rotStart + (2 + ClampedRandom(2)));
+        slots[ec].rotStart = static_cast<std::int16_t>(slots[3].rotStart + (2 + ClampedRandom(2)));
       } else {
-        slotsRef[ec].rotStart = static_cast<std::int16_t>(slotsRef[ec].rotStart + (4 + ClampedRandom(3)));
+        slots[ec].rotStart = static_cast<std::int16_t>(slots[ec].rotStart + (4 + ClampedRandom(3)));
       }
 
-      if (slotsRef[ec].rotStart >= 360) {
-        slotsRef[ec].rotStart -= 360;
+      if (slots[ec].rotStart >= 360) {
+        slots[ec].rotStart -= 360;
       }
 
-      if (slotsRef[ec].process >= 40) {
-        slotsRef[ec].alphaB -= 15;
-        if (slotsRef[ec].alphaB < 0) {
-          slotsRef[ec].alphaB = 0;
+      if (slots[ec].process >= 40) {
+        slots[ec].alphaB -= 15;
+        if (slots[ec].alphaB < 0) {
+          slots[ec].alphaB = 0;
         }
-      } else if (slotsRef[ec].process < 20) {
-        slotsRef[ec].alphaB += 5;
-        if (slotsRef[ec].alphaB > 80) {
-          slotsRef[ec].alphaB = 80;
+      } else if (slots[ec].process < 20) {
+        slots[ec].alphaB += 5;
+        if (slots[ec].alphaB > 80) {
+          slots[ec].alphaB = 80;
         }
       }
 
       if (ec == 3) {
-        slotsRef[ec].maxHeight *= 1.025f;
+        slots[ec].maxHeight *= 1.025f;
       } else {
-        slotsRef[ec].maxHeight *= 1.005f;
+        slots[ec].maxHeight *= 1.005f;
       }
 
       for (int i = 0; i < 21; ++i) {
         const int sinLimit = 90 + (i - middle) * m2;
 
-        if (slotsRef[ec].process <= 90) {
-          slotsRef[ec].height[i] = g_sinTable[sinLimit] * slotsRef[ec].maxHeight * g_sinTable[slotsRef[ec].process];
+        if (slots[ec].process <= 90) {
+          slots[ec].height[i] = g_sinTable[sinLimit] * slots[ec].maxHeight * g_sinTable[slots[ec].process];
         } else {
-          slotsRef[ec].flag1[i] = 1;
+          slots[ec].flag1[i] = 1;
         }
 
-        if (slotsRef[ec].height[i] > g_sinTable[sinLimit] * slotsRef[ec].maxHeight) {
-          slotsRef[ec].flag1[i] = 1;
+        if (slots[ec].height[i] > g_sinTable[sinLimit] * slots[ec].maxHeight) {
+          slots[ec].flag1[i] = 1;
         }
 
-        if (slotsRef[ec].height[i] < 0.0f) {
-          slotsRef[ec].height[i] = 0.0f;
+        if (slots[ec].height[i] < 0.0f) {
+          slots[ec].height[i] = 0.0f;
         }
       }
     }
@@ -4589,11 +4589,12 @@ void CEffectPrim::PrimPulseRing() {
     }
 
     const float mode = slot.height[3];
-    slot.fullDisplayAngle = static_cast<std::int16_t>(slot.fullDisplayAngle + 1);
-    if (slot.fullDisplayAngle >= 360) {
-      slot.fullDisplayAngle = static_cast<std::int16_t>(slot.fullDisplayAngle - 360);
+    const std::int16_t nextAngle = slot.fullDisplayAngle + 1;
+    slot.fullDisplayAngle = nextAngle;
+    if (nextAngle >= 360) {
+      slot.fullDisplayAngle = static_cast<std::int16_t>(nextAngle - 360);
     }
-    const std::int16_t angle = slot.fullDisplayAngle;
+    const int angle = slot.fullDisplayAngle;
 
     if (process > slot.alphaT) {
       slot.alphaB = static_cast<std::int16_t>(slot.alphaB - 2);
@@ -6122,31 +6123,102 @@ namespace {
 // OFFSET: 0x00BB4F00
 // FUNCTION: fn_19771
 bool CEffectPrim::PrimFloatingMotes() {
-  FaceCamera(this->state.slots);
+  auto& slots = this->state.slots;
+  FaceCamera(slots);
 
   const CRagEffect* master = this->state.master;
   this->placement.position = master->placement.position;
 
   for (int index = 0; index < 4; ++index) {
-    if (this->state.slots[index].life != 1) {
+    if (slots[index].life != 1) {
       continue;
     }
 
-    DriftSlotAngles(this->state.slots[index], 8, 3.0f, 2.0f);
+    DriftSlotAngles(slots[index], 8, 3.0f, 2.0f);
+    {
+      const char kind = slots[index].flag1[0];
+
+      if (kind == GROUND_FOG_RISING_WHITE) {
+        float height = slots[index].vecBPre.y;
+
+        if (height > -40.0f) {
+          slots[index].vecBPre.x = g_sinTable[static_cast<int>(slots[index].height[0])] * 0.1f + slots[index].vecBPre.x;
+          slots[index].vecBPre.z -= g_sinTable[static_cast<int>(slots[index].height[2])] * 0.1f;
+        }
+
+        if (height > 0.0f) {
+          slots[index].vecBPre.x = 0.0f;
+          slots[index].vecBPre.z = 0.0f;
+          height = -40.0f;
+        }
+
+        slots[index].vecBPre.y = height + slots[index].maxHeight;
+      } else if (kind == GROUND_FOG_RISING_SCATTERED) {
+        float height = slots[index].vecBPre.y;
+
+        if (height > 0.0f) {
+          slots[index].vecBPre.x = static_cast<float>(ClampedRandom(35) - 17);
+          slots[index].vecBPre.z = 0.0f;
+          height = -40.0f;
+        }
+
+        slots[index].vecBPre.y = height + slots[index].maxHeight;
+      } else if (kind == GROUND_FOG_HORIZONTAL_DRIFT) {
+        slots[index].vecBPre.x = g_sinTable[static_cast<int>(slots[index].height[0])] * 0.1f + slots[index].vecBPre.x;
+        slots[index].vecBPre.z = g_sinTable[static_cast<int>(slots[index].height[2])] * 0.1f + slots[index].vecBPre.z;
+        std::int16_t distance = static_cast<std::int16_t>(slots[index].vecBPre.x);
+
+        if (distance < 0) {
+          distance = -distance;
+        }
+
+        if (distance < 10) {
+          distance = static_cast<std::int16_t>(slots[index].vecBPre.z);
+
+          if (distance < 0) {
+            distance = -distance;
+          }
+        }
+
+        if (distance > 10) {
+          slots[index].flag1[1] += 5;
+
+          if (slots[index].flag1[1] >= 120) {
+            slots[index].flag1[1] = 0;
+            slots[index].vecBPre.x = 0.0f;
+            slots[index].vecBPre.z = 0.0f;
+          }
+        }
+      } else {
+        if (slots[index].vecBPre.y < 0.0f) {
+          slots[index].vecBPre.x = g_sinTable[static_cast<int>(slots[index].height[0])] * 0.15f + slots[index].vecBPre.x;
+          slots[index].vecBPre.z = g_sinTable[static_cast<int>(slots[index].height[2])] * 0.15f + slots[index].vecBPre.z;
+
+          if (kind == GROUND_FOG_GRAY_WANDERING_GHOST) {
+            if (slots[index].vecBPre.y < -50.0f) {
+              slots[index].vecBPre.x = static_cast<float>(ClampedRandom(15) - 8);
+              slots[index].vecBPre.z = static_cast<float>(ClampedRandom(15) - 8);
+              slots[index].vecBPre.y = static_cast<float>(ClampedRandom(100));
+            }
+          } else if (slots[index].vecBPre.y < -30.0f) {
+            slots[index].vecBPre.x = 0.0f;
+            slots[index].vecBPre.z = 0.0f;
+            slots[index].vecBPre.y = static_cast<float>(ClampedRandom(100));
+          }
+        }
+        slots[index].vecBPre.y -= slots[index].maxHeight;
+      }
+      }
     MoveFloatingMote(
-      this->state.slots[index], this->state.slots[index].vecBPre, 0, 2, this->state.slots[index].flag1[1], false, true, false, false,
-      true
-    );
-    MoveFloatingMote(
-      this->state.slots[index], this->state.slots[index].vecBNow, 4, 6, this->state.slots[index].flag1[2], false, true, true, true,
+      slots[index], slots[index].vecBNow, 4, 6, slots[index].flag1[2], false, true, true, true,
       false
     );
     MoveFloatingMote(
-      this->state.slots[index], this->state.slots[index].vecTPre, 8, 10, this->state.slots[index].flag1[3], false, true, false,
+      slots[index], slots[index].vecTPre, 8, 10, slots[index].flag1[3], false, true, false,
       true, false
     );
     MoveFloatingMote(
-      this->state.slots[index], this->state.slots[index].vecTNow, 12, 14, this->state.slots[index].flag1[4], true, false, true,
+      slots[index], slots[index].vecTNow, 12, 14, slots[index].flag1[4], true, false, true,
       false, false
     );
   }
@@ -6691,9 +6763,10 @@ bool CEffectPrim::OnProcess() {
         }
 
         slot.process++;
-        slot.rotStart = static_cast<std::int16_t>(this->state.master->state.parent->render.angle + 180.0f);
+        const std::int16_t rotation = static_cast<std::int16_t>(this->state.master->state.parent->render.angle + 180.0f);
+        slot.rotStart = rotation;
 
-        if (slot.rotStart >= 360) {
+        if (rotation >= 360) {
           slot.rotStart -= 360;
         }
 
@@ -6710,32 +6783,30 @@ bool CEffectPrim::OnProcess() {
       FollowMaster(*this);
 
       for (int index = 0; index < 4; ++index) {
-        EffectPrimitiveSlot& slot = this->state.slots[index];
-
-        if (slot.life != 1 || ++slot.process <= 0) {
+        if (this->state.slots[index].life != 1 || ++this->state.slots[index].process <= 0) {
           continue;
         }
 
-        if (index < 2) {
-          ++slot.riseAngle;
+        const std::int16_t rise = this->state.slots[index].riseAngle + 1;
+        this->state.slots[index].riseAngle = index < 2 ? rise : this->state.slots[index].riseAngle;
+
+        if (this->state.slots[index].riseAngle >= 360) {
+          this->state.slots[index].riseAngle -= 360;
         }
 
-        if (slot.riseAngle >= 360) {
-          slot.riseAngle -= 360;
+        const std::int16_t rotation = static_cast<std::int16_t>(this->state.master->state.parent->render.angle + 180.0f);
+        this->state.slots[index].rotStart = rotation;
+
+        if (rotation >= 360) {
+          this->state.slots[index].rotStart -= 360;
         }
 
-        slot.rotStart = static_cast<std::int16_t>(this->state.master->state.parent->render.angle + 180.0f);
+        const int angle = this->state.slots[index].rotStart + (this->state.slots[index].rotStart < 270 ? 90 : -270);
+        this->state.slots[index].vecTNow.x = g_cosTable[angle] * 5.0f;
+        this->state.slots[index].vecTNow.z = g_sinTable[angle] * 5.0f;
 
-        if (slot.rotStart >= 360) {
-          slot.rotStart -= 360;
-        }
-
-        const int angle = slot.rotStart + (slot.rotStart < 270 ? 90 : -270);
-        slot.vecTNow.x = g_cosTable[angle] * 5.0f;
-        slot.vecTNow.z = g_sinTable[angle] * 5.0f;
-
-        if (slot.alphaB < 40) {
-          slot.alphaB += 5;
+        if (this->state.slots[index].alphaB < 40) {
+          this->state.slots[index].alphaB += 5;
         }
       }
     } break;
@@ -6773,9 +6844,10 @@ bool CEffectPrim::OnProcess() {
           slot.riseAngle -= 360;
         }
 
-        slot.rotStart = static_cast<std::int16_t>(this->state.master->state.parent->render.angle + 180.0f);
+        const std::int16_t rotation = static_cast<std::int16_t>(this->state.master->state.parent->render.angle + 180.0f);
+        slot.rotStart = rotation;
 
-        if (slot.rotStart >= 360) {
+        if (rotation >= 360) {
           slot.rotStart -= 360;
         }
 
@@ -7013,11 +7085,11 @@ bool CEffectPrim::OnProcess() {
         --slot.riseAngle;
 
         if (slot.riseAngle < 10) {
-          slot.alphaB = 0;
           slot.riseAngle = 10;
+          slot.alphaB = 0;
         }
 
-        if (slot.distance < 4.0f) {
+        if (slot.distance < g_effectIconRadius) {
           if (slot.alphaT == 22) {
             slot.alphaB += 5;
           } else {
@@ -7140,7 +7212,7 @@ bool CEffectPrim::OnProcess() {
           slot.alphaB = 0;
         }
 
-        if (slot.distance < slot.vecTNow.x + 1.0f) {
+        if (slot.distance < slot.vecTNow.x + g_projectionDepthNumerator) {
           slot.alphaB += 10;
 
           if (slot.alphaB > 200) {
@@ -7668,8 +7740,8 @@ bool CEffectPrim::OnProcess() {
           }
         }
 
-        if (this->state.deltaPos2.x > 50.0f) {
-          const float limit = 200.0f - (this->state.deltaPos2.x - 50.0f) * 5.0f;
+        if (this->state.deltaPos2.x > g_effectHoverBaseAlpha) {
+          const float limit = 200.0f - (this->state.deltaPos2.x - g_effectHoverBaseAlpha) * g_fireflyModeFive;
 
           if (limit < slot.alphaB) {
             slot.alphaB = static_cast<std::int16_t>(limit);
@@ -7732,7 +7804,7 @@ bool CEffectPrim::OnProcess() {
           continue;
         }
 
-        if (slot.height[4] == 5.0f) {
+        if (slot.height[4] == g_fireflyModeFive) {
           if (slot.process > 20) {
             slot.alphaB -= 2;
 
@@ -7742,14 +7814,8 @@ bool CEffectPrim::OnProcess() {
           } else {
             slot.alphaB += 8;
           }
-        } else if (slot.process < 6) {
-          if (slot.height[4] == 2.0f) {
-            slot.alphaB += 2;
-          } else {
-            slot.alphaB += 8;
-          }
-        } else {
-          if (slot.height[4] == 2.0f) {
+        } else if (slot.process > 5) {
+          if (slot.height[4] == g_effectIconOuterRadius) {
             slot.alphaB -= 1;
           } else {
             slot.alphaB -= 4;
@@ -7757,6 +7823,12 @@ bool CEffectPrim::OnProcess() {
 
           if (slot.alphaB < 0) {
             slot.alphaB = 0;
+          }
+        } else {
+          if (slot.height[4] == g_effectIconOuterRadius) {
+            slot.alphaB += 2;
+          } else {
+            slot.alphaB += 8;
           }
         }
 
@@ -7787,13 +7859,13 @@ bool CEffectPrim::OnProcess() {
           continue;
         }
 
-        if (slot.height[4] == 4.0f) {
+        if (slot.height[4] == g_effectIconRadius) {
           slot.rotStart += 6;
 
           if (slot.rotStart >= 360) {
             slot.rotStart -= 360;
           }
-        } else if (slot.height[4] == 10.0f || slot.height[4] == 11.0f || slot.height[4] == 12.0f) {
+        } else if (slot.height[4] == g_projectionDepthOffset || slot.height[4] == 11.0f || slot.height[4] == g_fireflyModeTwelve) {
           slot.rotStart += 3;
 
           if (slot.rotStart >= 360) {
@@ -7801,15 +7873,15 @@ bool CEffectPrim::OnProcess() {
           }
         }
 
-        if (slot.height[4] == 2.0f) {
+        if (slot.height[4] == g_effectIconOuterRadius) {
           ++slot.riseAngle;
-        } else if (slot.height[4] == 10.0f) {
+        } else if (slot.height[4] == g_projectionDepthOffset) {
           if (slot.rotStart < 181) {
             slot.distance -= 0.3f;
           } else {
             slot.distance += 0.3f;
           }
-        } else if (slot.height[4] != 11.0f && slot.height[4] != 12.0f) {
+        } else if (slot.height[4] != 11.0f && slot.height[4] != g_fireflyModeTwelve) {
           slot.riseAngle += 3;
         }
 

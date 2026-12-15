@@ -398,7 +398,8 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
       return 0;
     }
 
-    const NormalItemSlot* slot = this->m_slots[a + 9 * b];
+    const int index = a + 9 * b;
+    const NormalItemSlot* slot = this->m_slots[index];
     if (slot->itemId == ITEMID_NONE) {
       return 0;
     }
@@ -419,17 +420,17 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
     }
 
     ITEM_INFO item = g_session.LookupClientItem(static_cast<int>(slot->itemId), 1);
-    if (item.identity[1] <= 0) {
+    if (item.itemIndex <= 0) {
       return 0;
     }
 
     CGameMode* mode = g_modeMgr.GetGameMode();
-    switch (item.identity[0]) {
+    switch (item.itemType) {
     case TYPE_HEAL:
     case TYPE_SCHANGE:
     case TYPE_SPECIAL:
       if (item.GetItemId() != ITEMID_TIME_GUARDIAN_BOX || g_windowMgr.Confirm(LookupMessage(MSI_CONFIRM_TO_OPEN_EVENT_ITEM), 2, false, false, 0, "메시지", 280, 120, 0) != ID_NO) {
-        mode->SendMsg(MM_USEITEM, item.identity[1], 0, 0, 0);
+        mode->SendMsg(MM_USEITEM, item.itemIndex, 0, 0, 0);
       }
 
       break;
@@ -439,7 +440,7 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
         const int result =
           g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_CONFIRM_TO_OPEN_CASH_ITEM), item.DisplayName(0).c_str()).c_str(), 2, false, false, 0, "메시지", 280, 120, 0);
         if (result == ID_YES) {
-          mode->SendMsg(MM_USEITEM, item.identity[1], 0, 0, 0);
+          mode->SendMsg(MM_USEITEM, item.itemIndex, 0, 0, 0);
         }
       }
 
@@ -449,15 +450,15 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
     case TYPE_AMMO:
     case TYPE_THROWWEAPON:
     case TYPE_CANNONBALL:
-      if (item.identity[3] == EQP_AMMO) {
-        mode->SendMsg(MM_WEAR_EQUIP_ARROW, item.identity[1], item.identity[2], 0, 0);
+      if (item.wearLocation == EQP_AMMO) {
+        mode->SendMsg(MM_WEAR_EQUIP_ARROW, item.itemIndex, item.location, 0, 0);
       }
 
       break;
 
     default:
-      if (item.identity[2] != 0 && item.identity[3] == 0 && item.identified != 0) {
-        mode->SendMsg(MM_WEAR_EQUIP, item.identity[1], item.identity[2], 0, 0);
+      if (item.location != 0 && item.wearLocation == 0 && item.identified != 0) {
+        mode->SendMsg(MM_WEAR_EQUIP, item.itemIndex, item.location, 0, 0);
       }
 
       break;
@@ -530,12 +531,15 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
     this->ResizeRows();
     return 0;
 
-  case UM_ROTATE_SHORTCUT_ROWS:
-    if (RotateCooldownRows(g_session.m_requestTimers, static_cast<int>(a), static_cast<int>(b), g_session.mainShortcutRow, g_session.alternateShortcutRow)) {
+  case UM_ROTATE_SHORTCUT_ROWS: {
+    const int amount = static_cast<int>(a);
+    const int bank = static_cast<int>(b);
+    if (RotateCooldownRows(g_session.m_requestTimers, amount, bank, g_session.mainShortcutRow, g_session.alternateShortcutRow)) {
       this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
     }
 
     return 0;
+  }
 
   default:
     return this->UIFrameWnd::SendMsg(sender, message, a, b, c, d);
@@ -1260,18 +1264,18 @@ int UISubChatHisWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
       std::string local(this->m_edit->Text());
       const int previousWidth = this->m_inputWidth;
       if (local.size() > 0) {
-        if (this->TextWidth(local.c_str(), 0, 0, 12, 0, 0) + 10 < this->geometry.width - 0x32) {
+        if (this->TextWidth(local.c_str(), 0, 0, 12, 0, 0) + 10 < this->geometry.width - 50) {
           this->m_name = local;
           g_session.m_subChatWnds[this->m_index].name = this->m_name;
           const int renamed = this->TextWidth(local.c_str(), 0, 0, 12, 0, 0);
           this->m_inputWidth = renamed + 10;
-          if (this->m_inputWidth < 0x19) {
-            this->m_inputWidth = 0x19;
+          if (this->m_inputWidth < 25) {
+            this->m_inputWidth = 25;
           }
         }
       }
-      if (this->TextWidth(local.c_str(), 0, 0, 12, 0, 0) + 10 >= this->geometry.width - 0x32) {
-        g_windowMgr.Confirm(LookupMessage(MSI_FAILED_CHANGE_TABNAME), 0, true, false, 0, "메시지", 0x118, 0x78, 0);
+      if (this->TextWidth(local.c_str(), 0, 0, 12, 0, 0) + 10 >= this->geometry.width - 50) {
+        g_windowMgr.Confirm(LookupMessage(MSI_FAILED_CHANGE_TABNAME), 0, true, false, 0, "메시지", 280, 120, 0);
       }
       this->m_edit->Move(-100, -100);
       this->m_edit->SetText("");
@@ -1281,7 +1285,7 @@ int UISubChatHisWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
       RECT rectangle;
       rectangle.left = 0;
       rectangle.top = 0;
-      rectangle.right = (previousWidth < this->m_inputWidth ? this->m_inputWidth : previousWidth) + 0x32;
+      rectangle.right = (previousWidth < this->m_inputWidth ? this->m_inputWidth : previousWidth) + 50;
       rectangle.bottom = this->m_inputHeight + 10;
       this->FillSurface(0xFFFF00FF, &rectangle);
       if (UIWindow* window = g_windowMgr.LookupWindow(WID_BATTLEMSGOPTIONWND)) {
@@ -1333,23 +1337,23 @@ int UISubChatHisWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
     if (g_session.m_canDragWnd != 0 && argument1 == 7) {
       int width = static_cast<int>(argument2);
       int height = static_cast<int>(argument3);
-      if (width > 0x200) {
-        width = 0x200;
+      if (width > 512) {
+        width = 512;
       }
-      if (height > 0x180) {
-        height = 0x180;
+      if (height > 384) {
+        height = 384;
       }
-      if (width < 0x118) {
-        width = 0x118;
+      if (width < 280) {
+        width = 280;
       }
-      if (height < 0x4A) {
-        height = 0x4A;
+      if (height < 74) {
+        height = 74;
       }
-      width = (width - 0x118) / 32 * 32 + 0x118;
-      height = (height - 0x4A) / 32 * 32 + 0x4A;
+      width = (width - 280) / 32 * 32 + 280;
+      height = (height - 74) / 32 * 32 + 74;
       if (width != this->geometry.width || height != this->geometry.height) {
         this->Resize(width, height);
-        this->m_resizer->Move(this->geometry.width - 0xF, this->geometry.height - 0xF);
+        this->m_resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
         this->ApplyButtonLayout();
         return 0;
       }
@@ -1386,17 +1390,17 @@ int UISubChatHisWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
       return 0;
     case ID_MINI: {
       std::map<int, SubChatWndInfo>& names = g_session.m_subChatWnds;
-      const auto found = names.find(this->m_index);
-      if (found == names.end()) {
+      std::map<int, SubChatWndInfo>::iterator it = names.find(this->m_index);
+      if (it == names.end()) {
         return 0;
       }
-      const int key = found->first;
-      names.erase(found);
+      const int key = it->first;
+      names.erase(it);
       if (key != static_cast<int>(names.size())) {
-        const std::map<int, SubChatWndInfo> saved(names);
+        std::map<int, SubChatWndInfo> saved(names);
         names.clear();
         int index = 0;
-        for (std::map<int, SubChatWndInfo>::const_iterator it = saved.begin(); it != saved.end(); ++it, ++index) {
+        for (it = saved.begin(); it != saved.end(); ++it, ++index) {
           names[index] = it->second;
         }
       }
@@ -1594,7 +1598,7 @@ void UINewChatWnd::OnCreate(int width, int height) {
     this->m_suggestions = new (std::nothrow) UICashEmotionMiniWnd();
     if (this->m_suggestions) {
       this->m_suggestions->SetSize(192, 44);
-      this->m_suggestions->Move(this->m_chatEdit->geometry.x, this->m_chatEdit->geometry.y - this->m_suggestions->geometry.height);
+      this->m_suggestions->Move(this->m_chatEdit->geometry.x, this->m_chatEdit->geometry.y - this->m_suggestions->Height());
       this->AddChild(this->m_suggestions);
       if (this->m_suggestions) {
         this->m_suggestions->Show(WINDOW_HIDDEN);

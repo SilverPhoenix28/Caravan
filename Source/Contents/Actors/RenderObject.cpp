@@ -362,21 +362,23 @@ void CRenderObject::ProcessMotion() {
 // FUNCTION: fn_21096
 void CRenderObject::PlayFrameSounds() {
   int lastMotion = static_cast<int>(this->render.lastSoundMotion);
-  if (lastMotion != this->render.curMotion || static_cast<std::uint32_t>(this->render.animation) != this->render.lastSoundAnimation) {
-    if (static_cast<std::uint32_t>(this->render.animation) != this->render.lastSoundAnimation) {
-      lastMotion = 0;
+  if (lastMotion != this->render.curMotion || this->render.lastSoundAnimation != static_cast<std::uint32_t>(this->render.animation)) {
+    if (this->render.lastSoundAnimation != static_cast<std::uint32_t>(this->render.animation)) {
       this->render.lastSoundMotion = 0;
+      lastMotion = 0;
     }
     CActRes* action = this->render.action;
     if (lastMotion < this->render.curMotion) {
       for (int motion = lastMotion + 1; motion <= this->render.curMotion; ++motion) {
-        const ActionFrame& actionFrame = action->Frame(this->render.previousAnimation, motion);
-        if (-1 != actionFrame.sound) {
-          std::string sound = action->Sound(actionFrame.sound);
+        const int soundIndex = action->Frame(this->render.previousAnimation, motion).sound;
+        if (-1 != soundIndex) {
+          std::string sound = action->Sound(soundIndex);
           if (std::string::npos != sound.find(".wav", 0)) {
-            CWorld* world = g_modeMgr.GetGameMode()->scene;
+            CGameMode* mode = g_modeMgr.GetGameMode();
+            CWorld* world = mode->scene;
             const vector3d& player = static_cast<const CRenderObject*>(world->player)->placement.position;
-            g_soundMgr->PlayWave(
+            CSoundMgr* soundMgr = g_soundMgr;
+            soundMgr->PlayWave(
               sound.c_str(), this->placement.position.x - player.x, 0.0f, this->placement.position.z - player.z, 250, 40, 1.0f, 0
             );
           }
@@ -390,26 +392,30 @@ void CRenderObject::PlayFrameSounds() {
         this->render.lastSoundMotion = static_cast<std::uint32_t>(lastMotion);
       }
       for (int motion = lastMotion + 1; motion < count; ++motion) {
-        const ActionFrame& actionFrame = action->Frame(this->render.previousAnimation, motion);
-        if (-1 != actionFrame.sound) {
-          std::string sound = action->Sound(actionFrame.sound);
+        const int soundIndex = action->Frame(this->render.previousAnimation, motion).sound;
+        if (-1 != soundIndex) {
+          std::string sound = action->Sound(soundIndex);
           if (std::string::npos != sound.find(".wav", 0)) {
-            CWorld* world = g_modeMgr.GetGameMode()->scene;
+            CGameMode* mode = g_modeMgr.GetGameMode();
+            CWorld* world = mode->scene;
             const vector3d& player = static_cast<const CRenderObject*>(world->player)->placement.position;
-            g_soundMgr->PlayWave(
+            CSoundMgr* soundMgr = g_soundMgr;
+            soundMgr->PlayWave(
               sound.c_str(), this->placement.position.x - player.x, 0.0f, this->placement.position.z - player.z, 250, 40, 1.0f, 0
             );
           }
         }
       }
       for (int motion = 0; motion <= this->render.curMotion; ++motion) {
-        const ActionFrame& actionFrame = action->Frame(this->render.previousAnimation, motion);
-        if (-1 != actionFrame.sound) {
-          std::string sound = action->Sound(actionFrame.sound);
+        const int soundIndex = action->Frame(this->render.previousAnimation, motion).sound;
+        if (-1 != soundIndex) {
+          std::string sound = action->Sound(soundIndex);
           if (std::string::npos != sound.find(".wav")) {
-            CWorld* world = g_modeMgr.GetGameMode()->scene;
+            CGameMode* mode = g_modeMgr.GetGameMode();
+            CWorld* world = mode->scene;
             const vector3d& player = static_cast<const CRenderObject*>(world->player)->placement.position;
-            g_soundMgr->PlayWave(
+            CSoundMgr* soundMgr = g_soundMgr;
+            soundMgr->PlayWave(
               sound.c_str(), this->placement.position.x - player.x, 0.0f, this->placement.position.z - player.z, 250, 40, 1.0f, 0
             );
           }
@@ -494,30 +500,21 @@ float CRenderObject::GetMotionActionSpeed(unsigned animation) const {
 // OFFSET: 0x00CBFAE0
 // FUNCTION: fn_21118
 void CRenderObject::SetAction(unsigned animation, int, int repeat) {
-  float speed = this->render.action->Speed(animation);
-  if (g_replayAnimationScaling != 0) {
-    speed *= Replay::Instance().AnimationScale();
-  }
-  if (speed > 0.0f) {
-    this->render.speed = speed;
-  }
-  if (this->render.speed < 1.0f) {
+  const auto setSpeed = [this](float speed) {
     if (g_replayAnimationScaling != 0) {
-      speed = Replay::Instance().AnimationScale();
-      if (speed > 0.0f) {
-        this->render.speed = speed;
+      const float scaled = speed * Replay::Instance().AnimationScale();
+      if (scaled > 0.0f) {
+        this->render.speed = scaled;
       }
-    } else {
-      this->render.speed = 1.0f;
+    } else if (speed > 0.0f) {
+      this->render.speed = speed;
     }
+  };
+  setSpeed(this->render.action->Speed(animation));
+  if (this->render.speed < 1.0f) {
+    setSpeed(1.0f);
   }
-  speed = this->render.speed * this->render.motionSpeedScale;
-  if (g_replayAnimationScaling != 0) {
-    speed *= Replay::Instance().AnimationScale();
-  }
-  if (speed > g_zeroValue) {
-    this->render.speed = speed;
-  }
+  setSpeed(this->render.speed * this->render.motionSpeedScale);
 
   this->render.animation = animation;
   this->render.previousAnimation = animation;
@@ -1020,9 +1017,6 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
   const int skillId = skill[0];
   int effectId;
   int motion;
-  int dummyEffect;
-  int dummyLifetime;
-  vector3d position;
   g_session.GetSkillActionInfo2(skillId, effectId, motion);
   float x;
   float z;
@@ -1066,22 +1060,22 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
 
   switch (skillId) {
   case PR_MAGNUS: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_MAGNUS, EffectLifetime(EF_MAGNUS) + 10, 0);
     return;
   }
   case PR_SANCTUARY: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_SANCTUARY, EffectLifetime(EF_SANCTUARY) + 10, 0);
     return;
   }
   case WZ_HEAVENDRIVE: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_HEAVENSDRIVE, EffectLifetime(EF_HEAVENSDRIVE) + 10, 0);
     return;
   }
   case WZ_QUAGMIRE: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
       g_effectMgr->Spawn(0, EF_QUAGMIRE_VISUAL, position, 0, -1, 0, 0);
     } else {
@@ -1090,7 +1084,7 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
     return;
   }
   case WZ_VERMILION: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
       g_effectMgr->Spawn(0, EF_LORD_OF_VERMILLION_VISUAL, position, 0, -1, 0, 0);
     } else {
@@ -1099,7 +1093,7 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
     return;
   }
   case WZ_METEOR: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
       g_effectMgr->Spawn(0, EF_METEOR_STORM_VISUAL, position, 0, -1, 0, 0);
     } else {
@@ -1108,12 +1102,12 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
     return;
   }
   case HT_SKIDTRAP: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_SKIDTRAP, EffectLifetime(EF_SKIDTRAP) + 10, 0);
     return;
   }
   case HT_DETECTING: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_DETECTING, EffectLifetime(EF_DETECTING) + 10, 0);
     if (this->statusEffects[0] != 0) {
       const std::int64_t address = reinterpret_cast<std::intptr_t>(&position);
@@ -1122,90 +1116,87 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
     return;
   }
   case AS_VENOMDUST: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_VENOMDUST, EffectLifetime(EF_VENOMDUST) + 10, 0);
     return;
   }
   case BS_HAMMERFALL: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_CRASHEARTH, EffectLifetime(EF_CRASHEARTH) + 10, 0);
     return;
   }
   case WZ_ICEWALL: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_ICEWALL, EffectLifetime(EF_ICEWALL) + 10, 0);
     return;
   }
   case MG_THUNDERSTORM: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_THUNDERSTORM, EffectLifetime(EF_THUNDERSTORM) + 10, 0);
     return;
   }
   case PR_BENEDICTIO:
   case ALL_ANGEL_PROTECT: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_BENEDICTIO, EffectLifetime(EF_BENEDICTIO) + 10, 0);
     return;
   }
   case WZ_STORMGUST:
   case NPC_STORMGUST2: {
-    position = vector3d{x, height, z};
-    dummyEffect = 0x2C4;
-    dummyLifetime = 0x59;
-    if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF) == false) {
-      dummyEffect = 0x59;
+    vector3d position{x, height, z};
+    if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
+      mode->LaunchDummyEffect(&position, EF_STORM_MIN, EffectLifetime(EF_STORMGUST) + 10, 0);
+    } else {
+      mode->LaunchDummyEffect(&position, EF_STORMGUST, EffectLifetime(EF_STORMGUST) + 10, 0);
     }
-    break;
+    return;
   }
   case BS_ADRENALINE:
   case BS_ADRENALINE2: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_HASTEUP, EffectLifetime(EF_HASTEUP) + 10, 0);
     return;
   }
   case SA_VOLCANO: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_VOLCANO, EffectLifetime(EF_VOLCANO) + 10, 0);
     return;
   }
   case SA_DELUGE: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_DELUGE, EffectLifetime(EF_DELUGE) + 10, 0);
     return;
   }
   case SA_VIOLENTGALE: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_VIOLENTGALE, EffectLifetime(EF_VIOLENTGALE) + 10, 0);
     return;
   }
   case SA_LANDPROTECTOR: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_LANDPROTECTOR, EffectLifetime(EF_LANDPROTECTOR) + 10, 0);
     return;
   }
   case CR_SLIMPITCHER: {
     g_soundMgr->PlayWave("assulter_attack.wav", 0.0f, -150.0f, 0.0f, 250, 40, 1.0f, 0);
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     if (level < 6) {
-      dummyEffect = EF_SLIM;
-      dummyLifetime = EF_SLIM;
+      mode->LaunchDummyEffect(&position, EF_SLIM, EffectLifetime(EF_SLIM) + 10, 0);
     } else if (level < 10) {
-      dummyEffect = EF_SLIM2;
-      dummyLifetime = EF_SLIM2;
+      mode->LaunchDummyEffect(&position, EF_SLIM2, EffectLifetime(EF_SLIM2) + 10, 0);
     } else {
-      dummyEffect = EF_SLIM3;
-      dummyLifetime = EF_SLIM3;
+      mode->LaunchDummyEffect(&position, EF_SLIM3, EffectLifetime(EF_SLIM3) + 10, 0);
     }
-    break;
+    return;
   }
   case HW_GANBANTEIN: {
     g_soundMgr->PlayWave("effect\\EF_FireWall.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_GANBANTEIN, EffectLifetime(EF_GANBANTEIN) + 10, 0);
     return;
   }
   case HW_GRAVITATION: {
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     mode->LaunchDummyEffect(&position, EF_GRAVITATION, 0x104, 0);
     g_soundMgr->PlayWave("effect\\wizard_earthspike.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     return;
@@ -1228,27 +1219,26 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
     return;
   case NPC_RAYOFGENESIS:
   case LG_RAYOFGENESIS: {
-    position = vector3d{x, height, z};
-    g_effectMgr->Spawn(0, EF_NEW_RAYOFGENESIS, position, 0, -1, 0, 0);
+    
+    g_effectMgr->Spawn(0, EF_NEW_RAYOFGENESIS, vector3d{x, height, z}, 0, -1, 0, 0);
     g_soundMgr->PlayWave("effect\\LG_RAYOFGENESIS.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     return;
   }
   case NPC_RAINOFMETEOR: {
-    const vector3d raised{x, height + 25.0f, z};
+    vector3d raised{x, height, z};
+    raised.y += 25.0f;
     g_effectMgr->Spawn(0, EF_NEW_METEORSTORM_BOTTOM, raised, 0, -1, 0, 0);
     g_effectMgr->Spawn(0, EF_NEW_METEORSTORM, raised, 0, -1, 0, 0);
     g_soundMgr->PlayWave("effect\\wizard_meteor.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     return;
   }
   case NPC_GROUNDDRIVE: {
-    position = vector3d{x, height, z};
-    dummyEffect = 0x577;
-    dummyLifetime = 0x577;
-    break;
+    vector3d position{x, height, z};
+    mode->LaunchDummyEffect(&position, EF_NEW_HEAVENS_DRIVE, EffectLifetime(EF_NEW_HEAVENS_DRIVE) + 10, 0);
+    return;
   }
   case NPC_LOCKON_LASER_ATK: {
-    position = vector3d{x, height, z};
-    CEffect* effect = g_effectMgr->Spawn(0, EF_HAMMER_OF_GOD, position, 0, -1, 0, 0);
+    CEffect* effect = g_effectMgr->Spawn(0, EF_HAMMER_OF_GOD, x, height, z, 0, -1, 0, 0);
     if (effect != nullptr) {
       effect->AdvanceFrame(0.4f);
     }
@@ -1257,14 +1247,17 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
   case NC_COLDSLOWER: {
     CRagEffect* effect = this->LaunchEffect(EF_COLDTHROW, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     if (effect != nullptr) {
-      position = vector3d{x, height, z};
+      vector3d position;
+      position.x = x;
+      position.z = z;
+      position.y = height;
       effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
     }
     return;
   }
   case SO_DIAMONDDUST: {
     g_soundMgr->PlayWave("effect\\wl_jackfrost.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
-    position = vector3d{x, height, z};
+    vector3d position{x, height, z};
     if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
       g_effectMgr->Spawn(0, EF_MINEFFECT_DIAMONDDUST, position, 0, level, 0, 0);
       g_effectMgr->Spawn(0, EF_MINEFFECT_DIAMONDDUST_BOTTOM, position, 0, level, 0, 0);
@@ -1276,29 +1269,29 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
   }
   case NPC_MAGMA_ERUPTION:
   case NC_MAGMA_ERUPTION: {
-    position = vector3d{x, height, z};
-    dummyEffect = 0x66;
-    dummyLifetime = 0x66;
-    break;
+    vector3d position{x, height, z};
+    const int lifetime = EffectLifetime(EF_CRASHEARTH) + 10;
+    mode->LaunchDummyEffect(&position, EF_CRASHEARTH, lifetime, 0);
+    return;
   }
   case RL_HAMMER_OF_GOD: {
-    position = vector3d{x, height, z};
-    g_effectMgr->Spawn(0, EF_HAMMER_OF_GOD, position, 0, -1, 0, 0);
+    
+    g_effectMgr->Spawn(0, EF_HAMMER_OF_GOD, vector3d{x, height, z}, 0, -1, 0, 0);
     return;
   }
   case SU_CN_METEOR: {
-    position = vector3d{x, height, z};
-    g_effectMgr->Spawn(0, EF_SU_CN_METEOR_FALL, position, 0, -1, 0, 0);
+    
+    g_effectMgr->Spawn(0, EF_SU_CN_METEOR_FALL, vector3d{x, height, z}, 0, -1, 0, 0);
     return;
   }
   case SU_CN_METEOR2: {
-    position = vector3d{x, height, z};
-    g_effectMgr->Spawn(0, EF_SU_CN_METEOR_FALL2, position, 0, -1, 0, 0);
+    
+    g_effectMgr->Spawn(0, EF_SU_CN_METEOR_FALL2, vector3d{x, height, z}, 0, -1, 0, 0);
     return;
   }
   case AG_VIOLENT_QUAKE_ATK: {
-    position = vector3d{x, height, z};
-    g_effectMgr->Spawn(0, EF_VIOLENTQUAKE, position, 0, -1, 0, 0);
+    
+    g_effectMgr->Spawn(0, EF_VIOLENTQUAKE, vector3d{x, height, z}, 0, -1, 0, 0);
     return;
   }
   case AG_STRANTUM_TREMOR:
@@ -1307,8 +1300,8 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
     this->SetFrameSequence(0x60, 1, 3, 0x60, 3, 1, 500, 0);
     return;
   case AG_ALL_BLOOM_ATK: {
-    position = vector3d{x, height, z};
-    g_effectMgr->Spawn(0, EF_ALL_BLOOM_GROUND, position, 0, -1, 0, 0);
+    
+    g_effectMgr->Spawn(0, EF_ALL_BLOOM_GROUND, vector3d{x, height, z}, 0, -1, 0, 0);
     return;
   }
   case WH_DEEPBLINDTRAP:
@@ -1320,11 +1313,11 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
   case ABC_ABYSS_STRIKE: {
     g_effectMgr->Spawn(0, EF_ABYSS_STRIKE, vector3d{x, height, z}, 0, -1, 0, 0);
     g_effectMgr->Spawn(0, EF_ABYSS_STRIKE_BOTTOM, vector3d{x, height, z}, 0, -1, 0, 0);
-    CEffect* effect = g_effectMgr->Spawn(0, EF_ABYSS_STRIKE_GROUND, vector3d{x, height, z}, 0, -1, 0, 0);
+    CEffect* effect = g_effectMgr->Spawn(0, EF_ABYSS_STRIKE_GROUND, x, height, z, 0, -1, 0, 0);
     if (effect != nullptr) {
       effect->SetDelay(0x370);
     }
-    effect = g_effectMgr->Spawn(0, EF_ABYSS_STRIKE_GROUND_BOTTOM, vector3d{x, height, z}, 0, -1, 0, 0);
+    effect = g_effectMgr->Spawn(0, EF_ABYSS_STRIKE_GROUND_BOTTOM, x, height, z, 0, -1, 0, 0);
     if (effect != nullptr) {
       effect->SetDelay(0x370);
     }
@@ -1336,8 +1329,6 @@ void CGameActor::PlayGroundSkillEffect(int sender, const int* skill, int argumen
   default:
     return;
   }
-
-  mode->LaunchDummyEffect(&position, dummyEffect, EffectLifetime(dummyLifetime) + 10, 0);
 }
 // OFFSET: 0x00CC2D50
 // FUNCTION: fn_21145
@@ -1371,7 +1362,7 @@ void CGameActor::SetSprJob(int) {
 
 // OFFSET: 0x00CC2E40
 // FUNCTION: fn_21152
-void CGameActor::SetSprWeapon(int, int) {
+void CGameActor::SetSprWeapon(std::int64_t) {
 }
 
 // INLINED
@@ -1387,7 +1378,7 @@ static bool HasEffectOfType(const std::list<CRagEffect*>& effects, int type) {
 
 // OFFSET: 0x00CC2E50
 // FUNCTION: fn_21153
-void CGameActor::SetState(int state, int resetPosition) {
+void CGameActor::SetState(int state, bool resetPosition) {
   g_session.m_homunActionState = ST_STAND;
   g_session.m_mercenaryActionState = ST_STAND;
 
@@ -1396,7 +1387,7 @@ void CGameActor::SetState(int state, int resetPosition) {
   }
 
   CGameMode* mode = g_modeMgr.GetGameMode();
-  if (this->render.state == ST_DAMAGE && static_cast<unsigned char>(resetPosition) == 1) {
+  if (this->render.state == ST_DAMAGE && resetPosition == true) {
     this->placement.position.x = this->damageDestX;
     this->placement.position.z = this->damageDestZ;
     this->placement.position.y = mode->scene->terrain->Height(this->damageDestX, this->damageDestZ);
@@ -1608,19 +1599,13 @@ void CGameActor::SetState(int state, int resetPosition) {
     break;
   case ST_A_COUNTER: {
     this->render.sequenceInterval = 4;
-    int frame0;
-    int frame1;
-    int frame2;
-    int frame3;
-    int frame4;
-    if (this->GetEffectiveJob(-1) == JT_LINKER || this->GetEffectiveJob(-1) == JT_LINKER_B || this->GetEffectiveJob(-1) == JT_SOUL_REAPER ||
-        this->GetEffectiveJob(-1) == JT_SOUL_REAPER_B) {
-      frame0 = 4;
-      frame1 = 5;
-      frame2 = 6;
-      frame3 = 7;
-      frame4 = 2;
-    } else {
+    int frame0 = 4;
+    int frame1 = 5;
+    int frame2 = 6;
+    int frame3 = 7;
+    int frame4 = 2;
+    if (this->GetEffectiveJob(-1) != JT_LINKER && this->GetEffectiveJob(-1) != JT_LINKER_B && this->GetEffectiveJob(-1) != JT_SOUL_REAPER &&
+        this->GetEffectiveJob(-1) != JT_SOUL_REAPER_B) {
       frame0 = 2;
       frame1 = 3;
       frame2 = 4;
@@ -1861,66 +1846,6 @@ void CGameActor::SetState(int state, int resetPosition) {
   this->render.motionStartTime = timeGetTime();
 }
 
-// OFFSET: 0x00CA9E50
-// FUNCTION: fn_21013
-void CRenderObject::RenderBlur(
-  const SpriteFrameCell* cell, const tagRECT* box, float offset, float bottomRhw, float topRhw, const std::uint32_t* palette,
-  const SpriteRleImage* image, float scale, short shift
-) {
-  if ((this->render.flags & 0x1000) == 0) {
-    return;
-  }
-
-  bottomRhw += 0.1f;
-  topRhw += 0.1f;
-
-  SpriteQuad quad;
-  float top;
-  float bottom;
-  for (int direction = 1; direction <= 4; ++direction) {
-    const float distance = static_cast<float>(this->render.effectPhase) * scale;
-    CGameMode* mode = g_modeMgr.GetGameMode();
-    const float spread = 400.0f / mode->camera->camera.desiredDistance * distance;
-    short alpha = static_cast<short>((30 - this->render.effectPhase) * 5);
-    if (alpha < 0) {
-      alpha = 0;
-    }
-
-    if (direction == 1) {
-      top = static_cast<float>(box->top);
-      quad.left = static_cast<float>(box->left) + offset + spread;
-      bottom = static_cast<float>(box->bottom);
-      quad.right = static_cast<float>(box->right) + offset + spread;
-    } else if (direction == 2) {
-      top = static_cast<float>(box->top);
-      quad.left = static_cast<float>(box->left) + offset - spread;
-      bottom = static_cast<float>(box->bottom);
-      quad.right = static_cast<float>(box->right) + offset - spread;
-    } else if (direction == 3) {
-      bottom = static_cast<float>(box->bottom) + spread;
-      top = static_cast<float>(box->top) + spread;
-      quad.left = static_cast<float>(box->left) + offset;
-      quad.right = static_cast<float>(box->right) + offset;
-    } else if (direction == 4) {
-      bottom = static_cast<float>(box->bottom) - spread;
-      top = static_cast<float>(box->top) - spread;
-      quad.left = static_cast<float>(box->left) + offset;
-      quad.right = static_cast<float>(box->right) + offset;
-    }
-
-    quad.image = image;
-    quad.color = (alpha << 24) + 0xFFFFFF;
-    top -= static_cast<float>(shift);
-    bottom -= static_cast<float>(shift);
-    quad.top = top;
-    quad.bottom = bottom;
-    quad.bottomRhw = bottomRhw;
-    quad.topRhw = topRhw;
-    quad.angle = static_cast<float>(cell->rotation + static_cast<int>(this->render.spriteAngle));
-    this->DrawQuad(quad, palette, 0x201, 0.0f, 0.0f, 0);
-  }
-}
-
 // OFFSET: 0x00CAA1F0
 // FUNCTION: fn_21015
 void CRenderObject::ApplySpriteJitter(SpriteQuad* quad, const tagRECT* input, float offset, int spread, int base) {
@@ -2057,7 +1982,8 @@ void CRenderObject::DrawSpriteEffects(
     }
   }
 
-  if ((color >> 24) < 0xFF) {
+  const auto* channels = reinterpret_cast<const unsigned char*>(&color);
+  if (channels[offsetof(SpriteColor, alpha)] < 0xFF) {
     *blend = 1;
   }
   if ((this->render.flags & 1) != 0) {
@@ -2067,13 +1993,15 @@ void CRenderObject::DrawSpriteEffects(
   this->DrawPulseOutline(*cell, box, offset, bottomRhw, topRhw, palette, image, color);
 
   if ((this->render.flags & 0x800) != 0) {
-    int step = 1;
-    for (int distance = 3; distance <= 30; distance += 3, ++step) {
-      short alpha;
+    SpriteQuad shadow;
+    short alpha;
+    for (int step = 1; step <= 10; ++step) {
       if (this->render.effectPhase <= 130) {
-        alpha = this->render.effectPhase - (step * 5 + 50);
+        alpha = this->render.effectPhase - 50;
+        alpha -= step * 5;
       } else {
-        alpha = 245 - step * 10 - this->render.effectPhase;
+        alpha = 145 - this->render.effectPhase;
+        alpha += (10 - step) * 10;
       }
       if (alpha > 200) {
         alpha = 200;
@@ -2082,61 +2010,54 @@ void CRenderObject::DrawSpriteEffects(
         alpha = 0;
       }
 
-      CGameMode* mode = g_modeMgr.GetGameMode();
-      const float spread = 400.0f / mode->camera->camera.desiredDistance * static_cast<float>(distance);
-
-      SpriteQuad shadow;
+      float spread = static_cast<float>(step * 3);
+      spread *= 400.0f / g_modeMgr.GetGameMode()->camera->camera.desiredDistance;
       shadow.top = static_cast<float>(box->top) - spread;
       shadow.bottom = static_cast<float>(box->bottom) + spread;
-      float left = static_cast<float>(box->left) + offset;
-      float right = static_cast<float>(box->right) + offset;
-      if (left > right) {
-        left += spread;
-        right -= spread;
+      shadow.left = static_cast<float>(box->left) + offset;
+      shadow.right = static_cast<float>(box->right) + offset;
+      if (shadow.left > shadow.right) {
+        shadow.left += spread;
+        shadow.right -= spread;
       } else {
-        left -= spread;
-        right += spread;
+        shadow.left -= spread;
+        shadow.right += spread;
       }
-      shadow.left = left;
-      shadow.right = right;
-      shadow.image = image;
-      shadow.color = (alpha << 24) + 0xFFFFFF;
       shadow.bottomRhw = bottomRhw + spread * 0.000005f + 0.00001f;
       shadow.topRhw = topRhw + spread * 0.000005f + 0.00001f;
-      shadow.angle = static_cast<float>(static_cast<int>(this->render.spriteAngle) + cell->rotation);
+      shadow.image = image;
+      shadow.color = (alpha << 24) + 0xFFFFFF;
+      shadow.angle = static_cast<float>(cell->rotation + static_cast<int>(this->render.spriteAngle));
       this->DrawQuad(shadow, palette, 5, 0.0f, 0.0f, 0);
     }
   }
 
   if ((this->render.flags & 0x80002) != 0) {
+    SpriteQuad glow;
     for (int distance = 1; distance <= 2; ++distance) {
       const unsigned char alpha = this->render.outlineAlpha;
-      CGameMode* mode = g_modeMgr.GetGameMode();
-      const float spread = 400.0f / mode->camera->camera.desiredDistance * static_cast<float>(distance);
-
-      SpriteQuad glow;
+      float spread = static_cast<float>(distance);
+      spread *= 400.0f / g_modeMgr.GetGameMode()->camera->camera.desiredDistance;
       glow.top = static_cast<float>(box->top) - spread;
       glow.bottom = static_cast<float>(box->bottom) + spread;
-      float left = static_cast<float>(box->left) + offset;
-      float right = static_cast<float>(box->right) + offset;
-      if (left > right) {
-        left += spread;
-        right -= spread;
+      glow.left = static_cast<float>(box->left) + offset;
+      glow.right = static_cast<float>(box->right) + offset;
+      if (glow.left > glow.right) {
+        glow.left += spread;
+        glow.right -= spread;
       } else {
-        left -= spread;
-        right += spread;
+        glow.left -= spread;
+        glow.right += spread;
       }
-      glow.left = left;
-      glow.right = right;
-      glow.image = image;
       glow.bottomRhw = bottomRhw + spread * 0.000005f + 0.00001f;
       glow.topRhw = topRhw + spread * 0.000005f + 0.00001f;
+      glow.image = image;
       if ((this->render.flags & 2) != 0) {
         glow.color = (alpha << 24) + 0x3737FF;
       } else {
         glow.color = (alpha << 24) + 0x059B05;
       }
-      glow.angle = static_cast<float>(static_cast<int>(this->render.spriteAngle) + cell->rotation);
+      glow.angle = static_cast<float>(cell->rotation + static_cast<int>(this->render.spriteAngle));
       this->DrawQuad(glow, palette, 5, 0.0f, 0.0f, 0);
     }
   }
@@ -2745,7 +2666,7 @@ void CNpc::SetSprAccessory(int) {
 
 // OFFSET: 0x005A1AB0
 // FUNCTION: fn_03075
-void CNpc::SetSprWeapon(int, int) {
+void CNpc::SetSprWeapon(std::int64_t) {
 }
 
 // OFFSET: 0x005A19A0
@@ -3760,8 +3681,10 @@ __declspec(safebuffers) void CGameActor::ProcessHitMessage(CGameObject*, const A
   float z;
   if (target == nullptr) {
     const CRenderObject* player = static_cast<const CRenderObject*>(mode->scene->player);
-    x = this->placement.position.x - (player->placement.position.x - this->placement.position.x);
-    z = this->placement.position.z - (player->placement.position.z - this->placement.position.z);
+    x = this->placement.position.x;
+    z = this->placement.position.z;
+    x -= player->placement.position.x - x;
+    z -= player->placement.position.z - z;
   } else {
     x = target->placement.position.x;
     z = target->placement.position.z;
@@ -3870,31 +3793,30 @@ __declspec(safebuffers) void CGameActor::ProcessHitMessage(CGameObject*, const A
       int row;
       mode->WorldCell(player->placement.position.x, player->placement.position.y, column, row);
       const auto attackerAid = this->render.accountId;
-      if (attackerAid == info->targetAid) {
+      if (info->targetAid == attackerAid) {
         effectId = -2;
       }
 
       ActorDamageMessage message;
       message.motionSpeed = static_cast<float>(motionSpeed) / 288.0f;
-      message.targetAid = this->hitTargetAid;
+      const auto targetAid = this->hitTargetAid;
       message.time = timeGetTime() + delay;
       message.attackerAid = attackerAid;
-      message.cellY = cellY;
       message.cellX = cellX;
+      message.cellY = cellY;
       message.hitEffect = flag;
       message.effectId = effectId;
       message.blueDamage = info->blueDamage;
       message.action = action;
+      message.targetAid = targetAid;
       message.damage = damage;
       message.monsterValue = 1;
       message.skillTarget = 0;
 
-      const std::int64_t address = reinterpret_cast<std::intptr_t>(&message);
       if (hitCount == 1) {
-        target->SendMsg(this, AM_WILL_BE_ATTACKED, address, 0, 0, 0, 0, 0);
+        target->SendMsg(this, AM_WILL_BE_ATTACKED, reinterpret_cast<std::intptr_t>(&message), 0, 0, 0, 0, 0);
       } else {
-        const std::int64_t value = damage;
-        target->SendMsg(this, AM_WILL_BE_ATTACKED, address, value, 0, 0, 0, 0);
+        target->SendMsg(this, AM_WILL_BE_ATTACKED, reinterpret_cast<std::intptr_t>(&message), damage, 0, 0, 0, 0);
       }
 
       const int job = this->GetEffectiveJob(-1);
@@ -3905,8 +3827,7 @@ __declspec(safebuffers) void CGameActor::ProcessHitMessage(CGameObject*, const A
             total += damage;
             message.time += g_multiHitInterval / 2;
             message.damage = damage;
-            const std::int64_t value = total;
-            target->SendMsg(this, AM_WILL_BE_ATTACKED, address, value, 0, 0, 0, 0);
+            target->SendMsg(this, AM_WILL_BE_ATTACKED, reinterpret_cast<std::intptr_t>(&message), total, 0, 0, 0, 0);
             message.time -= g_multiHitInterval / 2;
           }
         }
@@ -3915,10 +3836,9 @@ __declspec(safebuffers) void CGameActor::ProcessHitMessage(CGameObject*, const A
         message.time += g_multiHitInterval / 2 + (g_multiHitInterval / 4 + g_multiHitInterval);
         message.damage = extraDamage;
         if (hitCount == 1) {
-          target->SendMsg(this, AM_WILL_BE_ATTACKED, address, 0, 0, 0, 0, 0);
+          target->SendMsg(this, AM_WILL_BE_ATTACKED, reinterpret_cast<std::intptr_t>(&message), 0, 0, 0, 0, 0);
         } else {
-          const std::int64_t value = total + extraDamage;
-          target->SendMsg(this, AM_WILL_BE_ATTACKED, address, value, 0, 0, 0, 0);
+          target->SendMsg(this, AM_WILL_BE_ATTACKED, reinterpret_cast<std::intptr_t>(&message), total + extraDamage, 0, 0, 0, 0);
         }
         return;
       }
@@ -3929,8 +3849,7 @@ __declspec(safebuffers) void CGameActor::ProcessHitMessage(CGameObject*, const A
           message.time += g_multiHitInterval;
           total += damage;
           message.damage = damage;
-          const std::int64_t value = total;
-          target->SendMsg(this, AM_WILL_BE_ATTACKED, address, value, 0, 0, 0, 0);
+          target->SendMsg(this, AM_WILL_BE_ATTACKED, reinterpret_cast<std::intptr_t>(&message), total, 0, 0, 0, 0);
         }
       }
       break;
@@ -5387,6 +5306,7 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
   int type = info->type;
   int hitCount = info->hitCount;
   const int skillId = info->skillId;
+  bool known = false;
   const int cellX = info->cellX;
   const int cellY = info->cellY;
   const int attackSpeed = info->attackSpeed;
@@ -5397,17 +5317,17 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
     hitCount = 1;
   }
 
-  const int level = skillId != KN_PIERCE ? info->level : hitCount;
+  int level = skillId != KN_PIERCE ? info->level : hitCount;
   const int damage = info->damage / hitCount;
-  this->hitTargetAid = info->targetAid;
+  const auto targetAid = info->targetAid;
+  this->hitTargetAid = targetAid;
 
   CRenderObject* target;
-  bool known = false;
-  if (g_session.m_aid == info->targetAid) {
+  if (g_session.m_aid == targetAid) {
     target = static_cast<CRenderObject*>(mode->scene->player);
     known = true;
   } else {
-    target = mode->scene->GetGameActorByAID(info->targetAid);
+    target = mode->scene->GetGameActorByAID(targetAid);
     if (target != nullptr) {
       known = true;
     } else {
@@ -5425,10 +5345,9 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
     static_cast<CGameActor*>(target)->GetEffectiveJob(-1);
   } else {
     const CRenderObject* player = static_cast<const CRenderObject*>(mode->scene->player);
-    targetPos = this->placement.position;
-    targetPos.x -= player->placement.position.x - targetPos.x;
-    targetPos.y -= player->placement.position.y - targetPos.y;
-    targetPos.z -= player->placement.position.z - targetPos.z;
+    targetPos.x = this->placement.position.x - (player->placement.position.x - this->placement.position.x);
+    targetPos.y = this->placement.position.y - (player->placement.position.y - this->placement.position.y);
+    targetPos.z = this->placement.position.z - (player->placement.position.z - this->placement.position.z);
   }
 
   if (type != DMG_MULTI_HIT && type != DMG_MULTI_HIT_ENDURE && type != DMG_MULTI_HIT_CRITICAL) {
@@ -5657,7 +5576,7 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
     launched->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&targetPos), 0, 0, 0, 0);
   }
 
-  int effect = !(skillId >= TK_RUN && skillId <= SL_SKA) && skillId < TK_MISSION ? 0 : -1;
+  int effect = skillId < TK_MISSION && (skillId < TK_RUN || skillId > SL_SKA) ? 0 : -1;
   switch (skillId) {
   case SM_MAGNUM:
   case MG_FIREBALL:
@@ -5851,9 +5770,9 @@ void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, i
   case SR_RIDEINLIGHTNING:
     if (this->objectType != NPC_MOB_TYPE) {
       this->SetSequenceInterval(10);
-      unsigned char animation;
-      unsigned char firstFrame;
-      unsigned char lastFrame;
+      int animation;
+      int firstFrame;
+      int lastFrame;
       if (g_session.IsDoramJob(this->GetEffectiveJob(-1)) == true) {
         animation = 0x58;
         firstFrame = 4;

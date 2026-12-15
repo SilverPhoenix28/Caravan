@@ -145,18 +145,6 @@ void UIFrameWnd::MoveFromOrigin(int dx, int dy) {
   this->geometry.y = this->m_originY + dy;
 }
 
-// OFFSET: 0x00A7D870
-// FUNCTION: fn_16956
-void UIWindow::ToScreen(int& x, int& y) const {
-  x += this->geometry.x;
-  y += this->geometry.y;
-
-  for (const UIWindow* node = this->parent; node; node = node->parent) {
-    x += node->geometry.x;
-    y += node->geometry.y;
-  }
-}
-
 // INLINED
 static __forceinline void RaiseWindow(UIWindow* window) {
   if (g_windowMgr.lastWindowId != window->geometry.id) {
@@ -194,13 +182,12 @@ void UIFrameWnd::OnMouseMove(int x, int y) {
     return;
   }
 
-  int screen[2];
-  screen[1] = x;
-  screen[0] = y;
+  int screenX = x;
+  int screenY = y;
   int ownX, ownY;
-  this->ToScreen(screen[1], screen[0]);
-  const int dx = screen[1] - this->m_dragX;
-  const int dy = screen[0] - this->m_dragY;
+  this->ToScreen(screenX, screenY);
+  const int dx = screenX - this->m_dragX;
+  const int dy = screenY - this->m_dragY;
 
   if (!g_snapMgr.Contains(this)) {
     this->Move(this->m_originX + dx, this->m_originY + dy);
@@ -892,7 +879,7 @@ int UIChatRoomWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
     }
 
     const std::string self = g_session.DecodePlayerName();
-    const std::map<std::string, int>::iterator found = this->memberRoles.find(self);
+    std::map<std::string, int>::iterator found = this->memberRoles.find(self);
     if (found == this->memberRoles.end()) {
       break;
     }
@@ -903,7 +890,8 @@ int UIChatRoomWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
 
     if (this->memberList->selected != -1) {
       const std::string target = this->memberList->lines[this->memberList->selected];
-      if (this->memberRoles.end() == this->memberRoles.find(target) || this->memberRoles[target] == CHAT_ROOM_ROLE_UNKNOWN_MINUS_1) {
+      found = this->memberRoles.find(target);
+      if (found == this->memberRoles.end() || this->memberRoles[target] == CHAT_ROOM_ROLE_UNKNOWN_MINUS_1) {
         break;
       }
       switch (rank) {
@@ -980,12 +968,12 @@ int UIChatRoomWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
     break;
   }
   case UM_ROLE_CHANGE: {
-    const std::map<std::string, int>::iterator found = this->memberRoles.find(reinterpret_cast<const char*>(a));
-    if (found != this->memberRoles.end()) {
+    std::map<std::string, int>::iterator it = this->memberRoles.find(reinterpret_cast<const char*>(a));
+    if (it != this->memberRoles.end()) {
       this->memberRoles[reinterpret_cast<const char*>(a)] = static_cast<int>(b);
     }
     this->memberList->Clear();
-    for (std::map<std::string, int>::iterator it = this->memberRoles.begin(); it != this->memberRoles.end(); ++it) {
+    for (it = this->memberRoles.begin(); it != this->memberRoles.end(); ++it) {
       const int color = it->second != CHAT_ROOM_ROLE_OWNER ? 0 : 0x808000;
       this->memberList->AddText(it->first.c_str(), color, nullptr);
     }

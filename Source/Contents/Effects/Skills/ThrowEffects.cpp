@@ -9,6 +9,7 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectPoint.h"
 #include "Contents/Effects/Particles/Particle.h"
+#include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Contents/World/World.h"
 #include "Utility/Math/AffineMatrix.h"
 
@@ -46,9 +47,10 @@ void CThrowItemEffect::InitEmptyBottleParticle(CParticle* particle) {
   particle->SetTexture("유저인터페이스\\item\\빈병.bmp");
   particle->scale = 1.5f;
   particle->SetColor(135, 255, 135);
-  particle->angle = 0;
-  particle->speedParameter = particle->animationParameter / 25.0f;
+  float& spin = particle->angle;
+  spin = 0.0f;
   particle->alpha = 255;
+  particle->speedParameter = particle->animationParameter / 25.0f;
   particle->offset = vector3d{this->position[0], this->position[1] - 8.0f, this->position[2]};
   particle->destinationBlend = 6;
 }
@@ -75,7 +77,8 @@ void CThrowItemEffect::InitStoneParticle(CParticle* particle) {
   particle->SetTexture("유저인터페이스\\item\\돌.bmp");
   particle->scale = 1.0f;
   particle->SetColor(255, 255, 255);
-  particle->angle = 0.0f;
+  float& spin = particle->angle;
+  spin = 0.0f;
   particle->speedParameter = 2.0f;
   particle->alpha = 255;
   particle->offset = vector3d{this->position[0], this->position[1] - 8.0f, this->position[2]};
@@ -274,17 +277,27 @@ void CThrowItemEffect::InitializeParticle(CParticle* particle) {
   }
 
   switch (this->id) {
-  case EF_THROWITEM:
-    this->InitEmptyBottleParticle(particle);
-    particle->angle = 0.0f;
+  case EF_THROWITEM: {
+    this->effectLifetime = 300;
+    this->arcHeight = 30.0f;
+    this->InitTrajectory(particle);
+    particle->SetTexture("유저인터페이스\\item\\빈병.bmp");
+    particle->scale = 1.5f;
+    float& spin = particle->angle;
+    particle->SetColor(135, 255, 135);
+    spin = 0.0f;
+    particle->speedParameter = particle->animationParameter / 25.0f;
+    particle->alpha = 255;
+    particle->offset = vector3d{this->position[0], this->position[1] - 8.0f, this->position[2]};
+    particle->destinationBlend = 6;
     break;
+  }
   case EF_THROWITEM2:
     particle->SetTexture("유저인터페이스\\item\\빈포션병.bmp");
     this->InitPotionParticle(particle, this->effectArgument == -1 ? 1 : this->effectArgument);
     break;
   case EF_THROWITEM3:
     this->InitStoneParticle(particle);
-    particle->angle = 0.0f;
     break;
   case EF_THROWITEM4:
     this->launchDelay = 5;
@@ -337,9 +350,7 @@ void CThrowItemEffect::InitializeParticle(CParticle* particle) {
     particle->angle = 330.0f;
     particle->speedParameter = 1.5f;
     particle->alpha = 255;
-    particle->offsetY = this->position[1] - 8.0f;
-    particle->offsetX = this->position[0];
-    particle->offsetZ = this->position[2];
+    particle->offset = vector3d{this->position[0], this->position[1] - 8.0f, this->position[2]};
     particle->destinationBlend = 6;
     if (this->sourceActor == 0) {
       const vector3d source = {this->position[0] - 8.0f, this->position[1], this->position[2]};
@@ -358,11 +369,14 @@ void CThrowItemEffect::InitializeParticle(CParticle* particle) {
     particle->angle = 330.0f;
     particle->speedParameter = 2.0f;
     particle->alpha = 255;
-    const vector3d offset = {this->position[0], this->position[1] - 8.0f, this->position[2]};
+    vector3d offset;
+    offset.x = this->position[0];
+    offset.y = this->position[1] - 8.0f;
+    offset.z = this->position[2];
     particle->destinationBlend = 6;
-    particle->offsetZ = offset.z;
-    particle->offsetY = offset.y;
     particle->offsetX = offset.x;
+    particle->offsetY = offset.y;
+    particle->offsetZ = offset.z;
     break;
   }
   case EF_KAIHOU:
@@ -383,10 +397,7 @@ void CThrowItemEffect::InitializeParticle(CParticle* particle) {
       particle->angle = 330.0f;
       particle->speedParameter = 1.5f;
       particle->alpha = 255;
-      const vector3d offset = {this->position[0], this->position[1] - 15.0f, this->position[2]};
-      particle->offsetZ = offset.z;
-      particle->offsetY = offset.y;
-      particle->offsetX = offset.x;
+      particle->offset = vector3d{this->position[0], this->position[1] - g_jupitelThunderStormHeightOffset, this->position[2]};
     }
     break;
   }
@@ -767,8 +778,7 @@ void CVolcanoEffect::OnProcess() {
     particlePosition.z = this->position[2];
 
     if (particle) {
-      const float scale = Grow(this->id == EF_GUMGANG2 ? 0.1f : 0.3f, particle->scale);
-      particle->scale = scale;
+      particle->scale = Grow(this->id == EF_GUMGANG2 ? 0.1f : 0.3f, particle->scale);
 
       int tilt = particle->phaseParameter - 1;
       if (this->id == EF_GUMGANG2) {
@@ -778,8 +788,7 @@ void CVolcanoEffect::OnProcess() {
       }
       particle->phaseParameter = tilt;
 
-      float& spin = particle->angle;
-      spin = static_cast<float>(static_cast<int>(spin) + (this->id != EF_GUMGANG2) * 2 + 3);
+      particle->angle = static_cast<float>(static_cast<int>(particle->angle) + (this->id != EF_GUMGANG2) * 2 + 3);
 
       switch (this->id) {
       case EF_GANBANTEIN:
@@ -811,8 +820,7 @@ void CVolcanoEffect::OnProcess() {
 
       int alpha = particle->alpha;
       if (particle->elapsedFrames > 10) {
-        const int faded = alpha - fadeOut;
-        alpha = faded > 0 ? faded : 0;
+        alpha = std::max(0, alpha - fadeOut);
       } else {
         alpha += fadeIn;
       }
@@ -821,21 +829,21 @@ void CVolcanoEffect::OnProcess() {
       const int segment = particle->columnIndex;
       const float radius = g_sinTable[segment * 9] * particle->speedParameter;
       const int angle =
-        static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f) * segment) + spin) % 360;
+        static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f) * segment) + particle->angle) % 360;
       const float cosine = g_cosTable[angle];
       const float sine = g_sinTable[angle];
       const float spread = radius * g_cosTable[tilt];
       const float height = radius * g_sinTable[tilt];
-      const float spreadZ = spread * sine;
       const float spreadX = spread * cosine;
+      const float spreadZ = spread * sine;
 
       EffectPoint corners[2];
-      corners[0].x = scale * cosine;
+      corners[0].x = particle->scale * cosine;
       corners[0].y = 0.0f;
-      corners[0].z = scale * sine;
+      corners[0].z = particle->scale * sine;
       corners[1].x = corners[0].x + spreadX;
+      corners[1].y = corners[0].y - height;
       corners[1].z = corners[0].z + spreadZ;
-      corners[1].y = 0.0f - height;
 
       particle->vertices[3].x = corners[0].x;
       particle->vertices[3].y = corners[0].y;

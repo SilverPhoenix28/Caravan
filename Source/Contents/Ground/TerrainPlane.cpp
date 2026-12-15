@@ -25,28 +25,25 @@ float C3dAttr::PlaneHeight(float x, float z) const {
   Point corners[4];
   const int dx = column - columns / 2;
   const float left = static_cast<float>(dx) * size;
-  const int dz = row - rows / 2;
   const float right = static_cast<float>(dx + 1) * size;
-  const float top = static_cast<float>(dz) * size;
-  const float bottom = static_cast<float>(dz + 1) * size;
+  const float bottom = static_cast<float>((row - rows / 2) + 1) * size;
   Point first;
   Point second;
   Point third;
   first.x = left;
   first.y = cell->heights[0];
-  first.z = top;
+  first.z = static_cast<float>(row - rows / 2) * size;
   second.x = right;
   second.y = cell->heights[1];
-  second.z = top;
+  second.z = static_cast<float>(row - rows / 2) * size;
   third.x = left;
   third.y = cell->heights[2];
   third.z = bottom;
   const float normalX = ((third.z - first.z) * second.y + (second.z - third.z) * first.y) + (first.z - second.z) * third.y;
   const float normalZ = ((third.y - first.y) * second.x + (second.y - third.y) * first.x) + (first.y - second.y) * third.x;
-  const float constant = (((first.z * third.y - third.z * first.y) * second.x + (third.z * second.y - second.z * third.y) * first.x) +
-                          (second.z * first.y - first.z * second.y) * third.x) *
-                         -1.0f;
+  const float determinant = ((first.z * third.y - third.z * first.y) * second.x + (third.z * second.y - second.z * third.y) * first.x) +
+                            (second.z * first.y - first.z * second.y) * third.x;
   const float normalY = ((second.x - third.x) * first.z + (third.x - first.x) * second.z) + (first.x - second.x) * third.z;
 
-  return ((normalX * x + normalZ * z) + constant) * -1.0f / normalY;
+  return ((normalX * x + normalZ * z + determinant * -1.0f) * -1.0f) / normalY;
 }

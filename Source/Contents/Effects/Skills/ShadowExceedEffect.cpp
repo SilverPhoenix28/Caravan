@@ -68,7 +68,8 @@ void CShadowExceed::Open() {
     return;
   }
 
-  const int direction = actor->render.previousAnimation % 8;
+  const int animation = actor->render.previousAnimation;
+  const int direction = animation % 8;
   if (static_cast<unsigned int>(direction - 2) <= 3) {
     CEZ2STRParticle* shadow = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(&this->positionVector, 5));
     shadow->Load(std::string("shadow_exceed\\shadow_exceed\\shadow_exceed_b_shadow.str"));
@@ -94,13 +95,12 @@ void CShadowExceed::Open() {
   }
 
   const float cosine = ClientCosine(static_cast<int>(actor->render.angle)) * -3.5f;
-  const float offsetX = 0.3f - ClientSine(static_cast<int>(actor->render.angle)) * 5.0f;
-  const float offsetY = cosine - 7.3f;
-  std::for_each(this->emitters.begin(), this->emitters.end(), [offsetX, offsetY](CEZ2STRParticle* emitter) {
+  const vector3d offset{0.3f - ClientSine(static_cast<int>(actor->render.angle)) * 5.0f, cosine - 7.3f, 0.0f};
+  std::for_each(this->emitters.begin(), this->emitters.end(), [offset](CEZ2STRParticle* emitter) {
     if (emitter) {
-      emitter->offsetX = offsetX;
-      emitter->offsetY = offsetY;
-      emitter->offsetZ = 0.0f;
+      emitter->offsetX = offset.x;
+      emitter->offsetY = offset.y;
+      emitter->offsetZ = offset.z;
     }
   });
 

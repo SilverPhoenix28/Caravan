@@ -303,8 +303,7 @@ void CNavigationManager::Reset(bool clearAll) {
   this->routeSide = NAVIGATION_ROUTE_SIDE_NONE;
   this->previewType = NAVIGATION_PREVIEW_NONE;
   this->previewTexture = nullptr;
-  this->previewX = -1;
-  this->previewY = -1;
+  this->previewCell = std::pair<int, int>(-1, -1);
   this->cells.clear();
   this->previewAction = nullptr;
   this->previewSprite = nullptr;
@@ -451,7 +450,7 @@ CNavi_Object* CNavigationManager::ReadTargetObject(const char* record) {
   const int cellX = header->cellX;
   const int cellY = header->cellY;
 
-  std::size_t offset = 0x12;
+  std::size_t offset = 18;
   std::int16_t length = header->nameLength;
   std::string name(record + offset, record + offset + length);
   offset += length;
@@ -522,7 +521,7 @@ __declspec(noinline) std::vector<char> CNavigationManager::WriteObject(CNavi_Obj
     std::string title = object->GetTitle();
     std::string map = object->GetInfo()->GetName();
 
-    buffer.resize(map.size() + 0x16 + title.size() + name.size(), '\0');
+    buffer.resize(map.size() + 22 + title.size() + name.size(), '\0');
 
     reinterpret_cast<NaviObjectRecord*>(buffer.data())->type = type;
     reinterpret_cast<NaviObjectRecord*>(buffer.data())->index = index;
@@ -531,7 +530,7 @@ __declspec(noinline) std::vector<char> CNavigationManager::WriteObject(CNavi_Obj
     std::int16_t length = static_cast<std::int16_t>(name.size());
     reinterpret_cast<NaviObjectRecord*>(buffer.data())->nameLength = length;
     std::memcpy(buffer.data() + 0x12, name.c_str(), length);
-    std::size_t offset = length + 0x12;
+    std::size_t offset = length + 18;
     length = static_cast<std::int16_t>(title.size());
     reinterpret_cast<NaviStringRecord*>(buffer.data() + offset)->length = length;
     offset += 2;
@@ -752,15 +751,23 @@ void CNaviInfo::SearchMap(const std::vector<std::string>& keywords, std::vector<
 // FUNCTION: fn_19566
 CNavi_Link* CNavigationManager::ReadObject(const char* record) {
   const NaviObjectRecord* header = reinterpret_cast<const NaviObjectRecord*>(record);
-  if (static_cast<unsigned int>(header->type - NAVIGATION_OBJECT_LINK_RECORD_MIN) > 100) {
+
+  struct Head {
+    int type;
+    int index;
+    int cellX;
+    int cellY;
+  };
+  Head head;
+  head.type = header->type;
+  if (head.type < NAVIGATION_OBJECT_LINK_RECORD_MIN || head.type > NAVIGATION_OBJECT_LINK_RECORD_MIN + 100) {
     return nullptr;
   }
+  head.index = header->index;
+  head.cellX = header->cellX;
+  head.cellY = header->cellY;
 
-  const int index = header->index;
-  const int cellX = header->cellX;
-  const int cellY = header->cellY;
-
-  std::size_t offset = 0x12;
+  std::size_t offset = 18;
   std::int16_t length = header->nameLength;
   std::string name(record + offset, record + offset + length);
   offset += length;
@@ -775,8 +782,8 @@ CNavi_Link* CNavigationManager::ReadObject(const char* record) {
   std::string map(record + offset, record + offset + length);
   offset += length;
 
-  const int linkedCellY = reinterpret_cast<const NaviLinkedMapRecord*>(record + offset)->cellY;
   const int linkedCellX = reinterpret_cast<const NaviLinkedMapRecord*>(record + offset)->cellX;
+  const int linkedCellY = reinterpret_cast<const NaviLinkedMapRecord*>(record + offset)->cellY;
   length = reinterpret_cast<const NaviLinkedMapRecord*>(record + offset)->nameLength;
   offset += 10;
   std::string linkedMap(record + offset, record + offset + length);
@@ -786,7 +793,7 @@ CNavi_Link* CNavigationManager::ReadObject(const char* record) {
     CNaviInfo* linkedInfo = this->FindObject(linkedMap.c_str());
     if (linkedInfo != nullptr) {
       CNavi_Link* link = info->FindMatchingLink(
-        CNavi_Link(header->type, index, name.c_str(), title.c_str(), cellX, cellY, info, linkedInfo, linkedCellX, linkedCellY)
+        CNavi_Link(head.type, head.index, name.c_str(), title.c_str(), POINT{head.cellX, head.cellY}, info, linkedInfo, POINT{linkedCellX, linkedCellY})
       );
       if (link != nullptr) {
         return link;
@@ -824,7 +831,6 @@ int CNavigationManager::RouteFromPlayer() {
   NaviCell player;
   NaviCell start;
   int result;
-  NaviCell destination;
   NaviCell cell;
   CNaviInfo* info;
   NaviCell cell2;
@@ -859,10 +865,10 @@ int CNavigationManager::RouteFromPlayer() {
   }
 
   if (this->data.GetInfo() == info) {
-    const int type = this->savedTarget.type;
-    if (type != NAVIGATION_TARGET_NPC && type != NAVIGATION_TARGET_CELL) {
-      int code = type != NAVIGATION_TARGET_MAP ? NAVIGATION_RESULT_FAIL_ROUTE : NAVIGATION_RESULT_MAP_TO_MAP_SUCCESS;
-      if (type == NAVIGATION_TARGET_MOB) {
+    NaviCell destination;
+    if (this->savedTarget.type != NAVIGATION_TARGET_NPC && this->savedTarget.type != NAVIGATION_TARGET_CELL) {
+      int code = this->savedTarget.type != NAVIGATION_TARGET_MAP ? NAVIGATION_RESULT_FAIL_ROUTE : NAVIGATION_RESULT_MAP_TO_MAP_SUCCESS;
+      if (this->savedTarget.type == NAVIGATION_TARGET_MOB) {
         code = NAVIGATION_RESULT_MOB_TO_MAP_SUCCESS;
       }
       this->CancelRoute();
@@ -877,23 +883,23 @@ int CNavigationManager::RouteFromPlayer() {
       return NAVIGATION_RESULT_HERE;
     }
 
-    if (this->BuildRoute(player.x, player.y, this->data.GetCell(&destination)->x, this->data.GetCell(&cell)->y, true)) {
+    if (this->BuildRoute(player.x, player.y, this->data.GetCell(&cell)->x, this->data.GetCell(&destination)->y, true)) {
       this->nodes.clear();
-      this->routeResult = std::abs(player.x - this->data.GetCell(&destination)->x) + std::abs(player.y - this->data.GetCell(&cell)->y);
+      this->routeResult = std::abs(player.x - this->data.GetCell(&cell)->x) + std::abs(player.y - this->data.GetCell(&destination)->y);
       this->selectedNode = -1;
       this->currentTarget = this->savedTarget;
       this->LoadTargetPreview();
-      const int targetType = this->savedTarget.type;
-      result = targetType != NAVIGATION_TARGET_NPC ? NAVIGATION_RESULT_FAIL_ROUTE : NAVIGATION_RESULT_NPC_TO_MAP_SUCCESS;
+      result = this->savedTarget.type != NAVIGATION_TARGET_NPC ? NAVIGATION_RESULT_FAIL_ROUTE : NAVIGATION_RESULT_NPC_TO_MAP_SUCCESS;
       this->drawRoute = true;
       this->routeFlag = true;
       this->drawDestination = true;
-      if (targetType == NAVIGATION_TARGET_CELL) {
+      if (this->savedTarget.type != NAVIGATION_TARGET_CELL) {
+        if (this->savedTarget.type == NAVIGATION_TARGET_NPC) {
+          this->viewMode = NAVIGATION_VIEW_ROUTE;
+          return result;
+        }
+      } else {
         result = NAVIGATION_RESULT_SAME_TARGET;
-        this->viewMode = NAVIGATION_VIEW_ROUTE;
-        return result;
-      }
-      if (targetType == NAVIGATION_TARGET_NPC) {
         this->viewMode = NAVIGATION_VIEW_ROUTE;
         return result;
       }

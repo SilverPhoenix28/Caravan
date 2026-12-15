@@ -32,7 +32,7 @@ static void SetTextureRegion(RenderPrimitive* primitive, float left, float top, 
 
 // OFFSET: 0x00812ED0
 // FUNCTION: fn_45595
-void UIRPData::DrawCroppedTexture(int x, int y, CTexture* texture, int sourceLeft, int sourceTop, int sourceRight, int sourceBottom, std::uint32_t color) {
+void UIRPData::DrawCroppedTexture(int x, int y, CTexture* texture, RECT source, std::uint32_t color) {
   RenderPrimitive* primitive = g_renderer->AcquirePrimitive();
   if (!texture) {
     primitive->texture = g_texMgr.Default();
@@ -41,15 +41,14 @@ void UIRPData::DrawCroppedTexture(int x, int y, CTexture* texture, int sourceLef
   }
   texture->Width();
   texture->Height();
-
   const float textureWidth = static_cast<float>(texture->TextureWidth());
-  const float u0 = (static_cast<float>(sourceLeft) + g_textureOffsetX) / textureWidth;
-  const float u1 = (static_cast<float>(sourceRight) + g_textureOffsetX) / textureWidth;
+  const float u0 = (static_cast<float>(source.left) + g_textureOffsetX) / textureWidth;
+  const float u1 = (static_cast<float>(source.right) + g_textureOffsetX) / textureWidth;
   const float textureHeight = static_cast<float>(texture->TextureHeight());
-  const float v0 = (static_cast<float>(sourceTop) + g_textureOffsetY) / textureHeight;
-  const float v1 = (static_cast<float>(sourceBottom) + g_textureOffsetY) / textureHeight;
-  const int right = sourceRight - sourceLeft + x;
-  const int bottom = sourceBottom - sourceTop + y;
+  const float v0 = (static_cast<float>(source.top) + g_textureOffsetY) / textureHeight;
+  const float v1 = (static_cast<float>(source.bottom) + g_textureOffsetY) / textureHeight;
+  const int right = source.right - source.left + x;
+  const int bottom = source.bottom - source.top + y;
   primitive->quad[0].x = static_cast<float>(x);
   primitive->quad[0].y = static_cast<float>(y);
   primitive->quad[0].u = u0;
@@ -124,57 +123,53 @@ void UIRPData::DrawNamed(int x, int y, std::string name, std::uint32_t color, in
 
   RenderPrimitive* primitive = g_renderer->AcquirePrimitive();
   primitive->texture = texture;
+  RenderVertex* quad = primitive->quad;
   const int imageWidth = texture->Width();
   const int imageHeight = texture->Height();
+  int drawWidth;
   if (!width) {
-    width = texture->Width();
+    drawWidth = texture->Width();
+  } else {
+    drawWidth = width;
   }
 
+  int drawHeight;
   if (!height) {
-    height = texture->Height();
-  }
-
-  const int textureWidth = texture->TextureWidth();
-  const int textureHeight = texture->TextureHeight();
-  primitive->quad[0].y = static_cast<float>(y);
-  primitive->quad[0].x = static_cast<float>(x);
-  primitive->quad[0].u = g_textureOffsetX / static_cast<float>(textureWidth);
-  primitive->quad[0].v = g_textureOffsetY / static_cast<float>(textureHeight);
-  primitive->quad[1].x = static_cast<float>(x + width);
-  primitive->quad[1].y = static_cast<float>(y);
-  if (width > imageWidth) {
-    primitive->quad[1].u = (static_cast<float>(imageWidth) + g_textureOffsetX) / static_cast<float>(textureWidth);
+    drawHeight = texture->Height();
   } else {
-    primitive->quad[1].u = (static_cast<float>(width) + g_textureOffsetX) / static_cast<float>(textureWidth);
+    drawHeight = height;
   }
 
-  primitive->quad[1].v = g_textureOffsetY / static_cast<float>(textureHeight);
-  primitive->quad[2].x = static_cast<float>(x);
-  primitive->quad[2].y = static_cast<float>(y + height);
-  primitive->quad[2].u = g_textureOffsetX / static_cast<float>(textureWidth);
-  if (height > imageHeight) {
-    primitive->quad[2].v = (static_cast<float>(imageHeight) + g_textureOffsetY) / static_cast<float>(textureHeight);
-  } else {
-    primitive->quad[2].v = (static_cast<float>(height) + g_textureOffsetX) / static_cast<float>(textureHeight);
-  }
-
-  primitive->quad[3].y = static_cast<float>(y + height);
-  primitive->quad[3].x = static_cast<float>(x + width);
-  if (width > imageWidth) {
-    primitive->quad[3].u = (static_cast<float>(imageWidth) + g_textureOffsetX) / static_cast<float>(textureWidth);
-  } else {
-    primitive->quad[3].u = (static_cast<float>(width) + g_textureOffsetX) / static_cast<float>(textureWidth);
-  }
-
-  primitive->quad[3].v = height > imageHeight ? (static_cast<float>(imageHeight) + g_textureOffsetY) / static_cast<float>(textureHeight) : (static_cast<float>(height) + g_textureOffsetX) / static_cast<float>(textureHeight);
+  const int textureWidth = static_cast<int>(texture->TextureWidth());
+  const int textureHeight = static_cast<int>(texture->TextureHeight());
+  quad[0].y = static_cast<float>(y);
+  quad[0].x = static_cast<float>(x);
+  quad[0].u = g_textureOffsetX / textureWidth;
+  quad[0].v = g_textureOffsetY / textureHeight;
+  quad[1].y = static_cast<float>(y);
+  quad[1].x = static_cast<float>(drawWidth + x);
+  quad[1].u =
+    (drawWidth > imageWidth ? static_cast<float>(imageWidth) + g_textureOffsetX : static_cast<float>(drawWidth) + g_textureOffsetX) / textureWidth;
+  quad[1].v = g_textureOffsetY / textureHeight;
+  quad[2].x = static_cast<float>(x);
+  quad[2].y = static_cast<float>(drawHeight + y);
+  quad[2].u = g_textureOffsetX / textureWidth;
+  quad[2].v =
+    (drawHeight > imageHeight ? static_cast<float>(imageHeight) + g_textureOffsetY : static_cast<float>(drawHeight) + g_textureOffsetX) / textureHeight;
+  quad[3].x = static_cast<float>(drawWidth + x);
+  quad[3].y = static_cast<float>(drawHeight + y);
+  quad[3].u =
+    (drawWidth > imageWidth ? static_cast<float>(imageWidth) + g_textureOffsetX : static_cast<float>(drawWidth) + g_textureOffsetX) / textureWidth;
+  quad[3].v =
+    (drawHeight > imageHeight ? static_cast<float>(imageHeight) + g_textureOffsetY : static_cast<float>(drawHeight) + g_textureOffsetX) / textureHeight;
 
   for (int i = 0; i < 4; ++i) {
-    primitive->quad[i].diffuse = color;
+    quad[i].diffuse = color;
   }
 
   for (int i = 0; i < 4; ++i) {
-    primitive->quad[i].z = 0.000001f;
-    primitive->quad[i].rhw = 0.999999f;
+    quad[i].z = 0.000001f;
+    quad[i].rhw = 0.999999f;
   }
 
   this->m_primitives.push_back(primitive);
@@ -191,51 +186,56 @@ void UIRPData::DrawNamedScaledRegion(float x, float y, std::string name, std::ui
 
   RenderPrimitive* primitive = g_renderer->AcquirePrimitive();
   primitive->texture = texture;
+  RenderVertex* quad = primitive->quad;
   const int imageWidth = texture->Width();
   const int imageHeight = texture->Height();
+  int drawWidth;
   if (!width) {
-    width = texture->Width();
+    drawWidth = texture->Width();
+  } else {
+    drawWidth = width;
   }
+
+  int drawHeight;
   if (!height) {
-    height = texture->Height();
+    drawHeight = texture->Height();
+  } else {
+    drawHeight = height;
   }
 
-  const unsigned backingWidth = texture->TextureWidth();
   const float scale = 100.0f / scalePercent;
-  const float textureWidth = static_cast<float>(backingWidth);
+  const float textureWidth = static_cast<float>(texture->TextureWidth());
   const float textureHeight = static_cast<float>(texture->TextureHeight());
-
-  primitive->quad[0].x = x;
-  primitive->quad[0].y = y;
-  primitive->quad[0].u = static_cast<float>(sourceX) / textureWidth;
-  primitive->quad[0].v = static_cast<float>(sourceY) / textureHeight;
-  primitive->quad[1].x = static_cast<float>(width) + x;
-  primitive->quad[1].v = static_cast<float>(sourceY) / textureHeight;
-  primitive->quad[1].y = y;
-  primitive->quad[1].u = width > imageWidth ? static_cast<float>(sourceX + imageWidth) / textureWidth : static_cast<float>(sourceX + width) / textureWidth;
-  primitive->quad[2].x = x;
-  primitive->quad[2].y = static_cast<float>(height) + y;
-  primitive->quad[2].u = static_cast<float>(sourceX) / textureWidth;
-  primitive->quad[2].v = height > imageHeight ? static_cast<float>(sourceY + imageHeight) / textureHeight : static_cast<float>(sourceY + height) / textureHeight;
-
-  primitive->quad[3].x = static_cast<float>(width) + x;
-  primitive->quad[3].y = static_cast<float>(height) + y;
-  primitive->quad[3].u = width > imageWidth ? static_cast<float>(sourceX + imageWidth) / textureWidth : static_cast<float>(sourceX + width) / textureWidth;
-
-  primitive->quad[3].v = height > imageHeight ? static_cast<float>(sourceY + imageHeight) / textureHeight : static_cast<float>(sourceY + height) / textureHeight;
-
+  quad[0].x = x;
+  quad[0].y = y;
+  quad[0].u = static_cast<float>(sourceX) / textureWidth;
+  quad[0].v = static_cast<float>(sourceY) / textureHeight;
+  quad[1].x = static_cast<float>(drawWidth) + x;
+  quad[1].v = static_cast<float>(sourceY) / textureHeight;
+  quad[1].y = y;
+  quad[1].u = drawWidth > imageWidth
+    ? static_cast<float>(sourceX + imageWidth) / textureWidth
+    : static_cast<float>(sourceX + drawWidth) / textureWidth;
+  quad[2].x = x;
+  quad[2].y = static_cast<float>(drawHeight) + y;
+  quad[2].u = static_cast<float>(sourceX) / textureWidth;
+  quad[2].v = drawHeight > imageHeight
+    ? static_cast<float>(sourceY + imageHeight) / textureHeight
+    : static_cast<float>(sourceY + drawHeight) / textureHeight;
+  quad[3].x = static_cast<float>(drawWidth) + x;
+  quad[3].y = static_cast<float>(drawHeight) + y;
+  quad[3].u = drawWidth > imageWidth
+    ? static_cast<float>(sourceX + imageWidth) / textureWidth
+    : static_cast<float>(sourceX + drawWidth) / textureWidth;
+  quad[3].v = drawHeight > imageHeight
+    ? static_cast<float>(sourceY + imageHeight) / textureHeight
+    : static_cast<float>(sourceY + drawHeight) / textureHeight;
   for (int i = 0; i < 4; ++i) {
-    primitive->quad[i].diffuse = color;
-  }
-
-  for (int i = 0; i < 4; ++i) {
-    primitive->quad[i].z = 0.000001f;
-    primitive->quad[i].rhw = 0.999999f;
-  }
-
-  for (int i = 0; i < 4; ++i) {
-    primitive->quad[i].u *= scale;
-    primitive->quad[i].v *= scale;
+    quad[i].diffuse = color;
+    quad[i].z = 0.000001f;
+    quad[i].rhw = 0.999999f;
+    quad[i].u *= scale;
+    quad[i].v *= scale;
   }
 
   this->m_primitives.push_back(primitive);
@@ -245,7 +245,6 @@ void UIRPData::DrawNamedScaledRegion(float x, float y, std::string name, std::ui
 // FUNCTION: fn_10123
 void UIRPData::SetSolid(int width, int height, std::uint32_t color) {
   this->m_primitives.clear();
-
   RenderPrimitive* primitive = g_renderer->AcquirePrimitive();
   const float right = static_cast<float>(width);
   primitive->texture = nullptr;

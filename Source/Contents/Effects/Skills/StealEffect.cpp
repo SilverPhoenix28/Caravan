@@ -53,7 +53,7 @@ void CSteal::SpawnParticles() {
     const int scaleRoll = rand() % 100;
     const float scale = static_cast<float>((scaleRoll >= 0 ? scaleRoll : 0) + 100) / 100.0f;
     const float scaleStep = -(scale / static_cast<float>(life));
-    const int fadeStart = life - life / 3;
+    const float fadeStart = static_cast<float>(life - life / 3);
 
     matrix rotation;
     rotation.MakeYRotation(GetRadian(static_cast<int>(static_cast<float>(yaw))));
@@ -86,7 +86,7 @@ void CSteal::SpawnParticles() {
     params[3] = lift;
     params[4] = liftStep;
     params[5] = scaleStep;
-    params[6] = static_cast<float>(fadeStart);
+    params[6] = fadeStart;
 
     particle->velocity.x = velocity.x;
     particle->velocity.y = velocity.y;
@@ -126,80 +126,42 @@ bool CSteal::IsAlive() {
 void CSteal::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CSpriteParticle* particle = *it;
-    const float scale = particle->scale;
-    float* params = &particle->animationParameter;
-    const float scaleStep = params[5];
-    const int index = particle->columnIndex;
-    const vector3d origin = this->positionVector;
-    float x = particle->velocity.x;
-    float y = particle->velocity.y;
-    float z = particle->velocity.z;
-    float lift = params[3] + params[4];
-    const float distance = std::max(params[0] + particle->frameDelay, 0.0f);
-
-    matrix rotation;
-    rotation.MakeYRotation(GetRadian(static_cast<int>(params[1])));
-
-    EffectPoint& offset = this->offsets[index];
-    const float moveX = 0.0f * rotation.values[3] + 0.0f * rotation.values[0] + distance * rotation.values[6] + rotation.values[9];
-    const float moveZ = 0.0f * rotation.values[5] + 0.0f * rotation.values[2] + distance * rotation.values[8] + rotation.values[11];
-    this->offsets[index].y += lift;
-    offset.z += moveZ;
-    offset.x += moveX;
-
-    x = x + origin.x + offset.x;
-    y = y + origin.y + offset.y;
-    z = z + origin.z + offset.z;
-    const float newScale = scaleStep + scale;
-
-    if (lift > 0.0f) {
-      CGameMode* mode = g_modeMgr.GetGameMode();
-      if (y > mode->scene->terrain->Height(x, z)) {
-        lift /= -1.5f;
-      }
-    }
-
+    this->UpdateParticle(particle);
     ++particle->elapsedFrames;
-    particle->scale = newScale;
-    particle->frameDelay = distance;
-    params[3] = lift;
-    particle->position.x = x;
-    particle->position.y = y;
-    particle->position.z = z;
   }
 }
 
 // OFFSET: 0x00B4D4F0
 // FUNCTION: fn_46188
-__declspec(noinline) void CSteal::UpdateParticle(CSpriteParticle* particle) {
+void CSteal::UpdateParticle(CSpriteParticle* particle) {
   const float scale = particle->scale;
   const int index = particle->columnIndex;
   const float scaleStep = particle->animationParameters[4];
   const vector3d origin = this->positionVector;
-  float x = particle->velocity.x;
-  float y = particle->velocity.y;
-  float z = particle->velocity.z;
+  vector3d position;
+  position = particle->velocity;
   float lift = particle->animationParameters[2] + particle->animationParameters[3];
   const float distance = std::max(particle->animationParameter + particle->frameDelay, 0.0f);
 
   matrix rotation;
   rotation.MakeYRotation(GetRadian(static_cast<int>(particle->animationParameters[0])));
 
-  EffectPoint& offset = this->offsets[index];
-  const float moveX = 0.0f * rotation.values[3] + 0.0f * rotation.values[0] + distance * rotation.values[6] + rotation.values[9];
-  const float moveZ = 0.0f * rotation.values[5] + 0.0f * rotation.values[2] + distance * rotation.values[8] + rotation.values[11];
+  vector3d move;
+  MatrixMult(move, vector3d{0.0f, 0.0f, distance}, rotation);
+  this->offsets[index].x += move.x;
   this->offsets[index].y += lift;
-  offset.z += moveZ;
-  offset.x += moveX;
+  this->offsets[index].z += move.z;
 
-  x = x + origin.x + offset.x;
-  y = y + origin.y + offset.y;
-  z = z + origin.z + offset.z;
+  const EffectPoint& offset = this->offsets[index];
+  position += origin;
+  position.x += offset.x;
+  position.y += offset.y;
+  position.z += offset.z;
+
   const float newScale = scaleStep + scale;
 
   if (lift > 0.0f) {
-    CGameMode* mode = g_modeMgr.GetGameMode();
-    if (y > mode->scene->terrain->Height(x, z)) {
+    if (position.y > g_modeMgr.GetGameMode()->scene->terrain->Height(position.x, position.z)) {
       lift /= -1.5f;
     }
   }
@@ -207,9 +169,7 @@ __declspec(noinline) void CSteal::UpdateParticle(CSpriteParticle* particle) {
   particle->scale = newScale;
   particle->frameDelay = distance;
   particle->animationParameters[2] = lift;
-  particle->position.x = x;
-  particle->position.y = y;
-  particle->position.z = z;
+  particle->position = position;
 }
 
 // OFFSET: 0x00B4D720

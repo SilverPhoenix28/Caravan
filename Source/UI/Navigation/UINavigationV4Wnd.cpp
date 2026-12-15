@@ -297,13 +297,13 @@ void UINavigationroadiconWnd::OnLBtnUp(int x, int y) {
     }
   }
 
-  if (slot != 0) {
+  if (slot >= 1 && slot <= 8) {
     if (g_windowMgr.navigationWnd) {
       g_windowMgr.navigationWnd->SendMsg(nullptr, UM_SETCURITEM, slot, 0, 0, 0);
     }
 
     const int column = slot > 4 ? slot - 4 : slot;
-    this->icon->Move(column * 36 - 26, slot < 5 ? 24 : 60);
+    this->icon->Move(slot >= 1 && slot <= 8 ? column * 36 - 26 : 0, slot < 5 ? 24 : 60);
   }
 
   this->Invalidate();
@@ -328,7 +328,7 @@ void UIPrivateAirplaneWnd::Paint() {
   );
 
   std::list<std::string> lines;
-  this->WrapText(this->m_text, &lines, 0xa4, 0, 12, 0);
+  this->WrapText(this->m_text, &lines, 164, 0, 12, 0);
 
   std::list<std::string>::iterator it = lines.begin();
   if (it == lines.end()) {
@@ -596,37 +596,228 @@ void UINavigationroadiconWnd::OnCreate(int, int) {
   this->AddChild(this->icon);
 }
 
+// OFFSET: 0x005C34B0
+// FUNCTION: fn_03558
+inline void UINavigationV4Wnd::DrawTargetSprite(int x, int y, int width, int height, const CBitmapRes* background) {
+  UINavigationV4Wnd* const owner = this;
+
+  if (!g_navigationManager.GetCurrentTarget().object) {
+    return;
+  }
+
+  CNavi_Object* target = static_cast<CNavi_Object*>(g_navigationManager.GetCurrentTarget().object);
+  static_assert(sizeof(NavigationTargetLook) == sizeof(target->look));
+  NavigationTargetLook look = reinterpret_cast<const NavigationTargetLook&>(target->look);
+  if (!look.job) {
+    owner->DrawActionSprite(g_navigationManager.previewSprite, g_navigationManager.previewAction, x, y, width, height, 1500, true, background);
+    return;
+  }
+
+  std::vector<CActRes*> actions(9, nullptr);
+  std::vector<CSprRes*> sprites(9, nullptr);
+  int offsetX = 0;
+  int offsetY = 0;
+  float scale = 1.0f;
+  actions[0] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetBodyActionResourceName(look.job, look.sex, look.job, 0)));
+  sprites[0] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetBodySprName(look.job, look.sex, look.job, 0)));
+  if (!sprites[0] || !actions[0]) {
+    return;
+  }
+
+  const std::vector<ActionFrame>* fitFrames = &actions[0]->Animation(0);
+  if (!fitFrames || fitFrames->empty()) {
+    return;
+  }
+
+  if (!owner->FitSprite(&(*fitFrames)[0], sprites[0], width, height, &offsetX, &offsetY, &scale)) {
+    return;
+  }
+
+  scale = 1.0f;
+  offsetY += 10;
+  if (background) {
+    const BitmapImage& image = background->image;
+    CDC* surface = owner->geometry.surface;
+    surface->Copy(offsetX - image.width / 2 + x, offsetY - image.height / 2 + y, image.width, image.height, image.pixels, true);
+  }
+
+  const std::vector<ActionFrame>* bodyFrames = &actions[0]->Animation(0);
+  if (!bodyFrames) {
+    return;
+  }
+
+  const DWORD now = timeGetTime();
+  // GLOBAL: gl_25176
+  static DWORD bodyTime = now;
+  // GLOBAL: gl_25177
+  static DWORD accessoryTime0 = now;
+  // GLOBAL: gl_25178
+  static DWORD accessoryTime1 = now;
+  // GLOBAL: gl_25179
+  static DWORD accessoryTime2 = now;
+  // GLOBAL: gl_25180
+  static int bodyFrame = 0;
+  // GLOBAL: gl_25181
+  static int accessoryFrame0 = 0;
+  // GLOBAL: gl_25182
+  static int accessoryFrame1 = 0;
+  // GLOBAL: gl_25183
+  static int accessoryFrame2 = 0;
+
+  bodyFrame = 0;
+  const int bodyCount = static_cast<int>(bodyFrames->size());
+  const int bodyElapsed = static_cast<int>(now - bodyTime);
+  if (bodyElapsed / (owner->animationDuration / bodyCount) >= bodyCount) {
+    bodyTime = now;
+  }
+
+  if (target->look.robe) {
+    actions[8] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetRobeActName(look.job, look.job, look.sex, look.robe, 0, look.job)));
+    sprites[8] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetRobeSprName(look.job, look.job, look.sex, look.robe, 0, look.job)));
+    if (sprites[8] && actions[8]) {
+      const std::vector<ActionFrame>* robeFrames = &actions[8]->Animation(0);
+      if (robeFrames && !robeFrames->empty()) {
+        const ActionFrame* robeFrame = &(*robeFrames)[bodyFrame];
+        if (robeFrame) {
+          owner->geometry.surface->DrawScaledSprite(x, y, width, height, sprites[8], robeFrame, offsetX, offsetY, scale, nullptr);
+        }
+      }
+    }
+  }
+
+  if (bodyFrames->empty()) {
+    return;
+  }
+
+  const std::uint32_t* bodyPalette = nullptr;
+  if (look.bodyPalette > 0) {
+    std::string paletteName = g_session.GetBodyPalName(look.job, look.sex, look.bodyPalette, look.job, 0, 0);
+    bodyPalette = static_cast<CPaletteRes*>(ResourceMgr::Instance().Load(paletteName.c_str()))->palette;
+  }
+
+  const ActionFrame* body = &(*bodyFrames)[bodyFrame];
+  owner->geometry.surface->DrawScaledSprite(x, y, width, height, sprites[0], body, offsetX, offsetY, 1.0f, bodyPalette);
+
+  actions[1] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetHeadActName(look.job, look.sex, &look.head)));
+  sprites[1] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetHeadSprName(look.job, look.sex, &look.head)));
+  if (sprites[1] && actions[1]) {
+    const std::vector<ActionFrame>* headFrames = &actions[1]->Animation(0);
+    if (headFrames) {
+      const std::uint32_t* headPalette = nullptr;
+      const ActionFrame* headFrame = &(*headFrames)[bodyFrame];
+      const int headX = body->anchors[0].x - headFrame->anchors[0].x;
+      const int headY = body->anchors[0].y - headFrame->anchors[0].y;
+      if (look.headPalette > 0) {
+        std::string paletteName = g_session.GetHeadPalName(look.head, look.job, look.sex, look.headPalette);
+        headPalette = static_cast<CPaletteRes*>(ResourceMgr::Instance().Load(paletteName.c_str()))->palette;
+      }
+
+      const int drawX = x + headX;
+      owner->geometry.surface->DrawScaledSprite(drawX, y + headY, width, height, sprites[1], headFrame, offsetX, offsetY, scale, headPalette);
+    }
+  }
+
+  if (target->look.accessory0) {
+    actions[2] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetAccessoryActName(look.job, look.sex, look.head, look.accessory0)));
+    sprites[2] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetAccessorySprName(look.job, look.sex, look.head, look.accessory0)));
+    if (sprites[2] && actions[2]) {
+      const std::vector<ActionFrame>* accessoryFrames = &actions[2]->Animation(0);
+      if (accessoryFrames) {
+        const ActionFrame* frame = &(*accessoryFrames)[0];
+        const int count = static_cast<int>(accessoryFrames->size());
+        const int elapsed = static_cast<int>(now - accessoryTime0);
+        if (elapsed / (owner->animationDuration / count) >= count) {
+          accessoryTime0 = now;
+          frame = &(*accessoryFrames)[0];
+        }
+
+        const ActionAnchor* anchor = &frame->anchors[0];
+        accessoryFrame0 = 0;
+        const int accessoryX = body->anchors[0].x - anchor->x;
+        const int accessoryY = body->anchors[0].y - anchor->y;
+        owner->geometry.surface->DrawScaledSprite(x + accessoryX, y + accessoryY, width, height, sprites[2], frame, offsetX, offsetY, scale, nullptr);
+      }
+    }
+  }
+
+  if (target->look.accessory1) {
+    actions[3] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetAccessoryActName(look.job, look.sex, look.head, look.accessory1)));
+    sprites[3] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetAccessorySprName(look.job, look.sex, look.head, look.accessory1)));
+    if (sprites[3] && actions[3]) {
+      const std::vector<ActionFrame>* accessoryFrames = &actions[3]->Animation(0);
+      if (accessoryFrames) {
+        const ActionFrame* frame = &(*accessoryFrames)[0];
+        const int count = static_cast<int>(accessoryFrames->size());
+        const int elapsed = static_cast<int>(now - accessoryTime1);
+        if (elapsed / (owner->animationDuration / count) >= count) {
+          accessoryTime1 = now;
+          frame = &(*accessoryFrames)[0];
+        }
+
+        const ActionAnchor* anchor = &frame->anchors[0];
+        accessoryFrame1 = 0;
+        const int accessoryX = body->anchors[0].x - anchor->x;
+        const int accessoryY = body->anchors[0].y - anchor->y;
+        owner->geometry.surface->DrawScaledSprite(x + accessoryX, y + accessoryY, width, height, sprites[3], frame, offsetX, offsetY, scale, nullptr);
+      }
+    }
+  }
+
+  if (target->look.accessory2) {
+    actions[4] = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetAccessoryActName(look.job, look.sex, look.head, look.accessory2)));
+    sprites[4] = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetAccessorySprName(look.job, look.sex, look.head, look.accessory2)));
+    if (sprites[4] && actions[4]) {
+      const std::vector<ActionFrame>* accessoryFrames = &actions[4]->Animation(0);
+      if (accessoryFrames) {
+        const ActionFrame* frame = &(*accessoryFrames)[0];
+        const int count = static_cast<int>(accessoryFrames->size());
+        const int elapsed = static_cast<int>(now - accessoryTime2);
+        if (elapsed / (owner->animationDuration / count) >= count) {
+          accessoryTime2 = now;
+          frame = &(*accessoryFrames)[0];
+        }
+
+        const ActionAnchor* anchor = &frame->anchors[0];
+        accessoryFrame2 = 0;
+        const int accessoryX = body->anchors[0].x - anchor->x;
+        const int accessoryY = body->anchors[0].y - anchor->y;
+        owner->geometry.surface->DrawScaledSprite(x + accessoryX, y + accessoryY, width, height, sprites[4], frame, offsetX, offsetY, scale, nullptr);
+      }
+    }
+  }
+}
+
 // OFFSET: 0x005C62F0
 // FUNCTION: fn_03588
 void UINavigationV4Wnd::Paint() {
   if (g_navigationManager.expandedMap == true) {
-    this->DrawFilledRoundedOutline(0, 0, 0x86, 0x3d, 0xffffff);
-    this->DrawFilledRoundedOutline(1, 0x11, 0x84, 0x2b, 0);
+    this->DrawFilledRoundedOutline(0, 0, 134, 61, 0xffffff);
+    this->DrawFilledRoundedOutline(1, 17, 132, 43, 0);
     this->DrawTextAt(3, 3, LookupMessage(MSI_NAVIGATION_NAVI), 0, 0, 12, 0, 0, 0);
     if (g_navigationManager.destinationText.size() != 0) {
       this->DrawBitmap(
-        2, 0x12, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\navigation_interface3\\ico_destination.bmp"))), true
+        2, 18, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\navigation_interface3\\ico_destination.bmp"))), true
       );
-      this->DrawTextAt(5, 0x15, g_navigationManager.selectedNodeText.c_str(), 0, 0, 12, 0xffffff, 1, 0);
-      this->DrawTextAt(5, 0x28, g_navigationManager.subDestinationText.c_str(), 0, 0, 12, 0xffffff, 1, 0);
+      this->DrawTextAt(5, 21, g_navigationManager.selectedNodeText.c_str(), 0, 0, 12, 0xffffff, 1, 0);
+      this->DrawTextAt(5, 40, g_navigationManager.subDestinationText.c_str(), 0, 0, 12, 0xffffff, 1, 0);
     }
     return;
   }
 
   this->DrawPanelBackground(this->DrawTitleBar(true, LookupMessage(MSI_NAVIGATION_NAVI), 0), 0, "");
   this->DrawButtonBar(0, 0, 1);
-  this->FillRegion(0, 0x2b, 0x110, 1, 0xcccccc);
+  this->FillRegion(0, 43, 272, 1, 0xcccccc);
   this->DrawBitmap(
-    0, this->geometry.height - 0x18,
+    0, this->geometry.height - 24,
     static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\navigation_interface3\\bg_down.bmp"))), false
   );
 
   if (g_navigationManager.viewMode == NAVIGATION_VIEW_ROUTE && g_navigationManager.displayMode == NAVIGATION_DISPLAY_ROUTE) {
-    this->FillRegion(1, 0x2c, 0x10e, 0x10e, 0xcccccc);
-    this->DrawMapTexture(3, 0x2e, 0x10a);
-    this->DrawTextAt(10, 0x30, g_navigationManager.destinationTitle.c_str(), 0, 0, 12, 0xffffff, 1, 0);
-    this->DrawTextAt(10, 0x44, g_navigationManager.destinationText.c_str(), 0, 0, 12, 0xffffff, 1, 0);
-    this->DrawTextAt(10, this->geometry.height - 0x2a, g_navigationManager.routeText.c_str(), 0, 0, 12, 0xffffff, 1, 0
+    this->FillRegion(1, 44, 270, 270, 0xcccccc);
+    this->DrawMapTexture(3, 46, 266);
+    this->DrawTextAt(10, 48, g_navigationManager.destinationTitle.c_str(), 0, 0, 12, 0xffffff, 1, 0);
+    this->DrawTextAt(10, 68, g_navigationManager.destinationText.c_str(), 0, 0, 12, 0xffffff, 1, 0);
+    this->DrawTextAt(10, this->geometry.height - 42, g_navigationManager.routeText.c_str(), 0, 0, 12, 0xffffff, 1, 0
     );
 
     if (g_navigationManager.cells.begin() != g_navigationManager.cells.end()) {
@@ -649,7 +840,7 @@ void UINavigationV4Wnd::Paint() {
       NaviCell view;
       g_navigationManager.MapCellToView(&view, g_session.m_navigationPlayerMap, column, row, 266.0f);
       this->DrawBitmap(
-        view.x - 6, view.y + 0x1d,
+        view.x - 6, view.y + 29,
         static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\navigation_interface3\\ico_location.bmp"))), true
       );
     }
@@ -657,19 +848,22 @@ void UINavigationV4Wnd::Paint() {
   }
 
   if (g_navigationManager.displayMode == NAVIGATION_DISPLAY_SHARE_MAP) {
-    this->FillRegion(1, 0x2c, 0x10e, 0x10e, 0xcccccc);
-    this->DrawMapTexture(3, 0x2e, 0x10a);
+    this->FillRegion(1, 44, 270, 270, 0xcccccc);
+    int mapX = 3;
+    int mapY = 46;
+    int mapSize = 266;
+    this->DrawMapTexture(mapX, mapY, mapSize);
     CNaviInfo* info = static_cast<CNaviInfo*>(g_navigationManager.GetCurrentTarget().object);
     if (info) {
-      this->DrawOutlinedText(9, 0x32, info->GetTitle(), 0, 0xffffff, 0, 0, 0xb, 1, 0);
-      this->DrawOutlinedText(9, 0x41, info->GetName(), 0, 0xffffff, 0, 0, 0xb, 1, 0);
+      this->DrawOutlinedText(9, 50, info->GetTitle(), 0, 0xffffff, 0, 0, 11, 1, 0);
+      this->DrawOutlinedText(9, 65, info->GetName(), 0, 0xffffff, 0, 0, 11, 1, 0);
     }
 
     if (static_cast<DWORD>(this->noticeUntil) > timeGetTime()) {
       CTexture* background = g_texMgr.Load("유저인터페이스\\navigation_interface3\\back.bmp", 0, false, true, false);
       if (background) {
         this->geometry.surface->DrawScaledSurface(
-          0xc, 0x110, this->geometry.width - 0x18, 0x1e, background, background->Width(), background->Height(), 1.0f, 1.0f, 0x66ffffff, false, 0, 0,
+          12, 272, this->geometry.width - 24, 30, background, background->Width(), background->Height(), 1.0f, 1.0f, 0x66ffffff, false, 0, 0,
           0, 0
         );
       }
@@ -677,55 +871,55 @@ void UINavigationV4Wnd::Paint() {
       CTexture* mouse = g_texMgr.Load("유저인터페이스\\navigation_interface3\\icon_mouse.bmp", 0, false, true, false);
       if (mouse) {
         this->geometry.surface->DrawScaledSurface(
-          0x12, 0x115, mouse->Width(), mouse->Height(), mouse, mouse->Width(), mouse->Height(), 1.0f, 1.0f, 0xffffffff, false, 0, 0, 0, 0
+          18, 277, mouse->Width(), mouse->Height(), mouse, mouse->Width(), mouse->Height(), 1.0f, 1.0f, 0xffffffff, false, 0, 0, 0, 0
         );
       }
 
       std::string message = LookupMessage(MSI_NAVIGATION_V4_HELP);
       std::vector<std::string> lines;
-      WrapPlainText(message.c_str(), lines, 0x26);
-      int y = (0x29 - static_cast<int>(lines.size())) * 7;
+      WrapPlainText(message.c_str(), lines, 38);
+      int y = (41 - static_cast<int>(lines.size())) * 7;
       for (unsigned int index = 0; index < lines.size(); ++index) {
-        this->DrawOutlinedText(0x2a, y, lines[index].c_str(), 0, 0xffffff, 0, 0, 0xb, 1, 0);
-        y += 0xe;
+        this->DrawOutlinedText(42, y, lines[index].c_str(), 0, 0xffffff, 0, 0, 11, 1, 0);
+        y += 14;
       }
     }
 
     const int x = g_mouse.x - this->geometry.x;
-    if (x > 3 && x < 0x10d) {
-      this->FillRegion(x, 0x2e, 2, 0x10a, 0xffaa2200);
+    if (x > mapX && x < mapX + mapSize) {
+      this->FillRegion(x, mapY, 2, mapSize, 0xffaa2200);
     }
 
     const int y = g_mouse.y - this->geometry.y;
-    if (y > 0x2e && y < 0x138) {
-      this->FillRegion(3, y, 0x10a, 2, 0xffaa2200);
+    if (y > mapY && y < mapY + mapSize) {
+      this->FillRegion(mapX, y, mapSize, 2, 0xffaa2200);
     }
   } else {
-    this->FillRegion(0x8a, 0x2c, 1, 0x10e, 0xcccccc);
-    this->FillRegion(0x8b, 0xf2, 0x84, 1, 0xcccccc);
+    this->FillRegion(138, 44, 1, 270, 0xcccccc);
+    this->FillRegion(139, 242, 132, 1, 0xcccccc);
     this->DrawBitmap(
-      5, 0x2e, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\navigation_interface3\\bg_dot.bmp"))), false
+      5, 46, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\navigation_interface3\\bg_dot.bmp"))), false
     );
 
+    int mapX = 155;
+    int mapY = 60;
+    int mapSize = 100;
     const NavigationTarget target = g_navigationManager.GetCurrentTarget();
-    int mapY = 0x3c;
-    int mapSize = 0x64;
-    int mapX = 0x9b;
     if (target.type == NAVIGATION_TARGET_NPC) {
-      mapX = 0xe3;
-      mapSize = 0x28;
+      mapX = 227;
+      mapSize = 40;
       this->DrawTargetSprite(
-        0x93, 0x2d, 0x74, 0x74, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\Anibackground.bmp")))
+        147, 45, 116, 116, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\Anibackground.bmp")))
       );
-      mapY = 0x78;
+      mapY = 120;
     } else if (target.type == NAVIGATION_TARGET_MOB) {
-      mapX = 0xe3;
-      mapSize = 0x28;
+      mapX = 227;
+      mapSize = 40;
       this->DrawActionSprite(
         g_navigationManager.previewSprite, g_navigationManager.previewAction, 0x93, 0x2d, 0x74, 0x74, 0x5dc, true,
         static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\Anibackground.bmp")))
       );
-      mapY = 0x78;
+      mapY = 120;
     }
     this->DrawMapTexture(mapX, mapY, mapSize);
 
@@ -733,7 +927,7 @@ void UINavigationV4Wnd::Paint() {
     const int count = static_cast<int>(g_navigationManager.routeLines.size());
     int index = 0;
     while (index < count) {
-      if (g_navigationManager.routeLines[index].kind == active) {
+      if (active == g_navigationManager.routeLines[index].kind) {
         const int labelX = g_navigationManager.routeLines[index].position.first;
         const int labelY = g_navigationManager.routeLines[index].position.second;
         this->DrawTextAt(labelX + 1, labelY + 1, g_navigationManager.routeLines[index].text.c_str(), 0, 0, 12,
@@ -776,10 +970,8 @@ int UINavigationV4Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
       this->Invalidate();
       int result = g_navigationManager.SaveCurrentTarget();
       if (result == 0) {
-        {
-          const NavigationTarget target = g_navigationManager.GetSavedTarget();
-          result = g_navigationManager.Navigate(target.cell.first, target.cell.second);
-        }
+        const auto navigate = [](const NavigationTarget& target) { return g_navigationManager.Navigate(target.cell); };
+        result = navigate(g_navigationManager.GetSavedTarget());
         if (result >= 0) {
           g_navigationManager.displayMode = NAVIGATION_DISPLAY_ROUTE;
           g_navigationManager.SelectTarget(g_navigationManager.GetSelectedNode());
@@ -814,8 +1006,8 @@ int UINavigationV4Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
       break;
     case ID_CHECK:
       g_navigationManager.includeObjects = false;
-      g_navigationManager.allowGates = argument2 != 0;
-      g_navigationManager.allowWarps = g_navigationManager.allowGates;
+      g_navigationManager.allowWarps = argument2 != 0;
+      g_navigationManager.allowGates = g_navigationManager.allowWarps;
       break;
     case ID_MINI:
       g_navigationManager.expandedMap = true;
@@ -852,12 +1044,12 @@ int UINavigationV4Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
         for (std::vector<std::string>::iterator name = this->routeFiles.begin(); name != this->routeFiles.end(); ++name) {
           history->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(name->c_str()), 0, 0, 0);
         }
-        const int height = (std::min)(0xA0, count * 0x10);
+        const int height = (std::min)(160, count * 16);
         history->SendMsg(nullptr, UM_SETCURITEM, 0, 0, 0, 0);
-        history->Resize(0xA0, height);
+        history->Resize(160, height);
         history->SendMsg(nullptr, UM_SET_CALLER_WID, WID_NAVIGATIONV4WND, 0, 0, 0);
-        int x = this->geometry.width - 0xA5;
-        int y = 0x24;
+        int x = this->geometry.width - 165;
+        int y = 36;
         this->ToScreen(x, y);
         history->Move(x, y);
       }
@@ -873,28 +1065,31 @@ int UINavigationV4Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
         g_windowMgr.EnsureWindow(WID_NAVIGATIONRUIDEWND);
       }
       break;
-    case ID_SELECT_ITEM:
+    case ID_SELECT_ITEM: {
       if (g_replayAnimationScaling == 0) {
         argument2 = this->roadList->selected;
       }
       this->SelectRoute(static_cast<int>(argument2));
-      if (argument2 != -1) {
-        g_navigationManager.selectedPathNode = 0;
-        if (!g_navigationManager.SelectNodeState()) {
-          g_navigationManager.selectedPathNode = 0;
-          g_navigationManager.SelectNodeState();
-        }
-        UIListBox_NaviSearch* list = this->searchList;
-        list->selected = g_navigationManager.selectedPathNode;
-        list->Invalidate();
-        if (g_windowMgr.modal) {
-          g_windowMgr.modal->RefreshWorldMapSelection();
-        }
+      if (argument2 == -1) {
         this->Invalidate();
-        this->RecordResponse(static_cast<int>(argument1), argument2, argument3, argument4);
+        break;
+      }
+      g_navigationManager.selectedPathNode = 0;
+      if (!g_navigationManager.SelectNodeState()) {
+        g_navigationManager.selectedPathNode = 0;
+        g_navigationManager.SelectNodeState();
+      }
+      UIListBox_NaviSearch* list = this->searchList;
+      list->selected = g_navigationManager.selectedPathNode;
+      list->Invalidate();
+      if (g_windowMgr.modal) {
+        g_windowMgr.modal->RefreshWorldMapSelection();
       }
       this->Invalidate();
+      this->RecordResponse(static_cast<int>(argument1), argument2, argument3, argument4);
+      this->Invalidate();
       break;
+    }
     case NAVI_SEARCH_LIST:
       if (g_replayAnimationScaling == 0) {
         argument2 = this->searchList->selected;
@@ -918,15 +1113,24 @@ int UINavigationV4Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
             g_navigationManager.SelectNodeState();
           }
         }
-      } else if (g_navigationManager.displayMode == NAVIGATION_DISPLAY_ROUTE ||
-                 (g_navigationManager.displayMode == NAVIGATION_DISPLAY_SHARE_MAP && g_navigationManager.viewMode != NAVIGATION_VIEW_ROUTE)) {
-        g_navigationManager.displayMode = NAVIGATION_DISPLAY_SEARCH;
-        g_navigationManager.SelectNodeState();
-        this->RefreshLayout();
       } else {
-        g_navigationManager.displayMode = NAVIGATION_DISPLAY_ROUTE;
-        g_navigationManager.SelectTarget(g_navigationManager.GetSelectedNode());
+        if (g_navigationManager.displayMode == NAVIGATION_DISPLAY_ROUTE) {
+          g_navigationManager.displayMode = NAVIGATION_DISPLAY_SEARCH;
+          g_navigationManager.SelectNodeState();
+        } else if (g_navigationManager.displayMode == NAVIGATION_DISPLAY_SHARE_MAP) {
+          if (g_navigationManager.viewMode == NAVIGATION_VIEW_ROUTE) {
+            g_navigationManager.displayMode = NAVIGATION_DISPLAY_ROUTE;
+            g_navigationManager.SelectTarget(g_navigationManager.GetSelectedNode());
+          } else {
+            g_navigationManager.displayMode = NAVIGATION_DISPLAY_SEARCH;
+            g_navigationManager.SelectNodeState();
+          }
+        } else {
+          g_navigationManager.displayMode = NAVIGATION_DISPLAY_ROUTE;
+          g_navigationManager.SelectTarget(g_navigationManager.GetSelectedNode());
+        }
         this->RefreshLayout();
+        break;
       }
       break;
     case ID_PREVIEW:
@@ -939,13 +1143,17 @@ int UINavigationV4Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
         } else {
           const NavigationTarget target = g_navigationManager.GetCurrentTarget();
           CNavi_Object* object = static_cast<CNavi_Object*>(target.object);
-          int y = 1000;
           int x = 1000;
+          int y = 1000;
           if (type == NAVIGATION_TARGET_NPC) {
-            NaviCell cell;
-            x = object->GetCell(&cell)->x;
-            NaviCell other;
-            y = object->GetCell(&other)->y;
+            {
+              NaviCell cell;
+              x = object->GetCell(&cell)->x;
+            }
+            {
+              NaviCell cell;
+              y = object->GetCell(&cell)->y;
+            }
           }
           this->InsertNavigationLink(object->GetInfo()->GetName(), x, y);
         }
@@ -953,7 +1161,7 @@ int UINavigationV4Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
       break;
     case ID_CLOSE:
       if (g_navigationManager.viewMode == NAVIGATION_VIEW_ROUTE) {
-        if (g_windowMgr.Confirm(LookupMessage(MSI_NAVIGATION_GOEXIT), 2, true, false, 0, "메시지", 0x118, 0x78, 0) == ID_YES) {
+        if (g_windowMgr.Confirm(LookupMessage(MSI_NAVIGATION_GOEXIT), 2, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
           g_navigationManager.SetViewMode(NAVIGATION_VIEW_SEARCH);
           g_navigationManager.displayMode = NAVIGATION_DISPLAY_SEARCH;
           g_navigationManager.ClearSavedTarget();
@@ -965,8 +1173,8 @@ int UINavigationV4Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
         if (g_windowMgr.modal) {
           this->SendMsg(nullptr, UM_COMMAND, ID_MINI, 0, 0, 0);
         }
-        g_navigationManager.expandedMap = false;
         g_navigationManager.displayMode = NAVIGATION_DISPLAY_SEARCH;
+        g_navigationManager.expandedMap = false;
         g_navigationManager.Reset(true);
         g_worldViewMgr.ClearMarks();
         g_worldViewMgr.ClearLevels();
@@ -978,8 +1186,8 @@ int UINavigationV4Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
     case NAVI_BUTTON_PRIVATE_AIRPLANE:
       if (!g_windowMgr.LookupWindow(WID_WAITWND)) {
         UIPrivateAirplaneWnd* window = new UIPrivateAirplaneWnd();
-        window->SetSize(0xD0, 0x6E);
-        window->Move(static_cast<int>((g_renderer->viewport.width - 0xD0) * 0.5), static_cast<int>((g_renderer->viewport.height - 0x6E) * 0.5));
+        window->SetSize(208, 110);
+        window->Move(static_cast<int>((g_renderer->viewport.width - 208) * 0.5), static_cast<int>((g_renderer->viewport.height - 110) * 0.5));
         g_windowMgr.AddRendered(window);
         if (g_navigationManager.GetCurrentTargetType() == NAVIGATION_TARGET_NPC) {
           window->SendMsg(nullptr, UM_RESOLVE_PLAYER_TAGS, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_PRIVATE_AIRPLANE_WARNNING_SELECT_NPC)), 0, 0, 0);
@@ -1040,10 +1248,12 @@ int UINavigationV4Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
     break;
 
   case UM_DEFPUSH:
-    if (sender == this->searchEdit && this->searchEdit->Length() > 0) {
+    if (this->searchEdit == sender && this->searchEdit->Length() > 0) {
       this->SendMsg(this->searchEdit, UM_COMMAND, ID_SEARCH, 0, 0, 0);
     }
     break;
+  default:
+    return 0;
   }
   return 0;
 }
@@ -1579,7 +1789,7 @@ void UIPrivateAirplaneWnd::OnCreate(int, int) {
 
     char name[260];
     std::memset(name, 0, sizeof(name));
-    int capacity = 0x104;
+    int capacity = 260;
     item.GetIdDisplayName(name, capacity, 0);
     if (std::strlen(name) == 0) {
       continue;

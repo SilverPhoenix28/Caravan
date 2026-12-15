@@ -106,38 +106,6 @@ bool CCashEmotionAction_Register::Execute(int packId, int emotionId) {
   return true;
 }
 
-// OFFSET: 0x00592290
-// FUNCTION: fn_02849
-CashEmotionCommand::CashEmotionCommand(const std::string& name, int packId, int emotionId) : name(name) {
-  this->Append(packId, emotionId);
-}
-
-// OFFSET: 0x005923D0
-// FUNCTION: fn_02850
-void CashEmotionCommand::Add(int packId, int emotionId) {
-  if (packId < 0 || emotionId < 0) {
-    return;
-  }
-
-  this->entries.emplace_back(packId, emotionId);
-}
-
-// OFFSET: 0x00592420
-// FUNCTION: fn_02851
-__declspec(noinline) CashEmotionEntry CashEmotionCommand::Get(int index) const {
-  if (index < 0 || static_cast<std::size_t>(index) >= this->entries.size()) {
-    return CashEmotionEntry(-1, -1);
-  }
-
-  return this->entries[index];
-}
-
-// OFFSET: 0x00592520
-// FUNCTION: fn_02856
-CashEmotionData::CashEmotionData(int id, int subId, const char* name, int actionIndex, int frameIndex, int actId, int sprId)
-    : id(id), subId(subId), name(name), actionIndex(actionIndex), frameIndex(frameIndex), actId(actId), sprId(sprId) {
-}
-
 // INLINED
 inline bool CashEmotionPackOrder::operator()(const int& left, const int& right) const {
   const int rightId = right;
@@ -566,13 +534,37 @@ std::vector<int> CCashEmotionMgr::SortOwnedPacks(const char* filter) {
   return this->SortPacks(this->m_ownedPacks, filter);
 }
 
+// INLINED
+static __forceinline void AddName(CashEmotionFileNames& names, int id, const std::string& key) {
+  names.emplace(id, key.c_str());
+}
+
+// INLINED
+static __forceinline int AddFileName(
+  std::unordered_map<std::string, int>& ids, CashEmotionFileNames& names, std::function<int()> generator, std::string& lowered
+) {
+  int id = generator();
+  if (names.find(id) == names.end()) {
+    auto inserted = ids.emplace(lowered, id);
+    if (inserted.second == true) {
+      AddName(names, id, inserted.first->first);
+      return id;
+    }
+  }
+
+  return -1;
+}
+
 // OFFSET: 0x0059A220
 // FUNCTION: fn_02957
 int CCashEmotionMgr::RegisterFileName(
   std::unordered_map<std::string, int>& ids, CashEmotionFileNames& names, std::function<int()> nextId, const char* name, bool add
 ) {
   std::string lowered(name);
-  std::transform(lowered.begin(), lowered.end(), lowered.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
+  char* data = lowered.data();
+  for (std::size_t i = 0, count = lowered.size(); i != count; ++i) {
+    data[i] = static_cast<char>(tolower(static_cast<unsigned char>(data[i])));
+  }
 
   auto found = ids.find(name);
   if (ids.end() != found) {
@@ -580,15 +572,7 @@ int CCashEmotionMgr::RegisterFileName(
   }
 
   if (add == true) {
-    std::function<int()> generator = nextId;
-    int id = generator();
-    if (names.end() == names.find(id)) {
-      auto inserted = ids.emplace(lowered, id);
-      if (inserted.second == true) {
-        names.emplace(id, inserted.first->first.c_str());
-        return id;
-      }
-    }
+    return AddFileName(ids, names, nextId, lowered);
   }
 
   return -1;
@@ -755,32 +739,38 @@ static int RegisterSpecialEmotion(std::unordered_map<CashEmotionSpecial, int, Ca
 int CCashEmotionMgr::LookupSpecialEmotion(CashEmotionSpecial type) {
   switch (type) {
   case CashEmotionSpecial::ChatProhibit: {
-    CashEmotionSpecial specialType = type;
     int emotionId;
     {
       std::string key("ET_CHAT_PROHIBIT");
       emotionId = this->FindEmotionIdByKey(key);
     }
-    return RegisterSpecialEmotion(this->m_specials, specialType, emotionId);
+    int specialId = emotionId;
+    CashEmotionSpecial specialType = type;
+    this->m_specials.emplace(specialType, specialId);
+    return emotionId;
   }
   case CashEmotionSpecial::Yut: {
-    CashEmotionSpecial specialType = type;
     int emotionId;
     {
       std::string key("ET_YUT1");
       emotionId = this->FindEmotionIdByKey(key);
     }
-    return RegisterSpecialEmotion(this->m_specials, specialType, emotionId);
+    int specialId = emotionId;
+    CashEmotionSpecial specialType = type;
+    this->m_specials.emplace(specialType, specialId);
+    return emotionId;
   }
   case CashEmotionSpecial::Dice: {
-    CashEmotionSpecial specialType = type;
     int emotionId;
+    CashEmotionSpecial specialType = type;
     {
       std::string key("ET_DICE1");
       auto it = this->m_emotionIds.find(key);
       emotionId = it != this->m_emotionIds.end() ? it->second : -1;
     }
-    return RegisterSpecialEmotion(this->m_specials, specialType, emotionId);
+    int specialId = emotionId;
+    this->m_specials.emplace(specialType, specialId);
+    return specialId;
   }
   case CashEmotionSpecial::Sweat:
     return this->LookupSpecialEmotion(type, "ET_SWEAT");
@@ -809,7 +799,11 @@ int CCashEmotionMgr::LookupSpecialEmotion(CashEmotionSpecial type, const char* n
     return -1;
   }
 
-  return RegisterSpecialEmotion(this->m_specials, type, FindEmotionIdByName(this, name, length));
+  union Holder { int emotionId; long long raw; };
+  Holder holder;
+  holder.emotionId = FindEmotionIdByName(this, name, length);
+  this->m_specials.emplace(type, holder.emotionId);
+  return holder.emotionId;
 }
 
 // INLINED
@@ -1085,8 +1079,14 @@ CashEmotionPackRefresh CCashEmotionMgr::RefreshUnownedPacks() {
 
     const unsigned int startTime = pack->startTime;
     const unsigned int endTime = pack->endTime;
-    const bool available = (startTime == 0 && endTime == 0) || (endTime == 0 && startTime <= now) || (startTime == 0 && now < endTime) ||
-                           (now >= startTime && now < endTime);
+    bool available;
+    if (startTime == 0) {
+      available = endTime == 0 || now < endTime;
+    } else if (endTime == 0) {
+      available = startTime <= now;
+    } else {
+      available = now >= startTime && now < endTime;
+    }
     if (available && !owned.contains(packId)) {
       packs.push_back(packId);
     }
@@ -1423,6 +1423,7 @@ int CCashEmotionMgr::InsertPackInfo(lua_State* state) {
   }
 
   const int limited = luaL_checkinteger(state, 10);
-  g_cashEmotionMgr->AddPack(packId, name, price, startTime, endTime, period, limited);
+  CCashEmotionMgr* manager = g_cashEmotionMgr;
+  manager->AddPack(packId, name, price, startTime, endTime, period, limited);
   return 1;
 }

@@ -1864,6 +1864,50 @@ TranslateText, AllowMultipleInstances).
   `ProcessHitEmitter`) are only called from that unit, so GCC / Clang need no
   out-of-line copy (compare "Typical link failure" in the sync skill).
 
+## rodecomp sync up to b5d6a7e4d (2026-12-14)
+
+1073 upstream commits (c27a36f03..b5d6a7e4d). 43 conflict hunks in 24 files.
+Most come from upstream reformatting whole functions (`CGameMode::SendMsg`
+in particular) around port edits; each took upstream's code and had the
+edit applied again. Afterwards the port's edits in every `Source/` file it
+touches were compared with the previous sync's, line for line: the same set,
+apart from the casts on new upstream lines.
+
+- **Pointer-in-`int` arguments.** 41 `reinterpret_cast<int>(ptr)`, mostly in
+  rewritten code (`GameMode.cpp` skill chat, `MM_SHOW_IMAGE`, the
+  `MM_REQ_JOIN_GROUP` / `MM_OPEN_WRITE_RODEX` menu cases, replay windows;
+  `AM_SETPOS` / `AM_STANDENTRY2` / `AM_WILL_BE_ATTACKED` in the notices,
+  packets and actors; `SendMsg` calls in the chat, Rodex, make-character,
+  swap-equipment and messenger windows), use `std::intptr_t` again.
+- **Lost guards.** Upstream dropped blank lines next to port `#if` blocks, so
+  taking its side removed half of a guard: the `#endif` after the port's
+  archive / service-string block and the `#if !defined(RODECOMP_PORT)`
+  before the process check in `Launcher.cpp`, the x86-only assert blocks'
+  `#endif` in `Session.h` (three) and `Replay.h`, and the `#endif` of the
+  `std::vector` instantiation in `Replay.cpp`. The `CaravanHooks.h` include
+  in `GameModePackets.cpp` went the same way.
+- **Hook points kept** on upstream's rewritten code: `CaravanApBar` (both
+  player-gauge cases), `CaravanAllowGuildNameSpaces`, `CaravanNameTooShort`,
+  `CaravanDeletionCountdown`'s `if (!countdown)` around the date line (now
+  with upstream's decimal literals), and `CaravanCaptchaBufferSize(39600)`
+  (upstream writes the 0x9AB0 length as 39600).
+- **Other port edits again on rewritten code**: the seven
+  `ForbiddenWords::Mask` temporaries, the chat request read through
+  `request + 4`, `std::min<std::intptr_t>` in the manner-point clamp
+  (previous sync), `static_cast<int>` for the quest marks in
+  `UIEditctrlWnd.cpp`, and `std::intptr_t` for `CGroundScope::Render` and the
+  first `Render` override in `Npc.h`.
+- **New upstream code the port could not compile.** `HitLineEffect.cpp` now
+  scales by `g_effectScaleSeventyPercent`, which upstream defines in
+  `Client/Browser/BrowserPopupDispatch.cpp` (the original keeps that float
+  among the browser's data) and declares in `BrowserPopupDispatch.h`. The
+  port does not compile `Source/Client/Browser/`, and that header derives
+  from `IDispatch`, which the Linux / macOS Windows headers lack. The
+  replacement unit `client/linkage/HitLineEffect.cpp` defines the header's
+  include guard and declares the float itself before it includes the
+  original. `stubs/ServiceStubs.cpp`, the browser's stand-in, defines the
+  float.
+
 ## rodecomp sync up to c27a36f03 (2026-12-11)
 
 587 upstream commits (7613943ea..c27a36f03). 22 conflict hunks in 15 files,

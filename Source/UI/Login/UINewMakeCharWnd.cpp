@@ -199,7 +199,7 @@ void UIHairBitmap::OnLBtnUp(int x, int y) {
 // FUNCTION: fn_09615
 void UINewMakeCharWnd::Paint() {
   this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\make_character_ver2\\bg_makeBg.bmp"))), false);
-  this->DrawTextAt(0x2C, 0x11, LookupMessage(MSI_MAKECHARWND_TITLE), 0, 0, 0xC, 0x5F5F5F, 1, 0);
+  this->DrawTextAt(44, 17, LookupMessage(MSI_MAKECHARWND_TITLE), 0, 0, 12, 0x5F5F5F, 1, 0);
 
   for (int i = 0; i < 2; ++i) {
     CImfRes* offsets = static_cast<CImfRes*>(ResourceMgr::Instance().Load(this->m_view.imfName.c_str()));
@@ -373,7 +373,7 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
   closeButton->SetBitmap("유저인터페이스\\make_character_ver2\\bt_close_over.bmp", 1, 0);
   closeButton->SetBitmap("유저인터페이스\\make_character_ver2\\bt_close_press.bmp", 2, 0);
   closeButton->SetSize(closeButton->BitmapWidth(), closeButton->BitmapHeight());
-  closeButton->Move(0x300, 9);
+  closeButton->Move(768, 9);
   closeButton->SetId(ID_CANCEL);
   this->AddChild(closeButton);
 
@@ -382,11 +382,11 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
   makeButton->SetBitmap("유저인터페이스\\make_character_ver2\\bt_make_over.bmp", 1, 0);
   makeButton->SetBitmap("유저인터페이스\\make_character_ver2\\bt_make_press.bmp", 2, 0);
   makeButton->SetSize(makeButton->BitmapWidth(), makeButton->BitmapHeight());
-  makeButton->Move(0x268, 0x17B);
+  makeButton->Move(616, 379);
   makeButton->SetText(LookupMessage(MSI_MAKECHARWND_CREATE));
-  makeButton->AddTextStyle(0, 0xE, 0x313131, 1, 1, -1000, -1000);
-  makeButton->AddTextStyle(1, 0xE, 0x313131, 1, 1, -1000, -1000);
-  makeButton->AddTextStyle(2, 0xE, 0x313131, 1, 1, -1000, -1000);
+  makeButton->AddTextStyle(0, 14, 0x313131, 1, 1, -1000, -1000);
+  makeButton->AddTextStyle(1, 14, 0x313131, 1, 1, -1000, -1000);
+  makeButton->AddTextStyle(2, 14, 0x313131, 1, 1, -1000, -1000);
   makeButton->SetId(ID_OK);
   this->AddChild(makeButton);
 
@@ -395,18 +395,18 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
   cancelButton->SetBitmap("유저인터페이스\\make_character_ver2\\bt_make_over.bmp", 1, 0);
   cancelButton->SetBitmap("유저인터페이스\\make_character_ver2\\bt_make_press.bmp", 2, 0);
   cancelButton->SetSize(cancelButton->BitmapWidth(), cancelButton->BitmapHeight());
-  cancelButton->Move(0x19, 0x17B);
+  cancelButton->Move(25, 379);
   cancelButton->SetText(LookupMessage(MSI_MAKECHARWND_CLOSE));
-  cancelButton->AddTextStyle(0, 0xE, 0x313131, 1, 1, -1000, -1000);
-  cancelButton->AddTextStyle(1, 0xE, 0x313131, 1, 1, -1000, -1000);
-  cancelButton->AddTextStyle(2, 0xE, 0x313131, 1, 1, -1000, -1000);
+  cancelButton->AddTextStyle(0, 14, 0x313131, 1, 1, -1000, -1000);
+  cancelButton->AddTextStyle(1, 14, 0x313131, 1, 1, -1000, -1000);
+  cancelButton->AddTextStyle(2, 14, 0x313131, 1, 1, -1000, -1000);
   cancelButton->SetId(ID_CANCEL);
   this->AddChild(cancelButton);
 
   this->m_nameEdit = new UIEditCtrl2();
-  this->m_nameEdit->SetSize(0x82, 0x14);
-  this->m_nameEdit->Move(0x1B3, 0x10C);
-  this->m_nameEdit->maximum = 0x17;
+  this->m_nameEdit->SetSize(130, 20);
+  this->m_nameEdit->Move(435, 268);
+  this->m_nameEdit->maximum = 23;
   this->AddChild(this->m_nameEdit);
 
   UIDescriptRace* human = new UIDescriptRace(CREATION_RACE_HUMAN);
@@ -414,7 +414,7 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
   human->SetBitmap("유저인터페이스\\make_character_ver2\\img_human_on.bmp", 1, 0);
   human->SetBitmap("유저인터페이스\\make_character_ver2\\img_human_on.bmp", 2, 0);
   human->SetSize(human->BitmapWidth(), human->BitmapHeight());
-  human->Move(0x15, 0x24);
+  human->Move(21, 36);
   this->m_raceViews[CREATION_RACE_HUMAN] = human;
   this->AddChild(human);
 
@@ -432,7 +432,7 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
   doram->SetBitmap(doramActive, 1, 0);
   doram->SetBitmap(doramActive, 2, 0);
   doram->SetSize(doram->BitmapWidth(), doram->BitmapHeight());
-  doram->Move(0x15, 0xCA);
+  doram->Move(21, 202);
   this->m_raceViews[CREATION_RACE_DORAM] = doram;
   this->AddChild(doram);
 
@@ -441,7 +441,7 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
   this->m_genderButtons[1]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_male_over.bmp", 1, 0);
   this->m_genderButtons[1]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_male_press.bmp", 2, 0);
   this->m_genderButtons[1]->SetSize(this->m_genderButtons[1]->BitmapWidth(), this->m_genderButtons[1]->BitmapHeight());
-  this->m_genderButtons[1]->Move(0x1B5, 0x3B);
+  this->m_genderButtons[1]->Move(437, 59);
   this->m_genderButtons[1]->SetId(MAKECHAR_BUTTON_GENDER);
   this->AddChild(this->m_genderButtons[1]);
 
@@ -450,7 +450,7 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
   this->m_genderButtons[0]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_female_over.bmp", 1, 0);
   this->m_genderButtons[0]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_female_press.bmp", 2, 0);
   this->m_genderButtons[0]->SetSize(this->m_genderButtons[0]->BitmapWidth(), this->m_genderButtons[0]->BitmapHeight());
-  this->m_genderButtons[0]->Move(500, 0x3B);
+  this->m_genderButtons[0]->Move(500, 59);
   this->m_genderButtons[0]->SetId(MAKECHAR_BUTTON_GENDER);
   this->AddChild(this->m_genderButtons[0]);
 
@@ -465,7 +465,7 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
   leftTurn->SetBitmap("유저인터페이스\\make_character_ver2\\bt_leftTurn_over.bmp", 1, 0);
   leftTurn->SetBitmap("유저인터페이스\\make_character_ver2\\bt_leftTurn_press.bmp", 2, 0);
   leftTurn->SetSize(leftTurn->BitmapWidth(), leftTurn->BitmapHeight());
-  leftTurn->Move(0x1AA, 0xB3);
+  leftTurn->Move(426, 179);
   leftTurn->SetId(ID_LEFT);
   leftTurn->m_argument = 0;
   leftTurn->SetTooltip(LookupMessage(MSI_CHARACTER_LEFT_ROLL));
@@ -476,18 +476,18 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
   rightTurn->SetBitmap("유저인터페이스\\make_character_ver2\\bt_rightTurn_over.bmp", 1, 0);
   rightTurn->SetBitmap("유저인터페이스\\make_character_ver2\\bt_rightTurn_press.bmp", 2, 0);
   rightTurn->SetSize(rightTurn->BitmapWidth(), rightTurn->BitmapHeight());
-  rightTurn->Move(0x227, 0xB3);
+  rightTurn->Move(551, 179);
   rightTurn->SetId(ID_RIGHT);
   rightTurn->m_argument = 0;
   rightTurn->SetTooltip(LookupMessage(MSI_CHARACTER_RIGHT_ROLL));
   this->AddChild(rightTurn);
 
   UIStaticText* hairStyleTitle = new UIStaticText();
-  hairStyleTitle->SetSize(100, 0xF);
+  hairStyleTitle->SetSize(100, 15);
   hairStyleTitle->SetText(LookupMessage(MSI_MAKECHARWND_HAIR_STYLE), 0);
   hairStyleTitle->SetColor(0x40, 0x40, 0x40);
-  hairStyleTitle->SetFont(0, 0xB, 1, 0);
-  hairStyleTitle->Move(0x261, 0x2E);
+  hairStyleTitle->SetFont(0, 11, 1, 0);
+  hairStyleTitle->Move(609, 46);
   this->AddChild(hairStyleTitle);
 
   for (int index = 0; index < 24; ++index) {
@@ -495,9 +495,9 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
     this->m_hairStyleButtons[index]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_hairStyle_normal.bmp", 0, 0);
     this->m_hairStyleButtons[index]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_hairStyle_over.bmp", 1, 0);
     this->m_hairStyleButtons[index]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_hairStyle_select.bmp", 2, 0);
-    this->m_hairStyleButtons[index]->SetSize(0x24, 0x25);
+    this->m_hairStyleButtons[index]->SetSize(36, 37);
     this->m_hairStyleButtons[index]->SetId(MAKECHAR_BUTTON_HAIR_STYLE);
-    this->m_hairStyleButtons[index]->Move((index % 4) * 0x26 + 0x25E, (index / 4) * 0x25 + 0x3B);
+    this->m_hairStyleButtons[index]->Move((index % 4) * 38 + 606, (index / 4) * 37 + 59);
     this->AddChild(this->m_hairStyleButtons[index]);
     if (index == 0) {
       this->m_hairStyleButtons[0]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
@@ -505,11 +505,11 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
   }
 
   UIStaticText* hairColorTitle = new UIStaticText();
-  hairColorTitle->SetSize(100, 0xF);
+  hairColorTitle->SetSize(100, 15);
   hairColorTitle->SetText(LookupMessage(MSI_MAKECHARWND_HAIR_COLOR), 0);
   hairColorTitle->SetColor(0x40, 0x40, 0x40);
-  hairColorTitle->SetFont(0, 0xB, 1, 0);
-  hairColorTitle->Move(0x261, 0x11F);
+  hairColorTitle->SetFont(0, 11, 1, 0);
+  hairColorTitle->Move(609, 287);
   this->AddChild(hairColorTitle);
 
   char name[128];
@@ -529,7 +529,7 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
       button->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
     }
     button->m_value = 0x1EF;
-    button->Move((index % 5) * 0x1B + 0x26B, (index / 5) * 0x18 + 0x132);
+    button->Move((index % 5) * 27 + 619, (index / 5) * 24 + 306);
     this->m_hairColorButtons[index] = button;
     this->AddChild(button);
   }
@@ -542,6 +542,220 @@ void UINewMakeCharWnd::OnCreate(int width, int height) {
 // FUNCTION: fn_09625
 int UINewMakeCharWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
   switch (message) {
+  case UM_COMMAND:
+    switch (argument1) {
+    case ID_OK: {
+      for (int index = 0; index < 2; ++index) {
+        if ((g_session.m_makeableDoram || index != CREATION_RACE_DORAM) && sender == this->m_raceViews[index]) {
+          return 0;
+        }
+      }
+
+#if defined(RODECOMP_PORT)
+      if (CaravanNameTooShort(this->m_nameEdit->Length())) {
+#else
+      if (this->m_nameEdit->Length() < 4) {
+#endif
+        g_windowMgr.Confirm(LookupMessage(MSI_ENTER_NAME_MORE_THAN_4_CHAR), 0, true, false, 0, "메시지", 280, 120, 0);
+      } else if (_mbsstr(reinterpret_cast<const unsigned char*>(this->m_nameEdit->Text()), reinterpret_cast<const unsigned char*>(s_makeCharItemLinkOpen.c_str())) != nullptr ||
+          _mbsstr(reinterpret_cast<const unsigned char*>(this->m_nameEdit->Text()), reinterpret_cast<const unsigned char*>(s_makeCharItemLinkClose.c_str())) != nullptr) {
+        g_windowMgr.Confirm(LookupMessage(MSI_NOT_USING_TAG_TO_NAME), 0, true, false, 0, "메시지", 280, 120, 0);
+      } else {
+        int valid = TRUE;
+        if (g_serviceType == ServiceAmerica && !g_session.ValidateCharacterName(this->m_nameEdit->Text())) {
+          valid = FALSE;
+        }
+        int allowed = g_forbiddenWords.Allows(this->m_nameEdit->Text());
+        bool hasControlCharacter = false;
+        if (g_session.HasControlCharacter(this->m_nameEdit->Text())) {
+          hasControlCharacter = true;
+        }
+        int blank = g_session.IsBlankString(this->m_nameEdit->Text());
+
+        if (!hasControlCharacter && allowed == TRUE && valid == TRUE && blank == FALSE) {
+          if (this->m_nameEdit->Length() >= 24) {
+            g_windowMgr.Confirm(LookupMessage(MSI_NAMELENGTH_TOO_LONG), 0, true, false, 0, "메시지", 280, 120, 0);
+            this->m_nameEdit->SetText("");
+            return 0;
+          }
+
+          char name[24] = {};
+          strcpy(name, this->m_nameEdit->Text());
+          memcpy(this->m_character.name, name, sizeof(this->m_character.name));
+          memcpy_s(&g_charInfo, sizeof(g_charInfo), &this->m_character, sizeof(g_charInfo));
+          if (strstr(g_charInfo.name, "\xB1\xD7\xB6\xF3\xBA\xF1\xC6\xBC") != nullptr) {
+            return 0;
+          }
+          _strlwr(name);
+          if (strstr(name, "gravity") != nullptr) {
+            return 0;
+          }
+          if ((name[0] == '[' && name[1] == 'g' && name[2] == 'm') || (name[1] == '[' && name[2] == 'g' && name[3] == 'm') ||
+              (name[2] == '[' && name[3] == 'g' && name[4] == 'm')) {
+            return 0;
+          }
+
+          g_modeMgr.currentMode->SendMsg(LMM_SENDCHARINFO, 0, 0, 0, 0);
+          g_windowMgr.Schedule(this);
+        } else {
+          if (hasControlCharacter || !allowed) {
+            g_windowMgr.Confirm(LookupMessage(MSI_BAD_NAME), 0, true, false, 0, "메시지", 280, 120, 0);
+          }
+          if (!valid) {
+            g_windowMgr.Confirm(LookupMessage(MSI_ENGLISHONLY), 0, true, false, 0, "메시지", 280, 120, 0);
+          }
+          if (blank == TRUE) {
+            g_windowMgr.Confirm(LookupMessage(MSI_NO_SPACE_IN_NAME), 0, true, false, 0, "메시지", 280, 120, 0);
+          }
+        }
+
+        {
+        CMode* mode = g_modeMgr.currentMode;
+        mode->SendMsg(LMM_SET_MAKING_CHAR_NAME, reinterpret_cast<std::intptr_t>(this->m_nameEdit->Text()), 0, 0, 0);
+        int payload[8];
+        payload[0] = this->m_character.stats[0];
+        payload[1] = this->m_character.stats[1];
+        payload[2] = this->m_character.stats[2];
+        payload[3] = this->m_character.stats[3];
+        payload[4] = this->m_character.stats[4];
+        payload[5] = this->m_character.stats[5];
+        payload[6] = this->m_character.headPalette;
+        payload[7] = this->m_character.head;
+        mode->SendMsg(LMM_SET_CHAR_PARAM, reinterpret_cast<std::intptr_t>(payload), 0, 0, 0);
+        }
+      }
+      return 0;
+    }
+
+    case ID_CANCEL:
+      g_windowMgr.Schedule(this);
+      g_modeMgr.currentMode->SendMsg(MM_COMMAND, LMM_SELECTCHARACTER, 0, 0, 0);
+      return 0;
+
+    case ID_SLOT:
+      if (g_session.m_makeableDoram || sender != this->m_raceViews[CREATION_RACE_DORAM]) {
+        for (int index = 0; index < 2; ++index) {
+          if (sender == this->m_raceViews[index]) {
+            this->m_race = index;
+            this->m_raceViews[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+          } else {
+            this->m_raceViews[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
+          }
+          this->m_raceViews[index]->Invalidate();
+        }
+
+        if (sender == this->m_raceViews[this->m_race]) {
+          this->m_character.head = 1;
+          for (int index = 0; index < 24; ++index) {
+            if (index == 0) {
+              this->m_hairStyleButtons[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+            } else {
+              this->m_hairStyleButtons[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
+            }
+            this->m_hairStyleButtons[index]->m_race = this->m_race;
+            this->m_hairStyleButtons[index]->SendMsg(nullptr, UM_SETCURITEM, 0, 0, 0, 0);
+          }
+
+          switch (this->m_race) {
+          case CREATION_RACE_HUMAN:
+            this->m_character.job = 0;
+            break;
+          case CREATION_RACE_DORAM:
+            this->m_character.job = JT_DO_SUMMONER;
+            break;
+          }
+          this->UpdatePreviewResources();
+        }
+      }
+      return 0;
+
+    case ID_RADIOBTN:
+      if (argument2 == 0x1EF) {
+        for (int index = 0; index < 9; ++index) {
+          if (sender == this->m_hairColorButtons[index]) {
+            this->m_hairColorButtons[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+            this->m_character.headPalette = static_cast<short>(index);
+            if (0 > this->m_character.headPalette) {
+              this->m_character.headPalette = 8;
+            }
+            this->UpdatePreviewResources();
+          } else {
+            this->m_hairColorButtons[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
+          }
+        }
+      }
+      return 0;
+
+    case ID_RIGHT:
+      if (argument2 == 0) {
+        --this->m_view.action;
+        if (this->m_view.action < this->m_view.actionBase) {
+          this->m_view.action = this->m_view.actionBase + 7;
+        }
+        this->Invalidate();
+      }
+      break;
+
+    case MAKECHAR_BUTTON_GENDER:
+      for (int index = 0; index < 2; ++index) {
+        if (sender == this->m_genderButtons[index]) {
+          if (index == this->m_character.sex) {
+            return 0;
+          }
+          this->m_character.sex = static_cast<unsigned char>(index);
+          if (index == 1) {
+            this->m_genderButtons[1]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_male_on.bmp", 0, 0);
+          } else if (index == 0) {
+            this->m_genderButtons[0]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_female_on.bmp", 0, 0);
+          }
+        } else if (index == 1) {
+          this->m_genderButtons[index]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_male_off.bmp", 0, 0);
+        } else if (this->m_character.sex == 0) {
+          this->m_genderButtons[index]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_female_off.bmp", 0, 0);
+        }
+        this->m_genderButtons[index]->Invalidate();
+      }
+
+      for (int index = 0; index < 24; ++index) {
+        this->m_hairStyleButtons[index]->m_sex = this->m_character.sex;
+        this->m_hairStyleButtons[index]->SendMsg(nullptr, UM_SETCURITEM, 0, 0, 0, 0);
+      }
+      this->UpdatePreviewResources();
+      return 0;
+
+    case MAKECHAR_BUTTON_HAIR_STYLE:
+      for (int index = 0; index < 24; ++index) {
+        if (sender == this->m_hairStyleButtons[index]) {
+          if (g_session.IsDoramJob(this->m_character.job) == true) {
+            if (index >= 6) {
+              return 0;
+            }
+          } else if (index >= 23) {
+            return 0;
+          }
+          this->m_hairStyleButtons[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+          this->m_character.head = static_cast<short>(index + 1);
+          if (this->m_character.head < 0) {
+            this->m_character.head = 0;
+          }
+          this->UpdatePreviewResources();
+        } else {
+          this->m_hairStyleButtons[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
+        }
+      }
+      return 0;
+
+    case ID_LEFT:
+      if (argument2 == 0) {
+        ++this->m_view.action;
+        if (this->m_view.action >= this->m_view.actionBase + 8) {
+          this->m_view.action = this->m_view.actionBase;
+        }
+        this->Invalidate();
+      }
+      return 0;
+    }
+    break;
   case UM_DEFPUSH: {
     char name[25] = {};
     strcpy(name, this->m_nameEdit->Text());
@@ -549,226 +763,11 @@ int UINewMakeCharWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argum
     this->SendMsg(nullptr, UM_COMMAND, this->m_message0, 0, 0, 0);
     return 0;
   }
-  case UM_COMMAND:
-    break;
   case UM_SETSTATE:
     this->m_race = static_cast<int>(argument1);
     [[fallthrough]];
   default:
     return UIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
-  }
-
-  switch (argument1) {
-  case ID_OK: {
-    for (int index = 0; index < 2; ++index) {
-      if ((g_session.m_makeableDoram || index != CREATION_RACE_DORAM) && sender == this->m_raceViews[index]) {
-        return 0;
-      }
-    }
-
-#if defined(RODECOMP_PORT)
-    if (CaravanNameTooShort(this->m_nameEdit->Length())) {
-#else
-    if (this->m_nameEdit->Length() < 4) {
-#endif
-      g_windowMgr.Confirm(LookupMessage(MSI_ENTER_NAME_MORE_THAN_4_CHAR), 0, true, false, 0, "메시지", 280, 120, 0);
-    } else if (_mbsstr(reinterpret_cast<const unsigned char*>(this->m_nameEdit->Text()), reinterpret_cast<const unsigned char*>(s_makeCharItemLinkOpen.c_str())) != nullptr ||
-        _mbsstr(reinterpret_cast<const unsigned char*>(this->m_nameEdit->Text()), reinterpret_cast<const unsigned char*>(s_makeCharItemLinkClose.c_str())) != nullptr) {
-      g_windowMgr.Confirm(LookupMessage(MSI_NOT_USING_TAG_TO_NAME), 0, true, false, 0, "메시지", 280, 120, 0);
-    } else {
-      int valid = TRUE;
-      if (g_serviceType == ServiceAmerica && !g_session.ValidateCharacterName(this->m_nameEdit->Text())) {
-        valid = FALSE;
-      }
-      int allowed = g_forbiddenWords.Allows(this->m_nameEdit->Text());
-      bool hasControlCharacter = false;
-      if (g_session.HasControlCharacter(this->m_nameEdit->Text())) {
-        hasControlCharacter = true;
-      }
-      int blank = g_session.IsBlankString(this->m_nameEdit->Text());
-
-      if (!hasControlCharacter && allowed == TRUE && valid == TRUE && blank == FALSE) {
-        if (this->m_nameEdit->Length() >= 24) {
-          g_windowMgr.Confirm(LookupMessage(MSI_NAMELENGTH_TOO_LONG), 0, true, false, 0, "메시지", 280, 120, 0);
-          this->m_nameEdit->SetText("");
-          return 0;
-        }
-
-        char name[24] = {};
-        strcpy(name, this->m_nameEdit->Text());
-        memcpy(this->m_character.name, name, sizeof(this->m_character.name));
-        memcpy_s(&g_charInfo, sizeof(g_charInfo), &this->m_character, sizeof(g_charInfo));
-        if (strstr(g_charInfo.name, "\xB1\xD7\xB6\xF3\xBA\xF1\xC6\xBC") != nullptr) {
-          return 0;
-        }
-        _strlwr(name);
-        if (strstr(name, "gravity") != nullptr) {
-          return 0;
-        }
-        if ((name[0] == '[' && name[1] == 'g' && name[2] == 'm') || (name[1] == '[' && name[2] == 'g' && name[3] == 'm') ||
-            (name[2] == '[' && name[3] == 'g' && name[4] == 'm')) {
-          return 0;
-        }
-
-        g_modeMgr.currentMode->SendMsg(LMM_SENDCHARINFO, 0, 0, 0, 0);
-        g_windowMgr.Schedule(this);
-      } else {
-        if (hasControlCharacter || !allowed) {
-          g_windowMgr.Confirm(LookupMessage(MSI_BAD_NAME), 0, true, false, 0, "메시지", 280, 120, 0);
-        }
-        if (!valid) {
-          g_windowMgr.Confirm(LookupMessage(MSI_ENGLISHONLY), 0, true, false, 0, "메시지", 280, 120, 0);
-        }
-        if (blank == TRUE) {
-          g_windowMgr.Confirm(LookupMessage(MSI_NO_SPACE_IN_NAME), 0, true, false, 0, "메시지", 280, 120, 0);
-        }
-      }
-
-      {
-      CMode* mode = g_modeMgr.currentMode;
-      mode->SendMsg(LMM_SET_MAKING_CHAR_NAME, reinterpret_cast<std::intptr_t>(this->m_nameEdit->Text()), 0, 0, 0);
-      int payload[8];
-      payload[0] = this->m_character.stats[0];
-      payload[1] = this->m_character.stats[1];
-      payload[2] = this->m_character.stats[2];
-      payload[3] = this->m_character.stats[3];
-      payload[4] = this->m_character.stats[4];
-      payload[5] = this->m_character.stats[5];
-      payload[6] = this->m_character.headPalette;
-      payload[7] = this->m_character.head;
-      mode->SendMsg(LMM_SET_CHAR_PARAM, reinterpret_cast<std::intptr_t>(payload), 0, 0, 0);
-      }
-    }
-    return 0;
-  }
-
-  case ID_CANCEL:
-    g_windowMgr.Schedule(this);
-    g_modeMgr.currentMode->SendMsg(MM_COMMAND, LMM_SELECTCHARACTER, 0, 0, 0);
-    return 0;
-
-  case ID_SLOT:
-    if (g_session.m_makeableDoram || sender != this->m_raceViews[CREATION_RACE_DORAM]) {
-      for (int index = 0; index < 2; ++index) {
-        if (sender == this->m_raceViews[index]) {
-          this->m_race = index;
-          this->m_raceViews[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
-        } else {
-          this->m_raceViews[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
-        }
-        this->m_raceViews[index]->Invalidate();
-      }
-
-      if (sender == this->m_raceViews[this->m_race]) {
-        this->m_character.head = 1;
-        for (int index = 0; index < 24; ++index) {
-          if (index == 0) {
-            this->m_hairStyleButtons[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
-          } else {
-            this->m_hairStyleButtons[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
-          }
-          this->m_hairStyleButtons[index]->m_race = this->m_race;
-          this->m_hairStyleButtons[index]->SendMsg(nullptr, UM_SETCURITEM, 0, 0, 0, 0);
-        }
-
-        switch (this->m_race) {
-        case CREATION_RACE_HUMAN:
-          this->m_character.job = 0;
-          break;
-        case CREATION_RACE_DORAM:
-          this->m_character.job = JT_DO_SUMMONER;
-          break;
-        }
-        this->UpdatePreviewResources();
-      }
-    }
-    return 0;
-
-  case ID_RADIOBTN:
-    if (argument2 == 0x1EF) {
-      for (int index = 0; index < 9; ++index) {
-        if (sender == this->m_hairColorButtons[index]) {
-          this->m_hairColorButtons[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
-          this->m_character.headPalette = static_cast<short>(index);
-          if (0 > this->m_character.headPalette) {
-            this->m_character.headPalette = 8;
-          }
-          this->UpdatePreviewResources();
-        } else {
-          this->m_hairColorButtons[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
-        }
-      }
-    }
-    return 0;
-
-  case ID_RIGHT:
-    if (argument2 == 0) {
-      --this->m_view.action;
-      if (this->m_view.action < this->m_view.actionBase) {
-        this->m_view.action = this->m_view.actionBase + 7;
-      }
-      this->Invalidate();
-    }
-    break;
-
-  case MAKECHAR_BUTTON_GENDER:
-    for (int index = 0; index < 2; ++index) {
-      if (sender == this->m_genderButtons[index]) {
-        if (index == this->m_character.sex) {
-          return 0;
-        }
-        this->m_character.sex = static_cast<unsigned char>(index);
-        if (index == 1) {
-          this->m_genderButtons[1]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_male_on.bmp", 0, 0);
-        } else if (index == 0) {
-          this->m_genderButtons[0]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_female_on.bmp", 0, 0);
-        }
-      } else if (index == 1) {
-        this->m_genderButtons[index]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_male_off.bmp", 0, 0);
-      } else if (this->m_character.sex == 0) {
-        this->m_genderButtons[index]->SetBitmap("유저인터페이스\\make_character_ver2\\bt_female_off.bmp", 0, 0);
-      }
-      this->m_genderButtons[index]->Invalidate();
-    }
-
-    for (int index = 0; index < 24; ++index) {
-      this->m_hairStyleButtons[index]->m_sex = this->m_character.sex;
-      this->m_hairStyleButtons[index]->SendMsg(nullptr, UM_SETCURITEM, 0, 0, 0, 0);
-    }
-    this->UpdatePreviewResources();
-    return 0;
-
-  case MAKECHAR_BUTTON_HAIR_STYLE:
-    for (int index = 0; index < 24; ++index) {
-      if (sender == this->m_hairStyleButtons[index]) {
-        if (g_session.IsDoramJob(this->m_character.job) == true) {
-          if (index >= 6) {
-            return 0;
-          }
-        } else if (index >= 0x17) {
-          return 0;
-        }
-        this->m_hairStyleButtons[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
-        this->m_character.head = static_cast<short>(index + 1);
-        if (this->m_character.head < 0) {
-          this->m_character.head = 0;
-        }
-        this->UpdatePreviewResources();
-      } else {
-        this->m_hairStyleButtons[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
-      }
-    }
-    return 0;
-
-  case ID_LEFT:
-    if (argument2 == 0) {
-      ++this->m_view.action;
-      if (this->m_view.action >= this->m_view.actionBase + 8) {
-        this->m_view.action = this->m_view.actionBase;
-      }
-      this->Invalidate();
-    }
-    return 0;
   }
 
   return 0;

@@ -100,20 +100,6 @@ static_assert(sizeof(ReplayMetadataTag) == 6);
 static_assert(sizeof(ReplayRecordHeader) == 10);
 static_assert(sizeof(ReplayStatusPacket) == 29);
 static_assert(offsetof(ReplayStatusPacket, mode) == 17);
-
-// OFFSET: 0x006DA340
-// FUNCTION: fn_06623
-std::vector<unsigned char> BuildReplayTaggedRecord(std::uint16_t id, const void* data, std::uint32_t bytes) {
-  std::vector<unsigned char> record(bytes + sizeof(ReplayTaggedRecordHeader));
-  ReplayTaggedRecordHeader* header = reinterpret_cast<ReplayTaggedRecordHeader*>(record.data());
-  header->id = id;
-  header->bytes = bytes;
-  if (bytes != 0) {
-    std::memcpy(record.data() + sizeof(ReplayTaggedRecordHeader), data, bytes);
-  }
-  return record;
-}
-
 // OFFSET: 0x00E3DBA0
 // FUNCTION: fn_24195
 std::vector<unsigned char> CSession::BuildEntryQueueReplayRecords() {
@@ -175,7 +161,7 @@ ReplaySection::~ReplaySection() {
 
 // OFFSET: 0x00B83540
 // FUNCTION: fn_19300
-Replay::Replay() : cipherIndex(0), cipherBase(0), cipherKey(0), recordingState(0), playbackState(0) {
+Replay::Replay() {
   this->state = REPLAY_STATE_IDLE;
   this->baseFrame = 0;
   this->started = 0;
@@ -194,8 +180,8 @@ Replay::Replay() : cipherIndex(0), cipherBase(0), cipherKey(0), recordingState(0
   this->file = nullptr;
   this->fileOffset = 0;
   this->previousTick = timeGetTime();
-  this->playbackState = 0;
-  this->recordingState = 0;
+  this->cipherState.playbackState = 0;
+  this->cipherState.recordingState = 0;
   this->cachedPackets.resize(3143, ReplayCachedPacket{});
   this->cachedPackets[2459].enabled = true;
   this->cachedPackets[470].enabled = true;
@@ -212,16 +198,16 @@ static __forceinline std::size_t WriteReplaySection(Replay& replay, int id, std:
 
   const std::uint32_t sectionBytes = replay.sections[id].bytes;
   if (sectionBytes != 0) {
-    replay.cipherBase = replay.header.key0 >> 5;
+    replay.cipherState.cipherBase = replay.header.key0 >> 5;
     const int count = sectionBytes / 4;
-    replay.cipherIndex = 0;
-    replay.cipherKey = replay.header.key1 >> 3;
+    replay.cipherState.cipherIndex = 0;
+    replay.cipherState.cipherKey = replay.header.key1 >> 3;
 
     for (int index = 0; index < count; ++index) {
-      ++replay.cipherIndex;
+      ++replay.cipherState.cipherIndex;
       std::uint32_t word;
       std::memcpy(&word, data + index * sizeof(word), sizeof(word));
-      word ^= (replay.cipherBase + replay.cipherIndex) * replay.cipherKey;
+      word ^= (replay.cipherState.cipherBase + replay.cipherState.cipherIndex) * replay.cipherState.cipherKey;
       std::memcpy(data + index * sizeof(word), &word, sizeof(word));
     }
   }
@@ -353,11 +339,9 @@ int Replay::AdvanceFrame() {
     ++this->frame;
   } else {
     const std::uint32_t now = timeGetTime();
-
     if (this->state != REPLAY_STATE_PLAYBACK_PAUSED) {
       ++this->frame;
       this->elapsed += static_cast<std::uint32_t>(static_cast<float>(now - this->previousTick) * this->speed);
-
       if (static_cast<int>(this->elapsed) >= static_cast<int>(this->header.duration)) {
         this->previousTick = now;
         this->elapsed = this->header.duration;
@@ -389,14 +373,14 @@ __declspec(noinline) bool Replay::Cipher(std::uint32_t bytes, void* data) {
   }
 
   auto* words = static_cast<std::uint32_t*>(data);
-  this->cipherBase = this->header.key0 >> 5;
+  this->cipherState.cipherBase = this->header.key0 >> 5;
   const int count = bytes / 4;
-  this->cipherIndex = 0;
-  this->cipherKey = this->header.key1 >> 3;
+  this->cipherState.cipherIndex = 0;
+  this->cipherState.cipherKey = this->header.key1 >> 3;
 
   for (int index = 0; index < count; ++index) {
-    ++this->cipherIndex;
-    words[index] ^= (this->cipherBase + this->cipherIndex) * this->cipherKey;
+    ++this->cipherState.cipherIndex;
+    words[index] ^= (this->cipherState.cipherBase + this->cipherState.cipherIndex) * this->cipherState.cipherKey;
   }
 
   return true;
@@ -412,13 +396,13 @@ static bool Decipher(Replay& replay, std::uint32_t bytes, void* data) {
   const std::uint32_t key = replay.header.key1 >> 3;
   const int count = bytes / 4;
   const std::uint32_t base = replay.header.key0 >> 5;
-  replay.cipherKey = key;
-  replay.cipherIndex = 0;
-  replay.cipherBase = base;
+  replay.cipherState.cipherKey = key;
+  replay.cipherState.cipherIndex = 0;
+  replay.cipherState.cipherBase = base;
 
   for (int index = 0; index < count; ++index) {
-    ++replay.cipherIndex;
-    words[index] ^= (replay.cipherBase + replay.cipherIndex) * replay.cipherKey;
+    ++replay.cipherState.cipherIndex;
+    words[index] ^= (replay.cipherState.cipherBase + replay.cipherState.cipherIndex) * replay.cipherState.cipherKey;
   }
 
   return true;
@@ -543,7 +527,6 @@ std::uint32_t Replay::ParseMetadata(const std::vector<unsigned char>& data) {
   tag.Clear();
   tag = *reinterpret_cast<const ReplayMetadataTag*>(&data[offset]);
   offset += sizeof(tag);
-
   if (REPLAY_CHUNK_METADATA_BEGIN != tag.id) {
     offset = 0xFFFFFFFF;
   } else {
@@ -617,7 +600,6 @@ std::uint32_t Replay::ParseMetadata(const std::vector<unsigned char>& data) {
           {
             ReplayRecordHeader record;
             int count = static_cast<int>(this->header.records) - 1;
-
             if (count > 0) {
               do {
                 std::fseek(this->file, static_cast<long>(fileOffset), SEEK_SET);
@@ -653,8 +635,7 @@ bool Replay::ReadRecord(unsigned char* buffer, std::uint16_t& id, bool force) {
   bool result = false;
   ReplayRecordHeader record;
   std::fseek(this->file, static_cast<long>(this->fileOffset), SEEK_SET);
-  std::fread(&record, sizeof(record), 1, this->file);
-
+                std::fread(&record, sizeof(record), 1, this->file);
   if (this->header.records > this->records && this->elapsed >= record.tick) {
     std::fread(buffer, record.bytes, 1, this->file);
     Decipher(*this, record.bytes, buffer);
@@ -714,18 +695,14 @@ __declspec(noinline) void ReplayFileList::Clear() {
 // OFFSET: 0x00B84B60
 // FUNCTION: fn_19321
 bool ReplayFileList::Refresh() {
-  this->Clear();
-
+    this->Clear();
   BOOL more = TRUE;
   char directory[260] = {};
   GetCurrentDirectoryA(sizeof(directory), directory);
-
   std::string pattern(directory);
   pattern.append("\\Replay\\*.rrf", 13);
-
   WIN32_FIND_DATAA found;
   HANDLE search = FindFirstFileA(pattern.c_str(), &found);
-
   while (search != INVALID_HANDLE_VALUE && more) {
     if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) {
       const std::size_t nameLength = std::strlen(found.cFileName);
@@ -788,7 +765,6 @@ bool ReplayFileList::Select(int index) {
   }
 
   const int count = static_cast<int>(this->files.size());
-
   if (count <= index) {
     index = count - 1;
   }
@@ -822,7 +798,7 @@ static __forceinline bool OpenReplayFile(Replay* replay, const char* path, int m
 
   replay->fileMode = mode;
 
-  if (mode == REPLAY_FILE_WRITE) {
+  if (replay->fileMode == REPLAY_FILE_WRITE) {
     replay->file = std::fopen(path, "wb");
     if (!replay->file) {
       return false;
@@ -840,7 +816,6 @@ static __forceinline bool OpenReplayFile(Replay* replay, const char* path, int m
   std::fseek(replay->file, 100, SEEK_SET);
   std::memset(&replay->header, 0, 0xC);
   std::fread(&replay->header, 0xC, 1, replay->file);
-
   if (replay->header.signature == 0x52414705u || replay->header.signature == 0x51404605u) {
     ReplaySection section;
 
@@ -848,7 +823,6 @@ static __forceinline bool OpenReplayFile(Replay* replay, const char* path, int m
 
     for (int index = 0; reading && index <= 0x1A; ++index) {
       std::fread(&section, sizeof(section), 1, replay->file);
-
       if (section.id < 0 || section.id > 0x1A) {
         reading = false;
       } else {
@@ -898,33 +872,32 @@ int ReplayFileList::Open(int mode, int argument1, int argument2) {
       return 1;
     }
   } else {
-    this->Refresh();
+    char name[0x104];
 
+    this->Refresh();
     if (this->pathEnabled) {
       if (this->rejectExistingName) {
         auto file = this->files.begin();
         const auto end = this->files.end();
-        char name[0x104];
-        std::memset(name, 0, sizeof(name));
-        std::sprintf(name, g_replayExtensionFormat, this->path);
-
+        char existing[0x104];
+        std::memset(existing, 0, sizeof(existing));
+        std::sprintf(existing, g_replayExtensionFormat, this->path);
         for (; file != end; ++file) {
-          if (std::strcmp(name, file->name) == 0) {
+          if (std::strcmp(existing, file->name) == 0) {
             std::memset(this->path, 0, sizeof(this->path));
             return -2;
           }
         }
       }
 
-      char name[0x104];
       std::memset(name, 0, sizeof(name));
       std::sprintf(name, g_replayPathFormat, this->path);
       std::memcpy(this->path, name, sizeof(this->path));
     } else {
       int index = 1;
 
-      for (const ReplayFileEntry& file : this->files) {
-        if (file.index == index) {
+      for (auto it = this->files.begin(); it != this->files.end(); ++it) {
+        if (it->index == index) {
           ++index;
         }
       }
@@ -936,6 +909,8 @@ int ReplayFileList::Open(int mode, int argument1, int argument2) {
     if (OpenReplayFile(this->replay, this->path, REPLAY_FILE_WRITE)) {
       return 1;
     }
+
+    std::fill(std::begin(name), std::end(name), 0);
   }
 
   return 0;
@@ -1028,23 +1003,22 @@ std::vector<unsigned char> CSession::BuildStatusReplayPacket() {
 
 // OFFSET: 0x00E31240
 // FUNCTION: fn_24172
-std::vector<unsigned char> BuildSkillInfoListPacket(std::uint16_t id, const std::list<CSkillInfo>& skills) {
+std::vector<unsigned char> BuildSkillInfoListPacket(int id, const std::list<CSkillInfo>& skills) {
   const int bytes = static_cast<int>(skills.size()) * sizeof(ReplaySkillInfo) + sizeof(ReplaySkillInfoListHeader);
   std::vector<unsigned char> packet(bytes, 0);
   ReplaySkillInfoListHeader* header = reinterpret_cast<ReplaySkillInfoListHeader*>(packet.data());
-  header->id = id;
+  header->id = static_cast<std::uint16_t>(id);
   header->bytes = static_cast<std::uint16_t>(bytes);
-  ReplaySkillInfo* records = reinterpret_cast<ReplaySkillInfo*>(header + 1);
   int index = 0;
-  for (auto skill = skills.begin(); skill != skills.end(); ++skill) {
-    ReplaySkillInfo& record = records[index];
-    record.id = static_cast<std::uint16_t>(skill->id);
-    record.type = skill->type;
-    record.level = static_cast<std::int16_t>(skill->level);
-    record.spCost = static_cast<std::int16_t>(skill->spCost);
-    record.upgradable = skill->upgradable != 0;
-    record.range = static_cast<std::int16_t>(skill->range);
-    const char* name = skill->name;
+  for (auto it = skills.begin(); it != skills.end(); ++it) {
+    ReplaySkillInfo& record = reinterpret_cast<ReplaySkillInfo*>(header + 1)[index];
+    record.id = static_cast<std::uint16_t>(it->id);
+    record.type = it->type;
+    record.level = static_cast<std::int16_t>(it->level);
+    record.spCost = static_cast<std::int16_t>(it->spCost);
+    record.upgradable = it->upgradable != 0;
+    record.range = static_cast<std::int16_t>(it->range);
+    const char* name = it->name;
     std::memcpy(record.name, name, (std::min)(sizeof(record.name), std::strlen(name)));
     record.name[sizeof(record.name) - 1] = 0;
     ++index;
@@ -1101,7 +1075,7 @@ std::vector<unsigned char> CSession::BuildSkillListReplayPacket(short id) {
 // OFFSET: 0x00B86440
 // FUNCTION: fn_19329
 void Replay::CachePacket(std::uint16_t id, std::uint16_t size, const unsigned char* data) {
-  if (0 < size && 3142 >= id && data != nullptr) {
+  if (0 < size && 0 <= static_cast<short>(id) && static_cast<short>(id) <= 3142 && data != nullptr) {
     if (this->cachedPackets[static_cast<short>(id)].enabled) {
       this->cachedPackets[static_cast<short>(id)].bytes.resize(size);
       this->cachedPackets[static_cast<short>(id)].bytes.assign(data, data + size);
@@ -1239,29 +1213,29 @@ std::vector<unsigned char> CSession::BuildCompanionReplayRecords() {
 
 namespace {
 #pragma pack(push, 1)
-struct ReplayShopNameRecord {
-  /* 0000 */ std::int16_t reserved;
-  /* 0002 */ char name[16];
-  /* 0012 */ int shopId;
-};
+  struct ReplayShopNameRecord {
+    /* 0000 */ std::int16_t reserved;
+    /* 0002 */ char name[16];
+    /* 0012 */ int shopId;
+  };
 #pragma pack(pop)
 
-struct ReplayShopItemRecord {
-  // INLINED
-  ReplayShopItemRecord(int shopId, unsigned int index, int itemId, int first, int second)
+  struct ReplayShopItemRecord {
+    // INLINED
+    ReplayShopItemRecord(int shopId, unsigned int index, int itemId, int first, int second)
       : shopId(shopId), index(index), itemId(itemId), first(first), second(second) {}
 
-  /* 0000 */ int shopId;
-  /* 0004 */ unsigned int index;
-  /* 0008 */ int itemId;
-  /* 000C */ int first;
-  /* 0010 */ int second;
-};
+    /* 0000 */ int shopId;
+    /* 0004 */ unsigned int index;
+    /* 0008 */ int itemId;
+    /* 000C */ int first;
+    /* 0010 */ int second;
+  };
 
-struct ReplayShopFlagRecord {
-  /* 0000 */ int shopId;
-  /* 0004 */ char flag;
-};
+  struct ReplayShopFlagRecord {
+    /* 0000 */ int shopId;
+    /* 0004 */ char flag;
+  };
 }
 
 // OFFSET: 0x00E30A90

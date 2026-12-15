@@ -26,7 +26,7 @@ enum QuestFilterMode : int {
 struct lua_State;
 
 struct RenewQuestInfo {
-  /* 0000 */ unsigned char m_state;
+  /* 0000 */ bool m_state;
   /* 0004 */ std::string m_title;
   /* 001C */ std::string m_icon;
   /* 0034 */ std::string m_iconTooltip;
@@ -41,6 +41,9 @@ struct RenewQuestInfo {
   // OFFSET: 0x006764E0
   // FUNCTION: fn_05419
   RenewQuestInfo(const RenewQuestInfo&) = default;
+  // OFFSET: 0x006762A0
+  // FUNCTION: fn_05418
+  RenewQuestInfo(RenewQuestInfo&&) = default;
   // OFFSET: 0x00D05570
   // FUNCTION: fn_21567
   RenewQuestInfo& operator=(const RenewQuestInfo&) = default;
@@ -123,7 +126,7 @@ struct RenewQuestRecommendedInfo : RenewQuestInfo {
 };
 
 struct RenewQuestFilter {
-  RenewQuestFilter(const char* name, std::size_t length, std::list<std::string>&& icons) : m_name(name, length), m_icons(std::move(icons)) {}
+  RenewQuestFilter(std::string_view name, std::list<std::string>&& icons) : m_name(name), m_icons(std::move(icons)) {}
 
   /* 0000 */ std::string m_name;
   /* 0018 */ std::list<std::string> m_icons;
@@ -178,7 +181,7 @@ public:
   bool IsNewQuest(unsigned int id);
   bool IsInFilter(int filter, std::string_view icon);
   void SendQuestStatusRequest();
-  bool SetOngoingQuestState(unsigned int id, unsigned char state);
+  bool SetOngoingQuestState(unsigned int id, bool state);
   bool SetRecommendedQuestActive(unsigned int id, bool active);
   bool SetOngoingSimpleView(unsigned int id, bool simpleView);
   void SetParameter(int key, int value);

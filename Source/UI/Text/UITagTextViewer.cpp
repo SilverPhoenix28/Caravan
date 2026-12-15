@@ -10,6 +10,14 @@
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Text/CreateLineInfo.h"
 
+namespace {
+  // INLINED
+  void SetPosition(TagTextViewer::Position& position, float x, float y) {
+    position.x = x;
+    position.y = y;
+  }
+}
+
 // OFFSET: 0x0083E1B0
 // FUNCTION: fn_10515
 UITagTextViewer::UITagTextViewer()
@@ -264,7 +272,7 @@ void UITagTextViewer::SetAlign(unsigned char align) {
 void UITagTextViewer::AddText(const std::string& text) {
   this->m_texts.push_back(text);
   if (this->m_textWidth == 0) {
-    this->m_textWidth = this->geometry.width - this->m_margin - 0xD;
+    this->m_textWidth = this->geometry.width - this->m_margin - 13;
   }
 
   const int lineStartY = this->m_cursorY + (this->m_cursorY > 0 ? this->m_lineSpacing : 0);
@@ -274,7 +282,8 @@ void UITagTextViewer::AddText(const std::string& text) {
     this, text.c_str(), this->m_textWidth, this->m_lineSpacing, this->m_font, this->m_outlined, this->m_outlineColor,
     false, 0xFFFFFF, this->m_horizontalAlign
   );
-  this->m_cursorY += info.m_height;
+  const int currentY = this->m_cursorY;
+  this->m_cursorY = currentY + info.m_height;
 
   int offset = std::max(this->m_topMargin, 0);
   if (this->geometry.height > this->m_topMargin + this->m_cursorY) {
@@ -288,10 +297,7 @@ void UITagTextViewer::AddText(const std::string& text) {
 
   for (std::map<UIWindow*, TagTextViewer::Position>::iterator it = this->m_positions.begin(); it != this->m_positions.end(); ++it) {
     it->first->Move(it->first->geometry.x, it->first->geometry.y - this->m_offsetY + offset);
-    const float y = static_cast<float>(it->first->geometry.y);
-    const float x = static_cast<float>(it->first->geometry.x);
-    it->second.y = y;
-    it->second.x = x;
+    SetPosition(it->second, static_cast<float>(it->first->geometry.x), static_cast<float>(it->first->geometry.y));
   }
   this->m_offsetY = offset;
 
@@ -319,7 +325,7 @@ void UITagTextViewer::Layout() {
   this->Clear();
   this->m_texts.push_back(joined);
   if (this->m_textWidth == 0) {
-    this->m_textWidth = this->geometry.width - this->m_margin - 0xD;
+    this->m_textWidth = this->geometry.width - this->m_margin - 13;
   }
 
   CCreateLineInfo info(

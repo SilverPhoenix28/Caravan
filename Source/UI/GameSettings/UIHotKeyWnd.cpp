@@ -260,7 +260,7 @@ void UIHotKeyWnd::OnLBtnDown(int x, int y) {
       this->ToScreen(screenX, screenY);
       UIBalloonText* target = this->m_balloon;
       const char* text = LookupMessage(MSI_HOTKEYWND_NOTICE1);
-      target->SetText(text, 0x3C);
+      target->SetText(text, 60);
       {
         UIBalloonText* balloon = this->m_balloon;
         balloon->m_textColor = 0xFFFFFF;
@@ -325,7 +325,7 @@ void UIHotKeyWnd::OnMouseHover(int x, int y) {
   const int row = index % this->m_rowsPerPage;
   int screenX = 0;
   int screenY = 0;
-  const int x0 = this->geometry.width / 2 * column + 0x14;
+  const int x0 = this->geometry.width / 2 * column + 20;
   const int y0 = (row - 1) * this->m_rowHeight + this->m_verticalMargin + this->m_tabHeight + this->m_titleHeight;
   this->ToScreen(screenX, screenY);
 

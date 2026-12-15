@@ -288,16 +288,17 @@ void UINewSkillListWnd::DrawSkillList() {
   std::list<CSkillInfo>& skills = this->SkillList(this->m_tab, false);
   for (auto it = skills.begin(); it != skills.end(); ++it) {
     if (index >= this->m_firstRow * this->m_columns) {
-      const int level = it->level;
+      const CSkillInfo& skill = *it;
+      const int level = skill.level;
       const int x = drawn % this->m_columns * 32;
       const int y = drawn / this->m_columns * 32;
 
       if (this->m_selectedSkill == index) {
         unsigned red, green, blue;
         g_skinInfo.PaletteChannels(6, 2, red, green, blue);
-        if (it->level == 0) {
+        if (skill.level == 0) {
           g_skinInfo.PaletteChannels(10, 2, red, green, blue);
-        } else if (it->spCost == 0) {
+        } else if (skill.spCost == 0) {
           g_skinInfo.PaletteChannels(14, 2, red, green, blue);
         }
         this->FillRegion(x + 104, y + 32, 164, 28, RGB(red, green, blue));
@@ -305,7 +306,7 @@ void UINewSkillListWnd::DrawSkillList() {
 
       int shade = 0;
       char text[80];
-      g_session.ItemBitmapPath(it->name, text);
+      g_session.ItemBitmapPath(skill.name, text);
       CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(text)));
       if (!bitmap) {
         std::sprintf(text, "유저인터페이스\\item\\am_berserkpitcher.bmp");
@@ -321,11 +322,15 @@ void UINewSkillListWnd::DrawSkillList() {
       }
 
       const int current = this->SkillAt(index, true).level;
-      const int red = level > current ? 255 : shade;
-      const int green = level > current ? 0 : shade;
+      int red = shade;
+      int green = shade;
+      if (level > current) {
+        red = 255;
+        green = 0;
+      }
       const int textX = x + 112;
       const int textY = y + 47;
-      const bool usesLevel = CSkillInfo::UsesLevel(static_cast<int>(it->id));
+      const bool usesLevel = CSkillInfo::UsesLevel(static_cast<int>(skill.id));
       if (level != 0) {
         std::sprintf(text, g_serviceType == ServiceBrazil ? "Nv :" : "Lv :");
         int labelX = textX + 12;
@@ -336,35 +341,36 @@ void UINewSkillListWnd::DrawSkillList() {
 
         int levelX;
         if (usesLevel) {
-          int useLevel = g_session.UseLevel(static_cast<int>(it->id));
-          if (useLevel <= 0 || useLevel > it->level) {
-            useLevel = it->level;
+          int useLevel = g_session.UseLevel(static_cast<int>(skill.id));
+          if (useLevel <= 0) {
+            useLevel = skill.level;
           }
+          useLevel = std::min(useLevel, skill.level);
           levelX = (this->m_locked == 0 ? 37 : 25) + textX;
           std::sprintf(text, "%2d", useLevel);
-          this->DrawTextAt(levelX, textY, text, 0, 0, 12, useLevel == it->level ? (shade << 8 | shade) << 8 | shade : 255, 0, 0);
+          this->DrawTextAt(levelX, textY, text, 0, 0, 12, useLevel == skill.level ? (shade << 8 | shade) << 8 | shade : 255, 0, 0);
           levelX += 7 + this->TextWidth(text, 0, 0, 12, 0, 0);
           this->DrawTextAt(levelX, textY, "/ ", 0, 0, 12, (shade << 8 | shade) << 8 | shade, 0, 0);
           levelX += this->TextWidth("/ ", 0, 0, 12, 0, 0);
-          std::sprintf(text, "%2d", it->level);
+          std::sprintf(text, "%2d", skill.level);
         } else {
-          std::sprintf(text, "%d", it->level);
+          std::sprintf(text, "%d", skill.level);
           levelX = textX + 25;
         }
         this->DrawTextAt(levelX, textY, text, 0, 0, 12, (red << 8 | green) << 8 | green, 0, 0);
 
-        if (it->type == SKILLTYPE_PASSIVE) {
+        if (skill.type == SKILLTYPE_PASSIVE) {
           std::sprintf(text, LookupMessage(MSI_PASSIVE));
         } else {
-          int sp = static_cast<int>(it->spCost);
-          const int useLevel = g_session.UseLevel(static_cast<int>(it->id));
+          int sp = static_cast<int>(skill.spCost);
+          const int useLevel = g_session.UseLevel(static_cast<int>(skill.id));
           bool found = false;
           if (usesLevel) {
-            const std::uint32_t id = it->id;
+            const std::uint32_t id = skill.id;
             for (const CSkillInfo& live : this->SkillList(this->m_tab, true)) {
               if (live.id == id && live.level != 0) {
-                const int amount = it->UseSpAmount(useLevel);
-                if (amount != 0 && useLevel <= it->level) {
+                const int amount = skill.UseSpAmount(useLevel);
+                if (amount != 0 && useLevel <= skill.level) {
                   sp = amount;
                 }
                 found = true;
@@ -373,11 +379,11 @@ void UINewSkillListWnd::DrawSkillList() {
             }
           }
           if (!found) {
-            sp = it->UseSpAmount(it->level);
+            sp = skill.UseSpAmount(skill.level);
           }
 
-          const int ap = it->UseApAmount(useLevel > 0 ? useLevel : it->level);
-          if (g_session.SkillUsesPercentSp(static_cast<int>(it->id))) {
+          const int ap = skill.UseApAmount(useLevel > 0 ? useLevel : skill.level);
+          if (g_session.SkillUsesPercentSp(static_cast<int>(skill.id))) {
             if (ap != 0) {
               std::sprintf(text, "Sp : %d%%, Ap : %d", sp, ap);
             } else {
@@ -392,7 +398,7 @@ void UINewSkillListWnd::DrawSkillList() {
         this->DrawTextAt(textX + 100, textY, text, 0, 0, 12, (shade << 8 | shade) << 8 | shade, 0, 0);
       }
 
-      this->DrawTextAt(textX, y + 35, it->DisplayName(), 0, 0, 12, (shade << 8 | shade) << 8 | shade, 0, 0);
+      this->DrawTextAt(textX, y + 35, skill.DisplayName(), 0, 0, 12, (shade << 8 | shade) << 8 | shade, 0, 0);
       if (++drawn == this->m_visibleRows * this->m_columns) {
         break;
       }
@@ -523,7 +529,8 @@ std::list<CSkillInfo>& UINewSkillListWnd::SkillList(int tab, bool live) {
 // OFFSET: 0x009B0820
 // FUNCTION: fn_13810
 void UINewSkillListWnd::InitTabs() {
-  int initialTabCount = this->m_tabs->labels.size();
+  UITabControl*& tabs = this->m_tabs;
+  int initialTabCount = tabs->labels.size();
   const char* defaultTabs[4] = {};
   const char* jobTabs[4] = {};
   const char* func = OBFUSCATE_ARRAY_TEXT("JobSkillTab_GetTabName", 0x03772763F96D9DA5ULL, char);
@@ -743,14 +750,13 @@ void UINewSkillListWnd::InitTabs() {
 
   g_session.m_hotkeyScript->Call(func, "d>ssss", jobKey, &jobTabs[0], &jobTabs[1], &jobTabs[2], &jobTabs[3]);
 
-  UITabControl* tabs = this->m_tabs;
   for (int i = tabs->labels.size(); i < 4; ++i) {
     if (g_session.m_skillBundle.GroupSize(i) > 0) {
       const char* name = jobTabs[i];
       if (!name) {
         name = defaultTabs[i];
       }
-      this->m_tabs->AddTab(name, "");
+      tabs->AddTab(name, "");
       this->m_tab = i;
     }
   }
@@ -758,7 +764,7 @@ void UINewSkillListWnd::InitTabs() {
   if (initialTabCount == 0) {
     tabs->AddTab(LookupMessage(MSI_ETC), "");
   }
-  tabs->activeTabIndex = this->m_tab;
+  this->m_tabs->activeTabIndex = this->m_tab;
 }
 
 // OFFSET: 0x009B0E40
@@ -1233,23 +1239,25 @@ void UINewSkillListWnd::UpdateScrollBar() {
   } else {
     int maxKey = 0;
     for (auto skillIt = list.begin(); skillIt != list.end(); ++skillIt) {
-      const CSkillInfo& skill = *skillIt;
-      const int key = static_cast<int>(skill.treePosition);
-      if (key > maxKey) {
-        maxKey = key;
+      if (static_cast<int>(skillIt->treePosition) > maxKey) {
+        maxKey = static_cast<int>(skillIt->treePosition);
       }
     }
 
-    const int count = maxKey + 1;
-    total = count / this->m_columns + (count % this->m_columns != 0);
+    ++maxKey;
+    total = maxKey / this->m_columns + (maxKey % this->m_columns != 0);
   }
 
   int maxScroll = total - visibleRows;
   if (maxScroll < 0) {
     maxScroll = 0;
   }
-  this->m_scrollable = maxScroll != 0;
   if (maxScroll != 0) {
+    this->m_scrollable = 1;
+  } else {
+    this->m_scrollable = 0;
+  }
+  if (this->m_scrollable) {
     this->m_scrollBar->SetRange(maxScroll, visibleRows, total);
     if (this->m_firstRow < 0) {
       this->m_firstRow = 0;
@@ -1543,16 +1551,6 @@ void UINewSkillListWnd::SetSkillLevel(int skillId, int level) {
   }
 }
 
-// INLINED
-static int PlannedSkillValueOf(const std::list<NewSkillListValue>& values, int id) {
-  for (const NewSkillListValue& entry : values) {
-    if (id == entry.id) {
-      return entry.value;
-    }
-  }
-  return 0;
-}
-
 // OFFSET: 0x009B3EB0
 // FUNCTION: fn_13827
 bool UINewSkillListWnd::IncreaseSkillLevel(int skillId) {
@@ -1573,14 +1571,9 @@ bool UINewSkillListWnd::IncreaseSkillLevel(int skillId) {
         continue;
       }
 
-      int target;
-      if (id == skillId) {
-        target = (std::max)(static_cast<int>(info->learnedLevel), PlannedSkillValueOf(this->m_plannedSkillLevels, id)) + 1;
-        if (static_cast<int>(info->learnedLevel) >= static_cast<int>(info->maxLevel)) {
-          return false;
-        }
-      } else {
-        target = it->value;
+      const int target = id == skillId ? (std::max)(static_cast<int>(info->learnedLevel), this->SkillValueOf(id)) + 1 : it->value;
+      if (id == skillId && info->learnedLevel >= static_cast<int>(info->maxLevel)) {
+        return false;
       }
 
       if (target > static_cast<int>(info->maxLevel)) {
@@ -1632,8 +1625,8 @@ bool UINewSkillListWnd::IncreaseSkillLevel(int skillId) {
       if (skill.level >= static_cast<int>(skill.maxLevel)) {
         return false;
       }
-      --this->m_skillPoints;
       ++skill.level;
+      --this->m_skillPoints;
       return true;
     }
   }
@@ -1782,8 +1775,8 @@ void UINewSkillListWnd::DrawSkillTree() {
       }
     }
 
-    int nameOffset = 0;
     const int nameWidth = this->TextWidth(it->DisplayName(), 0, 0, 11, 0, 0);
+    int nameOffset = 0;
     if (nameWidth < 48) {
       nameOffset = (48 - nameWidth) / 2;
     }

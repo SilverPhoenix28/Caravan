@@ -32,8 +32,9 @@ void CArrowEffect::Reset() {
 // OFFSET: 0x00E4BE60
 // FUNCTION: fn_24280
 __declspec(safebuffers) bool CArrowEffect::OnProcess() {
+  float startFrame = this->startFrame;
   float frame = static_cast<float>(static_cast<double>(timeGetTime() - this->render.motionStartTime) / 24.0);
-  if (this->startFrame > frame) {
+  if (startFrame > frame) {
     return true;
   }
 
@@ -51,9 +52,10 @@ __declspec(safebuffers) bool CArrowEffect::OnProcess() {
     }
 
     target.y -= 10.0f;
-    this->velocity.z = target.z - this->placement.position.z;
-    this->velocity.y = target.y - this->placement.position.y;
-    this->velocity.x = target.x - this->placement.position.x;
+    vector3d delta{target.x - this->placement.position.x, target.y - this->placement.position.y, target.z - this->placement.position.z};
+    this->velocity.x = delta.x;
+    this->velocity.y = delta.y;
+    this->velocity.z = delta.z;
     this->velocity *= 0.125f;
 
     float distance = this->CalcDist(target.x, target.y, target.z);

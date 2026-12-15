@@ -166,7 +166,7 @@ void CMergeItemWnd::Paint() {
     UICheckBox* box = this->m_items[first + index];
     if (box != nullptr) {
       ITEM_INFO item = g_session.LookupClientItemByIdentity(box->m_message);
-      if (item.identity[1] > 0) {
+      if (item.itemIndex > 0) {
         box->SetHidden(false);
         box->Move(this->m_checkOffsetX + x, this->m_checkOffsetY + y);
         this->DrawItemAndQuantity(this->m_slotOffsetX + x, this->m_slotOffsetY + y, item, 0, 0
@@ -203,7 +203,7 @@ void CMergeItemWnd::OnMouseHover(int x, int y) {
   int screenY = y;
   int screenX = x;
   ITEM_INFO item = g_session.LookupClientItemByIdentity(id);
-  if (item.identity[1] > 0) {
+  if (item.itemIndex > 0) {
     this->ToScreen(screenX, screenY);
     const int quantity = item.quantity;
     std::string text = FormatOwnedString(LookupMessage(MSI_EA2), item.DisplayName(0).c_str(), quantity);
@@ -302,31 +302,44 @@ void CMergeItemWnd::FitToGrid(int width, int height) {
     return;
   }
 
-  const int maxWidth = this->m_cellSize * 10;
-  const int minHeight = this->m_gridTop + this->m_cellSize * 3;
-  const int maxHeight = this->m_gridTop + this->m_cellSize * 6;
-  const int minWidth = this->m_cellSize * 5;
+  SIZE minSize, maxSize;
+  minSize.cx = this->m_cellSize * 5;
+  minSize.cy = this->m_cellSize * 3;
+  maxSize.cx = this->m_cellSize * 10;
+  maxSize.cy = this->m_cellSize * 6;
 
   const int left = this->m_gridLeft;
-  int columns = width - this->m_marginRight - left;
-  columns -= columns % this->m_cellSize;
-  const int clamped = columns + left >= minWidth + left ? columns : minWidth;
-  const int gridWidth = clamped + left <= maxWidth + left ? clamped : maxWidth;
-  const int right = gridWidth + left;
+  const int top = this->m_gridTop;
+  minSize.cx += left;
+  minSize.cy += top;
+  maxSize.cx += left;
+  maxSize.cy += top;
 
-  int gridHeight = height - this->m_marginBottom - this->m_gridTop;
-  gridHeight = gridHeight - gridHeight % this->m_cellSize + this->m_gridTop;
-  gridHeight = gridHeight < minHeight ? minHeight : gridHeight;
-  gridHeight = gridHeight > maxHeight ? maxHeight : gridHeight;
-
-  if (right != this->geometry.width || gridHeight != this->geometry.height) {
-    this->Resize(this->m_marginRight + right, this->m_marginBottom + gridHeight);
-    const int visibleColumns = (this->geometry.width - this->m_marginRight - this->m_gridLeft) / this->m_cellSize;
-    const int visibleRows = (this->geometry.height - this->m_marginBottom - this->m_gridTop) / this->m_cellSize;
-    this->m_columns = visibleColumns;
-    this->m_rows = visibleRows;
-    this->m_visibleCount = visibleRows * visibleColumns;
+  const int gridWidth = width - this->m_marginRight - left;
+  int right = gridWidth - gridWidth % this->m_cellSize + left;
+  if (right < minSize.cx) {
+    right = minSize.cx;
   }
+  if (right > maxSize.cx) {
+    right = maxSize.cx;
+  }
+
+  const int gridHeight = height - this->m_marginBottom - top;
+  int bottom = gridHeight - gridHeight % this->m_cellSize + top;
+  if (bottom < minSize.cy) {
+    bottom = minSize.cy;
+  }
+  if (bottom > maxSize.cy) {
+    bottom = maxSize.cy;
+  }
+
+  if (right != this->geometry.width || bottom != this->geometry.height) {
+    this->Resize(this->m_marginRight + right, this->m_marginBottom + bottom);
+    this->m_columns = (this->geometry.width - this->m_marginRight - this->m_gridLeft) / this->m_cellSize;
+    this->m_rows = (this->geometry.height - this->m_marginBottom - this->m_gridTop) / this->m_cellSize;
+    this->m_visibleCount = this->m_rows * this->m_columns;
+  }
+
   g_windowMgr.StoreSnapRectangle(this);
 }
 
@@ -352,7 +365,7 @@ int CMergeItemWnd::SendMsg(UIWindow*, int message, std::intptr_t argument1, std:
   }
   case UM_REFRESH: {
     ITEM_INFO item = g_session.LookupClientItemByIdentity(argument1);
-    g_session.RemoveInventoryItem(item.identity[1], item.quantity);
+    g_session.RemoveInventoryItem(item.itemIndex, item.quantity);
     item.quantity = argument2;
     g_session.AddInventoryItem(item, 1);
     break;

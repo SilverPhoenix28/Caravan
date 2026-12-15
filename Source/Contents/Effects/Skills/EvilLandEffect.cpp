@@ -31,14 +31,15 @@ void CEvilLandEffect::Close() {
 // OFFSET: 0x006FE530
 // FUNCTION: fn_06948
 void CEvilLandEffect::Open() {
+  const int effectLevel = this->effectLevel;
   CTexture* texture = g_texMgr.Load("effect\\EVILLAND\\demonground.tga", 0, false, true, false);
-  const float textureEffectLevel = static_cast<float>(this->effectLevel);
+  std::vector<CMultiTexParticle*>& particles = this->particles;
+  const float textureEffectLevel = static_cast<float>(effectLevel);
   const float textureStepU = static_cast<float>(texture->ImageWidth()) / static_cast<float>(texture->TextureWidth()) / textureEffectLevel;
   const float textureStepV = static_cast<float>(texture->ImageHeight()) / static_cast<float>(texture->TextureHeight()) / textureEffectLevel;
 
   CTexture* alpha = g_texMgr.Load("effect\\EVILLAND\\demonground_alpha_translucent.tga", 0, false, true, false);
-  const int effectLevel = this->effectLevel;
-  const float alphaEffectLevel = static_cast<float>(effectLevel);
+  const float alphaEffectLevel = static_cast<float>(this->effectLevel);
   const float alphaStepU = static_cast<float>(alpha->ImageWidth()) / static_cast<float>(alpha->TextureWidth()) / alphaEffectLevel;
   const float alphaStepV = static_cast<float>(alpha->ImageHeight()) / static_cast<float>(alpha->TextureHeight()) / alphaEffectLevel;
 
@@ -49,14 +50,14 @@ void CEvilLandEffect::Open() {
         continue;
       }
 
+      const float left = static_cast<float>(column);
+      particle->groupIndex = 1;
       particle->effectId = this->id;
       particle->rowIndex = row;
       particle->columnIndex = column;
-      particle->groupIndex = 1;
       particle->texture1 = texture;
       particle->texture2 = alpha;
 
-      const float left = static_cast<float>(column);
       const float right = static_cast<float>(column + 1);
       const float bottom = static_cast<float>(row + 1);
       const float top = static_cast<float>(row);
@@ -82,7 +83,7 @@ void CEvilLandEffect::Open() {
       particle->uv2[3][1] = bottom * alphaStepV;
 
       particle->AllocateVertices(4);
-      this->particles.push_back(particle);
+      particles.push_back(particle);
     }
   }
 }

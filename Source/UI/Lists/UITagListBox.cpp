@@ -235,10 +235,10 @@ bool UITagListBox::ItemFromFields(const std::vector<int>& fields, ITEM_INFO& ite
     return false;
   }
 
-  item.identity[2] = fields[0];
+  item.location = fields[0];
   item.SetItemId(fields[2]);
   if (fields[1] != 0) {
-    item.identity[0] = 4;
+    item.itemType = 4;
   }
   if (fields.size() > 3) {
     item.refiningLevel = fields[3];
@@ -441,7 +441,6 @@ std::vector<STagString> ExtractTextTags(std::string text) {
       }
 
       std::size_t end = remaining.find(prototype->closing);
-      std::size_t advance;
 
       if (end != std::string::npos) {
         end += prototype->closing.size();
@@ -451,13 +450,11 @@ std::vector<STagString> ExtractTextTags(std::string text) {
         tag.text = remaining.substr(begin, end - begin);
         tags.push_back(tag);
         remaining.erase(0, end);
-        advance = end;
+        offset += end;
       } else {
-        advance = prototype->opening.size();
-        remaining.erase(0, advance);
+        offset += prototype->opening.size();
+        remaining.erase(0, prototype->opening.size());
       }
-
-      offset += advance;
     }
   }
 
@@ -711,17 +708,16 @@ void UITagListBox::AppendTaggedLines(std::string text, std::vector<STagInfoV2>& 
 // FUNCTION: fn_45779
 std::pair<unsigned int, int> UITagListBox::FindTagPosition(int offset, int lineCount) {
   std::pair<unsigned int, int> position;
-  position.second = 0;
-  position.first = 0;
-  const std::string* text = this->lines.data();
+  position.first = position.second = 0;
   const unsigned int count = static_cast<unsigned int>(this->lines.size());
+  const unsigned int start = count - lineCount;
   int bytes = 0;
-  for (unsigned int index = count - lineCount; index < count; ++index) {
-    const int length = static_cast<int>(text[index].size());
+  for (unsigned int index = start; index < count; ++index) {
+    const int length = static_cast<int>(this->lines[index].size());
     bytes += length;
     if (bytes > offset) {
       const int prefixLength = length - bytes + offset;
-      const std::string stripped = StripColorTokens(TextSpan{text[index].c_str(), static_cast<std::size_t>(prefixLength)});
+      const std::string stripped = this->StripColorTokens(TextSpan{this->lines[index].c_str(), static_cast<std::size_t>(prefixLength)});
       position.first = index;
       position.second = this->TextWidth(stripped.substr(0, prefixLength).c_str(), 0, 0, 12, 0, 0) + 2;
       break;
@@ -789,7 +785,7 @@ __forceinline void UITagListBox::SetTagButtonData(UITagButton* button, std::stri
     if (!button->GetString(1).empty()) {
       id = std::atoi(button->GetString(1).c_str());
     }
-    button->item.identity[0] = id;
+    button->item.itemType = id;
     button->item.identified = 1;
     button->item.refiningLevel = 0;
     button->item.itemId = static_cast<const std::string&>(button->GetString(0));
