@@ -1640,7 +1640,8 @@ TranslateText, AllowMultipleInstances).
   stand-ins for SSE: OFF)", every client unit compiles for x86_64, and the
   link fails only on Homebrew's arm64-only FreeType and fontconfig (every
   missing symbol is `FT_*` or `Fc*`); the arm64 build, app and ctest are
-  unchanged. CI builds it on `macos-26-intel`. That runner is a VM without
+  unchanged. CI built it on `macos-26-intel` (now on `macos-26`, see "macOS
+  x86_64 on arm runners" below). That runner is a VM without
   a Metal device: `port_vulkan_headless_clear_test` aborted inside the
   driver before logging any GPU (SIGABRT, no exception to turn into
   "skipped"), so the job runs ctest with `--label-exclude gpu` and logs
@@ -1655,6 +1656,48 @@ TranslateText, AllowMultipleInstances).
   builds are checked by CI's build and tests only. Windows ARM64: the
   detection above is ready; a `windows-11-arm` job and sse2neon under MSVC
   are the next steps.
+
+## macOS x86_64 on arm runners (2026-12-15)
+
+- **Why.** The `macos-clang-x64` job on `macos-26-intel` failed in
+  "Install build dependencies" (run 49294985147, PR #37), before any code
+  was built. Homebrew no longer builds Intel bottles ("Tier 3"), so
+  `brew install fontconfig` built its dependencies from source, Python
+  3.15 included (57 minutes); the image's python.org Python 3.15 already
+  owned `/usr/local/bin/idle3.15`, `pip3.15`, `python3.15`, so linking
+  `python@3.15` failed and `brew` exited 1. GitHub also removes its Intel
+  macOS runners in 2027. The same run's arm64 job was never picked up by a
+  runner ("not acquired ... after multiple attempts"), which is GitHub
+  capacity, not the code: re-run it.
+- **How.** The x86_64 job now runs on `macos-26` (Apple Silicon) with
+  `matrix.intel_brew`: Rosetta, then a second, Intel Homebrew in
+  `/usr/local` (`arch -x86_64`), the layout README.md already describes for
+  local Intel builds. Only the libraries come from it (FreeType, fontconfig,
+  MoltenVK, the loader); ninja and the other tools stay native, with
+  `/opt/homebrew/bin` first on PATH. The preset already compiles for
+  x86_64 (`CMAKE_OSX_ARCHITECTURES`); the Configure step adds
+  `CMAKE_PREFIX_PATH=/usr/local/opt/{freetype,fontconfig}`,
+  `CMAKE_IGNORE_PREFIX_PATH=/opt/homebrew` and a `PKG_CONFIG_LIBDIR` on the
+  Intel kegs, because the arm64 Homebrew is on PATH and so a CMake search
+  prefix: an arm64 FreeType would be found first and fail the link (as in
+  the first local test of `macos-clang-x64` above). `make_app.py` already
+  picks the MoltenVK of the executable's architecture and checks every
+  bundled library. The x86_64 tests run under Rosetta; the GPU-labelled
+  ones stay excluded (untried under Rosetta, aborted on the Intel VM).
+- **Build time.** The Intel kegs are still built from source (no bottles).
+  `/usr/local/Cellar` and `/usr/local/opt` are cached (key
+  `intel-homebrew-<runner>-$INTEL_BREW_CACHE`), saved right after the
+  install so a later failing step does not lose them; the build and the
+  app need only the kegs and the `opt` links (install names point into
+  `/usr/local/opt`), not the Homebrew checkout. Bump `INTEL_BREW_CACHE` in
+  port.yml to rebuild with newer formulae. `brew install`'s exit code is
+  not trusted either way (a link clash fails it with the kegs built); a
+  step checks with `lipo -archs` that each library has x86_64 code.
+- **Not done.** The Intel kegs are built on macOS 26, so their minimum
+  macOS may be newer than the preset's `CMAKE_OSX_DEPLOYMENT_TARGET`
+  (unchecked: `vtool -show-build` on the bundled dylibs tells). The first
+  run with this job, cache empty, has not happened yet; the app is still
+  unplayed on an Intel Mac.
 
 ## Release workflow (2026-12-03)
 

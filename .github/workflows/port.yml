@@ -50,6 +50,9 @@ env:
   # a decision. The steps read it from the environment, never pasted into a
   # script, and the wizard rejects anything that is not one of its flags.
   CARAVAN_CAPABILITIES: ${{ vars.CARAVAN_CAPABILITIES || '--recommended --enable data-folder-first,data-ini' }}
+  # Cache generation of the macOS x86_64 job's Intel Homebrew kegs (built from
+  # source, see the macos job); change it to rebuild them.
+  INTEL_BREW_CACHE: v1
 
 concurrency:
   group: port-${{ github.ref }}
@@ -210,9 +213,13 @@ jobs:
     name: macos (${{ matrix.preset }}, ${{ matrix.arch }})
     # macos-14 was retired ("The configuration 'macos-14-arm64-us-default'
     # is not supported": the job was cancelled before it got a runner).
-    # Native runners per architecture: Homebrew's libraries (FreeType,
-    # fontconfig) are single-architecture, so an x86_64 build needs the
-    # Intel Homebrew of an Intel runner.
+    # Both architectures build on Apple Silicon runners. Homebrew's libraries
+    # (FreeType, fontconfig, MoltenVK, the loader) are single-architecture,
+    # so the x86_64 job installs a second, Intel Homebrew in /usr/local under
+    # Rosetta (matrix.intel_brew) and links against that one; its tests run
+    # under Rosetta too. The Intel runner (macos-26-intel) is no longer used:
+    # Homebrew dropped Intel bottles, and its python.org install clashed with
+    # Homebrew's python@3.15 (docs/NOTES.md, "macOS x86_64 on arm runners").
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -224,10 +231,12 @@ jobs:
             ctest_args: ""
           - preset: macos-clang-x64
             arch: x86_64
-            runner: macos-26-intel
-            # The Intel runners are VMs without a Metal device; MoltenVK
-            # aborts the process there (no exception the test could turn
-            # into "skipped"), so the GPU-labelled tests do not run.
+            runner: macos-26
+            intel_brew: true
+            # MoltenVK aborted the process on the Intel runner (a VM without
+            # a Metal device; no exception the test could turn into
+            # "skipped"). Under Rosetta it is untried, so the GPU-labelled
+            # tests stay excluded here; the arm64 job runs them.
             ctest_args: --label-exclude gpu
     steps:
       - uses: actions/checkout@v4
@@ -235,13 +244,82 @@ jobs:
       # FreeType and fontconfig for the GDI text shim; MoltenVK and the
       # Khronos loader for running (the build itself needs no Vulkan SDK).
       - name: Install build dependencies
+        if: ${{ !matrix.intel_brew }}
         run: brew install ninja freetype fontconfig molten-vk vulkan-loader
+
+      # x86_64: ninja and the other build tools stay native (arm64 Homebrew,
+      # first on PATH so nothing from the Intel Homebrew shadows them).
+      - name: Install build tools (x86_64)
+        if: ${{ matrix.intel_brew }}
+        run: |
+          brew install ninja
+          echo /opt/homebrew/bin >> "$GITHUB_PATH"
+          sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+          # actions/cache restores as the runner user: /usr/local is root's.
+          sudo mkdir -p /usr/local/Cellar /usr/local/opt
+          sudo chown "$USER" /usr/local/Cellar /usr/local/opt
+
+      # Homebrew has no Intel bottles any more, so the Intel Homebrew builds
+      # fontconfig and its dependencies (Python included) from source, about
+      # half an hour under Rosetta. The kegs are cached; nothing reads the
+      # Homebrew checkout itself, as CMake and make_app.py use /usr/local/opt.
+      # Bump INTEL_BREW_CACHE to rebuild them with newer formulae.
+      - name: Restore Intel Homebrew (x86_64)
+        if: ${{ matrix.intel_brew }}
+        id: intel-brew
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /usr/local/Cellar
+            /usr/local/opt
+          key: intel-homebrew-${{ matrix.runner }}-${{ env.INTEL_BREW_CACHE }}
+
+      - name: Install Intel Homebrew and libraries (x86_64)
+        if: ${{ matrix.intel_brew && steps.intel-brew.outputs.cache-hit != 'true' }}
+        env:
+          NONINTERACTIVE: "1"
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          arch -x86_64 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+          # A failed `brew link` (a file already in /usr/local/bin, as with
+          # python.org's python3.15 on the Intel runner) fails the install
+          # though the kegs are built; the libraries are checked below.
+          arch -x86_64 /usr/local/bin/brew install freetype fontconfig molten-vk vulkan-loader \
+            || echo "::warning::brew install returned an error; checking the libraries"
+
+      # Every library the build or the app needs, for x86_64, in its keg.
+      - name: Check Intel libraries (x86_64)
+        if: ${{ matrix.intel_brew }}
+        run: |
+          for lib in freetype/lib/libfreetype.dylib fontconfig/lib/libfontconfig.dylib \
+                     molten-vk/lib/libMoltenVK.dylib vulkan-loader/lib/libvulkan.dylib; do
+            archs="$(lipo -archs "/usr/local/opt/$lib")"
+            echo "$lib: $archs"
+            [[ " $archs " == *" x86_64 "* ]] || { echo "::error::$lib has no x86_64 code"; exit 1; }
+          done
+
+      - name: Save Intel Homebrew (x86_64)
+        if: ${{ matrix.intel_brew && steps.intel-brew.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            /usr/local/Cellar
+            /usr/local/opt
+          key: intel-homebrew-${{ matrix.runner }}-${{ env.INTEL_BREW_CACHE }}
 
       - name: Configure
         run: |
           options="$(python3 Port/tools/caravan_wizard.py $CARAVAN_CAPABILITIES --cmake-args)"
           eval "args=($options)"
           echo "Capability options: ${args[*]}"
+          if [[ "${{ matrix.intel_brew }}" == true ]]; then
+            # FreeType and fontconfig from the Intel kegs only: the arm64
+            # Homebrew (on PATH, so a CMake search prefix) has arm64 copies.
+            args+=("-DCMAKE_PREFIX_PATH=/usr/local/opt/freetype;/usr/local/opt/fontconfig"
+                   "-DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew")
+            export PKG_CONFIG_LIBDIR=/usr/local/opt/fontconfig/lib/pkgconfig:/usr/local/opt/freetype/lib/pkgconfig
+          fi
           cmake --preset ${{ matrix.preset }} "${args[@]}"
 
       - name: Build
@@ -254,7 +332,7 @@ jobs:
 
       # Hosted macOS runners do not reliably expose Metal to MoltenVK: the GPU
       # test reports "skipped" when no device is found, like on Windows; on
-      # the Intel runner it is excluded (matrix.ctest_args).
+      # the x86_64 job (Rosetta) it is excluded (matrix.ctest_args).
       - name: Unit tests
         run: ctest --preset ${{ matrix.preset }} ${{ matrix.ctest_args }}
 
