@@ -277,15 +277,25 @@ jobs:
       - name: Install Intel Homebrew and libraries (x86_64)
         if: ${{ matrix.intel_brew && steps.intel-brew.outputs.cache-hit != 'true' }}
         env:
-          NONINTERACTIVE: "1"
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
         run: |
-          arch -x86_64 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+          # Homebrew's install.sh refuses any Mac that is not arm64 ("only
+          # supported on Apple Silicon", seen under Rosetta), but brew itself
+          # still runs an x86_64 prefix in /usr/local on Apple Silicon (its
+          # vendor-install picks the x86_64 Portable Ruby for exactly that
+          # case). So: the "untar anywhere" install, a checkout of
+          # Homebrew/brew in /usr/local/Homebrew, which makes /usr/local the
+          # prefix. brew does not create the prefix folders; they are root's.
+          dirs=(/usr/local/Homebrew /usr/local/{bin,etc,include,lib,opt,sbin,share,var,Frameworks,Cellar})
+          sudo mkdir -p "${dirs[@]}"
+          sudo chown "$USER" "${dirs[@]}"
+          git clone --depth 1 https://github.com/Homebrew/brew /usr/local/Homebrew
           # A failed `brew link` (a file already in /usr/local/bin, as with
           # python.org's python3.15 on the Intel runner) fails the install
           # though the kegs are built; the libraries are checked below.
-          arch -x86_64 /usr/local/bin/brew install freetype fontconfig molten-vk vulkan-loader \
+          arch -x86_64 /usr/local/Homebrew/bin/brew install freetype fontconfig molten-vk vulkan-loader \
             || echo "::warning::brew install returned an error; checking the libraries"
 
       # Every library the build or the app needs, for x86_64, in its keg.

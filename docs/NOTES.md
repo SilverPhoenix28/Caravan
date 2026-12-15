@@ -1672,7 +1672,17 @@ TranslateText, AllowMultipleInstances).
 - **How.** The x86_64 job now runs on `macos-26` (Apple Silicon) with
   `matrix.intel_brew`: Rosetta, then a second, Intel Homebrew in
   `/usr/local` (`arch -x86_64`), the layout README.md already describes for
-  local Intel builds. Only the libraries come from it (FreeType, fontconfig,
+  local Intel builds. Homebrew's `install.sh` cannot set it up: it aborts
+  on any Mac whose `uname -m` is not arm64 ("Homebrew on macOS is only
+  supported on Apple Silicon processors!", under Rosetta too; first run of
+  PR #38). brew itself still supports this prefix: `check_prefix` refuses
+  only an x86_64 brew in `/opt/homebrew` and an arm64 one in `/usr/local`,
+  and `vendor-install` picks the x86_64 Portable Ruby for `/usr/local` on
+  Apple Silicon. So the job uses the "untar anywhere" install: a shallow
+  clone of Homebrew/brew in `/usr/local/Homebrew` (which makes `/usr/local`
+  the prefix), after creating the prefix folders and giving them to the
+  runner user, as `install.sh` would. Locally, the same commands set up an
+  Intel Homebrew on an Apple Silicon Mac. Only the libraries come from it (FreeType, fontconfig,
   MoltenVK, the loader); ninja and the other tools stay native, with
   `/opt/homebrew/bin` first on PATH. The preset already compiles for
   x86_64 (`CMAKE_OSX_ARCHITECTURES`); the Configure step adds
