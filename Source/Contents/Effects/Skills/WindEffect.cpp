@@ -127,7 +127,26 @@ void CWindEffect::UpdateParticle(CParticle* particle) {
     return;
   }
 
-  this->UpdateParticleAlpha(particle);
+  switch (particle->animationState) {
+  case WIND_PARTICLE_FADE_IN: {
+    int alpha = particle->alpha + 1;
+    if (this->maxAlpha <= alpha) {
+      alpha = this->maxAlpha;
+      particle->animationState = WIND_PARTICLE_FADE_OUT;
+    }
+    particle->alpha = alpha;
+    break;
+  }
+  case WIND_PARTICLE_FADE_OUT: {
+    int alpha = particle->alpha - 1;
+    if (alpha <= 0) {
+      alpha = 0;
+      particle->animationState = WIND_PARTICLE_FADE_IN;
+    }
+    particle->alpha = alpha;
+    break;
+  }
+  }
 
   float& angle = particle->angle;
   float nextAngle = particle->speedParameter + angle;
@@ -137,13 +156,14 @@ void CWindEffect::UpdateParticle(CParticle* particle) {
   angle = nextAngle;
 
   const float cosine = ClientCos(angle / g_angleDivisor * 3.141592f);
-  const float sine = ClientSin(angle / g_angleDivisor * 3.141592f);
+  float sineValues[1] = {ClientSin(angle / g_angleDivisor * 3.141592f)};
+  const float& sine = sineValues[0];
 
   EffectPoint points[4];
   const float scale = particle->scale;
   points[0].x = scale * cosine + 0.0f;
-  points[0].z = sine * scale + 0.0f;
   points[0].y = scale * 0.0f - particle->animationParameter;
+  points[0].z = sine * scale + 0.0f;
   points[1].y = this->width + points[0].y;
   points[1].x = (cosine + 0.0f) * this->width + points[0].x;
   points[1].z = (sine + 0.0f) * this->width + points[0].z;
@@ -158,9 +178,9 @@ void CWindEffect::UpdateParticle(CParticle* particle) {
   }
   const EffectPoint& bottom = points[0];
   const EffectPoint& top = points[1];
-  particle->vertices[1].x = top.x;
   particle->vertices[3].y = bottom.y;
   particle->vertices[1].y = top.y;
+  particle->vertices[1].x = top.x;
   particle->vertices[3].x = bottom.x;
   particle->vertices[3].z = bottom.z;
   particle->vertices[1].z = top.z;
@@ -174,9 +194,9 @@ void CWindEffect::UpdateParticle(CParticle* particle) {
     particle->vertices[2].z = this->lastPoints[0].z;
   }
 
-  this->lastPoints[0].z = bottom.z;
   this->lastPoints[0].x = bottom.x;
   this->lastPoints[0].y = bottom.y;
+  this->lastPoints[0].z = bottom.z;
   this->lastPoints[1].x = top.x;
   this->lastPoints[1].y = top.y;
   this->lastPoints[1].z = top.z;
@@ -198,15 +218,16 @@ __forceinline void CWindEffect::UpdateParticleForProcess(CParticle* particle) {
   angle = nextAngle;
 
   const float cosine = ClientCos(angle / g_angleDivisor * 3.141592f);
-  const float sine = ClientSin(angle / g_angleDivisor * 3.141592f);
+  float sineValues[1] = {ClientSin(angle / g_angleDivisor * 3.141592f)};
+  const float& sine = sineValues[0];
 
   EffectPoint points[4];
   const float scale = particle->scale;
-  points[0].y = scale * 0.0f - particle->animationParameter;
   points[0].x = scale * cosine + 0.0f;
+  points[0].y = scale * 0.0f - particle->animationParameter;
   points[0].z = sine * scale + 0.0f;
-  points[1].y = this->width + points[0].y;
   points[1].x = (cosine + 0.0f) * this->width + points[0].x;
+  points[1].y = this->width + points[0].y;
   points[1].z = (sine + 0.0f) * this->width + points[0].z;
 
   matrix transform;
@@ -219,9 +240,9 @@ __forceinline void CWindEffect::UpdateParticleForProcess(CParticle* particle) {
   }
   const EffectPoint& bottom = points[0];
   const EffectPoint& top = points[1];
-  particle->vertices[1].x = top.x;
   particle->vertices[3].y = bottom.y;
   particle->vertices[1].y = top.y;
+  particle->vertices[1].x = top.x;
   particle->vertices[3].x = bottom.x;
   particle->vertices[3].z = bottom.z;
   particle->vertices[1].z = top.z;
@@ -235,9 +256,9 @@ __forceinline void CWindEffect::UpdateParticleForProcess(CParticle* particle) {
     particle->vertices[2].z = this->lastPoints[0].z;
   }
 
-  this->lastPoints[0].z = bottom.z;
   this->lastPoints[0].x = bottom.x;
   this->lastPoints[0].y = bottom.y;
+  this->lastPoints[0].z = bottom.z;
   this->lastPoints[1].x = top.x;
   this->lastPoints[1].y = top.y;
   this->lastPoints[1].z = top.z;

@@ -427,11 +427,11 @@ void CGameMode::DrawMiniMapMarker(
   const double marginX = (scale - static_cast<float>(mapWidth)) * g_depthAverageHalf;
   const double marginY = (scale - static_cast<float>(mapHeight)) * g_depthAverageHalf;
   const float viewLeft = view.left * scale / viewWidth;
-  const double offsetX = (xF * static_cast<float>(mapWidth) / widthF + marginX) / viewWidth;
+  const double offsetX = (xF / widthF * static_cast<float>(mapWidth) + marginX) / viewWidth;
   const float viewHeight = view.bottom - view.top;
   const float viewTop = view.top * scale / viewHeight;
   const double left = originX - 64.0;
-  const double offsetY = (mapHeight - static_cast<double>(yF * static_cast<float>(mapHeight) / heightF) + marginY) / viewHeight;
+  const double offsetY = (mapHeight - static_cast<double>(yF / heightF * static_cast<float>(mapHeight)) + marginY) / viewHeight;
   double drawX = (left - viewLeft) + offsetX;
   double drawY = (16.0 - viewTop) + offsetY;
   if (clamp) {
@@ -917,13 +917,13 @@ void CGameMode::UpdateMiniMapTooltip() {
   int id = this->miniMapIllustration.id;
   if (id > ILLUSTRATION_MULTI_CENTER - 1) {
     this->RefreshMiniMapTooltips();
-    id = this->miniMapIllustration.id;
+    *reinterpret_cast<volatile int*>(&id) = this->miniMapIllustration.id;
     if (id == ILLUSTRATION_CLEAR && g_windowMgr.illustWnd != nullptr) {
       g_windowMgr.CloseWindow(WID_ILLUSTWND);
     }
   } else if (id == ILLUSTRATION_CLEAR) {
     this->RefreshMiniMapTooltips();
-    id = this->miniMapIllustration.id;
+    *reinterpret_cast<volatile int*>(&id) = this->miniMapIllustration.id;
     if (id == ILLUSTRATION_CLEAR && g_windowMgr.illustWnd != nullptr) {
       g_windowMgr.CloseWindow(WID_ILLUSTWND);
     }

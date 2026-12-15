@@ -10909,28 +10909,29 @@ void CRagEffect::SkyCloud(char kind) {
 
     this->scene.lastPrim->state.slots[index].height[8] = static_cast<float>(ClampedRandom(360));
 
+    auto setPanel = [this, index](char panel) { this->scene.lastPrim->state.slots[index].flag1[2] = panel; };
     if (kind == 3) {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_PEACH;
+      setPanel(FIELD_PANEL_PEACH);
     } else if (kind == 5) {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_DARK_RED;
+      setPanel(FIELD_PANEL_DARK_RED);
     } else if (kind == 7) {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_BLACK;
+      setPanel(FIELD_PANEL_BLACK);
     } else if (kind == 8) {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_PALE_RED;
+      setPanel(FIELD_PANEL_PALE_RED);
     } else if (kind == 9) {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_ANIMATED_WHITE;
+      setPanel(FIELD_PANEL_ANIMATED_WHITE);
     } else if (kind == 15) {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_LOWERED_WHITE;
+      setPanel(FIELD_PANEL_LOWERED_WHITE);
     } else if (kind == 11) {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_DARK_RED;
+      setPanel(FIELD_PANEL_DARK_RED);
     } else if (kind == 12) {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_BLACK;
+      setPanel(FIELD_PANEL_BLACK);
     } else if (kind == 13) {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_PALE_RED;
+      setPanel(FIELD_PANEL_PALE_RED);
     } else if (kind == 14) {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_INDIGO;
+      setPanel(FIELD_PANEL_INDIGO);
     } else {
-      this->scene.lastPrim->state.slots[index].flag1[2] = FIELD_PANEL_WHITE_ALPHA_BLEND;
+      setPanel(FIELD_PANEL_WHITE_ALPHA_BLEND);
     }
   }
 }
@@ -15217,8 +15218,8 @@ void CRagEffect::SendMsg(
   case AM_SETCOUNT:
     if (first == SETCOUNT_EFFECT_COLOR) {
       if (second == EF_TWOHANDQUICKEN) {
-        this->placement.position.y = 200.0f;
         this->placement.position.x = 200.0f;
+        this->placement.position.y = 200.0f;
         this->placement.position.z = 0.0f;
       } else if (second == EF_OVERTHRUST) {
         this->placement.position.x = 250.0f;
@@ -15259,10 +15260,8 @@ void CRagEffect::SendMsg(
         this->placement.position.z = -2.0f;
       }
     } else {
-      this->state.count = static_cast<std::uint32_t>(first);
-      if (static_cast<int>(this->state.count) > 50) {
-        this->state.count = 50;
-      }
+      const int count = static_cast<int>(first);
+      this->state.count = static_cast<std::uint32_t>(count > 50 ? 50 : count);
     }
     break;
   case AM_SETPOS:

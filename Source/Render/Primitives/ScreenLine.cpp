@@ -58,15 +58,19 @@ void UIRoMapWnd::DrawDashedArrow(
   std::uint32_t segmentColor = 0x33FFFFFF;
   const float sideX = static_cast<float>(thickness) * normal.x;
   const float sideY = static_cast<float>(thickness) * normal.y;
-  current = {start.x - static_cast<float>(offset) * normal.x, start.y - static_cast<float>(offset) * normal.y};
+  current.x = start.x - static_cast<float>(offset) * normal.x;
+  current.y = start.y - static_cast<float>(offset) * normal.y;
   const float stepX = static_cast<float>(stepWidth) * direction.x;
   const float stepY = static_cast<float>(stepWidth) * direction.y;
-  visibleEnd = {direction.x * visibleDistance + start.x, direction.y * visibleDistance + start.y};
-  next = {stepX + current.x, stepY + current.y};
+  visibleEnd.x = direction.x * visibleDistance + start.x;
+  next.x = stepX + current.x;
+  visibleEnd.y = direction.y * visibleDistance + start.y;
+  next.y = stepY + current.y;
 
   if (PointDistance(start, next) < visibleDistance) {
-    const float halfStepX = stepX * 0.5f;
-    const float halfStepY = stepY * 0.5f;
+    const ScreenPoint halfStep = {stepX * 0.5f, stepY * 0.5f};
+    const float halfStepX = halfStep.x;
+    const float halfStepY = halfStep.y;
     ScreenPoint p0;
     ScreenPoint p1;
     ScreenPoint p2;
@@ -82,24 +86,27 @@ void UIRoMapWnd::DrawDashedArrow(
       }
 
       current.x = halfStepX + next.x;
-      current.y = halfStepY + next.y;
       next.x = current.x + stepX;
+      current.y = halfStepY + next.y;
       next.y = current.y + stepY;
     } while (PointDistance(start, next) < visibleDistance);
   }
 
   if (progress < g_projectionDepthNumerator) {
-    const float tipBaseX = (sideX * 0.5f + next.x) - static_cast<float>(thickness) * direction.x;
-    const float tipBaseY = (sideY * 0.5f + next.y) - static_cast<float>(thickness) * direction.y;
+    const ScreenPoint tipBase = {(sideX * 0.5f + next.x) - static_cast<float>(thickness) * direction.x,
+                                 (sideY * 0.5f + next.y) - static_cast<float>(thickness) * direction.y};
+    const float tipBaseX = tipBase.x;
+    const float tipBaseY = tipBase.y;
     const int headX = headSize;
-    const ScreenPoint p0 = {tipBaseX - headX * normal.x, tipBaseY - headX * normal.y};
     const ScreenPoint p1 = {tipBaseX + headX * normal.x, tipBaseY + headX * normal.y};
-    const float doubledStepX = headX * direction.x + headX * direction.x;
-    const ScreenPoint p2 = {doubledStepX + p0.x, (headX * direction.y + headX * direction.y) + p0.y};
+    const float doubledStepX = (headX * direction.x + headX * direction.x);
     const ScreenPoint p3 = {p1.x + doubledStepX, p1.y + (headX * direction.y + headX * direction.y)};
+    const ScreenPoint p0 = {tipBaseX - headX * normal.x, tipBaseY - headX * normal.y};
+    const ScreenPoint p2 = {doubledStepX + p0.x, (headX * direction.y + headX * direction.y) + p0.y};
     DrawScreenQuad(p3, p2, p1, p0, head, color);
   }
 }
+
 // GLOBAL: gl_25021
 std::uint32_t g_roMapRecordColors[12] = {
   0x66DC143C, 0x66FFA500, 0x66FFFF00, 0x66ADFF2F, 0x6600BFFF, 0x66483D8B, 0x669400D3, 0x66FF1493, 0x66FFF5EE, 0x66F5FFFA, 0x66F0F8FF, 0x66778899,
@@ -247,8 +254,6 @@ void UIRoMapWnd::DrawArrow(
   ScreenPoint from, ScreenPoint to, ScreenPoint startMin, ScreenPoint startMax, ScreenPoint endMin, ScreenPoint endMax, int bodyWidth, CTexture* body,
   int headWidth, CTexture* head, float progress, std::uint32_t color
 ) {
-  ScreenPoint sideStart;
-  ScreenPoint sideEnd;
   float dx = to.x - from.x;
   float dy = to.y - from.y;
   const float length = 1.0f / SquareRoot(dy * dy + dx * dx);
@@ -266,11 +271,13 @@ void UIRoMapWnd::DrawArrow(
   const float normalY = normal * sine;
   const float offsetX = static_cast<float>(bodyWidth) * normalX;
   const float offsetY = static_cast<float>(bodyWidth) * normalY;
-  ScreenPoint ends[2] = {from, to};
+  ScreenPoint ends[2];
+  ends[0] = from;
+  ends[1] = to;
   ScreenPoint& start = ends[0];
   ScreenPoint& end = ends[1];
-  sideStart = {offsetX + from.x, offsetY + from.y};
-  sideEnd = {offsetX + to.x, offsetY + to.y};
+  ScreenPoint sideStart = {offsetX + from.x, offsetY + from.y};
+  ScreenPoint sideEnd = {offsetX + to.x, offsetY + to.y};
 
   ScreenPoint mid;
   ScreenPoint corner;

@@ -37,7 +37,7 @@ namespace {
     const float y = ((normal[0] * transform.values[1] + normal[1] * transform.values[4]) + normal[2] * transform.values[7]) + zero;
     const float z = ((normal[0] * transform.values[2] + normal[1] * transform.values[5]) + normal[2] * transform.values[8]) + zero;
     const float inverse = InverseLength((y * y + x * x) + z * z);
-    const float dot = ((y * inverse) * direction[1] + (x * inverse) * direction[0]) + (z * inverse) * direction[2];
+    const float dot = inverse * ((y * direction[1] + x * direction[0]) + z * direction[2]);
     const float amount = dot > 0.0f ? dot : 0.0f;
 
     for (unsigned component = 0; component < 3; ++component) {
@@ -190,12 +190,12 @@ void C3dNode::Prepare(const float* matrix, const float* direction, const float* 
   const ModelFace* face = this->mesh->faces;
   const ModelFace* const end = face + this->mesh->faceCount;
   const ModelTextureVertex* textureVertices = this->mesh->textureVertices;
-  ModelFaceState* state = this->faceState.data();
+  ModelFaceState* state = &this->faceState[0];
   const ModelColor* colors = g_modelFaceColors;
 
   while (face != end) {
     const std::uint16_t texture = face->texture;
-    CTexture* image = this->textures[texture % this->textures.size()];
+    CTexture* image = this->textures.data()[texture % this->textures.size()];
 
     const float u = static_cast<float>(static_cast<double>(image->ImageWidth())) / static_cast<float>(static_cast<double>(image->TextureWidth()));
     const float v = static_cast<float>(static_cast<double>(image->ImageHeight())) / static_cast<float>(static_cast<double>(image->TextureHeight()));

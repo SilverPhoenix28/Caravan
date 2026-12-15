@@ -1864,6 +1864,36 @@ TranslateText, AllowMultipleInstances).
   `ProcessHitEmitter`) are only called from that unit, so GCC / Clang need no
   out-of-line copy (compare "Typical link failure" in the sync skill).
 
+## rodecomp sync up to 5d980b877 (2026-12-15)
+
+230 upstream commits (b5d6a7e4d..5d980b877). 4 conflict hunks in 4 files,
+all upstream rewriting a line that carried a port cast; each took
+upstream's code with the cast applied again.
+
+- **Pointer-in-`int` arguments.** `reinterpret_cast<int>(ptr)` is
+  `std::intptr_t` again in `CGameMode::HandleActorPick` (the
+  `AM_PROCEEDTOUCHSKILL` skill-use pointer), `ReceiveNotifyGroundSkill`
+  (the actor passed to `OnGroundSkillEffect`), `CGameActor`'s
+  will-be-attacked list (`&message.targetAid`) and `CRenderObject`'s
+  `AM_WILL_BE_ATTACKED` message.
+- **New MSVC STL instantiation.** `LoginMode.cpp` now explicitly
+  instantiates `std::vector<LoginStringRecord>::_Destroy` as
+  `__forceinline`. `_Destroy` is an MSVC STL member (libc++ and libstdc++
+  have none, and Clang rejects an `inline` explicit instantiation anyway),
+  so the line is inside `#if !defined(RODECOMP_PORT)`, like the other
+  STL-internal instantiations. The usual `std::_[A-Z]` grep misses this
+  form (`std::vector<...>::_Destroy`); grep for `::_[A-Z]` too.
+- **`alignas(4)` on a pointer local.** `CEZ2STREffect::OnProcess`
+  (`EZ2STREffect.cpp`) declares `alignas(4) CGameActor* actor`. On x86 that
+  is the pointer's natural alignment; on 64-bit, an `alignas` below it is
+  ill-formed (Clang: "requested alignment is less than minimum alignment").
+  The port compiles the same line without `alignas`, under
+  `#if defined(RODECOMP_PORT)`; the x86 tokens stay exactly upstream's.
+- **`_ReadWriteBarrier`.** The new `PacketCodecStub` (`Connection.cpp`)
+  calls MSVC's compiler-only barrier. `compat/linux/intrin.h` now defines it
+  as an empty `asm volatile` with a `"memory"` clobber, which is the same
+  thing for GCC / Clang (no instruction, no reordering across it).
+
 ## rodecomp sync up to b5d6a7e4d (2026-12-14)
 
 1073 upstream commits (c27a36f03..b5d6a7e4d). 43 conflict hunks in 24 files.

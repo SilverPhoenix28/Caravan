@@ -544,7 +544,8 @@ static __forceinline int AddFileName(
   std::unordered_map<std::string, int>& ids, CashEmotionFileNames& names, std::function<int()> generator, std::string& lowered
 ) {
   int id = generator();
-  if (names.find(id) == names.end()) {
+  auto existing = names.find(id);
+  if (names.end() == existing) {
     auto inserted = ids.emplace(lowered, id);
     if (inserted.second == true) {
       AddName(names, id, inserted.first->first);
@@ -561,10 +562,8 @@ int CCashEmotionMgr::RegisterFileName(
   std::unordered_map<std::string, int>& ids, CashEmotionFileNames& names, std::function<int()> nextId, const char* name, bool add
 ) {
   std::string lowered(name);
-  char* data = lowered.data();
-  for (std::size_t i = 0, count = lowered.size(); i != count; ++i) {
-    data[i] = static_cast<char>(tolower(static_cast<unsigned char>(data[i])));
-  }
+  auto dest = lowered.begin();
+  std::ranges::transform(lowered.begin(), lowered.end(), dest, [](unsigned char c) { return static_cast<char>(tolower(c)); });
 
   auto found = ids.find(name);
   if (ids.end() != found) {
@@ -1079,15 +1078,9 @@ CashEmotionPackRefresh CCashEmotionMgr::RefreshUnownedPacks() {
 
     const unsigned int startTime = pack->startTime;
     const unsigned int endTime = pack->endTime;
-    bool available;
-    if (startTime == 0) {
-      available = endTime == 0 || now < endTime;
-    } else if (endTime == 0) {
-      available = startTime <= now;
-    } else {
-      available = now >= startTime && now < endTime;
-    }
-    if (available && !owned.contains(packId)) {
+    if (((startTime == 0 && (endTime == 0 || now < endTime)) || (endTime == 0 && startTime <= now) ||
+         (now >= startTime && now < endTime)) &&
+        !owned.contains(packId)) {
       packs.push_back(packId);
     }
 

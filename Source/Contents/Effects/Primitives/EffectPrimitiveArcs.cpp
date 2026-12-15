@@ -376,8 +376,12 @@ __declspec(safebuffers) void CEffectPrim::RenderSegmentSprites(matrix& wtm) {
 
         const SpriteRleImage* image = sprite->images[cell.imageType][cell.image];
         const double scale = this->state.records[seg].scale;
-        const float top = static_cast<float>(cell.y * scale * cell.scaleY * distanceScale + screenY);
-        const float bottom = static_cast<float>(((static_cast<short>(image->doubleHeight) + 1) * image->height + cell.y) * scale * cell.scaleY * distanceScale + screenY);
+        struct Bounds { float top; float bottom; float left; float right; };
+        Bounds bounds;
+        bounds.top = static_cast<float>(cell.y * scale * cell.scaleY * distanceScale + screenY);
+        bounds.bottom = static_cast<float>(((static_cast<short>(image->doubleHeight) + 1) * image->height + cell.y) * scale * cell.scaleY * distanceScale + screenY);
+        const float top = bounds.top;
+        const float bottom = bounds.bottom;
         if (top >= static_cast<float>(g_renderer->viewport.height) || bottom <= 0.0f) {
           continue;
         }
@@ -398,7 +402,7 @@ __declspec(safebuffers) void CEffectPrim::RenderSegmentSprites(matrix& wtm) {
           }
         }
 
-        short alpha = static_cast<short>(cell.colorChannels.alpha * g_segmentSpriteAlphaScale);
+        short alpha = static_cast<short>(cell.colorChannels.alpha * 0.85f);
         SpriteQuad quad;
         quad.top = top;
         quad.bottom = bottom;
@@ -419,14 +423,14 @@ __declspec(safebuffers) void CEffectPrim::RenderSegmentSprites(matrix& wtm) {
         quad.angle = static_cast<float>(cell.rotation) + this->state.roll;
         this->DrawQuad(quad, sprite->palette, 5, 0.0f, 0.0f, 0);
 
-        alpha = static_cast<short>(cell.colorChannels.alpha * g_depthAverageHalf);
+        alpha = static_cast<short>(cell.colorChannels.alpha * 0.5f);
         quad.image = image;
-        quad.top -= g_effectIconRadius;
-        quad.bottom += g_effectIconRadius;
-        quad.left -= g_effectIconRadius;
-        quad.right += g_effectIconRadius;
-        quad.bottomRhw = 1.0f / ((bottom - screenY) * g_tangent + depth) + g_trailGlowBias;
-        quad.topRhw = 1.0f / ((top - screenY) * g_tangent + depth) + g_trailGlowBias;
+        quad.top -= 4.0f;
+        quad.bottom += 4.0f;
+        quad.left -= 4.0f;
+        quad.right += 4.0f;
+        quad.bottomRhw = 1.0f / ((bottom - screenY) * g_tangent + depth) + 0.0002f;
+        quad.topRhw = 1.0f / ((top - screenY) * g_tangent + depth) + 0.0002f;
         if ((this->state.pattern & 0x200) != 0) {
           if (this->state.slots[ec].flag1[0] == 0) {
             quad.color = (((alpha << 8) + cell.colorChannels.red) << 16) + 0x3737;
@@ -984,7 +988,7 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
       float remain = dist;
       int dir = this->state.slots[ec].riseAngle;
       vector3d bend0{};
-      if (dist > 20.0f) {
+      if (dist > g_fireflyGroundOffset) {
         remain = dist - g_fireflyGroundOffset;
         bend0.x = g_cosTable[dir] * g_fireflyGroundOffset;
         bend0.z = g_sinTable[dir] * g_fireflyGroundOffset;
@@ -1098,15 +1102,15 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
       if (leftAngle < 0) {
         leftAngle += 360;
       }
+      int rightAngle = angle + 25;
+      if (rightAngle >= 360) {
+        rightAngle -= 360;
+      }
       vector3d left;
       left.z = size * g_sinTable[leftAngle];
       const float rotCos = g_cosTable[this->state.slots[ec].rotStart];
       const float rotSin = g_sinTable[this->state.slots[ec].rotStart];
       left.x = size * g_cosTable[leftAngle] * rotCos;
-      int rightAngle = angle + 25;
-      if (rightAngle >= 360) {
-        rightAngle -= 360;
-      }
       left.y = size * g_cosTable[leftAngle] * rotSin + this->state.slots[ec].height[0];
       vector3d right;
       right.z = size * g_sinTable[rightAngle];
@@ -1114,16 +1118,20 @@ void CEffectPrim::RenderCurvedFanTrail(matrix& wtm) {
       right.y = size * g_cosTable[rightAngle] * rotSin + this->state.slots[ec].height[0];
       const int high = angle + 25;
       const int low = angle - 25;
-      const int backRightAngle = high < 180 ? high + 180 : high - 180;
+      const int backRightAngle = high - 180 < 0 ? high - 180 + 360 : high - 180;
       vector3d backRight;
+      backRight.x = size * g_cosTable[backRightAngle];
       backRight.z = size * g_sinTable[backRightAngle];
-      backRight.x = size * g_cosTable[backRightAngle] * rotCos;
-      backRight.y = size * g_cosTable[backRightAngle] * rotSin + this->state.slots[ec].height[0];
+      const float backRightX = backRight.x;
+      backRight.x = backRightX * rotCos;
+      backRight.y = backRightX * rotSin + this->state.slots[ec].height[0];
       const int backLeftAngle = low + 180 >= 360 ? low + 180 - 360 : low + 180;
       vector3d backLeft;
+      backLeft.x = size * g_cosTable[backLeftAngle];
       backLeft.z = size * g_sinTable[backLeftAngle];
-      backLeft.x = size * g_cosTable[backLeftAngle] * rotCos;
-      backLeft.y = size * g_cosTable[backLeftAngle] * rotSin + this->state.slots[ec].height[0];
+      const float backLeftX = backLeft.x;
+      backLeft.x = backLeftX * rotCos;
+      backLeft.y = backLeftX * rotSin + this->state.slots[ec].height[0];
 
       float remain = dist;
       int dir = this->state.slots[ec].riseAngle;
@@ -1223,10 +1231,11 @@ __declspec(safebuffers) void CEffectPrim::RenderTwinFacingSquares(matrix& wtm) {
     return;
   }
 
-  vector3d vec1;
-  vector3d vec2;
-  vector3d vec3;
-  vector3d vec4;
+  vector3d vecs[4];
+  vector3d& vec1 = vecs[0];
+  vector3d& vec2 = vecs[1];
+  vector3d& vec3 = vecs[2];
+  vector3d& vec4 = vecs[3];
   vec1.y = 0.0f;
   vec2.y = 0.0f;
   vec3.y = 0.0f;
@@ -1303,18 +1312,10 @@ __declspec(safebuffers) void CEffectPrim::RenderTwinFacingSquares(matrix& wtm) {
   this->Tei_TowardScreen(vec1, vec2, vec3, vec4, slot.alphaT, this->state.slots[1].alphaT);
 
   const EffectPrimitiveSlot& constSlot = slot;
-  vec1.x += constSlot.vecBNow.x;
-  vec1.y += constSlot.vecBNow.y;
-  vec1.z += constSlot.vecBNow.z;
-  vec2.x += constSlot.vecBNow.x;
-  vec2.y += constSlot.vecBNow.y;
-  vec2.z += constSlot.vecBNow.z;
-  vec3.x += constSlot.vecBNow.x;
-  vec3.y += constSlot.vecBNow.y;
-  vec3.z += constSlot.vecBNow.z;
-  vec4.x += constSlot.vecBNow.x;
-  vec4.y += constSlot.vecBNow.y;
-  vec4.z += constSlot.vecBNow.z;
+  vec1 += constSlot.vecBNow;
+  vec2 += constSlot.vecBNow;
+  vec3 += constSlot.vecBNow;
+  vec4 += constSlot.vecBNow;
 
   if (slot.flag1[0] == 10) {
     this->RenderTeiRect(&rpCnt, slot.alphaB, vec1, vec2, vec3, vec4, wtm, 0, 1, 0, 255, 20, 20, 0.0f, 1.0f, 0.0f, 1.0f, 0);

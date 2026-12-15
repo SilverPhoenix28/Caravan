@@ -6766,8 +6766,10 @@ std::vector<unsigned char> CGameMode::WriteReplaySkillState() {
     packet.isVisible = 1;
 
     const C3dAttr* terrain = this->scene->terrain;
-    const float column = static_cast<float>(std::floor(static_cast<float>(terrain->width / 2) + skill->placement.position.x / static_cast<float>(terrain->cellSize)));
-    const float row = static_cast<float>(std::floor(static_cast<float>(terrain->height / 2) + skill->placement.position.z / static_cast<float>(terrain->cellSize)));
+    const float positionX = skill->placement.position.x;
+    const float positionZ = skill->placement.position.z;
+    const float column = static_cast<float>(std::floor(static_cast<float>(terrain->width / 2) + positionX / static_cast<float>(terrain->cellSize)));
+    const float row = static_cast<float>(std::floor(static_cast<float>(terrain->height / 2) + positionZ / static_cast<float>(terrain->cellSize)));
     const double x = column;
     const double y = row;
     packet.x = static_cast<std::int16_t>(x);
@@ -9009,6 +9011,7 @@ static std::string NameFromCard(CActorNameCardHolder& cards, std::uint32_t id) {
 
 // OFFSET: 0x00CD8170
 // FUNCTION: fn_46324
+template <bool DirectBalloon>
 __forceinline void CGameMode::ShowHoverActorName(CGameActor* actor) {
   if (!actor) {
     return;
@@ -9052,10 +9055,17 @@ __forceinline void CGameMode::ShowHoverActorName(CGameActor* actor) {
     this->itemNameBalloon->SetIcon("", 0);
   }
 
-  UINameBalloonText* balloon = this->itemNameBalloon;
-  if (balloon) {
-    balloon->m_textColor = this->ActorNameColor(actor->GetEffectiveJob(-1), actor->render.accountId);
-    balloon->m_outlineColor = 0;
+  if constexpr (DirectBalloon) {
+    if (this->itemNameBalloon) {
+      this->itemNameBalloon->m_outlineColor = 0;
+      this->itemNameBalloon->m_textColor = this->ActorNameColor(actor->GetEffectiveJob(-1), actor->render.accountId);
+    }
+  } else {
+    UINameBalloonText* balloon = this->itemNameBalloon;
+    if (balloon) {
+      balloon->m_textColor = this->ActorNameColor(actor->GetEffectiveJob(-1), actor->render.accountId);
+      balloon->m_outlineColor = 0;
+    }
   }
   this->PlaceWindowAtActor(this->itemNameBalloon, actor);
 }
@@ -9157,6 +9167,11 @@ int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
 
 #include "Contents/World/WorldModelView.h"
 #include "Contents/World/WorldTerrainPicking.h"
+
+// INLINED
+static __forceinline const TerrainHeightCell* GroundCellAt(C3dAttr* terrain, int column, int row) {
+  return terrain->CellAt(column, row);
+}
 
 // OFFSET: 0x00CE0210
 // FUNCTION: fn_21329
@@ -9350,13 +9365,14 @@ int CGameMode::ProcessGroundClick(int result) {
             return result;
           }
 
+          const int pickedRow = row;
           if (g_session.m_showEffects != 0) {
             g_groundOverlayA = pickedColumn;
-            g_groundOverlayB = row;
+            g_groundOverlayB = pickedRow;
             g_groundOverlaySkip = 0;
             int color;
             int skip = 0;
-            const TerrainHeightCell* cell = this->scene->terrain->CellAt(pickedColumn, row);
+            const TerrainHeightCell* cell = GroundCellAt(this->scene->terrain, pickedColumn, pickedRow);
             if (!cell || cell->type == TERRAIN_CELL_BLOCKED) {
               color = 0xFEFF0000;
               skip = 1;
@@ -9385,14 +9401,14 @@ int CGameMode::ProcessGroundClick(int result) {
           }
 
           bool findClosest = true;
-          const TerrainHeightCell* cell = this->scene->terrain->CellAt(pickedColumn, row);
-          if (cell && cell->type != TERRAIN_CELL_BLOCKED && cell->type != TERRAIN_CELL_CLIFF && (pickedColumn != this->scene->player->destCellX || row != this->scene->player->destCellZ)) {
+          const TerrainHeightCell* cell = GroundCellAt(this->scene->terrain, pickedColumn, pickedRow);
+          if (cell && cell->type != TERRAIN_CELL_BLOCKED && cell->type != TERRAIN_CELL_CLIFF && (pickedColumn != this->scene->player->destCellX || pickedRow != this->scene->player->destCellZ)) {
             int startColumn;
             int startRow;
             int startSubColumn;
             int startSubRow;
             this->WorldSubcell(this->scene->player->placement.position.x, this->scene->player->placement.position.z, startColumn, startRow, startSubColumn, startSubRow);
-            if (this->CanFindPath(startColumn, startRow, startSubColumn, startSubRow, pickedColumn, row) && !this->IsRegisterCell(pickedColumn, row)) {
+            if (this->CanFindPath(startColumn, startRow, startSubColumn, startSubRow, pickedColumn, pickedRow) && !this->IsRegisterCell(pickedColumn, pickedRow)) {
               findClosest = false;
             }
           }
@@ -9506,10 +9522,12 @@ void CGameMode::Update() {
             int cellY = y;
             if (g_windowMgr.chatRoomWnd == nullptr && this->scene->player->render.state != ST_SIT) {
               if (this->IsValidCell(x, y) || this->GetClosestValidCell(&cellX, &cellY)) {
+                x = cellX;
+                y = cellY;
                 if (g_windowMgr.menuWnd != nullptr) {
                   g_windowMgr.CloseWindow(WID_MENUWND);
                 }
-                this->scene->player->SendMsg(nullptr, AM_REQ_MOVE, cellX, cellY, 0, 0, 0, 0);
+                this->scene->player->SendMsg(nullptr, AM_REQ_MOVE, x, y, 0, 0, 0, 0);
               }
             } else {
               this->scene->player->SendMsg(nullptr, AM_REQ_CHANGE_DIR, x, y, 0, 0, 0, 0);
@@ -9551,13 +9569,13 @@ void CGameMode::Update() {
     this->ProcessInput();
     ResourceMgr::Instance().UpdateTransient();
     if (frames > 0) {
-      while (frames-- > 0) {
+      do {
         g_effectMgr->Update();
         this->scene->OnProcess();
         void (GroundGeometry::* const updateWater)() = &GroundGeometry::UpdateWater;
         (this->scene->ground->*updateWater)();
         this->camera->Update();
-      }
+      } while (--frames != 0);
     } else if (frames == 0) {
       this->scene->OnProcess();
       this->camera->Update();
@@ -9775,7 +9793,7 @@ void CGameMode::UpdateHoverNameBalloon() {
     }
 
     if (actor->render.visible == 1 && actor->render.enabled == 1 && !IsCloaking(actor->GetStateFlags())) {
-      this->ShowHoverActorName(actor);
+      this->ShowHoverActorName<false>(actor);
     }
   } else {
     if (!this->lockOnMouse) {
@@ -9790,7 +9808,7 @@ void CGameMode::UpdateHoverNameBalloon() {
 
     if (!actor->objectType && actor->render.visible == 1 && actor->render.enabled == 1 && !IsCloaking(actor->GetStateFlags())) {
       this->isItemNameBalloonPlaced = 0;
-      this->ShowHoverActorName(actor);
+      this->ShowHoverActorName<true>(actor);
     }
   }
 

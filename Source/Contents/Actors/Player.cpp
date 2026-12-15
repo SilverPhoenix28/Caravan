@@ -4291,7 +4291,7 @@ void CGrannyPc::RenderModel(
   bounds.bottom = 0.0f;
   bounds.offset = reciprocalDepth;
 
-  for (int mesh = 0; mesh < model->instance->meshCount; ++mesh) {
+  for (int mesh = 0; model->instance->meshCount - 1 >= mesh; ++mesh) {
     if (layer == 0) {
       model->deformBuffer = this->vertices[mesh];
     } else {
@@ -4357,8 +4357,8 @@ void CGrannyPc::RenderModel(
       }
     }
 
-    command->vertexCount = vertexCount;
     command->texture = texture;
+    command->vertexCount = vertexCount;
     static_cast<CRendererDX9*>(g_renderer)->Submit(command, 0);
     this->meshTextures[layer][mesh] = texture;
     this->meshIndices[layer][mesh] = indices;
