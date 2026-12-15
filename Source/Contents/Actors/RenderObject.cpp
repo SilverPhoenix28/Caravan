@@ -3799,19 +3799,20 @@ __declspec(safebuffers) void CGameActor::ProcessHitMessage(CGameObject*, const A
 
       ActorDamageMessage message;
       message.motionSpeed = static_cast<float>(motionSpeed) / 288.0f;
-      const auto targetAid = this->hitTargetAid;
-      message.time = timeGetTime() + delay;
-      message.attackerAid = attackerAid;
-      message.cellX = cellX;
-      message.cellY = cellY;
       message.hitEffect = flag;
       message.effectId = effectId;
+      const auto targetAid = this->hitTargetAid;
+      message.time = timeGetTime() + delay;
+      message.cellX = cellX;
+      message.cellY = cellY;
+      message.attackerAid = attackerAid;
       message.blueDamage = info->blueDamage;
       message.action = action;
       message.targetAid = targetAid;
       message.damage = damage;
       message.monsterValue = 1;
       message.skillTarget = 0;
+      message.action = action;
 
       if (hitCount == 1) {
         target->SendMsg(this, AM_WILL_BE_ATTACKED, reinterpret_cast<std::intptr_t>(&message), 0, 0, 0, 0, 0);
@@ -3823,12 +3824,13 @@ __declspec(safebuffers) void CGameActor::ProcessHitMessage(CGameObject*, const A
       if (extraDamage != 0 && (g_session.IsNpcJob(job) || job > JT_2004_JOB_BEGIN || job == JT_ASSASSIN)) {
         int total = damage;
         if (hitCount > 1) {
-          for (int hit = hitCount - 1; hit != 0; --hit) {
-            total += damage;
+          for (int hit = 1, loopTotal = damage; hit < hitCount; ++hit) {
             message.time += g_multiHitInterval / 2;
+            loopTotal += damage;
             message.damage = damage;
-            target->SendMsg(this, AM_WILL_BE_ATTACKED, reinterpret_cast<std::intptr_t>(&message), total, 0, 0, 0, 0);
+            target->SendMsg(this, AM_WILL_BE_ATTACKED, reinterpret_cast<std::intptr_t>(&message), loopTotal, 0, 0, 0, 0);
             message.time -= g_multiHitInterval / 2;
+            total = loopTotal;
           }
         }
 
@@ -5008,7 +5010,11 @@ void CGameActor::SetStatusStates(int bodyState, std::uint32_t stateFlags, int ef
         this->SendMsg(nullptr, AM_DELETE_EFFECT, EF_TOPRANK, 0, 0, 0, 0, 0);
         if (this->msgEffectList.size() != 0) {
           for (auto it = this->msgEffectList.begin(); it != this->msgEffectList.end(); ++it) {
-            static_cast<CMsgEffect*>(*it)->m_visible = this->render.accountId == g_session.m_aid;
+            if (this->render.accountId == g_session.m_aid) {
+              static_cast<CMsgEffect*>(*it)->m_visible = true;
+            } else {
+              static_cast<CMsgEffect*>(*it)->m_visible = false;
+            }
           }
         }
       }
@@ -5303,14 +5309,14 @@ void CGameActor::SetBodyPalette(int) {
 // FUNCTION: fn_21196
 void CGameActor::ProcessSkillMessage(CGameObject*, const ActorSkillInfo* info, int, int) {
   CGameMode* mode = g_modeMgr.GetGameMode();
-  int type = info->type;
-  int hitCount = info->hitCount;
-  const int skillId = info->skillId;
-  bool known = false;
   const int cellX = info->cellX;
   const int cellY = info->cellY;
   const int attackSpeed = info->attackSpeed;
   const int motionSpeed = info->motionSpeed;
+  int hitCount = info->hitCount;
+  int type = info->type;
+  const int skillId = info->skillId;
+  bool known = false;
   if (hitCount <= 0) {
     hitCount = 1;
   } else if (hitCount > 36) {

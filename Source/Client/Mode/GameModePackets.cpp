@@ -1577,13 +1577,13 @@ void CGameMode::ReceivePackageSimulation(const unsigned char* packet) {
 
   std::fprintf(file, "\n--Item Name : %s (%d)\n\n", ToUtf8(itemName, g_textCodePage).c_str(), header->value);
   std::fprintf(file, "============================\tSTART\t============================\n");
-  for (int type = 0; type < 22; ++type) {
+  int unpacked = 0;
+  for (int type = 0; type < 22; ++type, unpacked = 0) {
     if (packages[type].empty()) {
       continue;
     }
 
     std::fprintf(file, "\n--\t%s\n", typeNames[type]);
-    int unpacked = 0;
     for (const PackageSimulationRecord* package : packages[type]) {
       ITEM_INFO item;
       item.SetItemId(package->itemId);
@@ -5755,7 +5755,7 @@ void CGameMode::ReceiveParChange(unsigned char* data) {
       const int emotion = g_cashEmotionMgr->GetSpecialEmotion(CashEmotionSpecial::ChatProhibit);
       this->scene->player->SendMsg(nullptr, AM_CASH_EMOTION, 0, emotion, 0, 0, 0, 0);
     } else {
-      text = LookupMessage(MSI_BAD_MANNER_END);
+      text.assign(LookupMessage(MSI_BAD_MANNER_END));
       this->scene->player->SendMsg(nullptr, AM_DELETE_PROHIBITEFFECT, 0, 0, 0, 0, 0, 0);
     }
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text.c_str()), 0xFFFF, 0, 0, 0);
@@ -11658,21 +11658,19 @@ void CGameMode::ReceiveEffectNumber(const unsigned char* data) {
     const int previous = sceneRef->player->pkRank;
     const int count = packet->count;
     if (previous != count) {
-      if (previous > 10) {
-        if (count <= 10) {
-          char text[256];
-          std::sprintf(text, LookupMessage(MSI_RANK_IN_TEN), g_session.DecodePlayerName(), count);
-          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 0, 0, 0);
-        }
-      } else if (count > 10) {
+      if (previous > 10 && count <= 10) {
+        char text[256];
+        std::sprintf(text, LookupMessage(MSI_RANK_IN_TEN), g_session.DecodePlayerName(), count);
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 0, 0, 0);
+      } else if (previous <= 10 && count > 10) {
         char text[256];
         std::sprintf(text, LookupMessage(MSI_RANK_OUT_TEN), g_session.DecodePlayerName(), count);
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 0, 0, 0);
       }
       g_soundMgr->PlayWave("effect\\number_change.wav", sceneRef->player->placement.position.x, 0.0f, sceneRef->player->placement.position.z, 250, 40, 1.0f, 0);
     }
-    static_cast<CPlayer*>(sceneRef->player)->pkTotal = packet->value;
-    static_cast<CPlayer*>(sceneRef->player)->pkRank = packet->count;
+    sceneRef->player->pkTotal = packet->value;
+    sceneRef->player->pkRank = packet->count;
   } else {
     actor = sceneRef->GetGameActorByAID(packet->aid);
     const std::uint32_t state = actor->GetStateFlags();
@@ -13162,7 +13160,7 @@ void CGameMode::ReceiveParaResultList(const unsigned char* packet) {
 
   UIParaResultWnd* window = dynamic_cast<UIParaResultWnd*>(static_cast<UIFrameWnd*>(g_windowMgr.EnsureWindow(WID_PARARESULTWND)));
   const ParaResultRecord* records = reinterpret_cast<const ParaResultRecord*>(p + 1);
-  for (int i = 0; i <= count - 1; ++i) {
+  for (int i = 0; i - count < 0; ++i) {
     const ParaResultRecord record = records[i];
     RawItemBasic item = {};
     _itoa(record.itemId, item.itemId, 10);
@@ -13678,12 +13676,13 @@ static_assert(sizeof(MirrorSkillSpawnData) == 0x1C);
 // OFFSET: 0x00D60D70
 // FUNCTION: fn_21975
 void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x, short y) {
+  const std::uint32_t actorId = aid;
   if (owner == g_session.m_aid) {
-    CGameActor* actor = this->scene->GetGameActorByAID(aid);
+    CGameActor* actor = this->scene->GetGameActorByAID(actorId);
     if (!actor) {
       ActorStandEntry entry;
       entry.cellX = x;
-      entry.aid = aid;
+      entry.aid = actorId;
       entry.cellY = y;
       entry.job = g_session.GetDisplayJob();
       entry.appearanceVariant = g_session.GetCurrentSex();
@@ -13691,13 +13690,12 @@ void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x
       entry.bodyCostume = g_session.m_bodyCostume;
       entry.headPalette = g_session.m_headPalette;
       entry.bodyPalette = g_session.m_bodyStyle;
-      entry.weapon = g_session.m_weapon;
-      entry.accessory = g_session.m_accessory;
+      entry.weaponLook = g_session.m_weaponLook;
       entry.shieldAppearance = g_session.m_shield;
+      entry.accessory = g_session.m_accessory;
       entry.accessory2 = g_session.m_accessory2;
       entry.accessory3 = g_session.m_accessory3;
       entry.robe = g_session.m_robe;
-      entry.shield = g_session.m_weaponLeft;
       entry.direction = 180;
 
       CPc* pc = new CPc;
@@ -13707,8 +13705,7 @@ void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x
       pc->LaunchEffect(EF_GRAYBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       this->scene->objects.push_back(pc);
       this->scene->actors.push_back(actor);
-      const std::uint32_t mirrorId = aid;
-      this->spriteMirrorActorIds.push_back(mirrorId);
+      this->spriteMirrorActorIds.push_back(aid);
       return;
     }
 
@@ -13717,14 +13714,14 @@ void CGameMode::SpawnMirrorActor(std::uint32_t aid, std::uint32_t owner, short x
     return;
   }
 
-  if (this->scene->GetSkillByAID(aid)) {
-    this->scene->RemoveSkill(aid);
+  if (this->scene->GetSkillByAID(actorId)) {
+    this->scene->RemoveSkill(actorId);
   }
 
   MirrorSkillSpawnData data;
   data.owner = owner;
   data.x = x;
-  data.aid = aid;
+  data.aid = actorId;
   data.type = UNT_SHINKIROU;
   data.y = y;
   data.visible = 1;
@@ -15838,7 +15835,7 @@ void CGameMode::ReceiveActorStandEntryNamedOld(const unsigned char* data) {
       g_session.mercenaryAlive = 1;
     }
 
-    const std::int64_t value = reinterpret_cast<std::intptr_t>(&entry);
+    const std::int64_t& value = reinterpret_cast<std::intptr_t>(&entry);
     if (created) {
       this->scene->objects.push_back(actor);
       this->scene->actors.push_back(actor);
@@ -16668,13 +16665,14 @@ void CGameMode::SpawnStandingActor(
   entry.headPalette = headPalette;
   entry.bodyPalette = bodyPalette;
   entry.headDirection = headDir;
+  const std::int64_t shield = weapon >> 32;
   entry.guildId = guildId;
   entry.honor = honor;
-  entry.shield = static_cast<int>(weapon >> 32);
+  entry.shield = static_cast<int>(shield);
   entry.virtue = virtue;
   entry.aid = aid;
-  entry.robe = robe;
   entry.guildVersion = guildVersion;
+  entry.robe = robe;
   if (objectType == PC_TYPE) {
     entry.state = 0;
   } else {
@@ -16722,7 +16720,7 @@ void CGameMode::SpawnStandingActor(
     g_championMonsterMgr->ApplyEffects(entry.job, actor, entry.aid);
   }
 
-  std::int64_t bossFlag = 0;
+  int bossFlag = 0;
   if (isBoss && actor->hpGaugeFlags <= 0) {
     actor->hpGaugeFlags = isBoss;
     bossFlag = 1;
@@ -16930,8 +16928,8 @@ void CGameMode::SpawnStateActor(
     this->nameCard.SetName(aid, name);
   }
 
+  entry.appearanceVariant = this->SubD07740(job, sex);
   entry.job = job;
-  entry.appearanceVariant = this->SubD07740(entry.job, sex);
   entry.speed = speed;
   entry.xSize = xSize;
   entry.ySize = ySize;
@@ -16984,11 +16982,11 @@ void CGameMode::SpawnStateActor(
     }
 
     created->objectType = objectType;
-    this->scene->objects.push_back(created);
-    this->scene->actors.push_back(created);
     actor = created;
+    this->scene->objects.push_back(actor);
+    this->scene->actors.push_back(actor);
     if (objectType == PC_TYPE) {
-      if (this->partyPosList.find(aid) != this->partyPosList.end() || this->guildPosList.find(aid) != this->guildPosList.end()) {
+      if (this->partyPosList.find(entry.aid) != this->partyPosList.end() || this->guildPosList.find(entry.aid) != this->guildPosList.end()) {
         actor->SetGroupMemberVisible(1);
       }
       actor->SendMsg(nullptr, AM_INITSTANDENTRY2, reinterpret_cast<std::intptr_t>(&entry), 0, 0, 0, 0, 0);
@@ -17047,9 +17045,7 @@ void CGameMode::SpawnStateActor(
   } else {
     this->ApplyActorStatusEffects(aid, effectState, level, virtue);
     if (objectType == PC_TYPE) {
-      int cell[2];
-      cell[0] = entry.cellX;
-      cell[1] = entry.cellY;
+      int cell[2] = {entry.cellX, entry.cellY};
       this->scene->AddPcPosFromCell(aid, cell);
     }
   }
@@ -28209,7 +28205,12 @@ void CGameMode::ProcessIncomingPackets() {
       const auto* packet = reinterpret_cast<const PACKET_ZC_INFO_REMAINTIME*>(g_gameModePacketBuffer);
       char message[256];
       const int remaining = packet->remainingTime;
-      if (g_serviceType == ServiceKorea) {
+      if (g_serviceType != ServiceKorea) {
+        if (g_serviceType == ServiceIndonesia) {
+          sprintf(message, "Sisa waktu voucher kamu adalah %d menit.", remaining / 60);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFFFF, 0, 0, 0);
+        }
+      } else {
         switch (packet->timeType) {
         case ID_CA_LOGIN:
           sprintf(message, "\xb0\xb3\xc0\xce \xc1\xa4\xbe\xd7\xc1\xa6 \xbd\xc3\xb0\xa3\xc0\xcc %d\xba\xd0 %d\xc3\xca \xb3\xb2\xbe\xd2\xbd\xc0\xb4\xcf\xb4\xd9.",
@@ -28224,9 +28225,6 @@ void CGameMode::ProcessIncomingPackets() {
                   remaining / 60, remaining % 60);
           break;
         }
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFFFF, 0, 0, 0);
-      } else if (g_serviceType == ServiceIndonesia) {
-        sprintf(message, "Sisa waktu voucher kamu adalah %d menit.", remaining / 60);
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFFFF, 0, 0, 0);
       }
       break;

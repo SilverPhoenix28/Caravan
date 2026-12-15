@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <intrin.h>
 #include <windows.h>
 #include <timeapi.h>
 #include <memory>
@@ -461,12 +462,12 @@ void ReleaseConnectionBlocks(int, ConnectionBlockList& list) noexcept {
 // FUNCTION: fn_20411
 int PacketCodecStub(void* data, std::size_t size, std::size_t* outSize, int) {
   unsigned char buffer[0x400];
-  std::size_t* volatile out = outSize;
-  volatile int result = 0;
+  volatile std::size_t* const volatile out = outSize;
+  _ReadWriteBarrier();
   std::memcpy(buffer, data, size);
   std::memcpy(data, buffer, size);
   *out = size;
-  return result;
+  return 0;
 }
 
 // OFFSET: 0x00C7E030

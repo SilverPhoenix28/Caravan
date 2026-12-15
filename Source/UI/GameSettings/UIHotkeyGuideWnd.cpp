@@ -139,7 +139,7 @@ void UIHotkeyGuideWnd::OnCreate(int, int) {
   this->m_labels[68] = HotkeyGuideLabel("D", MakeKey(177, 171, 6, 36, 0, 36), HotkeyGuideKey());
   std::string text69;
   text69 = "E";
-  this->m_labels[69] = HotkeyGuideLabel(text69, HotkeyGuideKey(157, 132, 6, 36, 0, 36), HotkeyGuideKey());
+  this->m_labels[69] = HotkeyGuideLabel(text69, MakeKey(157, 132, 6, 36, 0, 36), HotkeyGuideKey());
   this->m_labels[70] = HotkeyGuideLabel("F", HotkeyGuideKey(216, 171, 6, 36, 0, 36), MakeEmptyKey());
   this->m_labels[71] = HotkeyGuideLabel("G", HotkeyGuideKey(255, 171, 6, 36, 0, 36), MakeEmptyKey());
   this->m_labels[72] = HotkeyGuideLabel("H", HotkeyGuideKey(294, 171, 6, 36, 0, 36), MakeEmptyKey());
@@ -201,7 +201,7 @@ void UIHotkeyGuideWnd::OnCreate(int, int) {
   this->m_labels[219] = HotkeyGuideLabel("[", HotkeyGuideKey(469, 132, 6, 36, 0, 36), MakeEmptyKey());
   this->m_labels[220] = HotkeyGuideLabel("\\", HotkeyGuideKey(547, 132, 0, 56, 11, 36), MakeEmptyKey());
   this->m_labels[221] = HotkeyGuideLabel("]", HotkeyGuideKey(508, 132, 6, 36, 0, 36), MakeEmptyKey());
-  this->m_labels.emplace(222, HotkeyGuideLabel("'", HotkeyGuideKey(489, 171, 6, 36, 0, 36), MakeEmptyKey()));
+  this->m_labels[222] = HotkeyGuideLabel("'", HotkeyGuideKey(489, 171, 6, 36, 0, 36), MakeEmptyKey());
 
   int hotkeys[18] = {47, 1, 2, 9, 5, 10, 3, 8, 42, -1, 46, 38, 51, 49, 6, 37, 17, 12};
   int messages[18] = {105, 104, 283, 106, 103, 3134, 1317, 2859, 2353, 265, 3135, 2350, 3136, 2646, 3225, 3137, 574, 3138};
@@ -259,7 +259,8 @@ void UIHotkeyGuideWnd::Paint() {
     }
   }
 
-  for (auto label = this->m_labels.begin(); label != this->m_labels.end(); ++label) {
+  std::map<int, HotkeyGuideLabel>& labels = this->m_labels;
+  for (auto label = labels.begin(); label != labels.end(); ++label) {
     if (label->second.key.valid == true) {
       this->DrawKeyLabel(label->second.text, &label->second.key);
     }
@@ -274,15 +275,15 @@ void UIHotkeyGuideWnd::Paint() {
     if (entry->firstKey != 0) {
       text = this->m_labels[entry->firstKey].text;
       if (entry->secondKey != 0) {
-        std::string prefix = FormatOwnedString("%s + ", this->m_labels[entry->secondKey].text.c_str());
-        text = prefix + text;
+        text = static_cast<const std::string&>(FormatOwnedString("%s + ", this->m_labels[entry->secondKey].text.c_str())) + text;
       }
     } else {
       text = "Non";
     }
     const char* textPointer = text.c_str();
     int x = static_cast<int>((100 - this->TextWidth(text.c_str(), 0, 0, 12, 1, 0)) * 0.5 + (index / 6 * 246 + 156));
-    this->DrawTextAt(x, index % 6 * 30 + 315, textPointer, 0, 0, 12, 0xA55139, 1, 0);
+    int y = index % 6 * 30 + 315;
+    this->DrawTextAt(x, y, textPointer, 0, 0, 12, 0xA55139, 1, 0);
   }
 
   this->DrawCenteredText(4, 32, FormatOwnedString("%s / %s", LookupMessage(MSI_OPTION), LookupMessage(MSI_CLOSE)).c_str(), 75, 0, 12, 0x2B2625, 0);

@@ -37,6 +37,8 @@ private:
   short LineDirection(float dx, float dz);
   void UpdateParticle(CParticle* particle);
   void RenderParticle(CParticle* particle);
+  void RenderParticleTail(CParticle* particle, int segment, HitLineVector3d* points);
+  void RenderParticleTailRender(CParticle* particle, int segment, HitLineVector3d* points);
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

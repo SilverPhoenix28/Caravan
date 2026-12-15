@@ -2132,12 +2132,12 @@ int UIWindowMgr::TranslateHotkey(int key, int keyData) {
     this->keyCode = key;
   }
   int& primary = this->keyCode;
+  const int& pressed = this->keyCode;
   this->modifierKey = 0;
   if (key == VK_ESCAPE) {
     return HOTKEY_ASSIGN_ACCEPT;
   }
 
-  const int& pressed = primary;
   if (HIBYTE(GetAsyncKeyState(VK_MENU)) && primary != VK_MENU) {
     this->modifierKey = VK_MENU;
   } else if (HIBYTE(GetAsyncKeyState(VK_SHIFT)) && primary != VK_SHIFT) {
@@ -2148,7 +2148,7 @@ int UIWindowMgr::TranslateHotkey(int key, int keyData) {
     this->modifierKey = VK_TAB;
   }
 
-  const int modifier = this->modifierKey;
+  int& modifier = this->modifierKey;
   if (modifier == 0) {
     if (pressed == VK_TAB || pressed == VK_MENU || pressed == VK_CONTROL || pressed == VK_SHIFT) {
       return HOTKEY_ASSIGN_INCOMPLETE;
@@ -2162,12 +2162,15 @@ int UIWindowMgr::TranslateHotkey(int key, int keyData) {
     }
     return HOTKEY_ASSIGN_INVALID;
   }
-  if ((pressed == VK_MENU && modifier == VK_TAB) || (pressed == VK_SHIFT && modifier == VK_TAB)) {
+  auto invalid = [&] {
+    return (pressed == VK_MENU && modifier == VK_TAB) || (pressed == VK_SHIFT && modifier == VK_TAB);
+  };
+  if (invalid()) {
     return HOTKEY_ASSIGN_INVALID;
   }
   if ((pressed == VK_MENU && (modifier == VK_CONTROL || modifier == VK_SHIFT)) ||
       (pressed == VK_CONTROL && (modifier == VK_TAB || modifier == VK_SHIFT))) {
-    std::swap(primary, this->modifierKey);
+    std::swap(primary, modifier);
   }
   return HOTKEY_ASSIGN_CHECK_CONFLICT;
 }
@@ -2429,13 +2432,12 @@ void UIWindowMgr::DrawLoginOverlay() {
     g_modeMgr.GetGameMode()->DrawTexture(rect, 0, 0.0999f, 0xFFFFFFFF, login, region);
   }
 
-  const int step = quarter;
   char tape = 0;
-  for (int x = 0; x < step * 4;) {
+  for (int x = 0; x < quarter * 4;) {
     ++tape;
     rect.left = x;
     rect.top = static_cast<int>(this->loginBottomPanelOffset.x + static_cast<float>(third) * 2.5f);
-    x += step;
+    x += quarter;
     rect.right = x;
     rect.bottom = static_cast<int>(this->loginBottomPanelOffset.x + static_cast<float>(third) * 3.0f);
     this->loginBottomPanelOffset.y = static_cast<short>(rect.top);
@@ -2449,27 +2451,27 @@ void UIWindowMgr::DrawLoginOverlay() {
   rect.bottom = this->gradeImageHeight + this->gradeImageY;
   g_modeMgr.GetGameMode()->DrawTexture(rect, 0, 0.0999f, 0xFFFFFFFF, g_texMgr.Load("유저인터페이스\\T_GameGrade.tga", 0, false, true, false), region);
 
-  rect.left = static_cast<int>(this->loginButtonPanelOffset.x + static_cast<float>(step) * 3.1f);
+  rect.left = static_cast<int>(this->loginButtonPanelOffset.x + static_cast<float>(quarter) * 3.1f);
   rect.top = static_cast<int>(this->loginButtonPanelOffset.y + static_cast<float>(third) * 2.4f);
-  rect.right = step + rect.left;
+  rect.right = quarter + rect.left;
   const float half = static_cast<float>(third) * g_depthAverageHalf;
   rect.bottom = static_cast<int>(static_cast<float>(rect.top) + half);
   g_modeMgr.GetGameMode()->DrawTexture(rect, 0, 0.0999f, 0xFFFFFFFF, g_texMgr.Load("유저인터페이스\\T_중력성인.tga", 0, false, true, false), region);
 
   char row = -2;
-  for (int column = this->loginGridX; column < this->loginGridX + step * 2; column += step) {
+  for (int column = this->loginGridX; column < this->loginGridX + quarter * 2; column += quarter) {
     ++row;
     const short& gridY = this->loginGridY;
     int y = static_cast<int>(gridY + static_cast<float>(third) * 0.1f);
     float top = static_cast<float>(y);
     if (gridY + (static_cast<float>(third) + static_cast<float>(third)) > top) {
-      const int left = static_cast<int>(static_cast<float>(step) * 0.05f + column);
+      const int left = static_cast<int>(static_cast<float>(quarter) * 0.05f + column);
       char index = row;
       do {
         index += 2;
         rect.left = left;
         rect.top = y;
-        rect.right = step + left;
+        rect.right = quarter + left;
         if (index <= 2) {
           y += third;
           rect.bottom = y;
@@ -4793,9 +4795,6 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
     this->windowHistory.emplace(id == WID_NAVIGATIONV4WND ? this->windowHistory.end() : this->windowHistory.begin(), int(id));
   }
 
-  const auto layerGreater = [](const UIWindow* left, const UIWindow* right) {
-    return static_cast<int>(left->renderLayer) > static_cast<int>(right->renderLayer);
-  };
   UIWindow* window = nullptr;
   switch (id) {
   case WID_BASICINFOWND:
@@ -5346,10 +5345,11 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
     window->Show(WINDOW_VISIBLE);
     break;
   case WID_GUILDWND: {
-    if (!this->guildWndInfo.IsValid()) {
-      this->guildWndInfo.Reset();
+    GuildWndInfo* guildInfo = &this->guildWndInfo;
+    if (!guildInfo->IsValid()) {
+      guildInfo->Reset();
     }
-    switch (this->guildWndInfo.tab) {
+    switch (guildInfo->tab) {
     case GUILD_TAB_INFO:
       window = g_windowMgr.EnsureWindow(WID_GUILDINFOMANAGEWND);
       break;
@@ -6996,8 +6996,9 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
   case WID_MINIMAPWND:
     if (this->miniMapWnd == nullptr) {
       window = this->miniMapWnd = new UIMiniMapWnd();
-      window->SetSize(this->miniMapWndInfo.expandedWidth, this->miniMapWndInfo.expandedHeight);
-      window->SendMsg(nullptr, UM_SETINFO, reinterpret_cast<std::intptr_t>(&this->miniMapWndInfo), 0, 0, 0);
+      MiniMapWndInfo* miniMapInfo = &this->miniMapWndInfo;
+      window->SetSize(miniMapInfo->expandedWidth, miniMapInfo->expandedHeight);
+      window->SendMsg(nullptr, UM_SETINFO, reinterpret_cast<std::intptr_t>(miniMapInfo), 0, 0, 0);
       window->Show(WINDOW_VISIBLE);
       this->AddRendered(window);
     }
@@ -7262,7 +7263,6 @@ UIWindow* UIWindowMgr::EnsureWindow(int id) {
         window->Move((g_renderer->viewport.width - 342) / 2, (g_renderer->viewport.height - 412) / 2);
       }
       this->AddRendered(window);
-      g_snapMgr.Add(window);
     }
     window->Show(WINDOW_VISIBLE);
     break;

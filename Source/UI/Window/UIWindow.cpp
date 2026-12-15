@@ -326,7 +326,7 @@ int UIWindow::RecordData(std::uint16_t type, std::vector<unsigned char> data) {
     return 0;
   }
 
-  std::uint16_t header[6];
+  std::uint16_t header[5];
   std::vector<unsigned char> record(data.size() + 6, 0);
   std::memcpy(record.data() + 6, data.data(), data.size());
   header[0] = ID_CC_REPLAYPACKET;
@@ -660,7 +660,8 @@ bool UIWindow::Update(int redraw) {
       }
     }
 
-    g_renderer->RenderToTexture(this->geometry.width, this->geometry.height, primitives, this->m_texture);
+    CTexture*& texture = this->m_texture;
+    g_renderer->RenderToTexture(this->geometry.width, this->geometry.height, primitives, texture);
     if (this->parent != nullptr) {
       return true;
     }
@@ -679,16 +680,11 @@ bool UIWindow::Update(int redraw) {
     if (this->m_clip != 0) {
       int x = this->geometry.x;
       int width = this->geometry.width;
-      int sourceX;
-      if (x < 0) {
-        width += x;
-        sourceX = -x;
-        x = 0;
-      } else {
-        sourceX = 0;
-      }
+      width += x < 0 ? x : 0;
+      int sourceX = x < 0 ? -x : 0;
+      x = x < 0 ? 0 : x;
 
-      width = std::min(width, this->parent->geometry.width - x);
+      width = width < this->parent->geometry.width - x ? width : this->parent->geometry.width - x;
 
       int y = this->geometry.y;
       int height = this->geometry.height;
@@ -2460,6 +2456,8 @@ int UIWindow::RecordEditTexts() {
     return 0;
   }
 
+  UIWindow* selfValues[1] = {this};
+  UIWindow* const& self = selfValues[0];
   EditTextsRecord record;
   std::memset(&record, 0, sizeof(record));
 
@@ -2495,7 +2493,7 @@ int UIWindow::RecordEditTexts() {
   const std::uint16_t bytes = static_cast<std::uint16_t>(offset);
   record.bytes = bytes;
   record.marker = ReplayUiRecordHeader(REPLAY_UI_EDIT_TEXTS);
-  record.windowId = this->geometry.id;
+  record.windowId = self->geometry.id;
   Replay::Instance().Record(bytes, &record, 41, 0);
   return offset;
 }

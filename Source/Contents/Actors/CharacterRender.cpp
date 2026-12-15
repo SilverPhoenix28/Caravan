@@ -188,7 +188,8 @@ std::list<CharacterRenderDrawItem> CCharacterRender::BuildDrawList(unsigned char
     if (swapCount == 1 && order == SPRITE_LAYER_HEAD_LOW) {
       type = SPRITE_LAYER_BODY;
       swapCount = 2;
-    } else if (type == SPRITE_LAYER_HEAD_LOW) {
+    }
+    if (type == SPRITE_LAYER_HEAD_LOW) {
       type = SPRITE_LAYER_HEAD_MID;
     } else if (type == SPRITE_LAYER_HEAD_MID) {
       type = SPRITE_LAYER_HEAD_LOW;
@@ -304,29 +305,31 @@ std::list<CharacterRenderDrawItem> CCharacterRender::BuildDrawList(unsigned char
       }
     }
 
-    float bottomDepth = 0.0f;
-    float topDepth = 0.0f;
     SpriteCellBounds rect;
     SpriteQuad quad{};
     SpriteColor color;
-    if (!this->ProjectCell(
-          index, layer, distanceScale, *cell, this->screenX, this->screenY, &position.x, 0.0f, bottomDepth, topDepth, *image,
-          quad, rect, color, offsetX, offsetY, 0
-        )) {
-      continue;
-    }
-    *boundsUpdated = 1;
-    ++layer;
-    switch (type) {
-      case SPRITE_LAYER_HEAD_LOW:
-      case SPRITE_LAYER_HEAD_TOP:
-      case SPRITE_LAYER_HEAD_MID:
-      case SPRITE_LAYER_ROBE:
-        this->OffsetLayerDepth(type, quad, bottomDepth, topDepth);
-        break;
-      default:
-        this->OffsetAccessoryLayerDepth(type, quad, bottomDepth, topDepth);
-        break;
+    {
+      float bottomDepth = 0.0f;
+      float topDepth = 0.0f;
+      if (!this->ProjectCell(
+            index, layer, distanceScale, *cell, this->screenX, this->screenY, &position.x, 0.0f, bottomDepth, topDepth, *image,
+            quad, rect, color, offsetX, offsetY, 0
+          )) {
+        continue;
+      }
+      *boundsUpdated = 1;
+      ++layer;
+      switch (type) {
+        case SPRITE_LAYER_HEAD_LOW:
+        case SPRITE_LAYER_HEAD_TOP:
+        case SPRITE_LAYER_HEAD_MID:
+        case SPRITE_LAYER_ROBE:
+          this->OffsetLayerDepth(type, quad, bottomDepth, topDepth);
+          break;
+        default:
+          this->OffsetAccessoryLayerDepth(type, quad, bottomDepth, topDepth);
+          break;
+      }
     }
 
     quad.image = image;

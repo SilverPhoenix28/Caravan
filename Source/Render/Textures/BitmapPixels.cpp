@@ -195,12 +195,14 @@ void CDCBitmap::BlendFrom(std::uint32_t x, std::uint32_t y, int copyWidth, int c
     return;
   }
 
-  const std::uint32_t width = this->m_bitmap.width;
+  const std::uint32_t widthValues[1] = {this->m_bitmap.width};
+  const std::uint32_t& width = widthValues[0];
   if (x >= width) {
     return;
   }
 
-  const std::uint32_t height = this->m_bitmap.height;
+  const std::uint32_t heightValues[1] = {this->m_bitmap.height};
+  const std::uint32_t& height = heightValues[0];
   if (y >= height) {
     return;
   }
@@ -225,15 +227,17 @@ void CDCBitmap::BlendFrom(std::uint32_t x, std::uint32_t y, int copyWidth, int c
 
     for (int column = 0; column < copyWidth; ++column) {
       if (source.m_alpha == true) {
-        const std::uint32_t target = destination[column];
+        const std::uint32_t targetValues[1] = {destination[column]};
+        const std::uint32_t& target = targetValues[0];
         const WORD targetLow = static_cast<WORD>(target);
-        const std::uint32_t sourceLow = static_cast<WORD>(input[column]);
+        const std::uint32_t sourceLowValues[1] = {static_cast<WORD>(input[column])};
+        const std::uint32_t& sourceLow = sourceLowValues[0];
         const WORD targetAlpha = static_cast<WORD>(target >> 24);
         const WORD sourceAlpha = static_cast<WORD>(input[column] >> 24);
-        const BYTE blue = GetBValue(target) * (255 - sourceAlpha) / 255 + GetBValue(input[column]) * sourceAlpha / 255;
+        const BYTE red = GetRValue(target) * (255 - sourceAlpha) / 255 + GetRValue(input[column]) * sourceAlpha / 255;
         const BYTE green = static_cast<BYTE>(targetLow >> 8) * (255 - sourceAlpha) / 255 + static_cast<BYTE>(sourceLow >> 8) * sourceAlpha / 255;
-        const BYTE red = static_cast<BYTE>(targetLow) * (255 - sourceAlpha) / 255 + static_cast<BYTE>(sourceLow) * sourceAlpha / 255;
-        destination[column] = (std::max(sourceAlpha, targetAlpha) << 24) + (blue << 16) + (green << 8) + red;
+        const BYTE blue = GetBValue(target) * (255 - sourceAlpha) / 255 + GetBValue(input[column]) * sourceAlpha / 255;
+        destination[column] = (std::max(sourceAlpha, targetAlpha) << 24) + (red << 16) + (green << 8) + blue;
       } else if (input[column] != 0xFFFF00FF) {
         destination[column] = input[column] - 0x01000000;
       }
@@ -332,18 +336,18 @@ void CDCBitmap::CopyRegion(
       if (alpha) {
         const std::uint32_t target = this->m_bitmap.pixels[destinationX + destinationY * this->m_bitmap.width];
         const std::int64_t targetAlpha = target >> 24;
-        const std::int64_t targetChannels[3] = {GetBValue(target), GetGValue(target), GetRValue(target)};
+        const std::int64_t targetChannels[3] = {GetRValue(target), GetGValue(target), GetBValue(target)};
         const std::int64_t sourceAlpha = input >> 24;
-        const std::int64_t sourceChannels[3] = {GetBValue(input), GetGValue(input), GetRValue(input)};
+        const std::int64_t sourceChannels[3] = {GetRValue(input), GetGValue(input), GetBValue(input)};
         int channels[3] = {};
 
-        for (std::int64_t channel = 0; channel != 3; ++channel) {
+        for (std::int64_t channel = 0; channel < 3; ++channel) {
           channels[channel] = static_cast<int>(sourceChannels[channel] * sourceAlpha / 255 + targetChannels[channel] * (255 - sourceAlpha) / 255);
         }
 
-        const std::uint32_t outputAlpha = static_cast<std::uint32_t>(std::max(sourceAlpha, targetAlpha));
+        const std::int64_t outputAlpha = std::max(sourceAlpha, targetAlpha);
         this->m_bitmap.pixels[destinationX + destinationY * this->m_bitmap.width] =
-          (outputAlpha << 24) + (static_cast<BYTE>(channels[0]) << 16) + (static_cast<BYTE>(channels[1]) << 8) + static_cast<BYTE>(channels[2]);
+          static_cast<std::uint32_t>(outputAlpha << 24) + (static_cast<BYTE>(channels[0]) << 16) + (static_cast<BYTE>(channels[1]) << 8) + static_cast<BYTE>(channels[2]);
       } else {
         this->m_bitmap.pixels[destinationX + destinationY * this->m_bitmap.width] = input;
       }

@@ -3163,7 +3163,7 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
       }
     }
 
-    if (this->m_page == EQUIPMENT_PAGE_TITLE || this->m_page == EQUIPMENT_PAGE_DAMAGE_SKIN) {
+    if (this->m_page >= EQUIPMENT_PAGE_TITLE && this->m_page <= EQUIPMENT_PAGE_DAMAGE_SKIN) {
       if (this->swapWindow && this->swapWindow->geometry.state != 0) {
         this->SendMsg(nullptr, UM_COMMAND, ID_SWAP_EQUIPMENT, 0, 0, 0);
       }
@@ -3253,8 +3253,9 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
     const int height = this->contentOffset + 167;
     const int viewButtonY = height - this->contentOffset - 40;
     const int width = this->geometry.width;
+    const int otherX = width / 2 - 14;
     this->m_viewButton->Move(width / 2 - 18, IsEquipViewHidden() * 230 + viewButtonY);
-    this->m_otherButton->Move(this->geometry.width / 2 - 14, height - this->contentOffset + (g_session.replayPacketMode > 0 ? -60 : 170));
+    this->m_otherButton->Move(otherX, height - this->contentOffset + (g_session.replayPacketMode > 0 ? -60 : 170));
     this->Invalidate();
     break;
   }
@@ -3330,8 +3331,9 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
 
       const int half = this->geometry.width / 2;
       const int bottom = this->geometry.height - this->contentOffset;
+      const int otherX = half - 14;
       this->m_viewButton->Move(half - 18, IsEquipViewHidden() * 230 + bottom - 40);
-      this->m_otherButton->Move(half - 14, bottom + (g_session.replayPacketMode > 0 ? -60 : 170));
+      this->m_otherButton->Move(otherX, bottom + (g_session.replayPacketMode > 0 ? -60 : 170));
       this->Invalidate();
       break;
     }
@@ -4674,8 +4676,14 @@ void UIFrameWnd::SplitHighlightText(
   const char* text, const char* highlight, const int& highlightColor, const int& color, const std::vector<const char*>& breaks,
   std::vector<std::pair<int, std::string>>& segments
 ) {
+  struct HighlightRefs {
+    const int& highlightColor;
+    const int& color;
+    std::vector<std::pair<int, std::string>>& segments;
+  };
+  HighlightRefs refs{highlightColor, color, segments};
   if (!highlight) {
-    segments.emplace_back(color, text);
+    refs.segments.emplace_back(refs.color, text);
     return;
   }
 
@@ -4683,9 +4691,9 @@ void UIFrameWnd::SplitHighlightText(
   points.erase(std::unique(points.begin(), points.end()), points.end());
   auto it = std::find(points.begin(), points.end(), highlight);
   if (it == points.end()) {
-    segments.emplace_back(color, static_cast<const char*>(text));
+    refs.segments.emplace_back(refs.color, static_cast<const char*>(text));
   } else if (it + 1 == points.end()) {
-    segments.emplace_back(highlightColor, static_cast<const char*>(text));
+    refs.segments.emplace_back(refs.highlightColor, static_cast<const char*>(text));
   } else {
     std::string full(text);
     const int start = *it - text;
@@ -4702,11 +4710,11 @@ void UIFrameWnd::SplitHighlightText(
     std::string::size_type pos = full.find(word);
     if (pos != std::string::npos) {
       if (pos != 0) {
-        segments.emplace_back(color, full.substr(0, pos));
+        refs.segments.emplace_back(refs.color, full.substr(0, pos));
       }
-      segments.emplace_back(highlightColor, full.substr(pos, word.size()));
+      refs.segments.emplace_back(refs.highlightColor, full.substr(pos, word.size()));
       if (word.size() + pos < full.size()) {
-        segments.emplace_back(color, full.substr(word.size() + pos));
+        refs.segments.emplace_back(refs.color, full.substr(word.size() + pos));
       }
     }
   }
@@ -7281,7 +7289,7 @@ ITEM_INFO UIExchangeWnd::ItemAt(int x, int y) {
     return ITEM_INFO(0);
   }
 
-  const int row = (y - 17) / this->m_rowHeight;
+  int row = (y - 17) / this->m_rowHeight;
   std::list<ITEM_INFO>::iterator it;
   if (x < 280) {
     it = this->m_myItems.begin();
@@ -7416,10 +7424,11 @@ ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
     return ITEM_INFO(0);
   }
 
+  int top = this->m_listTop;
+  int index;
   if (x < 252) {
-    int top = this->m_listTop;
     const int rowHeight = this->m_rowHeight;
-    int index = 0;
+    index = 0;
     for (int row = 0; row < 4; ++row) {
       if (y >= top && y <= top + rowHeight) {
         index = row + (this->m_page - 1) * 8;
@@ -7440,52 +7449,51 @@ ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
       ++it;
     }
     return it != this->items.end() ? *it : ITEM_INFO(0);
-  } else if (x < 444) {
-    int top = this->m_listTop;
-    const int rowHeight = this->m_rowHeight;
-    int index = 0;
-    for (int row = 0; row < 4; ++row) {
-      if (y >= top && y <= top + rowHeight) {
-        index = this->m_page * 8 - 4 + row;
-        int count = g_session.GetInventoryCategorySize(this->m_tab);
-        if (this->m_tab == NCASH_BUTTON_TAB_BARGAIN) {
-          count = static_cast<int>(this->items.size());
-        }
-        if (count <= index) {
-          return ITEM_INFO(0);
-        }
-        this->m_selected = row + 4;
-        break;
-      }
-      top += rowHeight;
-    }
-    std::list<ITEM_INFO>::iterator it = this->items.begin();
-    for (int step = 0; step < index; ++step) {
-      ++it;
-    }
-    return it != this->items.end() ? *it : ITEM_INFO(0);
   } else {
-    int top = this->m_listTop;
     const int rowHeight = this->m_rowHeight;
-    int index = this->m_selected;
-    for (int row = 0; row < 4; ++row) {
-      if (y >= top && y <= top + rowHeight) {
-        index = this->m_firstOther + row;
-        this->m_selected = index;
-        if (g_session.GetNumPurchaseItems() <= index) {
-          return ITEM_INFO(0);
+    if (x < 444) {
+      index = 0;
+      for (int row = 0; row < 4; ++row) {
+        if (y >= top && y <= top + rowHeight) {
+          index = this->m_page * 8 - 4 + row;
+          int count = g_session.GetInventoryCategorySize(this->m_tab);
+          if (this->m_tab == NCASH_BUTTON_TAB_BARGAIN) {
+            count = static_cast<int>(this->items.size());
+          }
+          if (count <= index) {
+            return ITEM_INFO(0);
+          }
+          this->m_selected = row + 4;
+          break;
         }
-        break;
+        top += rowHeight;
       }
-      top += rowHeight;
+      std::list<ITEM_INFO>::iterator it = this->items.begin();
+      for (int step = 0; step < index; ++step) {
+        ++it;
+      }
+      return it != this->items.end() ? *it : ITEM_INFO(0);
+    } else {
+      index = 0;
+      for (int row = 0; row < 4; ++row) {
+        if (y >= top && y <= top + rowHeight) {
+          index = this->m_firstOther + row;
+          this->m_selected = index;
+          if (g_session.GetNumPurchaseItems() <= index) {
+            return ITEM_INFO(0);
+          }
+          break;
+        }
+        top += rowHeight;
+      }
+      index = this->m_selected;
+      std::list<ITEM_INFO>::iterator it = this->m_otherItems.begin();
+      for (int step = 0; step < index; ++step) {
+        ++it;
+      }
+      this->m_selected = ~index;
+      return it != this->m_otherItems.end() ? *it : ITEM_INFO(0);
     }
-
-    std::list<ITEM_INFO>::iterator it = this->m_otherItems.begin();
-    for (int step = 0; step < index; ++step) {
-      ++it;
-    }
-    this->m_selected = ~index;
-    return it != this->m_otherItems.end() ? *it : ITEM_INFO(0);
   }
 }
 
@@ -13156,7 +13164,7 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
     this->m_extraHeight = 0;
     if (this->m_item.identified == 1) {
       for (int index = 0; index < this->m_item.optionCount; ++index) {
-        if (this->m_item.options[index].id == 0) {
+        if (0 == this->m_item.options[index].id) {
           continue;
         }
         if (g_itemOptionPlaceholderId == this->m_item.options[index].id) {

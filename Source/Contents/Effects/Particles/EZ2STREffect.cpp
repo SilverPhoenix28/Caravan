@@ -5463,7 +5463,11 @@ void CEZ2STREffect::OnProcess() {
     }
   }
 
+#if defined(RODECOMP_PORT)
   CGameActor* actor = static_cast<CGameActor*>(FindRenderObject(this->actor));
+#else
+  alignas(4) CGameActor* actor = static_cast<CGameActor*>(FindRenderObject(this->actor));
+#endif
   if (!actor) {
     return;
   }
@@ -5474,11 +5478,12 @@ void CEZ2STREffect::OnProcess() {
       actor->ScaleByFadePulse(factor);
     }
     CEZ2STRParticle* particle = this->particle;
-    vector3d extent;
-    const float* shift = actor->GetExtent(&extent.x);
-    const float extentY = shift[1];
-    particle->m_shiftX = factor * shift[0];
-    particle->m_shiftY = factor * extentY;
+    float extent[2];
+    const float* shift = actor->GetExtent(extent);
+    const float shiftX = factor * shift[0];
+    const float shiftY = factor * shift[1];
+    particle->m_shiftY = shiftY;
+    particle->m_shiftX = shiftX;
   }
 
   this->particle->m_lift = actor->hover.offset;

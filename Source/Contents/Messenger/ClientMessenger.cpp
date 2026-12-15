@@ -4281,9 +4281,10 @@ int CLuaInstance::GetFieldStringMap(std::map<unsigned int, std::string>& values,
   lua_pushstring(this->m_state, name);
   lua_gettable(this->m_state, -2);
   const int type = lua_type(this->m_state, -1);
-  int result = 0;
+  int result;
   if (type == LUA_TTABLE) {
     lua_pushnil(this->m_state);
+    result = 0;
     for (; lua_next(this->m_state, -2) != 0; lua_settop(this->m_state, -2)) {
       unsigned int key;
       result = ReadUnsigned(*this, key, -2);
@@ -4291,13 +4292,11 @@ int CLuaInstance::GetFieldStringMap(std::map<unsigned int, std::string>& values,
         break;
       }
       std::string value;
-      const int valueType = lua_type(this->m_state, -1);
-      if (valueType != LUA_TSTRING) {
-        result = (valueType != LUA_TNIL) + 1;
+      result = ReadString(*this, value, -1);
+      if (result != 0) {
         break;
       }
-      value = lua_tostring(this->m_state, -1);
-      values[key] = value;
+      values[static_cast<unsigned int>(key)] = value;
     }
   } else {
     result = (type != LUA_TNIL) + 1;
@@ -5436,6 +5435,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadEquipmentPropertiesOrder(
                   break;
                 }
 
+                std::map<int, int>& formatOptions = definition->formatOptions;
                 lua_pushstring(this->script.GetState(), "valOpt");
                 lua_gettable(this->script.GetState(), -2);
                 type = lua_type(this->script.GetState(), -1);
@@ -5453,7 +5453,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadEquipmentPropertiesOrder(
                     if (result != 0) {
                       break;
                     }
-                    definition->formatOptions[optionKey] = optionValue;
+                    formatOptions[optionKey] = optionValue;
                     lua_settop(this->script.GetState(), -2);
                   }
                 } else {
@@ -5923,11 +5923,11 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadItems() {
           default:
             continue;
           }
-          auto found = this->statVariables.find(static_cast<unsigned int>(variable));
+          auto found = this->statVariables.find(variable);
           if (this->statVariables.end() == found) {
             ShowErrorDialog(fmt::format("Not available stat type: {0}", static_cast<int>(variable)), 0);
           } else {
-            info.statProperties.try_emplace(std::move(reinterpret_cast<int&>(found->second)), std::move(stats[index]));
+            info.statProperties.try_emplace(found->second, std::move(stats[index]));
           }
         }
         break;
