@@ -49,15 +49,30 @@ cmake --preset macos-clang
 cmake --build --preset macos-clang
 ctest --preset macos-clang
 cmake --build --preset macos-clang --target caravan_app   # bin/caravan.app
-# Intel Mac: the same with the preset macos-clang-x64 (Homebrew in /usr/local)
+
+# macOS without Homebrew (what CI does), either architecture on Apple Silicon:
+# FreeType, fontconfig and expat built for --arch, MoltenVK from Khronos
+deps=$HOME/caravan-deps-x86_64
+python3 Port/tools/macos/build_deps.py --arch x86_64 --prefix "$deps"
+export PATH="$deps-work/venv/bin:$PATH"   # ninja
+export PKG_CONFIG="$deps-work/venv/bin/pkgconf" PKG_CONFIG_LIBDIR="$deps/lib/pkgconfig"
+cmake --preset macos-clang-x64 "-DCMAKE_PREFIX_PATH=$deps" \
+      "-DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local" \
+      "-DRODECOMP_PORT_MOLTENVK=$deps/lib/libMoltenVK.dylib"
+cmake --build --preset macos-clang-x64
+SDL_VULKAN_LIBRARY="$deps/lib/libMoltenVK.dylib" ctest --preset macos-clang-x64
+cmake --build --preset macos-clang-x64 --target caravan_app
 ```
 
 Linux on arm64 uses the same presets as x86_64 (`linux-gcc`, `linux-clang`),
 built natively. Each build targets one architecture: the macOS presets pin
 it (`macos-clang` arm64, `macos-clang-x64` x86_64), as Homebrew's libraries
-are single-architecture; an x86_64 build needs an Intel Homebrew (an Intel
-Mac, or one installed in `/usr/local` under Rosetta). The x86_64 app also
-runs on Apple Silicon through Rosetta; the arm64 one does not run on Intel.
+are single-architecture. Homebrew no longer installs on Intel Macs nor builds
+Intel bottles, so for x86_64 use `build_deps.py` (above), which compiles the
+libraries for the chosen architecture on any Mac with Xcode or the Command
+Line Tools and gives them the presets' minimum macOS (13.3). The x86_64 app
+also runs on Apple Silicon through Rosetta; the arm64 one does not run on
+Intel.
 
 macOS needs MoltenVK at run time (Homebrew `molten-vk`, or the LunarG Vulkan
 SDK); the Khronos loader (`vulkan-loader`) is optional and adds the validation

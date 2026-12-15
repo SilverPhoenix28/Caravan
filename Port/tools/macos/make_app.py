@@ -8,7 +8,8 @@ Produces <out>/caravan.app (default: next to the binaries):
     Contents/MacOS/caravan                    the client
     Contents/MacOS/libcaravan_launch.dylib    path interposers + data folder switch
     Contents/Frameworks/libMoltenVK.dylib    Vulkan (found first by platform/VulkanLibrary.cpp)
-    Contents/Frameworks/*.dylib              FreeType, fontconfig and what they need (Homebrew)
+    Contents/Frameworks/*.dylib              FreeType, fontconfig and what they need (Homebrew
+                                             or Port/tools/macos/build_deps.py)
     Contents/Resources/fonts/fonts.conf      fontconfig setup for the macOS font folders
     Contents/Info.plist
 
@@ -139,8 +140,10 @@ def main():
                 moltenvk = Path(candidate)
                 break
     if moltenvk is None or not moltenvk.exists():
-        sys.exit(f"no {arch} libMoltenVK.dylib found: `brew install molten-vk` (with the {arch} Homebrew) "
-                 "or pass --moltenvk")
+        sys.exit(f"no {arch} libMoltenVK.dylib found: `brew install molten-vk` (with the {arch} Homebrew), "
+                 "or pass --moltenvk (CMake: RODECOMP_PORT_MOLTENVK), e.g. from build_deps.py")
+    if arch not in architectures(moltenvk):
+        sys.exit(f"{moltenvk} has no {arch} code")
 
     app = (args.out or args.bin) / "caravan.app"
     if app.exists():
