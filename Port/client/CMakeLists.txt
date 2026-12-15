@@ -240,12 +240,20 @@ endif()
 
 # --- caravan.app (macOS) ----------------------------------------------------------
 # `cmake --build --preset macos-clang --target caravan_app` packs caravan, its
-# launch dylib, MoltenVK and the Homebrew libraries into bin/caravan.app, signed
-# ad hoc (Port/tools/macos/make_app.py).
+# launch dylib, MoltenVK and the libraries it links (Homebrew's, or those of
+# Port/tools/macos/build_deps.py) into bin/caravan.app, signed ad hoc
+# (Port/tools/macos/make_app.py). RODECOMP_PORT_MOLTENVK names the MoltenVK to
+# embed; empty, make_app.py looks in the Homebrew folders.
 if(APPLE)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  set(RODECOMP_PORT_MOLTENVK "" CACHE FILEPATH "libMoltenVK.dylib for caravan.app (empty: Homebrew's)")
+  set(_port_app_moltenvk "")
+  if(RODECOMP_PORT_MOLTENVK)
+    set(_port_app_moltenvk --moltenvk "${RODECOMP_PORT_MOLTENVK}")
+  endif()
   add_custom_target(caravan_app
     COMMAND "${Python3_EXECUTABLE}" "${rodecomp_port_SOURCE_DIR}/tools/macos/make_app.py" "$<TARGET_FILE_DIR:caravan>"
+            ${_port_app_moltenvk}
     DEPENDS caravan port_launch
     COMMENT "Packing caravan.app"
     VERBATIM)

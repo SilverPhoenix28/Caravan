@@ -68,8 +68,9 @@ below lists more):
 More architectures (NOTES.md, "Linux arm64 and macOS x86_64"): Linux arm64
 and macOS x86_64 (`macos-clang-x64`) build and pass the tests in CI, with
 AppImage / `caravan.app` artifacts; not yet played on either. The macOS
-x86_64 job runs on an arm runner with an Intel Homebrew under Rosetta
-(NOTES.md, "macOS x86_64 on arm runners"). Windows ARM64:
+jobs use no Homebrew: `Port/tools/macos/build_deps.py` builds the libraries
+for each architecture on an Apple Silicon runner (NOTES.md, "macOS without
+Homebrew"). Windows ARM64:
 next (a `windows-11-arm` job, sse2neon under MSVC).
 
 Capabilities (Port/features, `Port/tools/caravan_wizard.py`): clientinfo.xml
