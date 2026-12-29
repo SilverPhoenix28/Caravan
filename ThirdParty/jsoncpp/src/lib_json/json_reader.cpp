@@ -23,6 +23,8 @@ Features::Features()
 }
 
 
+// OFFSET: 0x006DB770
+// FUNCTION: fn_49800
 Features 
 Features::all()
 {
@@ -30,6 +32,8 @@ Features::all()
 }
 
 
+// OFFSET: 0x006DEAF0
+// FUNCTION: fn_49801
 Features 
 Features::strictMode()
 {
@@ -118,6 +122,8 @@ Reader::Reader()
 }
 
 
+// OFFSET: 0x006DA720
+// FUNCTION: fn_50038
 Reader::Reader( const Features &features )
    : features_( features )
 {
@@ -138,6 +144,8 @@ Reader::parse( const std::string &document,
 }
 
 
+// OFFSET: 0x006DD260
+// FUNCTION: fn_50037
 bool
 Reader::parse( std::istream& sin,
                Value &root,
@@ -254,6 +262,8 @@ Reader::readValue()
 }
 
 
+// OFFSET: 0x006DEA90
+// FUNCTION: fn_49802
 void 
 Reader::skipCommentTokens( Token &token )
 {
@@ -272,6 +282,8 @@ Reader::skipCommentTokens( Token &token )
 }
 
 
+// OFFSET: 0x006DCA20
+// FUNCTION: fn_50036
 bool 
 Reader::expectToken( TokenType type, Token &token, const char *message )
 {
@@ -359,6 +371,8 @@ Reader::readToken( Token &token )
 }
 
 
+// OFFSET: 0x006DEAC0
+// FUNCTION: fn_49803
 void 
 Reader::skipSpaces()
 {
@@ -390,6 +404,8 @@ Reader::match( Location pattern,
 }
 
 
+// OFFSET: 0x006DD9D0
+// FUNCTION: fn_49804
 bool
 Reader::readComment()
 {
@@ -440,6 +456,8 @@ Reader::addComment( Location begin,
 }
 
 
+// OFFSET: 0x006DD980
+// FUNCTION: fn_49805
 bool 
 Reader::readCStyleComment()
 {
@@ -453,6 +471,8 @@ Reader::readCStyleComment()
 }
 
 
+// OFFSET: 0x006DDAB0
+// FUNCTION: fn_49806
 bool 
 Reader::readCppStyleComment()
 {
@@ -466,6 +486,8 @@ Reader::readCppStyleComment()
 }
 
 
+// OFFSET: 0x006DDAE0
+// FUNCTION: fn_49807
 void 
 Reader::readNumber()
 {
@@ -478,6 +500,8 @@ Reader::readNumber()
    }
 }
 
+// OFFSET: 0x006DE020
+// FUNCTION: fn_49808
 bool
 Reader::readString()
 {
@@ -665,6 +689,8 @@ Reader::decodeDouble( Token &token )
 }
 
 
+// OFFSET: 0x006DC010
+// FUNCTION: fn_50035
 bool 
 Reader::decodeString( Token &token )
 {
@@ -817,6 +843,8 @@ Reader::recoverFromError( TokenType skipUntilToken )
 }
 
 
+// OFFSET: 0x006DB740
+// FUNCTION: fn_49809
 bool 
 Reader::addErrorAndRecover( const std::string &message, 
                             Token &token,
@@ -827,6 +855,8 @@ Reader::addErrorAndRecover( const std::string &message,
 }
 
 
+// OFFSET: 0x006DB9E0
+// FUNCTION: fn_49810
 Value &
 Reader::currentValue()
 {
@@ -834,6 +864,8 @@ Reader::currentValue()
 }
 
 
+// OFFSET: 0x006DD1F0
+// FUNCTION: fn_49811
 Reader::Char 
 Reader::getNextChar()
 {
@@ -843,6 +875,8 @@ Reader::getNextChar()
 }
 
 
+// OFFSET: 0x006DD190
+// FUNCTION: fn_49812
 void 
 Reader::getLocationLineAndColumn( Location location,
                                   int &line,
@@ -904,6 +938,8 @@ Reader::getFormatedErrorMessages() const
 }
 
 
+// OFFSET: 0x006DAA30
+// FUNCTION: fn_48971
 std::istream& operator>>( std::istream &sin, Value &root )
 {
     Json::Reader reader;

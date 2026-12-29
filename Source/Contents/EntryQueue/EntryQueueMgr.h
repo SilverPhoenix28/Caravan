@@ -1,9 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_ENTRYQUEUE_ENTRYQUEUEMGR_H
 #define RAGNAROK_SOURCE_CONTENTS_ENTRYQUEUE_ENTRYQUEUEMGR_H
 
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
 #include <map>
 
 struct EntryQueueName {
@@ -15,7 +12,7 @@ struct EntryQueueInfo {
     std::memset(this, 0, sizeof(EntryQueueInfo));
   }
 
-  /* 0000 */ int id;
+  /* 0000 */ unsigned int id;
   /* 0004 */ char name[0x104];
   /* 0108 */ char displayName[0x104];
   /* 020C */ int minLevel;
@@ -89,10 +86,12 @@ public:
 
   void SendAdmissionReply(int result);
   void SendApply(std::uint16_t type, const char* name);
+  void SendAdmissionReply(const char* name, std::uint8_t result);
   void SendCancel();
   void SendRankingRequest();
   void SetQueueName(const char* name);
   void SetCharacterName(const char* name);
+  void DeleteEntries();
   void OnApplyResult(const EntryQueueApplyResult* packet);
   void OnCancelResult(const EntryQueueNotice* notice);
   void ResetCurrent(int unused);
@@ -113,6 +112,7 @@ extern std::map<unsigned int, EntryQueueInfo*> g_entryQueueList;
 
 bool CreateEntryQueueMgr();
 void DestroyEntryQueueMgr();
+void ReadEntryQueueList();
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(EntryQueueInfo) == 0x738);

@@ -3,11 +3,8 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-#include <vector>
-
 class CEZ2STRParticle;
-struct RadialGridPoint;
+struct ScreenPoint;
 
 class CharacterParticleBundle : public CEffect {
 public:
@@ -35,12 +32,12 @@ public:
 class CChopChopClawMarks : public CharacterParticleBundle {
 public:
   bool IsAlive() override;
-  ~CChopChopClawMarks() override;
   void EmitParticles() override;
   void OnInit() override;
   void UpdateParticlePosition(CEZ2STRParticle* particle) override;
 
-  const std::vector<RadialGridPoint>& GetRing(int radius);
+  const std::vector<ScreenPoint>& GetRing(int radius);
+  ScreenPoint PickRingPoint(int radius);
   void SpawnParticle();
 
   /* 00E8 */ long long lastSpawnTime = 0;

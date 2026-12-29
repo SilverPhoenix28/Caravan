@@ -311,6 +311,8 @@ static int precheck (const Proto *pt) {
 
 #define checkopenop(pt,pc)	luaG_checkopenop((pt)->code[(pc)+1])
 
+// OFFSET: 0x0052A910
+// FUNCTION: fn_50028
 int luaG_checkopenop (Instruction i) {
   switch (GET_OPCODE(i)) {
     case OP_CALL:
@@ -657,6 +659,8 @@ static void addinfo (lua_State *L, const char *msg) {
 }
 
 
+// OFFSET: 0x0052A990
+// FUNCTION: fn_01351
 void luaG_errormsg (lua_State *L) {
   if (L->errfunc != 0) {  /* is there an error handling function? */
     StkId errfunc = restorestack(L, L->errfunc);

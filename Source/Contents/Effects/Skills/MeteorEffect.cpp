@@ -1,5 +1,4 @@
 #include "Contents/Effects/Skills/SkillEffects.h"
-#include "Contents/Effects/Core/EffectTypes.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Contents/Actors/ActorEnums.h"
 #include "Contents/Camera/Camera.h"
@@ -7,24 +6,22 @@
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
-#include "Contents/Effects/Particles/Particle.h"
 #include "Contents/Effects/Particles/SpriteParticle.h"
-#include "Contents/Map/MapSkyMgr.h"
-
-#include <algorithm>
-#include <cstdlib>
 
 namespace {
 // INLINED
-__forceinline int RandomIndex(int range) {
+int RandomInRange(int minimum, int maximum) {
+  const int range = maximum + 1;
   if (range == 0) {
     return 0;
   }
-  return std::ranges::max(rand() % range, 0);
+
+  const int value = rand() % range;
+  return value >= minimum ? value : minimum;
 }
 
 // INLINED
-__forceinline bool IsParticleAlive(const CParticle* particle) {
+bool IsParticleAlive(const CParticle* particle) {
   if (0.0f == particle->life) {
     return true;
   }
@@ -44,7 +41,7 @@ void CMeteorEffect::Close() {
 
 // OFFSET: 0x007074E0
 // FUNCTION: fn_46197
-__forceinline void CMeteorEffect::CreateMeteor() {
+void CMeteorEffect::CreateMeteor() {
   CSpriteParticle* particle = static_cast<CSpriteParticle*>(CreateSpriteParticle(&this->positionVector, 1));
   if (!particle) {
     return;
@@ -71,17 +68,15 @@ __forceinline void CMeteorEffect::CreateMeteor() {
 
 // OFFSET: 0x007075A0
 // FUNCTION: fn_46198
-__forceinline void CMeteorEffect::CreateMeteorShower() {
+void CMeteorEffect::CreateMeteorShower() {
   const long long counts[5] = {3, 3, 5, 5, 7};
   const long long count = counts[std::min<unsigned int>(this->effectLevel, 5) - 1];
   const long long span = count * 5;
 
   for (long long i = 0; i < count; ++i) {
-    const int range = static_cast<int>(span) + 1;
-    const float halfSpan = static_cast<float>(span) * 0.5f;
     vector3d pos = this->positionVector;
-    pos.x = static_cast<float>(RandomIndex(range)) - halfSpan + pos.x;
-    pos.z = static_cast<float>(RandomIndex(range)) - halfSpan + pos.z;
+    pos.x += static_cast<float>(RandomInRange(0, static_cast<int>(span))) - static_cast<float>(span) * 0.5f;
+    pos.z += static_cast<float>(RandomInRange(0, static_cast<int>(span))) - static_cast<float>(span) * 0.5f;
 
     CSpriteParticle* particle = static_cast<CSpriteParticle*>(CreateSpriteParticle(&pos, 1));
     if (!particle) {
@@ -131,7 +126,7 @@ bool CMeteorEffect::IsAlive() {
 
 // OFFSET: 0x00707C40
 // FUNCTION: fn_46199
-__forceinline void CMeteorEffect::UpdateParticle(CSpriteParticle* particle) {
+void CMeteorEffect::UpdateParticle(CSpriteParticle* particle) {
   if (particle) {
     particle->UpdateFrame();
     if (this->quakeFrame == static_cast<long long>(particle->frame)) {
@@ -157,7 +152,7 @@ void CMeteorEffect::OnProcess() {
 
 // OFFSET: 0x00707D00
 // FUNCTION: fn_46200
-__forceinline void CMeteorEffect::RenderParticle(CSpriteParticle* particle) {
+void CMeteorEffect::RenderParticle(CSpriteParticle* particle) {
   if (particle) {
     particle->Draw(0);
   }

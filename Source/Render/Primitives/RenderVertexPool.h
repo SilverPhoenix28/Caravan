@@ -4,7 +4,6 @@
 #include "Render/Primitives/RenderPrimitive.h"
 
 #include <forward_list>
-#include <memory>
 #include <vector>
 
 class RenderVertexPool {
@@ -17,14 +16,7 @@ public:
   void Init(unsigned minimum) {
     this->m_used = 0;
     this->m_minimum = minimum;
-    for (Block* block : this->m_active) {
-      delete block;
-    }
-    this->m_active.clear();
-    for (Block* block : this->m_unused) {
-      delete block;
-    }
-    this->m_unused.clear();
+    this->Release();
     this->Activate(this->m_minimum);
   }
 

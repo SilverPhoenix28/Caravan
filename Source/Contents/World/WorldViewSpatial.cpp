@@ -1,8 +1,7 @@
 #include "Contents/Camera/Camera.h"
-#include "Contents/World/WorldModelView.h"
 #include "Contents/World/WorldSpatialTree.h"
+#include "Utility/Math/Plane3d.h"
 
-#include <bit>
 #include <cmath>
 
 // OFFSET: 0x00ADADE0
@@ -17,29 +16,12 @@ CView::CView() {
   this->shake.enabled = 0;
   this->skyBox = nullptr;
   this->shake.start = 0;
-  *reinterpret_cast<unsigned char*>(&this->shake.resetFlags) = 0;
+  this->shake.resetFlags = 0;
 }
 
 // OFFSET: 0x00ADAF20
 // FUNCTION: fn_17914
 WorldViewSpatial::~WorldViewSpatial() = default;
-
-struct plane3d {
-  float x;
-  float y;
-  float z;
-  float w;
-
-  // INLINED
-  plane3d() {}
-  // INLINED
-  void Set(float nx, float ny, float nz, float nw) {
-    x = nx;
-    y = ny;
-    z = nz;
-    w = nw;
-  }
-};
 
 // OFFSET: 0x00ADB0D0
 // FUNCTION: fn_17919
@@ -61,7 +43,7 @@ void WorldViewSpatial::Collect(float horizontal, float vertical, const float* ma
     out[2] = plane.x * matrix[6] + plane.y * matrix[7] + plane.z * matrix[8];
     out[3] = plane.x * matrix[9] + plane.y * matrix[10] + plane.z * matrix[11] + plane.w;
 
-    PlaneNormal& normal = this->planes.normals[i];
+    vector3d& normal = this->planes.normals[i];
     const float ny = this->planes.planes[i][1];
     const float nz = this->planes.planes[i][2];
     normal.x = this->planes.planes[i][0];
@@ -78,8 +60,11 @@ int WorldViewSpatial::ClassifyAxisAligned(const WorldSpatialTree& bounds) const 
   bool clipped = false;
 
   for (int plane = 0; plane < 6; ++plane) {
-    const float radius = (std::fabs(this->planes.normals[plane].x * bounds.halfSize[0]) + std::fabs(this->planes.normals[plane].y * bounds.halfSize[1])) + std::fabs(this->planes.normals[plane].z * bounds.halfSize[2]);
-    const float distance = ((this->planes.normals[plane].x * bounds.center[0] + this->planes.normals[plane].y * bounds.center[1]) + this->planes.normals[plane].z * bounds.center[2]) + this->planes.planes[plane][3];
+    const float radius = (std::fabs(this->planes.normals[plane].x * bounds.halfSize.x) + std::fabs(this->planes.normals[plane].y * bounds.halfSize.y)) +
+                         std::fabs(this->planes.normals[plane].z * bounds.halfSize.z);
+    const float distance =
+      ((this->planes.normals[plane].x * bounds.center.x + this->planes.normals[plane].y * bounds.center.y) + this->planes.normals[plane].z * bounds.center.z) +
+      this->planes.planes[plane][3];
 
     if (!(distance > radius)) {
       const float negative = -radius;

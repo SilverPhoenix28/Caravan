@@ -1,31 +1,15 @@
 #include "Contents/SignBoard/SignBoard.h"
-#include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Client/Session/Session.h"
-#include "Resource/World/TerrainResource.h"
-#include "Contents/World/World.h"
-#include "Network/TextEncoding.h"
-#include "Render/Renderer.h"
-#include "Render/Drawing/SpriteGeometry.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/ActionResource.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "Script/LuaScript.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Window/UIWindowMgr.h"
-
-#include <cstdlib>
-#include <cstring>
-#include <mbstring.h>
-#include <new>
-#include <windows.h>
-#include <timeapi.h>
+#include "Contents/Actors/ActorEnums.h"
 
 // OFFSET: 0x00821040
 // FUNCTION: fn_10254
-__declspec(noinline) C3DCooRendering::C3DCooRendering() : window(nullptr) {
+C3DCooRendering::C3DCooRendering() : window(nullptr) {
 }
 
 // OFFSET: 0x008210A0
@@ -35,7 +19,7 @@ CBmpObjWnd::CBmpObjWnd() : UIWindow(0) {
 
 // OFFSET: 0x00821120
 // FUNCTION: fn_10256
-__declspec(noinline) CIcon::CIcon() {
+CIcon::CIcon() {
 }
 
 // OFFSET: 0x00821180
@@ -149,7 +133,7 @@ void C3DCooRendering::Create() {
 
 // OFFSET: 0x00821EC0
 // FUNCTION: fn_10268
-void C3DCooRendering::SetOverrideColor() {
+void CIcon::SetOverrideColor() {
   this->render.overrideColor = 0xFFFFFF00;
 }
 
@@ -157,7 +141,7 @@ void C3DCooRendering::SetOverrideColor() {
 // FUNCTION: fn_10269
 bool C3DCooRendering::OnProcess() {
   if (UIWindow* window = this->window) {
-    const int lift = g_renderer->viewport.height * 81 / 480;
+    const int lift = ScaleByScreenHeight(81);
     window->Move(
       this->render.screenX - window->geometry.width / 2,
       static_cast<int>(static_cast<float>(this->render.screenY - window->geometry.height / 2) - static_cast<float>(lift) * this->render.distanceScale)
@@ -169,9 +153,9 @@ bool C3DCooRendering::OnProcess() {
 // OFFSET: 0x00821F50
 // FUNCTION: fn_10270
 bool CIcon::OnProcess() {
-  const float frame = static_cast<float>(static_cast<double>(timeGetTime() - this->render.motionStartTime) / 24.0);
+  const float frame = this->GetElapsedFrames();
   this->render.previousAnimation = this->render.animation;
-  this->render.curMotion = static_cast<int>(frame / this->render.speed) % static_cast<int>(this->GetActRes()->FrameCount(this->render.previousAnimation));
+  this->render.curMotion = static_cast<int>(frame / this->render.speed) % this->GetActRes()->FrameCount(this->render.previousAnimation);
   return true;
 }
 
@@ -224,7 +208,7 @@ void CIcon::Load(const std::string& name) {
   const std::string actionName = stem + ".act";
   this->SetSpriteName(spriteName.c_str());
   this->SetActionName(actionName.c_str());
-  this->SetAction(0, 10, 0);
+  this->SetAction(0, 10, MT_LOOP);
 }
 
 // OFFSET: 0x00822120
@@ -236,7 +220,7 @@ void CSignBoardWnd::UpdateText() {
 
 // OFFSET: 0x00822310
 // FUNCTION: fn_10276
-__declspec(noinline) void C3DCooRendering::SetBoard(const std::string& text, const std::string& color) {
+void C3DCooRendering::SetBoard(const std::string& text, const std::string& color) {
   static_cast<CSignBoardWnd*>(this->window)->boardText = text;
   static_cast<CSignBoardWnd*>(this->window)->colorText = color;
   CSignBoardWnd* board = static_cast<CSignBoardWnd*>(this->window);
@@ -245,7 +229,7 @@ __declspec(noinline) void C3DCooRendering::SetBoard(const std::string& text, con
 
 // OFFSET: 0x00822390
 // FUNCTION: fn_10277
-__declspec(noinline) void C3DCooRendering::SetWindowImage(const std::string& name) {
+void C3DCooRendering::SetWindowImage(const std::string& name) {
   if (this->window == nullptr) {
     return;
   }

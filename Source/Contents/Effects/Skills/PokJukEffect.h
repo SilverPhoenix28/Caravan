@@ -3,10 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectPoint.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <vector>
 
 class CParticle;
 
@@ -21,7 +17,7 @@ public:
   void Close() override;
   bool IsAlive() override;
   void SpawnParticles();
-  __declspec(noinline) void FaceCamera(vector3d* corners);
+  void FaceCamera(vector3d* corners);
 
   /* 00CC */ EffectPoint trails[640][4];
   /* 78CC */ int states[640];

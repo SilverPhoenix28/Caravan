@@ -1,18 +1,10 @@
 #include "Client/Application/ErrorDialog.h"
 #include "File/File.h"
-#include "Render/RenderSystemBase.h"
 #include "Render/Textures/Texture.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceByteReader.h"
 #include "Resource/Sprites/SpriteResource.h"
-#include "Render/DeviceContext/DCSurface.h"
 #include "Render/Textures/TextureCache.h"
 #include "Resource/ResourcePreload.h"
 #include "Resource/ResourceMgr.h"
-
-#include <cstdlib>
-#include <cstring>
-#include <string>
 
 struct SpritePixel {
   /* 0000 */ std::uint8_t alpha;
@@ -27,8 +19,6 @@ static_assert(sizeof(SpritePixel) == 4);
 // FUNCTION: fn_08060
 CSprRes::CSprRes() : indexedCount(0) {
 }
-
-CSprRes::~CSprRes() = default;
 
 // OFFSET: 0x0075FE90
 // FUNCTION: fn_08053
@@ -225,7 +215,7 @@ void CSprRes::Unload() {
       if (type == 0) {
         delete[] (*image)->runs;
       } else if ((*image)->surface) {
-        delete static_cast<const CTexture*>((*image)->surface);
+        delete (*image)->surface;
         (*image)->surface = nullptr;
       }
 
@@ -241,5 +231,7 @@ CSprRes::CSprRes(const char* extension, const char* prefix) {
   ResourceMgr::Instance().Register(extension, prefix, this);
 }
 
+// OFFSET: 0x0044DDC0
+// FUNCTION: fn_49158
 // GLOBAL: gl_25563
 CSprRes g_sprPrototype("spr", "sprite\\");

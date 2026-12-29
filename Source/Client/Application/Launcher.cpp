@@ -1,13 +1,10 @@
 #include "Client/Application/Launcher.h"
 #include "Utility/Cipher/EncryptedName.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "Utility/Text/FormatString.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Client/Stove/StoveMgr.h"
-#include "Contents/AdventureGuide/AdventureGuideMgr.h"
 #include "Contents/Async/AsyncWorkMgr.h"
-#include "Contents/CashEmotion/CashEmotionMgr.h"
 #include "Contents/Monster/ChampionMonsterMgr.h"
 #include "Contents/Clan/ClanInfo.h"
 #include "Contents/Configuration/ConfigMgr.h"
@@ -27,7 +24,6 @@
 #include "Contents/Items/JobCodeForItem.h"
 #include "Contents/Map/MapPropertyMgr.h"
 #include "Contents/Map/MapSkyMgr.h"
-#include "Contents/Messenger/ClientMessenger.h"
 #include "Contents/Messenger/EquipmentPropertiesMgr.h"
 #include "Contents/Messenger/WhisperBlockMgr.h"
 #include "Contents/Party/AdventurerAgencyMgr.h"
@@ -39,8 +35,6 @@
 #include "Contents/Schedule/TimeScheduler.h"
 #include "Contents/SignBoard/SignBoard.h"
 #include "Contents/Tables/SimpleStringMgr.h"
-#include "Contents/Skills/ClientSkills.h"
-#include "Contents/Skills/SkillInfo.h"
 #include "Contents/Map/TownInfoMgr.h"
 #include "Contents/UserData/AccountLinkedUserDataMgr.h"
 #include "Contents/UserData/CharacterLinkedUserDataMgr.h"
@@ -53,8 +47,6 @@
 #include "UI/Party/UIRequestJoinPartyMgr.h"
 #include "UI/Navigation/NavigationLink.h"
 #include "UI/Window/UIRegisterMgr.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Async/NMessageMgr.h"
 #include "Utility/Hash/GGHashMgr.h"
 #include "Archive/GPakUpdate.h"
 #include "Archive/PakRegistry.h"
@@ -64,8 +56,6 @@
 #include "Client/Input/InputCharset.h"
 #include "Client/Mode/CLoginMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
-#include "Client/Session/Session.h"
 #include "Client/Application/Timer.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Map/MapInfoMgr.h"
@@ -76,36 +66,17 @@
 #include "Contents/Sound/SoundMgr.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Connection/ConnectionRuntime.h"
-#include "Render/Device/DisplayMode.h"
 #include "Render/DX7/RenderSystemDX7.h"
 #include "Render/DeviceContext/DCSurface.h"
-#include "Render/Renderer.h"
 #include "Render/Textures/TextureCache.h"
 #include "Resource/Audio/BinkRuntime.h"
 #include "Resource/Models/GrannyModelResource.h"
 #include "Resource/ResourceMgr.h"
 #include "UI/GameSettings/GameSettingsUI.h"
-#include "Utility/Math/AffineMatrix.h"
-#include <cstddef>
-#include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <float.h>
-#include <imm.h>
-#include <array>
 #include <io.h>
-#include <new>
 #include <objbase.h>
 #include <regex>
-#include <string>
-#include <windows.h>
 #include <shellapi.h>
-#include <sys/stat.h>
-#include <timeapi.h>
-#include <tlhelp32.h>
-#include <unordered_set>
-#include <utility>
-#include "Resource/MSGSTRINGID.h"
 #include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
 #if defined(RODECOMP_PORT)
@@ -217,15 +188,6 @@ struct SaktestexeProcessName {
   EncryptedName<15, 0x0F0F8B6B8F9D19D1ULL>& operator()() const;
 };
 
-// INLINED
-static __forceinline void ToUpperName(char* name) {
-  for (char* cursor = name; *cursor; ++cursor) {
-    if (islower(*cursor)) {
-      *cursor -= 'a' - 'A';
-    }
-  }
-}
-
 // OFFSET: 0x00E599D0
 // FUNCTION: fn_46733
 static bool CheckClientProcess9x() {
@@ -263,7 +225,11 @@ static bool CheckClientProcess9x() {
           }
 
           std::strcpy(name, &entry.szExeFile[start]);
-          ToUpperName(name);
+          for (char* cursor = name; *cursor; ++cursor) {
+            if (islower(*cursor)) {
+              *cursor -= 'a' - 'A';
+            }
+          }
           puts(name);
           if (std::strcmp(name, RagexeProcessName()().Text()) == 0 || std::strcmp(name, SakexeProcessName()().Text()) == 0 ||
               std::strcmp(name, RagexereProcessName()().Text()) == 0 || std::strcmp(name, RagtestexeProcessName()().Text()) == 0 ||
@@ -315,7 +281,11 @@ static bool CheckClientProcessNT() {
         HMODULE module;
         if (process && enumProcessModules(process, &module, sizeof(module), &needed)) {
           getModuleBaseName(process, module, name, MAX_PATH);
-          ToUpperName(name);
+          for (char* cursor = name; *cursor; ++cursor) {
+            if (islower(*cursor)) {
+              *cursor -= 'a' - 'A';
+            }
+          }
           puts(name);
           if (std::strcmp(name, RagexeModuleName()().Text()) == 0 || std::strcmp(name, SakexeModuleName()().Text()) == 0 ||
               std::strcmp(name, RagexereModuleName()().Text()) == 0) {
@@ -524,6 +494,57 @@ int RemovePath(std::string path, int depth, bool file) {
   return 0;
 }
 
+// OFFSET: 0x00E57FC0
+// FUNCTION: fn_51668
+void DestroyApplicationWindow() {
+  MSG message;
+  while (PeekMessageA(&message, nullptr, 0, 0, PM_REMOVE)) {
+    if (message.message == WM_KEYDOWN && message.wParam == VK_PROCESSKEY) {
+      g_serverLanguage->ProcessKey(ImmGetVirtualKey(message.hwnd));
+    }
+
+    TranslateMessage(&message);
+    DispatchMessageA(&message);
+  }
+
+  if (g_windowDragging == true) {
+    POINT cursor;
+    GetCursorPos(&cursor);
+    const int deltaX = cursor.x - g_windowDragStart.x;
+    const int deltaY = cursor.y - g_windowDragStart.y;
+    if (deltaX != 0 || deltaY != 0) {
+      const int width = g_windowDragRect.right - g_windowDragRect.left;
+      const int height = g_windowDragRect.bottom - g_windowDragRect.top;
+      MoveWindow(hWnd, g_windowDragRect.left + deltaX, g_windowDragRect.top + deltaY, width, height, TRUE);
+    }
+
+    if (0 == (GetAsyncKeyState(VK_LBUTTON) & 0x8000)) {
+      g_windowDragging = false;
+      if (g_serviceOptions.Get(ServiceOption::ConfineCursor)) {
+        ClipApplicationCursor();
+      }
+    }
+  }
+
+  CoUninitialize();
+  DestroyWindow(hWnd);
+}
+
+// OFFSET: 0x00E58790
+// FUNCTION: fn_51670
+bool IsWindows9x() {
+  OSVERSIONINFOEXA version = {};
+  version.dwOSVersionInfoSize = sizeof(version);
+  if (!GetVersionExA(reinterpret_cast<OSVERSIONINFOA*>(&version))) {
+    version.dwOSVersionInfoSize = sizeof(OSVERSIONINFOA);
+    if (!GetVersionExA(reinterpret_cast<OSVERSIONINFOA*>(&version))) {
+      return false;
+    }
+  }
+
+  return version.dwPlatformId == VER_PLATFORM_WIN32_WINDOWS;
+}
+
 // OFFSET: 0x00E58820
 // FUNCTION: fn_24363
 bool RestartFromCommandLine() {
@@ -550,15 +571,15 @@ bool RestartFromCommandLine() {
 // OFFSET: 0x00E58A60
 // FUNCTION: fn_24365
 void ApplyAiPatch() {
-  if (_access(OBFUSCATE_BYTES_TEXT("AI_patch", 0x3B915119EFD523EFULL), 0) != 0) {
+  if (_access(OBFUSCATE_KEY("AI_patch", 0x3B915119EFD523EFULL).Text(), 0) != 0) {
     return;
   }
 
-  if (_access(OBFUSCATE_BYTES_TEXT("AI", 0x5B8F49AF09390D1BULL), 0) != 0) {
+  if (_access(OBFUSCATE_KEY("AI", 0x5B8F49AF09390D1BULL).Text(), 0) != 0) {
     return;
   }
 
-  if (_access(OBFUSCATE_BYTES_TEXT("AI_backup", 0x49C3759B77DBD3C1ULL), 0) == 0) {
+  if (_access(OBFUSCATE_KEY("AI_backup", 0x49C3759B77DBD3C1ULL).Text(), 0) == 0) {
     constexpr std::array<std::uint8_t, 10> deleteSource = OBFUSCATE_SOURCE("AI_backup", 0x6DED3DD1CF75AD9BULL);
     char path[16] = {};
     EncryptedName<sizeof(deleteSource), 0x6DED3DD1CF75AD9BULL>& deleteName = OBFUSCATE_DECRYPT_NAME(0x6DED3DD1CF75AD9BULL, deleteSource);
@@ -571,10 +592,10 @@ void ApplyAiPatch() {
     SHFileOperationA(&operation);
   }
 
-  const char* backup = OBFUSCATE_BYTES_TEXT("AI_backup", 0x1BF915E1F37DFDFDULL);
-  std::rename(OBFUSCATE_BYTES_TEXT("AI", 0x01FF9313695DD9DFULL), backup);
-  const char* install = OBFUSCATE_BYTES_TEXT("AI", 0x4F1791FB1503C713ULL);
-  std::rename(OBFUSCATE_BYTES_TEXT("AI_patch", 0xA1A55B4D1597EDD3ULL), install);
+  const char* backup = OBFUSCATE_KEY("AI_backup", 0x1BF915E1F37DFDFDULL).Text();
+  std::rename(OBFUSCATE_KEY("AI", 0x01FF9313695DD9DFULL).Text(), backup);
+  const char* install = OBFUSCATE_KEY("AI", 0x4F1791FB1503C713ULL).Text();
+  std::rename(OBFUSCATE_KEY("AI_patch", 0xA1A55B4D1597EDD3ULL).Text(), install);
 }
 
 // INLINED
@@ -598,27 +619,12 @@ bool AcquireInstanceMutex(HANDLE* mutex) {
 // GLOBAL: gl_24515
 char* g_commandLine;
 
-// GLOBAL: gl_26186
-std::unordered_set<DWORD> s_threadIds;
-
-// GLOBAL: gl_25076
-char g_launchAccountPassword[24];
-
-// GLOBAL: gl_25077
-char g_launchAccountSex;
-
-// GLOBAL: gl_25078
-bool g_launchPassCommandLine;
-
 enum LaunchServerKind : char {
   LAUNCH_SERVER_KIND_UNKNOWN_2 = 2,
 };
 
 // GLOBAL: gl_25446
 char g_launchServerKind;
-
-// GLOBAL: gl_25447
-bool g_launchFromPc;
 
 // GLOBAL: gl_25388
 bool g_windowDragging;
@@ -629,17 +635,29 @@ RECT g_windowDragRect;
 // GLOBAL: gl_24400
 POINT g_windowDragStart;
 
+// OFFSET: 0x00E57A80
+// FUNCTION: fn_51656
+void UpdateDataPak() {
+  myGPack::CGPakUpdate update;
+  if (update.Open("data.grf ")) {
+    update.Commit(nullptr);
+  }
+
+  GetCurrentDirectoryA(sizeof(g_applicationDirectory), g_applicationDirectory);
+  RemovePath(FormatOwnedString("%s%s", g_applicationDirectory, "\\skin\\default"), 1, false);
+}
+
 // OFFSET: 0x00E57E60
 // FUNCTION: fn_24361
 HANDLE StartClientProcess(char* program) {
   char commandLine[1024];
   std::memset(commandLine, 0, sizeof(commandLine));
-  if (g_launchPassCommandLine) {
+  if (g_session.m_launchPassCommandLine) {
     StringFormat(commandLine, sizeof(commandLine), static_cast<std::size_t>(-1), "%s %s", program, g_commandLine);
   } else if (g_session.m_launchAccountEnabled) {
     StringFormat(
-      commandLine, sizeof(commandLine), static_cast<std::size_t>(-1), "%s %s %s %c %s", program, g_session.m_loginErrorText, g_launchAccountPassword,
-      g_launchAccountSex, g_launchServerName
+      commandLine, sizeof(commandLine), static_cast<std::size_t>(-1), "%s %s %s %c %s", program, g_session.m_loginToken, g_session.m_launchAccountPassword,
+      g_session.m_launchAccountSex, g_session.m_launchServerName
     );
   } else {
     StringFormat(commandLine, sizeof(commandLine), static_cast<std::size_t>(-1), program);
@@ -653,6 +671,12 @@ HANDLE StartClientProcess(char* program) {
 
   CreateProcessA(nullptr, commandLine, nullptr, nullptr, FALSE, 0, nullptr, nullptr, &startup, &process);
   return process.hProcess;
+}
+
+// OFFSET: 0x00E580F0
+// FUNCTION: fn_52306
+bool IsApplicationActive() {
+  return g_isAppActive == 1;
 }
 
 // OFFSET: 0x00E5C100
@@ -722,9 +746,9 @@ int InitApp(HINSTANCE instance, int showCommand) {
     GetSystemMetrics(SM_CXSCREEN);
     if (g_configuredOldWidth == g_viewportWidth && g_configuredOldHeight == g_viewportHeight) {
       int defaultX = (GetSystemMetrics(SM_CXSCREEN) - g_viewportWidth) / 2;
-      x = g_session.GetOptionInteger(OBFUSCATE_BYTES_TEXT("Window_XPos", 0x9B17C9EFDBB39F2FULL), defaultX);
+      x = g_session.GetOptionInteger(OBFUSCATE_KEY("Window_XPos", 0x9B17C9EFDBB39F2FULL).Text(), defaultX);
       int defaultY = (GetSystemMetrics(SM_CYSCREEN) - g_viewportHeight) / 2;
-      y = g_session.GetOptionInteger(OBFUSCATE_BYTES_TEXT("Window_YPos", 0x69D345DB950F336DULL), defaultY);
+      y = g_session.GetOptionInteger(OBFUSCATE_KEY("Window_YPos", 0x69D345DB950F336DULL).Text(), defaultY);
     } else {
       x = (GetSystemMetrics(SM_CXSCREEN) - g_viewportWidth) / 2;
       y = (GetSystemMetrics(SM_CYSCREEN) - g_viewportHeight) / 2;
@@ -748,7 +772,7 @@ int InitApp(HINSTANCE instance, int showCommand) {
   __int64 height = rect.bottom - rect.top;
   if (!g_configuredFullscreen) {
     RECT trayRect;
-    HWND tray = FindWindowA(OBFUSCATE_BYTES_TEXT("Shell_TrayWnd", 0xC7912587FFF31B71ULL), nullptr);
+    HWND tray = FindWindowA(OBFUSCATE_KEY("Shell_TrayWnd", 0xC7912587FFF31B71ULL).Text(), nullptr);
     if (tray) {
       GetWindowRect(tray, &trayRect);
     }
@@ -766,10 +790,12 @@ int InitApp(HINSTANCE instance, int showCommand) {
     }
   }
 
-  hWnd = CreateWindowExA(0, windowClass.lpszClassName, g_windowName, style, x, y, static_cast<int>(width), static_cast<int>(height), nullptr, nullptr, instance, nullptr);
+  hWnd = CreateWindowExA(
+    0, windowClass.lpszClassName, g_windowName, style, x, y, static_cast<int>(width), static_cast<int>(height), nullptr, nullptr, instance, nullptr
+  );
   if (!hWnd) {
-    const char* caption = OBFUSCATE_BYTES_TEXT("ERROR", 0x078333BB9725B7C9ULL);
-    MessageBoxA(nullptr, OBFUSCATE_TEXT("Window Creation Failed", 0x8F1B5BFD5F6175B5ULL), caption, MB_OK);
+    const char* caption = OBFUSCATE_KEY("ERROR", 0x078333BB9725B7C9ULL).Text();
+    MessageBoxA(nullptr, OBFUSCATE_KEY("Window Creation Failed", 0x8F1B5BFD5F6175B5ULL).Text(), caption, MB_OK);
     return 0;
   }
 
@@ -813,10 +839,10 @@ void ShutdownManagers() {
     Singleton<CEZ2STREffectMgr>::s_instance = nullptr;
   }
 
-  DestroyManager(g_mapSkyMgr);
+  DestroyManager(Singleton<CMapSkyMgr>::s_instance);
   DestroyManager(Singleton<CEnchantMgr>::s_instance);
-  DestroyManager(g_itemReformMgr);
-  DestroyManager(g_itemDbToIdMgr);
+  DestroyManager(Singleton<CItemReformMgr>::s_instance);
+  DestroyManager(Singleton<CItemDBToIDMgr>::s_instance);
   DestroyManager(Singleton<CReputeMgr>::s_instance);
   DestroySignBoardMgr();
   DestroyNavigationLinkParser();
@@ -839,11 +865,11 @@ void ShutdownManagers() {
   CAccountLinkedUserDataMgr::Shutdown();
   CCharacterLinkedUserDataMgr::Shutdown();
   CCURLMgr::Shutdown();
-  RouletteMgr::Destroy();
-  RodexMailStore::Destroy();
+  CRoulletteMgr::Destroy();
+  CRodexSystemMgr::Destroy();
   CMapPropertyMgr::Destroy();
   CChampionMonsterMgr::Destroy();
-  CClanInfo::Destroy();
+  CClanInfoMgr::Destroy();
   CGGHashMgr::Destroy();
   CNProtectGameGuardMgr::Destroy();
   CCashEmotionMgr::Shutdown();
@@ -851,14 +877,14 @@ void ShutdownManagers() {
   CRenewQuestMgr::Destroy();
   DestroyCooldownOwner();
   CTownInfoMgr::Destroy();
-  EquipmentResourceMgr::Destroy();
+  CUIResourceMgr::Destroy();
   CTimeScheduler::Destroy();
   DestroyEntryQueueMgr();
   DestroyEffectMemoryMgr();
   DestroyEffectMgr();
   CReassemblyPacketMgr::DestroyInstance();
   CThemidaMgr::Destroy();
-  if (g_launchPassCommandLine && g_stoveMgr != nullptr) {
+  if (g_session.m_launchPassCommandLine && g_stoveMgr != nullptr) {
     delete g_stoveMgr;
     g_stoveMgr = nullptr;
   }
@@ -867,9 +893,9 @@ void ShutdownManagers() {
   CConfigMgr::Destroy();
   CAdventurerAgencyMgr::Shutdown();
   UIRequestJoinPartyMgr::Shutdown();
-  if (g_equipmentPropertiesMgr != nullptr) {
-    delete g_equipmentPropertiesMgr;
-    g_equipmentPropertiesMgr = nullptr;
+  if (Singleton<EquipmentProperties::CEquipmentPropertiesMgr>::s_instance != nullptr) {
+    delete Singleton<EquipmentProperties::CEquipmentPropertiesMgr>::s_instance;
+    Singleton<EquipmentProperties::CEquipmentPropertiesMgr>::s_instance = nullptr;
   }
 
   CAdventureGuideMgr::Destroy();
@@ -889,7 +915,7 @@ std::pair<bool, std::string> InitializeManagers() {
   }
 
   if (std::strstr(g_commandLine, "/stove_sandbox") || std::strstr(g_commandLine, "/stove_live")) {
-    g_launchPassCommandLine = true;
+    g_session.m_launchPassCommandLine = true;
     g_stoveMgr = new (std::nothrow) CStoveMgr;
     if (!g_stoveMgr->m_initialized) {
       std::string message = OBFUSCATE_ARRAY("CStoveMgr::CreateInstance()", 0x9B5B959B954D9333ULL, char).Text();
@@ -923,7 +949,7 @@ std::pair<bool, std::string> InitializeManagers() {
     return std::pair<bool, std::string>(false, std::string(OBFUSCATE_ARRAY("CTimeScheduler::CreateInstance()", 0x31956551B311FD95ULL, char).Text()));
   }
 
-  if (!EquipmentResourceMgr::Create()) {
+  if (!CUIResourceMgr::Create()) {
     return std::pair<bool, std::string>(false, std::string(OBFUSCATE_ARRAY("CUIResourceMgr::CreateInstance()", 0x393D916561BDC391ULL, char).Text()));
   }
 
@@ -946,7 +972,7 @@ std::pair<bool, std::string> InitializeManagers() {
   }
 
   g_renewQuestMgr->LoadQuestInfo();
-  if (!CClanInfo::Create()) {
+  if (!CClanInfoMgr::Create()) {
     return std::pair<bool, std::string>(false, std::string(OBFUSCATE_ARRAY("CClanInfoMgr::CreateInstance()", 0x955D4DF94DE9BB07ULL, char).Text()));
   }
 
@@ -965,11 +991,11 @@ std::pair<bool, std::string> InitializeManagers() {
   }
 
   g_session.InitMapTypeInfoTable();
-  if (!RodexMailStore::Create()) {
+  if (!CRodexSystemMgr::Create()) {
     return std::pair<bool, std::string>(false, std::string(OBFUSCATE_ARRAY("CRodexSystemMgr::CreateInstance()", 0x07112F85A39F4FABULL, char).Text()));
   }
 
-  if (!RouletteMgr::Create()) {
+  if (!CRoulletteMgr::Create()) {
     return std::pair<bool, std::string>(false, std::string(OBFUSCATE_ARRAY("CRoulletteMgr::CreateInstance()", 0x45E3F103CBB5F157ULL, char).Text()));
   }
 
@@ -982,7 +1008,9 @@ std::pair<bool, std::string> InitializeManagers() {
   }
 
   if (!CCharacterLinkedUserDataMgr::Initialize()) {
-    return std::pair<bool, std::string>(false, std::string(OBFUSCATE_ARRAY("CCharacterLinkedUserDataMgr::CreateInstance()", 0x6B3301E1A3079125ULL, char).Text()));
+    return std::pair<bool, std::string>(
+      false, std::string(OBFUSCATE_ARRAY("CCharacterLinkedUserDataMgr::CreateInstance()", 0x6B3301E1A3079125ULL, char).Text())
+    );
   }
 
   if (!NMessageMgr::Initialize()) {
@@ -1014,14 +1042,16 @@ std::pair<bool, std::string> InitializeManagers() {
   }
 
   if (!CreateNavigationLinkParser()) {
-    return std::pair<bool, std::string>(false, std::string(OBFUSCATE_DECRYPT(0xA7471985F93F9BDFULL, OBFUSCATE_SOURCE_ARRAY_CHAR("CTagMgr::CreateInstance()", 0xA7471985F93F9BDFULL))));
+    return std::pair<bool, std::string>(
+      false, std::string(OBFUSCATE_DECRYPT(0xA7471985F93F9BDFULL, OBFUSCATE_SOURCE_ARRAY_CHAR("CTagMgr::CreateInstance()", 0xA7471985F93F9BDFULL)))
+    );
   }
 
   if (!CreateSignBoardMgr()) {
     return std::pair<bool, std::string>(false, std::string(OBFUSCATE_ARRAY("CSignBoardMgr::CreateInstance()", 0x5FFD7FABB5D1EF57ULL, char).Text()));
   }
 
-  InitializeSignBoardManager(s_signBoardMgr);
+  s_signBoardMgr->Load();
   if (!CAdventurerAgencyMgr::Initialize()) {
     return std::pair<bool, std::string>(false, std::string(AdventurerAgencyCreateInstanceName()().Text()));
   }
@@ -1032,9 +1062,9 @@ std::pair<bool, std::string> InitializeManagers() {
 
   Singleton<CReputeMgr>::GetInstance()->Load();
   CItemDBToIDMgr::GetInstance()->Load();
-  CItemReformMgr::Instance()->Load();
+  CItemReformMgr::GetInstance()->Load();
   Singleton<CEnchantMgr>::GetInstance()->Init();
-  GetMapSkyMgr()->LoadData();
+  CMapSkyMgr::GetInstance()->LoadData();
   Singleton<CSelectPackageItemMgr>::GetInstance()->LoadScript();
   Singleton<CUIRegisterMgr>::GetInstance()->Load();
   Singleton<CJobCodeForItem>::GetInstance()->Init();
@@ -1124,21 +1154,26 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
       server = dev.Text();
     }
 
-    StringFormat(g_launchServerName, sizeof(g_launchServerName), static_cast<std::size_t>(-1), server);
+    StringFormat(g_session.m_launchServerName, sizeof(g_session.m_launchServerName), static_cast<std::size_t>(-1), server);
   }
 
   const std::array<char, 6> rocSource = OBFUSCATE_SOURCE_ARRAY_CHAR("1roc1", 0xE3FB23537D2785BFULL);
   EncryptedName<sizeof(rocSource), 0xE3FB23537D2785BFULL>& roc = OBFUSCATE_DECRYPT_NAME(0xE3FB23537D2785BFULL, rocSource);
-  g_session.SetOption(18, std::strstr(commandLine, roc.Text()) != nullptr);
+  if (std::strstr(commandLine, roc.Text())) {
+    g_session.SetOption(18, 1);
+  } else {
+    g_session.SetOption(18, 0);
+  }
+
   const std::array<char, 15> stoveSandboxSource = OBFUSCATE_SOURCE_ARRAY_CHAR("/stove_sandbox", 0x1FDB81175D1557E3ULL);
   EncryptedName<sizeof(stoveSandboxSource), 0x1FDB81175D1557E3ULL>& stoveSandbox = OBFUSCATE_DECRYPT_NAME(0x1FDB81175D1557E3ULL, stoveSandboxSource);
   if (std::strstr(commandLine, stoveSandbox.Text())) {
-    g_launchPassCommandLine = true;
+    g_session.m_launchPassCommandLine = true;
   } else {
     const std::array<char, 12> stoveLiveSource = OBFUSCATE_SOURCE_ARRAY_CHAR("/stove_live", 0x732B390D63FD47D7ULL);
     EncryptedName<sizeof(stoveLiveSource), 0x732B390D63FD47D7ULL>& stoveLive = OBFUSCATE_DECRYPT_NAME(0x732B390D63FD47D7ULL, stoveLiveSource);
     if (std::strstr(commandLine, stoveLive.Text())) {
-      g_launchPassCommandLine = true;
+      g_session.m_launchPassCommandLine = true;
     }
   }
 
@@ -1146,7 +1181,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
   EncryptedName<sizeof(manifestSource), 0xB7A76BF9CD41F99FULL>& manifest = OBFUSCATE_DECRYPT_NAME(0xB7A76BF9CD41F99FULL, manifestSource);
   WIN32_FIND_DATAA manifestData;
   HANDLE manifestFind = FindFirstFileA(manifest.Text(), &manifestData);
-  if ((g_launchPassCommandLine && manifestFind == INVALID_HANDLE_VALUE) || (!g_launchPassCommandLine && manifestFind != INVALID_HANDLE_VALUE)) {
+  if ((g_session.m_launchPassCommandLine && manifestFind == INVALID_HANDLE_VALUE) || (!g_session.m_launchPassCommandLine && manifestFind != INVALID_HANDLE_VALUE)) {
     FindClose(manifestFind);
     const std::array<char, 12> captionSource = OBFUSCATE_SOURCE_ARRAY_CHAR("stove error", 0x71A509DB43792991ULL);
     EncryptedName<sizeof(captionSource), 0x71A509DB43792991ULL>& caption = OBFUSCATE_DECRYPT_NAME(0x71A509DB43792991ULL, captionSource);
@@ -1158,7 +1193,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
   }
 
   FindClose(manifestFind);
-  if (!g_launchPassCommandLine) {
+  if (!g_session.m_launchPassCommandLine) {
     const std::array<char, 4> accountMarkerSource = OBFUSCATE_SOURCE_ARRAY_CHAR("-t:", 0xB3CF9BEB7963DB89ULL);
     EncryptedName<sizeof(accountMarkerSource), 0xB3CF9BEB7963DB89ULL>& accountMarker = OBFUSCATE_DECRYPT_NAME(0xB3CF9BEB7963DB89ULL, accountMarkerSource);
     if (std::strstr(commandLine, accountMarker.Text()) && !g_replayMode) {
@@ -1171,8 +1206,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
       }
 
       int length = accountEnd - account;
-      std::strncpy(g_session.m_loginErrorText, account, length > 500 ? 500 : length);
-      g_session.m_loginErrorText[length > 499 ? 499 : length] = 0;
+      std::strncpy(g_session.m_loginToken, account, length > 500 ? 500 : length);
+      g_session.m_loginToken[length > 499 ? 499 : length] = 0;
 
       char* password = accountEnd + 1;
       char* passwordEnd = std::strstr(password, " ");
@@ -1188,12 +1223,12 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
 
       const std::array<char, 10> nonPaySource = OBFUSCATE_SOURCE_ARRAY_CHAR("NonPayRag", 0x8BBF792B47E72173ULL);
       EncryptedName<sizeof(nonPaySource), 0x8BBF792B47E72173ULL>& nonPay = OBFUSCATE_DECRYPT_NAME(0x8BBF792B47E72173ULL, nonPaySource);
-      if (std::strstr(g_launchServerName, nonPay.Text())) {
+      if (std::strstr(g_session.m_launchServerName, nonPay.Text())) {
         g_launchServerKind = LAUNCH_SERVER_KIND_UNKNOWN_2;
       } else {
         const std::array<char, 6> eventSource = OBFUSCATE_SOURCE_ARRAY_CHAR("Event", 0x9B9D51AD3515F779ULL);
         EncryptedName<sizeof(eventSource), 0x9B9D51AD3515F779ULL>& event = OBFUSCATE_DECRYPT_NAME(0x9B9D51AD3515F779ULL, eventSource);
-        if (std::strstr(g_launchServerName, event.Text())) {
+        if (std::strstr(g_session.m_launchServerName, event.Text())) {
           g_launchServerKind = LAUNCH_SERVER_KIND_UNKNOWN_2;
         }
       }
@@ -1214,7 +1249,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
       }
 
       g_session.m_launchAccountEnabled = false;
-      SecureZeroMemory(g_session.m_loginErrorText, sizeof(g_session.m_loginErrorText));
+      SecureZeroMemory(g_session.m_loginToken, sizeof(g_session.m_loginToken));
       SecureZeroMemory(g_session.m_launchAccountPassword, sizeof(g_session.m_launchAccountPassword));
     }
   }
@@ -1257,7 +1292,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
   const std::array<char, 10> accountSource = OBFUSCATE_SOURCE_ARRAY_CHAR("/account:", 0x072D2D872D259D5BULL);
   EncryptedName<sizeof(accountSource), 0x072D2D872D259D5BULL>& account = OBFUSCATE_DECRYPT_NAME(0x072D2D872D259D5BULL, accountSource);
   account.Text();
-  g_launchFromPc = std::strstr(commandLine, "pc") != nullptr;
+  g_session.m_launchFromPc = std::strstr(commandLine, "pc") != nullptr;
   char protection[64];
   std::memset(protection, 0, sizeof(protection));
   const std::array<char, 9> dataGrfSource = OBFUSCATE_SOURCE_ARRAY_CHAR("data.grf", 0x875FCDF1E7A1795FULL);
@@ -1442,37 +1477,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
   SaveDisplayDeviceSettings();
   GetRenderSystemHolder()->DestroyRenderer(g_renderer);
   GetRenderSystemHolder()->Close();
-  MSG message;
-  while (PeekMessageA(&message, nullptr, 0, 0, PM_REMOVE)) {
-    if (message.message == WM_KEYDOWN && message.wParam == VK_PROCESSKEY) {
-      g_serverLanguage->ProcessKey(ImmGetVirtualKey(message.hwnd));
-    }
-
-    TranslateMessage(&message);
-    DispatchMessageA(&message);
-  }
-
-  if (g_windowDragging == true) {
-    POINT cursor;
-    GetCursorPos(&cursor);
-    const int deltaX = cursor.x - g_windowDragStart.x;
-    const int deltaY = cursor.y - g_windowDragStart.y;
-    if (deltaX != 0 || deltaY != 0) {
-      const int height = g_windowDragRect.bottom - g_windowDragRect.top;
-      const int width = g_windowDragRect.right - g_windowDragRect.left;
-      MoveWindow(hWnd, g_windowDragRect.left + deltaX, g_windowDragRect.top + deltaY, width, height, TRUE);
-    }
-
-    if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0) {
-      g_windowDragging = false;
-      if (g_serviceOptions.Get(ServiceOption::ConfineCursor)) {
-        ClipApplicationCursor();
-      }
-    }
-  }
-
-  CoUninitialize();
-  DestroyWindow(hWnd);
+  DestroyApplicationWindow();
   RemoveProtectionTools();
   ShutdownManagers();
   CSoundMgr::Destroy();
@@ -1485,7 +1490,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
   if (g_restartClient) {
     const std::array<char, 4> devServerSource = OBFUSCATE_SOURCE_ARRAY_CHAR("Dev", 0x4B755DB19953E311ULL);
     EncryptedName<sizeof(devServerSource), 0x4B755DB19953E311ULL>& devServer = OBFUSCATE_DECRYPT_NAME(0x4B755DB19953E311ULL, devServerSource);
-    if (std::strstr(g_launchServerName, devServer.Text())) {
+    if (std::strstr(g_session.m_launchServerName, devServer.Text())) {
       if (g_serviceMode == ServerPrimary) {
       const std::array<char, 62> parametersSource = OBFUSCATE_SOURCE_ARRAY_CHAR("http://admtools.gnjoy.com/gamestarter/devro.asp?GameCode=4011", 0xFD69A9B3F311818DULL);
         EncryptedName<sizeof(parametersSource), 0xFD69A9B3F311818DULL>& parameters = OBFUSCATE_DECRYPT_NAME(0xFD69A9B3F311818DULL, parametersSource);

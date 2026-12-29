@@ -1,13 +1,11 @@
 #include "Resource/World/TerrainResource.h"
 
 #include "Client/Application/ErrorDialog.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Utility/Math/ScalarConversion.h"
 
 // OFFSET: 0x00748C80
 // FUNCTION: fn_07836
 std::uint32_t C3dAttr::CellType(float x, float z) const {
-  const float half = g_depthAverageHalf;
+  const float half = 0.5f;
   const float size = static_cast<float>(this->cellSize);
   const auto coordinate = [half, size](int extent, float position) {
     return static_cast<int>((static_cast<float>(extent) * size * half + position) / size);

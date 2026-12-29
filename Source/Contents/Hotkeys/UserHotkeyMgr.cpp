@@ -3,9 +3,9 @@
 #include "Contents/UserData/AccountLinkedUserDataMgr.h"
 #include "Contents/Hotkeys/HotkeyInfo.h"
 #include "Contents/Hotkeys/InterfaceHotkey.h"
-#include "Network/TextEncoding.h"
 
-#include <new>
+#include "Script/LuaScript.h"
+#include <json/value.h>
 
 namespace {
 
@@ -70,8 +70,9 @@ int CSession::HotkeyIndex(int tab, int index) const {
   return index;
 }
 
-// INLINED
-static int HiddenHotkeyCount(int tab, int count) {
+// OFFSET: 0x00E08FC0
+// FUNCTION: fn_52221
+int CSession::HiddenHotkeyCount(int tab, int count) const {
   if (tab != HOTKEY_TAB_INTERFACE) {
     return 0;
   }
@@ -86,12 +87,24 @@ static int HiddenHotkeyCount(int tab, int count) {
   return hidden;
 }
 
+// OFFSET: 0x00E24D80
+// FUNCTION: fn_52223
+bool CSession::IsHiddenHotkey(int tab, int index) const {
+  if (tab == HOTKEY_TAB_INTERFACE) {
+    return index == HK_BATTLEFIELDWND || index == HK_PARTY_RECRUIT || index == HK_PARTY_BOOKING_LIST || index == HK_EXMACRO_SETUPWND ||
+           index == HK_TWITTERWND || index == HK_HUNTINGQUEST_INFO_ONOFF || index == HK_HIDDEN_62 || index == HK_HIDDEN_64 || index == HK_HIDDEN_66 ||
+           index == HK_HIDDEN_65 || index == HK_HIDDEN_67 || index == HK_BUTTONS_RELOCATE || index == HK_MENUICON_HIDE;
+  }
+
+  return false;
+}
+
 // OFFSET: 0x00E0A4C0
 // FUNCTION: fn_23797
 int CSession::HotkeyCount(int tab) const {
   int count = 0;
   if (g_session.m_hotkeyScript->Call("GetOriginalHotKeyListSize", "d>d", tab + 1, &count)) {
-    return count - HiddenHotkeyCount(tab, count);
+    return count - this->HiddenHotkeyCount(tab, count);
   }
 
   return count;
@@ -255,13 +268,7 @@ bool CUserHotkeyMgr::HasUserAssignments() const {
 // OFFSET: 0x005F80E0
 // FUNCTION: fn_04059
 bool CUserHotkeyMgr::HasChanges() const {
-  if (static_cast<std::int32_t>(this->m_changes) > 0) {
-    return true;
-  }
-  if (!this->m_version2 && this->HasUserAssignments() == true) {
-    return true;
-  }
-  return false;
+  return this->m_changes > 0 || (!this->m_version2 && this->HasUserAssignments() == true);
 }
 
 // INLINED

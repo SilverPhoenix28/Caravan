@@ -4,12 +4,10 @@
 #include "Contents/Items/ItemInfo.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <vector>
-
 class UIMakeTargetProcessWnd : public UIFrameWnd {
 public:
   UIMakeTargetProcessWnd();
-  __declspec(noinline) ~UIMakeTargetProcessWnd() override;
+  ~UIMakeTargetProcessWnd() override;
   void Paint() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void OnCreate(int width, int height) override;
@@ -17,8 +15,9 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
   std::vector<unsigned char> GetReplayData() override;
   ITEM_INFO GetItemAt(int x, int y);
+  bool AcceptsMaterials() const;
 
-  /* 00B4 */ int makeType;
+  /* 00B4 */ int itemId;
   /* 00B8 */ ITEM_INFO materials[3];
 };
 

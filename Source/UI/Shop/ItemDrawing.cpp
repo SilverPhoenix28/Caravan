@@ -1,13 +1,8 @@
 #include "Client/Session/Session.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Shop/ItemDrawing.h"
 #include "UI/Window/UIWindow.h"
-
-#include <cstdio>
 
 // OFFSET: 0x008A8D30
 // FUNCTION: fn_11716
@@ -40,13 +35,7 @@ void UIWindow::DrawItemAndQuantityAuxiliary(
 // OFFSET: 0x008A8EE0
 // FUNCTION: fn_11717
 void UIWindow::DrawItemIcon(int x, int y, const ITEM_INFO& item, unsigned char identified) {
-  char path[128];
-  g_session.IconPath(item.itemId.c_str(), path, item.identified != 0 || identified != 0);
-  CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
-
-  if (bitmap) {
-    this->DrawBitmap(x, y, bitmap, true);
-  }
+  this->DrawItemIconFromId(x, y, item.itemId.c_str(), item.identified != 0 || identified != 0);
 }
 
 // OFFSET: 0x008A8F80

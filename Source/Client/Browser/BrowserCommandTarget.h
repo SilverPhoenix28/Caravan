@@ -1,18 +1,14 @@
 #ifndef RAGNAROK_SOURCE_CLIENT_BROWSER_BROWSERCOMMANDTARGET_H
 #define RAGNAROK_SOURCE_CLIENT_BROWSER_BROWSERCOMMANDTARGET_H
 
-#include <windows.h>
-#include <ole2.h>
 #include <docobj.h>
 
-class BrowserClientSite;
+class COleClientSiteEx;
 
-class BrowserCommandTarget final : public IOleCommandTarget {
+class CCmdTargetEx final : public IOleCommandTarget {
 public:
-  // INLINED
-  explicit BrowserCommandTarget(BrowserClientSite* site) : unknown_0004(0), m_site(site) {
-  }
-  ~BrowserCommandTarget();
+  explicit CCmdTargetEx(COleClientSiteEx* site);
+  ~CCmdTargetEx();
 
   HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** output) override;
   ULONG STDMETHODCALLTYPE AddRef() override;
@@ -22,7 +18,7 @@ public:
 
 private:
   /* 0004 */ int unknown_0004;
-  /* 0008 */ BrowserClientSite* m_site;
+  /* 0008 */ COleClientSiteEx* m_site;
 };
 
 #endif

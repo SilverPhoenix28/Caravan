@@ -2,24 +2,20 @@
 #include "Contents/Skin/SkinMgr.h"
 #include "Client/Session/Session.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
 #include "Contents/Clan/ClanInfo.h"
 #include "Contents/Map/MapInfoMgr.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/UserData/NormalItemSlots.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Window/UIWindowMgr.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdio>
-#include <cstring>
-#include <windows.h>
+
+// OFFSET: 0x0084CCD0
+// FUNCTION: fn_51240
+UIClanInfoManageWnd::~UIClanInfoManageWnd() = default;
 
 // OFFSET: 0x0084CBD0
 // FUNCTION: fn_10625
@@ -57,7 +53,7 @@ void UIClanInfoManageWnd::OnCreate(int width, int height) {
   this->allyRow = -1;
   this->hostileRow = -1;
   if (g_clanInfo->m_hasClan) {
-    g_clanInfo->allyClanCount = 1;
+    g_clanInfo->m_clanLevel = 1;
   }
 
   this->LoadEmblem();
@@ -71,7 +67,7 @@ void UIClanInfoManageWnd::Paint() {
   std::memset(text, 0, sizeof(text));
   std::sprintf(text, "%s : %s", LookupMessage(MSI_CLAN_NAME), g_clanInfo->m_clanName.c_str());
   this->DrawTextAt(8, 49, text, 0, 0, 12, 0, 0, 0);
-  std::sprintf(text, "%s : %d", LookupMessage(MSI_CLAN_LEVEL), g_clanInfo->allyClanCount);
+  std::sprintf(text, "%s : %d", LookupMessage(MSI_CLAN_LEVEL), g_clanInfo->m_clanLevel);
   this->DrawTextAt(8, 65, text, 0, 0, 12, 0, 0, 0);
   std::sprintf(text, "%s : %s", LookupMessage(MSI_CLAN_MASTER_NAME), g_clanInfo->m_masterName.c_str());
   this->DrawTextAt(8, 81, text, 0, 0, 12, 0, 0, 0);
@@ -233,8 +229,7 @@ int UIClanWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a1, std::int
 // FUNCTION: fn_10635
 void UIClanInfoManageWnd::LoadEmblem() {
   if (g_clanInfo->m_hasClan == true) {
-    char path[256];
-    std::memset(path, 0, sizeof(path));
+    char path[256] = {};
     std::sprintf(path, "유저인터페이스\\clan_system\\clan_emblem%02d.bmp", g_clanInfo->m_clanId);
     this->m_emblem = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
     if (!this->m_emblem) {

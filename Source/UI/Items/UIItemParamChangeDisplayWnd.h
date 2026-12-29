@@ -1,11 +1,7 @@
 #ifndef RAGNAROK_SOURCE_UI_ITEMS_UIITEMPARAMCHANGEDISPLAYWND_H
 #define RAGNAROK_SOURCE_UI_ITEMS_UIITEMPARAMCHANGEDISPLAYWND_H
 
-#include "Contents/Items/ItemInfo.h"
 #include "UI/Window/UIFrameWnd.h"
-
-#include <cstddef>
-#include <string>
 
 struct WindowPlacement;
 
@@ -24,7 +20,7 @@ public:
   /* 00C8 */ int itemSecondParam;
   /* 00CC */ int equippedParam;
   /* 00D0 */ int equippedSecondParam;
-  /* 00D4 */ std::string m_label;
+  /* 00D4 */ std::string m_itemId;
   /* 00EC */ int itemIndex;
   /* 00F0 */ ItemParamChangeDisplayWndInfo* m_placement;
 

@@ -2,8 +2,6 @@
 #define RAGNAROK_SOURCE_UTILITY_CIPHER_OBFUSCATE_H
 
 #include <array>
-#include <cstddef>
-#include <cstdint>
 
 namespace utility {
 
@@ -23,6 +21,11 @@ namespace utility {
         out[index] = static_cast<Element>(this->m_data[index]);
       }
       return out;
+    }
+
+    // INLINED
+    constexpr const char* Data() const {
+      return &this->m_data[0];
     }
 
     char m_data[Length];
@@ -98,6 +101,15 @@ namespace utility {
   }                                                                                                                                                            \
   ()
 
+#define OBFUSCATE_ARRAY_SIZED(text, key)                                                                                                                       \
+  []() -> EncryptedName<sizeof(text), key>& {                                                                                                                  \
+    constexpr std::size_t length = sizeof(text);                                                                                                               \
+    constexpr std::array<char, length> source = ::utility::Obfuscator<length, key>(text).Array<char>();                                                        \
+    thread_local EncryptedName<length, key> name(source);                                                                                                      \
+    return name;                                                                                                                                               \
+  }                                                                                                                                                            \
+  ()
+
 #define OBFUSCATE_ARRAY_TEXT(text, key, element)                                                                                                               \
   []() {                                                                                                                                                       \
     OBFUSCATE_NAME_ARRAY_(text, key, element, name);                                                                                                           \
@@ -135,5 +147,28 @@ namespace utility {
 
 #define OBFUSCATE_TEXT(text, key) OBFUSCATE_TEXT_NAMED(text, key, name)
 #define OBFUSCATE_SOURCE_TEXT(text, key) OBFUSCATE_SOURCE_TEXT_NAMED(text, key, name)
+
+#define OBFUSCATE_KEY_BODY(text, key)                                                                                                                          \
+  constexpr std::size_t length = sizeof(text);                                                                                                                 \
+  constexpr ::utility::Obfuscator<length, key> obfuscator(text);                                                                                               \
+  thread_local auto name((EncryptedName<length, key>(obfuscator)));                                                                                            \
+  return name
+
+#define OBFUSCATE_KEY(text, key)                                                                                                                               \
+  []() -> EncryptedName<sizeof(text), key>& {                                                                                                                  \
+    OBFUSCATE_KEY_BODY(text, key);                                                                                                                             \
+  }                                                                                                                                                            \
+  ()
+
+#define OBFUSCATE_KEY_TEXT_NAMED(text, key, variable)                                                                                                          \
+  ([]() -> auto& {                                                                                                                                             \
+    constexpr std::size_t length = sizeof(text);                                                                                                               \
+    constexpr ::utility::Obfuscator<length, key> obfuscator(text);                                                                                             \
+    thread_local EncryptedName<length, key> variable(obfuscator);                                                                                              \
+    return variable;                                                                                                                                           \
+  }())                                                                                                                                                         \
+    .Text()
+
+#define OBFUSCATE_KEY_TEXT(text, key) OBFUSCATE_KEY_TEXT_NAMED(text, key, name)
 
 #endif

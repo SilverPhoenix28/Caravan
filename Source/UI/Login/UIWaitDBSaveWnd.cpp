@@ -1,10 +1,8 @@
 #include "UI/Login/UIWaitDBSaveWnd.h"
-#include "UI/Window/WindowId.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
 #include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
 
-#include "Render/Textures/SpritePixels.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Sprites/ActionResource.h"
@@ -12,18 +10,13 @@
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIButton.h"
 #include "UI/Window/WindowManagerWindows.h"
-#include "Utility/Cipher/XorBytes.h"
 
-#include <cstddef>
-#include <cstdint>
-
-#include <windows.h>
 #include <timeapi.h>
 
 namespace {
 
 // INLINED
-__forceinline const char* WaitSpriteName() {
+const char* WaitSpriteName() {
   constexpr auto spriteSourceText = OBFUSCATE_SOURCE("WaitDBSave\\NowLoading.spr", 0x078143534999254DULL);
   const auto& spriteSource = spriteSourceText.data;
   thread_local EncryptedName<sizeof(spriteSource), 0x078143534999254DULL> spriteName(spriteSource);
@@ -31,7 +24,7 @@ __forceinline const char* WaitSpriteName() {
 }
 
 // INLINED
-__forceinline const char* WaitActionName() {
+const char* WaitActionName() {
   constexpr auto actionSourceText = OBFUSCATE_SOURCE("WaitDBSave\\NowLoading.act", 0x17FFC98B398FAF61ULL);
   const auto& actionSource = actionSourceText.data;
   thread_local EncryptedName<sizeof(actionSource), 0x17FFC98B398FAF61ULL> actionName(actionSource);
@@ -88,7 +81,9 @@ void UIWaitDBSaveWnd::Paint() {
 
   this->ClearSurface(0xFFFF00FF);
   ResourceMgr& resources = ResourceMgr::Instance();
-  CBitmapRes* background = static_cast<CBitmapRes*>(resources.Load(Resolve(OBFUSCATE_TEXT_NAMED("유저인터페이스\\WaitDBSave\\loading.bmp", 0x9B5B959B954D9333ULL, backgroundName))));
+  CBitmapRes* background = static_cast<CBitmapRes*>(
+    resources.Load(Resolve(OBFUSCATE_KEY_TEXT_NAMED("유저인터페이스\\WaitDBSave\\loading.bmp", 0x9B5B959B954D9333ULL, backgroundName)))
+  );
   if (background) {
     this->DrawBitmap(
       static_cast<int>((this->geometry.width - background->image.width) * 0.5), static_cast<int>((this->geometry.height - background->image.height) * 0.5),
@@ -157,4 +152,58 @@ void UIWaitDBSaveWnd::OnProcess() {
 
   this->m_frame = frames % this->m_action->FrameCount(this->m_animation);
   this->Invalidate();
+}
+
+// GLOBAL: gl_30468
+CWaitTimer* g_waitTimer;
+
+// OFFSET: 0x00AB5190
+// FUNCTION: fn_52321
+CWaitTimer::CWaitTimer()
+    : m_initialized(true), unknown_0001(false), unknown_0004(0), m_duration(0), m_remainingTime(0), m_endTime(0) {
+}
+
+// OFFSET: 0x00AB51D0
+// FUNCTION: fn_52322
+bool CWaitTimer::CreateInstance() {
+  if (!g_waitTimer) {
+    g_waitTimer = new (std::nothrow) CWaitTimer();
+    if (g_waitTimer) {
+      if (!g_waitTimer->m_initialized) {
+        delete g_waitTimer;
+        g_waitTimer = nullptr;
+        return false;
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+// OFFSET: 0x00AB5290
+// FUNCTION: fn_52323
+void CWaitTimer::DestroyInstance() {
+  if (g_waitTimer) {
+    delete g_waitTimer;
+    g_waitTimer = nullptr;
+  }
+}
+
+// OFFSET: 0x00AB52B0
+// FUNCTION: fn_52324
+std::uint32_t CWaitTimer::RemainingTime() {
+  this->m_remainingTime = this->m_endTime - timeGetTime();
+  if (this->m_endTime < timeGetTime()) {
+    this->m_remainingTime = 0;
+  }
+  return this->m_remainingTime;
+}
+
+// OFFSET: 0x00AB52E0
+// FUNCTION: fn_52325
+void CWaitTimer::Start(std::uint32_t duration) {
+  if (this->m_remainingTime <= 1) {
+    this->m_duration = duration;
+    this->m_endTime = timeGetTime() + duration;
+  }
 }

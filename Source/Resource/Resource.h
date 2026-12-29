@@ -3,19 +3,7 @@
 
 #include "Archive/PakName.h"
 
-#include <cstddef>
-#include <cstdint>
-
 class CRenderSystemBase;
-
-struct ResourceName {
-  /* 0000 */ std::uint32_t hash;
-  /* 0004 */ char text[252];
-  explicit __declspec(noinline) ResourceName(const char* name = "");
-  __declspec(noinline) void Assign(const char* name);
-  bool operator<(const ResourceName& other) const;
-};
-static_assert(sizeof(ResourceName) == 256);
 
 class CRes {
 public:
@@ -31,16 +19,17 @@ public:
   std::uint32_t Lock();
   std::uint32_t Unlock();
   const char* GetName();
+  void SetName(const char* name, int type);
+  void Touch();
 
   /* 0004 */ std::uint32_t references;
   /* 0008 */ std::uint32_t lastUse;
   /* 000C */ int type;
-  /* 0010 */ ResourceName name;
+  /* 0010 */ myGPack::PakName name;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CRes) == 272);
-static_assert(offsetof(ResourceName, text) == 0x04);
 #endif
 
 // OFFSET: 0x007467C0

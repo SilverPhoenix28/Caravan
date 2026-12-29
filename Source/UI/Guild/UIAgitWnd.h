@@ -4,11 +4,10 @@
 #include "UI/Lists/UIListBox.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-
 class UIAgitMessageBox : public UIFrameWnd {
 public:
   UIAgitMessageBox();
+  ~UIAgitMessageBox() override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
   void InitializeMessageBox(const char* text, int width, int height);
@@ -18,7 +17,11 @@ public:
 
 class UIListBoxAgit : public UIListBox {
 public:
-  using UIListBox::UIListBox;
+  // OFFSET: 0x009540C0
+  // FUNCTION: fn_49682
+  UIListBoxAgit() : UIListBox() {
+  }
+  ~UIListBoxAgit() override;
   void OnCreate(int width, int height) override;
   void OnLBtnDown(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
@@ -27,6 +30,7 @@ public:
 class UIListBoxAgitMenu : public UIListBox {
 public:
   UIListBoxAgitMenu();
+  ~UIListBoxAgitMenu() override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
   void OnLBtnDown(int x, int y) override;

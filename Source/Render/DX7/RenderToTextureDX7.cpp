@@ -1,6 +1,4 @@
-#include "Render/DX7/RenderSystemDX7.h"
 #include "Render/DX7/DeviceOwnerDX7.h"
-#include "Render/Primitives/RenderPrimitive.h"
 #include "Render/DX7/RendererDX7.h"
 #include "Render/Textures/TextureCache.h"
 #include "Render/DX7/TextureDX7.h"
@@ -13,7 +11,8 @@ namespace {
     lcSurfaceaAapter() : surface(nullptr) {
     }
 
-    // INLINED
+    // OFFSET: 0x00813BD0
+    // FUNCTION: fn_52937
     virtual ~lcSurfaceaAapter() {
       if (this->surface) {
         this->surface->Release();
@@ -23,12 +22,6 @@ namespace {
 
     IDirectDrawSurface7* surface;
   };
-}
-
-// OFFSET: 0x00544120
-// FUNCTION: fn_01813
-bool CTextureDX7::CopySurface(IDirectDrawSurface7* source, const RECT* rectangle) {
-  return this->m_surface && SUCCEEDED(this->m_surface->Blt(const_cast<RECT*>(rectangle), source, const_cast<RECT*>(rectangle), DDBLT_WAIT, nullptr));
 }
 
 // OFFSET: 0x00813CA0
@@ -84,7 +77,7 @@ bool CRendererDX7::RenderToTexture(
     if ((g_deviceOwnerDX7 ? g_deviceOwnerDX7->device : nullptr)->BeginScene() == S_OK) {
       for (auto it = primitives.begin(); it != primitives.end(); ++it) {
         this->SetTexture(0, static_cast<CTextureDX7*>((*it)->texture));
-        (*it)->Draw(reinterpret_cast<std::intptr_t>(g_deviceOwnerDX7 ? g_deviceOwnerDX7->device : nullptr));
+        (*it)->Draw(g_deviceOwnerDX7 ? g_deviceOwnerDX7->device : nullptr);
       }
 
       (g_deviceOwnerDX7 ? g_deviceOwnerDX7->device : nullptr)->EndScene();
@@ -98,4 +91,12 @@ bool CRendererDX7::RenderToTexture(
   }
 
   return true;
+}
+
+// OFFSET: 0x00543B00
+// FUNCTION: fn_01807
+CTextureDX7::CTextureDX7(DeviceOwnerDX7& owner) : m_owner(&owner), m_surface(nullptr) {
+  this->m_textureWidth = this->m_width = 1;
+  this->m_textureHeight = this->m_height = 1;
+  this->m_format = TextureFormat::A1R5G5B5;
 }

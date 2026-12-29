@@ -3,9 +3,12 @@
 
 #include "Contents/Actors/GameObject.h"
 #include "Contents/Actors/RenderObjectState.h"
-#include "Utility/Math/Vector3d.h"
 
-#include <cstddef>
+#include <windows.h>
+#include <timeapi.h>
+
+#include "Contents/InstantVar.h"
+#include "Resource/Sprites/ActionResource.h"
 
 struct SpriteColor;
 struct SpriteFrameCell;
@@ -30,13 +33,14 @@ public:
   ~CRenderObject() override;
   void Reset();
   bool OnProcess() override;
-  void SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) override;
+  void
+  SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) override;
   void Render(std::intptr_t argument) override;
 
   virtual void SetRenderInfo(const float* bounds, float x, float y);
 
   virtual void SetTlvert(float x, float y);
-  virtual void SetAction(unsigned animation, int motion, int repeat);
+  virtual void SetAction(int animation, int motion, int repeat);
   virtual void ProcessMotion();
   virtual bool PrepareSprite(
     int layer, int index, float distanceScale, const SpriteFrameCell& cell, float x, float y, const float* position, float scale,
@@ -56,17 +60,20 @@ public:
   virtual std::uint32_t GetStateFlags() {
     return 0;
   }
+  bool EffectVisible() const;
   float Heading(float x, float z, float targetX, float targetZ);
   void Face(float x, float z);
   float CalcDist(float x, float z) const;
   float CalcDist(float x, float y, float z) const;
   bool GetTargetPos(std::uint32_t targetAid, vector3d& targetPos) const;
+  vector3d GetVelocityTo(vector3d to, float speed) const;
   void UpdateTlvertex(const float* matrix);
-  __declspec(noinline) void SetAnimationSpeed(float speed);
+  void SetAnimationSpeed(float speed);
   void SetActionSpeed(float speed);
   float GetMotionActionSpeed(unsigned animation) const;
   float GetScaledActionSpeed(unsigned animation, float scale) const;
   CSprRes* GetSequenceSpriteOverride(int type, int layer);
+  CActRes* GetSequenceActionOverride(int type, int layer);
   void DrawSprite(std::intptr_t argument, bool seasonal, float offset);
   void DrawShadow(std::intptr_t argument, float scale);
   void DrawQuad(const SpriteQuad& quad, const std::uint32_t* palette, int blend, float offsetX, float offsetY, int depthOffset);
@@ -79,18 +86,25 @@ public:
   void SetColor(int alpha, int red, int green, int blue);
   void ModifyArgb(int alpha, int red, int green, int blue);
   void SetSequenceDeadline(std::uint32_t duration);
-  __declspec(noinline) void SetSequenceInterval(unsigned char interval);
+  void SetSequenceInterval(unsigned char interval);
   CSprRes* GetSprite();
-  float GetElapsedFrames();
+  // OFFSET: 0x00CAD9A0
+  // FUNCTION: fn_21056
+  float GetElapsedFrames() {
+    return static_cast<float>(static_cast<double>(timeGetTime() - this->render.motionStartTime) / 24.0);
+  }
   void SetAnimationSequence(
-    unsigned char animation0, unsigned char frame0, unsigned char animation1, unsigned char frame1,
-    unsigned char animation2, unsigned char frame2, unsigned char animation3, unsigned char frame3,
-    unsigned char animation4, unsigned char frame4, int timed, std::uint32_t duration, int loop
+    int animation0, int frame0, int animation1, int frame1, int animation2, int frame2, int animation3, int frame3, int animation4, int frame4,
+    int timed, std::uint32_t duration, int loop
   );
   int HoverHeight();
   void ScaleByPulse(float& scale) const;
+  void ApplySpinAngle(float& angle) const;
+  void ApplyStretch(float& top, float& bottom, float& left, float& right) const;
+  void UpdateDirectionalAnimation();
+  void ConvertPaletteToGray(class CPaletteRes* palette);
   void ScaleByFadePulse(float& scale) const;
-  __declspec(noinline) void DrawPulseOutline(
+  void DrawPulseOutline(
     const SpriteFrameCell& cell, const tagRECT* box, float offset, float bottomRhw, float topRhw,
     const std::uint32_t* palette, const SpriteRleImage* image, std::uint32_t color
   );
@@ -102,10 +116,10 @@ public:
   void SetInstantValue(int key, std::int64_t value);
   int GetInstant(int key) const;
   const char* GetActName();
-  __declspec(noinline) CActRes* GetActRes();
+  const char* GetSpriteName();
+  CActRes* GetActRes();
   void SetFrameSequence(
-    unsigned char animation, unsigned char firstFrame, unsigned char lastFrame, unsigned char finishAnimation,
-    unsigned char finishFrame, int timed, std::uint32_t duration, int loop
+    int animation, int firstFrame, int lastFrame, int finishAnimation, int finishFrame, int timed, std::uint32_t duration, int loop
   );
   void PlayFrameSounds();
 

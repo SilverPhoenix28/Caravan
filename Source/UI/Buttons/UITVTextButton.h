@@ -3,14 +3,12 @@
 
 #include "UI/Buttons/UIButton.h"
 
-#include <cstdint>
-#include <string>
-
 class UITVTextButton : public UIButton {
   friend class UITreeView;
 
 public:
   UITVTextButton();
+  ~UITVTextButton() override;
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
   void OnLBtnDblClk(int x, int y) override;
@@ -40,7 +38,7 @@ protected:
   /* 00D4 */ int m_fontHeight;
   /* 00D8 */ int m_fontFamily;
   /* 00DC */ std::string displayText;
-  /* 00F4 */ int m_value;
+  /* 00F4 */ std::intptr_t m_value;
 };
 
 #endif

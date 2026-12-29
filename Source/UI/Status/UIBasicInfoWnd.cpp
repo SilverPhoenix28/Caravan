@@ -1,26 +1,21 @@
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "Contents/Skin/SkinMgr.h"
-#include "UI/Window/WindowId.h"
+#include "UI/Acceptance/AcceptanceEnums.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Status/UIBasicInfoWnd.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
 
-#include "Client/Mode/CGameMode.h"
 #include "Client/Session/Session.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Jobs/JobId.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Gauges/UIBarGraph.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowBorder.h"
 #include "Contents/Tables/MessageTable.h"
 #include "UI/Items/UIEquipWnd.h"
 #include "UI/Layout/SnapMgr.h"
@@ -29,11 +24,6 @@
 #include "Utility/Text/GroupedInteger.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <functional>
-#include <windows.h>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
@@ -273,7 +263,7 @@ int UIBasicInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
       }
       break;
     case BASICINFO_BUTTON_MERCHANT:
-      if (!g_windowMgr.LookupWindow(WID_MERGEITEMWND) && !g_windowMgr.CloseWindow(WID_MERCHANTITEMWND) && g_session.replayPacketMode > 0) {
+      if (!g_windowMgr.LookupWindow(WID_MERGEITEMWND) && !g_windowMgr.CloseWindow(WID_MERCHANTITEMWND) && g_session.cartType > 0) {
         g_windowMgr.EnsureWindow(WID_MERCHANTITEMWND);
       }
       break;
@@ -297,12 +287,12 @@ int UIBasicInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
       if (!equip) {
         equip = dynamic_cast<UIEquipWnd*>(static_cast<UIFrameWnd*>(g_windowMgr.EnsureWindow(WID_EQUIPWND)));
         if (equip) {
-          equip->m_tabs->SelectTab(0);
+          equip->m_tabs->SelectTab(EQUIPMENT_PAGE_NORMAL);
         }
-      } else if (equip->m_page == 0) {
+      } else if (equip->m_page == EQUIPMENT_PAGE_NORMAL) {
         g_windowMgr.CloseWindow(WID_EQUIPWND);
       } else {
-        equip->m_tabs->SelectTab(0);
+        equip->m_tabs->SelectTab(EQUIPMENT_PAGE_NORMAL);
       }
       break;
     }
@@ -321,7 +311,7 @@ int UIBasicInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
         if (!g_windowMgr.merchantShopMakeWnd && !g_windowMgr.merchantItemMyShopWnd) {
           g_windowMgr.EnsureWindow(WID_CHATROOMMAKEWND);
         } else {
-          g_windowMgr.Confirm(LookupMessage(MSI_CANT_OPEN_STORE_WHILE_CHAT), 0, true, false, 0, "메시지", 280, 120, 0);
+          g_windowMgr.Confirm(LookupMessage(MSI_CANT_OPEN_STORE_WHILE_CHAT), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         }
       }
       break;
@@ -361,12 +351,12 @@ int UIBasicInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
       if (!equip) {
         equip = dynamic_cast<UIEquipWnd*>(static_cast<UIFrameWnd*>(g_windowMgr.EnsureWindow(WID_EQUIPWND)));
         if (equip) {
-          equip->m_tabs->SelectTab(1);
+          equip->m_tabs->SelectTab(EQUIPMENT_PAGE_COSTUME);
         }
-      } else if (equip->m_page == 1) {
+      } else if (equip->m_page == EQUIPMENT_PAGE_COSTUME) {
         g_windowMgr.CloseWindow(WID_EQUIPWND);
       } else {
-        equip->m_tabs->SelectTab(1);
+        equip->m_tabs->SelectTab(EQUIPMENT_PAGE_COSTUME);
       }
       break;
     }
@@ -392,6 +382,16 @@ int UIBasicInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
   }
 
   return 0;
+}
+
+// OFFSET: 0x009974D0
+// FUNCTION: fn_52178
+void UIBasicInfoWnd::DrawHighTier() {
+  if (this->geometry.height == this->collapsedHeight) {
+    this->DrawCollapsed();
+  } else if (this->geometry.height == this->expandedHeight) {
+    this->DrawExpanded();
+  }
 }
 
 // OFFSET: 0x009974F0
@@ -564,8 +564,10 @@ void UIBasicInfoWnd::DrawCollapsed() {
 void UIBasicInfoWnd::OnCreate(int width, int height) {
   this->AddBaseButton();
 
-  UIBitmapButton* minimizeButton = this->AddMinimizeButton("Alt+V, Ctrl+V", 0);
-  minimizeButton->Move(this->geometry.width - 14, 3);
+  {
+    UIBitmapButton* minimizeButton = this->AddMinimizeButton("Alt+V, Ctrl+V", 0);
+    minimizeButton->Move(this->geometry.width - 14, 3);
+  }
 
   this->nameText = new UIStaticText();
   this->nameText->SetSize(this->geometry.width - 20, 15);
@@ -574,23 +576,27 @@ void UIBasicInfoWnd::OnCreate(int width, int height) {
   this->nameText->SetFont(0, 12, 0, 0);
   this->AddChild(this->nameText);
 
-  this->hpBar = new UIBarGraphPlayer();
-  this->hpBar->SetValues(
-    []() -> std::int64_t { return g_session.hp; },
-    []() -> std::int64_t { return g_session.maxHp; }
-  );
-  this->hpBar->SetSize(135, 9);
-  this->hpBar->Move(-100, -100);
-  this->AddChild(this->hpBar);
+  {
+    this->hpBar = new UIBarGraphPlayer();
+    this->hpBar->SetValues(
+      []() -> std::int64_t { return g_session.hp; },
+      []() -> std::int64_t { return g_session.maxHp; }
+    );
+    this->hpBar->SetSize(135, 9);
+    this->hpBar->Move(-100, -100);
+    this->AddChild(this->hpBar);
+  }
 
-  this->spBar = new UIBarGraphPlayer();
-  this->spBar->SetValues(
-    []() -> std::int64_t { return g_session.m_sp; },
-    []() -> std::int64_t { return g_session.m_maxSp; }
-  );
-  this->spBar->SetSize(135, 9);
-  this->spBar->Move(-100, -100);
-  this->AddChild(this->spBar);
+  {
+    this->spBar = new UIBarGraphPlayer();
+    this->spBar->SetValues(
+      []() -> std::int64_t { return g_session.m_sp; },
+      []() -> std::int64_t { return g_session.m_maxSp; }
+    );
+    this->spBar->SetSize(135, 9);
+    this->spBar->Move(-100, -100);
+    this->AddChild(this->spBar);
+  }
 
   this->apBar = new UIBarGraphPlayerAP();
   this->apBar->SetValues(
@@ -653,15 +659,10 @@ void UIBasicInfoWnd::Paint() {
 
 #if defined(RODECOMP_PORT)
   if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true) {
-    if (this->geometry.height == this->collapsedHeight) {
 #else
   if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true) {
-    if (this->geometry.height == this->collapsedHeight) {
 #endif
-      this->DrawCollapsed();
-    } else if (this->geometry.height == this->expandedHeight) {
-      this->DrawExpanded();
-    }
+    this->DrawHighTier();
     return;
   }
 
@@ -752,15 +753,13 @@ void UIBasicInfoWnd::Paint() {
       this->DrawTextAt(offset + x, 36, text, length, 1, 14, 0, 0, 0);
     }
 
-    const int& sp = g_session.m_sp;
-    const int& spMax = g_session.m_maxSp;
-    if (spMax < 0) {
+    if (g_session.m_maxSp < 0) {
       return;
     }
 
-    const std::uint32_t color = static_cast<float>(sp) * 100.0f / static_cast<float>(spMax) < 25.0f ? 255 : 0;
+    const std::uint32_t color = static_cast<float>(g_session.m_sp) * 100.0f / static_cast<float>(g_session.m_maxSp) < 25.0f ? 255 : 0;
     offset += this->TextWidth(text, length, 1, 14, 0, 0);
-    const int spLength = std::sprintf(text, x == 9 ? "SP. %d / %d" : "SP %d / %d", sp, spMax);
+    const int spLength = std::sprintf(text, x == 9 ? "SP. %d / %d" : "SP %d / %d", g_session.m_sp, g_session.m_maxSp);
     this->DrawTextAt(offset + x, 36, text, spLength, 1, 14, color, 0, 0);
   } else if (this->geometry.height == this->expandedHeight) {
     CBitmapRes* background = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\basewin_bg2.bmp")));

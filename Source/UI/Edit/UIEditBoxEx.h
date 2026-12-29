@@ -5,11 +5,6 @@
 #include "UI/Window/UIControl.h"
 
 #include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <functional>
-#include <string>
-#include <vector>
 
 struct EditLine {
   /* 0000 */ std::string text;
@@ -21,8 +16,11 @@ struct EditLine {
 class CUIEditCtrlEx : public UIEditCtrl3 {
 public:
   CUIEditCtrlEx();
+  ~CUIEditCtrlEx() override;
   CUIEditCtrlEx(const CUIEditCtrlEx& other);
   void SetAlignment(int value);
+  void SetTextColor(std::uint32_t color);
+  void SetHighlight(int value);
   void Paint() override;
   void Invalidate() override;
   void SelectAll() override;
@@ -31,9 +29,11 @@ public:
   void UpdateScrollBar() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
 
-
-  __declspec(noinline) void RefreshPlaceholder();
+  void RefreshPlaceholder();
+  void SetPlaceholder(const std::string& value, std::uint32_t color);
   void HandleKeyDown(int key, std::intptr_t lparam);
+  void ResetSelection();
+  int TextAreaWidth() const;
   void ResetDragState();
   void DrawCaret(int x, int y);
   void PaintText() override;
@@ -71,7 +71,9 @@ public:
       : CUIControl(), backgroundColor(0xF7F7F7), borderColor(0xC6C6C6), borderWidth(1), editLeft(0), editTop(0), editRight(0), editBottom(0),
         edit(nullptr), onSubmit() {
   }
+  CUIEditBoxEx(const CUIEditBoxEx& other);
 
+  ~CUIEditBoxEx() override;
   void Resize(int width, int height) override;
   bool IsEditable() override;
   UIWindow* GetEditWindow() override;
@@ -83,6 +85,7 @@ public:
   void SetCursor(std::size_t position);
   int Length();
   void SetAlignment(int value);
+  void SetPlaceholder(const std::string& value, std::uint32_t color);
   void SetBackgroundColor(std::uint32_t color);
   void SetTextColor(std::uint32_t color);
   void SetHighlight(int value);
@@ -93,6 +96,8 @@ public:
   void SetMask(char value);
   void SetText(const std::string& text);
   void SetFocus();
+  void SetDisabled(bool value);
+  void SetTextAlignment(int value);
   void SetOnSubmit(std::function<void()> handler);
 
   /* 0080 */ std::uint32_t backgroundColor;
@@ -105,5 +110,11 @@ public:
   /* 009C */ CUIEditCtrlEx* edit;
   /* 00A0 */ std::function<void()> onSubmit;
 };
+
+// OFFSET: 0x00A63B90
+// FUNCTION: fn_16440
+inline void CUIEditBoxEx::SetOnSubmit(std::function<void()> handler) {
+  this->onSubmit = handler;
+}
 
 #endif

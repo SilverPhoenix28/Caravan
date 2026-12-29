@@ -4,10 +4,7 @@
 #include "Contents/Effects/Particles/EZ2STREffect.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Effects/Particles/Particle.h"
-#include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Contents/World/World.h"
-#include "Utility/Math/AffineMatrix.h"
 
 // OFFSET: 0x00B445D0
 // FUNCTION: fn_46008
@@ -17,7 +14,7 @@ CGlassWall::CGlassWall() : CEffect(EF_GLASSWALL), effect(nullptr) {
 
 // OFFSET: 0x00B44980
 // FUNCTION: fn_45941
-__forceinline void CGlassWall::CloseScreenEffect() {
+void CGlassWall::CloseScreenEffect() {
   if (this->effect) {
     this->effect->Close();
     delete this->effect;
@@ -27,7 +24,7 @@ __forceinline void CGlassWall::CloseScreenEffect() {
 
 // OFFSET: 0x00B44660
 // FUNCTION: fn_46009
-__declspec(noinline) CGlassWall::~CGlassWall() {
+CGlassWall::~CGlassWall() {
   this->CloseScreenEffect();
 }
 
@@ -64,15 +61,16 @@ void CGlassWall::Close() {
 
 // OFFSET: 0x00B447A0
 // FUNCTION: fn_45940
-__forceinline void CGlassWall::OpenScreenEffect() {
+void CGlassWall::OpenScreenEffect() {
   this->effect = new CEZ2STREffect();
   this->effect->SetActor(this->actor);
   this->effect->SetSourceActor(this->sourceActor);
   {
     CEffect* effect = this->effect;
-    effect->position[0] = this->position[0];
-    effect->position[1] = this->position[1];
-    effect->position[2] = this->position[2];
+    constexpr int coordinateCount = sizeof(effect->position) / sizeof(effect->position[0]);
+    for (int i = 0; i < coordinateCount; ++i) {
+      effect->position[i] = this->position[i];
+    }
   }
   this->effect->SetId(this->id);
   this->effect->Open();
@@ -109,7 +107,7 @@ bool CGlassWall::IsAlive() {
 
 // OFFSET: 0x00B44BD0
 // FUNCTION: fn_45942
-__forceinline void CGlassWall::UpdateScreenEffect() {
+void CGlassWall::UpdateScreenEffect() {
   if (this->effect) {
     this->effect->OnProcess();
   }
@@ -122,7 +120,7 @@ static vector3d Sum(const vector3d& left, const vector3d& right) {
 
 // OFFSET: 0x00B44DD0
 // FUNCTION: fn_45943
-__forceinline void CGlassWall::UpdatePanel(CParticle* particle) {
+void CGlassWall::UpdatePanel(CParticle* particle) {
   const int maxAlpha = static_cast<int>(particle->animationValues[3]);
   const int previousAlpha = particle->alpha;
   const int frame = this->frame;
@@ -130,14 +128,14 @@ __forceinline void CGlassWall::UpdatePanel(CParticle* particle) {
   float speed = particle->speedParameter;
   const float angle = speed + particle->animationValues[0];
   if (frame % static_cast<int>(particle->animationValues[4]) == 0) {
-    speed *= g_heightSpeedSign;
+    speed *= -1.0f;
   }
 
   if (frame == static_cast<int>(particle->animationValues[2])) {
     fade = static_cast<float>(-(previousAlpha / (this->effectLifetime - frame)));
   }
 
-  int alpha = static_cast<int>(static_cast<float>(previousAlpha) + fade);
+  int alpha = static_cast<int>(previousAlpha + fade);
   if (static_cast<float>(alpha) < 0.0f) {
     alpha = 0;
   }
@@ -171,7 +169,7 @@ void CGlassWall::OnProcess() {
 
 // OFFSET: 0x00B45070
 // FUNCTION: fn_45944
-__forceinline void CGlassWall::RenderScreenEffect() {
+void CGlassWall::RenderScreenEffect() {
   if (this->effect) {
     this->effect->Render();
   }
@@ -179,7 +177,7 @@ __forceinline void CGlassWall::RenderScreenEffect() {
 
 // OFFSET: 0x00B45080
 // FUNCTION: fn_45945
-__forceinline void CGlassWall::RenderPanel(CParticle* particle) {
+void CGlassWall::RenderPanel(CParticle* particle) {
   const float width = particle->scale;
   const float top = -particle->animationParameter;
   particle->vertices[0].x = 0.0f;

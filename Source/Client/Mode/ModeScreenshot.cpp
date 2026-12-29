@@ -1,4 +1,3 @@
-#include "Client/Mode/ModeScreenshot.h"
 #include "UI/Window/UIEnums.h"
 
 #include "Client/Application/Launcher.h"
@@ -6,16 +5,11 @@
 #include "Client/Session/Session.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
-#include "Render/DeviceContext/DCSurface.h"
-#include "Render/Renderer.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
 
-#include <cstdio>
-#include <cstring>
 #include <direct.h>
 #include <io.h>
-#include <windows.h>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
@@ -113,15 +107,15 @@ void CMode::TakeScreenshot() {
     if (!(_access(directory.c_str(), 0) == 0 || _mkdir(directory.c_str()) == 0)) {
       return;
     }
-    std::string characterName(g_session.m_serverName);
-    SanitizeScreenshotName(characterName);
+    std::string serverName(g_session.m_serverName);
+    SanitizeScreenshotName(serverName);
     SanitizeScreenshotName(this->screenshotName);
     std::string base = directory + std::string("\\") + this->screenshotName + std::string("screen");
     std::string extension(".jpg");
 #if defined(RODECOMP_PORT)
     extension = CaravanScreenshotExtension(extension.c_str());
 #endif
-    base += characterName;
+    base += serverName;
 
     std::string path = base + static_cast<const std::string&>(FormatOwnedString("%03d", g_screenshotIndex++)) + extension;
     while (_access(path.c_str(), 0) == 0) {

@@ -4,10 +4,6 @@
 #include "Contents/Effects/Core/EffectPoint.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveMotion.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Utility/Math/Vector3d.h"
 
 // INLINED
 static void SetParticleIndices(CParticle& particle, int group, int column, int row) {
@@ -23,7 +19,7 @@ CStarEmperorEffect::CStarEmperorEffect() : CEffect(EF_NONE), sphere(), rings() {
 
 // OFFSET: 0x0072BC80
 // FUNCTION: fn_46128
-__declspec(noinline) CStarEmperorEffect::~CStarEmperorEffect() {
+CStarEmperorEffect::~CStarEmperorEffect() {
 }
 
 // INLINED
@@ -35,7 +31,7 @@ static void MatrixMult(vector3d& result, vector3d v, const matrix& m) {
 
 // OFFSET: 0x0072BD80
 // FUNCTION: fn_46129
-__forceinline void CStarEmperorEffect::BuildRings() {
+inline void CStarEmperorEffect::BuildRings() {
   int index[1] = {0};
   int& i = index[0];
   for (; i < 10; ++i) {
@@ -56,8 +52,8 @@ void CStarEmperorEffect::BuildSphere() {
     column = 0;
     const float top = static_cast<float>(row) * 0.16666667f;
     const float bottom = static_cast<float>(row + 1) * 0.16666667f;
-    const float topPitch = (static_cast<float>(row) * 30.0f - g_cameraYawOffset) / 180.0f * 3.141592f;
-    const float bottomPitch = (static_cast<float>(row + 1) * 30.0f - g_cameraYawOffset) / 180.0f * 3.141592f;
+    const float topPitch = (static_cast<float>(row) * 30.0f - 90.0f) / 180.0f * 3.141592f;
+    const float bottomPitch = (static_cast<float>(row + 1) * 30.0f - 90.0f) / 180.0f * 3.141592f;
 
     do {
       CParticle* particle = CreateParticle(&this->positionVector, 1);
@@ -130,15 +126,14 @@ void CStarEmperorEffect::BuildSphere() {
         u3 = right;
       }
       particle->vertices[3].u = u3;
-      float v3 = bottom;
-      if (v3 < 0.0f) {
-        v3 = 0.0f;
-      } else if (v3 > 1.0f) {
-        v3 = 1.0f;
+      auto& vertex3 = particle->vertices[3];
+      if (bottom < 0.0f) {
+        vertex3.v = 0.0f;
+      } else if (bottom > 1.0f) {
+        vertex3.v = 1.0f;
       } else {
-        v3 = bottom;
+        vertex3.v = bottom;
       }
-      particle->vertices[3].v = v3;
 
       matrix corners[4];
       corners[0].MakeXRotation(topPitch);
@@ -271,9 +266,7 @@ void CStarEmperorEffect::UpdateRing(CParticle* particle) {
     }
   }
 
-  particle->position.x = this->position[0];
-  particle->position.y = this->position[1];
-  particle->position.z = this->position[2];
+  particle->position = this->positionVector;
 }
 
 // OFFSET: 0x0072C830
@@ -293,7 +286,7 @@ void CStarEmperorEffect::OnProcess() {
 
 // OFFSET: 0x0072CAA0
 // FUNCTION: fn_46130
-__forceinline void CStarEmperorEffect::UpdateSphereParticle(CParticle* particle) {
+inline void CStarEmperorEffect::UpdateSphereParticle(CParticle* particle) {
   if (particle) {
     const int frame = particle->elapsedFrames;
     int step = frame + 1;
@@ -329,15 +322,13 @@ __forceinline void CStarEmperorEffect::UpdateSphereParticle(CParticle* particle)
       }
     }
 
-    particle->position.x = this->position[0];
-    particle->position.y = this->position[1];
-    particle->position.z = this->position[2];
+    particle->position = this->positionVector;
   }
 }
 
 // OFFSET: 0x0072CC60
 // FUNCTION: fn_46131
-__forceinline void CStarEmperorEffect::RenderRing(CParticle* particle) {
+inline void CStarEmperorEffect::RenderRing(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 0.25f, false, true);
   }
@@ -357,7 +348,7 @@ void CStarEmperorEffect::Render() {
 
 // OFFSET: 0x0072CD60
 // FUNCTION: fn_46132
-__forceinline void CStarEmperorEffect::RenderSphereParticle(CParticle* particle) {
+inline void CStarEmperorEffect::RenderSphereParticle(CParticle* particle) {
   if (particle) {
     particle->Render(false, particle->vertices[0].v, particle->vertices[3].v, particle->vertices[0].u, particle->vertices[3].u, false, true);
   }

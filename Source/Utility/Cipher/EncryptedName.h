@@ -4,11 +4,23 @@
 #include "Utility/Cipher/XorBytes.h"
 
 #include <array>
-#include <cstddef>
-#include <cstdint>
+
+namespace utility {
+
+  template <std::size_t Length, std::uint64_t Key> class Obfuscator;
+
+}
 
 template <std::size_t Length, std::uint64_t Key> class EncryptedName {
 public:
+  // OFFSET: 0x00E281B0
+  // FUNCTION: fn_23949
+  explicit EncryptedName(const utility::Obfuscator<Length, Key>& source) : m_encrypted(true) {
+    for (std::uint64_t index = 0; index < Length; ++index) {
+      this->m_text[index] = source.Data()[index];
+    }
+  }
+
   // INLINED
   explicit EncryptedName(const char (&source)[Length]) : m_encrypted(true) {
     for (std::uint64_t index = 0; index < Length; ++index) {
@@ -34,11 +46,6 @@ public:
     for (std::uint64_t index = 0; index < Length; ++index) {
       this->m_text[index] = 0;
     }
-  }
-
-  // INLINED
-  bool Encrypted() const {
-    return this->m_encrypted;
   }
 
   // OFFSET: 0x00A59FE0
@@ -821,16 +828,20 @@ public:
   // FUNCTION: fn_22792
   // OFFSET: 0x00DC7410
   // FUNCTION: fn_22793
-  const char* Text() {
+  char* Text() {
+    this->Decrypt();
+    return this->m_text;
+  }
+
+  // INLINED
+  void Decrypt() {
     if (this->m_encrypted) {
       utility::XorBytes(this->m_text, Length, Key);
       this->m_encrypted = false;
     }
-
-    return reinterpret_cast<const char*>(this->m_text);
   }
 
-  /* 0000 */ std::uint8_t m_text[Length];
+  /* 0000 */ char m_text[Length];
   bool m_encrypted;
 };
 

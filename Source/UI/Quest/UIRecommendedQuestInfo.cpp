@@ -1,18 +1,27 @@
 #include "UI/Quest/UIRecommendedQuestInfo.h"
-#include "UI/Window/WindowId.h"
+#include "UI/Dialogs/MessageBoxType.h"
 
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Quest/RenewQuestMgr.h"
-#include "Render/Renderer.h"
 #include "UI/Quest/UIRenewQuestWnd.h"
 #include "UI/Text/UIStaticTextControl.h"
 #include "UI/Window/UIRegisterMgr.h"
 #include "UI/Window/UIWindowMgr.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cstring>
 #include <format>
+
+// OFFSET: 0x00A58910
+// FUNCTION: fn_49370
+// OFFSET: 0x00A58A30
+// FUNCTION: fn_16343
+RecommendedQuestInfo::CUIQuestInfo::~CUIQuestInfo() = default;
+
+// OFFSET: 0x00A58970
+// FUNCTION: fn_49371
+// OFFSET: 0x00A58AA0
+// FUNCTION: fn_16344
+CUIRecommendedQuestInfo::~CUIRecommendedQuestInfo() = default;
 
 // OFFSET: 0x00A568E0
 // FUNCTION: fn_16321
@@ -43,7 +52,7 @@ void CUIRecommendedQuestInfo::OnCreate(int width, int height) {
   title->Move(18, 0);
   title->SetText("QUEST");
   title->SetFitText(0);
-  title->SetAlign(0, 6);
+  title->SetAlign(TA_LEFT, TA_CENTER);
   title->SetFont(std::string("Gulim"));
   title->SetFontHeight(13);
   title->SetBold(0);
@@ -77,7 +86,7 @@ void CUIRecommendedQuestInfo::OnCreate(int width, int height) {
   this->titleText->Move(0, 39);
   this->titleText->SetText("");
   this->titleText->SetFitText(0);
-  this->titleText->SetAlign(6, 0);
+  this->titleText->SetAlign(TA_CENTER, TA_TOP);
   this->titleText->SetFont(std::string("Gulim"));
   this->titleText->SetFontHeight(12);
   this->titleText->SetBold(1);
@@ -235,27 +244,6 @@ void CUIScrollWindow::OnInit() {
 
 }
 
-namespace RecommendedQuestInfo {
-
-// OFFSET: 0x00A58640
-// FUNCTION: fn_16339
-CUIQuestInfo::CUIQuestInfo() : CUIControl(), textViewer(nullptr) {
-}
-
-// OFFSET: 0x00A587C0
-// FUNCTION: fn_16341
-CUIScrollWindow::CUIScrollWindow()
-    : CUIControl(), background(nullptr), topImage(nullptr), bottomImage(nullptr), questInfos(), npcSprite(nullptr) {
-}
-
-}
-
-// OFFSET: 0x00A586C0
-// FUNCTION: fn_16340
-CUIRecommendedQuestInfo::CUIRecommendedQuestInfo()
-    : titleBar(nullptr), background(nullptr), titleText(nullptr), scrollWindow(nullptr), closeButton(nullptr) {
-}
-
 // OFFSET: 0x00A56860
 // FUNCTION: fn_16320
 CUIFrameWnd* CreateRecommendedQuestInfo() {
@@ -264,7 +252,7 @@ CUIFrameWnd* CreateRecommendedQuestInfo() {
 
 struct UIRegistration {
   // INLINED
-  __forceinline UIRegistration(int id, std::function<CUIFrameWnd*()> factory) {
+  UIRegistration(int id, std::function<CUIFrameWnd*()> factory) {
     Singleton<CUIRegisterMgr>::GetInstance()->Register(id, factory);
   }
 };
@@ -280,7 +268,7 @@ static void SetCaption(CUIRecommendedQuestInfo* window, const RenewQuestRecommen
 
 // OFFSET: 0x00A58E00
 // FUNCTION: fn_16351
-void CUIRecommendedQuestInfo::SetQuest(unsigned int questId) {
+void CUIRecommendedQuestInfo::SetQuest(unsigned long questId) {
   const auto& quests = g_renewQuestMgr->m_recommendedQuests;
   const auto found = quests.find(questId);
   const unsigned int selectedQuestId = questId;
@@ -310,7 +298,7 @@ inline void CUIScrollWindow::SetQuestNpc(const std::string& sprite, const std::s
 
 // OFFSET: 0x00A58E80
 // FUNCTION: fn_16352
-void CUIScrollWindow::SetQuest(unsigned int questId) {
+void CUIScrollWindow::SetQuest(unsigned long questId) {
   for (CUIQuestInfo* info : this->questInfos) {
     info->textViewer->Clear();
   }
@@ -330,7 +318,7 @@ void CUIScrollWindow::SetQuest(unsigned int questId) {
     this->SetQuestNpc(quest.npcSprite, quest.destinationMap, quest.destinationX, quest.destinationY);
   } else {
     std::string text = std::format("Not found Quest Info = %lu", static_cast<unsigned long>(questId));
-    g_windowMgr.Confirm(text.c_str(), 0, true, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(text.c_str(), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
   }
 }
 

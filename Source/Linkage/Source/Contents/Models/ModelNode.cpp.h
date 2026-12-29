@@ -5,15 +5,13 @@ template <>
 template <>
 inline auto std::_Tree<std::_Tmap_traits<int,ModelTextureTransform,std::less<int>,std::allocator<std::pair<int const ,ModelTextureTransform> >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr>;
 
-#include <map>
-#include "Contents/Models/ModelNode.h"
-#include "Utility/Math/ScalarConversion.h"
-#include <cstring>
-#include <memory>
-#include <vector>
+#include "Contents/Models/ModelActor.h"
+#include "Contents/Effects/Primitives/EffectPrim.h"
+#include "Contents/Map/MapSkyMgr.h"
+#include "Render/Renderer.h"
+#include "Render/Textures/Texture.h"
+#include "Client/Mode/ModeMgr.h"
 
-template __declspec(noinline) std::_Tree_find_result<std::map<int, ModelTextureTransform>::_Mybase::_Nodeptr>
-std::map<int, ModelTextureTransform>::_Mybase::_Find_lower_bound<int>(const int&) const;
 // OFFSET: 0x00AB60B0
 // FUNCTION: fn_17467
 template <>
@@ -21,6 +19,10 @@ std::_Tree<std::_Tmap_traits<int, ModelTextureTransform, std::less<int>, std::al
   const auto scary = this->_Get_scary();
   scary->_Erase_head(this->_Getal());
 }
+
+// OFFSET: 0x00AB62A0
+// FUNCTION: fn_48622
+template std::map<int, ModelTextureTransform>::~map() noexcept;
 
 // OFFSET: 0x00AB62F0
 // FUNCTION: fn_17468

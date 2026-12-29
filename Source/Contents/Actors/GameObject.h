@@ -4,13 +4,12 @@
 #include <cstdint>
 
 class CGameObject {
-  static std::uint64_t s_nextIdentity;
-
 public:
   CGameObject();
   virtual ~CGameObject();
   virtual bool OnProcess();
-  virtual void SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g);
+  virtual void
+  SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g);
   virtual void Render(std::intptr_t argument);
   virtual int Get8Dir(float angle);
   int Get8Dir2(float rot, int flag);

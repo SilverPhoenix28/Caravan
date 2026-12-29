@@ -32,7 +32,7 @@ void UIINT64BarGraph::FillBackground(std::uint32_t color) {
 
 // OFFSET: 0x0089B540
 // FUNCTION: fn_11567
-void UIPetInfoBarGraph::SetValue(int value) {
+void UIPetInfoBarGraph::SetValue(unsigned value) {
   this->percentage = value;
   this->Invalidate();
 }
@@ -40,6 +40,7 @@ void UIPetInfoBarGraph::SetValue(int value) {
 // OFFSET: 0x0088C970
 // FUNCTION: fn_11375
 void UIPetInfoBarGraph::Paint() {
+  constexpr float fullPercentage = 100.0f;
   auto* left = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\gze_bg_left.bmp")));
   auto* middle = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\gze_bg_mid.bmp")));
   auto* right = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\gze_bg_right.bmp")));
@@ -58,7 +59,7 @@ void UIPetInfoBarGraph::Paint() {
     auto* barRight = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\gzeblue_right.bmp")));
     const int fill = static_cast<int>(
       static_cast<float>(this->geometry.width - barRight->image.width - barLeft->image.width) *
-      (static_cast<float>(static_cast<unsigned>(this->percentage)) / 100.0f)
+      (static_cast<float>(this->percentage) / fullPercentage)
     );
     this->DrawBitmap(0, 0, barLeft, true);
     int x = 0;
@@ -78,7 +79,7 @@ UIINT64BarGraph::UIINT64BarGraph() : UIWindow(0), m_current(0), m_maximum(0) {
 
 // OFFSET: 0x00870AD0
 // FUNCTION: fn_45793
-__declspec(noinline) UIINT64BarGraph::~UIINT64BarGraph() = default;
+UIINT64BarGraph::~UIINT64BarGraph() = default;
 
 // OFFSET: 0x0086E1B0
 // FUNCTION: fn_11066
@@ -87,4 +88,8 @@ UIPetInfoBarGraph::UIPetInfoBarGraph() : UIWindow(0), percentage(0) {
 
 // OFFSET: 0x00871550
 // FUNCTION: fn_45794
-__declspec(noinline) UIPetInfoBarGraph::~UIPetInfoBarGraph() = default;
+UIPetInfoBarGraph::~UIPetInfoBarGraph() = default;
+
+// OFFSET: 0x0086FFA0
+// FUNCTION: fn_11097
+UIBarGraph3::~UIBarGraph3() = default;

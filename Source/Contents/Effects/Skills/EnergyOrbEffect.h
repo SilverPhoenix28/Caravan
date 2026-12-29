@@ -3,9 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-#include <vector>
-
 class CParticle;
 
 class CEnergyOrbEffect : public CEffect {
@@ -16,7 +13,7 @@ public:
   void Render() override;
   void Close() override;
   bool IsAlive() override;
-  __forceinline ~CEnergyOrbEffect() override;
+  inline ~CEnergyOrbEffect() override;
 
   void SetCount(int value);
 

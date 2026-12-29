@@ -1,9 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_USERDATA_ACCOUNTLINKEDUSERDATAMGR_H
 #define RAGNAROK_SOURCE_CONTENTS_USERDATA_ACCOUNTLINKEDUSERDATAMGR_H
 
-#include <cstdint>
-#include <string>
-
 #include "Utility/Async/AsyncDiagnostic.h"
 class CRenderSystemBase;
 class CAsyncWorkMgr;
@@ -23,16 +20,17 @@ public:
   static void Shutdown();
   std::string SaveUrl() const;
   std::string LoadUrl() const;
-  __declspec(noinline) void RefreshUrls();
+  void RefreshUrls();
 
   void CompleteLoad(
-    AsyncDiagnostic diagnostic, std::uint32_t accountId, std::string accountName, std::string response
+    AsyncDiagnostic diagnostic, std::uint32_t accountId, std::string worldName, std::string response
   );
-  void Load(std::uint32_t accountId, std::string accountName);
+  void Load(std::uint32_t accountId, std::string worldName);
   void Reset();
   void CompleteSave();
   void Save();
   void ExportUserHotkey(Json::Value& data);
+  void ExportEmotionHotkeys(Json::Value& data);
 
 protected:
   void LoadEmotionHotkeys(Json::Value& data);
@@ -41,7 +39,7 @@ protected:
 
   /* 0004 */ bool m_enabled;
   /* 0008 */ std::uint32_t m_accountId;
-  /* 000C */ std::string m_accountName;
+  /* 000C */ std::string m_worldName;
   /* 0024 */ bool m_loaded;
   /* 0028 */ std::uint32_t m_pendingLoads;
   /* 002C */ std::string m_saveUrl;

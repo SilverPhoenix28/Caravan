@@ -3,10 +3,7 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <map>
-#include <string>
 
 class UIScrollBar;
 
@@ -24,7 +21,7 @@ struct IdListLine {
 
 class UIListBoxID : public UIWindow {
 public:
-  __declspec(noinline) UIListBoxID();
+  UIListBoxID();
   ~UIListBoxID() override;
   void Resize(int width, int height) override;
   void OnCreate(int width, int height) override;
@@ -37,6 +34,8 @@ public:
   virtual void AddLine(const char* text, int id);
   virtual void Clear();
   virtual void Refresh();
+
+  int LineAt(int x, int y) const;
 
   /* 007C */ int backgroundColor[3];
   /* 0088 */ std::map<int, IdListLine> lines;
@@ -56,6 +55,7 @@ public:
 
 class UIListBoxTitle : public UIListBoxID {
 public:
+  ~UIListBoxTitle() override;
   UIListBoxTitle();
   void Paint() override;
 
@@ -65,7 +65,7 @@ public:
 class UIComboBoxID : public UIListBoxID {
 public:
   UIComboBoxID();
-  __declspec(noinline) ~UIComboBoxID() override;
+  ~UIComboBoxID() override;
   void Resize(int width, int height) override;
   void OnCreate(int width, int height) override;
   void Paint() override;

@@ -1,9 +1,5 @@
 #include "Archive/PakRegistry.h"
-#include "File/ResourcePath.h"
 #include "Utility/Hash/GGHashMgr.h"
-
-#include <cstdint>
-#include <vector>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
@@ -14,7 +10,8 @@
 // GLOBAL: gl_24380
 PakRegistry g_pakRegistry;
 
-// INLINED
+// OFFSET: 0x00AE96E0
+// FUNCTION: fn_52712
 PakRegistry::~PakRegistry() {
   for (auto& archive : this->m_archives) {
     delete archive.first;
@@ -96,21 +93,25 @@ bool PakRegistry::Exists(const char* filename, bool looseOnly) const {
     }
   }
 
-  {
-    WIN32_FIND_DATAA information;
-    HANDLE search = FindFirstFileA(filename, &information);
-    if (search == INVALID_HANDLE_VALUE) {
-      return false;
-    }
+  return this->ExistsLoose(filename);
+}
 
-    FindClose(search);
-    return true;
+// OFFSET: 0x00AEA190
+// FUNCTION: fn_52045
+bool PakRegistry::ExistsLoose(const char* filename) const {
+  WIN32_FIND_DATAA information;
+  HANDLE search = FindFirstFileA(filename, &information);
+  if (search == INVALID_HANDLE_VALUE) {
+    return false;
   }
+
+  FindClose(search);
+  return true;
 }
 
 // OFFSET: 0x00AEA1F0
 // FUNCTION: fn_18116
-void PakRegistry::ApplyAuxiliary(const void* data, std::uint32_t size) {
+void PakRegistry::ApplyAuxiliary(std::span<const std::uint8_t> data) {
   std::vector<std::uint8_t> best;
   std::int64_t bestIdentifier = 0;
   for (const auto& archive : this->m_archives) {
@@ -125,7 +126,7 @@ void PakRegistry::ApplyAuxiliary(const void* data, std::uint32_t size) {
 
   if (!best.empty() && bestIdentifier > 0) {
     for (const auto& archive : this->m_archives) {
-      archive.second->ApplyAuxiliary(data, size, best);
+      archive.second->ApplyAuxiliary(data, best);
     }
   }
 }

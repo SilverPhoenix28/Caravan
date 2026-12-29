@@ -3,10 +3,7 @@
 
 #include "Contents/Items/ItemDescription.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <string>
-#include <windows.h>
 
 struct ITEM_INFO;
 
@@ -41,7 +38,6 @@ ItemCardName& FindItemCardName(int id);
 ItemMoveInfo& FindItemMoveInfo(int id, std::map<int, ItemMoveInfo>& values);
 ItemMoveInfo& FindItemMoveInfo(int id);
 bool IsItemCard(int id);
-std::uint32_t __fastcall ItemCardColor(const ITEM_INFO* item);
 std::string ItemDisplayName(int id);
 
 #if defined(_WIN32) && !defined(_WIN64)

@@ -4,9 +4,6 @@
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Items/UIItemBaseWnd.h"
 
-#include <cstddef>
-#include <cstdint>
-
 enum MerchantMirrorMode : int {
   MERCHANT_MIRROR_VENDING = 0,
   MERCHANT_MIRROR_BUYING = 1,
@@ -17,6 +14,7 @@ class UIMerchantMirrorItemWnd : public UIItemBaseWnd {
 public:
   std::vector<unsigned char> GetReplayData() override;
   UIMerchantMirrorItemWnd(int value);
+  ~UIMerchantMirrorItemWnd() override;
   void OnMouseHover(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
   void StoreInfo() override;

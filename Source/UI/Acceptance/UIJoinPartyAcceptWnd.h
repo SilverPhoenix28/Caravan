@@ -1,7 +1,6 @@
 #ifndef RAGNAROK_SOURCE_UI_ACCEPTANCE_UIJOINPARTYACCEPTWND_H
 #define RAGNAROK_SOURCE_UI_ACCEPTANCE_UIJOINPARTYACCEPTWND_H
 
-#include "Contents/Items/ItemInfo.h"
 #include "UI/Window/UIFrameWnd.h"
 
 class UITextViewer;
@@ -19,10 +18,6 @@ public:
 
   /* 00B4 */ std::uint32_t identity;
   /* 00B8 */ UITextViewer* viewer;
-
-protected:
-  void AddChoice(const char* name, int id, int x, int y);
-  void CreateViewer(int width, int height);
 };
 
 // OFFSET: 0x008CA690

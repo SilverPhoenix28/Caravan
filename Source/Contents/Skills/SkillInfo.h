@@ -2,14 +2,10 @@
 #define RAGNAROK_SOURCE_CONTENTS_SKILLS_SKILLINFO_H
 
 #include "Utility/Math/Vector3d.h"
+#include "Utility/Singleton.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <functional>
 #include <map>
-#include <new>
-#include <utility>
-#include <vector>
 
 enum SkillElementSelection : int {
   SKILL_ELEMENT_WATER = 1,
@@ -32,74 +28,38 @@ struct EfstActionMessage {
 
 class CSkillAction {
 public:
-  virtual bool IsSupport() {
-    return false;
-  }
-  virtual int GetSkillCastMotion() {
-    return 8;
-  }
-  virtual int GetSkillAttackMotion() {
-    return 7;
-  }
-  virtual bool KeepSkillAttackMotion(int argument) {
-    return false;
-  }
-  virtual bool IsSkillWithoutMotion() {
-    return false;
-  }
-  virtual bool KeepSkillAttackSpeed() {
-    return false;
-  }
-  virtual bool SuppressSupportSkillArrow() {
-    return false;
-  }
-  virtual bool SuppressAttackSkillArrow() {
-    return false;
-  }
-  virtual void OnSkillCast(int level, CGameActor* source) {
-  }
-  // INLINED
-  virtual void OnTargetSkillCast(CGameActor* source, CGameActor* target, int delay) {
-  }
-  // INLINED
-  virtual void OnGroundSkillCast(int level, CGameActor* source, vector3d position) {
-  }
-  virtual void OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
-  }
-  virtual void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
-  }
-  virtual bool UseGroundSkillLastFrame() {
-    return false;
-  }
-  virtual int GetSkillScopeType() {
-    return 0;
-  }
-  // INLINED
-  virtual void OnSkillHit(CGameActor* source, CGameActor* target, CRenderObject* targetSkill) {
-  }
-  // INLINED
-  virtual void OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex) {
-  }
+  virtual bool IsSupport();
+  virtual int GetSkillCastMotion();
+  virtual int GetSkillAttackMotion();
+  virtual bool KeepSkillAttackMotion(int argument);
+  virtual bool IsSkillWithoutMotion();
+  virtual bool KeepSkillAttackSpeed();
+  virtual bool SuppressSupportSkillArrow();
+  virtual bool SuppressAttackSkillArrow();
+  virtual void OnSkillCast(int level, CGameActor* source);
+  virtual void OnTargetSkillCast(CGameActor* source, CGameActor* target, int delay);
+  virtual void OnGroundSkillCast(int level, CGameActor* source, vector3d position);
+  virtual void OnSkillEffect(int level, CGameActor* source, CGameActor* target);
+  virtual void OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3);
+  virtual bool UseGroundSkillLastFrame();
+  virtual int GetSkillScopeType();
+  virtual void OnSkillHit(CGameActor* source, CGameActor* target, CRenderObject* targetSkill);
+  virtual void OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex);
 };
 
 class CEfstAction {
 public:
-  virtual void OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6) {
-  }
-  virtual void OnEfstEnd(int efstId, int argument2, int argument3, int argument4, CRenderObject* actor) {
-  }
-  virtual void OnEfstUpdate(int efstId, int value, int argument3, int argument4, CRenderObject* actor) {
-  }
+  virtual void OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6);
+  virtual void OnEfstEnd(int efstId, int argument2, int argument3, int argument4, CRenderObject* actor);
+  virtual void OnEfstUpdate(int efstId, int value, int argument3, int argument4, CRenderObject* actor);
   virtual EfstActionMessage GetEfstBeginMessage();
   virtual EfstActionMessage GetEfstEndMessage();
 };
 
 class CSkillObjectAction {
 public:
-  virtual void OnSkillObjectCreate(int argument, CRenderObject* object, CGameActor* source) {
-  }
-  virtual void OnSkillObjectRemove(CRenderObject* object) {
-  }
+  virtual void OnSkillObjectCreate(int argument, CRenderObject* object, CGameActor* source);
+  virtual void OnSkillObjectRemove(CRenderObject* object);
 };
 
 struct EfstActionRegistrar {
@@ -713,7 +673,7 @@ struct SkillInfoEntry {
   }
 
   /* 0000 */ std::uint32_t skillId;
-  /* 0004 */ std::uint32_t requiredLevel;
+  /* 0004 */ std::int32_t requiredLevel;
 };
 
 class CSkillInfo {
@@ -726,7 +686,7 @@ public:
   CSkillInfo& operator=(const CSkillInfo& other) = default;
 
   virtual ~CSkillInfo();
-  __declspec(noinline) static bool IsValid(const CSkillInfo& skill);
+  static bool IsValid(const CSkillInfo& skill);
   // INLINED
   bool IsValid() const {
     return CSkillInfo::IsValid(*this);
@@ -739,6 +699,7 @@ public:
   static const char* DisplayName(int skillId);
   static const char* IdName(int skillId);
   static bool UsesLevel(int skillId);
+  static bool UsesAp(int skillId);
 
   /* 0004 */ std::int32_t available;
   /* 0008 */ std::int32_t id;
@@ -748,16 +709,16 @@ public:
   /* 0018 */ std::uint32_t upgradable;
   /* 001C */ std::uint32_t range;
   /* 0020 */ const char* name;
-  /* 0024 */ std::uint32_t treePosition;
-  /* 0028 */ std::uint32_t maxLevel;
-  /* 002C */ std::uint32_t canPlanLevel;
+  /* 0024 */ std::int32_t treePosition;
+  /* 0028 */ int maxLevel;
+  /* 002C */ std::int32_t canPlanLevel;
   /* 0030 */ std::int16_t learnedLevel;
   /* 0034 */ std::uint32_t apCost;
   /* 0038 */ std::vector<SkillInfoEntry> entries;
 };
 
 // VTABLE: vt_00159
-class CSkillActionMgr {
+class CSkillActionMgr : public Singleton<CSkillActionMgr> {
 public:
   /* 0004 */ std::map<int, std::function<CSkillAction*()>> m_skillActions;
   /* 000C */ std::map<int, std::function<CEfstAction*()>> m_efstActions;
@@ -765,11 +726,18 @@ public:
 
   // INLINED
   __forceinline CSkillActionMgr() = default;
-  virtual ~CSkillActionMgr();
+  // OFFSET: 0x005B00C0
+  // FUNCTION: fn_49263
+  // OFFSET: 0x005AF400
+  // FUNCTION: fn_03325
+  virtual ~CSkillActionMgr() {}
 
   static CSkillActionMgr* GetInstance();
 
-  __declspec(noinline) bool IsSupportAction(int skillId);
+  CSkillAction* CreateSkillAction(int skillId);
+  CEfstAction* CreateEfstAction(int efstId);
+  CSkillObjectAction* CreateSkillObjectAction(int skillId);
+  bool IsSupportAction(int skillId);
   std::pair<bool, int> GetSkillCastMotion(int skillId);
   std::pair<bool, int> GetSkillAttackMotion(int skillId);
   int GetSkillScopeType(int skillId);
@@ -801,7 +769,7 @@ public:
 
 extern CSkillActionMgr* g_skillActionMgr;
 
-void __stdcall Sub7739F0();
+void Sub7739F0();
 bool IsOptionalSelfTargetSkill(int skillId);
 bool HidesUseFailureMessage(int skillId);
 bool IsSupportSkill(int skillId);

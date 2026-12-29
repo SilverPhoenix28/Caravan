@@ -3,9 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-
-class CParticle;
 class CEZ2STRParticle;
 
 class CClimaxEffect : public CEffect {
@@ -19,7 +16,7 @@ public:
   void Close() override;
   bool IsAlive() override;
 
-  /* 00CC */ CParticle* particles[2];
+  /* 00CC */ CEZ2STRParticle* particles[2];
 
 private:
   void PositionEmitter(CEZ2STRParticle* emitter);

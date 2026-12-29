@@ -3,11 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Particles/ParticlePool.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <string>
-#include <vector>
 
 class CParticle;
 
@@ -25,7 +20,10 @@ public:
   virtual void InitParticle(CParticle* particle);
   virtual void UpdateParticle(CParticle* particle);
 
+  int GetSpawnCount();
+  void EmitParticles();
   void MoveParticle(CParticle* particle);
+  void RenderParticle(CParticle* particle);
   void SetCount(int value);
   void SetParticleSpeed(float value);
   // OFFSET: 0x00B7F9C0

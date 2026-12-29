@@ -1,41 +1,33 @@
-#include "UI/Window/WindowId.h"
-#include "Client/Mode/ModeDragState.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Items/UILapineScrollBar.h"
-#include "UI/Window/UIEnums.h"
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
 #include "Script/LuaScript.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Items/UIIngredientInfoWnd.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <new>
-#include <utility>
-#include <vector>
-#include <windows.h>
-#include <timeapi.h>
 
 namespace {
-struct RandomCombineItemPacket {
-  std::int16_t id;
-  std::int16_t length;
-  std::int32_t ingredientId;
+struct RandomCombineMaterial {
+  /* 0000 */ std::uint16_t itemIndex;
+  /* 0002 */ std::uint16_t quantity;
 };
+
+struct RandomCombineItemPacket {
+  /* 0000 */ std::int16_t id;
+  /* 0002 */ std::int16_t length;
+  /* 0004 */ std::int32_t ingredientId;
+};
+
+static_assert(sizeof(RandomCombineMaterial) == 4);
+static_assert(sizeof(RandomCombineItemPacket) == 8);
 }
 
 // OFFSET: 0x005FEFF0
@@ -45,11 +37,24 @@ UILapineBoxWnd::UILapineBoxWnd()
       moveButton(nullptr), ingredientList(nullptr), ingredientId(0), noticeTick(0), noticeDuration(3000), waiting(0) {
 }
 
+// OFFSET: 0x00602580
+// FUNCTION: fn_51952
+UIIngredientInfoWnd* UILapineBox_IngredientListWnd::FindSelected() {
+  for (auto it = this->items.begin(); it != this->items.end(); ++it) {
+    UIIngredientInfoWnd* entry = *it;
+    if (entry->selected == 1) {
+      return entry;
+    }
+  }
+
+  return nullptr;
+}
+
 // OFFSET: 0x006025B0
 // FUNCTION: fn_46616
 bool UILapineBox_IngredientListWnd::TransferIngredient(std::uint32_t id, int quantity) {
   UILapineBoxWnd* box = static_cast<UILapineBoxWnd*>(this->parent);
-  if (box->items.size() < static_cast<std::size_t>(box->maxItems)) {
+  if (box->items.size() < static_cast<std::size_t>(box->needItemCount)) {
     if (this->SendMsg(this, UM_DECITEM, id, 0, 0, 0) >= 0) {
       return static_cast<UILapineBoxWnd*>(this->parent)->AddIngredient(id, quantity);
     }
@@ -163,7 +168,7 @@ void UILapineBoxWnd::OnMouseHover(int x, int y) {
 void UILapineBoxWnd::OnProcess() {
   if (this->waiting == 0) {
     const int count = static_cast<int>(this->items.size());
-    if (this->maxItems == count) {
+    if (this->needItemCount == count) {
       if (this->makeButton->Disabled() == 1) {
         auto* const button = this->makeButton;
         button->SetDisabled(0);
@@ -194,7 +199,7 @@ void UIIngredientInfoWnd::OnRBtnDown(int, int) {
 
 // OFFSET: 0x006024F0
 // FUNCTION: fn_04181
-__declspec(noinline) std::pair<int, int> UILapineBoxWnd::MaterialPosition(int index) {
+std::pair<int, int> UILapineBoxWnd::MaterialPosition(int index) {
   if (index >= 0) {
     const unsigned int count = this->items.size();
     if (count >= static_cast<unsigned int>(index)) {
@@ -214,12 +219,11 @@ __declspec(noinline) std::pair<int, int> UILapineBoxWnd::MaterialPosition(int in
 
 // OFFSET: 0x00602410
 // FUNCTION: fn_04180
-__declspec(noinline) ITEM_INFO UILapineBoxWnd::ReadMaterial(int x, int y) {
-  const ITEM_INFO* first = &this->items[0];
-  for (unsigned int index = 0, count = this->items.size(); index < count; ++index) {
+ITEM_INFO UILapineBoxWnd::ReadMaterial(int x, int y) {
+  for (unsigned int index = 0; index < this->items.size(); ++index) {
     const auto position = this->MaterialPosition(index);
     if (x >= position.first && x <= position.first + 24 && y >= position.second && y <= position.second + 24) {
-      return first[index];
+      return this->items[index];
     }
   }
   return ITEM_INFO(0);
@@ -245,7 +249,10 @@ bool UILapineBox_IngredientListWnd::CanUseIngredient(std::uint32_t identity) {
   }
 
   if (material->quantity > item.quantity) {
-    this->parent->SendMsg(this, UM_RECEIVE_MSG, reinterpret_cast<std::intptr_t>(FormatOwnedString(LookupMessage(MSI_LAPINE_FAIL_NOT_ENOUGH_ITEM_COUNT), material->quantity).c_str()), 0, 0, 0);
+    this->parent->SendMsg(
+      this, UM_RECEIVE_MSG,
+      reinterpret_cast<std::intptr_t>(FormatOwnedString(LookupMessage(MSI_LAPINE_FAIL_NOT_ENOUGH_ITEM_COUNT), material->quantity).c_str()), 0, 0, 0
+    );
     return false;
   }
   if (this->minRefine > item.refiningLevel) {
@@ -262,7 +269,7 @@ bool UILapineBox_IngredientListWnd::CanUseIngredient(std::uint32_t identity) {
 
   if (item.IsEquipment() == true && !item.IsApprenticeItem() && !item.HasSpecialCard()) {
     for (int index = 0; index < item.SlotCount(); ++index) {
-      if (index < 4 && static_cast<int>(item.cards[index]) > 0) {
+      if (index < 4 && item.cards[index] > 0) {
         this->parent->SendMsg(this, UM_RECEIVE_MSG, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_LAPINE_WARNING_HAS_CARD_OR_ENCHANTED)), 0, 0, 0);
         return true;
       }
@@ -332,8 +339,8 @@ int UILapineBoxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std:
 
       for (std::size_t index = 0; index < this->items.size(); ++index) {
         const ITEM_INFO& item = this->items[index];
-        const std::uint16_t material[2] = {static_cast<std::uint16_t>(item.itemIndex), static_cast<std::uint16_t>(item.quantity)};
-        memcpy_s(payload + 8 + index * 4, packet->length, material, sizeof(material));
+        const RandomCombineMaterial material = {static_cast<std::uint16_t>(item.itemIndex), static_cast<std::uint16_t>(item.quantity)};
+        memcpy_s(payload + sizeof(*packet) + index * sizeof(material), packet->length, &material, sizeof(material));
       }
 
       GetRagConnection().Send(packet->length, payload);
@@ -371,7 +378,7 @@ int UILapineBoxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std:
     if (found != this->items.end()) {
       this->items.erase(found);
 
-      if (static_cast<std::size_t>(this->maxItems) > this->items.size()) {
+      if (static_cast<std::size_t>(this->needItemCount) > this->items.size()) {
         auto* button = this->moveButton;
         button->SetDisabled(0);
         button->Invalidate();
@@ -448,7 +455,10 @@ int UILapineBox_IngredientListWnd::SendMsg(UIWindow* sender, int message, std::i
 
     const int need = found->quantity;
     if (need > selected->item.quantity) {
-      this->parent->SendMsg(this, UM_RECEIVE_MSG, reinterpret_cast<std::intptr_t>(FormatOwnedString(LookupMessage(MSI_LAPINE_FAIL_NOT_ENOUGH_ITEM_COUNT), found->quantity).c_str()), 0, 0, 0);
+      this->parent->SendMsg(
+        this, UM_RECEIVE_MSG, reinterpret_cast<std::intptr_t>(FormatOwnedString(LookupMessage(MSI_LAPINE_FAIL_NOT_ENOUGH_ITEM_COUNT), found->quantity).c_str()),
+        0, 0, 0
+      );
       return -1;
     }
 
@@ -522,7 +532,7 @@ void UILapineBoxWnd::SetIngredient(int id) {
 
   this->ingredientList->SendMsg(this, UM_REFRESHITEM, 0, 0, 0, 0);
 
-  g_session.m_hotkeyScript->CallTable("tblLapineDdukddakBox", "get_need_item_count", "d>d", id, &this->maxItems);
+  g_session.m_hotkeyScript->CallTable("tblLapineDdukddakBox", "get_need_item_count", "d>d", id, &this->needItemCount);
 
   const char* source = nullptr;
   g_session.m_hotkeyScript->CallTable("tblLapineDdukddakBox", "get_need_source_string", "d>s", id, &source);
@@ -554,8 +564,7 @@ void UIIngredientInfoWnd::SetIngredientItem(std::uint32_t id) {
 
   {
     std::vector<const char*> breaks;
-    char name[260];
-    std::memset(name, 0, sizeof(name));
+    char name[260] = {};
     char* highlight = nullptr;
     int remaining = sizeof(name);
     char* cursor = name;

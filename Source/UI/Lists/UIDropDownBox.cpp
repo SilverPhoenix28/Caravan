@@ -1,11 +1,4 @@
-#include "Render/DeviceContext/DeviceContext.h"
 #include "UI/Lists/UIDropDownBox.h"
-#include "UI/Navigation/UINavigationV4Wnd.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/WindowBorder.h"
-
-#include <algorithm>
 
 // OFFSET: 0x009E3300
 // FUNCTION: fn_45427
@@ -62,4 +55,3 @@ void CUIDropDownBox::Paint() {
   const std::uint32_t border = 0x00C6C6C6u;
   this->DrawRectOutline(0, 0, this->geometry.width, this->geometry.height, border);
 }
-

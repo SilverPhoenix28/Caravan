@@ -1,10 +1,6 @@
 #pragma once
 
-#include <map>
-
 #include "Contents/Models/ModelNode.h"
-#include "File/File.h"
-#include <vector>
 
 template <>
 // OFFSET: 0x005422E0
@@ -98,8 +94,6 @@ inline auto std::_Tree<std::_Tmap_traits<int,std::vector<ModelTextureKey,std::al
   return _Result;
 }
 
-template __declspec(noinline) void std::vector<ModelRotationKey>::_Umove_if_noexcept(ModelRotationKey*, ModelRotationKey*, ModelRotationKey*);
-
 
 template <>
 template <>
@@ -144,10 +138,8 @@ constexpr auto std::vector<ModelRotationKey,std::allocator<ModelRotationKey> >::
   return _Newvec + _Whereoff;
 }
 
-template __declspec(noinline) ModelTextureKey* std::allocator<ModelTextureKey>::allocate(const std::size_t);
-template __declspec(noinline) void std::vector<ModelTextureKey>::_Umove_if_noexcept(ModelTextureKey*, ModelTextureKey*, ModelTextureKey*);
-template __declspec(noinline) ModelTextureKey* std::vector<ModelTextureKey>::_Umove(ModelTextureKey*, ModelTextureKey*, ModelTextureKey*);
-template __declspec(noinline) void std::vector<ModelTextureKey>::_Change_array(ModelTextureKey* const, const std::size_t, const std::size_t);
+extern template ModelTextureKey* std::allocator<ModelTextureKey>::allocate(const std::size_t);
+extern template void std::vector<ModelTextureKey>::_Change_array(ModelTextureKey* const, const std::size_t, const std::size_t);
 
 
 template <>

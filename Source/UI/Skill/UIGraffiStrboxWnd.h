@@ -1,7 +1,7 @@
 #ifndef RAGNAROK_SOURCE_UI_SKILL_UIGRAFFISTRBOXWND_H
 #define RAGNAROK_SOURCE_UI_SKILL_UIGRAFFISTRBOXWND_H
 
-#include "UI/Window/UIFrameWnd.h"
+#include "UI/Dialogs/UITalkboxTrapInputWnd.h"
 
 class UIEditCtrl;
 
@@ -16,8 +16,8 @@ public:
 protected:
 
 public:
-  int area[4];
-  UIEditCtrl* edit;
+  /* 00B4 */ TalkboxTrapTarget target;
+  /* 00C4 */ UIEditCtrl* edit;
 };
 
 #endif

@@ -1,16 +1,12 @@
 #include "Render/DX9/DeviceOwnerDX9.h"
-#include "Render/DX9/DeviceStateDX9.h"
-#include "Render/Primitives/RenderQueues.h"
 #include "Render/DX9/RendererDX9.h"
-#include "Render/DX9/TextureDX9.h"
 
 #include <algorithm>
-#include <cstdint>
 
 namespace {
   // INLINED
   bool WritesDepth(const RenderCommand& command) {
-    return (command.depthFlags & 0xFFu) != 0 && (command.depthFlags & 0xFF00u) != 0;
+    return command.depthTest != 0 && command.commandMode != 0;
   }
 }
 
@@ -29,7 +25,7 @@ void CRendererDX9::DrawAlphaQueues() {
 
   if (this->twoPass == 1) {
     const auto drawAlphaTested = [this](const DepthPrimitive& entry) {
-      RenderCommand* command = entry.primitive;
+      RenderCommand* command = entry.second;
       this->device->SetRenderState(D3DRS_ALPHAREF, WritesDepth(*command) ? 1 : 240);
       this->device->SetTexture(0, command->texture ? static_cast<CTextureDX9*>(command->texture)->NativeTexture() : nullptr);
       this->DrawPrimitive(command);
@@ -58,7 +54,7 @@ void CRendererDX9::DrawAlphaQueues() {
     this->DrawDepthQueue(true, this->alphaQueue);
   } else {
     const auto drawDepthWriting = [this](const DepthPrimitive& entry) {
-      RenderCommand* command = entry.primitive;
+      RenderCommand* command = entry.second;
       this->device->SetRenderState(D3DRS_ZWRITEENABLE, WritesDepth(*command));
       this->device->SetTexture(0, command->texture ? static_cast<CTextureDX9*>(command->texture)->NativeTexture() : nullptr);
       this->DrawPrimitive(command);

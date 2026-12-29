@@ -5,12 +5,8 @@
 #include "Resource/Bitmap/SkinPalette.h"
 #include "UI/Window/UIWindow.h"
 
-#include <cstddef>
 #include <functional>
 #include <map>
-#include <string>
-#include <string_view>
-#include <utility>
 
 template <class T> class CResPtr {
 public:
@@ -23,6 +19,8 @@ public:
     }
   }
 
+  // OFFSET: 0x009BE5A0
+  // FUNCTION: fn_52503
   ~CResPtr() {
     if (this->m_res) {
       this->m_res->Unlock();
@@ -69,12 +67,15 @@ private:
 
 class CUIControl : public UIWindow {
 public:
-  __declspec(noinline) CBitmapRes* LoadBitmapResource(const std::string& name, bool resolveSkin);
+  CBitmapRes* LoadBitmapResource(const std::string& name, bool resolveSkin);
 
   // INLINED
   CUIControl() : UIWindow(0), hitEnabled(1) {
   }
-  // INLINED
+  // OFFSET: 0x009BFE80
+  // FUNCTION: fn_49272
+  // OFFSET: 0x009C08C0
+  // FUNCTION: fn_13979
   ~CUIControl() override {
   }
   bool CanHitTest() override;
@@ -82,7 +83,7 @@ public:
   void OnLBtnDown(int x, int y) override;
   void OnLBtnDblClk(int x, int y) override;
   void OnMouseMove(int x, int y) override;
-  __declspec(noinline) void OnMouseHover(int x, int y) override;
+  void OnMouseHover(int x, int y) override;
   void ResetCursor(int x, int y) override;
   void OnLBtnUp(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
@@ -93,6 +94,7 @@ public:
   void ApplySkin(bool value) override;
   virtual void LoadSkin(bool value);
 
+  void DrawSkinFrame(int x, int y, int width, int height, unsigned short alpha, const std::string& imagePrefix);
   bool IsPointInside(int x, int y);
   UIWindow* FindChildById(int id);
 
@@ -103,12 +105,17 @@ class CUITabButton;
 
 class CUITab : public CUIControl {
 public:
+  // OFFSET: 0x009F84A0
+  // FUNCTION: fn_51345
+  ~CUITab() override {
+  }
+
   CUITab();
 
   void Paint() override;
 
   CUITabButton* FindButton(UIWindow* page);
-  __declspec(noinline) void Select(CUITabButton* button);
+  void Select(CUITabButton* button);
   void SelectPage(UIWindow* page);
   bool SelectIndex(unsigned int index);
   void SetOnChange(std::function<void(CUITabButton*)> handler);
@@ -138,20 +145,11 @@ public:
   void OnMouseHover(int x, int y) override;
   void OnLBtnDblClk(int x, int y) override;
   void ResetCursor(int x, int y) override;
-  void OnLBtnUp(int argument1, int argument2) override;
+  void OnLBtnUp(int x, int y) override;
   void OnMouseEnter() override;
   void OnMouseLeave() override;
 
-  __declspec(noinline) void SetState(int value);
-  // INLINED
-  __forceinline void SetStateInline(int value) {
-    if (this->state != value) {
-      this->state = value;
-      if (!this->disabled) {
-        this->Invalidate();
-      }
-    }
-  }
+  void SetState(int value);
   void SetOnClick(std::function<void()> handler);
   // INLINED
   void SetTooltip(const std::string& text) {
@@ -166,6 +164,17 @@ public:
   /* 00C8 */ std::function<void()> onHover;
 };
 
+// OFFSET: 0x00A19C60
+// FUNCTION: fn_15346
+inline CUIButton::CUIButton() : CUIControl(), state(0), disabled(0), tooltip(), onClick(), onHover() {
+}
+
+// OFFSET: 0x009D3050
+// FUNCTION: fn_14027
+inline void CUIButton::SetOnClick(std::function<void()> handler) {
+  this->onClick = handler;
+}
+
 class CUITextButton : public CUIButton {
 public:
   CUITextButton();
@@ -179,9 +188,9 @@ public:
   void SetOutline(bool enabled, std::uint32_t color);
   void UpdateText();
   void DrawVerticalLabel();
-  __declspec(noinline) void SetAlign(int horizontal, int vertical);
+  void SetAlign(int horizontal, int vertical);
   void SetOrientation(int value);
-  __declspec(noinline) void SetFitText(bool enabled);
+  void SetFitText(bool enabled);
   void SetBold(unsigned char enabled);
   void SetFontHeight(int height);
   void SetFont(const std::string& name);
@@ -218,6 +227,7 @@ public:
   void LoadSkin(bool resolveSkin) override;
 
   void SetImages(const std::string& normal, const std::string& hover, const std::string& pressed, const std::string& inactive);
+  CBitmapRes* FindImage(const int& state);
 
   /* 0190 */ std::map<int, CResPtr<CBitmapRes>> images;
   /* 0198 */ CResPtr<CBitmapRes> disabledImage;
@@ -251,6 +261,7 @@ public:
 class CUITabButton : public CUIImageTextButton {
 public:
   CUITabButton();
+  ~CUITabButton() override;
   void OnLBtnDown(int x, int y) override;
   void OnLBtnUp(int x, int y) override;
   void OnMouseEnter() override;
@@ -259,7 +270,7 @@ public:
   void LoadSkin(bool resolveSkin) override;
   void ResizeToText(int padding) override;
 
-  __declspec(noinline) void SetSelected(bool selected);
+  void SetSelected(bool selected);
   void SetSkinColors(int normalColumn, int normalRow, int selectedColumn, int selectedRow, int borderColumn, int borderRow);
 
   /* 01C0 */ UIWindow* page;
@@ -277,7 +288,7 @@ class CUIImageButton : public CUIButton {
 public:
   enum InlineInitTag { InlineInit };
   // INLINED
-  __forceinline CUIImageButton(InlineInitTag) : CUIButton(), images(), disabledImage(), transparent(0), imageNames(), disabledName() {}
+  CUIImageButton(InlineInitTag) : CUIButton(), images(), disabledImage(), transparent(0), imageNames(), disabledName() {}
   CUIImageButton();
   ~CUIImageButton() override;
   void Paint() override;
@@ -294,6 +305,7 @@ public:
 
 class CUIStaticImage : public CUIControl {
 public:
+  ~CUIStaticImage() override;
   // OFFSET: 0x009BE0C0
   // FUNCTION: fn_13945
   explicit CUIStaticImage() : CUIControl(), image(), tooltip(), transparent(0), scale(100), imageName() {
@@ -318,6 +330,7 @@ public:
 
 class CUITitleBar : public CUIControl {
 public:
+  ~CUITitleBar() override;
   // INLINED
   explicit CUITitleBar()
       : CUIControl(), resizable(1), left(), middle(), right(), leftName(), middleName(), rightName(), savedParentHeight(), titleText(nullptr),
@@ -331,6 +344,7 @@ public:
   void SetImages(const std::string& left, const std::string& middle, const std::string& right);
   void SetImage(const std::string& name);
   void SetSecondButton(CUIButton* button);
+  void CloseParent();
   void ToggleParentHeight();
   void SetTitle(std::string_view title);
   // INLINED
@@ -355,6 +369,7 @@ class CUIEditCtrl;
 
 class CUIEditBox : public CUIControl {
 public:
+  ~CUIEditBox() override;
   // INLINED
   explicit CUIEditBox()
       : CUIControl(), backgroundColor(0xF7F7F7), borderColor(0xC6C6C6), borderWidth(1), editLeft(0), editTop(0), editRight(0), editBottom(0),
@@ -366,6 +381,7 @@ public:
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
   void SetBackgroundColor(std::uint32_t color);
+  void SetEditFocus();
   void SetBorderColor(std::uint32_t color);
   void SetBorderWidth(int width);
   void SetMaximum(int value);
@@ -373,6 +389,10 @@ public:
   void SetMask(char value);
   void SetText(const std::string& text);
   void SetTextColor(std::uint32_t color);
+  // INLINED
+  void SetOnSubmit(std::function<void()> handler) {
+    this->onSubmit = handler;
+  }
 
   /* 0080 */ std::uint32_t backgroundColor;
   /* 0084 */ std::uint32_t borderColor;
@@ -392,6 +412,7 @@ public:
       : CUIControl(), minWidth(0), minHeight(0), maxWidth(0), maxHeight(0), stepX(1), stepY(1), startPosition{0, 0}, startSize{0, 0},
         deltaX(0), deltaY(0), imageName(), onResize(), image() {
   }
+  ~CUIResizer() override;
 
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
@@ -406,7 +427,6 @@ public:
   void SetOnResize(std::function<void(int, int)> handler) {
     this->onResize = handler;
   }
-
 
   /* 0080 */ CResPtr<CBitmapRes> image;
   /* 0084 */ int minWidth;

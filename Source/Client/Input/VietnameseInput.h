@@ -1,6 +1,12 @@
 #ifndef RAGNAROK_SOURCE_CLIENT_INPUT_VIETNAMESEINPUT_H
 #define RAGNAROK_SOURCE_CLIENT_INPUT_VIETNAMESEINPUT_H
 
+enum VietnameseComposeState : int {
+  VIETNAMESE_COMPOSE_IDLE = 1001,
+  VIETNAMESE_COMPOSE_BASE_PENDING = 1002,
+  VIETNAMESE_COMPOSE_MODIFYING = 1003,
+};
+
 extern unsigned char g_telexToneKeys[6];
 extern unsigned short g_vietLowerChars[74];
 extern unsigned short g_vietUpperChars[74];
@@ -23,7 +29,7 @@ public:
 // VTABLE: vt_01911
 class TELEXInputMode : public CInputMode {
 public:
-  __declspec(noinline) TELEXInputMode();
+  TELEXInputMode();
   int IsModifierKey(char key, int count, char vowel) override;
   int Convert(char key, char vowel, int index) override;
 };
@@ -31,7 +37,7 @@ public:
 // VTABLE: vt_01622
 class VNIInputMode : public CInputMode {
 public:
-  __declspec(noinline) VNIInputMode();
+  VNIInputMode();
   int IsModifierKey(char key, int count, char vowel) override;
   int Convert(char key, char vowel, int index) override;
 };
@@ -42,6 +48,8 @@ public:
   int Release();
   int Compose(char key, unsigned short* output, int* replaced);
   int SetMode(int type);
+  void SetState(int state);
+  int ChangeMode(int type);
   int IsComposeKey(char key);
   void Reset(int resetMode);
 

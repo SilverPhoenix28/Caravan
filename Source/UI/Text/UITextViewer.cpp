@@ -1,29 +1,14 @@
-#include "Render/DeviceContext/DeviceContext.h"
 #include "Contents/Skin/SkinMgr.h"
 #include "UI/Window/UIEnums.h"
-#include "Render/Text/TextContext.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
-#include "UI/Text/ColoredText.h"
-#include "UI/Lists/UIChatHisBox.h"
-#include "UI/Text/TextMarkup.h"
 #include "Contents/Tables/TipBoxTitles.h"
-#include "Network/TextEncoding.h"
 #include "UI/Buttons/UIItemTagButton.h"
 #include "UI/Edit/UIItemTagCtrl.h"
 #include "Utility/Text/FormatString.h"
-#include "UI/Lists/UIScrollBar.h"
-#include "UI/Buttons/UITextButton.h"
-#include "UI/Text/UITextViewer.h"
 #include "UI/Text/UIString.h"
 #include "UI/Achievement/UIAchWnd.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "UI/Dialogs/UINpcEditDialogWnd.h"
 #include "UI/Rodex/UIRodexComposeWnd.h"
-
-#include <algorithm>
-#include <new>
 
 // OFFSET: 0x0086F0A0
 // FUNCTION: fn_11086
@@ -40,6 +25,11 @@ UITextViewer::UITextViewer() : UIListBox(), splitTipLinks(0), outline(0), bold(0
 }
 
 UITextViewer::~UITextViewer() = default;
+
+// OFFSET: 0x0086EF70
+// FUNCTION: fn_51389
+UITextViewEX::UITextViewEX() {
+}
 
 // OFFSET: 0x008872A0
 // FUNCTION: fn_11334
@@ -217,7 +207,7 @@ void UITextViewer::Paint() {
 
   std::uint32_t color = 0;
   const int limit = this->geometry.height / divisor + first;
-  const int end = static_cast<int>(std::min(static_cast<unsigned>(limit), static_cast<unsigned>(this->lines.size())));
+  const int end = static_cast<int>(std::min<std::size_t>(static_cast<unsigned>(limit), this->lines.size()));
 
   int index;
   for (index = 0; index < first; ++index) {
@@ -232,14 +222,16 @@ void UITextViewer::Paint() {
   if (this->plainTextMode == 0) {
     for (index = first; index < end; ++index) {
       if (this->outline != 0) {
-        this->DrawOutlinedColoredText(3, (index - first) * this->lineHeight + 4, this->lines[index].c_str(), static_cast<unsigned>(this->lines[index].size()), color, this->backgroundColor, 0, 12, this->bold);
+        this->DrawOutlinedColoredText(
+          3, (index - first) * this->lineHeight + 4, this->lines[index].c_str(), this->lines[index].size(), color, this->backgroundColor, 0, 12, this->bold
+        );
       } else {
-        this->DrawColoredText(3, (index - first) * this->lineHeight + 4, this->lines[index].c_str(), static_cast<unsigned>(this->lines[index].size()), color, 0, 12, false);
+        this->DrawColoredText(3, (index - first) * this->lineHeight + 4, this->lines[index].c_str(), this->lines[index].size(), color, 0, 12, false);
       }
     }
   } else {
     for (index = first; index < end; ++index) {
-      this->DrawOutlinedText(3, (index - first) * this->lineHeight + 4, this->lines[index].c_str(), static_cast<unsigned>(this->lines[index].size()), 0, 0xFFFFFF, 0, 12, 0, 0);
+      this->DrawOutlinedText(3, (index - first) * this->lineHeight + 4, this->lines[index].c_str(), this->lines[index].size(), 0, 0xFFFFFF, 0, 12, 0, 0);
     }
   }
 }
@@ -262,7 +254,7 @@ void UIItemTagCtrl::AddTagButton(UIWindow* button) {
 // OFFSET: 0x00874E10
 // FUNCTION: fn_11195
 void UIItemTagOnMail::AddTagButton(UIWindow* button) {
-  if (UIWindow* window = static_cast<UIWindow*>(g_windowMgr.rodexComposeWnd)) {
+  if (UIWindow* window = g_windowMgr.rodexComposeWnd) {
     window->AddChild(button);
   }
 }
@@ -270,7 +262,7 @@ void UIItemTagOnMail::AddTagButton(UIWindow* button) {
 // OFFSET: 0x00874E30
 // FUNCTION: fn_11196
 void UIItemTagOnMegaPhone::AddTagButton(UIWindow* button) {
-  if (UIWindow* window = static_cast<UIWindow*>(g_windowMgr.npcTextEditDialogWnd)) {
+  if (UIWindow* window = g_windowMgr.npcTextEditDialogWnd) {
     window->AddChild(button);
   }
 }
@@ -300,14 +292,14 @@ int UITextViewEX::SendMsg(UIWindow* sender, int message, std::intptr_t argument1
     } else if (message == UM_SCROLLVERTPAGEDOWN) {
       this->topLine += this->geometry.height / this->lineHeight - 1;
     } else {
-      this->topLine += static_cast<int>(argument1);
+      this->topLine += argument1;
     }
 
     if (this->topLine < 0) {
       this->topLine = 0;
     }
 
-    if (static_cast<unsigned>(this->topLine) > static_cast<unsigned>(static_cast<int>(this->lineLinks.size()) - this->geometry.height / this->lineHeight + this->bottomMargin)) {
+    if (static_cast<unsigned>(this->topLine) > this->lineLinks.size() - this->geometry.height / this->lineHeight + this->bottomMargin) {
       this->topLine = static_cast<int>(this->lineLinks.size()) - this->geometry.height / this->lineHeight + this->bottomMargin;
     }
 

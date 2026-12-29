@@ -1,40 +1,159 @@
 #include "UI/SelectPackageItemBox/SelectPackageItemBox.h"
 #include "Client/Mode/ModeMessage.h"
-#include "UI/Window/WindowId.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "Client/Input/InputCharset.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Items/SelectPackageItemMgr.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Render/Renderer.h"
 #include "UI/Items/UIGameItem.h"
 #include "UI/Text/UIStaticTextControl.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "Utility/Text/FormatString.h"
+#include "Contents/Effects/Core/CellRangeEffect.h"
+#include "Contents/Effects/Core/EffectTypes.h"
+#include "Contents/Effects/Particles/Particle.h"
 #include "UI/Window/UIRegisterMgr.h"
 #include "Resource/MSGSTRINGID.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
-#include <algorithm>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <iterator>
-#include <new>
+
+// OFFSET: 0x00A68DF0
+// FUNCTION: fn_51263
+CUIGameItemWithNum::~CUIGameItemWithNum() = default;
+
+// OFFSET: 0x00A6F700
+// FUNCTION: fn_49374
+// OFFSET: 0x00A6F7F0
+// FUNCTION: fn_16774
+SelectPackageItemBox::CUIItemInfo::~CUIItemInfo() {
+}
+
+// OFFSET: 0x00A6F750
+// FUNCTION: fn_49376
+// OFFSET: 0x00A6F860
+// FUNCTION: fn_16775
+CUISelectPackageItemBox::~CUISelectPackageItemBox() {
+}
+
+// OFFSET: 0x00A6F7A0
+// FUNCTION: fn_49377
+// OFFSET: 0x00A6F8D0
+// FUNCTION: fn_16776
+SelectPackageItemBox::CUITabInfo::~CUITabInfo() {
+}
+
+// OFFSET: 0x00A6DF80
+// FUNCTION: fn_52421
+template <>
+void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::SelectItem(CUIListItem* item) {
+  if (this->layoutFlag) {
+    return;
+  }
+  for (SelectPackageItemBox::CUIItemInfo* other : this->items) {
+    if (item != other) {
+      other->SetSelected(0);
+    }
+  }
+  item->SetSelected(1);
+  if (item->index == this->selected && this->selectionFlag) {
+    return;
+  }
+  SelectPackageItemBox::CUIItemInfo* selectedItem = dynamic_cast<SelectPackageItemBox::CUIItemInfo*>(item);
+  if (!selectedItem) {
+    return;
+  }
+  this->selected = selectedItem->index;
+  if (this->onSelect && this->selected >= 0 && this->selected < this->data.size()) {
+    auto node = this->data.begin();
+    for (int count = this->selected; count > 0; --count) {
+      ++node;
+    }
+    this->onSelect(selectedItem, *node);
+  }
+}
+
+// OFFSET: 0x00A6E060
+// FUNCTION: fn_52422
+template <>
+void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::SelectItem(CUIListItem* item) {
+  if (this->layoutFlag) {
+    return;
+  }
+  for (SelectPackageItemBox::CUITabInfo* other : this->items) {
+    if (item != other) {
+      other->SetSelected(0);
+    }
+  }
+  item->SetSelected(1);
+  if (item->index == this->selected && this->selectionFlag) {
+    return;
+  }
+  SelectPackageItemBox::CUITabInfo* selectedItem = dynamic_cast<SelectPackageItemBox::CUITabInfo*>(item);
+  if (!selectedItem) {
+    return;
+  }
+  this->selected = selectedItem->index;
+  if (this->onSelect && this->selected >= 0 && this->selected < this->data.size()) {
+    auto node = this->data.begin();
+    for (int count = this->selected; count > 0; --count) {
+      ++node;
+    }
+    this->onSelect(selectedItem, *node);
+  }
+}
+
+// OFFSET: 0x00A69550
+// FUNCTION: fn_52260
+template <>
+std::optional<ITEM_INFO*> CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::SelectedData() {
+  const int index = this->selected;
+  if (index >= 0 && index < this->data.size()) {
+    auto node = this->data.begin();
+    std::advance(node, index);
+    return &*node;
+  }
+  return std::nullopt;
+}
+
+// OFFSET: 0x00A6D100
+// FUNCTION: fn_52261
+template <>
+void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::HighlightItem(CUIListItem* item) {
+  for (SelectPackageItemBox::CUIItemInfo* other : this->items) {
+    other->SetHighlighted(item == other);
+  }
+}
+
+// OFFSET: 0x00A695A0
+// FUNCTION: fn_52262
+template <>
+std::optional<SelectPackageItemBox::CTabInfoData*> CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::SelectedData() {
+  const int index = this->selected;
+  if (index >= 0 && index < this->data.size()) {
+    auto node = this->data.begin();
+    std::advance(node, index);
+    return &*node;
+  }
+  return std::nullopt;
+}
+
+// OFFSET: 0x00A6D150
+// FUNCTION: fn_52263
+template <>
+void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::HighlightItem(CUIListItem* item) {
+  for (SelectPackageItemBox::CUITabInfo* other : this->items) {
+    other->SetHighlighted(item == other);
+  }
+}
 
 // OFFSET: 0x00A684E0
 // FUNCTION: fn_16646
 template <>
 CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::CUIListBoxEx()
-    : CUIControl(), scrollBar(nullptr), itemWidth(0), rowHeight(0), itemX(0), itemY(0), layoutFlag(0), selected(static_cast<unsigned int>(-1)),
+    : CUIControl(), scrollBar(nullptr), itemWidth(0), rowHeight(0), itemX(0), itemY(0), layoutFlag(0), selected(-1),
       selectionFlag(1), rebind(0) {
 }
 
@@ -42,7 +161,7 @@ CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::CUIListBoxEx()
 // FUNCTION: fn_16647
 template <>
 CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::CUIListBoxEx()
-    : CUIControl(), scrollBar(nullptr), itemWidth(0), rowHeight(0), itemX(0), itemY(0), layoutFlag(0), selected(static_cast<unsigned int>(-1)),
+    : CUIControl(), scrollBar(nullptr), itemWidth(0), rowHeight(0), itemX(0), itemY(0), layoutFlag(0), selected(-1),
       selectionFlag(1), rebind(0) {
 }
 
@@ -56,30 +175,6 @@ CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::~CUIListBoxEx() {
 // FUNCTION: fn_16649
 template <>
 CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::~CUIListBoxEx() {
-}
-
-// OFFSET: 0x00A693D0
-// FUNCTION: fn_16659
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::ClearItems() {
-  for (SelectPackageItemBox::CUIItemInfo* item : this->items) {
-    this->RemoveChild(item, 1);
-  }
-
-  this->items.clear();
-  this->selected = static_cast<unsigned int>(-1);
-}
-
-// OFFSET: 0x00A69430
-// FUNCTION: fn_16660
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::ClearItems() {
-  for (SelectPackageItemBox::CUITabInfo* item : this->items) {
-    this->RemoveChild(item, 1);
-  }
-
-  this->items.clear();
-  this->selected = static_cast<unsigned int>(-1);
 }
 
 // OFFSET: 0x00A694F0
@@ -113,350 +208,6 @@ void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabIn
   this->scrollBar->Show(WINDOW_HIDDEN);
   this->scrollBar->SetOnChange([this](int position) { this->OnScroll(position); });
   this->AddChild(this->scrollBar);
-}
-
-// OFFSET: 0x00A6D060
-// FUNCTION: fn_16666
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::Paint() {
-  this->ClearSurface(0xFFFF00FF);
-}
-
-// OFFSET: 0x00A6D070
-// FUNCTION: fn_16667
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::Paint() {
-  this->ClearSurface(0xFFFF00FF);
-}
-
-// OFFSET: 0x00A6D080
-// FUNCTION: fn_16668
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::OnWheel(int value) {
-  if (!this->scrollBar->dragging && this->scrollBar->total > this->scrollBar->visible) {
-    this->scrollBar->OnWheel(value);
-  } else if (this->parent) {
-    this->parent->OnWheel(value);
-  }
-}
-
-// OFFSET: 0x00A6D0C0
-// FUNCTION: fn_16669
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::OnWheel(int value) {
-  if (!this->scrollBar->dragging && this->scrollBar->total > this->scrollBar->visible) {
-    this->scrollBar->OnWheel(value);
-  } else if (this->parent) {
-    this->parent->OnWheel(value);
-  }
-}
-
-// INLINED
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::SelectItem(CUIListItem* item) {
-  if (this->layoutFlag) {
-    return;
-  }
-  for (SelectPackageItemBox::CUIItemInfo* other : this->items) {
-    if (item != other) {
-      other->SetSelected(0);
-    }
-  }
-  item->SetSelected(1);
-  if (item->index == static_cast<int>(this->selected) && this->selectionFlag) {
-    return;
-  }
-  SelectPackageItemBox::CUIItemInfo* selectedItem = dynamic_cast<SelectPackageItemBox::CUIItemInfo*>(item);
-  if (!selectedItem) {
-    return;
-  }
-  this->selected = selectedItem->index;
-  if (this->onSelect && static_cast<int>(this->selected) >= 0 && this->selected < this->data.size()) {
-    auto node = this->data.begin();
-    std::advance(node, static_cast<int>(this->selected));
-    this->onSelect(selectedItem, *node);
-  }
-}
-
-// INLINED
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::SelectItem(CUIListItem* item) {
-  if (this->layoutFlag) {
-    return;
-  }
-  for (SelectPackageItemBox::CUITabInfo* other : this->items) {
-    if (item != other) {
-      other->SetSelected(0);
-    }
-  }
-  item->SetSelected(1);
-  if (item->index == static_cast<int>(this->selected) && this->selectionFlag) {
-    return;
-  }
-  SelectPackageItemBox::CUITabInfo* selectedTab = dynamic_cast<SelectPackageItemBox::CUITabInfo*>(item);
-  if (!selectedTab) {
-    return;
-  }
-  this->selected = selectedTab->index;
-  if (this->onSelect && static_cast<int>(this->selected) >= 0 && this->selected < this->data.size()) {
-    auto node = this->data.begin();
-    std::advance(node, static_cast<int>(this->selected));
-    this->onSelect(selectedTab, *node);
-  }
-}
-
-// OFFSET: 0x00A6D1A0
-// FUNCTION: fn_16670
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::AddNewItem() {
-  if (this->itemWidth <= 0 || this->rowHeight <= 0) {
-    return;
-  }
-
-  const auto end = this->items.end();
-  for (auto it = this->items.begin(); it != end; ++it) {
-    this->RemoveChild(*it, 1);
-  }
-  this->items.clear();
-  this->selected = static_cast<unsigned int>(-1);
-
-  if (this->geometry.height >= this->rowHeight) {
-    unsigned count = static_cast<unsigned>(this->geometry.height / this->rowHeight) + 1;
-    if (this->geometry.height % this->rowHeight >= 2) {
-      ++count;
-    }
-    this->items.resize(count);
-    for (SelectPackageItemBox::CUIItemInfo*& slot : this->items) {
-      SelectPackageItemBox::CUIItemInfo* item = new SelectPackageItemBox::CUIItemInfo();
-      item->SetSize(this->itemWidth, this->rowHeight);
-      item->Show(WINDOW_HIDDEN);
-      item->SetImageResources(this->normalImage, this->hoverImage, this->pressedImage, this->disabledImage);
-      item->SetOnHover([this](CUIListItem* listItem) {
-        for (SelectPackageItemBox::CUIItemInfo* other : this->items) {
-          other->SetHighlighted(other == listItem);
-        }
-      });
-      item->SetOnPress([this](CUIListItem* listItem) {
-        this->SelectItem(listItem);
-      });
-      this->AddChild(item);
-      slot = item;
-    }
-  }
-
-  this->scrollBar->SetTotal(this->geometry.height);
-  this->scrollBar->SetVisible(this->geometry.height);
-}
-
-// OFFSET: 0x00A6D400
-// FUNCTION: fn_16671
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::AddNewItem() {
-  if (this->itemWidth <= 0 || this->rowHeight <= 0) {
-    return;
-  }
-
-  const auto end = this->items.end();
-  for (auto it = this->items.begin(); it != end; ++it) {
-    this->RemoveChild(*it, 1);
-  }
-  this->items.clear();
-  this->selected = static_cast<unsigned int>(-1);
-
-  if (this->geometry.height >= this->rowHeight) {
-    unsigned count = static_cast<unsigned>(this->geometry.height / this->rowHeight) + 1;
-    if (this->geometry.height % this->rowHeight >= 2) {
-      ++count;
-    }
-    this->items.resize(count);
-    for (SelectPackageItemBox::CUITabInfo*& slot : this->items) {
-      SelectPackageItemBox::CUITabInfo* item = new SelectPackageItemBox::CUITabInfo();
-      item->SetSize(this->itemWidth, this->rowHeight);
-      item->Show(WINDOW_HIDDEN);
-      item->SetImageResources(this->normalImage, this->hoverImage, this->pressedImage, this->disabledImage);
-      item->SetOnHover([this](CUIListItem* listItem) {
-        for (SelectPackageItemBox::CUITabInfo* other : this->items) {
-          other->SetHighlighted(other == listItem);
-        }
-      });
-      item->SetOnPress([this](CUIListItem* listItem) {
-        this->SelectItem(listItem);
-      });
-      this->AddChild(item);
-      slot = item;
-    }
-  }
-
-  this->scrollBar->SetTotal(this->geometry.height);
-  this->scrollBar->SetVisible(this->geometry.height);
-}
-
-// OFFSET: 0x00A6D660
-// FUNCTION: fn_16672
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::LoadSkin(bool resolveSkin) {
-  this->normalImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[0], resolveSkin));
-  this->hoverImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[1], resolveSkin));
-  this->pressedImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[2], resolveSkin));
-  this->disabledImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->disabledName, resolveSkin));
-  for (SelectPackageItemBox::CUIItemInfo* item : this->items) {
-    item->SetImageResources(this->normalImage, this->hoverImage, this->pressedImage, this->disabledImage);
-  }
-}
-
-// OFFSET: 0x00A6D870
-// FUNCTION: fn_16673
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::LoadSkin(bool resolveSkin) {
-  this->normalImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[0], resolveSkin));
-  this->hoverImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[1], resolveSkin));
-  this->pressedImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[2], resolveSkin));
-  this->disabledImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->disabledName, resolveSkin));
-  for (SelectPackageItemBox::CUITabInfo* item : this->items) {
-    item->SetImageResources(this->normalImage, this->hoverImage, this->pressedImage, this->disabledImage);
-  }
-}
-
-// OFFSET: 0x00A6DA80
-// FUNCTION: fn_16674
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::Resize(int width, int height) {
-  UIWindow::Resize(width, height);
-  this->AddNewItem();
-  this->scrollBar->Resize(this->scrollBar->geometry.width, height);
-  this->scrollBar->SetTotal(static_cast<int>(this->data.size()) * this->rowHeight + this->itemY);
-  this->scrollBar->SetVisible(this->geometry.height);
-  this->scrollBar->SetPosition(this->scrollBar->position);
-  this->rebind = 1;
-}
-
-// OFFSET: 0x00A6DB00
-// FUNCTION: fn_16675
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::Resize(int width, int height) {
-  UIWindow::Resize(width, height);
-  this->AddNewItem();
-  this->scrollBar->Resize(this->scrollBar->geometry.width, height);
-  this->scrollBar->SetTotal(static_cast<int>(this->data.size()) * this->rowHeight + this->itemY);
-  this->scrollBar->SetVisible(this->geometry.height);
-  this->scrollBar->SetPosition(this->scrollBar->position);
-  this->rebind = 1;
-}
-
-// OFFSET: 0x00A6DB80
-// FUNCTION: fn_16676
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::OnScroll(int position) {
-  if (this->items.empty()) {
-    return;
-  }
-  if (this->data.size() == 0) {
-    for (auto* item : this->items) {
-      item->index = -1;
-      item->Show(WINDOW_HIDDEN);
-    }
-    return;
-  }
-
-  const int first = this->items.front()->index;
-  unsigned int row = position / this->rowHeight;
-  if (first != -1) {
-    if (first < static_cast<int>(row)) {
-      if (row - first < static_cast<unsigned int>(this->items.size())) {
-        std::rotate(this->items.begin(), this->items.begin() + (row - first), this->items.end());
-      }
-    } else if (first > static_cast<int>(row)) {
-      const unsigned int shift = first - row;
-      if (shift < static_cast<unsigned int>(this->items.size())) {
-        std::rotate(this->items.begin(), this->items.end() - shift, this->items.end());
-      }
-    }
-  }
-
-  auto it = this->items.begin();
-  for (int y = this->itemY - position % this->rowHeight; y < this->geometry.height; y += this->rowHeight, ++it, ++row) {
-    if (it == this->items.end() || row >= this->data.size()) {
-      break;
-    }
-    SelectPackageItemBox::CUIItemInfo* item = *it;
-    if (item) {
-      if (this->rebind || row != static_cast<unsigned int>(item->index)) {
-        item->index = row;
-        if (this->binder) {
-          auto node = this->data.begin();
-          std::advance(node, static_cast<int>(row));
-          this->binder(item, *node);
-        }
-      }
-      item->SetSelected(row == this->selected);
-      item->Move(this->itemX, y);
-      item->Show(WINDOW_VISIBLE);
-    }
-  }
-
-  for (const auto end = this->items.end(); it != end; ++it) {
-    auto* const item = *it;
-    item->index = -1;
-    item->Show(WINDOW_HIDDEN);
-  }
-}
-
-// OFFSET: 0x00A6DD80
-// FUNCTION: fn_16677
-template <>
-void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::OnScroll(int position) {
-  if (this->items.empty()) {
-    return;
-  }
-  if (this->data.size() == 0) {
-    for (auto* item : this->items) {
-      item->index = -1;
-      item->Show(WINDOW_HIDDEN);
-    }
-    return;
-  }
-
-  const int first = this->items.front()->index;
-  unsigned int row = position / this->rowHeight;
-  if (first != -1) {
-    if (first < static_cast<int>(row)) {
-      if (row - first < static_cast<unsigned int>(this->items.size())) {
-        std::rotate(this->items.begin(), this->items.begin() + (row - first), this->items.end());
-      }
-    } else if (first > static_cast<int>(row)) {
-      const unsigned int shift = first - row;
-      if (shift < static_cast<unsigned int>(this->items.size())) {
-        std::rotate(this->items.begin(), this->items.end() - shift, this->items.end());
-      }
-    }
-  }
-
-  auto it = this->items.begin();
-  for (int y = this->itemY - position % this->rowHeight; y < this->geometry.height; y += this->rowHeight, ++it, ++row) {
-    if (it == this->items.end() || row >= this->data.size()) {
-      break;
-    }
-    SelectPackageItemBox::CUITabInfo* item = *it;
-    if (item) {
-      if (this->rebind || row != static_cast<unsigned int>(item->index)) {
-        item->index = row;
-        if (this->binder) {
-          auto node = this->data.begin();
-          std::advance(node, static_cast<int>(row));
-          this->binder(item, *node);
-        }
-      }
-      item->SetSelected(row == this->selected);
-      item->Move(this->itemX, y);
-      item->Show(WINDOW_VISIBLE);
-    }
-  }
-
-  for (const auto end = this->items.end(); it != end; ++it) {
-    auto* const item = *it;
-    item->index = -1;
-    item->Show(WINDOW_HIDDEN);
-  }
 }
 
 template <class T, class D> struct ListHighlightCallback {
@@ -512,7 +263,7 @@ void ListSelectCallback<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::operator(
   }
 
   selection->SetSelected(true);
-  if (selection->index == static_cast<int>(list->selected) && list->selectionFlag) {
+  if (selection->index == list->selected && list->selectionFlag) {
     return;
   }
 
@@ -549,7 +300,7 @@ void ListSelectCallback<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::
   }
 
   selection->SetSelected(true);
-  if (selection->index == static_cast<int>(list->selected) && list->selectionFlag) {
+  if (selection->index == list->selected && list->selectionFlag) {
     return;
   }
 
@@ -569,16 +320,6 @@ void ListSelectCallback<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::
   }
 }
 
-// OFFSET: 0x00A6F3F0
-// FUNCTION: fn_16771
-SelectPackageItemBox::CUIItemInfo::CUIItemInfo() : image(nullptr), gameItem(nullptr), nameText(nullptr) {
-}
-
-// OFFSET: 0x00A6F580
-// FUNCTION: fn_16773
-SelectPackageItemBox::CUITabInfo::CUITabInfo() : nameText(nullptr) {
-}
-
 // OFFSET: 0x00A6FBC0
 // FUNCTION: fn_16779
 void CUISelectPackageItemBox::OnCancel() {
@@ -593,7 +334,7 @@ void CUISelectPackageItemBox::OnClickClose() {
 // OFFSET: 0x00A6FBE0
 // FUNCTION: fn_16780
 void CUISelectPackageItemBox::OnOk() {
-  const int index = static_cast<int>(this->tabList->selected);
+  const int index = this->tabList->selected;
   if (index < 0 || static_cast<unsigned int>(index) >= this->tabList->data.size()) {
     return;
   }
@@ -606,31 +347,45 @@ void CUISelectPackageItemBox::OnOk() {
       --count;
     } while (count > 0);
   }
-  const int result = g_windowMgr
-                       .Confirm(FormatOwnedString(LookupMessage(MSI_PACKAGEITEM_SELECT), it->name.c_str()).c_str(), 2, true, false, 0, "메시지", 280, 120, 0);
+  const int result = g_windowMgr.Confirm(
+    FormatOwnedString(LookupMessage(MSI_PACKAGEITEM_SELECT), it->name.c_str()).c_str(), MESSAGE_BOX_YES_NO, true, false, 0, "메시지", 280, 120, 0
+  );
   if (result == ID_YES) {
     g_modeMgr.GetGameMode()->SendMsg(MM_USE_PACKAGEITEM, this->sourceIndex, this->packageId, index, 0);
   }
 }
 
-// OFFSET: 0x00A6FD00
-// FUNCTION: fn_16781
-template <>
-__declspec(noinline) void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::ClearData() {
-  this->data.clear();
-  this->selected = static_cast<unsigned int>(-1);
-  this->UpdateScrollBar();
-}
-
 // OFFSET: 0x00A6FE00
 // FUNCTION: fn_45493
 void CUISelectPackageItemBox::OnClose() {
-  g_windowMgr.CloseWindow(WID_SELECTPACKAGEITEMBOX);
+  this->OnClickClose();
 }
 
 // OFFSET: 0x00A6FE10
 // FUNCTION: fn_16782
 void CUISelectPackageItemBox::OnSelectItem(SelectPackageItemBox::CUIItemInfo*, const ITEM_INFO&) {
+}
+
+// OFFSET: 0x00A6FA60
+// FUNCTION: fn_52346
+template <>
+int CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::EmplaceData(SelectPackageItemBox::CTabInfoData&& value, bool refresh) {
+  this->data.push_back(std::move(value));
+  if (refresh) {
+    this->UpdateScrollBar();
+  }
+  return this->data.size() - 1;
+}
+
+// OFFSET: 0x00A6F940
+// FUNCTION: fn_51407
+template <>
+int CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::AddData(const ITEM_INFO& value, bool refresh) {
+  this->data.push_back(value);
+  if (refresh) {
+    this->UpdateScrollBar();
+  }
+  return this->data.size() - 1;
 }
 
 namespace SelectPackageItemBox {
@@ -658,17 +413,13 @@ void CUITabInfo::OnInit() {
 // FUNCTION: fn_16789
 void CUISelectPackageItemBox::OnSelectTab(SelectPackageItemBox::CUITabInfo*, const SelectPackageItemBox::CTabInfoData& data) {
   this->itemList->ClearData();
-  if (!Singleton<CSelectPackageItemMgr>::s_instance) {
-    Singleton<CSelectPackageItemMgr>::s_instance = new (std::nothrow) CSelectPackageItemMgr;
-  }
-
-  std::optional<std::vector<ITEM_INFO>*> items = Singleton<CSelectPackageItemMgr>::s_instance->FindItems(data.packageId, data.tabIndex);
+  std::optional<std::vector<ITEM_INFO>*> items = CSelectPackageItemMgr::GetInstance()->FindItems(data.packageId, data.tabIndex);
   if (!items) {
     return;
   }
 
   for (const ITEM_INFO& item : **items) {
-    this->itemList->data.push_back(item);
+    this->itemList->AddData(item, false);
   }
 
   this->itemList->UpdateScrollBar();
@@ -697,7 +448,7 @@ void SelectPackageItemBox::CUIItemInfo::OnCreate(int width, int height) {
   this->nameText->Move(45, 5);
   this->nameText->SetText("");
   this->nameText->SetFitText(1);
-  this->nameText->SetAlign(0, 6);
+  this->nameText->SetAlign(TA_LEFT, TA_CENTER);
   // GLOBAL: gl_25125
   this->nameText->SetFont(std::string(OBFUSCATE_SOURCE_TEXT("Gulim", 0xED796785D1DF137FULL)));
   this->nameText->SetFontHeight(12);
@@ -712,10 +463,9 @@ void SelectPackageItemBox::CUIItemInfo::OnCreate(int width, int height) {
 // FUNCTION: fn_45491
 void CUISelectPackageItemBox::OnCreate(int width, int height) {
   this->title = new CUITitleBar();
-  auto& title = this->title;
-  title->SetSize(387, 17);
-  title->Move(0, 0);
-  title->SetImages(
+  this->title->SetSize(387, 17);
+  this->title->Move(0, 0);
+  this->title->SetImages(
     OBFUSCATE_DECRYPT(0xF14F79170939C7F1ULL, OBFUSCATE_SOURCE_ARRAY_CHAR("유저인터페이스\\basic_interface\\titlebar_left.bmp", 0xF14F79170939C7F1ULL)),
     OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\titlebar_mid.bmp", 0xA5FD29D7AB6DC59FULL),
     OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\titlebar_right.bmp", 0xDD3913D5D7F97BE1ULL)
@@ -727,14 +477,14 @@ void CUISelectPackageItemBox::OnCreate(int width, int height) {
   titleText->Move(18, 0);
   titleText->SetText("");
   titleText->SetFitText(0);
-  titleText->SetAlign(0, 6);
+  titleText->SetAlign(TA_LEFT, TA_CENTER);
   titleText->SetFont(OBFUSCATE_SOURCE_TEXT("Gulim", 0x050505679903579BULL));
   titleText->SetFontHeight(12);
   titleText->SetBold(0);
   titleText->SetColor(0);
   titleText->SetShadow(1, 0xFFFFFF);
   titleText->SetOutline(0, 0xFFFFFF);
-  CUITitleBar* titleBar = title;
+  CUITitleBar* titleBar = this->title;
   titleBar->titleText = titleText;
   titleBar->AddChild(titleText);
 
@@ -750,7 +500,7 @@ void CUISelectPackageItemBox::OnCreate(int width, int height) {
     OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_base_on.bmp", 0x23BBD58F8B5FF5C9ULL),
     OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_base_off.bmp", 0xC517FB932D95BB6DULL)
   );
-  title->AddChild(systemButton);
+  this->title->AddChild(systemButton);
 
   CUIImageButton* closeButton = new CUIImageButton();
   closeButton->SetSize(11, 11);
@@ -764,7 +514,7 @@ void CUISelectPackageItemBox::OnCreate(int width, int height) {
     OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_on.bmp", 0x13E33FA1A591AB67ULL),
     OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_off.bmp", 0x17A9E5BF39AD4737ULL)
   );
-  title->SetSecondButton(closeButton);
+  this->title->SetSecondButton(closeButton);
 
   CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>* tabList =
     new CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>();
@@ -797,7 +547,7 @@ void CUISelectPackageItemBox::OnCreate(int width, int height) {
     OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_mid.bmp", 0x75ADC57D87EFBD8FULL),
     OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_down.bmp", 0x2BAD156DE3E1F9D9ULL)
   );
-  this->tabList->AddNewItem();
+  this->tabList->RebuildItems();
   this->AddChild(this->tabList);
 
   CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>* itemList = new CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>();
@@ -830,7 +580,7 @@ void CUISelectPackageItemBox::OnCreate(int width, int height) {
     OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_mid.bmp", 0x9171997D6963C9F7ULL),
     OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_down.bmp", 0x4F99DF03C3EF31B7ULL)
   );
-  this->itemList->AddNewItem();
+  this->itemList->RebuildItems();
   this->AddChild(this->itemList);
 
   this->okButton = new CUIBasicButton();
@@ -864,7 +614,7 @@ void SelectPackageItemBox::CUITabInfo::OnCreate(int width, int height) {
   this->nameText->Move(11, 0);
   this->nameText->SetText("");
   this->nameText->SetFitText(0);
-  this->nameText->SetAlign(0, 6);
+  this->nameText->SetAlign(TA_LEFT, TA_CENTER);
   // GLOBAL: gl_25123
   this->nameText->SetFont(std::string(OBFUSCATE_SOURCE_TEXT("Gulim", 0xE7978FB5A94DD7FDULL)));
   this->nameText->SetFontHeight(12);
@@ -927,18 +677,16 @@ void CUISelectPackageItemBox::Open(int sourceIndex) {
 
   this->packageId = std::atoi(item.itemId.c_str());
   this->title->SetTitle(FindItemDescription(this->packageId).identifiedName);
-  if (!Singleton<CSelectPackageItemMgr>::s_instance) {
-    Singleton<CSelectPackageItemMgr>::s_instance = new (std::nothrow) CSelectPackageItemMgr;
-  }
 
-  auto package = FindPackage(*Singleton<CSelectPackageItemMgr>::s_instance, this->packageId);
-  if (package != Singleton<CSelectPackageItemMgr>::s_instance->m_packages.end()) {
+  CSelectPackageItemMgr* manager = CSelectPackageItemMgr::GetInstance();
+  auto package = FindPackage(*manager, this->packageId);
+  if (package != manager->m_packages.end()) {
     for (const auto& tab : package->second) {
       const std::string& name = tab.second.name;
       const int tabId = tab.first;
       auto* tabList = this->tabList;
       SelectPackageItemBox::CTabInfoData data(this->packageId, tabId, name);
-      tabList->data.push_back(std::move(data));
+      tabList->EmplaceData(std::move(data), false);
     }
     this->tabList->UpdateScrollBar();
   }
@@ -964,7 +712,7 @@ CUIFrameWnd* CreateSelectPackageItemBox() {
 
 struct UIRegistration {
   // INLINED
-  __forceinline UIRegistration(int id, std::function<CUIFrameWnd*()> factory) {
+  UIRegistration(int id, std::function<CUIFrameWnd*()> factory) {
     Singleton<CUIRegisterMgr>::GetInstance()->Register(id, factory);
   }
 };
@@ -973,8 +721,44 @@ struct UIRegistration {
 // FUNCTION: fn_45555
 static UIRegistration s_registered(10033, CreateSelectPackageItemBox);
 
-// OFFSET: 0x00A6F470
-// FUNCTION: fn_16772
-CUISelectPackageItemBox::CUISelectPackageItemBox()
-    : title(nullptr), tabList(nullptr), itemList(nullptr), okButton(nullptr), cancelButton(nullptr), sourceIndex(-1), packageId(0) {
+
+// OFFSET: 0x00B431B0
+// FUNCTION: fn_18876
+void CCellRangeEffect::SetCellTexture(CParticle* particle) {
+  if (!particle) {
+    return;
+  }
+
+  const int frame = (particle->elapsedFrames + particle->columnIndex) / 10 % 3 + 1;
+  std::string name("");
+  switch (this->id) {
+  case EF_KO_ZENKAI_WATER:
+    name = static_cast<const std::string&>(FormatOwnedString("effect\\water-%d.bmp", frame));
+    break;
+  case EF_KO_ZENKAI_LAND:
+    name = static_cast<const std::string&>(FormatOwnedString("effect\\stone-%d.bmp", frame));
+    break;
+  case EF_KO_ZENKAI_FIRE:
+    name = static_cast<const std::string&>(FormatOwnedString("effect\\fire-%d.bmp", frame));
+    break;
+  case EF_KO_ZENKAI_WIND:
+    name = static_cast<const std::string&>(FormatOwnedString("effect\\lightning-%d.bmp", frame));
+    break;
+  case EF_KO_MAKIBISHI:
+    name = "effect\\makibishi.bmp";
+    particle->scale = 2.5f;
+    particle->destinationBlend = 6;
+    break;
+  default:
+    break;
+  }
+
+  if (!name.empty()) {
+    particle->SetTexture(name);
+  }
 }
+
+
+#if !defined(RODECOMP_PORT)
+template std::string::basic_string(const std::string&);
+#endif

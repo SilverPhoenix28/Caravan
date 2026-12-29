@@ -3,8 +3,6 @@
 
 #include <any>
 #include <functional>
-#include <string>
-#include <vector>
 
 class CFile;
 
@@ -20,7 +18,8 @@ public:
   CCommonObject() {
     this->Clear();
   }
-  // INLINED
+  // OFFSET: 0x006D50F0
+  // FUNCTION: fn_52718
   virtual ~CCommonObject() {
     this->Clear();
   }
@@ -33,6 +32,7 @@ public:
 
   void DecodeField(std::string& field, std::vector<std::string>& row, bool force);
 private:
+  int DetectEncoding(const unsigned char* data, unsigned int size) const;
   bool OpenCsv(const char* name, CFile& file);
   std::vector<std::string> ReadCsvRow(CFile& file, char separator);
   /* 0004 */ std::vector<char*> m_buffers;

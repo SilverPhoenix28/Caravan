@@ -3,13 +3,9 @@
 
 #include "UI/Window/UIControl.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <string>
-#include <string_view>
-
 class CUIStaticText : public CUIControl {
 public:
+  ~CUIStaticText() override;
   CUIStaticText();
 
   void OnMouseHover(int x, int y) override;
@@ -23,7 +19,7 @@ public:
   void SetFont(const std::string& name);
   void SetOutline(bool enabled, std::uint32_t color);
   void SetShadow(bool enabled, std::uint32_t color);
-  __declspec(noinline) void SetText(std::string_view value);
+  void SetText(std::string_view value);
   // INLINED
   void SetText(const char* value, std::size_t length) {
     this->SetText(std::string_view(value, length));
@@ -51,6 +47,12 @@ public:
   /* 00F4 */ int textX;
   /* 00F8 */ int textY;
 };
+
+// INLINED
+inline void SetTitleText(CUITitleBar* titleBar, CUIStaticText* text) {
+  titleBar->titleText = text;
+  titleBar->AddChild(text);
+}
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CUIStaticText) == 0xFC);

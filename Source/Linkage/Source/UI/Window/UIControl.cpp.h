@@ -11,74 +11,10 @@ class CUIListItem;
 template <>
 inline std::function<void(CUIListItem*)>& std::function<void(CUIListItem*)>::operator=(const function& _Right);
 
-#include "Client/Mode/CMode.h"
-#include "Client/Session/Session.h"
-#include "UI/Window/UIControl.h"
-#include "UI/Buttons/UIRadioButton.h"
-#include "UI/Buttons/UITextButton.h"
 #include "UI/Lists/UIListBoxTemplate.h"
-#include "UI/Lists/UIThumb.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Contents/Skin/SkinMgr.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/UIPadding.h"
-#include "UI/Text/UIStaticTextControl.h"
-#include "UI/Text/UITextViewerControl.h"
-#include "UI/Lists/UIVScrollBar.h"
-#include "Render/Text/FontCache.h"
-#include "Script/LuaScript.h"
-#include "UI/Text/ColoredText.h"
-#include "UI/Window/UIRegisterMgr.h"
-#include "Client/Input/InputCharset.h"
-#include "Render/Text/TextContext.h"
-#include "File/File.h"
-#include "UI/Window/UIRegisterMgr.h"
-#include "Utility/Text/Base64.h"
-#include "Utility/Threading/NSyncObject.h"
-#include "Render/Renderer.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include "UI/AdventureGuide/UIAdventureGuide.h"
-#include "UI/Window/FrameSkin.h"
-#include "UI/Text/CreateLineInfo.h"
-#include <algorithm>
-#include <cmath>
-#include <new>
-#include <format>
-#include <windows.h>
-
-#include <functional>
-#include <map>
-#include <memory>
-#include "Contents/Items/ItemType.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Buttons/ButtonState.h"
-#include "UI/Layout/SnapMgr.h"
-#include <vector>
 
 extern template std::_Tree_node<std::pair<UIWindow * const,tagPOINT>,void *> * std::_Tree_val<std::_Tree_simple_types<std::pair<UIWindow * const,tagPOINT> > >::_Insert_node(std::_Tree_id<std::_Tree_node<std::pair<UIWindow * const,tagPOINT>,void *> *>,std::_Tree_node<std::pair<UIWindow * const,tagPOINT>,void *> * const) noexcept;
 extern template std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >::_Insert_node(std::_Tree_id<std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> *>,std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * const) noexcept;
-template <>
-// OFFSET: 0x009D7470
-// FUNCTION: fn_14209
-inline void std::_Func_class<CUIFrameWnd *>::_Swap(_Func_class& _Right) noexcept {
-  if (!_Local() && !_Right._Local()) {
-    _Ptrt* _Temp = _Getimpl();
-    _Set(_Right._Getimpl());
-    _Right._Set(_Temp);
-  } else {
-    _Func_class _Temp;
-    _Temp._Reset_move(std::move(*this));
-    _Reset_move(std::move(_Right));
-    _Right._Reset_move(std::move(_Temp));
-  }
-}
-
 template <>
 // OFFSET: 0x009D75D0
 // FUNCTION: fn_14210
@@ -103,24 +39,10 @@ constexpr __declspec(allocator) AdventureGuide::CUIQuestInfo * * std::allocator<
 }
 
 template <>
-// OFFSET: 0x009E1990
-// FUNCTION: fn_14398
-inline unsigned int& std::map<int, unsigned int, std::less<int>, std::allocator<std::pair<int const, unsigned int>>>::operator[](int&& _Keyval) {
-  return _Try_emplace(std::move(_Keyval)).first->_Myval.second;
-}
-
-template <>
 // OFFSET: 0x009E1AA0
 // FUNCTION: fn_14399
 inline CResPtr<CBitmapRes> & std::map<int,CResPtr<CBitmapRes>,std::less<int>,std::allocator<std::pair<int const ,CResPtr<CBitmapRes> > > >::operator[](int && _Keyval) {
   return _Try_emplace(std::move(_Keyval)).first->_Myval.second;
-}
-
-template <>
-// OFFSET: 0x009EC850
-// FUNCTION: fn_14560
-inline unsigned int& std::map<int, unsigned int, std::less<int>, std::allocator<std::pair<int const, unsigned int>>>::operator[](int const& _Keyval) {
-  return _Try_emplace(_Keyval).first->_Myval.second;
 }
 
 template <>
@@ -152,16 +74,14 @@ inline void std::_Tree_val<std::_Tree_simple_types<std::pair<const int,unsigned 
   }
 }
 
-template __declspec(noinline) char* std::allocator<char>::allocate(const std::size_t);
 template <>
 // OFFSET: 0x009C0380
 // FUNCTION: fn_13967
-inline __declspec(noinline) std::function<void(CUIListItem*)>& std::function<void(CUIListItem*)>::operator=(const function& _Right) {
+inline std::function<void(CUIListItem*)>& std::function<void(CUIListItem*)>::operator=(const function& _Right) {
   function(_Right).swap(*this);
   return *this;
 }
-template __declspec(noinline) bool std::_Traits_equal<std::char_traits<char>>(const char* const, std::size_t, const char* const, std::size_t) noexcept;
-template __declspec(noinline) std::map<int, CResPtr<CBitmapRes>>::const_iterator std::map<int, CResPtr<CBitmapRes>>::_Mybase::find(const int&) const;
+template std::map<int, CResPtr<CBitmapRes>>::const_iterator std::map<int, CResPtr<CBitmapRes>>::_Mybase::find(const int&) const;
 template void CUIListBox<AdventureGuide::CUITab>::Resize(int, int);
 template void CUIListBox<AdventureGuide::CUISubTab>::Resize(int, int);
 template void CUIListBoxEx<AdventureGuide::CUITabInfo, Guide_Intro::Contents>::OnScroll(int);
@@ -172,86 +92,15 @@ template void CUIListBox<AdventureGuide::CUISubTab>::Paint();
 template void CUIListBox<AdventureGuide::CUITab>::Paint();
 template void CUIListBox<AdventureGuide::CUISubTab>::OnWheel(int);
 template void CUIListBox<AdventureGuide::CUITab>::OnWheel(int);
-template CUIRegisterMgr* Singleton<CUIRegisterMgr>::GetInstance();
-template __forceinline std::map<int, unsigned int>::_Mybase::~_Tree() noexcept;
-template __forceinline std::map<int, CBitmapRes*>::_Mybase::~_Tree() noexcept;
-template __forceinline void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, unsigned int>>>::_Erase_head(std::allocator<std::_Tree_node<std::pair<const int, unsigned int>, void*>>&) noexcept;
-template __forceinline void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, CBitmapRes*>>>::_Erase_head(std::allocator<std::_Tree_node<std::pair<const int, CBitmapRes*>, void*>>&) noexcept;
-template __forceinline std::map<int, unsigned int>::~map() noexcept;
-template __forceinline std::map<int, CBitmapRes*>::~map() noexcept;
-template __forceinline void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, unsigned int>>>::_Erase_tree(std::allocator<std::_Tree_node<std::pair<const int, unsigned int>, void*>>&, std::_Tree_node<std::pair<const int, unsigned int>, void*>*) noexcept;
-template __forceinline void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, CBitmapRes*>>>::_Erase_tree(std::allocator<std::_Tree_node<std::pair<const int, CBitmapRes*>, void*>>&, std::_Tree_node<std::pair<const int, CBitmapRes*>, void*>*) noexcept;
-template __forceinline bool std::_Func_class<bool, CUITabButton*, CUITabButton*>::operator()(CUITabButton*, CUITabButton*) const;
+template std::map<int, unsigned int>::_Mybase::~_Tree() noexcept;
+template std::map<int, CBitmapRes*>::_Mybase::~_Tree() noexcept;
+template void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, unsigned int>>>::_Erase_head(std::allocator<std::_Tree_node<std::pair<const int, unsigned int>, void*>>&) noexcept;
+template void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, CBitmapRes*>>>::_Erase_head(std::allocator<std::_Tree_node<std::pair<const int, CBitmapRes*>, void*>>&) noexcept;
+template std::map<int, unsigned int>::~map() noexcept;
+template std::map<int, CBitmapRes*>::~map() noexcept;
+template void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, unsigned int>>>::_Erase_tree(std::allocator<std::_Tree_node<std::pair<const int, unsigned int>, void*>>&, std::_Tree_node<std::pair<const int, unsigned int>, void*>*) noexcept;
+template void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, CBitmapRes*>>>::_Erase_tree(std::allocator<std::_Tree_node<std::pair<const int, CBitmapRes*>, void*>>&, std::_Tree_node<std::pair<const int, CBitmapRes*>, void*>*) noexcept;
 
-
-template <>
-// OFFSET: 0x009D6E80
-// FUNCTION: fn_14177
-std::_Tree_val<std::_Tree_simple_types<std::pair<int const,std::function<CUIFrameWnd * __cdecl(void)>>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<int const,std::function<CUIFrameWnd * __cdecl(void)>>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
-  ++_Mysize;
-  const auto _Head = _Myhead;
-  _Newnode->_Parent = _Loc._Parent;
-  if (_Loc._Parent == _Head) {
-    _Head->_Left = _Newnode;
-    _Head->_Parent = _Newnode;
-    _Head->_Right = _Newnode;
-    _Newnode->_Color = _Black;
-    return _Newnode;
-  }
-
-  if (_Loc._Child == _Tree_child::_Right) {
-    _Loc._Parent->_Right = _Newnode;
-    if (_Loc._Parent == _Head->_Right) {
-      _Head->_Right = _Newnode;
-    }
-  } else {
-    _Loc._Parent->_Left = _Newnode;
-    if (_Loc._Parent == _Head->_Left) {
-      _Head->_Left = _Newnode;
-    }
-  }
-
-  for (_Nodeptr _Pnode = _Newnode; _Pnode->_Parent->_Color == _Red;) {
-    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
-      const auto _Parent_sibling = _Pnode->_Parent->_Parent->_Right;
-      if (_Parent_sibling->_Color == _Red) {
-        _Pnode->_Parent->_Color = _Black;
-        _Parent_sibling->_Color = _Black;
-        _Pnode->_Parent->_Parent->_Color = _Red;
-        _Pnode = _Pnode->_Parent->_Parent;
-      } else {
-        if (_Pnode == _Pnode->_Parent->_Right) {
-          _Pnode = _Pnode->_Parent;
-          _Lrotate(_Pnode);
-        }
-
-        _Pnode->_Parent->_Color = _Black;
-        _Pnode->_Parent->_Parent->_Color = _Red;
-        _Rrotate(_Pnode->_Parent->_Parent);
-      }
-    } else {
-      const auto _Parent_sibling = _Pnode->_Parent->_Parent->_Left;
-      if (_Parent_sibling->_Color == _Red) {
-        _Pnode->_Parent->_Color = _Black;
-        _Parent_sibling->_Color = _Black;
-        _Pnode->_Parent->_Parent->_Color = _Red;
-        _Pnode = _Pnode->_Parent->_Parent;
-      } else {
-        if (_Pnode == _Pnode->_Parent->_Left) {
-          _Pnode = _Pnode->_Parent;
-          _Rrotate(_Pnode);
-        }
-
-        _Pnode->_Parent->_Color = _Black;
-        _Pnode->_Parent->_Parent->_Color = _Red;
-        _Lrotate(_Pnode->_Parent->_Parent);
-      }
-    }
-  }
-
-  _Head->_Parent->_Color = _Black;
-  return _Newnode;
-}
 
 template <>
 // OFFSET: 0x009E0BA0
@@ -325,7 +174,7 @@ std::_Tree_val<std::_Tree_simple_types<std::pair<int const,AdventureGuide::CUIPa
 template <>
 // OFFSET: 0x009E2D90
 // FUNCTION: fn_14409
-std::_Tree_val<std::_Tree_simple_types<std::pair<int const,unsigned int>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<int const,unsigned int>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
+inline std::_Tree_val<std::_Tree_simple_types<std::pair<int const,unsigned int>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<int const,unsigned int>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
   ++_Mysize;
   const auto _Head = _Myhead;
   _Newnode->_Parent = _Loc._Parent;
@@ -524,7 +373,7 @@ std::_Tree<std::_Tmap_traits<int, AdventureGuide::CUIPage *, std::less<int>, std
   scary->_Erase_head(this->_Getal());
 }
 
-template __declspec(noinline) std::_Tree<std::_Tmap_traits<int, AdventureGuide::CUIPage*, std::less<int>, std::allocator<std::pair<int const, AdventureGuide::CUIPage*>>, 0>>::~_Tree() noexcept;
+template std::_Tree<std::_Tmap_traits<int, AdventureGuide::CUIPage*, std::less<int>, std::allocator<std::pair<int const, AdventureGuide::CUIPage*>>, 0>>::~_Tree() noexcept;
 
 // OFFSET: 0x009E1200
 // FUNCTION: fn_14393
@@ -537,29 +386,6 @@ inline auto std::_Tree<std::_Tmap_traits<int,CResPtr<CBitmapRes>,std::less<int>,
   while (!_Trynode->_Isnil) {
     _Result._Location._Parent = _Trynode;
     if (_Getcomp()(std::_Tmap_traits<int,CResPtr<CBitmapRes>,std::less<int>,std::allocator<std::pair<int const ,CResPtr<CBitmapRes> > >,0> ::_Kfn(_Trynode->_Myval), _Keyval)) {
-      _Result._Location._Child = std::_Tree_child::_Right;
-      _Trynode = _Trynode->_Right;
-    } else {
-      _Result._Location._Child = std::_Tree_child::_Left;
-      _Result._Bound = _Trynode;
-      _Trynode = _Trynode->_Left;
-    }
-  }
-
-  return _Result;
-}
-
-// OFFSET: 0x009EB0A0
-// FUNCTION: fn_14548
-template <>
-template <>
-inline auto std::_Tree<std::_Tmap_traits<int,tagSIZE,std::less<int>,std::allocator<std::pair<int const ,tagSIZE> >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
-  const auto _Scary = _Get_scary();
-  std::_Tree_find_result<_Nodeptr> _Result{{_Scary->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary->_Myhead};
-  _Nodeptr _Trynode = _Result._Location._Parent;
-  while (!_Trynode->_Isnil) {
-    _Result._Location._Parent = _Trynode;
-    if (_Getcomp()(std::_Tmap_traits<int,tagSIZE,std::less<int>,std::allocator<std::pair<int const ,tagSIZE> >,0> ::_Kfn(_Trynode->_Myval), _Keyval)) {
       _Result._Location._Child = std::_Tree_child::_Right;
       _Trynode = _Trynode->_Right;
     } else {
@@ -623,29 +449,6 @@ inline void std::_List_node<AdventureGuide::CQuestInfo,void *>::_Free_non_head<s
   }
 }
 
-// OFFSET: 0x009BCDD0
-// FUNCTION: fn_13915
-template <>
-template <>
-inline auto std::_Tree<std::_Tmap_traits<int,std::function<CUIFrameWnd * __cdecl(void)>,std::less<int>,std::allocator<std::pair<int const ,std::function<CUIFrameWnd * __cdecl(void)> > >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
-  const auto _Scary = _Get_scary();
-  std::_Tree_find_result<_Nodeptr> _Result{{_Scary->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary->_Myhead};
-  _Nodeptr _Trynode = _Result._Location._Parent;
-  while (!_Trynode->_Isnil) {
-    _Result._Location._Parent = _Trynode;
-    if (_Getcomp()(std::_Tmap_traits<int,std::function<CUIFrameWnd * __cdecl(void)>,std::less<int>,std::allocator<std::pair<int const ,std::function<CUIFrameWnd * __cdecl(void)> > >,0> ::_Kfn(_Trynode->_Myval), _Keyval)) {
-      _Result._Location._Child = std::_Tree_child::_Right;
-      _Trynode = _Trynode->_Right;
-    } else {
-      _Result._Location._Child = std::_Tree_child::_Left;
-      _Result._Bound = _Trynode;
-      _Trynode = _Trynode->_Left;
-    }
-  }
-
-  return _Result;
-}
-
 // OFFSET: 0x009BCCB0
 // FUNCTION: fn_13913
 template <>
@@ -655,52 +458,6 @@ inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,CResPtr<
     _Erase_tree(_Al, _Rootnode->_Right);
     std::allocator<std::_Tree_node<std::pair<int const ,CResPtr<CBitmapRes> >,void *> > ::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
   }
-}
-
-// OFFSET: 0x009EB050
-// FUNCTION: fn_14547
-template <>
-template <>
-inline auto std::_Tree<std::_Tmap_traits<int,tagPOINT,std::less<int>,std::allocator<std::pair<int const ,tagPOINT> >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
-  const auto _Scary = _Get_scary();
-  std::_Tree_find_result<_Nodeptr> _Result{{_Scary->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary->_Myhead};
-  _Nodeptr _Trynode = _Result._Location._Parent;
-  while (!_Trynode->_Isnil) {
-    _Result._Location._Parent = _Trynode;
-    if (_Getcomp()(std::_Tmap_traits<int,tagPOINT,std::less<int>,std::allocator<std::pair<int const ,tagPOINT> >,0> ::_Kfn(_Trynode->_Myval), _Keyval)) {
-      _Result._Location._Child = std::_Tree_child::_Right;
-      _Trynode = _Trynode->_Right;
-    } else {
-      _Result._Location._Child = std::_Tree_child::_Left;
-      _Result._Bound = _Trynode;
-      _Trynode = _Trynode->_Left;
-    }
-  }
-
-  return _Result;
-}
-
-// OFFSET: 0x009EC3E0
-// FUNCTION: fn_14558
-template <>
-template <>
-inline auto std::_Tree<std::_Tmap_traits<int,unsigned int,std::less<int>,std::allocator<std::pair<int const ,unsigned int> >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
-  const auto _Scary = _Get_scary();
-  std::_Tree_find_result<_Nodeptr> _Result{{_Scary->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary->_Myhead};
-  _Nodeptr _Trynode = _Result._Location._Parent;
-  while (!_Trynode->_Isnil) {
-    _Result._Location._Parent = _Trynode;
-    if (_Getcomp()(std::_Tmap_traits<int,unsigned int,std::less<int>,std::allocator<std::pair<int const ,unsigned int> >,0> ::_Kfn(_Trynode->_Myval), _Keyval)) {
-      _Result._Location._Child = std::_Tree_child::_Right;
-      _Trynode = _Trynode->_Right;
-    } else {
-      _Result._Location._Child = std::_Tree_child::_Left;
-      _Result._Bound = _Trynode;
-      _Trynode = _Trynode->_Left;
-    }
-  }
-
-  return _Result;
 }
 
 // OFFSET: 0x009BCD40

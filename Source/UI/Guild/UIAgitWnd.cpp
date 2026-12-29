@@ -2,33 +2,32 @@
 #include "Contents/Skin/SkinMgr.h"
 #include "UI/Guild/UIAgitWnd.h"
 #include "UI/Window/UIEnums.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
 #include "Client/Session/Session.h"
 #include "Contents/Guild/GuildInfo.h"
-#include "Contents/Guild/GuildMgr.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Render/Renderer.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "Script/LuaScript.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstddef>
-#include <cstring>
-#include <windows.h>
 
 enum AgitMenuAction : std::intptr_t {
   AGIT_MENU_MOVE = 0,
   AGIT_MENU_INVEST = 1,
 };
+
+// OFFSET: 0x00954C80
+// FUNCTION: fn_51260
+UIAgitMessageBox::~UIAgitMessageBox() = default;
+
+// OFFSET: 0x00955270
+// FUNCTION: fn_51261
+UIListBoxAgit::~UIListBoxAgit() = default;
 
 // OFFSET: 0x009537B0
 // FUNCTION: fn_12992
@@ -48,7 +47,7 @@ void UIAgitMessageBox::Paint() {
 // FUNCTION: fn_13122
 int UIAgitMessageBox::SendMsg(UIWindow*, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
   if (message == UM_COMMAND) {
-    const int response = static_cast<int>(a);
+    const int response = a;
     this->RecordResponse(response, b, c, d);
     switch (response) {
     case ID_YES:
@@ -174,8 +173,7 @@ int UIListBoxAgitMenu::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
     }
 
     char* agitName = nullptr;
-    GuildInfo* guildInfo = &g_guildInfo;
-    uint16_t agitId = static_cast<uint16_t>(guildInfo->GetAgitId(this->m_agitIndex));
+    uint16_t agitId = static_cast<uint16_t>(g_guildInfo.GetAgitId(this->m_agitIndex));
 
     g_session.m_hotkeyScript->Call("get_agit_name", "d>s", agitId, &agitName);
     if (strnlen(agitName, 256) != 0) {

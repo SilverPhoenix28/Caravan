@@ -4,15 +4,12 @@
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Items/UIItemBaseWnd.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <vector>
-
 class UIStaticText;
 
 class UIMerchantItemShopWnd : public UIItemBaseWnd {
 public:
   UIMerchantItemShopWnd(int value);
+  ~UIMerchantItemShopWnd() override;
   std::vector<unsigned char> GetReplayData() override;
   void StoreInfo() override;
   void OnProcess() override;
@@ -36,7 +33,7 @@ public:
   /* 010C */ int buyingShop;
   /* 0110 */ std::uint32_t startTick;
   /* 0114 */ std::uint32_t duration;
-  /* 0118 */ int footerHeight;
+  /* 0118 */ unsigned int footerHeight;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

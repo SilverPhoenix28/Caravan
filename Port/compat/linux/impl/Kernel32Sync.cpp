@@ -295,6 +295,13 @@ HANDLE CreateThread(LPSECURITY_ATTRIBUTES, SIZE_T stackSize, LPTHREAD_START_ROUT
   return MakeHandle(thread);
 }
 
+// Suspending another running thread has no portable equivalent. The only caller,
+// NThread::Suspend, is never used by the client and treats this as "not suspended".
+DWORD SuspendThread(HANDLE) {
+  SetLastError(kErrorInvalidHandle);
+  return static_cast<DWORD>(-1);
+}
+
 DWORD ResumeThread(HANDLE handle) {
   auto thread = ObjectAs<ThreadObject>(handle);
   if (!thread) {

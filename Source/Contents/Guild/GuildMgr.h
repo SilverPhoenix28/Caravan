@@ -1,8 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_GUILD_GUILDMGR_H
 #define RAGNAROK_SOURCE_CONTENTS_GUILD_GUILDMGR_H
 
-#include <cstddef>
-#include <cstdint>
 #include <map>
 #include <set>
 #include <string>
@@ -15,7 +13,7 @@ class CAsyncWorkMgr;
 
 class CGuild {
 public:
-  __declspec(noinline) CGuild();
+  CGuild();
   virtual ~CGuild();
 
   /* 0004 */ int m_emblemVersion;
@@ -41,14 +39,15 @@ public:
   static void Destroy();
 
   int GetEmblemVersion(std::uint32_t guildId) const;
+  bool CreateEmblemRequestBundle();
+  void RequestEmblem(std::uint32_t guildId);
   std::string GetEmblemFilename(std::uint32_t guildId);
   void SetEmblemVersion(std::uint32_t guildId, int version);
   std::string EmblemFilename(std::uint32_t guild, std::uint32_t revision) const;
   bool IsInvalidEmblem(std::string path) const;
   void MarkInvalidEmblem(std::string path);
   static void StoreEmblem(const void* bytes, std::uint32_t size, std::uint32_t guild, std::uint32_t revision);
-  static void __stdcall ReceiveEmblem(std::uint16_t state, std::uint32_t guild, std::uint32_t revision, const unsigned char* bytes, int size);
-  static __declspec(noinline) void RefreshEmblem(std::uint32_t guild);
+  static void RefreshEmblem(std::uint32_t guild);
   void UpdateEmblemRequests();
 
   /* 0004 */ bool m_initialized;
@@ -56,7 +55,7 @@ public:
   /* 0010 */ CGuildEmblemReqBundle* m_reqBundle;
   /* 0014 */ std::set<std::string> m_invalidEmblems;
   /* 001C */ ReceivedEmblem m_receivedEmblem;
-  /* 0030 */ int m_timeout;
+  /* 0030 */ std::uint32_t m_maxEmblemSize;
 };
 
 extern CGuildMgr* g_guildMgr;
@@ -71,7 +70,7 @@ static_assert(offsetof(CGuildMgr, m_reqBundle) == 0x10);
 static_assert(offsetof(CGuildMgr, m_invalidEmblems) == 0x14);
 static_assert(offsetof(CGuildMgr, m_receivedEmblem) == 0x1C);
 static_assert(offsetof(CGuildMgr, m_receivedEmblem) + offsetof(CGuildMgr::ReceivedEmblem, data) == 0x24);
-static_assert(offsetof(CGuildMgr, m_timeout) == 0x30);
+static_assert(offsetof(CGuildMgr, m_maxEmblemSize) == 0x30);
 #endif
 
 #endif

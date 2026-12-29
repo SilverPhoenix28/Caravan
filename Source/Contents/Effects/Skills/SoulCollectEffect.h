@@ -3,7 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
 #include <list>
 
 class CParticle;
@@ -19,7 +18,9 @@ public:
   bool IsAlive() override;
 
 private:
-  __forceinline void AddParticlePair();
+  void AddParticlePair();
+  void RemoveParticlePair();
+  void UpdateParticle(CParticle* particle);
   void RenderParticle(CParticle* particle);
 
 public:

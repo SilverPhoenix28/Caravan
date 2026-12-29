@@ -1,20 +1,15 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_EFFECTS_PARTICLES_EZ2STREFFECT_H
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_PARTICLES_EZ2STREFFECT_H
 
-#include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <string>
 
 class CGameActor;
 
 class CEZ2STREffect : public CEffect {
 public:
   CEZ2STREffect();
-  void SetRenderFunc(ParticleSubmit argument) override;
+  ~CEZ2STREffect() override;
+  void SetRenderFunc(ParticleSubmit submit) override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
@@ -22,14 +17,14 @@ public:
   bool IsAlive() override;
   void InitEvents() override;
   void AdvanceFrame(float speed) override;
-  void SetLifeTime(int argument) override;
-  void SetRepeat(int argument) override;
-  void SetDelay(int argument) override;
-  void SetAngle(float argument) override;
-  void SetResource(std::intptr_t argument) override;
-  void SetFlags(int argument) override;
-  void SetScale(float argument) override;
-  void SetAlpha(float argument) override;
+  void SetLifeTime(int lifeTime) override;
+  void SetRepeat(int repeat) override;
+  void SetDelay(int delay) override;
+  void SetAngle(float angle) override;
+  void SetResource(const char* name) override;
+  void SetFlags(int flags) override;
+  void SetScale(float scale) override;
+  void SetAlpha(float alpha) override;
   void SetWindowOffset(vector3d offset, int attachToWindow, int windowId) override;
   vector3d GetWindowOffset() override;
   int GetFrame() override;
@@ -37,6 +32,7 @@ public:
   bool IsVisible() override;
   virtual void InitParticle(CEZ2STRParticle* particle, int id);
 
+  void SetScreenShift(float x, float y);
   bool ApplyHeadOffset(CEZ2STRParticle* particle);
   void ProcessParticle(CEZ2STRParticle* particle);
   void RenderParticle(CEZ2STRParticle* particle);

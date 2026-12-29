@@ -4,7 +4,7 @@
 
 struct PathCell;
 template <>
-__declspec(noinline) constexpr auto std::vector<PathCell,std::allocator<PathCell> >::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) -> pointer;
+constexpr auto std::vector<PathCell,std::allocator<PathCell> >::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) -> pointer;
 
 #include <map>
 #include "Contents/Movement/MovementRouteInterpolation.h"
@@ -26,12 +26,7 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 
   return *this;
 }
-template __declspec(noinline) std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<int const,PathNode *>>>,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<int const,PathNode *>>>,std::_Iterator_base0>::operator++() noexcept;
-
-#include <map>
-#include "Contents/Movement/TerrainPathSearch.h"
-#include "Utility/Math/AffineMatrix.h"
-#include <vector>
+extern template std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<int const,PathNode *>>>,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<int const,PathNode *>>>,std::_Iterator_base0>::operator++() noexcept; 
 
 template <>
 // OFFSET: 0x00AD8080
@@ -40,8 +35,7 @@ inline std::map<int, PathNode*>::_Mybase::~_Tree() noexcept {
   const auto scary = this->_Get_scary();
   scary->_Erase_head(this->_Getal());
 }
-template __declspec(noinline) std::map<int, PathNode*>::_Mybase::~_Tree() noexcept;
-
+extern template std::map<int, PathNode*>::_Mybase::~_Tree() noexcept; 
 
 template <>
 template <>
@@ -72,15 +66,4 @@ constexpr void std::vector<PathCell,std::allocator<PathCell> >::_Resize_realloca
   _CATCH_END
 
   _Change_array(_Newvec, _Newsize, _Newcapacity);
-}
-
-#include "Contents/Movement/MovementRouteInterpolation.h"
-#include "Contents/Movement/TerrainPathSearch.h"
-#include "Utility/Math/AffineMatrix.h"
-
-template <>
-// OFFSET: 0x00ADA340
-// FUNCTION: fn_17897
-__declspec(noinline) constexpr auto std::vector<PathCell,std::allocator<PathCell> >::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) -> pointer {
-  return std::_Uninitialized_value_construct_n(_Dest, _Count, _Getal());
 }

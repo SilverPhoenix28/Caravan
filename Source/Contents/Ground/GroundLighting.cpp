@@ -6,17 +6,7 @@
 #include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Contents/Map/MapSkyMgr.h"
 #include "Render/DX9/RendererDX9.h"
-#include "Render/Primitives/LightmappedPrimitive.h"
-#include "Render/Primitives/RenderPrimitivePool.h"
-#include "Render/Primitives/RenderQueues.h"
-#include "Render/Renderer.h"
-#include "Render/Drawing/SpriteGeometry.h"
 #include "Render/Primitives/TextureQuad.h"
-#include "Resource/World/WorldResource.h"
-
-#include "Utility/Math/ScalarConversion.h"
-#include <bit>
-#include <cstring>
 
 namespace {
   struct LitGroundVertex : RenderVertex {
@@ -36,11 +26,11 @@ namespace {
 
 // OFFSET: 0x00AC1D30
 // FUNCTION: fn_17592
-void GroundGeometry::DrawLightmapped(const float* matrix, const GroundQuad& quad, bool clip) {
+void C3dGround15::DrawLightmapped(const float* matrix, const GroundQuad& quad, bool clip) {
   LitGroundVertex vertices[4];
   float lightUV[4][2];
   float scales[3];
-  std::memcpy(scales, g_weatherEffect.lightColor, sizeof(scales));
+  std::memcpy(scales, &g_weatherEffect.lightColor, sizeof(scales));
 
   for (unsigned corner = 0; corner < 4; ++corner) {
     g_renderer->Project(quad.vertices[corner].position, matrix, vertices[corner]);
@@ -136,21 +126,20 @@ void GroundGeometry::DrawLightmapped(const float* matrix, const GroundQuad& quad
     }
 
     lightmap->texture = quad.lightmapTexture;
-    g_renderer->Submit(lightmap, 0x1000);
+    g_renderer->Submit(lightmap, RSF_POST_OPAQUE);
   }
 
   RenderPrimitive* primitive = g_renderer->AcquirePrimitive();
   std::memcpy(primitive->vertices, vertices, sizeof(vertices));
   primitive->texture = quad.texture;
-  g_renderer->Submit(primitive, 0x800);
+  g_renderer->Submit(primitive, RSF_PRE_OPAQUE);
 }
 
 // OFFSET: 0x00AC15A0
 // FUNCTION: fn_17585
-void GroundGeometry::DrawLit(const float* matrix, const int* rectangle, bool clip) {
-  vector3d ambient;
+void C3dGround15::DrawLit(const float* matrix, const int* rectangle, bool clip) {
   EffectPoint corners[4];
-  std::memcpy(&ambient, g_worldLighting.ambient, sizeof(ambient));
+  const vector3d ambient = g_weatherEffect.fog;
   int row = rectangle[1];
 
   while (row <= rectangle[3]) {
@@ -186,5 +175,5 @@ void GroundGeometry::DrawLit(const float* matrix, const int* rectangle, bool cli
 
 // OFFSET: 0x00AC16C0
 // FUNCTION: fn_17586
-void GroundBase::DrawLit(const float*, const int*, bool) {
+void C3dGround::DrawLit(const float*, const int*, bool) {
 }

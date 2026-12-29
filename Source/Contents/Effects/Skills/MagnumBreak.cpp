@@ -3,7 +3,6 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
 
 // OFFSET: 0x00B49910
 // FUNCTION: fn_45967
@@ -13,7 +12,7 @@ CMagnumBreak::CMagnumBreak() : CEffect(EF_MAGNUMBREAK), fadeStep(16.933333f), fa
 
 // OFFSET: 0x00B499D0
 // FUNCTION: fn_45968
-__declspec(noinline) CMagnumBreak::~CMagnumBreak() {
+CMagnumBreak::~CMagnumBreak() {
 }
 
 // OFFSET: 0x00B49AD0
@@ -40,7 +39,7 @@ void CMagnumBreak::AddRings() {
 
 // OFFSET: 0x00B49BD0
 // FUNCTION: fn_45969
-__forceinline void CMagnumBreak::AddWaves() {
+void CMagnumBreak::AddWaves() {
   const float growth = -(1.15f / static_cast<float>(this->effectLifetime)) * 0.5f;
 
   for (int tilt = -90; tilt <= 54; tilt += 36) {
@@ -91,7 +90,7 @@ bool CMagnumBreak::IsAlive() {
 
 // OFFSET: 0x00B4A030
 // FUNCTION: fn_45970
-__forceinline void CMagnumBreak::AdvanceRing(CParticle* ring) {
+void CMagnumBreak::AdvanceRing(CParticle* ring) {
   float speed = ring->animationParameter + ring->speedParameter;
   const float angle = ring->animationParameters[1];
   speed = 0.0f > speed ? 0.0f : speed;
@@ -120,6 +119,8 @@ void CMagnumBreak::AdvanceWave(CParticle* wave) {
 // OFFSET: 0x00B4A380
 // FUNCTION: fn_45972
 void CMagnumBreak::RenderRing(CParticle* ring) {
+  constexpr int textureTileCount = 4;
+  constexpr float textureTileWidth = 0.25f;
   const int angle = static_cast<int>(ring->angle);
   const float outer = ring->animationParameters[1];
   const float inner = outer - ring->scale;
@@ -144,7 +145,7 @@ void CMagnumBreak::RenderRing(CParticle* ring) {
   vertices[3].x = outerEnd.x;
   vertices[3].y = outerEnd.y;
   vertices[3].z = outerEnd.z;
-  const float left = static_cast<float>(ring->columnIndex % 4) * 0.25f;
+  const float left = static_cast<float>(ring->columnIndex % textureTileCount) * textureTileWidth;
   ParticleQuad quad;
   quad.billboard = false;
   quad.unused = false;
@@ -152,7 +153,7 @@ void CMagnumBreak::RenderRing(CParticle* ring) {
   quad.top = 1.0f;
   quad.bottom = 0.0f;
   quad.left = left;
-  quad.right = left + 0.25f;
+  quad.right = left + textureTileWidth;
   ring->Render(quad);
 }
 
@@ -175,7 +176,7 @@ void CMagnumBreak::OnProcess() {
     this->fadeStep = static_cast<float>(-(this->alpha / (this->effectLifetime - this->frame)));
   }
 
-  this->alpha = static_cast<int>(static_cast<float>(this->alpha) + this->fadeStep);
+  this->alpha = static_cast<int>(this->alpha + this->fadeStep);
   if (static_cast<float>(this->alpha) < 0.0f) {
     this->alpha = 0;
   } else if (this->alpha > 255) {
@@ -185,10 +186,10 @@ void CMagnumBreak::OnProcess() {
 
 // OFFSET: 0x00B4A4D0
 // FUNCTION: fn_45973
-__forceinline void CMagnumBreak::RenderWave(CParticle* wave) {
+void CMagnumBreak::RenderWave(CParticle* wave) {
   CMagnumBreak::UpdateWave(wave);
   const float column = static_cast<float>(wave->columnIndex / 36);
-  const float row = static_cast<float>(static_cast<int>((static_cast<float>(wave->rowIndex) + 90.0f) / 36.0f));
+  const float row = static_cast<float>(static_cast<int>((wave->rowIndex + 90.0f) / 36.0f));
   ParticleQuad quad;
   quad.billboard = false;
   quad.unused = false;
@@ -229,7 +230,7 @@ void CMagnumBreak::UpdateWave(CParticle* particle) {
   const int spin = static_cast<int>(particle->animationParameters[1]);
   const float yaw0 = GetRadian(spin + yaw);
   const float pitch0 = GetRadian(pitch);
-  const float yaw1 = GetRadian(static_cast<int>(static_cast<float>(yaw + 36) + 0.25f + static_cast<float>(spin)));
+  const float yaw1 = GetRadian(static_cast<int>(yaw + 36 + 0.25f + spin));
   const float pitch1 = GetRadian(pitch + 36);
   const float scale = particle->scale;
 
@@ -246,25 +247,26 @@ void CMagnumBreak::UpdateWave(CParticle* particle) {
   fourth.MakeXRotation(pitch1);
   fourth.AppendYRotation(yaw1);
 
-  const vector3d offset{0.0f, 0.0f, scale};
+  const vector3d offset(0.0f, 0.0f, scale);
+  RenderVertex* vertices = particle->vertices;
   vector3d corner0;
-  vector3d corner1;
-  vector3d corner2;
-  vector3d corner3;
   MatrixMult(corner0, offset, first);
+  vector3d corner2;
   MatrixMult(corner2, offset, second);
+  vector3d corner1;
   MatrixMult(corner1, offset, third);
+  vector3d corner3;
   MatrixMult(corner3, offset, fourth);
-  particle->vertices[0].x = corner0.x;
-  particle->vertices[0].y = corner0.y;
-  particle->vertices[0].z = corner0.z;
-  particle->vertices[1].x = corner1.x;
-  particle->vertices[1].y = corner1.y;
-  particle->vertices[1].z = corner1.z;
-  particle->vertices[2].x = corner2.x;
-  particle->vertices[2].y = corner2.y;
-  particle->vertices[2].z = corner2.z;
-  particle->vertices[3].y = corner3.y;
-  particle->vertices[3].x = corner3.x;
-  particle->vertices[3].z = corner3.z;
+  vertices[0].x = corner0.x;
+  vertices[0].y = corner0.y;
+  vertices[0].z = corner0.z;
+  vertices[1].x = corner1.x;
+  vertices[1].y = corner1.y;
+  vertices[1].z = corner1.z;
+  vertices[2].x = corner2.x;
+  vertices[2].y = corner2.y;
+  vertices[2].z = corner2.z;
+  vertices[3].y = corner3.y;
+  vertices[3].x = corner3.x;
+  vertices[3].z = corner3.z;
 }

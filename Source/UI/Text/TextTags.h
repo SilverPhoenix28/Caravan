@@ -1,9 +1,7 @@
 #ifndef RAGNAROK_SOURCE_UI_TEXT_TEXTTAGS_H
 #define RAGNAROK_SOURCE_UI_TEXT_TEXTTAGS_H
 
-#include <cstddef>
 #include <string>
-#include <utility>
 #include <vector>
 
 // VTABLE: vt_01210
@@ -20,7 +18,7 @@ struct CTagPrototype {
 // VTABLE: vt_01213
 struct STagString {
   /* 0004 */ int tag;
-  /* 0008 */ std::size_t position;
+  /* 0008 */ int position;
   /* 000C */ std::string text;
 
   virtual ~STagString();
@@ -34,10 +32,6 @@ inline CTagPrototype::~CTagPrototype() {
 
 // INLINED
 inline CTagPrototype::CTagPrototype(int type, std::string opening, std::string closing) : type(type), opening(opening), closing(closing) {
-}
-
-// INLINED
-inline STagString::~STagString() {
 }
 
 // INLINED

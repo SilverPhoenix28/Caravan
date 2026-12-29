@@ -1,28 +1,21 @@
 #pragma once
 
+#include <map>
+template <>
+std::_Tree<std::_Tmap_traits<int, unsigned long, std::less<int>, std::allocator<std::pair<int const, unsigned long>>, 0>>::~_Tree() noexcept;
+
 #include "Contents/Items/EnchantMgr.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Network/Packets/PacketId.h"
 #include "Client/Session/Session.h"
 #include "Contents/Effects/Core/EffectLists.h"
 #include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Items/ItemDBToIDMgr.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "UI/Enchant/EnchantUI.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Resource/MSGSTRINGID.h"
-#include <cstdint>
-#include <new>
 
-#include <map>
-#include <jsoncons/json.hpp>
-#include "Contents/Items/ItemId.h"
-#include <vector>
+template <>
+template <>
+// OFFSET: 0x0067EA50
+// FUNCTION: fn_05498
+std::pair<int const, EnchantRandomUpgradeInfo>::pair(std::piecewise_construct_t, std::tuple<int const&> _Val1, std::tuple<> _Val2)
+    : pair(_Val1, _Val2, std::index_sequence_for<int const&>{}, std::index_sequence_for<>{}) {}
 
 template <>
 // OFFSET: 0x00681C70
@@ -46,6 +39,13 @@ inline EnchantOptionInfo & std::map<unsigned int,EnchantOptionInfo,std::less<uns
 }
 
 template <>
+template <>
+// OFFSET: 0x0067EB10
+// FUNCTION: fn_05499
+std::pair<unsigned __int64 const, EnchantInfo>::pair(std::piecewise_construct_t, std::tuple<unsigned __int64 const&> _Val1, std::tuple<> _Val2)
+    : pair(_Val1, _Val2, std::index_sequence_for<unsigned __int64 const&>{}, std::index_sequence_for<>{}) {}
+
+template <>
 // OFFSET: 0x00681FE0
 // FUNCTION: fn_05534
 inline EnchantInfo & std::map<unsigned __int64,EnchantInfo,std::less<unsigned __int64>,std::allocator<std::pair<unsigned __int64 const ,EnchantInfo> > >::operator[](unsigned __int64 const & _Keyval) {
@@ -53,7 +53,7 @@ inline EnchantInfo & std::map<unsigned __int64,EnchantInfo,std::less<unsigned __
 }
 
 template EnchantInfo& std::map<uint64_t, EnchantInfo>::operator[](uint64_t&&);
-template __forceinline std::map<int, EnchantPerfectInfo>& std::map<int, std::map<int, EnchantPerfectInfo>>::operator[](const int&);
+template EnchantPerfectUpgradeInfo& std::map<int, EnchantPerfectUpgradeInfo>::operator[](const int&);
 template __forceinline std::map<std::string, int>::~map() noexcept;
 
 
@@ -198,7 +198,7 @@ std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const,unsigned __i
 // OFFSET: 0x006804B0
 // FUNCTION: fn_05526
 template <>
-inline std::_Tree<std::_Tmap_traits<int, int, std::less<int>, std::allocator<std::pair<int const, int>>, 0>>::~_Tree() noexcept {
+inline std::_Tree<std::_Tmap_traits<int, unsigned long, std::less<int>, std::allocator<std::pair<int const, unsigned long>>, 0>>::~_Tree() noexcept {
   const auto scary = this->_Get_scary();
   scary->_Erase_head(this->_Getal());
 }
@@ -270,7 +270,7 @@ inline void std::_Tree_val<std::_Tree_simple_types<std::pair<std::basic_string<c
 template <>
 // OFFSET: 0x004F6780
 // FUNCTION: fn_00519
-constexpr void std::vector<int,std::allocator<int> >::_Clear_and_reserve_geometric(const size_type _Newsize) {
+constexpr void std::vector<unsigned int,std::allocator<unsigned int> >::_Clear_and_reserve_geometric(const size_type _Newsize) {
   auto& _My_data = _Mypair._Myval2;
   pointer& _Myfirst = _My_data._Myfirst;
   pointer& _Mylast = _My_data._Mylast;
@@ -292,72 +292,9 @@ constexpr void std::vector<int,std::allocator<int> >::_Clear_and_reserve_geometr
   _Buy_raw(_Newcapacity);
 }
 
-#include "Contents/Items/EnchantMgr.h"
-#include <jsoncons/json.hpp>
-#include "Contents/Items/ItemId.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Network/Packets/PacketId.h"
-#include "Client/Session/Session.h"
-#include "Contents/Effects/Core/EffectLists.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Items/ItemDBToIDMgr.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "UI/Enchant/EnchantUI.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Resource/MSGSTRINGID.h"
-#include <cstdint>
-#include <new>
+template CEnchantMgr* Singleton<CEnchantMgr>::GetInstance();
+template void std::vector<unsigned int>::_Change_array(unsigned int* const, const std::size_t, const std::size_t);
 
-template __forceinline void std::vector<int>::_Change_array(int* const, const std::size_t, const std::size_t);
-
-
-template <>
-template <>
-// OFFSET: 0x0067EE70
-// FUNCTION: fn_05502
-constexpr auto std::vector<int,std::allocator<int> >::_Emplace_reallocate<int>(const pointer _Whereptr, int&& _Val0) -> pointer {
-  _Alty& _Al = _Getal();
-  auto& _My_data = _Mypair._Myval2;
-  pointer& _Myfirst = _My_data._Myfirst;
-  pointer& _Mylast = _My_data._Mylast;
-
-  const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
-  const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
-  if (_Oldsize == max_size()) {
-    _Xlength();
-  }
-
-  const size_type _Newsize = _Oldsize + 1;
-  const size_type _Newcapacity = _Calculate_growth(_Newsize);
-  const pointer _Newvec = _Al.allocate(_Newcapacity);
-  const pointer _Constructed_last = _Newvec + _Whereoff + 1;
-  pointer _Constructed_first = _Constructed_last;
-
-  _TRY_BEGIN
-  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<int>(_Val0));
-  _Constructed_first = _Newvec + _Whereoff;
-
-  if (_Whereptr == _Mylast) {
-    _Umove_if_noexcept(_Myfirst, _Mylast, _Newvec);
-  } else {
-    _Umove(_Myfirst, _Whereptr, _Newvec);
-    _Constructed_first = _Newvec;
-    _Umove(_Whereptr, _Mylast, _Newvec + _Whereoff + 1);
-  }
-  _CATCH_ALL
-  _Destroy(_Constructed_first, _Constructed_last);
-  _Al.deallocate(_Newvec, _Newcapacity);
-  _RERAISE;
-  _CATCH_END
-
-  _Change_array(_Newvec, _Newsize, _Newcapacity);
-  return _Newvec + _Whereoff;
-}
 
 template <>
 // OFFSET: 0x0067FEF0

@@ -3,10 +3,6 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstdlib>
-#include <cstring>
 
 // OFFSET: 0x0070AFB0
 // FUNCTION: fn_46176
@@ -15,7 +11,7 @@ CRichManKim::CRichManKim() : CEffect(EF_BOTTOM_RICHMANKIM), angleIndex(0) {
 
 // OFFSET: 0x0070B080
 // FUNCTION: fn_46177
-__declspec(noinline) CRichManKim::~CRichManKim() {
+CRichManKim::~CRichManKim() {
 }
 
 // OFFSET: 0x0070B160
@@ -39,7 +35,7 @@ void CRichManKim::Open() {
 
 // OFFSET: 0x0070B2A0
 // FUNCTION: fn_46178
-__forceinline void CRichManKim::ConfigureParticle(CParticle* particle) {
+void CRichManKim::ConfigureParticle(CParticle* particle) {
   if (!particle) {
     return;
   }
@@ -71,10 +67,7 @@ bool CRichManKim::IsAlive() {
 void CRichManKim::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    (*it)->position = this->positionVector;
     this->UpdateParticle(particle);
     ++particle->elapsedFrames;
   }
@@ -82,7 +75,7 @@ void CRichManKim::OnProcess() {
 
 // OFFSET: 0x0070B5A0
 // FUNCTION: fn_46179
-__forceinline void CRichManKim::UpdateParticle(CParticle* particle) {
+void CRichManKim::UpdateParticle(CParticle* particle) {
   if (particle) {
     ++this->angleIndex;
     if (this->angleIndex > 360) {
@@ -91,16 +84,16 @@ __forceinline void CRichManKim::UpdateParticle(CParticle* particle) {
     const int index = this->angleIndex;
 
     float& width = particle->animationParameters[0];
-    const float height = static_cast<float>(static_cast<double>(particle->animationParameter) - static_cast<double>(g_cosTable[index]) * 0.08);
-    const float stretch = static_cast<float>(static_cast<double>(g_cosTable[index]) * 0.003 + static_cast<double>(width));
+    const float height = static_cast<float>(particle->animationParameter - g_cosTable[index] * 0.08);
+    const float stretch = static_cast<float>(g_cosTable[index] * 0.003 + width);
     particle->animationParameter = height;
     width = stretch;
 
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.AppendXRotation(3.141592f);
     matrix scaling;
-    std::memcpy(scaling.values, g_identityMatrix, sizeof(scaling.values));
+    scaling.Identity();
     scaling.SetScale(stretch + 2.0f, 5.0f, 1.0f);
     matrix translation;
     translation.IsIdentity();
@@ -124,7 +117,7 @@ void CRichManKim::Render() {
 
 // OFFSET: 0x0070B7E0
 // FUNCTION: fn_46180
-__forceinline void CRichManKim::RenderParticle(CParticle* particle) {
+void CRichManKim::RenderParticle(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }

@@ -1,7 +1,6 @@
 #ifndef RAGNAROK_SOURCE_RESOURCE_XML_XMLNODE_H
 #define RAGNAROK_SOURCE_RESOURCE_XML_XMLNODE_H
 
-#include <cstdint>
 #include <string>
 
 struct XmlNode {
@@ -9,9 +8,9 @@ struct XmlNode {
   ~XmlNode();
   XmlNode* AppendChild(XmlNode* node);
   XmlNode* AppendSibling(XmlNode* node);
-  __declspec(noinline) void Clear();
+  void Clear();
   XmlNode* FindChild(const char* name);
-  __declspec(noinline) XmlNode* FindSibling(const char* name);
+  XmlNode* FindSibling(const char* name);
   const std::string& Text();
   std::string DecodeEntity(const char* begin, const char* end);
 
@@ -34,6 +33,7 @@ struct XmlDocument : XmlNode {
   }
   void Reset();
   char* TerminateName(char* begin, char* end);
+  char* ParseElement(XmlNode* parent, char* cursor, char* end);
   char* ParseElements(XmlNode* parent, char* cursor, char* end);
   bool Parse(const char* begin, const char* end);
 

@@ -3,7 +3,6 @@
 
 #include "Contents/Models/ModelNode.h"
 #include "Contents/Models/ModelSpatial.h"
-#include "Utility/Math/Vector3d.h"
 
 enum ModelPlayback : int {
   MODEL_PLAYBACK_ONCE = 1,
@@ -29,6 +28,7 @@ public:
   virtual void SetSpeed(float speed);
   void CopyVolumes(const std::list<ModelVolume*>& source);
   void Fade();
+  void DrawBounds(const float* matrix);
 
   // INLINED
   vector3d GetPosition() const {
@@ -62,9 +62,7 @@ public:
   /* 0094 */ unsigned char dirty;
   /* 0095 */ unsigned char padding_0095[3];
   /* 0098 */ OrientedBounds oriented;
-  /* 00D4 */ BoundsCorner corners[8];
-  /* 0134 */ float minimum[3];
-  /* 0140 */ float maximum[3];
+  /* 0134 */ BoundingBox bounds;
   /* 014C */ unsigned char enabled;
   /* 014D */ unsigned char padding_014D[3];
   /* 0150 */ unsigned renderFrame;
@@ -79,7 +77,6 @@ public:
   /* 016C */ int shade;
 
 protected:
-  void FinishBounds(const BoundingBox& bounds, bool modern);
   bool Reversed() const;
 };
 

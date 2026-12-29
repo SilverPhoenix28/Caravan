@@ -5,7 +5,7 @@
 #include "Contents/Actors/RenderObject.h"
 #include "Utility/Math/AffineMatrix.h"
 
-#include <list>
+#include "Render/Primitives/RenderPrimitive.h"
 
 class ResourceMgr;
 struct CRagEffect;
@@ -103,6 +103,12 @@ struct CEffectPrim : CRenderObject {
   bool Move2DPrimitive();
   bool PrimFloatingMotes();
   void Render2DCircle();
+  void Render2DFlash();
+  void Render3DFlash(matrix& wtm);
+  void Render3DLine(matrix& wtm);
+  void Render3DTextureNoMaster(matrix& wtm);
+  void RenderBobbing(matrix& wtm);
+  void RenderColoredFlash(matrix& wtm);
   void Render2DPrimitive();
   void RenderSegmentSprites2(matrix& wtm);
   void RenderSphere(matrix& wtm);
@@ -136,7 +142,9 @@ struct CEffectPrim : CRenderObject {
   void PrimWaterFall();
   bool PrimAcidDemon();
   bool PrimAsuraCasting();
+  void PrimElectric();
   void PrimElectric2();
+  void PrimGIExplosion();
   bool PrimFlowerCast();
   void PrimForest();
   bool PrimMapParticle();
@@ -153,7 +161,61 @@ struct CEffectPrim : CRenderObject {
   bool PrimCHOOKGI();
   bool PrimTwilight();
   bool PrimWind();
+  bool Prim2DTextureOrbit();
+  void Prim2DFlash();
+  void Prim2DCircle();
+  void Prim3DQuadHorn2();
+  void Prim3DSphere();
+  void Prim3DFlash();
+  bool Prim3DCasting2();
+  bool PrimMagnum2();
+  void PrimHitLine();
+  void PrimHitLine3();
+  void PrimHalfSphere();
+  void PrimAttackEnergy();
+  void PrimAttackEnergy2();
+  void PrimSphereWind();
+  void PrimColorPaper();
+  bool Prim3DAura();
+  bool PrimMapMagicZone();
+  bool PrimSoulLinkLight();
+  void PrimGI1Heights();
+  void PrimGI4Heights();
+  void PrimGI5();
+  void PrimGroundRing();
+  void PrimMapPillar();
+  void PrimWaterFallTicks();
+  void PrimRainbow();
+  void PrimTeleportation2();
+  void PrimGrandCross2();
+  void PrimSlash1();
+  void PrimColorPanel();
+  void PrimSoulBreaker();
+  void PrimSoulBreaker2();
+  void PrimSTIN();
+  void PrimSTIN5();
+  bool PrimTripleAttack();
+  bool PrimLandProtector();
+  bool PrimHermode();
+  bool PrimFoot();
+  bool PrimChimTo();
+  void PrimLightSphere();
+  void PrimBash3D();
+  void PrimAirTexture();
+  void PrimGroundSample();
+  void PrimCallZone();
+  void PrimBladeTrail();
+  bool PrimGlowDisc();
+  bool AnimTexture();
   void Tei_TowardScreen(vector3d& vec1, vector3d& vec2, vector3d& vec3, vector3d& vec4, short rot0, short rot1);
+  void Tei_TowardScreen2(vector3d& vec1, vector3d& vec2, vector3d& vec3, vector3d& vec4, short rot0, short rot1);
+  void RenderFlatRect(
+    int* rpCnt, short alpha, float x, float z, float y, float width, float depth, matrix& wtm, char tn, unsigned char red, unsigned char green,
+    unsigned char blue
+  );
+  void RenderFlatRectAtZero(
+    int* rpCnt, short alpha, float x, float z, float width, float depth, matrix& wtm, char tn, unsigned char red, unsigned char green, unsigned char blue
+  );
 
   unsigned char AnimMotion();
   void ProcessAlpha();
@@ -163,9 +225,15 @@ struct CEffectPrim : CRenderObject {
   bool FollowMasterAndTickSlots2();
   void ShiftSegment();
   void InitSegment();
-  void RenderTeiRect(int* rpCnt, short alpha, vector3d vec1, vector3d vec2, vector3d vec3, vector3d vec4, matrix& wtm, short pw, char tn, char f1, unsigned char r, unsigned char g, unsigned char b, float ty1, float ty2, float tx, float tx2, char extra);
+  void RenderTeiRect(
+    int* rpCnt, short alpha, vector3d vec1, vector3d vec2, vector3d vec3, vector3d vec4, matrix& wtm, short pw, char tn, char f1, unsigned char r,
+    unsigned char g, unsigned char b, float ty1, float ty2, float tx, float tx2, char extra
+  );
   void RenderTeiRect(int* rpCnt, int texPart, short alphaB, short alphaT, vector3d vec1, vector3d vec2, vector3d vec3, vector3d vec4, matrix& wtm, char pw);
-  void RenderTeiRect(int* rpCnt, int texPart, short alphaB, short alphaT, vector3d vec1, vector3d vec2, vector3d vec3, vector3d vec4, matrix& wtm, char pw, unsigned char r, unsigned char g, unsigned char b);
+  void RenderTeiRect(
+    int* rpCnt, int texPart, short alphaB, short alphaT, vector3d vec1, vector3d vec2, vector3d vec3, vector3d vec4, matrix& wtm, char pw, unsigned char r,
+    unsigned char g, unsigned char b
+  );
   void RenderHalfSphere(matrix& wtm);
   void RenderHalfSphere2(matrix& wtm);
   void RenderHermode(matrix& wtm);
@@ -179,6 +247,7 @@ struct CEffectPrim : CRenderObject {
   void RenderLayeredGlow(matrix& wtm);
   void RenderTwinGlowSquares(matrix& wtm);
   void RenderSphereCage(matrix& wtm);
+  void GuardPoint(int Rx, int Ry, float sn2, float cs2, float sn1, float cs1, vector3d& vecA, vector3d& vecM);
   void RenderGroundBubbles(matrix& wtm);
   void RenderHaloLayers(matrix& wtm);
   void RenderLightningArc(matrix& wtm);
@@ -208,14 +277,14 @@ struct CEffectPrim : CRenderObject {
   void RenderRotatedPlate(matrix& wtm);
   void RenderColorPlane(matrix& wtm);
   void RenderSMA3(matrix& wtm);
-  __declspec(noinline) void RenderBeam(matrix& wtm);
+  void RenderBeam(matrix& wtm);
   void RenderCone(matrix& wtm);
-  __declspec(noinline) void RenderPeong(matrix& wtm);
+  void RenderPeong(matrix& wtm);
   void RenderFloorRect(matrix& wtm);
   void RenderRotatedRing(matrix& wtm);
   void RenderFloorSquare(matrix& wtm);
   void RenderFloorSquare2(matrix& wtm);
-  __declspec(noinline) void RenderRing(matrix& wtm);
+  void RenderRing(matrix& wtm);
   void RenderPentagon(matrix& wtm);
   void RenderGrid(matrix& wtm);
   void RenderRectUp2(matrix& wtm);
@@ -256,34 +325,142 @@ struct CEffectPrim : CRenderObject {
   void Initialize(CRagEffect& master, int type, vector3d deltaPos);
   void GetColorOverride(unsigned char* red, unsigned char* green, unsigned char* blue);
   void Get_Angle(float x, float y, std::int16_t* angle);
+  void Prim3DLine();
+  void Prim3DShineLight();
+  void Prim3DSpline();
+  bool PrimBottomSpr();
+  bool PrimSMA2();
+  void RenderTeiStrip(int* rpCnt, int texPart, short alphaB, short alphaT, vector3d vec1, vector3d vec2, vector3d vec3, vector3d vec4, matrix& wtm, char tn);
 
-  /* 0138 */ EffectPrimitiveState state;
+  /* 0138 */ std::uint32_t changePointReached;
+  /* 013C */ std::uint32_t isChangeProcessed;
+  /* 0140 */ CRagEffect* master;
+  /* 0144 */ CTexture** textures = nullptr;
+  /* 0148 */ std::uint32_t playWaveName;
+  /* 014C */ std::uint32_t masterReached;
+  /* 0150 */ std::uint32_t alphaSpeedCycle;
+  /* 0154 */ std::uint32_t alphaCycle;
+  /* 0158 */ std::uint32_t chRadiSpeed;
+  /* 015C */ std::uint32_t isDisappear;
+  /* 0160 */ matrix transform;
+  /* 0190 */ matrix rotTransform;
+  /* 01C0 */ std::uint32_t argb;
+  /* 01C4 */ std::uint32_t renderFlag;
+  /* 01C8 */ unsigned char useRenderFlag[4];
+  /* 01CC */ int type;
+  /* 01D0 */ int count;
+  /* 01D4 */ int chCnt;
+  /* 01D8 */ int colorCycleIndex;
+  /* 01DC */ std::uint32_t pattern;
+  /* 01E0 */ int stateCnt;
+  /* 01E4 */ int duration;
+  /* 01E8 */ int animSpeed;
+  /* 01EC */ int fadeInCnt;
+  /* 01F0 */ int fadeOutCnt;
+  /* 01F4 */ int numSegment;
+  /* 01F8 */ int validAngle;
+  /* 01FC */ std::uint32_t RGBCycleCnt;
+  /* 0200 */ int changePoint;
+  /* 0204 */ int totalTexture;
+  /* 0208 */ std::uint32_t playWaveType;
+  /* 020C */ unsigned char notifyCounts[40];
+  /* 0234 */ std::uint32_t RGBCycleDelay;
+  /* 0238 */ std::uint32_t commonPattern;
+  /* 023C */ int red;
+  /* 0240 */ int green;
+  /* 0244 */ int blue;
+  /* 0248 */ int redSpeed;
+  /* 024C */ int greenSpeed;
+  /* 0250 */ int blueSpeed;
+  /* 0254 */ unsigned char repeatAnim;
+  /* 0255 */ unsigned char padding_0255[3];
+  /* 0258 */ std::vector<float> chPoint;
+  /* 0264 */ std::vector<float> chVal1;
+  /* 0270 */ std::vector<float> chVal2;
+  /* 027C */ std::vector<float> chVal3;
+  /* 0288 */ float arcAngle;
+  /* 028C */ std::uint32_t minRadius;
+  /* 0290 */ float rotAxis[3];
+  /* 029C */ float changeSpeed;
+  /* 02A0 */ float changeAccel;
+  /* 02A4 */ float changeSpeedX;
+  /* 02A8 */ float changeSpeedY;
+  /* 02AC */ float changeSpeedZ;
+  /* 02B0 */ float changeAccelX;
+  /* 02B4 */ float changeAccelY;
+  /* 02B8 */ float changeAccelZ;
+  /* 02BC */ float speed;
+  /* 02C0 */ float accel;
+  /* 02C4 */ float changeWidthAccel;
+  /* 02C8 */ float changeWidthSpeed;
+  /* 02CC */ float changeHeightSpeed;
+  /* 02D0 */ float changeHeightAccel;
+  /* 02D4 */ float maxAlpha;
+  /* 02D8 */ float minAlpha;
+  /* 02DC */ std::uint32_t u1Bits;
+  /* 02E0 */ float u2;
+  /* 02E4 */ float v1;
+  /* 02E8 */ float v2;
+  /* 02EC */ float gravSpeed;
+  /* 02F0 */ float gravAccel;
+  /* 02F4 */ float innerSize;
+  /* 02F8 */ float outerSize;
+  /* 02FC */ float innerSpeed;
+  /* 0300 */ float outerSpeed;
+  /* 0304 */ float innerAccel;
+  /* 0308 */ float outerAccel;
+  /* 030C */ float longitude;
+  /* 0310 */ float latitude;
+  /* 0314 */ float roll;
+  /* 0318 */ float size;
+  /* 031C */ float sizeSpeed;
+  /* 0320 */ float sizeAccel;
+  /* 0324 */ float alpha;
+  /* 0328 */ float alphaSpeed;
+  /* 032C */ float alphaDelta;
+  /* 0330 */ float longSpeed;
+  /* 0334 */ float latiSpeed;
+  /* 0338 */ float rollSpeed;
+  /* 033C */ float longAccel;
+  /* 0340 */ float latiAccel;
+  /* 0344 */ float rollAccel;
+  /* 0348 */ float radius;
+  /* 034C */ float radiusSpeed;
+  /* 0350 */ float radiusAccel;
+  /* 0354 */ float widthSize;
+  /* 0358 */ float widthSpeed;
+  /* 035C */ float widthAccel;
+  /* 0360 */ float heightSize;
+  /* 0364 */ float heightSpeed;
+  /* 0368 */ float heightAccel;
+  /* 036C */ float maxHeightSize;
+  /* 0370 */ vector3d speed3d;
+  /* 037C */ vector3d orgPos;
+  /* 0388 */ vector3d deltaPos;
+  /* 0394 */ vector3d deltaPos2;
+  /* 03A0 */ vector3d deltaPos3;
+  /* 03AC */ vector3d deltaPosAccel;
+  /* 03B8 */ vector3d segPos[4];
+  /* 03E8 */ EffectPrimitiveSlot slots[4];
+  /* 06B8 */ EffectPrimitiveRecord records[50];
+  /* 2210 */ RenderTriangle triangles[512];
+  union {
+    /* FA10 */ std::int64_t spriteLift;
+    struct {
+      /* FA10 */ std::uint32_t spriteLiftLow;
+      /* FA14 */ std::uint32_t spriteLiftHigh;
+    };
+  };
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CEffectPrim) == 0xFA18);
-static_assert(offsetof(CEffectPrim, state) == 0x138);
+static_assert(offsetof(CEffectPrim, changePointReached) == 0x138);
+static_assert(offsetof(CEffectPrim, masterReached) == 0x14C);
+static_assert(offsetof(CEffectPrim, alphaCycle) == 0x154);
+static_assert(offsetof(CEffectPrim, slots) == 0x3E8);
 #endif
 
-extern float g_zeroValue;
 extern int g_overrideColor;
-extern float g_effectIconOuterRadius;
-extern float g_effectIconRadius;
-extern float g_effectHoverColorScale;
-extern float g_effectHoverLowerY;
-extern float g_effectHoverBaseAlpha;
-extern const float g_jupitelThunderStormHeightOffset;
-extern float g_effectHoverUpperY;
-extern float g_effectHoverAlphaScale;
-extern float g_heightSpeedSign;
-extern float g_fireflyGroundOffset;
-extern float g_fireflyArcLength;
-extern float g_masterReachDistance;
-extern float g_unshadedColorScale;
-extern float g_fogDepthOffset;
-extern float g_foldingRibbonHalfWidth;
-extern float g_fireflyModeTwelve;
-extern float g_ribbonNegativeTwelve;
-extern float g_attackMotionTimeMultiplier;
 
 #endif

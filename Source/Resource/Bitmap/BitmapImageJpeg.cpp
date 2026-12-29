@@ -1,8 +1,6 @@
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/Bitmap/IJL15Runtime.h"
 
-#include <cstdlib>
-
 // INLINED
 inline unsigned long Pack32Bit8888(int a, int r, int g, int b) {
   return ((a & 0xFF) << 24) + ((r & 0xFF) << 16) + ((g & 0xFF) << 8) + (b & 0xFF);
@@ -11,6 +9,7 @@ inline unsigned long Pack32Bit8888(int a, int r, int g, int b) {
 // OFFSET: 0x0074BCC0
 // FUNCTION: fn_07871
 bool CBitmapRes::DecodeJpeg(const void* data, int bytes) {
+  constexpr int dibChannelCount = 3;
   IJL15Properties properties = {};
   if (ijlInit(&properties) != 0) {
     return false;
@@ -23,13 +22,13 @@ bool CBitmapRes::DecodeJpeg(const void* data, int bytes) {
   if (ijlRead(&properties, 1) == 0) {
     this->image.width = properties.jpegWidth;
     this->image.height = properties.jpegHeight;
-    source = new unsigned char[this->image.width * this->image.height * 3];
+    source = new unsigned char[this->image.width * this->image.height * dibChannelCount];
     this->image.pixels = new std::uint32_t[this->image.width * this->image.height];
     properties.dibBytes = source;
     properties.dibColor = 2;
     properties.dibWidth = this->image.width;
     properties.dibHeight = this->image.height;
-    properties.dibChannels = 3;
+    properties.dibChannels = dibChannelCount;
     properties.dibPadding = 0;
 
     if (ijlRead(&properties, 3) != 0) {
@@ -46,7 +45,7 @@ bool CBitmapRes::DecodeJpeg(const void* data, int bytes) {
   int red, green, blue;
 
   for (int y = 0; y < this->image.height; ++y) {
-    const unsigned char* input = source + y * this->image.width * 3;
+    const unsigned char* input = source + y * this->image.width * dibChannelCount;
     out = this->image.pixels + this->image.width * y;
     if (!input) {
       return false;
@@ -61,7 +60,7 @@ bool CBitmapRes::DecodeJpeg(const void* data, int bytes) {
       } else {
         *out++ = Pack32Bit8888(0xFF, red, green, blue);
       }
-      input += 3;
+      input += dibChannelCount;
     }
   }
 

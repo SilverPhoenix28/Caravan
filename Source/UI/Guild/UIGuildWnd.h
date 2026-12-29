@@ -1,37 +1,9 @@
 #ifndef RAGNAROK_SOURCE_UI_GUILD_UIGUILDWND_H
 #define RAGNAROK_SOURCE_UI_GUILD_UIGUILDWND_H
 
-#include "UI/Window/UIFrameWnd.h"
-
-#include "Client/Application/Launcher.h"
-#include "Client/Input/Mouse.h"
-#include "Contents/Emblems/EmblemDataMgr.h"
-#include "Contents/Tables/ForbiddenWords.h"
 #include "Contents/Guild/GuildInfo.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
 #include "Contents/Skills/SkillInfo.h"
-#include "File/File.h"
-#include "File/FileEnumeration.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Renderer.h"
-#include "Render/Textures/SpriteAtlas.h"
-#include "Render/Textures/SpritePixels.h"
-#include "Render/Textures/Texture.h"
-#include "Resource/Bitmap/PaletteResource.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Resource/Sprites/SpriteResource.h"
 #include "UI/Party/UIMiniPartyWnd.h"
-#include "UI/Text/UITextViewer.h"
-#include "UI/Window/WindowBorder.h"
-
-#include <algorithm>
-#include <cstdint>
-#include <cstdlib>
-#include <ctime>
-#include <list>
-#include <map>
-#include <string>
-#include <vector>
 
 class UIBitmapButton;
 class UIButton;
@@ -54,6 +26,12 @@ enum GuildTab : int {
   GUILD_TAB_TOTAL_INFO = 6,
 };
 
+enum class GuildSortOrder {
+  None,
+  Ascending,
+  Descending,
+};
+
 enum GuildMemberColumn : int {
   GUILD_MEMBER_COLUMN_NAME = 0,
   GUILD_MEMBER_COLUMN_POSITION = 1,
@@ -64,12 +42,14 @@ enum GuildMemberColumn : int {
 };
 
 bool CompareWideText(const char* left, const char* right);
+void RequestGuildInfo();
 
 class UIGuildWnd : public UIFrameWnd {
 public:
   UIGuildWnd();
   ~UIGuildWnd() override;
   void StoreInfo() override;
+  void OnCreate(int width, int height) override = 0;
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
@@ -77,6 +57,7 @@ public:
 
 protected:
   void CreateTabs();
+  void DrawTabs(int tab);
   std::string StripNamelessTag(const std::string& name);
 
   /* 00B4 */ GuildWndInfo* m_saved;
@@ -86,6 +67,7 @@ protected:
 class UIGuildBanishedMemberWnd : public UIGuildWnd {
 public:
   UIGuildBanishedMemberWnd();
+  ~UIGuildBanishedMemberWnd() override;
   int Tab() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -95,6 +77,7 @@ public:
   void UpdateScroll();
 
 protected:
+  GuildInfo::BannedMember BanishedMemberAt(int index, int* found);
   int MemberIndexAt(int x, int y);
 
   /* 00D0 */ UIStaticText* m_names[11];
@@ -110,6 +93,7 @@ protected:
 class UIGuildInfoManageWnd : public UIGuildWnd {
 public:
   UIGuildInfoManageWnd();
+  ~UIGuildInfoManageWnd() override;
   int Tab() override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
@@ -120,12 +104,14 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 
 protected:
+  void ReleaseEmblemData();
   void DrawEmblem();
   void RefreshEmblemFiles();
   void CompressEmblem(const char* name);
 
   void RefreshAgitList();
   void HideAgitMenu();
+  void ShowAgitMenu(int x, int y);
 
   /* 00D0 */ UIBitmapButton* m_editButton;
   /* 00D4 */ UIBitmapButton* m_disbandButton;
@@ -142,6 +128,7 @@ protected:
 
 class UIGuildMemberManageWnd : public UIGuildWnd {
 public:
+  ~UIGuildMemberManageWnd() override;
   UIGuildMemberManageWnd();
   int Tab() override;
   void OnCreate(int width, int height) override;
@@ -160,6 +147,7 @@ protected:
   bool DrawMember(GuildInfo::Member& member, int& index, int row);
   bool GetMember(int index, GuildInfo::Member& member);
   void SortMembers(int column);
+  void ReverseSortOrder();
 
   /* 00D0 */ UIStaticText* m_rowTexts[4][6];
   /* 0130 */ UIBitmapButton* m_rowButtons[6];
@@ -176,7 +164,7 @@ protected:
   /* 0178 */ std::list<GuildInfo::Member> m_members;
   /* 0180 */ std::map<int, GuildMemberManageEntry> membersByCharacterId;
   /* 0188 */ int m_sortColumn;
-  /* 018C */ std::map<int, unsigned long> m_sortOrders;
+  /* 018C */ std::map<int, GuildSortOrder> m_sortOrders;
   /* 0194 */ UICheckBox* m_onlineCheck;
   /* 0198 */ std::uint32_t m_buttonTime;
 };
@@ -184,7 +172,9 @@ protected:
 class UIGuildNoticeWnd : public UIGuildWnd {
 public:
   UIGuildNoticeWnd();
-  // INLINED
+  ~UIGuildNoticeWnd() override;
+  // OFFSET: 0x00957D60
+  // FUNCTION: fn_13047
   int Tab() override {
     return 5;
   }
@@ -202,7 +192,9 @@ protected:
 class UIGuildPositionManageWnd : public UIGuildWnd {
 public:
   UIGuildPositionManageWnd();
-  // INLINED
+  ~UIGuildPositionManageWnd() override;
+  // OFFSET: 0x00957D70
+  // FUNCTION: fn_13048
   int Tab() override {
     return 2;
   }
@@ -242,6 +234,7 @@ protected:
 class UIGuildSkillWnd : public UIGuildWnd {
 public:
   UIGuildSkillWnd();
+  ~UIGuildSkillWnd() override;
   int Tab() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -276,6 +269,7 @@ protected:
 class UIGuildTotalInfoWnd : public UIGuildWnd {
 public:
   UIGuildTotalInfoWnd();
+  ~UIGuildTotalInfoWnd() override;
   int Tab() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -285,6 +279,7 @@ public:
   void UpdateScroll();
 
 protected:
+  GuildTotalInfoEntry GuildAt(int index, int* found);
   int GuildIndexAt(int x, int y);
 
   /* 00D0 */ UIStaticText* m_rows[12];

@@ -1,48 +1,28 @@
 #include "Contents/Tables/MessageTable.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
 #include "Client/Input/Language.h"
-#include "Client/Input/InputCharset.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Party/AdventurerAgencyMgr.h"
-#include "Contents/UserData/NormalItemSlots.h"
 #include "Client/Session/Session.h"
 #include "Contents/Tables/ForbiddenWords.h"
-#include "File/ShortcutFilename.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Text/TextContext.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Party/UIAdvenPartyBoardWnd.h"
 #include "UI/Party/UIApplyForPartyWnd.h"
 #include "UI/Buttons/ButtonState.h"
 #include "UI/Buttons/UIBasicButton.h"
 #include "UI/Buttons/UIBmpTextButton.h"
-#include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Lists/UIComboBoxDefWnd.h"
-#include "UI/Edit/UIEditCtrl.h"
 #include "UI/Party/UIJobSlotButton.h"
+#include "UI/Party/UIMiniPartyWnd.h"
 #include "UI/Party/UIPartyInfoWnd.h"
 #include "UI/Party/UIRegisterPartyWnd.h"
 #include "UI/Text/UIStaticText.h"
-#include "Render/Renderer.h"
-#include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Text/TextWrapping.h"
-#include "UI/Window/WindowManagerWindows.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cctype>
-#include <cstdio>
-#include <cstdlib>
-#include <vector>
-#include <string>
+#include <sstream>
 
 namespace {
   // OFFSET: 0x007BBFC0
@@ -50,6 +30,13 @@ namespace {
   bool Digits(std::string text) {
     return !text.empty() && std::find_if(text.begin(), text.end(), [](char value) { return !std::isdigit(value); }) == text.end();
   }
+}
+
+// OFFSET: 0x007BAE20
+// FUNCTION: fn_09277
+UIPartyInfoWnd::UIPartyInfoWnd()
+    : UIBitmapButton(), tanker(0), dealer(0), healer(0), assist(0) {
+  this->m_drawLabel = 0;
 }
 
 // OFFSET: 0x007BAF30
@@ -60,7 +47,7 @@ UIRegisterPartyWnd::UIRegisterPartyWnd()
 
 // OFFSET: 0x007BB420
 // FUNCTION: fn_45802
-__declspec(noinline) UIRegisterPartyWnd::~UIRegisterPartyWnd() = default;
+UIRegisterPartyWnd::~UIRegisterPartyWnd() = default;
 
 // OFFSET: 0x007C2440
 // FUNCTION: fn_09326
@@ -195,9 +182,9 @@ void UIRegisterPartyWnd::OnCreate(int, int) {
   }
 
   auto* close = new UIBitmapButton();
-  close->SetBitmap("유저인터페이스\\basic_interface\\btn_close.bmp", 0, 0);
-  close->SetBitmap("유저인터페이스\\basic_interface\\btn_close_a.bmp", 1, 0);
-  close->SetBitmap("유저인터페이스\\basic_interface\\btn_close_b.bmp", 2, 0);
+  close->SetBitmap("유저인터페이스\\basic_interface\\btn_close.bmp", BUTTON_STATE_NORMAL, 0);
+  close->SetBitmap("유저인터페이스\\basic_interface\\btn_close_a.bmp", BUTTON_STATE_HOVER, 0);
+  close->SetBitmap("유저인터페이스\\basic_interface\\btn_close_b.bmp", BUTTON_STATE_PRESSED, 0);
   close->SetSize(close->BitmapWidth(), close->BitmapHeight());
   close->Move(173, 165);
   close->SetId(ID_CLOSE);
@@ -272,7 +259,7 @@ void UIRegisterPartyWnd::Paint() {
 
 // OFFSET: 0x007C0250
 // FUNCTION: fn_45798
-__forceinline void UIRegisterPartyWnd::RequestRegistration() {
+inline void UIRegisterPartyWnd::RequestRegistration() {
   CAdvenPartyInfo info;
   info.tanker = this->jobs[0]->selected;
   info.healer = this->jobs[1]->selected;
@@ -292,7 +279,7 @@ int UIRegisterPartyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, 
   switch (message) {
   case UM_COMBOBOX_SELECTED:
     if (sender == this->types) {
-      this->selectedType = static_cast<int>(a);
+      this->selectedType = a;
     }
 
     return 0;
@@ -326,7 +313,9 @@ int UIRegisterPartyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, 
         this->NormalizeLevels();
 
         if (std::atoi(this->minimum->Text()) > std::atoi(this->maximum->Text())) {
-          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CHECK_LEVEL_BEFORE_REGISTER_AGENCY)), 0xFF, 0, 0, 0);
+          g_windowMgr.SendNotice(
+            UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CHECK_LEVEL_BEFORE_REGISTER_AGENCY)), 0xFF, 0, 0, 0
+          );
           return 0;
         }
 
@@ -352,7 +341,7 @@ UIApplyForPartyWnd::UIApplyForPartyWnd()
 
 // OFFSET: 0x007BB280
 // FUNCTION: fn_45801
-__declspec(noinline) UIApplyForPartyWnd::~UIApplyForPartyWnd() = default;
+UIApplyForPartyWnd::~UIApplyForPartyWnd() = default;
 
 // OFFSET: 0x007C2400
 // FUNCTION: fn_09325
@@ -487,7 +476,7 @@ void UIApplyForPartyWnd::OnMouseHover(int x, int y) {
 int UIApplyForPartyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
   switch (message) {
   case UM_COMMAND:
-    switch (static_cast<int>(a)) {
+    switch (a) {
     case ID_CLOSE:
       g_windowMgr.CloseWindow(WID_APPLYFORPARTYWND);
       break;
@@ -505,7 +494,10 @@ int UIApplyForPartyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, 
       const char* group = g_session.IsGuildMemberAccount(this->info.accountId) ? "GuildMember" : relationship;
       std::string code("");
       code = g_session.ShortcutFilename(this->info.characterId);
-      g_windowMgr.SendNotice(UIM_MAKE_WHISPER_WINDOW, reinterpret_cast<std::intptr_t>(name.c_str()), reinterpret_cast<std::intptr_t>(group), reinterpret_cast<std::intptr_t>(code.c_str()), 0, 0);
+      g_windowMgr.SendNotice(
+        UIM_MAKE_WHISPER_WINDOW, reinterpret_cast<std::intptr_t>(name.c_str()), reinterpret_cast<std::intptr_t>(group),
+        reinterpret_cast<std::intptr_t>(code.c_str()), 0, 0
+      );
       break;
     }
     }
@@ -541,7 +533,7 @@ UIAdvenPartyBoardWnd::UIAdvenPartyBoardWnd()
 
 // OFFSET: 0x007BB220
 // FUNCTION: fn_45800
-__declspec(noinline) UIAdvenPartyBoardWnd::~UIAdvenPartyBoardWnd() = default;
+UIAdvenPartyBoardWnd::~UIAdvenPartyBoardWnd() = default;
 
 // OFFSET: 0x007C23C0
 // FUNCTION: fn_09324
@@ -585,7 +577,8 @@ void UIAdvenPartyBoardWnd::OnCreate(int, int) {
   this->AddChild(this->maximum);
 
   const int positions[][2] = {{160, 23}, {178, 23}, {196, 23}, {214, 23}};
-  const char* images[] = {"btn_job_def_on", "btn_job_def_off", "btn_job_heal_on", "btn_job_heal_off", "btn_job_atk_on", "btn_job_atk_off", "btn_job_buf_on", "btn_job_buf_off"};
+  const char* images[] = {"btn_job_def_on", "btn_job_def_off", "btn_job_heal_on", "btn_job_heal_off",
+                          "btn_job_atk_on", "btn_job_atk_off", "btn_job_buf_on",  "btn_job_buf_off"};
   const std::string path = "유저인터페이스\\UIadventurerAgency\\";
   const char* tooltips[] = {LookupMessage(MSI_ADVEN_TANKER), LookupMessage(MSI_ADVEN_HEALER), LookupMessage(MSI_ADVEN_DEARER), LookupMessage(MSI_ADVEN_ASSIST)};
 
@@ -612,49 +605,49 @@ void UIAdvenPartyBoardWnd::OnCreate(int, int) {
   this->AddChild(this->memo);
 
   auto* search = new UIBmpTextButton();
-  search->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_search.bmp", 0, 0);
-  search->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_search_over.bmp", 1, 0);
-  search->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_search_press.bmp", 2, 0);
-  search->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_search_disable.bmp", 3, 0);
+  search->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_search.bmp", BUTTON_STATE_NORMAL, 0);
+  search->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_search_over.bmp", BUTTON_STATE_HOVER, 0);
+  search->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_search_press.bmp", BUTTON_STATE_PRESSED, 0);
+  search->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_search_disable.bmp", BUTTON_STATE_DISABLED, 0);
   search->SetSize(search->BitmapWidth(), search->BitmapHeight());
   search->Move(354, 22);
   search->SetId(ID_FIND);
   search->SetText(LookupMessage(MSI_ADVEN_SEARCH));
   this->AddChild(search);
   auto* reset = new UIBmpTextButton();
-  reset->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_initialize.bmp", 0, 0);
-  reset->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_initialize_over.bmp", 1, 0);
-  reset->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_initialize_press.bmp", 2, 0);
-  reset->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_initialize_disable.bmp", 3, 0);
+  reset->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_initialize.bmp", BUTTON_STATE_NORMAL, 0);
+  reset->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_initialize_over.bmp", BUTTON_STATE_HOVER, 0);
+  reset->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_initialize_press.bmp", BUTTON_STATE_PRESSED, 0);
+  reset->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_initialize_disable.bmp", BUTTON_STATE_DISABLED, 0);
   reset->SetSize(reset->BitmapWidth(), reset->BitmapHeight());
   reset->Move(401, 22);
   reset->SetId(ID_RESET);
   reset->SetText(LookupMessage(MSI_ADVEN_RESET));
   this->AddChild(reset);
   this->refresh = new UIBitmapButton();
-  this->refresh->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_refresh.bmp", 0, 0);
-  this->refresh->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_refresh_over.bmp", 1, 0);
-  this->refresh->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_refresh_press.bmp", 2, 0);
-  this->refresh->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_refresh_disable.bmp", 3, 0);
+  this->refresh->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_refresh.bmp", BUTTON_STATE_NORMAL, 0);
+  this->refresh->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_refresh_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->refresh->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_refresh_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->refresh->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_refresh_disable.bmp", BUTTON_STATE_DISABLED, 0);
   this->refresh->SetSize(this->refresh->BitmapWidth(), this->refresh->BitmapHeight());
   this->refresh->Move(452, 22);
   this->refresh->SetId(ID_REFRESH);
   this->AddChild(this->refresh);
 
   this->previous = new UIBitmapButton();
-  this->previous->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_left.bmp", 0, 0);
-  this->previous->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_left.bmp", 1, 0);
-  this->previous->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_left.bmp", 2, 0);
-  this->previous->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_left_disable.bmp", 3, 0);
+  this->previous->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_left.bmp", BUTTON_STATE_NORMAL, 0);
+  this->previous->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_left.bmp", BUTTON_STATE_HOVER, 0);
+  this->previous->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_left.bmp", BUTTON_STATE_PRESSED, 0);
+  this->previous->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_left_disable.bmp", BUTTON_STATE_DISABLED, 0);
   this->previous->SetSize(this->previous->BitmapWidth(), this->previous->BitmapHeight());
   this->previous->Move(199, 319);
   this->previous->SetId(ID_PREV);
   this->AddChild(this->previous);
   this->next = new UIBitmapButton();
-  this->next->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_right.bmp", 0, 0);
-  this->next->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_right.bmp", 1, 0);
-  this->next->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_right.bmp", 2, 0);
-  this->next->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_right_disable.bmp", 3, 0);
+  this->next->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_right.bmp", BUTTON_STATE_NORMAL, 0);
+  this->next->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_right.bmp", BUTTON_STATE_HOVER, 0);
+  this->next->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_right.bmp", BUTTON_STATE_PRESSED, 0);
+  this->next->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_right_disable.bmp", BUTTON_STATE_DISABLED, 0);
   this->next->SetSize(this->next->BitmapWidth(), this->next->BitmapHeight());
   this->next->Move(265, 319);
   this->next->SetId(ID_NEXT);
@@ -663,10 +656,10 @@ void UIAdvenPartyBoardWnd::OnCreate(int, int) {
   const std::vector<CAdvenPartyInfo> parties = g_adventurerAgencyMgr->Entries();
   for (int index = 0; index < 10; ++index) {
     this->rows[index] = new UIPartyInfoWnd();
-    this->rows[index]->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list.bmp", 0, 0);
-    this->rows[index]->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_over.bmp", 1, 0);
-    this->rows[index]->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_press.bmp", 2, 0);
-    this->rows[index]->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_disable.bmp", 3, 0);
+    this->rows[index]->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list.bmp", BUTTON_STATE_NORMAL, 0);
+    this->rows[index]->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_over.bmp", BUTTON_STATE_HOVER, 0);
+    this->rows[index]->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_press.bmp", BUTTON_STATE_PRESSED, 0);
+    this->rows[index]->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_list_disable.bmp", BUTTON_STATE_DISABLED, 0);
     this->rows[index]->SetSize(this->rows[index]->BitmapWidth(), this->rows[index]->BitmapHeight());
     this->rows[index]->Move(1, 73 + index * 24);
     DisableButton(this->rows[index], 1);
@@ -680,20 +673,20 @@ void UIAdvenPartyBoardWnd::OnCreate(int, int) {
   StringFormat(pages, sizeof(pages), _TRUNCATE, "%d / %d", this->page, this->totalPages);
 
   this->ownParty = new UIPartyInfoWnd();
-  this->ownParty->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_on.bmp", 0, 0);
-  this->ownParty->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_on.bmp", 1, 0);
-  this->ownParty->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruiting_press.bmp", 2, 0);
-  this->ownParty->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruiting_disable.bmp", 3, 0);
+  this->ownParty->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_on.bmp", BUTTON_STATE_NORMAL, 0);
+  this->ownParty->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_on.bmp", BUTTON_STATE_HOVER, 0);
+  this->ownParty->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruiting_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->ownParty->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruiting_disable.bmp", BUTTON_STATE_DISABLED, 0);
   this->ownParty->SetSize(this->ownParty->BitmapWidth(), this->ownParty->BitmapHeight());
   this->ownParty->Move(1, 49);
   this->ownParty->SetId(ID_EDIT_OWN_PARTY_LISTING);
   this->ownParty->Enable(0);
   this->AddChild(this->ownParty);
   this->recruit = new UIBmpTextButton();
-  this->recruit->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_normal.bmp", 0, 0);
-  this->recruit->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_over.bmp", 1, 0);
-  this->recruit->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_press.bmp", 2, 0);
-  this->recruit->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_disable.bmp", 3, 0);
+  this->recruit->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->recruit->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->recruit->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->recruit->SetBitmap("유저인터페이스\\UIadventurerAgency\\btn_recruit_disable.bmp", BUTTON_STATE_DISABLED, 0);
   this->recruit->SetSize(this->recruit->BitmapWidth(), this->recruit->BitmapHeight());
   this->recruit->Move(1, 49);
   this->recruit->SetId(ID_REGISTER_PARTY_LISTING);
@@ -741,7 +734,7 @@ void UIAdvenPartyBoardWnd::OnCreate(int, int) {
 
 // OFFSET: 0x007C0050
 // FUNCTION: fn_45797
-__forceinline void UIAdvenPartyBoardWnd::SetPageButtonEnabled(PageButton button, int enabled) {
+inline void UIAdvenPartyBoardWnd::SetPageButtonEnabled(PageButton button, int enabled) {
   switch (button) {
   case PageButton::Previous:
     if (enabled == 1) {
@@ -783,13 +776,13 @@ void UIJobSlotButton::SetSelected(bool value) {
   this->SetState(BUTTON_STATE_NORMAL);
 
   if (value == 1) {
-    this->SetBitmap(this->selectedImage.c_str(), 0, 0);
-    this->SetBitmap(this->selectedImage.c_str(), 1, 0);
-    this->SetBitmap(this->unselectedImage.c_str(), 2, 0);
+    this->SetBitmap(this->selectedImage.c_str(), BUTTON_STATE_NORMAL, 0);
+    this->SetBitmap(this->selectedImage.c_str(), BUTTON_STATE_HOVER, 0);
+    this->SetBitmap(this->unselectedImage.c_str(), BUTTON_STATE_PRESSED, 0);
   } else {
-    this->SetBitmap(this->unselectedImage.c_str(), 0, 0);
-    this->SetBitmap(this->unselectedImage.c_str(), 1, 0);
-    this->SetBitmap(this->selectedImage.c_str(), 2, 0);
+    this->SetBitmap(this->unselectedImage.c_str(), BUTTON_STATE_NORMAL, 0);
+    this->SetBitmap(this->unselectedImage.c_str(), BUTTON_STATE_HOVER, 0);
+    this->SetBitmap(this->selectedImage.c_str(), BUTTON_STATE_PRESSED, 0);
   }
 
   this->Invalidate();
@@ -838,7 +831,7 @@ void UIAdvenPartyBoardWnd::SetOwnParty(CAdvenPartyInfo value) {
 
 // OFFSET: 0x007C03A0
 // FUNCTION: fn_45799
-__forceinline void UIPartyInfoWnd::Reset() {
+inline void UIPartyInfoWnd::Reset() {
   this->m_drawLabel = 0;
   this->memo = "";
   this->levels = "";
@@ -849,41 +842,6 @@ __forceinline void UIPartyInfoWnd::Reset() {
   this->name = "";
   this->m_disabled = 1;
   this->Invalidate();
-}
-
-// INLINED
-__forceinline void UIAdvenPartyBoardWnd::RefreshRows() {
-  for (int index = 0; index < 10; ++index) {
-    this->rows[index]->Reset();
-  }
-
-  const auto entries = g_adventurerAgencyMgr->Entries();
-
-  int index = 0;
-
-  for (auto entry = entries.begin(); entry != entries.end(); ++entry) {
-    if (index > 9) {
-      break;
-    }
-
-    this->rows[index]->SetInfo(*entry);
-    this->rows[index]->Invalidate();
-    ++index;
-  }
-
-  char text[1024] = {};
-  StringFormat(text, sizeof(text), _TRUNCATE, "%d / %d", this->page, this->totalPages);
-  const int width = this->TextWidth(text, 0, 0, 12, 0, 0);
-  this->pageText->Resize((width + 1), 16);
-  this->pageText->SetText(text, 0);
-  const int halfWidth = width / 2;
-  this->pageText->Move(this->geometry.width / 2 - halfWidth, 319);
-  this->previous->Move(this->geometry.width / 2 - this->previous->geometry.width - halfWidth - 3, 319);
-  this->next->Move(halfWidth + this->geometry.width / 2 + 3, 319);
-  this->Registration(g_adventurerAgencyMgr->registered);
-  this->SendMsg(nullptr, UM_UPDATE_PARTY_PAGINATION, 0, 0, 0, 0);
-  this->Invalidate();
-  this->InvalidateChildren();
 }
 
 // INLINED
@@ -933,7 +891,7 @@ void UIAdvenPartyBoardWnd::ResetSearch() {
 // OFFSET: 0x007C0420
 // FUNCTION: fn_09312
 int UIAdvenPartyBoardWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
-  const int value = static_cast<int>(a);
+  const int value = a;
 
   switch (message) {
   case UM_SETINFO:
@@ -945,9 +903,40 @@ int UIAdvenPartyBoardWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
 
     this->Move(this->saved->x, this->saved->y);
     return 0;
-  case UM_REFRESH:
-    this->RefreshRows();
+  case UM_REFRESH: {
+  for (int index = 0; index < 10; ++index) {
+    this->rows[index]->Reset();
+  }
+
+  const auto entries = g_adventurerAgencyMgr->Entries();
+
+  int index = 0;
+
+  for (auto entry = entries.begin(); entry != entries.end(); ++entry) {
+    if (index > 9) {
+      break;
+    }
+
+    this->rows[index]->SetInfo(*entry);
+    this->rows[index]->Invalidate();
+    ++index;
+  }
+
+  char text[1024] = {};
+  StringFormat(text, sizeof(text), _TRUNCATE, "%d / %d", this->page, this->totalPages);
+  const int width = this->TextWidth(text, 0, 0, 12, 0, 0);
+  this->pageText->Resize((width + 1), 16);
+  this->pageText->SetText(text, 0);
+  const int halfWidth = width / 2;
+  this->pageText->Move(this->geometry.width / 2 - halfWidth, 319);
+  this->previous->Move(this->geometry.width / 2 - this->previous->geometry.width - halfWidth - 3, 319);
+  this->next->Move(halfWidth + this->geometry.width / 2 + 3, 319);
+  this->Registration(g_adventurerAgencyMgr->registered);
+  this->SendMsg(nullptr, UM_UPDATE_PARTY_PAGINATION, 0, 0, 0, 0);
+  this->Invalidate();
+  this->InvalidateChildren();
     return 0;
+  }
   case UM_UPDATE_PARTY_PAGINATION:
     this->UpdatePagination();
     return 0;
@@ -979,7 +968,7 @@ int UIAdvenPartyBoardWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
 
       break;
     case ID_SELECT_PARTY_LISTING: {
-      const auto& info = this->rows[static_cast<int>(b)]->info;
+      const auto& info = this->rows[b]->info;
 
       if (info.accountId == g_session.m_aid) {
         g_windowMgr.CloseWindow(WID_APPLYFORPARTYWND);
@@ -994,7 +983,7 @@ int UIAdvenPartyBoardWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
         auto* window = static_cast<UIApplyForPartyWnd*>(g_windowMgr.EnsureWindow(WID_APPLYFORPARTYWND));
 
         if (window) {
-          window->SetInfo(this->rows[static_cast<int>(b)]->info);
+          window->SetInfo(this->rows[b]->info);
           g_windowMgr.Promote(window);
         }
       }

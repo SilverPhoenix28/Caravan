@@ -9,9 +9,6 @@
 
 #include "Resource/MSGSTRINGID.h"
 #include <chrono>
-#include <cstdio>
-#include <cstring>
-#include <new>
 
 // GLOBAL: gl_24853
 double s_partialShutDownNoticeSeconds[6] = {1800.0, 900.0, 600.0, 300.0, 180.0, 60.0};
@@ -23,6 +20,8 @@ CPartialShutDownSchedule::CPartialShutDownSchedule(const std::uint64_t& timestam
   this->noticeIndex = 0;
 }
 
+// OFFSET: 0x00BA8400
+// FUNCTION: fn_52358
 CPartialShutDownSchedule::~CPartialShutDownSchedule() {
   delete this->startTime;
   delete this->endTime;
@@ -32,7 +31,7 @@ CPartialShutDownSchedule::~CPartialShutDownSchedule() {
 // FUNCTION: fn_19721
 void CPartialShutDownSchedule::UpdateNotice() {
   while (this->noticeIndex < 6) {
-    const int diff = static_cast<int>(static_cast<double>(this->seconds) - s_partialShutDownNoticeSeconds[this->noticeIndex]);
+    const int diff = static_cast<int>(this->seconds - s_partialShutDownNoticeSeconds[this->noticeIndex]);
     if (diff > 0) {
       this->interval = static_cast<std::int64_t>(diff) * 1000;
       return;
@@ -100,8 +99,8 @@ void CPartialShutDownSchedule::Process(const std::uint64_t& now) {
       char text[256];
       std::memset(text, 0, 255);
       std::sprintf(
-        text, LookupMessage(MSI_SHOUTDOWN_TIME), this->endTime->Year(), this->endTime->Month(), this->endTime->Day(), this->endTime->Hour(), this->endTime->Minute(),
-        this->endTime->Second()
+        text, LookupMessage(MSI_SHOUTDOWN_TIME), this->endTime->Year(), this->endTime->Month(), this->endTime->Day(), this->endTime->Hour(),
+        this->endTime->Minute(), this->endTime->Second()
       );
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0xFFFF, 0, 0, 0);
       ++this->noticeIndex;

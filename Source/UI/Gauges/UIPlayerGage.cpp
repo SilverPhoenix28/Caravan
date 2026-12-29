@@ -2,11 +2,6 @@
 #include "Network/Packets/NoticeEnums.h"
 #include "Utility/Math/Int64Math.h"
 
-#include <algorithm>
-
-// GLOBAL: gl_26172
-float g_gageThreshold = 0.25f;
-
 // OFFSET: 0x0086D2D0
 // FUNCTION: fn_11044
 UIGage::UIGage() : UIWindow(0) {
@@ -55,6 +50,10 @@ UIMonsterGage::UIMonsterGage() {
   this->displayMode = 1;
 }
 
+// OFFSET: 0x00871320
+// FUNCTION: fn_51328
+UIMonsterGage::~UIMonsterGage() = default;
+
 // OFFSET: 0x00882450
 // FUNCTION: fn_11304
 bool UIPlayerGage::NeedsFrameRefresh() {
@@ -76,6 +75,14 @@ void UIPlayerGage::SetFourthValues(std::function<std::int64_t()> current, std::f
   this->m_fourthMaximum = maximum;
 }
 
+// OFFSET: 0x0089BCC0
+// FUNCTION: fn_11577
+void UIPcGage::SetValues(int current, int maximum) {
+  this->current = current;
+  this->maximum = maximum;
+  this->Invalidate();
+}
+
 // OFFSET: 0x0089BCF0
 // FUNCTION: fn_11578
 void UIPlayerGage::SetFirstValues(std::function<std::int64_t()> current, std::function<std::int64_t()> maximum) {
@@ -88,6 +95,12 @@ void UIPlayerGage::SetFirstValues(std::function<std::int64_t()> current, std::fu
 void UIPlayerGage::SetThirdValues(std::function<std::int64_t()> current, std::function<std::int64_t()> maximum) {
   this->m_thirdCurrent = current;
   this->m_thirdMaximum = maximum;
+}
+
+// OFFSET: 0x0089BE50
+// FUNCTION: fn_52396
+void UIPlayerGage::SetWarningColor(std::uint32_t color) {
+  this->colors[6] = color;
 }
 
 // OFFSET: 0x0089C070
@@ -148,7 +161,8 @@ void UIPlayerGage::Paint() {
         const std::int64_t firstCurrent = this->m_firstCurrent();
         const std::int64_t& firstDenominator = (std::max)(firstCurrent, firstMaximum);
         num = static_cast<double>(this->m_firstCurrent());
-        ratio = static_cast<float>(num / static_cast<double>(static_cast<int>(firstDenominator)));
+        denInt = static_cast<int>(firstDenominator);
+        ratio = static_cast<float>(num / static_cast<double>(denInt));
         this->FillRegion(1, 1, this->geometry.width - 2, 3, this->colors[1]);
         this->FillRegion(1, 1, static_cast<int>(static_cast<float>(this->geometry.width - 2) * ratio), 3,
                          ratio < 0.25f ? this->colors[4] : this->colors[2]);
@@ -158,14 +172,16 @@ void UIPlayerGage::Paint() {
         const std::int64_t& secondDenominator = (std::max)(secondCurrent, secondMaximum);
         const std::int64_t secondValue = this->m_secondCurrent();
         this->FillRegion(1, 5, this->geometry.width - 2, 3, this->colors[1]);
-        ratio = static_cast<float>(static_cast<double>(secondValue) / static_cast<double>(static_cast<int>(secondDenominator)));
+        denInt = static_cast<int>(secondDenominator);
+        ratio = static_cast<float>(static_cast<double>(secondValue) / static_cast<double>(denInt));
         this->FillRegion(1, 5, static_cast<int>(static_cast<float>(this->geometry.width - 2) * ratio), 3,
                          this->colors[3]);
 
         if (this->m_fourthCurrent && this->m_fourthMaximum) {
           den = (std::max)(this->m_fourthCurrent(), MaxIntAndInt64(1, this->m_fourthMaximum()));
           num = static_cast<double>(this->m_fourthCurrent());
-          ratio = static_cast<float>(num / static_cast<double>(static_cast<int>(den)));
+          denInt = static_cast<int>(den);
+          ratio = static_cast<float>(num / static_cast<double>(denInt));
           this->FillRegion(1, 9, this->geometry.width - 2, 3, this->colors[1]);
           this->FillRegion(1, 9, static_cast<int>(static_cast<float>(this->geometry.width - 2) * ratio), 3,
                            this->colors[7]);
@@ -211,4 +227,10 @@ void UIPlayerGage::Paint() {
       }
       return;
   }
+}
+
+// OFFSET: 0x0089CFD0
+// FUNCTION: fn_11596
+void UIGage::SetColor(std::uint32_t color) {
+  this->colors[1] = color;
 }

@@ -1,32 +1,12 @@
 #include "Render/DX7/DeviceOwnerDX7.h"
 #include "Render/DX7/RendererDX7.h"
 
-// OFFSET: 0x00549570
-// FUNCTION: fn_45504
-void DeviceOwnerDX7::CaptureBackBufferImpl() {
-  if (this->captureSurface && this->renderTarget) {
-    if (FAILED(this->captureSurface->Blt(nullptr, this->renderTarget, nullptr, DDBLT_ASYNC, nullptr))) {
-      this->captureSurface->Blt(nullptr, this->renderTarget, nullptr, DDBLT_WAIT, nullptr);
-    }
-  }
-}
-
 // OFFSET: 0x0055A080
 // FUNCTION: fn_02075
 void CRendererDX7::CaptureBackBuffer() {
   DeviceOwnerDX7* owner = g_deviceOwnerDX7;
   if (owner) {
     owner->CaptureBackBufferImpl();
-  }
-}
-
-// OFFSET: 0x0054AEB0
-// FUNCTION: fn_45505
-void DeviceOwnerDX7::RestoreBackBufferImpl() {
-  if (this->renderTarget && this->captureSurface) {
-    if (FAILED(this->renderTarget->Blt(nullptr, this->captureSurface, nullptr, DDBLT_ASYNC, nullptr))) {
-      this->renderTarget->Blt(nullptr, this->captureSurface, nullptr, DDBLT_WAIT, nullptr);
-    }
   }
 }
 
@@ -46,14 +26,14 @@ int CRendererDX7::LockBackBuffer() {
   IDirectDrawSurface7* renderTarget = g_deviceOwnerDX7 ? g_deviceOwnerDX7->renderTarget : nullptr;
 
   if (FAILED(renderTarget->Lock(nullptr, &description, DDLOCK_WAIT, nullptr))) {
-    return 0;
+    return FALSE;
   }
 
   this->backBuffer.pixels = description.lpSurface;
   this->backBuffer.bitsPerPixel = description.ddpfPixelFormat.dwRGBBitCount;
   this->backBuffer.pitch = description.lPitch;
 
-  return 1;
+  return TRUE;
 }
 
 // OFFSET: 0x0055FBB0
@@ -61,4 +41,14 @@ int CRendererDX7::LockBackBuffer() {
 void CRendererDX7::UnlockBackBuffer() {
   IDirectDrawSurface7* renderTarget = g_deviceOwnerDX7 ? g_deviceOwnerDX7->renderTarget : nullptr;
   renderTarget->Unlock(nullptr);
+}
+
+// OFFSET: 0x00548C00
+// FUNCTION: fn_01862
+void SurfaceDescription(DDSURFACEDESC2* result, DWORD flags, DWORD caps) {
+  std::memset(result, 0, sizeof(*result));
+  result->dwSize = sizeof(*result);
+  result->dwFlags = flags;
+  result->ddsCaps.dwCaps = caps;
+  result->ddpfPixelFormat.dwSize = sizeof(DDPIXELFORMAT);
 }

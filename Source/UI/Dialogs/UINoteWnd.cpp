@@ -5,9 +5,16 @@
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Text/UIStaticText_LF.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowBorder.h"
 
 #include "Resource/MSGSTRINGID.h"
+
+// OFFSET: 0x00947920
+// FUNCTION: fn_51244
+UINoteWnd_Scroll::~UINoteWnd_Scroll() = default;
+
+// OFFSET: 0x009478D0
+// FUNCTION: fn_51245
+UINoteWnd::~UINoteWnd() = default;
 
 // OFFSET: 0x0094C2D0
 // FUNCTION: fn_12895
@@ -23,19 +30,23 @@ void UINoteWnd::OnCreate(int width, int height) {
   this->AddChild(this->m_scroll);
 }
 
+namespace {
+constexpr std::uint32_t noteSurfaceColor = 0xF7F7F7u;
+}
+
 // OFFSET: 0x0094D870
 // FUNCTION: fn_12907
 void UINoteWnd::Paint() {
   this->ClearSurface(0xFFFF00FF);
   this->DrawFilledRoundedOutline(0, 0, this->geometry.width, this->geometry.height, 0xFFFFFF);
   this->DrawRoundedOutline(2, 2, this->geometry.width - 4, this->geometry.height - 4, 0xC8C8C8);
-  this->FillRegion(8, 8, this->geometry.width - 16, this->geometry.height - 38, 0xF7F7F7);
+  this->FillRegion(8, 8, this->geometry.width - 16, this->geometry.height - 38, noteSurfaceColor);
 }
 
 // OFFSET: 0x0094D8E0
 // FUNCTION: fn_12908
 void UINoteWnd_Scroll::Paint() {
-  this->ClearSurface(0xF7F7F7);
+  this->ClearSurface(noteSurfaceColor);
 }
 
 // OFFSET: 0x0094EE80
@@ -95,7 +106,7 @@ int UINoteWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, s
     }
     break;
   case UM_SETINFO:
-    this->m_scroll->SetNote(LookupMessage(static_cast<int>(argument1)));
+    this->m_scroll->SetNote(LookupMessage(argument1));
     this->Invalidate();
     break;
   }

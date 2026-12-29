@@ -1,11 +1,7 @@
 #ifndef RAGNAROK_SOURCE_UI_ITEMS_UIITEMIDENTIFYWND_H
 #define RAGNAROK_SOURCE_UI_ITEMS_UIITEMIDENTIFYWND_H
 
-#include "Contents/Items/ItemInfo.h"
 #include "UI/Window/UIFrameWnd.h"
-
-#include <list>
-#include <string>
 
 struct ItemCompositionWndInfo;
 struct ItemIdentifyWndInfo;
@@ -26,9 +22,7 @@ public:
   /* 00EC */ ItemIdentifyWndInfo* m_placement;
 
   UIItemIdentifyWnd();
-  // INLINED
-  ~UIItemIdentifyWnd() override {
-  }
+  ~UIItemIdentifyWnd() override;
   void StoreInfo() override;
   void Paint() override;
   void OnCreate(int width, int height) override;
@@ -41,6 +35,7 @@ public:
   int ItemAt(int x, int y);
   ITEM_INFO GetItem(int index, int* found);
   ITEM_INFO GetSelectedItem(int* found);
+  bool GetItemIndices(std::uint16_t* indices);
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
 };
 
@@ -51,6 +46,7 @@ enum MakingItemListType : std::int16_t {
 class UIMakingArrowListWnd : public UIItemIdentifyWnd {
 public:
   UIMakingArrowListWnd();
+  ~UIMakingArrowListWnd() override;
   void Paint() override;
   std::vector<unsigned char> GetReplayData() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
@@ -61,6 +57,7 @@ public:
 class UIPetEggListWnd : public UIItemIdentifyWnd {
 public:
   UIPetEggListWnd();
+  ~UIPetEggListWnd() override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 };
@@ -68,13 +65,14 @@ public:
 class UIItemCompositionWnd : public UIItemIdentifyWnd {
 public:
   UIItemCompositionWnd();
+  ~UIItemCompositionWnd() override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
   std::vector<unsigned char> GetReplayData() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
 
   /* 00F0 */ ItemCompositionWndInfo* m_compositionPlacement;
-  /* 00F4 */ int m_compositionState;
+  /* 00F4 */ int m_cardIndex;
 };
 
 #endif

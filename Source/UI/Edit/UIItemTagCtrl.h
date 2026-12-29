@@ -3,11 +3,6 @@
 
 #include "UI/Edit/ItemTagRetirement.h"
 #include "UI/Edit/UIEditCtrl.h"
-#include "UI/Text/TextTags.h"
-
-#include <list>
-#include <string>
-#include <vector>
 
 struct ITEM_INFO;
 
@@ -18,12 +13,13 @@ public:
   virtual bool CanInsertTag(const std::string& name, int width);
   virtual void AddTagButton(UIWindow* button);
   virtual void RemoveTagChild(UIWindow* child);
-  virtual void PlaceTagButton(UIWindow* button, const std::string& name, const int& x, const int& unused) = 0;
+  virtual void PlaceTagButton(UIWindow* button, const std::string& name, const int& x, const int& unused);
 
   void ClearTags();
   std::string AppendTag(const std::string& name);
   bool SyncTagsWithText();
   bool RemoveInvalidTag(std::list<ItemTagRecord>::iterator& entry);
+  void SnapTagSelection(const std::string& prefix, const int& bytes, int unused);
   void SetTaggedText(const std::string& text, int width);
   void UpdateItemTags();
   unsigned int GetVisibleTagPrefix(std::string& visible, const std::string& text);
@@ -50,6 +46,7 @@ public:
 class UIItemTagOnMail : public UIItemTagCtrl {
 public:
   UIItemTagOnMail();
+  ~UIItemTagOnMail() override;
   bool CanInsertTag(const std::string& name, int width) override;
   void AddTagButton(UIWindow* button) override;
   void SetLines(const std::vector<std::string>& lines);
@@ -62,6 +59,7 @@ public:
 class UIItemTagOnMegaPhone : public UIItemTagCtrl {
 public:
   UIItemTagOnMegaPhone();
+  ~UIItemTagOnMegaPhone() override;
   bool CanInsertTag(const std::string& name, int width) override;
   void AddTagButton(UIWindow* button) override;
   void RemoveTagChild(UIWindow* child) override;

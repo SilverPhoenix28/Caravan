@@ -1,30 +1,7 @@
 #pragma once
 
-#include <string>
-#include <vector>
 #include "UI/Enchant/EnchantUI.h"
-#include "UI/Window/WindowId.h"
-#include "Client/Session/Session.h"
 #include "Contents/Items/EnchantMgr.h"
-#include "Render/Renderer.h"
-#include "UI/Buttons/UIRadioButton.h"
-#include "UI/Lists/UIVScrollBar.h"
-#include "UI/Text/UITextViewerControl.h"
-#include "UI/Text/UIStaticTextControl.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "UI/Window/UIRegisterMgr.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <format>
-#include <iterator>
-#include <new>
-
-#include <functional>
-#include <map>
 
 extern template std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >::_Insert_node(std::_Tree_id<std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> *>,std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * const) noexcept;
 template <>
@@ -43,8 +20,62 @@ inline std::function<void __cdecl(EnchantUI::CUITargetItem *,ITEM_INFO const &)>
   return *this;
 }
 
-template __forceinline std::_Tree_find_result<std::_Tree_node<std::pair<const int, EnchantUI::CUISlot*>, void*>*>
-std::_Tree<std::_Tmap_traits<int, EnchantUI::CUISlot*, std::less<int>, std::allocator<std::pair<const int, EnchantUI::CUISlot*>>, false>>::_Find_lower_bound<int>(const int&) const;
+template <>
+template <>
+// INLINED
+inline auto std::map<int, EnchantUI::CUISlot*>::_Try_emplace<int>(int&& _Keyval) -> std::pair<_Nodeptr, bool> {
+  const auto _Scary0 = _Mybase::_Get_scary();
+  std::_Tree_find_result<_Nodeptr> _Loc{{_Scary0->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary0->_Myhead};
+  _Nodeptr _Trynode = _Loc._Location._Parent;
+  while (!_Trynode->_Isnil) {
+    _Loc._Location._Parent = _Trynode;
+    if (_Getcomp()(_Trynode->_Myval.first, _Keyval)) {
+      _Loc._Location._Child = std::_Tree_child::_Right;
+      _Trynode = _Trynode->_Right;
+    } else {
+      _Loc._Location._Child = std::_Tree_child::_Left;
+      _Loc._Bound = _Trynode;
+      _Trynode = _Trynode->_Left;
+    }
+  }
+  if (!_Loc._Bound->_Isnil && !_Getcomp()(_Keyval, _Loc._Bound->_Myval.first)) {
+    return {_Loc._Bound, false};
+  }
+  _Mybase::_Check_grow_by_1();
+  const auto _Scary = _Mybase::_Get_scary();
+  const auto _Inserted = std::_Tree_temp_node<_Alnode>(_Mybase::_Getal(), _Scary->_Myhead, std::piecewise_construct,
+      std::forward_as_tuple(std::forward<int>(_Keyval)), std::forward_as_tuple())
+                             ._Release();
+  return {_Scary->_Insert_node(_Loc._Location, _Inserted), true};
+}
+template <>
+template <>
+// INLINED
+inline auto std::map<int, EnchantUI::CUISlot*>::_Try_emplace<int const&>(int const& _Keyval) -> std::pair<_Nodeptr, bool> {
+  const auto _Scary0 = _Mybase::_Get_scary();
+  std::_Tree_find_result<_Nodeptr> _Loc{{_Scary0->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary0->_Myhead};
+  _Nodeptr _Trynode = _Loc._Location._Parent;
+  while (!_Trynode->_Isnil) {
+    _Loc._Location._Parent = _Trynode;
+    if (_Getcomp()(_Trynode->_Myval.first, _Keyval)) {
+      _Loc._Location._Child = std::_Tree_child::_Right;
+      _Trynode = _Trynode->_Right;
+    } else {
+      _Loc._Location._Child = std::_Tree_child::_Left;
+      _Loc._Bound = _Trynode;
+      _Trynode = _Trynode->_Left;
+    }
+  }
+  if (!_Loc._Bound->_Isnil && !_Getcomp()(_Keyval, _Loc._Bound->_Myval.first)) {
+    return {_Loc._Bound, false};
+  }
+  _Mybase::_Check_grow_by_1();
+  const auto _Scary = _Mybase::_Get_scary();
+  const auto _Inserted = std::_Tree_temp_node<_Alnode>(_Mybase::_Getal(), _Scary->_Myhead, std::piecewise_construct,
+      std::forward_as_tuple(std::forward<int const&>(_Keyval)), std::forward_as_tuple())
+                             ._Release();
+  return {_Scary->_Insert_node(_Loc._Location, _Inserted), true};
+}
 
 template <>
 // OFFSET: 0x009F88E0
@@ -62,22 +93,16 @@ inline EnchantUI::CUISlot * & std::map<int,EnchantUI::CUISlot *,std::less<int>,s
 
 extern template char* std::_UIntegral_to_buff<char, unsigned int>(char*, unsigned int);
 extern template std::vector<int>::~vector();
-template __declspec(noinline) std::map<int, EnchantPerfectInfo>::iterator std::map<int, EnchantPerfectInfo>::_Mybase::find(const int&);
-template __declspec(noinline) std::map<int, std::map<int, EnchantPerfectInfo>>::iterator
-std::map<int, std::map<int, EnchantPerfectInfo>>::_Mybase::find(const int&);
+extern template std::map<int, EnchantPerfectInfo>::iterator std::map<int, EnchantPerfectInfo>::_Mybase::find(const int&);
+template __declspec(noinline) std::map<int, EnchantPerfectUpgradeInfo>::iterator
+std::map<int, EnchantPerfectUpgradeInfo>::_Mybase::find(const int&);
 template void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::OnCreate(int, int);
 template void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::OnCreate(int, int);
-template void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::Paint();
-template void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::Paint();
-template void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::OnWheel(int);
-template void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::OnWheel(int);
 template void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::OnScroll(int);
 template void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::OnScroll(int);
 template void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::ClearItems();
 template void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::ClearItems();
-template __declspec(noinline) int CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::AddData(const EnchantUI::CEnchantItemData&, bool);
-template void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::ClearData();
-template void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::UpdateScrollBar();
+extern template int CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::AddData(const EnchantUI::CEnchantItemData&, bool);
 
 
 // OFFSET: 0x009F7D40
@@ -97,7 +122,7 @@ constexpr std::vector<EnchantUI::CUITargetItem *, std::allocator<EnchantUI::CUIT
 template <>
 // OFFSET: 0x00A04A10
 // FUNCTION: fn_14960
-inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<int const,int>>>,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<int const,int>>>,std::_Iterator_base0>::operator++() noexcept {
+inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<int const,unsigned long>>>,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<int const,unsigned long>>>,std::_Iterator_base0>::operator++() noexcept {
   if (_Ptr->_Right->_Isnil) {
     _Nodeptr _Pnode;
     while (!(_Pnode = _Ptr->_Parent)->_Isnil && _Ptr == _Pnode->_Right) {
@@ -106,7 +131,7 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 
     _Ptr = _Pnode;
   } else {
-    _Ptr = std::_Tree_val<std::_Tree_simple_types<std::pair<int const,int>>>::_Min(_Ptr->_Right);
+    _Ptr = std::_Tree_val<std::_Tree_simple_types<std::pair<int const,unsigned long>>>::_Min(_Ptr->_Right);
   }
 
   return *this;
@@ -269,3 +294,6 @@ inline void std::_Func_class<void,EnchantUI::CUITargetItem *,ITEM_INFO const &>:
     _Right._Reset_move(std::move(_Temp));
   }
 }
+
+extern template EnchantUI::CUIEnchantItem* CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::AddNewItem();
+extern template EnchantUI::CUITargetItem* CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::AddNewItem();

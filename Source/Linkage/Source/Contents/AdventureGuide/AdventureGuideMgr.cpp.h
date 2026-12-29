@@ -3,15 +3,6 @@
 #include "Contents/AdventureGuide/AdventureGuideMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Items/JobCodeForItem.h"
-#include "Script/LuaScript.h"
-#include "Utility/Text/FormatString.h"
-#include <algorithm>
-#include <iterator>
-#include <new>
-#include <optional>
-#include <windows.h>
-
-#include <map>
 
 template <>
 // OFFSET: 0x00663030
@@ -20,7 +11,13 @@ inline AdventureGuideContents & std::map<int,AdventureGuideContents,std::less<in
   return _Try_emplace(_Keyval).first->_Myval.second;
 }
 
-template __declspec(noinline) bool std::string_view::_Equal(std::string_view) const noexcept;
+
+template <>
+// OFFSET: 0x00662140
+// FUNCTION: fn_48405
+inline std::list<AdventureGuideEpisode>::~list() noexcept {
+  this->_Tidy();
+}
 
 
 template <>
@@ -299,13 +296,13 @@ inline auto std::_Tree<std::_Tmap_traits<int,AdventureGuideContents,std::less<in
 // FUNCTION: fn_05206
 template <>
 template <>
-inline auto std::_Tree<std::_Tmap_traits<int,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > >,std::less<int>,std::allocator<std::pair<int const ,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > > > >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
+inline auto std::_Tree<std::_Tmap_traits<int,AdventureGuideMenu<AdventureGuideEntry>,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideMenu<AdventureGuideEntry> > >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
   const auto _Scary = _Get_scary();
   std::_Tree_find_result<_Nodeptr> _Result{{_Scary->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary->_Myhead};
   _Nodeptr _Trynode = _Result._Location._Parent;
   while (!_Trynode->_Isnil) {
     _Result._Location._Parent = _Trynode;
-    if (_Getcomp()(std::_Tmap_traits<int,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > >,std::less<int>,std::allocator<std::pair<int const ,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > > > >,0> ::_Kfn(_Trynode->_Myval), _Keyval)) {
+    if (_Getcomp()(std::_Tmap_traits<int,AdventureGuideMenu<AdventureGuideEntry>,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideMenu<AdventureGuideEntry> > >,0> ::_Kfn(_Trynode->_Myval), _Keyval)) {
       _Result._Location._Child = std::_Tree_child::_Right;
       _Trynode = _Trynode->_Right;
     } else {
@@ -322,13 +319,13 @@ inline auto std::_Tree<std::_Tmap_traits<int,std::map<int,AdventureGuideEntry,st
 // FUNCTION: fn_05207
 template <>
 template <>
-inline auto std::_Tree<std::_Tmap_traits<int,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > >,std::less<int>,std::allocator<std::pair<int const ,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > > > >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
+inline auto std::_Tree<std::_Tmap_traits<int,AdventureGuideMenu<AdventureGuideContents>,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideMenu<AdventureGuideContents> > >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
   const auto _Scary = _Get_scary();
   std::_Tree_find_result<_Nodeptr> _Result{{_Scary->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary->_Myhead};
   _Nodeptr _Trynode = _Result._Location._Parent;
   while (!_Trynode->_Isnil) {
     _Result._Location._Parent = _Trynode;
-    if (_Getcomp()(std::_Tmap_traits<int,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > >,std::less<int>,std::allocator<std::pair<int const ,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > > > >,0> ::_Kfn(_Trynode->_Myval), _Keyval)) {
+    if (_Getcomp()(std::_Tmap_traits<int,AdventureGuideMenu<AdventureGuideContents>,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideMenu<AdventureGuideContents> > >,0> ::_Kfn(_Trynode->_Myval), _Keyval)) {
       _Result._Location._Child = std::_Tree_child::_Right;
       _Trynode = _Trynode->_Right;
     } else {
@@ -356,10 +353,10 @@ inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,Guide_In
 // FUNCTION: fn_05196
 template <>
 template <>
-inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > > > > >::_Erase_tree<std::allocator<std::_Tree_node<std::pair<int const ,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > > >,void *> > >(std::allocator<std::_Tree_node<std::pair<int const ,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > > >,void *> > & _Al, _Nodeptr _Rootnode) noexcept {
+inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,AdventureGuideMenu<AdventureGuideEntry> > > >::_Erase_tree<std::allocator<std::_Tree_node<std::pair<int const ,AdventureGuideMenu<AdventureGuideEntry> >,void *> > >(std::allocator<std::_Tree_node<std::pair<int const ,AdventureGuideMenu<AdventureGuideEntry> >,void *> > & _Al, _Nodeptr _Rootnode) noexcept {
   while (!_Rootnode->_Isnil) {
     _Erase_tree(_Al, _Rootnode->_Right);
-    std::allocator<std::_Tree_node<std::pair<int const ,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > > >,void *> > ::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
+    std::allocator<std::_Tree_node<std::pair<int const ,AdventureGuideMenu<AdventureGuideEntry> >,void *> > ::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
   }
 }
 
@@ -378,10 +375,10 @@ inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,Adventur
 // FUNCTION: fn_05199
 template <>
 template <>
-inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > > > > >::_Erase_tree<std::allocator<std::_Tree_node<std::pair<int const ,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > > >,void *> > >(std::allocator<std::_Tree_node<std::pair<int const ,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > > >,void *> > & _Al, _Nodeptr _Rootnode) noexcept {
+inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,AdventureGuideMenu<AdventureGuideContents> > > >::_Erase_tree<std::allocator<std::_Tree_node<std::pair<int const ,AdventureGuideMenu<AdventureGuideContents> >,void *> > >(std::allocator<std::_Tree_node<std::pair<int const ,AdventureGuideMenu<AdventureGuideContents> >,void *> > & _Al, _Nodeptr _Rootnode) noexcept {
   while (!_Rootnode->_Isnil) {
     _Erase_tree(_Al, _Rootnode->_Right);
-    std::allocator<std::_Tree_node<std::pair<int const ,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > > >,void *> > ::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
+    std::allocator<std::_Tree_node<std::pair<int const ,AdventureGuideMenu<AdventureGuideContents> >,void *> > ::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
   }
 }
 
@@ -399,19 +396,7 @@ inline void std::_List_node<AdventureGuideEpisode,void *>::_Free_non_head<std::a
   }
 }
 
-#include "Contents/AdventureGuide/AdventureGuideMgr.h"
-#include "Resource/Json/JsonCppLoader.h"
-#include "Client/Session/Session.h"
-#include "Contents/Items/JobCodeForItem.h"
-#include "Script/LuaScript.h"
-#include "Utility/Text/FormatString.h"
-#include <algorithm>
-#include <iterator>
-#include <new>
-#include <optional>
-#include <windows.h>
-
-template __declspec(noinline) void std::vector<std::string>::_Change_array(std::string* const, const std::size_t, const std::size_t);
+extern template void std::vector<std::string>::_Change_array(std::string* const, const std::size_t, const std::size_t);
 
 
 template <>
@@ -489,14 +474,14 @@ constexpr std::vector<std::basic_string<char,std::char_traits<char>,std::allocat
 template <>
 // OFFSET: 0x00663130
 // FUNCTION: fn_05229
-inline auto std::map<int,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > >,std::less<int>,std::allocator<std::pair<int const ,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > > > > >::operator[](const key_type& _Keyval) -> mapped_type& {
+inline auto std::map<int,AdventureGuideMenu<AdventureGuideEntry>,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideMenu<AdventureGuideEntry> > > >::operator[](const key_type& _Keyval) -> mapped_type& {
   return _Try_emplace(_Keyval).first->_Myval.second;
 }
 
 template <>
 // OFFSET: 0x00663250
 // FUNCTION: fn_05230
-inline auto std::map<int,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > >,std::less<int>,std::allocator<std::pair<int const ,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > > > > >::operator[](const key_type& _Keyval) -> mapped_type& {
+inline auto std::map<int,AdventureGuideMenu<AdventureGuideContents>,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideMenu<AdventureGuideContents> > > >::operator[](const key_type& _Keyval) -> mapped_type& {
   return _Try_emplace(_Keyval).first->_Myval.second;
 }
 
@@ -652,7 +637,7 @@ inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,Adventur
 // OFFSET: 0x00667D10
 // FUNCTION: fn_05262
 template <>
-inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::map<int,AdventureGuideEntry,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideEntry> > > > > >::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept -> _Nodeptr {
+inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,AdventureGuideMenu<AdventureGuideEntry> > > >::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept -> _Nodeptr {
   ++_Mysize;
   const auto _Head = _Myhead;
   _Newnode->_Parent = _Loc._Parent;
@@ -721,7 +706,7 @@ inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::map
 // OFFSET: 0x00668340
 // FUNCTION: fn_05265
 template <>
-inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::map<int,AdventureGuideContents,std::less<int>,std::allocator<std::pair<int const ,AdventureGuideContents> > > > > >::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept -> _Nodeptr {
+inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,AdventureGuideMenu<AdventureGuideContents> > > >::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept -> _Nodeptr {
   ++_Mysize;
   const auto _Head = _Myhead;
   _Newnode->_Parent = _Loc._Parent;

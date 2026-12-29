@@ -1,12 +1,9 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_ACTORS_PLAYERNAMEDICTIONARY_H
 #define RAGNAROK_SOURCE_CONTENTS_ACTORS_PLAYERNAMEDICTIONARY_H
 
-#include <cstddef>
-#include <cstdint>
 #include <deque>
 #include <map>
 #include <string>
-#include <windows.h>
 
 class CPlayerNameDictionary {
 public:
@@ -24,6 +21,8 @@ public:
 
 private:
   void QueueRequest(std::uint32_t id);
+  void ExpireRequests();
+  std::uint32_t PopRequestableId();
 
   struct Entry {
     /* 0000 */ std::string name;

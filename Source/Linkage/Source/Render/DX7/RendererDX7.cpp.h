@@ -1,8 +1,6 @@
 #pragma once
 
 #include "Render/DX7/RendererDX7.h"
-#include <timeapi.h>
-#include <vector>
 
 template <>
 // OFFSET: 0x005600B0
@@ -44,7 +42,7 @@ constexpr void std::vector<LightmappedPrimitive *,std::allocator<LightmappedPrim
   _Change_array(_Newvec, _Size, _Newcapacity);
 }
 
-template __declspec(noinline) LightmappedCommand** std::allocator<LightmappedCommand*>::allocate(const std::size_t);
+extern template LightmappedCommand** std::allocator<LightmappedCommand*>::allocate(const std::size_t);
 
 
 template <>
@@ -67,8 +65,7 @@ constexpr void std::vector<LightmappedCommand *,std::allocator<LightmappedComman
   _Change_array(_Newvec, _Size, _Newcapacity);
 }
 
-template __declspec(noinline) DepthPrimitive* std::allocator<DepthPrimitive>::allocate(const std::size_t);
-template __declspec(noinline) void std::vector<DepthPrimitive>::_Umove_if_noexcept(DepthPrimitive*, DepthPrimitive*, DepthPrimitive*);
+extern template DepthPrimitive* std::allocator<DepthPrimitive>::allocate(const std::size_t);
 
 
 template <>

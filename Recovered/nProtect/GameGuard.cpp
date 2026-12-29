@@ -56,3 +56,9 @@ void SetHwndToGameMon(unsigned long) {
 int CheckNPGameMon() {
   return kGameGuardSuccess;
 }
+
+// OFFSET: 0x00E92780
+// STUB: fn_25535
+const char* GetGameMonInfo() {
+  return nullptr;
+}

@@ -6,28 +6,20 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Render/Projection/RenderProjection.h"
-#include "Utility/Math/AffineMatrix.h"
 #include "Utility/Text/FormatString.h"
 
 #include <algorithm>
-#include <cstdlib>
-#include <cstring>
-#include <string>
 
 namespace {
 // INLINED
-__forceinline void BuildBubbleSegmentInlined(CLevel150Effect* self, CParticle* particle) {
+void BuildBubbleSegmentInlined(CLevel150Effect* self, CParticle* particle) {
   if (!particle) {
     return;
   }
 
   const int index = particle->columnIndex;
   const float radius = particle->speedParameter * g_sinTable[index * 9] * 0.15f + particle->speedParameter;
-  const int direction =
-    static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f) * index) +
-                     particle->angle) %
-    360;
+  const int direction = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * index + particle->angle) % 360;
   const int tilt = particle->phaseParameter;
   const float cosine = g_cosTable[direction];
   const float sine = g_sinTable[direction];
@@ -76,7 +68,7 @@ CLevel150Effect::CLevel150Effect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x00B464A0
 // FUNCTION: fn_45949
-__declspec(noinline) CLevel150Effect::~CLevel150Effect() {
+CLevel150Effect::~CLevel150Effect() {
 }
 
 // OFFSET: 0x00B465A0
@@ -116,14 +108,12 @@ void CLevel150Effect::BuildBubbleSegment(CParticle* particle) {
 
   const int index = particle->columnIndex;
   const float radius = particle->speedParameter * g_sinTable[index * 9] * 0.15f + particle->speedParameter;
-  const int direction =
-    static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f) * index) +
-                     particle->angle) %
-    360;
+  const int direction = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * index + particle->angle) % 360;
   const int tilt = particle->phaseParameter;
   const float cosine = g_cosTable[direction];
   const float sine = g_sinTable[direction];
-  const float offsetX = radius * g_cosTable[tilt] * cosine;
+  float offsetXHolder[1] = {radius * g_cosTable[tilt] * cosine};
+  const float& offsetX = offsetXHolder[0];
   const float height = radius * g_sinTable[tilt];
   const float offsetZ = radius * g_cosTable[tilt] * sine;
 
@@ -132,15 +122,16 @@ void CLevel150Effect::BuildBubbleSegment(CParticle* particle) {
   points[0].x = scale * cosine;
   points[0].y = 5.0f;
   points[0].z = scale * sine;
-  points[1].x = points[0].x + offsetX;
+  float outerXZ[2] = {points[0].x + offsetX, offsetZ + points[0].z};
+  points[1].x = outerXZ[0];
   points[1].y = 5.0f - height;
-  points[1].z = offsetZ + points[0].z;
+  points[1].z = outerXZ[1];
   auto& vertices = particle->vertices;
-  vertices[3].y = points[0].y;
-  vertices[1].y = points[1].y;
   vertices[3].x = points[0].x;
+  vertices[3].y = points[0].y;
   vertices[3].z = points[0].z;
   vertices[1].x = points[1].x;
+  vertices[1].y = points[1].y;
   vertices[1].z = points[1].z;
   EffectPoint* previous = this->lastPoints;
   if (index != 0) {
@@ -292,7 +283,7 @@ bool CLevel150Effect::IsFourthJobEffect() const {
 
 // OFFSET: 0x00B46DD0
 // FUNCTION: fn_45952
-__forceinline void CLevel150Effect::UpdateBubble(CParticle* particle) {
+void CLevel150Effect::UpdateBubble(CParticle* particle) {
   if (particle) {
     int tilt = particle->phaseParameter - 1;
     float scale = particle->scale + 0.07f;
@@ -320,7 +311,7 @@ __forceinline void CLevel150Effect::UpdateBubble(CParticle* particle) {
     const float radius = particle->speedParameter;
     const int segment = particle->columnIndex;
     matrix transform;
-    std::memcpy(transform.values, g_identityMatrix, sizeof(transform.values));
+    transform.Identity();
     transform.SetScale(scale * 0.5f, radius * g_sinTable[tilt] / (radius * g_sinTable[segment * 9] * 0.15f + radius), scale * 0.5f);
     particle->transform = transform;
   }
@@ -328,7 +319,7 @@ __forceinline void CLevel150Effect::UpdateBubble(CParticle* particle) {
 
 // OFFSET: 0x00B47230
 // FUNCTION: fn_45953
-__forceinline void CLevel150Effect::UpdateShock(CParticle* particle) {
+void CLevel150Effect::UpdateShock(CParticle* particle) {
   if (particle) {
     int tilt = particle->phaseParameter + 3;
     if (tilt >= 360) {
@@ -343,12 +334,12 @@ __forceinline void CLevel150Effect::UpdateShock(CParticle* particle) {
     const int yaw = static_cast<int>(mode->camera->camera.yaw);
 
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.MakeXRotation(90.0f / 180.0f * 3.141592f);
     rotation.AppendYRotation(static_cast<float>(segment * 23) / 180.0f * 3.141592f - 160.0f / 180.0f * 3.141592f -
                              static_cast<float>(yaw) / 180.0f * 3.141592f);
     matrix scaling;
-    std::memcpy(scaling.values, g_identityMatrix, sizeof(scaling.values));
+    scaling.Identity();
     scaling.SetScale(scale, scale, 1.0f);
     matrix result;
     result.Compose(scaling, rotation);
@@ -362,9 +353,7 @@ void CLevel150Effect::OnProcess() {
   for (std::vector<CParticle*>::iterator it = this->bubbles.begin(); it != this->bubbles.end(); ++it) {
     CParticle* particle = *it;
     vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    position = this->positionVector;
     this->UpdateBubble(particle);
 
     ++particle->elapsedFrames;
@@ -372,10 +361,7 @@ void CLevel150Effect::OnProcess() {
 
   for (std::vector<CParticle*>::iterator it = this->shocks.begin(); it != this->shocks.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    (*it)->position = this->positionVector;
     this->UpdateShock(particle);
 
     ++particle->elapsedFrames;
@@ -384,7 +370,7 @@ void CLevel150Effect::OnProcess() {
 
 // OFFSET: 0x00B473D0
 // FUNCTION: fn_45954
-__forceinline void CLevel150Effect::RenderBubble(CParticle* particle) {
+void CLevel150Effect::RenderBubble(CParticle* particle) {
   if (!particle || particle->columnIndex <= 0) {
     return;
   }
@@ -404,7 +390,7 @@ __forceinline void CLevel150Effect::RenderBubble(CParticle* particle) {
 
 // OFFSET: 0x00B47630
 // FUNCTION: fn_45955
-__forceinline void CLevel150Effect::RenderShock(CParticle* particle) {
+void CLevel150Effect::RenderShock(CParticle* particle) {
   particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
 }
 
@@ -427,7 +413,7 @@ CLevel150SubEffect::CLevel150SubEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x00B476F0
 // FUNCTION: fn_45956
-__declspec(noinline) CLevel150SubEffect::~CLevel150SubEffect() {
+CLevel150SubEffect::~CLevel150SubEffect() {
 }
 
 // OFFSET: 0x00B477D0
@@ -451,7 +437,8 @@ void CLevel150SubEffect::SetColor(short red, short green, short blue) {
 // OFFSET: 0x00B47850
 // FUNCTION: fn_18921
 void CLevel150SubEffect::Init() {
-  const int colors[12][3] = {{105, 105, 255}, {5, 5, 255}, {55, 55, 255}, {155, 155, 255}, {255, 255, 105}, {255, 255, 5}, {255, 255, 55}, {255, 255, 155}, {255, 105, 105}, {255, 5, 5}, {255, 55, 55}, {255, 155, 155}};
+  const int colors[12][3] = {{105, 105, 255}, {5, 5, 255},     {55, 55, 255},   {155, 155, 255}, {255, 255, 105}, {255, 255, 5},
+                             {255, 255, 55},  {255, 255, 155}, {255, 105, 105}, {255, 5, 5},     {255, 55, 55},   {255, 155, 155}};
   const int effectId = this->id;
   for (int ring = 0; ring < 4; ++ring) {
     for (int index = 0; index < 2; ++index) {
@@ -509,7 +496,7 @@ bool CLevel150SubEffect::IsAlive() {
 
 // OFFSET: 0x00B48060
 // FUNCTION: fn_45959
-__forceinline void CLevel150SubEffect::UpdateParticleTransform(CParticle* particle) {
+void CLevel150SubEffect::UpdateParticleTransform(CParticle* particle) {
   const int angle = static_cast<int>(particle->angle);
   CGameMode* mode = g_modeMgr.GetGameMode();
   const int yaw = static_cast<int>(mode->camera->camera.yaw);
@@ -517,13 +504,13 @@ __forceinline void CLevel150SubEffect::UpdateParticleTransform(CParticle* partic
   const float height = particle->animationParameters[0];
 
   matrix rotation;
-  std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+  rotation.Identity();
   rotation.MakeYRotation(static_cast<float>(angle) / 180.0f * 3.141592f - static_cast<float>(yaw) / 180.0f * 3.141592f);
   matrix scaling;
-  std::memcpy(scaling.values, g_identityMatrix, sizeof(scaling.values));
+  scaling.Identity();
   scaling.SetScale(scale * 0.5f, scale * 0.5f, 1.0f);
   matrix translate;
-  std::memcpy(translate.values, g_identityMatrix, sizeof(translate.values));
+  translate.Identity();
   translate.MakeTranslate(0.0f, -height, 0.0f);
   matrix first;
   first.Compose(scaling, rotation);
@@ -550,7 +537,28 @@ void CLevel150SubEffect::UpdateParticle(CParticle* particle) {
       particle->animationParameter = size;
     }
 
-    this->UpdateParticleTransform(particle);
+    {
+  const int angle = static_cast<int>(particle->angle);
+  CGameMode* mode = g_modeMgr.GetGameMode();
+  const int yaw = static_cast<int>(mode->camera->camera.yaw);
+  const float scale = particle->animationParameter;
+  const float height = particle->animationParameters[0];
+
+  matrix rotation;
+  rotation.Identity();
+  rotation.MakeYRotation(static_cast<float>(angle) / 180.0f * 3.141592f - static_cast<float>(yaw) / 180.0f * 3.141592f);
+  matrix scaling;
+  scaling.Identity();
+  scaling.SetScale(scale * 0.5f, scale * 0.5f, 1.0f);
+  matrix translate;
+  translate.Identity();
+  translate.MakeTranslate(0.0f, -height, 0.0f);
+  matrix first;
+  first.Compose(scaling, rotation);
+  matrix result;
+  result.Compose(first, translate);
+  particle->transform = result;
+    }
   }
 }
 
@@ -559,10 +567,7 @@ void CLevel150SubEffect::UpdateParticle(CParticle* particle) {
 void CLevel150SubEffect::OnProcess() {
   for (std::vector<CParticle*>::iterator it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    (*it)->position = this->positionVector;
 
     if (particle && particle->elapsedFrames > 0) {
       float size = particle->animationParameter * 1.02;
@@ -586,7 +591,7 @@ void CLevel150SubEffect::OnProcess() {
 
 // OFFSET: 0x00B48020
 // FUNCTION: fn_45958
-__forceinline void CLevel150SubEffect::RenderParticle(CParticle* particle) {
+inline void CLevel150SubEffect::RenderParticle(CParticle* particle) {
   particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
 }
 

@@ -4,11 +4,8 @@
 #include "Render/Textures/SpritePixels.h"
 
 #include <array>
-#include <cstddef>
-#include <cstdint>
 #include <forward_list>
 #include <unordered_map>
-#include <vector>
 
 class CTexture;
 class CRenderSystemBase;
@@ -25,6 +22,12 @@ struct SpriteAtlasRecord {
   /* 001C */ std::uint32_t x;
   /* 0020 */ std::uint32_t y;
   /* 0024 */ SpriteAtlasPage* page;
+
+  // INLINED
+  SpriteAtlasRecord& operator=(const SpriteAtlasRecord& other) {
+    std::memcpy(this, &other, sizeof(*this));
+    return *this;
+  }
 };
 
 struct SpriteAtlasPage {
@@ -54,6 +57,8 @@ private:
     std::size_t operator()(const Key& key) const;
   };
   SpriteAtlasPage* Allocate(unsigned category, unsigned width, unsigned height);
+  CTexture* AcquireTexture(unsigned width, unsigned height);
+  void ReleaseTexture(CTexture* texture);
   void ClearSpare();
   /* 0000 */ std::array<std::forward_list<SpriteAtlasPage>, 25> m_classes;
   /* 0064 */ std::unordered_map<Key, SpriteAtlasRecord*, Hash> m_lookup;

@@ -1,13 +1,33 @@
 #include "UI/Edit/UIEditBoxEx.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/UIEnums.h"
 #include "Network/TextEncoding.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Lists/UIScrollBar.h"
 
-#include <algorithm>
-#include <cstdlib>
-#include <windows.h>
+// OFFSET: 0x00489E50
+// FUNCTION: fn_48967
+// GLOBAL: gl_29987
+static const std::string s_editExLowerItemLinkClose = "</iteml>";
+
+// OFFSET: 0x009E3A60
+// FUNCTION: fn_52717
+CUIEditBoxEx::CUIEditBoxEx(const CUIEditBoxEx& other)
+    : CUIControl(), backgroundColor(0xF7F7F7), borderColor(0xC6C6C6), borderWidth(1), editLeft(0), editTop(0), editRight(0), editBottom(0),
+      edit(nullptr), onSubmit() {
+  const unsigned char multiline = other.edit ? other.edit->multiline : 0;
+  this->Create(other.geometry.width, other.geometry.height, multiline);
+  this->SetBackgroundColor(other.backgroundColor);
+  this->SetBorderColor(other.borderColor);
+  this->SetBorderWidth(other.borderWidth);
+  this->SetEditBounds(other.editLeft, other.editTop, other.editRight, other.editBottom);
+}
+
+// OFFSET: 0x009E4110
+// FUNCTION: fn_51249
+CUIEditCtrlEx::~CUIEditCtrlEx() = default;
+
+// OFFSET: 0x009E4080
+// FUNCTION: fn_51250
+CUIEditBoxEx::~CUIEditBoxEx() = default;
 
 // OFFSET: 0x009E4310
 // FUNCTION: fn_14429
@@ -34,13 +54,18 @@ void CUIEditCtrlEx::RefreshPlaceholder() {
   }
 }
 
+// OFFSET: 0x009E43F0
+// FUNCTION: fn_51763
+void CUIEditCtrlEx::ResetSelection() {
+  this->drawOutline = 0;
+  this->outlineColor = 0;
+  this->Invalidate();
+}
+
 // OFFSET: 0x009E43D0
 // FUNCTION: fn_14431
 void CUIEditBoxEx::ResetSelection() {
-  CUIEditCtrlEx* edit = this->edit;
-  edit->drawOutline = 0;
-  edit->outlineColor = 0;
-  edit->Invalidate();
+  this->edit->ResetSelection();
 }
 
 // OFFSET: 0x009E45E0
@@ -129,6 +154,12 @@ int CUIEditBoxEx::Length() {
   return this->edit->Length();
 }
 
+// OFFSET: 0x009E4B30
+// FUNCTION: fn_51768
+int CUIEditCtrlEx::TextAreaWidth() const {
+  return this->multiline != 0 ? this->geometry.width - this->scrollBar->geometry.width : this->geometry.width;
+}
+
 // OFFSET: 0x009E4B50
 // FUNCTION: fn_14440
 void CUIEditCtrlEx::Invalidate() {
@@ -148,7 +179,8 @@ void CUIEditBoxEx::Paint() {
   if (this->borderWidth > 0) {
     this->ClearSurface(this->borderColor);
     const int border = this->borderWidth;
-    this->FillRegion(border, border, this->geometry.width - border * 2, this->geometry.height - border * 2, this->backgroundColor);
+    const int borderExtent = border * 2;
+    this->FillRegion(border, border, this->geometry.width - borderExtent, this->geometry.height - borderExtent, this->backgroundColor);
   } else {
     this->ClearSurface(this->backgroundColor);
   }
@@ -188,9 +220,6 @@ void CUIEditCtrlEx::UpdateScrollBar() {
 }
 
 #include "Client/Input/InputCharset.h"
-#include "Client/Input/Language.h"
-#include "UI/Window/UIWindowMgr.h"
-#include <algorithm>
 
 // OFFSET: 0x009E5050
 // FUNCTION: fn_14446
@@ -212,7 +241,7 @@ void CUIEditCtrlEx::Synchronize() {
     this->WrapLines(lines);
   } else {
     lines.push_back(fullText);
-    breaks.push_back(false);
+    breaks.emplace_back(false);
   }
 
   this->lines.clear();
@@ -265,9 +294,9 @@ void CUIEditCtrlEx::Synchronize() {
     }
 
     const EditLine& current = this->lines[this->line];
-    const auto fullLength = [&current] { return static_cast<int>(current.text.size()) + (current.hasCarriageReturn ? 2 : 0); };
     if (current.hasCarriageReturn != 0 || this->wrapPending == 0) {
-      if (remaining == fullLength() &&static_cast<std::size_t>(this->line) < this->lines.size() - 1) {
+      if (remaining == static_cast<int>(current.text.size()) + (current.hasCarriageReturn ? 2 : 0) &&
+          static_cast<std::size_t>(this->line) < this->lines.size() - 1) {
         this->column = 0;
         this->line++;
       }
@@ -327,6 +356,30 @@ void CUIEditBoxEx::SetAlignment(int value) {
   this->edit->SetAlignment(value);
 }
 
+// OFFSET: 0x009E60F0
+// FUNCTION: fn_50971
+void CUIEditBoxEx::SetPlaceholder(const std::string& value, std::uint32_t color) {
+  this->edit->SetPlaceholder(value, color);
+}
+
+// OFFSET: 0x009E61E0
+// FUNCTION: fn_50975
+void CUIEditCtrlEx::SetPlaceholder(const std::string& value, std::uint32_t color) {
+  if (this->text == this->placeholder) {
+    if (value != this->placeholder) {
+      this->SetText(value.c_str());
+    }
+    if (color != this->placeholderColor) {
+      this->TextColor(GetRValue(color), GetGValue(color), GetBValue(color), 0xFFFFFFFF);
+    }
+  }
+
+  this->placeholder = value;
+  this->placeholderColor = color;
+  this->RefreshPlaceholder();
+  this->selectedAll = 1;
+}
+
 // OFFSET: 0x009E60D0
 // FUNCTION: fn_14452
 void CUIEditBoxEx::SetBackgroundColor(std::uint32_t color) {
@@ -334,21 +387,14 @@ void CUIEditBoxEx::SetBackgroundColor(std::uint32_t color) {
   this->Invalidate();
 }
 
-#include "Client/Input/Language.h"
-#include "UI/Chat/UINewChatWnd.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Window/UIWindowMgr.h"
-
 // INLINED
-static int SelectionLength(const CLanguageBase& language) {
+static int SelectionLength(const CLanguage& language) {
   return std::abs(language.cursor - language.anchor);
 }
 
 // OFFSET: 0x009E4BF0
 // FUNCTION: fn_14444
 void CUIEditCtrlEx::HandleKeyDown(int key, std::intptr_t lparam) {
-  UIWindow* const chatWindow = ChatWindow() ? ChatWindow()->m_suggestions : nullptr;
-
   switch (key) {
   case VK_LEFT:
     if (g_serverLanguage->cursor >= 2 && g_serverLanguage->cursor - 1 < this->text.size()) {
@@ -534,6 +580,15 @@ int CUIEditCtrlEx::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
   }
 }
 
+// OFFSET: 0x009E62C0
+// FUNCTION: fn_51770
+void CUIEditBoxEx::SetDisabled(bool value) {
+  if (CUIEditCtrlEx* edit = dynamic_cast<CUIEditCtrlEx*>(this->GetEditWindow())) {
+    edit->disabled = value;
+    edit->Invalidate();
+  }
+}
+
 // OFFSET: 0x009E6300
 // FUNCTION: fn_14453
 void CUIEditBoxEx::SetFocus() {
@@ -543,19 +598,29 @@ void CUIEditBoxEx::SetFocus() {
 // OFFSET: 0x009E6320
 // FUNCTION: fn_14454
 void CUIEditBoxEx::SetTextColor(std::uint32_t color) {
-  CUIEditCtrlEx* edit = this->edit;
-  edit->normalColor = color;
-  edit->textColor = color;
-  edit->selectedAll = 1;
+  this->edit->SetTextColor(color);
+}
+
+// OFFSET: 0x009E6350
+// FUNCTION: fn_52443
+void CUIEditCtrlEx::SetTextColor(std::uint32_t color) {
+  this->normalColor = color;
+  this->textColor = color;
+  this->selectedAll = 1;
 }
 
 // OFFSET: 0x009E6370
 // FUNCTION: fn_14455
 void CUIEditBoxEx::SetHighlight(int value) {
-  CUIEditCtrlEx* edit = this->edit;
-  edit->outlineColor = value;
-  edit->drawOutline = 1;
-  edit->Invalidate();
+  this->edit->SetHighlight(value);
+}
+
+// OFFSET: 0x009E63A0
+// FUNCTION: fn_52444
+void CUIEditCtrlEx::SetHighlight(int value) {
+  this->outlineColor = value;
+  this->drawOutline = 1;
+  this->Invalidate();
 }
 
 // OFFSET: 0x009E63C0
@@ -570,6 +635,14 @@ void CUIEditBoxEx::SetBorderColor(std::uint32_t color) {
 void CUIEditBoxEx::SetBorderWidth(int width) {
   this->borderWidth = width;
   this->Invalidate();
+}
+
+// OFFSET: 0x009E6400
+// FUNCTION: fn_52445
+void CUIEditBoxEx::SetTextAlignment(int value) {
+  if (CUIEditCtrlEx* edit = dynamic_cast<CUIEditCtrlEx*>(this->GetEditWindow())) {
+    edit->textAlignment = value;
+  }
 }
 
 // OFFSET: 0x009E6430
@@ -601,9 +674,13 @@ void CUIEditBoxEx::SetText(const std::string& text) {
   this->edit->SetText(text.c_str());
 }
 
+// OFFSET: 0x00489E80
+// FUNCTION: fn_49258
 // STRING: st_16839
 static const std::string s_editExItemLinkOpen = "<ITEML>";
 
+// OFFSET: 0x00489E20
+// FUNCTION: fn_49259
 // STRING: st_16840
 static const std::string s_editExItemLinkClose = "</ITEML>";
 
@@ -624,8 +701,6 @@ void CUIEditCtrlEx::SetText(const char* value) {
   this->selectedAll = 1;
 }
 
-#include <chrono>
-
 // OFFSET: 0x009E4410
 // FUNCTION: fn_14432
 void CUIEditBoxEx::Create(int width, int height, bool withScrollBar) {
@@ -639,8 +714,6 @@ void CUIEditBoxEx::Create(int width, int height, bool withScrollBar) {
   this->SetSize(width, height);
 }
 
-#include "UI/Window/UIWindowMgr.h"
-
 // OFFSET: 0x009E4660
 // FUNCTION: fn_14435
 void CUIEditCtrlEx::PaintText() {
@@ -649,7 +722,7 @@ void CUIEditCtrlEx::PaintText() {
     this->selectedAll = 0;
   }
 
-  const int width = this->multiline != 0 ? this->geometry.width - this->scrollBar->geometry.width : this->geometry.width;
+  const int width = this->TextAreaWidth();
 
   if (this->lines.empty()) {
     int x = this->horizontalPadding;

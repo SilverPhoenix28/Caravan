@@ -1,13 +1,10 @@
-#include "Render/Primitives/RenderCommandPool.h"
-#include "Render/Primitives/RenderQueues.h"
-#include "Render/Renderer.h"
 #include "Render/DX9/RendererDX9.h"
 #include "Render/Textures/TextureCache.h"
 #include "UI/Cooldowns/CooldownOwner.h"
 
 namespace {
   // INLINED
-  __forceinline void Submit(std::vector<RenderCommand*>& commands) {
+ void Submit(std::vector<RenderCommand*>& commands) {
     for (auto it = commands.begin(); it != commands.end(); ++it) {
       static_cast<CRendererDX9*>(g_renderer)->Submit(*it, 0x201);
     }
@@ -16,14 +13,14 @@ namespace {
   }
 
   // INLINED
-  static void QueueReverse(CooldownOwner& owner, RenderCommand* command) {
+  static void QueueReverse(CCooltimerMgr& owner, RenderCommand* command) {
     owner.m_reverse.emplace_back(command);
   }
 }
 
 // OFFSET: 0x00CA66B0
 // FUNCTION: fn_20964
-void CooldownOwner::Draw(
+void CCooltimerMgr::Draw(
   int centerX, int centerY, int radiusX, int radiusY, CooldownState& value, int limit, int offsetX, int offsetY
 ) {
   if (value.x <= 0 || value.y <= 0) {
@@ -60,22 +57,31 @@ void CooldownOwner::Draw(
     value.vertices[i].diffuse = color;
   }
 
-  const int reverse = value.reverse;
-  const float right = static_cast<float>((centerX + radiusX));
-  const float left = static_cast<float>((centerX - radiusX));
-  value.vertices[5].y = static_cast<float>(centerY);
-  value.vertices[7].y = static_cast<float>(centerY);
+  if (value.reverse == 0) {
+    value.vertices[5].y = value.vertices[7].y = static_cast<float>(centerY);
+  } else {
+    value.vertices[5].y = value.vertices[7].y = static_cast<float>(centerY);
+  }
+  const float right = static_cast<float>(centerX + radiusX);
+  const float left = static_cast<float>(centerX - radiusX);
   value.vertices[2].y = top;
   value.vertices[4].y = top;
-  value.vertices[8].y = bottom;
-  value.vertices[10].y = bottom;
-  value.vertices[14].y = bottom;
-  value.vertices[16].y = bottom;
+  if (value.reverse == 0) {
+    value.vertices[8].y = bottom;
+    value.vertices[10].y = bottom;
+    value.vertices[14].y = bottom;
+    value.vertices[16].y = bottom;
+  } else {
+    value.vertices[8].y = bottom;
+    value.vertices[10].y = bottom;
+    value.vertices[14].y = bottom;
+    value.vertices[16].y = bottom;
+  }
   value.vertices[17].y = static_cast<float>(centerY);
   value.vertices[19].y = static_cast<float>(centerY);
   value.vertices[20].y = top;
   value.vertices[22].y = top;
-  if (reverse == 0) {
+  if (value.reverse == 0) {
     value.vertices[2].x = left;
     value.vertices[4].x = left;
     value.vertices[5].x = left;
@@ -121,6 +127,12 @@ void CooldownOwner::Draw(
     return;
   }
 
+  this->DrawNormal(value, limit, offsetX, offsetY);
+}
+
+// OFFSET: 0x00CA6F20
+// FUNCTION: fn_48877
+void CCooltimerMgr::DrawNormal(CooldownState& value, int limit, int offsetX, int offsetY) {
   if (value.duration == 0) {
     return;
   }
@@ -167,12 +179,13 @@ void CooldownOwner::Draw(
     value.vertices[i].y += static_cast<float>(value.y + 12 + offsetY);
   }
 
-  this->m_normal.emplace_back(command);
+  RenderCommand* queued = command;
+  this->m_normal.emplace_back(queued);
 }
 
 // OFFSET: 0x00CA6C00
 // FUNCTION: fn_20965
-void CooldownOwner::DrawReverse(CooldownState& value) {
+void CCooltimerMgr::DrawReverse(CooldownState& value) {
   if (value.duration == 0) {
     return;
   }
@@ -247,12 +260,12 @@ void CooldownOwner::DrawReverse(CooldownState& value) {
 
 // OFFSET: 0x00CA6670
 // FUNCTION: fn_20963
-void CooldownOwner::SubmitNormal() {
+void CCooltimerMgr::SubmitNormal() {
   Submit(this->m_normal);
 }
 
 // OFFSET: 0x00CA6630
 // FUNCTION: fn_20962
-void CooldownOwner::SubmitReverse() {
+void CCooltimerMgr::SubmitReverse() {
   Submit(this->m_reverse);
 }

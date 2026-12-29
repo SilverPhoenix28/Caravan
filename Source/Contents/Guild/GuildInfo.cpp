@@ -2,14 +2,26 @@
 #include "Client/Mode/CGameMode.h"
 #include "Client/Session/Session.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Contents/Actors/GameActor.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/World/World.h"
-#include "UI/Window/UIWindow.h"
 #include "UI/Window/UIWindowMgr.h"
 
 #include "Resource/MSGSTRINGID.h"
+
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x00AE3B40
+// FUNCTION: fn_52606
+constexpr std::_Alloc_construct_ptr<std::allocator<std::_List_node<GuildInfo::BannedMember, void*>>>::~_Alloc_construct_ptr() {
+  if (this->_Ptr) {
+    this->_Al.deallocate(this->_Ptr, 1);
+  }
+}
+#endif
+
+// OFFSET: 0x004A8870
+// FUNCTION: fn_48933
 // GLOBAL: gl_25465
 GuildInfo g_guildInfo;
 
@@ -25,7 +37,7 @@ GuildInfo::GuildInfo() {
 
 // OFFSET: 0x00AE40C0
 // FUNCTION: fn_18029
-void GuildInfo::AddBannedMember(const Unknown00ECEntry& entry) {
+void GuildInfo::AddBannedMember(const BannedMember& entry) {
   this->bannedMembers.push_back(entry);
   g_windowMgr.RefreshGuildWindows();
 }
@@ -95,6 +107,20 @@ int GuildInfo::GetMemberAccountId(const char* name) {
 // FUNCTION: fn_18036
 int GuildInfo::GetAgitId(int index) {
   return this->agitIds[index];
+}
+
+// OFFSET: 0x00AE4400
+// FUNCTION: fn_51432
+GuildInfo::Member GuildInfo::GetMember(int accountId) {
+  for (auto it = this->m_members.begin(); it != this->m_members.end(); ++it) {
+    if (accountId == it->accountId) {
+      return *it;
+    }
+  }
+
+  Member member;
+  std::memset(&member, 0, sizeof(member));
+  return member;
 }
 
 // OFFSET: 0x00AE4690

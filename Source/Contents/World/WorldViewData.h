@@ -1,8 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_WORLD_WORLDVIEWDATA_H
 #define RAGNAROK_SOURCE_CONTENTS_WORLD_WORLDVIEWDATA_H
 
-#include <cstddef>
-#include <cstdint>
 #include <list>
 #include <string>
 #include <vector>
@@ -35,6 +33,8 @@ public:
   CWorldViewField();
   CWorldViewField(WorldViewArea area, const std::string& name, const std::string& fieldName, const std::string& description);
   CWorldViewField(WorldViewArea area, const char* name, const char* fieldName, const char* description);
+
+  bool Contains(int x, int y) const;
 
   union {
     /* 0000 */ WorldViewArea area = {0, 0, 0, 0, 0};
@@ -89,6 +89,7 @@ public:
 class CWorldViewWorld {
 public:
   CWorldViewWorld();
+  CWorldViewWorld(const std::string& name, const std::string& imageName);
   CWorldViewWorld(const char* name, const char* imageName);
   ~CWorldViewWorld();
 
@@ -149,14 +150,14 @@ public:
   WorldViewRecord* FindMark(const char* name);
   bool AddMark(const char* name);
   void ClearMarks();
-  WorldViewRecord* MarkAt(unsigned int index, bool currentWorldOnly);
-  int* MarkAreaAt(unsigned int index, bool currentWorldOnly);
+  WorldViewRecord* MarkAt(int index, bool currentWorldOnly);
+  int* MarkAreaAt(int index, bool currentWorldOnly);
   int MarkCount();
   int SelectCurrentWorld();
   WorldViewRecord* FindLevel(const char* name);
   bool AddLevel(const char* name, int level);
   void ClearLevels();
-  int* LevelAreaAt(int& kind, unsigned int index, bool currentWorldOnly);
+  int* LevelAreaAt(int& kind, int index, bool currentWorldOnly);
   int LevelCount();
   CWorldViewWorld* CurrentWorld();
   bool IsMapDisplayNameTranslated(const char* mapName);

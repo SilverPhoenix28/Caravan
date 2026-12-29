@@ -3,10 +3,6 @@
 
 #include "UI/Buttons/UIBitmapButton.h"
 
-#include <cstdint>
-#include <string>
-#include <vector>
-
 struct BmpTextButtonLabel {
   /* 0000 */ std::string text;
   /* 0018 */ unsigned char padding_0018[4];
@@ -21,6 +17,7 @@ struct BmpTextButtonLabel {
 class UIBmpTextButton2 : public UIBitmapButton {
 public:
   UIBmpTextButton2();
+  ~UIBmpTextButton2() override;
   void Paint() override;
   void DrawLabels();
   using UIButton::SetLabel;

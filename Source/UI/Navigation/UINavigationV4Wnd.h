@@ -4,9 +4,6 @@
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <string>
-#include <vector>
-
 enum NavigationButtonId : int {
   NAVI_BUTTON_DATA = 191,
   NAVI_BUTTON_VIEW_CHANGE = 429,
@@ -31,6 +28,7 @@ class UIBitmapEditCtrl;
 class UINavigationV4Wnd : public UIFrameWnd {
 public:
   UINavigationV4Wnd();
+  ~UINavigationV4Wnd() override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
@@ -41,9 +39,10 @@ public:
   void LayoutWithoutDetails();
   void LayoutWithDetails();
   void RefreshLayout();
-  __declspec(noinline) void SelectRouteNode(int node);
+  void SelectRouteNode(int node);
   bool IsListShown() const;
   void DrawMapTexture(int x, int y, int size);
+  void DrawRouteLines(int kind);
   std::string ObjectName(int type, void* object);
   std::string ObjectLabel(int type, void* object);
   std::string MobName(CNavi_Object* mob);
@@ -53,6 +52,9 @@ public:
   void SetRoadIcon(int slot);
   void InsertNavigationLink(std::string name, int x, int y);
   void DrawTargetSprite(int x, int y, int width, int height, const CBitmapRes* background);
+  bool DrawPlayerMarker(int x, int y, float size);
+  bool IsMouseOver();
+  int AdvanceAnimation(unsigned long& startTime, unsigned long now, int frameCount, int argument4);
 
   /* 00B4 */ UIWindow* closeButton;
   /* 00B8 */ UIBitmapButton* expandedCloseButton;
@@ -87,10 +89,14 @@ class UIStaticBitmap;
 class UINavigationroadiconWnd : public UIFrameWnd {
 public:
   UINavigationroadiconWnd();
+  ~UINavigationroadiconWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnLBtnUp(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
+  int SlotAt(int x, int y);
+  int SlotX(int slot);
+  int SlotY(int slot);
 
   /* 00B4 */ UIStaticBitmap* icon;
 };
@@ -98,6 +104,7 @@ public:
 class UINavigationRuideWnd : public UIFrameWnd {
 public:
   UINavigationRuideWnd();
+  ~UINavigationRuideWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
@@ -108,6 +115,5 @@ protected:
 public:
   /* 00B4 */ UIListBox_NaviSearch* routeList;
 };
-
 
 #endif

@@ -15,9 +15,7 @@ inline void std::_Hash<std::_Umap_traits<unsigned int,unsigned int,std::_Uhash_c
 template <>
 inline void std::_Hash<std::_Umap_traits<unsigned int,EquipmentProperties::CEquipmentCombiitem *,std::_Uhash_compare<unsigned int,std::hash<unsigned int>,std::equal_to<unsigned int> >,std::allocator<std::pair<unsigned int const ,EquipmentProperties::CEquipmentCombiitem *> >,false> >::_Forced_rehash(size_type _Buckets);
 
-#include <list>
 #include <map>
-#include <unordered_map>
 struct EquipmentValueC;
 template <>
 template <>
@@ -27,8 +25,6 @@ inline std::unordered_map<int, EquipmentValueC, std::hash<int>, std::equal_to<in
 template <>
 inline std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<int const ,EquipmentValueC> > > > > >::~_Hash_vec();
 
-#include <string>
-#include <unordered_map>
 #include "Contents/Messenger/EquipmentPropertiesMgr.h"
 
 template <>
@@ -52,77 +48,11 @@ std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::
   this->_Tidy();
 }
 
-#include "Network/Packets/NoticeEnums.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Contents/Items/ItemType.h"
-#include "Contents/CombatTypes.h"
-#include "Contents/Messenger/ClientMessenger.h"
 #include "Contents/Messenger/EquipmentProperties.h"
-#include "Utility/Cipher/EncryptedName.h"
-#include "Contents/Effects/Core/EffectActor.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Mode/CGameMode.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/ActorStateFlags.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/ClientState.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Jobs/JobId.h"
-#include "Script/LuaInstance.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Buttons/UITextButton.h"
-#include "Resource/World/TerrainResource.h"
-#include "Contents/Actors/Pc.h"
-#include "Client/Application/ErrorDialog.h"
-#include "UI/CashShop/UIMileageWnd.h"
-#include "Network/TextEncoding.h"
-#include "Utility/Text/StringUtil.h"
-#include "Contents/World/World.h"
-#include "Contents/RuneSystem/RuneSystem.h"
-#include "Contents/Skills/SkillInfo.h"
-#include "Contents/Tables/SimpleStringMgr.h"
-#include "Contents/Configuration/GameSettingsMgr.h"
-#include "Contents/CashEmotion/CashEmotionMgr.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Items/ItemInfoMgr.h"
-#include "Contents/Map/MapInfoMgr.h"
-#include "Contents/Events/SpecialPopupMgr.h"
-#include "Contents/Tables/TipBoxTitles.h"
-#include "Render/Text/EmbedFont.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "Utility/Cipher/CryptName.h"
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <cstdlib>
-#include <ctime>
 #include <format>
-#include <list>
-#include <map>
-#include <new>
-#include <set>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <utility>
-#include <vector>
 extern "C" {
-#include <lualib.h>
 }
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "UI/Party/UIMiniPartyWnd.h"
-#include "UI/Gauges/UIPcGage.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include "Contents/Messenger/MessengerWindows.h"
-#include "Contents/Messenger/EquipmentPropertyStore.h"
-#include "Contents/Messenger/EquipmentPropertiesMgr.h"
-#include <fmt/format.h>
 #include <fmt/xchar.h>
 
 extern template int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
@@ -130,34 +60,25 @@ using SessionShopTree = std::_Tree<std::_Tmap_traits<int, SessionShop, std::less
 extern template std::_Tree_find_result<std::_Tree_node<std::pair<const int, SessionShop>, void*>*> SessionShopTree::_Find_lower_bound<int>(const int&) const;
 extern template void std::list<CSkillInfo>::clear() noexcept;
 using NameToIdTree = std::_Tree<std::_Tmap_traits<std::string, int, std::less<std::string>, std::allocator<std::pair<const std::string, int>>, false>>;
-template __declspec(noinline) std::_Tree_find_result<std::_Tree_node<std::pair<const std::string, int>, void*>*>
+template std::_Tree_find_result<std::_Tree_node<std::pair<const std::string, int>, void*>*>
 NameToIdTree::_Find_lower_bound<std::string>(const std::string&) const;
-template __declspec(noinline) int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
-template __declspec(noinline) std::unordered_map<int, EquipmentValueC>::unordered_map();
-template __declspec(noinline) std::unordered_map<int, int>::unordered_map();
-template __declspec(noinline) std::unordered_map<unsigned int, int>::unordered_map();
-template __declspec(noinline) std::unordered_map<int, int>::~unordered_map();
-template __forceinline std::set<unsigned int>::_Mybase::~_Tree() noexcept;
-template __forceinline std::map<int, int>::_Mybase::~_Tree() noexcept;
-template __declspec(noinline) void std::_Tree_val<std::_Tree_simple_types<unsigned int>>::_Erase_head(std::allocator<std::_Tree_node<unsigned int, void*>>&) noexcept;
-template __forceinline void std::_Tree_val<std::_Tree_simple_types<std::pair<const int, int>>>::_Erase_head(std::allocator<std::_Tree_node<std::pair<const int, int>, void*>>&) noexcept;
-template __forceinline void std::_Tree_val<std::_Tree_simple_types<std::pair<const std::uint64_t, EquipmentPropertyDefinition*>>>::_Erase_head(std::allocator<std::_Tree_node<std::pair<const std::uint64_t, EquipmentPropertyDefinition*>, void*>>&) noexcept;
-template __forceinline std::set<unsigned int>::~set() noexcept;
-template __declspec(noinline) int& std::map<int, int>::operator[](const int&);
-template __forceinline std::map<int, int>::~map() noexcept;
-template __declspec(noinline) std::string fmt::format<const char*&, int&>(fmt::format_string<const char*&, int&>, const char*&, int&);
-template __declspec(noinline) std::string fmt::format<int&, const char*&>(fmt::format_string<int&, const char*&>, int&, const char*&);
-template __declspec(noinline) std::wstring fmt::format<std::wstring, std::wstring>(fmt::wformat_string<std::wstring, std::wstring>, std::wstring&&, std::wstring&&);
-template __declspec(noinline) std::_Hash<std::_Umap_traits<int, int, std::_Uhash_compare<int, EquipmentProperties::CEquipmentValueHash, std::equal_to<int>>, std::allocator<std::pair<const int, int>>, false>>::~_Hash();
-template __forceinline void std::_Hash<std::_Umap_traits<std::string, std::string, std::_Uhash_compare<std::string, std::hash<std::string>, std::equal_to<std::string>>, std::allocator<std::pair<const std::string, std::string>>, false>>::clear() noexcept;
-template __forceinline std::_Hash_find_last_result<std::_List_node<std::pair<const int, int>, void*>*> std::_Hash<std::_Umap_traits<int, int, std::_Uhash_compare<int, EquipmentProperties::CEquipmentValueHash, std::equal_to<int>>, std::allocator<std::pair<const int, int>>, false>>::_Find_last<int>(const int&, const std::size_t) const;
+template int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
+template std::set<unsigned int>::_Mybase::~_Tree() noexcept;
+template std::map<int, int>::_Mybase::~_Tree() noexcept;
+template void std::_Tree_val<std::_Tree_simple_types<std::pair<const std::uint64_t, EquipmentPropertyDefinition*>>>::_Erase_head(std::allocator<std::_Tree_node<std::pair<const std::uint64_t, EquipmentPropertyDefinition*>, void*>>&) noexcept;
+extern template std::_Tree_head_scoped_ptr<std::allocator<std::_Tree_node<std::pair<const std::uint64_t, EquipmentPropertyDefinition*>, void*>>, std::_Tree_val<std::_Tree_simple_types<std::pair<const std::uint64_t, EquipmentPropertyDefinition*>>>>::~_Tree_head_scoped_ptr();
+template std::set<unsigned int>::~set() noexcept;
+extern template int& std::map<int, int>::operator[](const int&);
+template std::map<int, int>::~map() noexcept;
+template std::wstring fmt::vformat<wchar_t>(fmt::basic_string_view<wchar_t>, fmt::basic_format_args<fmt::buffer_context<wchar_t>>);
+template std::wstring fmt::format<std::wstring, std::wstring>(fmt::wformat_string<std::wstring, std::wstring>, std::wstring&&, std::wstring&&);
+template void std::_Hash<std::_Umap_traits<std::string, std::string, std::_Uhash_compare<std::string, std::hash<std::string>, std::equal_to<std::string>>, std::allocator<std::pair<const std::string, std::string>>, false>>::clear() noexcept;
+template std::_Hash_find_last_result<std::_List_node<std::pair<const int, int>, void*>*> std::_Hash<std::_Umap_traits<int, int, std::_Uhash_compare<int, EquipmentProperties::CEquipmentValueHash, std::equal_to<int>>, std::allocator<std::pair<const int, int>>, false>>::_Find_last<int>(const int&, const std::size_t) const;
 template __forceinline void std::_Tree<std::_Tset_traits<unsigned int, std::less<unsigned int>, std::allocator<unsigned int>, true>>::clear() noexcept;
-template __declspec(noinline) std::string fmt::format<int, const char*&>(fmt::format_string<int, const char*&>, int&&, const char*&);
-template __declspec(noinline) std::string fmt::format<int, const char*&, std::string&>(fmt::format_string<int, const char*&, std::string&>, int&&, const char*&, std::string&);
 template __declspec(noinline) std::string fmt::format<const char*&, int>(fmt::format_string<const char*&, int>, const char*&, int&&);
 template __declspec(noinline) std::string fmt::format<unsigned int&, int>(fmt::format_string<unsigned int&, int>, unsigned int&, int&&);
 template std::_Tree_head_scoped_ptr<std::allocator<std::_Tree_node<std::pair<const int, int>, void*>>, std::_Tree_val<std::_Tree_simple_types<std::pair<const int, int>>>>::~_Tree_head_scoped_ptr();
-template __declspec(noinline) std::map<unsigned int, EquipmentProperties::CEquipmentProperties*>::_Mybase::~_Tree() noexcept;
+
 template class std::_Func_impl_no_alloc<void (*)(), void>;
 
 
@@ -2371,7 +2292,7 @@ inline auto std::_Hash<std::_Umap_traits<unsigned int,EquipmentProperties::CEqui
   }
 
   _Check_max_size();
-  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::forward<std::pair<unsigned int const ,EquipmentProperties::CEquipmentExpansion *>>(_V0));
+  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), _V0.first, _V0.second);
   if (_Check_rehash_required_1()) {
     _Rehash_for_1();
     _Target = _Find_last(std::_Umap_traits<unsigned int,EquipmentProperties::CEquipmentExpansion *,std::_Uhash_compare<unsigned int,std::hash<unsigned int>,std::equal_to<unsigned int> >,std::allocator<std::pair<unsigned int const ,EquipmentProperties::CEquipmentExpansion *> >,false>::_Kfn(_Newnode._Ptr->_Myval), _Hashval);
@@ -2393,7 +2314,7 @@ inline auto std::_Hash<std::_Umap_traits<unsigned __int64,EquipmentPropertyDefin
   }
 
   _Check_max_size();
-  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::forward<std::pair<unsigned __int64 const ,EquipmentPropertyDefinition *>>(_V0));
+  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), _V0.first, _V0.second);
   if (_Check_rehash_required_1()) {
     _Rehash_for_1();
     _Target = _Find_last(std::_Umap_traits<unsigned __int64,EquipmentPropertyDefinition *,std::_Uhash_compare<unsigned __int64,std::hash<unsigned __int64>,std::equal_to<unsigned __int64> >,std::allocator<std::pair<unsigned __int64 const ,EquipmentPropertyDefinition *> >,false>::_Kfn(_Newnode._Ptr->_Myval), _Hashval);
@@ -2548,8 +2469,6 @@ inline void std::_List_node<std::pair<const unsigned int, std::unordered_map<uns
   }
 }
 
-template __declspec(noinline) void std::_List_node<std::pair<const unsigned int, std::unordered_map<unsigned int, float>>, void*>::_Free_non_head<std::allocator<std::_List_node<std::pair<const unsigned int, std::unordered_map<unsigned int, float>>, void*>>>(std::allocator<std::_List_node<std::pair<const unsigned int, std::unordered_map<unsigned int, float>>, void*>>&, std::_List_node<std::pair<const unsigned int, std::unordered_map<unsigned int, float>>, void*>*) noexcept;
-
 template <>
 template <>
 // OFFSET: 0x0069E260
@@ -2564,8 +2483,6 @@ inline void std::_List_node<std::pair<const int, std::unordered_map<int, Equipme
   }
 }
 
-template __declspec(noinline) void std::_List_node<std::pair<const int, std::unordered_map<int, EquipmentEntryB, EquipmentProperties::CEquipmentValueHash>>, void*>::_Free_non_head<std::allocator<std::_List_node<std::pair<const int, std::unordered_map<int, EquipmentEntryB, EquipmentProperties::CEquipmentValueHash>>, void*>>>(std::allocator<std::_List_node<std::pair<const int, std::unordered_map<int, EquipmentEntryB, EquipmentProperties::CEquipmentValueHash>>, void*>>&, std::_List_node<std::pair<const int, std::unordered_map<int, EquipmentEntryB, EquipmentProperties::CEquipmentValueHash>>, void*>*) noexcept;
-
 template <>
 // OFFSET: 0x00E03E70
 // FUNCTION: fn_23707
@@ -2573,8 +2490,7 @@ inline void std::list<MessengerMember>::push_back(const MessengerMember& _Val) {
   _Emplace(_Mypair._Myval2._Myhead, _Val);
 }
 
-template __declspec(noinline) void std::list<MessengerMember>::push_back(const MessengerMember&);
-template __declspec(noinline) decltype(auto) std::list<unsigned int>::emplace_back<unsigned int&>(unsigned int&);
+extern template decltype(auto) std::list<unsigned int>::emplace_back<unsigned int&>(unsigned int&);
 
 
 template <>
@@ -2770,3 +2686,51 @@ constexpr std::string& std::string::operator=(const std::string& _Right) {
 
   return *this;
 }
+
+// OFFSET: 0x0068B6A0
+// FUNCTION: fn_05611
+template std::unordered_map<std::string, std::string>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A6100
+// FUNCTION: fn_06045
+template std::unordered_map<int, EquipmentValueC>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A6120
+// FUNCTION: fn_06046
+template std::unordered_map<unsigned int, unsigned int>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A6140
+// FUNCTION: fn_06047
+template std::unordered_map<unsigned int, float>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A6160
+// FUNCTION: fn_06048
+template std::unordered_map<int, EquipmentPropertyDefinition*>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A6180
+// FUNCTION: fn_06049
+template std::unordered_map<unsigned int, EquipmentProperties::CEquipmentCombiitem*>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A61A0
+// FUNCTION: fn_06050
+template std::unordered_map<unsigned int, EquipmentProperties::CEquipmentExpansion*>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A61C0
+// FUNCTION: fn_06051
+template std::unordered_map<int, EquipmentProperties::CEquipmentWearable*>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A61E0
+// FUNCTION: fn_06052
+template std::unordered_map<unsigned int, EquipmentProperties::CEquipmentInfo>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A6200
+// FUNCTION: fn_06053
+template std::unordered_map<unsigned int, std::list<unsigned int>>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A6220
+// FUNCTION: fn_06054
+template std::unordered_map<unsigned int, std::unordered_map<unsigned int, float>>::_Mybase::_Range_eraser::~_Range_eraser();
+
+// OFFSET: 0x006A6240
+// FUNCTION: fn_06055
+template std::unordered_map<std::uint64_t, EquipmentPropertyDefinition*>::_Mybase::_Range_eraser::~_Range_eraser();

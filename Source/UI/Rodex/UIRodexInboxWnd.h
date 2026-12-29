@@ -3,15 +3,6 @@
 
 #include "Contents/Rodex/RodexMailStore.h"
 #include "UI/Items/UIItemWnd.h"
-#include "Network/Packets/NoticeEnums.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <ctime>
-#include <map>
-#include <string>
-#include <utility>
-#include <vector>
 
 enum RodexInboxButtonId : int {
   RODEX_BUTTON_SENDER = 322,
@@ -34,13 +25,13 @@ using RodexMailEntry = std::pair<int, std::int64_t>;
 // INLINED
 inline RodexMailMap* RodexMailsOfType(int type) {
   if (type == MAIL_INBOX_NORMAL) {
-    return &g_rodexMailStore->m_mails0;
+    return &g_rodexMailStore->m_normalMails;
   }
   if (type == MAIL_INBOX_ACCOUNT) {
-    return &g_rodexMailStore->m_mails1;
+    return &g_rodexMailStore->m_accountMails;
   }
   if (type == MAIL_INBOX_RETURNED) {
-    return &g_rodexMailStore->m_mails2;
+    return &g_rodexMailStore->m_returnedMails;
   }
   return nullptr;
 }
@@ -52,6 +43,7 @@ struct RodexMailEntryLess {
 class UIRodexInboxWnd : public UIItemWnd {
 public:
   UIRodexInboxWnd();
+  ~UIRodexInboxWnd() override;
   bool NeedsFrameRefresh() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -74,6 +66,7 @@ public:
   void InitializeMailActions();
   void RequestAllMailActions();
   void RequestMailAttachments(int type, std::int64_t mailId);
+  void RequestAllAttachments();
   bool RequestMailAction(int type, std::int64_t mailId);
 
   /* 0130 */ UIBmpRadioBtn* mailTab;
@@ -98,9 +91,9 @@ public:
   /* 01D0 */ UIBmpRadioBtn* searchTab;
   /* 01D4 */ unsigned char searchActive;
   /* 01D8 */ std::vector<RodexMailEntry> searchResults;
-  /* 01E4 */ std::vector<RodexMailEntry> mails0;
-  /* 01F0 */ std::vector<RodexMailEntry> mails1;
-  /* 01FC */ std::vector<RodexMailEntry> mails2;
+  /* 01E4 */ std::vector<RodexMailEntry> normalMails;
+  /* 01F0 */ std::vector<RodexMailEntry> accountMails;
+  /* 01FC */ std::vector<RodexMailEntry> returnedMails;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
@@ -109,7 +102,7 @@ static_assert(offsetof(UIRodexInboxWnd, filterButton) == 0x12C);
 static_assert(offsetof(UIRodexInboxWnd, checks) == 0x174);
 static_assert(offsetof(UIRodexInboxWnd, expired) == 0x1A4);
 static_assert(offsetof(UIRodexInboxWnd, searchResults) == 0x1D8);
-static_assert(offsetof(UIRodexInboxWnd, mails2) == 0x1FC);
+static_assert(offsetof(UIRodexInboxWnd, returnedMails) == 0x1FC);
 #endif
 
 #endif

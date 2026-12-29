@@ -3,46 +3,18 @@
 #include "Contents/Actors/ActorPickNode.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/GameModeEnums.h"
-#include "Client/Input/InputCharset.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Effects/Core/EffectLists.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
+#include "Contents/Actors/ActorEntry.h"
 #include "Contents/Items/ItemInfoMgr.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Items/ItemResources.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
 #include "Contents/World/World.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/World/TerrainResource.h"
-#include "Render/Renderer.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cstdlib>
-#include <windows.h>
-#include <timeapi.h>
-
-struct ItemFallEntry {
-  /* 0000 */ char itemId[0x20];
-  /* 0020 */ std::uint32_t aid;
-  /* 0024 */ int column;
-  /* 0028 */ int row;
-  /* 002C */ int subColumn;
-  /* 0030 */ int subRow;
-  /* 0034 */ int falling;
-  /* 0038 */ int count;
-  /* 003C */ unsigned char identified;
-  /* 003E */ std::uint16_t type;
-  /* 0040 */ unsigned char showEffect;
-  /* 0042 */ std::uint16_t grade;
-};
 
 // INLINED
 static float TerrainHeight(const CGameMode* mode, float x, float z) {
@@ -66,7 +38,7 @@ void CItem::SetRenderInfo(const float* bounds, float x, float y) {
     info->corners[1].z = bounds[4] + 300.0f;
     info->accountId = this->itemAid;
     info->job = ItemPickJob;
-    info->healthState = 0;
+    info->pkMode = 0;
     info->kind = ACTOR_PICK_ITEM;
 
     const int width = static_cast<int>(info->corners[1].x - info->corners[0].x);
@@ -89,10 +61,16 @@ void CItem::SetRenderInfo(const float* bounds, float x, float y) {
   this->SetTlvert(x, y);
 }
 
+// OFFSET: 0x00D8B3E0
+// FUNCTION: fn_49387
+// OFFSET: 0x00D8B440
+// FUNCTION: fn_22247
+CItem::~CItem() = default;
+
 // OFFSET: 0x00D8B340
 // FUNCTION: fn_22246
 CItem::CItem() : name() {
-  this->SubD8B5B0();
+  this->InitRenderState();
 }
 
 // OFFSET: 0x00D8B5A0
@@ -102,7 +80,7 @@ void CItem::SubD8B5A0() {
 
 // OFFSET: 0x00D8B5B0
 // FUNCTION: fn_22249
-void CItem::SubD8B5B0() {
+void CItem::InitRenderState() {
   this->render.shadowVisible = 1;
   this->render.trackBounds = 1;
   this->render.scale = 1.0f;
@@ -112,7 +90,7 @@ void CItem::SubD8B5B0() {
 // OFFSET: 0x00D8B5D0
 // FUNCTION: fn_22250
 bool CItem::OnProcess() {
-  const float elapsed = static_cast<float>((timeGetTime() - this->render.motionStartTime) / 24.0);
+  const float elapsed = this->GetElapsedFrames();
   if (static_cast<int>(elapsed) % 92 < 90) {
     this->render.isSingleColor = 0;
   } else {
@@ -170,16 +148,41 @@ int CItem::GetGradeDropEffect(int grade) const {
   return gradeEffectId;
 }
 
+// OFFSET: 0x00D8B4C0
+// FUNCTION: fn_51992
+int CItem::GetRandomOptionEffect(int count) const {
+  int effect = -1;
+  switch (count) {
+  case 1:
+    effect = EF_RANDOMOPT_SILVER;
+    break;
+  case 2:
+    effect = EF_RANDOMOPT_BLUE;
+    break;
+  case 3:
+    effect = EF_DROPITEM_YELLOW;
+    break;
+  case 4:
+    effect = EF_DROPITEM_PURPLE;
+    break;
+  case 5:
+    effect = EF_RANDOMOPT_ORANGE;
+    break;
+  }
+
+  return effect;
+}
+
 // OFFSET: 0x00D8B720
 // FUNCTION: fn_22252
 void CItem::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
   CGameMode* mode = g_modeMgr.GetGameMode();
   if (message != 4) {
-    this->EffectActor::SendMsg(sender, message, b, c, d, e, 0, 0);
+    this->CAbleToMakeEffect::SendMsg(sender, message, b, c, d, e, 0, 0);
     return;
   }
 
-  const ItemFallEntry* entry = reinterpret_cast<const ItemFallEntry*>(static_cast<std::intptr_t>(b));
+  const ItemFallEntry* entry = reinterpret_cast<const ItemFallEntry*>(b);
   this->itemAid = entry->aid;
   this->name = entry->itemId;
   std::string itemName = this->name;
@@ -233,5 +236,29 @@ void CItem::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, s
         }
       }
     }
+  }
+}
+
+#include "Contents/Actors/ActorStateFlags.h"
+#include "Contents/Actors/Pc.h"
+#include "Contents/Effects/Core/MsgEffect.h"
+
+// OFFSET: 0x00DB4E70
+// FUNCTION: fn_22653
+void CPlayer::UpdateMsgEffect(bool show) {
+  if (IsCloaking(this->stateFlags) || IsInvisible(this->stateFlags) || IsHiding(this->stateFlags)) {
+    show = false;
+  }
+
+  if (show) {
+    if (!this->msgEffect) {
+      CMsgEffect* effect = g_modeMgr.GetGameMode()->SpawnMsgEffect(MAKETYPE_COSTUME_BODY_EFFECT, &this->placement.position, this->render.accountId, true);
+      this->AddMsgEffect(effect);
+      effect->SendMsg(this, AM_SET_MASTER_POINTER, 0, 0, 0, 0, 0, 0);
+      this->msgEffect = effect;
+    }
+  } else if (this->msgEffect) {
+    this->msgEffect->SendMsg(nullptr, AM_DISAPPEAR, 0, 0, 0, 0, 0, 0);
+    this->msgEffect = nullptr;
   }
 }

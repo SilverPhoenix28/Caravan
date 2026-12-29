@@ -1,8 +1,5 @@
-#include "UI/Party/MiniPartyGrid.h"
 #include "UI/Party/MiniPartyPlacement.h"
 #include "UI/Party/MiniPartyWndAreaMgr.h"
-
-#include <algorithm>
 
 // GLOBAL: gl_24518
 int g_miniPartyCellWidth = 177;
@@ -12,19 +9,20 @@ int g_miniPartyCellHeight = 55;
 // OFFSET: 0x00737EC0
 // FUNCTION: fn_07659
 MiniPartyGridPoint CMiniPartyWndAreaMgr::GetCellPosition(int index) const {
-  MiniPartyGridPoint position;
-  position.x = this->area.left + g_miniPartyCellWidth * (index / this->rows);
-  position.y = this->area.top + g_miniPartyCellHeight * (index % this->rows);
-  return position;
+  return {this->area.left + g_miniPartyCellWidth * (index / this->rows),
+          this->area.top + g_miniPartyCellHeight * (index % this->rows)};
 }
 
 // OFFSET: 0x00737EF0
 // FUNCTION: fn_07660
 MiniPartyGridPoint CMiniPartyWndSortArea::GetWindowPosition(int index) const {
-  MiniPartyGridPoint position;
-  position.x = this->area.left + g_miniPartyCellWidth * (index / this->rows);
-  position.y = this->area.top + g_miniPartyCellHeight * (index % this->rows);
-  return position;
+  return {this->area.left + g_miniPartyCellWidth * (index / this->rows),
+          this->area.top + g_miniPartyCellHeight * (index % this->rows)};
+}
+
+// OFFSET: 0x007379A0
+// FUNCTION: fn_07653
+CMiniPartyWndSortArea::~CMiniPartyWndSortArea() {
 }
 
 // OFFSET: 0x00737F20
@@ -62,7 +60,10 @@ void CMiniPartyWndAreaMgr::BuildAvailableCells() {
     bool excluded = false;
 
     for (const RECT& rectangle : this->excluded) {
-      if (position.x < rectangle.right && position.x + g_miniPartyCellWidth > rectangle.left && position.y < rectangle.bottom && position.y + g_miniPartyCellHeight > rectangle.top) {
+      if (
+        position.x < rectangle.right && position.x + g_miniPartyCellWidth > rectangle.left && position.y < rectangle.bottom &&
+        position.y + g_miniPartyCellHeight > rectangle.top
+      ) {
         excluded = true;
         break;
       }

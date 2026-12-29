@@ -1,39 +1,7 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectMemoryPool.h"
 #include "Contents/Effects/Skills/NyanggrassEffect.h"
-#include "Contents/Effects/Particles/Particle.h"
 #include "Contents/Effects/Particles/SpriteParticle.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <new>
-#include <vector>
-#include <windows.h>
-
-class CEffectMemoryMgr {
-  public:
-  // OFFSET: 0x00B81160
-  // FUNCTION: fn_47489
-  CEffectMemoryMgr() {
-    this->m_initialized = false;
-    if (this->Init()) {
-      this->m_initialized = true;
-    }
-  }
-
-  // INLINED
-  virtual ~CEffectMemoryMgr() {
-    for (auto it = this->m_pools.begin(); it != this->m_pools.end(); ++it) {
-      delete *it;
-    }
-  }
-
-  bool Init();
-  CParticle* Alloc(int type);
-  void Free(int type, CParticle* particle);
-
-  /* 0004 */ bool m_initialized;
-  /* 0008 */ std::vector<IEffectMemoryPool*> m_pools;
-};
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CEffectMemoryMgr) == 0x14);
@@ -45,7 +13,9 @@ template <>
 template <>
 // OFFSET: 0x00B80D90
 // FUNCTION: fn_19254
-constexpr auto std::vector<IEffectMemoryPool *,std::allocator<IEffectMemoryPool *> >::_Emplace_reallocate<IEffectMemoryPool *>(const pointer _Whereptr, IEffectMemoryPool *&& _Val0) -> pointer {
+constexpr auto std::vector<IEffectMemoryPool*, std::allocator<IEffectMemoryPool*>>::_Emplace_reallocate<IEffectMemoryPool*>(
+  const pointer _Whereptr, IEffectMemoryPool*&& _Val0
+) -> pointer {
   _Alty& _Al = _Getal();
   auto& _My_data = _Mypair._Myval2;
   pointer& _Myfirst = _My_data._Myfirst;
@@ -204,14 +174,22 @@ bool CreateEffectMemoryMgr() {
   return true;
 }
 
+// OFFSET: 0x00B824D0
+// FUNCTION: fn_51560
+void CEffectMemoryMgr::Destroy() {
+  for (auto it = this->m_pools.begin(); it != this->m_pools.end(); ++it) {
+    delete *it;
+  }
+}
+
 namespace {
 
-// OFFSET: 0x00B825B0
-// FUNCTION: fn_19276
 // OFFSET: 0x00B826D0
 // FUNCTION: fn_19278
 // OFFSET: 0x00B82640
 // FUNCTION: fn_19277
+// OFFSET: 0x00B825B0
+// FUNCTION: fn_19276
 // OFFSET: 0x00B82520
 // FUNCTION: fn_19275
 template <class T>
@@ -221,12 +199,6 @@ void CEffectMemoryPool<T>::Free(CParticle* particle) {
 
 }
 
-// OFFSET: 0x00B820C0
-// FUNCTION: fn_19271
-__declspec(noinline) CParticle* CEffectMemoryMgr::Alloc(int type) {
-  return this->m_pools[type]->Alloc();
-}
-
 // OFFSET: 0x00B82500
 // FUNCTION: fn_19274
 void DestroyEffectMemoryMgr() {
@@ -234,12 +206,6 @@ void DestroyEffectMemoryMgr() {
     delete g_effectMemoryMgr;
     g_effectMemoryMgr = nullptr;
   }
-}
-
-// OFFSET: 0x00B82760
-// FUNCTION: fn_19279
-__declspec(noinline) void CEffectMemoryMgr::Free(int type, CParticle* particle) {
-  this->m_pools[type]->Free(particle);
 }
 
 // OFFSET: 0x00B82ED0

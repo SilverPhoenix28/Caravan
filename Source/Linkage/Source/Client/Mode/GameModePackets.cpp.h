@@ -12,7 +12,6 @@ template <>
 template <>
 inline decltype(auto) std::list<BroadcastBalloonLine,std::allocator<BroadcastBalloonLine> >::emplace_back<std::basic_string<char,std::char_traits<char>,std::allocator<char> > &, unsigned int &>(std::basic_string<char,std::char_traits<char>,std::allocator<char> > & _Val0, unsigned int & _Val1);
 
-#include <list>
 #include <map>
 class CSkill;
 struct CooldownState;
@@ -31,202 +30,27 @@ inline std::_Tree<std::_Tmap_traits<__int64,__int64,std::less<__int64>,std::allo
 template <>
 inline auto std::map<__int64,__int64,std::less<__int64>,std::allocator<std::pair<__int64 const ,__int64> > >::operator[](key_type&& _Keyval) -> mapped_type&;
 
-#include <vector>
-
-#include "UI/Window/WindowId.h"
-#include "UI/GameSettings/TalkType.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "UI/Window/UIEnums.h"
-#include "Client/Mode/ModeMessage.h"
-#include "Contents/Actors/ActorEnums.h"
-#include "Contents/CombatTypes.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Items/ItemType.h"
-#include "Contents/Skills/SkillId.h"
-#include "Contents/Skills/SkillUnitId.h"
-#include "Network/Packets/NoticeEnums.h"
-#include "Network/Packets/PacketId.h"
-#include "Resource/MSGSTRINGID.h"
-#include "UI/Chat/UINewChatWnd.h"
-#include "Resource/World/TerrainResource.h"
-#include "Client/Application/Launcher.h"
-#include "File/ShortcutFilename.h"
-#include "Client/Input/InputCharset.h"
 #include "Client/Mode/CGameMode.h"
-#include "UI/Macro/UIMacroDetectorWnd.h"
-#include "UI/Macro/UIMacroBlackListCheckWnd.h"
-#include "UI/Items/UILapineScrollBar.h"
-#include "UI/Macro/UICaptchaPreviewWnd.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/ActorStateFlags.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/Actors/MousePointer.h"
 #include "Contents/Guild/GuildInfo.h"
-#include "Contents/Actors/Pc.h"
-#include "Contents/Actors/Skill.h"
-#include "Contents/Actors/RenderObject.h"
-#include "Contents/CashEmotion/CashEmotionMgr.h"
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Effects/Core/EffectActor.h"
-#include "Contents/Effects/Core/EffectLists.h"
-#include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Effects/Skills/MonsterSkillEffects.h"
 #include "Contents/Skills/ClientSkills.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Tables/ForbiddenWords.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Contents/Messenger/ClientMessenger.h"
-#include "Contents/Messenger/EquipmentPropertiesMgr.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Contents/Rodex/RodexMailStore.h"
-#include "Contents/Events/RouletteMgr.h"
 #include "Contents/World/World.h"
-#include "Contents/Camera/Camera.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "Render/RenderSystemBase.h"
-#include "Render/Renderer.h"
-#include "Render/DeviceContext/DCSurface.h"
-#include "Resource/ResourceMgr.h"
-#include "Network/TextEncoding.h"
-#include "Contents/Events/SpecialPopupMgr.h"
-#include "UI/Text/TextMarkup.h"
-#include "UI/Items/UIItemStoreWnd.h"
-#include "UI/Items/UIItemRepairWnd.h"
-#include "UI/Text/UIStaticText.h"
-#include "UI/Cooldowns/CooldownOwner.h"
-#include "UI/Gauges/UIBarGraph.h"
 #include "UI/Text/UIBroadcastBalloon.h"
-#include "UI/Status/UIHomunInfoWnd.h"
-#include "Contents/Sound/SoundMgr.h"
-#include "UI/Status/UIStatusWnd.h"
-#include "UI/Status/UIBasicInfoWnd.h"
-#include "UI/Shop/UIMerchantItemMyShopWnd.h"
-#include "UI/Shop/UIMerchantShopMakeWnd.h"
-#include "UI/Shop/UIMerchantItemShopWnd.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Items/UIRefiningWnd.h"
-#include "UI/Dialogs/UIWaitWnd.h"
-#include "Utility/Math/Vector3d.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Text/StringUtil.h"
-#include "Contents/Guild/GuildMgr.h"
-#include "Contents/Items/EnchantMgr.h"
-#include "Contents/Items/ItemReformMgr.h"
-#include "Contents/Repute/ReputeMgr.h"
 #include "Contents/Quest/RenewQuestMgr.h"
-#include "Contents/Items/BarterMarketItemMgr.h"
-#include "Contents/Skills/SkillInfo.h"
+template <>
+inline std::pair<unsigned long const ,RenewQuestOngoingInfo>::~pair();
 #include "Contents/Schedule/CheckGDISchedule.h"
-#include "Contents/Schedule/EmotionSchedule.h"
-#include "Contents/Schedule/TimeScheduler.h"
-#include "Contents/Messenger/WhisperBlockMgr.h"
-#include "UI/Navigation/NavigationLink.h"
-#include "UI/Text/TextWrapping.h"
-#include "UI/Text/UITextViewer.h"
-#include "Utility/Cipher/XorBytes.h"
-#include <algorithm>
-#include <set>
-#include <direct.h>
-#include <io.h>
-#include <timeapi.h>
-#include <cstddef>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <map>
-#include <string>
-#include <vector>
-#include <xtimec.h>
-#include "Contents/Monster/ChampionMonsterMgr.h"
-#include "Contents/Jobs/JobId.h"
-#include "Contents/Skills/GraffiSkill.h"
-#include "UI/Party/UIRequestJoinPartyMgr.h"
-#include "Contents/RuneSystem/RuneSystem.h"
-#include "Contents/Tables/SimpleStringMgr.h"
-#include "Contents/Party/PartyJoinResult.h"
-#include "Security/NProtectGameGuardMgr.h"
-#include "Contents/EntryQueue/EntryQueueMgr.h"
-#include "UI/Buttons/UIBalloonOpenBtn.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "Client/Application/ErrorDialog.h"
-#include "UI/Items/UIItemCollectionWnd.h"
-#include "Contents/Map/MapPropertyMgr.h"
-#include <ctime>
-#include "UI/Chat/UIChatRoomWnd.h"
-#include "UI/Navigation/UINavigationV4Wnd.h"
-#include "Contents/Clan/ClanInfo.h"
-#include "Contents/Navigation/NavigationManager.h"
-#include "Utility/Text/LanguageCharset.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "Client/Mode/CLoginMode.h"
-#include "Contents/Jobs/JobInheritance.h"
-#include "UI/Items/UIParaItemShopWnd.h"
-#include "Script/LuaScript.h"
-#include "Contents/Actors/Item.h"
-#include "Contents/ClientState.h"
-#include "Contents/Items/ClientItemLists.h"
-#include "Contents/Sound/SoundMaker.h"
-#include "Contents/Pet/PetEvolutionMgr.h"
-#include "UI/Status/UIPetInfoWnd.h"
-#include "UI/Items/UIItemIdentifyWnd.h"
-#include "UI/Chat/UIChatRoomTitle.h"
-#include "Network/Packets/ActorNamePacket.h"
-#include "UI/Guild/UIGuild_Storage_Log.h"
-#include "Contents/Actors/GroundScope.h"
-#include "Contents/Ground/TerrainHeight.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include "Contents/Messenger/MessengerWindows.h"
-#include "UI/Dialogs/UISayDialogWnd.h"
-#include "UI/Guild/UIGuildWnd.h"
-#include "UI/Shortcuts/UIShortCutWnd.h"
-#include "UI/Items/UIEquipWnd.h"
-#include "UI/Items/UIItemWnd.h"
-#include "UI/Navigation/UIMemorialDunWnd.h"
-#include "UI/Party/UIPartySettingWnd.h"
-#include "UI/Quest/UIQuestDisplay.h"
-#include "UI/Replay/UIReplayControlWnd.h"
-#include "UI/Replay/UIReplayRECControlWnd.h"
-#include "UI/Shop/UIMerchantItemPurchaseWnd.h"
-#include "UI/Shop/UIMerchantItemWnd.h"
-#include "UI/Shop/UIMerchantMirrorItemWnd.h"
-#include "UI/Skill/UISkillListWnd.h"
-#include "UI/Status/UIPetTamingDeceiveWnd.h"
-#include <new>
-#include "Client/Mode/GameModeEnums.h"
-#include "Client/Mode/GameModeResultEnums.h"
-#include "UI/Items/UINotifyItemObtainWnd.h"
-#include "Client/Mode/ModeDragState.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveMotion.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
-#include "Contents/Items/ItemId.h"
-#include "Utility/Math/ClientAngles.h"
-#include "Network/Packets/ActorEntryPacket.h"
-#include "Client/Session/MemorialDungeonState.h"
-#include "Contents/Items/ItemDescriptionCopy.h"
-#include "Render/Projection/RenderProjection.h"
-#include "UI/Dialogs/AccountLimitedOperation.h"
 
 extern template std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >::_Insert_node(std::_Tree_id<std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> *>,std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * const) noexcept;
 extern template std::vector<int>::vector(const std::vector<int>&);
 extern template std::vector<const char*>::vector(const std::vector<const char*>&);
 
-template __declspec(noinline) decltype(auto) std::list<BroadcastBalloonLine>::emplace_back<std::string&, const int&>(std::string&, const int&);
+template decltype(auto) std::list<BroadcastBalloonLine>::emplace_back<std::string&, const int&>(std::string&, const int&);
 template <>
 // OFFSET: 0x00D01210
 // FUNCTION: fn_21524
 template <>
-__declspec(noinline) std::list<BroadcastBalloonLine>::_Nodeptr std::list<BroadcastBalloonLine>::_Emplace<const char*, std::uint32_t&>(const _Nodeptr _Where, const char*&& _Val0, std::uint32_t& _Val1) {
+std::list<BroadcastBalloonLine>::_Nodeptr std::list<BroadcastBalloonLine>::_Emplace<const char*, std::uint32_t&>(const _Nodeptr _Where, const char*&& _Val0, std::uint32_t& _Val1) {
   size_type& _Mysize = _Mypair._Myval2._Mysize;
   if (_Mysize == max_size()) {
     std::_Xlength_error("list too long");
@@ -236,9 +60,15 @@ __declspec(noinline) std::list<BroadcastBalloonLine>::_Nodeptr std::list<Broadca
   ++_Mysize;
   return _Op._Transfer_before(_Where);
 }
-template __declspec(noinline) void std::list<CSkillInfo>::clear() noexcept;
+extern template void std::vector<ActiveSkillEffect>::push_back(const ActiveSkillEffect&);
 template void std::list<BarterMarketItem>::push_back(const BarterMarketItem&);
 template bool std::operator==<char, std::char_traits<char>, std::allocator<char>>(const std::string&, const std::string&) noexcept;
+template <>
+// OFFSET: 0x00D52A00
+// FUNCTION: fn_21899
+constexpr std::vector<SkillListEntry>::pointer std::vector<SkillListEntry>::_Umove(pointer _First, pointer _Last, pointer _Dest) {
+  return std::_Uninitialized_move(_First, _Last, _Dest, _Getal());
+}
 template <>
 // OFFSET: 0x00D01A90
 // FUNCTION: fn_21529
@@ -264,7 +94,7 @@ constexpr std::vector<SkillListEntry>::pointer std::vector<SkillListEntry>::_Emp
   pointer _Constructed_first = _Constructed_last;
 
   _TRY_BEGIN
-  _Alty_traits::construct(_Al, _Unfancy(_Newvec + _Whereoff), _Val);
+  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<const SkillListEntry&>(_Val));
   _Constructed_first = _Newvec + _Whereoff;
 
   if (_Whereptr == _Mylast) {
@@ -452,7 +282,7 @@ constexpr void std::vector<ITEM_INFO,std::allocator<ITEM_INFO> >::_Reallocate_ex
 template <>
 // OFFSET: 0x00D8B090
 // FUNCTION: fn_22237
-constexpr __declspec(allocator) std::_List_node<BroadcastBalloonLine,void *>* std::allocator<std::_List_node<BroadcastBalloonLine,void *> >::allocate(const size_t _Count) {
+__forceinline constexpr __declspec(allocator) std::_List_node<BroadcastBalloonLine,void *>* std::allocator<std::_List_node<BroadcastBalloonLine,void *> >::allocate(const size_t _Count) {
   return static_cast<std::_List_node<BroadcastBalloonLine,void *>*>(std::_Allocate<std::_New_alignof<value_type>>(std::_Get_size_of_n<sizeof(value_type)>(_Count)));
 }
 
@@ -655,7 +485,7 @@ inline auto std::list<GuildInfo::RelatedGuild,std::allocator<GuildInfo::RelatedG
 template <>
 // OFFSET: 0x00D52BC0
 // FUNCTION: fn_21906
-inline void std::list<GuildInfo::Unknown00ECEntry,std::allocator<GuildInfo::Unknown00ECEntry> >::clear() noexcept {
+inline void std::list<GuildInfo::BannedMember,std::allocator<GuildInfo::BannedMember> >::clear() noexcept {
   auto& _My_data = _Mypair._Myval2;
   _My_data._Orphan_non_end();
   _Node::_Free_non_head(_Getal(), _My_data._Myhead);
@@ -694,7 +524,7 @@ inline auto std::map<unsigned int,unsigned int,std::less<unsigned int>,std::allo
 template <>
 // OFFSET: 0x00D52FC0
 // FUNCTION: fn_21915
-inline void std::list<CSkill *,std::allocator<CSkill *> >::push_back(value_type&& _Val) {
+inline __declspec(noinline) void std::list<CSkill *,std::allocator<CSkill *> >::push_back(value_type&& _Val) {
   _Emplace(_Mypair._Myval2._Myhead, std::move(_Val));
 }
 
@@ -721,7 +551,7 @@ inline std::_Tree<std::_Tmap_traits<__int64,__int64,std::less<__int64>,std::allo
 template <>
 // OFFSET: 0x00D557B0
 // FUNCTION: fn_21950
-inline auto std::map<__int64,__int64,std::less<__int64>,std::allocator<std::pair<__int64 const ,__int64> > >::operator[](key_type&& _Keyval) -> mapped_type& {
+inline auto std::map<__int64, __int64>::operator[](key_type&& _Keyval) -> mapped_type& {
   return _Try_emplace(std::move(_Keyval)).first->_Myval.second;
 }
 
@@ -745,16 +575,6 @@ inline auto std::_Hash<std::_Umap_traits<int,int,std::_Uhash_compare<int,std::ha
   }
 
   return {_List._Make_iter(_Insert_new_node_before(_Hashval, _Target._Insert_before, _Newnode._Release())), true};
-}
-
-template <>
-template <>
-// OFFSET: 0x00D03950
-// FUNCTION: fn_21544
-inline decltype(auto) std::list<BroadcastBalloonLine,std::allocator<BroadcastBalloonLine> >::emplace_back<std::basic_string<char,std::char_traits<char>,std::allocator<char> > &, int const &>(std::basic_string<char,std::char_traits<char>,std::allocator<char> > & _Val0, int const & _Val1) {
-  reference _Result = _Emplace(_Mypair._Myval2._Myhead, std::forward<std::basic_string<char,std::char_traits<char>,std::allocator<char> > &>(_Val0), std::forward<int const &>(_Val1))->_Myval;
-
-  return _Result;
 }
 
 template <>
@@ -783,3 +603,5 @@ template <>
 inline auto std::_Tree<std::_Tmap_traits<__int64,__int64,std::less<__int64>,std::allocator<std::pair<__int64 const ,__int64> >,0>>::find(const key_type& _Keyval) -> iterator {
   return iterator(_Find(_Keyval), _Get_scary());
 }
+
+template std::function<std::int64_t()>::function(std::int64_t (*)());

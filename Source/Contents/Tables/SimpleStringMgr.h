@@ -2,11 +2,7 @@
 #define RAGNAROK_SOURCE_CONTENTS_TABLES_SIMPLESTRINGMGR_H
 
 #include <any>
-#include <cstddef>
 #include <functional>
-#include <string>
-#include <unordered_map>
-#include <vector>
 
 // VTABLE: vt_00755
 class CSimpleStringMgr {
@@ -21,7 +17,8 @@ public:
     }
   };
 
-  // INLINED
+  // OFFSET: 0x007A8E70
+  // FUNCTION: fn_49684
   CSimpleStringMgr() : m_initialized(true) {
   }
 
@@ -35,6 +32,7 @@ public:
                std::function<void(std::vector<const char*>&, std::any)> insert, std::any context);
   std::vector<std::string> TransformFields(const std::vector<std::string>& fields);
   void AddString(STR_TYPE type, const char* key, const char* value);
+  void InsertFields(const std::vector<const char*>& fields, std::any type);
   const char* GetString(const char* key);
   const char* GetStringOrEmpty(const char* key) const;
 

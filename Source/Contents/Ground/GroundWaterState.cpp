@@ -1,14 +1,11 @@
 #include "Contents/Ground/GroundGeometry.h"
+#include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
-#include "Resource/World/GroundResource.h"
 #include "Utility/Text/FormatString.h"
-
-#include <algorithm>
-#include <cstring>
 
 // OFFSET: 0x00AC3320
 // FUNCTION: fn_17600
-void GroundBase::SetWater(float newLevel, int newType, int newAnimation, int newPitch, int newPhase, float newHeight) {
+void C3dGround::SetWater(float newLevel, int newType, int newAnimation, int newPitch, int newPhase, float newHeight) {
   this->waterLevel = newLevel;
   this->waterAnimation = newAnimation;
   this->waterPitch = newPitch;
@@ -19,7 +16,7 @@ void GroundBase::SetWater(float newLevel, int newType, int newAnimation, int new
 
 // OFFSET: 0x00AC30D0
 // FUNCTION: fn_17599
-void GroundGeometry::ImportWater(const CGndRes& resource) {
+void C3dGround15::ImportWater(const CGndRes& resource) {
   if (resource.major == 1 && resource.minor >= 8) {
     this->waterColumns = resource.waterWidth;
     this->waterRows = resource.waterHeight;
@@ -49,7 +46,7 @@ void GroundGeometry::ImportWater(const CGndRes& resource) {
 
 // OFFSET: 0x00AC1390
 // FUNCTION: fn_17580
-float GroundGeometry::WaterLevel(int column, int row) const {
+float C3dGround15::WaterLevel(int column, int row) const {
   const int cellWidth = this->width / this->waterColumns;
   const int cellHeight = this->height / this->waterRows;
   const int x = std::min(column / cellWidth, this->waterColumns - 1);
@@ -63,9 +60,18 @@ float GroundGeometry::WaterLevel(int column, int row) const {
   return 0.0f;
 }
 
+// OFFSET: 0x00AC1410
+// FUNCTION: fn_52073
+CTexture* C3dGround::WaterTexture() {
+  if (!this->waterTexture) {
+    this->UpdateWater();
+  }
+  return this->waterTexture;
+}
+
 // OFFSET: 0x00AC1430
 // FUNCTION: fn_17581
-void GroundGeometry::UpdateWater() {
+void C3dGround15::UpdateWater() {
   // STATIC: 0x01159248
   // STRING: st_16830
   static constexpr char format[] = "워터\\water%d%02d.jpg";
@@ -88,5 +94,16 @@ void GroundGeometry::UpdateWater() {
     if (phase > 180.0f) {
       it->phase = phase - 360.0f;
     }
+  }
+}
+
+// OFFSET: 0x00AC3040
+// FUNCTION: fn_17597
+void GroundLightmapSet::Clear() {
+  this->lightmaps.clear();
+
+  while (this->lightmapTextures.size() != 0) {
+    delete this->lightmapTextures.back();
+    this->lightmapTextures.pop_back();
   }
 }

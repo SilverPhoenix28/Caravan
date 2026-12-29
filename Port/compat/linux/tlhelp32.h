@@ -20,3 +20,6 @@ struct PROCESSENTRY32 {
   CHAR szExeFile[MAX_PATH];
 };
 typedef PROCESSENTRY32* LPPROCESSENTRY32;
+
+// Named by Security/ProcessSecurity.h (a declaration only: the unit is excluded).
+struct MODULEENTRY32;

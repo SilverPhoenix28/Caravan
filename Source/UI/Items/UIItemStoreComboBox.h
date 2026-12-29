@@ -2,10 +2,10 @@
 #define RAGNAROK_SOURCE_UI_ITEMS_UIITEMSTORECOMBOBOX_H
 
 #include "UI/Lists/UIComboBoxDefWnd.h"
-#include "UI/Lists/UIComboBoxEx.h"
 
 class UIItemStoreComboBox : public UIComboBoxEx {
 public:
+  ~UIItemStoreComboBox() override;
   UIItemStoreComboBox();
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -17,6 +17,7 @@ public:
 
 class UIItemStoreComboBoxWnd : public UIComboBoxDefWnd {
 public:
+  ~UIItemStoreComboBoxWnd() override;
   UIItemStoreComboBoxWnd();
   void OnCreate(int width, int height) override;
   void Paint() override;

@@ -38,7 +38,7 @@ png_set_bKGD(png_const_structrp png_ptr, png_inforp info_ptr,
 #ifdef PNG_cHRM_SUPPORTED
 // OFFSET: 0x00E81940
 // FUNCTION: fn_25362
-__declspec(noinline) void PNGFAPI
+void PNGFAPI
 png_set_cHRM_fixed(png_const_structrp png_ptr, png_inforp info_ptr,
     png_fixed_point white_x, png_fixed_point white_y, png_fixed_point red_x,
     png_fixed_point red_y, png_fixed_point green_x, png_fixed_point green_y,
@@ -141,6 +141,8 @@ png_set_cHRM_XYZ(png_const_structrp png_ptr, png_inforp info_ptr, double red_X,
 #endif /* cHRM */
 
 #ifdef PNG_eXIf_SUPPORTED
+// OFFSET: 0x00E81AC0
+// FUNCTION: fn_49903
 void PNGAPI
 png_set_eXIf(png_const_structrp png_ptr, png_inforp info_ptr,
     png_bytep eXIf_buf)
@@ -511,6 +513,8 @@ png_set_sCAL_s(png_const_structrp png_ptr, png_inforp info_ptr,
 }
 
 #  ifdef PNG_FLOATING_POINT_SUPPORTED
+// OFFSET: 0x00E82310
+// FUNCTION: fn_50040
 void PNGAPI
 png_set_sCAL(png_const_structrp png_ptr, png_inforp info_ptr, int unit,
     double width, double height)
@@ -541,6 +545,8 @@ png_set_sCAL(png_const_structrp png_ptr, png_inforp info_ptr, int unit,
 #  endif
 
 #  ifdef PNG_FIXED_POINT_SUPPORTED
+// OFFSET: 0x00E823E0
+// FUNCTION: fn_50039
 void PNGAPI
 png_set_sCAL_fixed(png_const_structrp png_ptr, png_inforp info_ptr, int unit,
     png_fixed_point width, png_fixed_point height)
@@ -681,6 +687,8 @@ png_set_sRGB(png_const_structrp png_ptr, png_inforp info_ptr, int srgb_intent)
    png_colorspace_sync_info(png_ptr, info_ptr);
 }
 
+// OFFSET: 0x00E827B0
+// FUNCTION: fn_49902
 void PNGAPI
 png_set_sRGB_gAMA_and_cHRM(png_const_structrp png_ptr, png_inforp info_ptr,
     int srgb_intent)
@@ -780,6 +788,8 @@ png_set_iCCP(png_const_structrp png_ptr, png_inforp info_ptr,
 #endif
 
 #ifdef PNG_TEXT_SUPPORTED
+// OFFSET: 0x00E82980
+// FUNCTION: fn_49901
 void PNGAPI
 png_set_text(png_const_structrp png_ptr, png_inforp info_ptr,
     png_const_textp text_ptr, int num_text)
@@ -1194,7 +1204,7 @@ check_location(png_const_structrp png_ptr, int location)
     * change; previously the app had to use the
     * png_set_unknown_chunk_location API below for each chunk.
     */
-   if (location == 0 && (png_ptr->mode & PNG_IS_READ_STRUCT) == 0)
+   if ((png_byte)location == 0 && (png_ptr->mode & PNG_IS_READ_STRUCT) == 0)
    {
       /* Write struct, so unknown chunks come from the app */
       png_app_warning(png_ptr,
@@ -1323,6 +1333,8 @@ png_set_unknown_chunks(png_const_structrp png_ptr,
    }
 }
 
+// OFFSET: 0x00E82CB0
+// FUNCTION: fn_49900
 void PNGAPI
 png_set_unknown_chunk_location(png_const_structrp png_ptr, png_inforp info_ptr,
     int chunk, int location)
@@ -1558,6 +1570,8 @@ png_set_keep_unknown_chunks(png_structrp png_ptr, int keep,
 #endif
 
 #ifdef PNG_READ_USER_CHUNKS_SUPPORTED
+// OFFSET: 0x00E82270
+// FUNCTION: fn_49899
 void PNGAPI
 png_set_read_user_chunk_fn(png_structrp png_ptr, png_voidp user_chunk_ptr,
     png_user_chunk_ptr read_user_chunk_fn)
@@ -1573,6 +1587,8 @@ png_set_read_user_chunk_fn(png_structrp png_ptr, png_voidp user_chunk_ptr,
 #endif
 
 #ifdef PNG_INFO_IMAGE_SUPPORTED
+// OFFSET: 0x00E82290
+// FUNCTION: fn_49898
 void PNGAPI
 png_set_rows(png_const_structrp png_ptr, png_inforp info_ptr,
     png_bytepp row_pointers)
@@ -1655,6 +1671,8 @@ png_set_compression_buffer_size(png_structrp png_ptr, size_t size)
 #  endif
 }
 
+// OFFSET: 0x00E81DC0
+// FUNCTION: fn_49897
 void PNGAPI
 png_set_invalid(png_const_structrp png_ptr, png_inforp info_ptr, int mask)
 {
@@ -1665,6 +1683,8 @@ png_set_invalid(png_const_structrp png_ptr, png_inforp info_ptr, int mask)
 
 #ifdef PNG_SET_USER_LIMITS_SUPPORTED
 /* This function was added to libpng 1.2.6 */
+// OFFSET: 0x00E82E40
+// FUNCTION: fn_49896
 void PNGAPI
 png_set_user_limits (png_structrp png_ptr, png_uint_32 user_width_max,
     png_uint_32 user_height_max)
@@ -1681,6 +1701,8 @@ png_set_user_limits (png_structrp png_ptr, png_uint_32 user_width_max,
 }
 
 /* This function was added to libpng 1.4.0 */
+// OFFSET: 0x00E819F0
+// FUNCTION: fn_49895
 void PNGAPI
 png_set_chunk_cache_max (png_structrp png_ptr, png_uint_32 user_chunk_cache_max)
 {
@@ -1689,6 +1711,8 @@ png_set_chunk_cache_max (png_structrp png_ptr, png_uint_32 user_chunk_cache_max)
 }
 
 /* This function was added to libpng 1.4.1 */
+// OFFSET: 0x00E81A10
+// FUNCTION: fn_49894
 void PNGAPI
 png_set_chunk_malloc_max (png_structrp png_ptr,
     png_alloc_size_t user_chunk_malloc_max)
@@ -1732,6 +1756,8 @@ png_set_benign_errors(png_structrp png_ptr, int allowed)
     * (opaque black).  By default, when this occurs libpng will issue
     * a benign error.  This API can be used to override that behavior.
     */
+// OFFSET: 0x00E819D0
+// FUNCTION: fn_49893
 void PNGAPI
 png_set_check_for_invalid_index(png_structrp png_ptr, int allowed)
 {

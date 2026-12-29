@@ -1,23 +1,19 @@
-#include "Contents/Skills/PlayerSkillBundle.h"
-#include "Contents/Effects/Core/EffectTypes.h"
+#include "UI/Skill/UISkillListWnd.h"
+#include "UI/Shortcuts/UIShortCutWnd.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Contents/Skills/SkillId.h"
 #include "Client/Session/Session.h"
-#include "UI/Window/UIWindow.h"
 #include "UI/Window/WindowManagerWindows.h"
-
-#include <algorithm>
 
 bool IsIndexedSkill(int id);
 
 // INLINED
-std::size_t SkillIdHash::operator()(const int& id) const {
+std::size_t SkillIdHash::operator()(const int& id) const noexcept {
   return std::hash<int>()(id);
 }
 
 // INLINED
-CPlayerSkillBundle::lcEXCInfo::lcEXCInfo() {
+CPlayerSkillBundle::lcEXCInfo::lcEXCInfo() : previous(0), target(0) {
 }
 
 // INLINED
@@ -72,31 +68,7 @@ CSkillInfo* CPlayerSkillBundle::Find(std::uint32_t id) {
   return entry != this->skills.end() ? &*entry : nullptr;
 }
 
-__declspec(noinline) std::uint32_t ResolveSkillId(std::uint32_t id);
-
-// OFFSET: 0x00CACF20
-// FUNCTION: fn_21049
-std::uint32_t ResolveSkillId(std::uint32_t id) {
-  if (g_session.GetPlayerSkillMode() != 1 || (id != AT_PRIMAL_CLAW && id != AT_FERAL_CLAW)) {
-    return id;
-  }
-
-  if (g_session.HasSkillEffect(EFST_ALPHA_CLAW_READY)) {
-    const std::optional<CSkillInfo*> skill = g_session.m_skillBundle.FindIndexed(AT_ALPHA_CLAW);
-    if (skill && (*skill)->IsValid()) {
-      return AT_ALPHA_CLAW;
-    }
-  }
-
-  if (g_session.HasSkillEffect(EFST_FERAL_CLAW_READY)) {
-    const std::optional<CSkillInfo*> skill = g_session.m_skillBundle.FindIndexed(AT_FERAL_CLAW);
-    if (skill && (*skill)->IsValid()) {
-      return AT_FERAL_CLAW;
-    }
-  }
-
-  return id;
-}
+std::uint32_t ResolveSkillId(std::uint32_t id);
 
 // OFFSET: 0x007716B0
 // FUNCTION: fn_08280
@@ -105,16 +77,7 @@ CSkillInfo CPlayerSkillBundle::Lookup(std::uint32_t id) {
     return CSkillInfo(-1);
   }
 
-  std::uint32_t key;
-  switch (id) {
-  case AT_PRIMAL_CLAW:
-  case AT_FERAL_CLAW:
-    key = ResolveSkillId(id);
-    break;
-  default:
-    key = id;
-    break;
-  }
+  const std::uint32_t key = this->IndexKey(id);
   const auto entry = this->index.find(key);
   if (entry != this->index.end() && entry->second->IsValid()) {
     return *entry->second;
@@ -261,6 +224,20 @@ CSkillInfo* CPlayerSkillBundle::FindGrouped(std::uint32_t id) {
   return nullptr;
 }
 
+// OFFSET: 0x00771EA0
+// FUNCTION: fn_51667
+int CPlayerSkillBundle::FindGroup(std::uint32_t id) const {
+  for (const auto& group : this->groups) {
+    for (const CSkillInfo& skill : group.second) {
+      if (id == skill.id) {
+        return group.first;
+      }
+    }
+  }
+
+  return -1;
+}
+
 // OFFSET: 0x00771DA0
 // FUNCTION: fn_08291
 std::list<CSkillInfo>& CPlayerSkillBundle::Group(int group) {
@@ -335,19 +312,7 @@ void CPlayerSkillBundle::ApplyLevelChange(CSkillInfo& value) {
     }
   }
 
-  for (auto removedIt = this->removals.begin(); removedIt != this->removals.end(); ++removedIt) {
-    const std::uint32_t removed = *removedIt;
-    const auto change = this->levelChanges.find(removed);
-    if (change != this->levelChanges.end()) {
-      this->levelChanges.erase(change);
-      const auto flag = this->changed.find(removed);
-      if (flag != this->changed.end()) {
-        this->changed.erase(flag);
-      }
-    }
-  }
-
-  this->removals.clear();
+  this->EraseRemovedLevelChanges();
 }
 
 // OFFSET: 0x00770FD0
@@ -372,6 +337,18 @@ void CPlayerSkillBundle::ResetFirstLevelChange() {
   const auto entry = this->levelChanges.begin();
   if (entry != this->levelChanges.end()) {
     entry->second.previous = 0;
+  }
+}
+
+// OFFSET: 0x00771B10
+// FUNCTION: fn_51666
+std::uint32_t CPlayerSkillBundle::IndexKey(std::uint32_t id) {
+  switch (id) {
+  case AT_PRIMAL_CLAW:
+  case AT_FERAL_CLAW:
+    return ResolveSkillId(id);
+  default:
+    return id;
   }
 }
 
@@ -435,5 +412,114 @@ void CPlayerSkillBundle::TakePreviousLevel(int& level, int id, int key) {
     }
   } else {
     level = this->levelChanges[key].previous;
+  }
+}
+
+// OFFSET: 0x00771050
+// FUNCTION: fn_51636
+void CPlayerSkillBundle::EraseRemovedLevelChanges() {
+  for (auto removedIt = this->removals.begin(); removedIt != this->removals.end(); ++removedIt) {
+    this->EraseLevelChange(*removedIt);
+  }
+
+  this->removals.clear();
+}
+
+// OFFSET: 0x007712C0
+// FUNCTION: fn_51639
+void CPlayerSkillBundle::EraseLevelChange(int id) {
+  const auto change = this->levelChanges.find(id);
+  if (change != this->levelChanges.end()) {
+    this->levelChanges.erase(change);
+    this->EraseChanged(id);
+  }
+}
+
+// OFFSET: 0x00771390
+// FUNCTION: fn_51644
+void CPlayerSkillBundle::EraseChanged(int id) {
+  const auto flag = this->changed.find(id);
+  if (flag != this->changed.end()) {
+    this->changed.erase(flag);
+  }
+}
+
+// OFFSET: 0x007715E0
+// FUNCTION: fn_51648
+CSkillInfo* CPlayerSkillBundle::FindInSkills(std::uint32_t id) {
+  if (this->skills.empty()) {
+    return nullptr;
+  }
+
+  for (CSkillInfo& skill : this->skills) {
+    if (skill.id == id) {
+      return &skill;
+    }
+  }
+  return nullptr;
+}
+
+// OFFSET: 0x00771610
+// FUNCTION: fn_51652
+CSkillInfo CPlayerSkillBundle::GetAt(int position) {
+  if (this->skills.empty()) {
+    return CSkillInfo(-1);
+  }
+
+  int index = 0;
+  for (auto entry = this->skills.begin(); entry != this->skills.end(); ++entry, ++index) {
+    if (index == position) {
+      return *entry;
+    }
+  }
+  return CSkillInfo(-1);
+}
+
+// OFFSET: 0x00771950
+// FUNCTION: fn_51658
+bool CPlayerSkillBundle::HasExtra(std::uint32_t id) {
+  const auto entry = std::find_if(this->extra.begin(), this->extra.end(),
+                                  [id](const CSkillInfo& value) { return id == value.id; });
+  return entry != this->extra.end();
+}
+
+// OFFSET: 0x00E16510
+// FUNCTION: fn_23832
+CSkillInfo* CSession::FindGroupedSkill(std::uint32_t id) {
+  return this->m_skillBundle.FindGrouped(id);
+}
+
+
+// OFFSET: 0x00E09080
+// FUNCTION: fn_23775
+void SessionRecord6144::SplitDate(__time32_t time, std::int16_t& year, std::int16_t& month, std::int16_t& day) const {
+  __time32_t clamped = time > 0 ? time : 0;
+  const std::tm local = *_localtime32(&clamped);
+  year = static_cast<std::int16_t>(local.tm_year + 1900);
+  month = static_cast<std::int16_t>(local.tm_mon + 1);
+  day = static_cast<std::int16_t>(local.tm_mday);
+}
+
+// OFFSET: 0x00E251C0
+// FUNCTION: fn_23902
+void CSession::NotifyHomunSkillWindows() {
+  if (g_windowMgr.homunculusSkillWnd) {
+    g_windowMgr.homunculusSkillWnd->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+  }
+
+  if (g_windowMgr.shortCutWnd) {
+    g_windowMgr.shortCutWnd->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+  }
+}
+
+// OFFSET: 0x00E25200
+// FUNCTION: fn_23903
+void CSession::NotifyMercSkillWindows() {
+  if (g_windowMgr.mercenarySkillWnd) {
+    g_windowMgr.mercenarySkillWnd->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+  }
+
+  if (g_windowMgr.shortCutWnd) {
+    g_windowMgr.shortCutWnd->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
   }
 }

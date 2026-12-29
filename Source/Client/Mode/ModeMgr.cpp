@@ -3,8 +3,7 @@
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/CLoginMode.h"
-
-#include <cstring>
+#include "Contents/Actors/Pc.h"
 
 // STATIC: 0x013495b8
 // GLOBAL: gl_24475
@@ -13,13 +12,38 @@ CModeMgr g_modeMgr = {1};
 // OFFSET: 0x00AD6450
 // FUNCTION: fn_17831
 CGameMode* CModeMgr::GetGameMode() {
-  return this->state == 1 ? static_cast<CGameMode*>(this->currentMode) : nullptr;
+  return this->state == MT_GAME ? static_cast<CGameMode*>(this->currentMode) : nullptr;
 }
 
 // OFFSET: 0x00AD6460
 // FUNCTION: fn_17832
 CLoginMode* CModeMgr::GetLoginMode() {
-  return this->state == 0 ? static_cast<CLoginMode*>(this->currentMode) : nullptr;
+  return this->state == MT_LOGIN ? static_cast<CLoginMode*>(this->currentMode) : nullptr;
+}
+
+// OFFSET: 0x00AD6470
+// FUNCTION: fn_51936
+CPlayer* CModeMgr::GetPlayer() {
+  CGameMode* mode = this->GetGameMode();
+  return mode ? mode->Player() : nullptr;
+}
+
+// OFFSET: 0x00AD6490
+// FUNCTION: fn_51937
+CWorld* CModeMgr::GetWorld() {
+  CGameMode* mode = this->GetGameMode();
+  return mode ? mode->scene : nullptr;
+}
+
+// OFFSET: 0x00AD64E0
+// FUNCTION: fn_52134
+bool CModeMgr::IsPlayerState(int value) {
+  CPlayer* player = this->GetPlayer();
+  if (player) {
+    return value == player->render.state;
+  }
+
+  return false;
 }
 
 // OFFSET: 0x00AD6820

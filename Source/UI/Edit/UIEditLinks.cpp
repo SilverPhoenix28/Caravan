@@ -1,20 +1,10 @@
 #include "Resource/Json/JsonCppLoader.h"
 #include "UI/Rodex/UIRodexComposeWnd.h"
-#include "UI/Window/UIWindowMgr.h"
 #include "Client/Input/InputCharset.h"
-#include "Client/Input/Language.h"
-#include "UI/Window/InputFocus.h"
 #include "UI/Navigation/NavigationLink.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Edit/UIEditCtrl.h"
 #include "UI/Edit/UIItemTagCtrl.h"
 #include "UI/Buttons/UINaviLinkButton.h"
 #include "UI/Window/UIEnums.h"
-
-#include <algorithm>
-#include <cstring>
-#include <mbstring.h>
-#include <new>
 
 // OFFSET: 0x00854470
 // FUNCTION: fn_10748
@@ -22,7 +12,7 @@ bool UIEditCtrl::RemoveInvalidLink(int type, std::list<UIWindow*>::iterator& ent
   std::string name;
 
   if (type == ID_NAVI_LINK) {
-    NavigationLinkParser* const parser = g_navigationLinkParser;
+    CTagMgr* const parser = g_navigationLinkParser;
     name = parser->FormatNavigationLink(static_cast<UINaviLinkButton*>(*entry)->Link(), false);
   }
 
@@ -46,7 +36,7 @@ bool UIEditCtrl::RemoveInvalidLink(int type, std::list<UIWindow*>::iterator& ent
   int position = found;
 
   do {
-    std::string before;
+    std::string before = "";
 
     if (found > 0) {
       before = remaining.substr(found - 1, 1);
@@ -58,23 +48,17 @@ bool UIEditCtrl::RemoveInvalidLink(int type, std::list<UIWindow*>::iterator& ent
       after = remaining.substr(found + bytes, 1);
     }
 
-    int boundary;
+    bool atCursor;
 
-    if (before.find("<", 0, 1) != std::string::npos && after.find(">", 0, 1) == std::string::npos) {
-      if (g_windowMgr.rodexComposeWnd &&
-          g_windowMgr.rodexComposeWnd->m_contents != g_windowMgr.GetHoverWindow()) {
-        continue;
-      }
-
-      boundary = position + bytes;
-    } else if (before.find("<", 0, 1) == std::string::npos && after.find(">", 0, 1) != std::string::npos) {
-      if (g_windowMgr.rodexComposeWnd &&
-          g_windowMgr.rodexComposeWnd->m_contents != g_windowMgr.GetHoverWindow()) {
-        continue;
-      }
-
-      boundary = position;
-    } else if (before.find("<", 0, 1) != std::string::npos && after.find(">", 0, 1) != std::string::npos) {
+    if (before.find("<") != std::string::npos && after.find(">") == std::string::npos) {
+      atCursor = (!g_windowMgr.rodexComposeWnd ||
+                  g_windowMgr.rodexComposeWnd->m_contents == g_windowMgr.GetHoverWindow()) &&
+                 position + bytes == g_serverLanguage->cursor;
+    } else if (before.find("<") == std::string::npos && after.find(">") != std::string::npos) {
+      atCursor = (!g_windowMgr.rodexComposeWnd ||
+                  g_windowMgr.rodexComposeWnd->m_contents == g_windowMgr.GetHoverWindow()) &&
+                 position == g_serverLanguage->cursor;
+    } else if (before.find("<") != std::string::npos && after.find(">") != std::string::npos) {
       return false;
     } else {
       remaining = remaining.substr(found + bytes);
@@ -86,25 +70,25 @@ bool UIEditCtrl::RemoveInvalidLink(int type, std::list<UIWindow*>::iterator& ent
       continue;
     }
 
-    if (boundary != g_serverLanguage->cursor) {
-      continue;
-    }
+    if (atCursor) {
+      if (before.find("<") != std::string::npos) {
+        remaining = current.substr(0, position - 1);
+      } else {
+        remaining = current.substr(0, position);
+      }
 
-    if (before.find("<", 0, 1) != std::string::npos) {
-      remaining = current.substr(0, position - 1);
-    } else {
-      remaining = current.substr(0, position);
-    }
+      if (after.find(">") != std::string::npos) {
+        position += bytes + 1;
+      } else {
+        position += bytes;
+      }
 
-    if (after.find(">", 0, 1) != std::string::npos) {
-      ++position;
+      remaining.append(current.substr(position));
+      g_serverLanguage->ReplaceInput(remaining.c_str());
+      this->RemoveChild(*entry, 1);
+      entry = this->links.erase(entry);
+      return true;
     }
-
-    remaining.append(current.substr(position + bytes));
-    g_serverLanguage->ReplaceInput(remaining.c_str());
-    this->RemoveChild(*entry, 1);
-    entry = this->links.erase(entry);
-    return true;
   } while (found != -1);
 
   return true;
@@ -131,7 +115,7 @@ void UIEditCtrl::MoveCursorToEnd() {
 
 // OFFSET: 0x008550E0
 // FUNCTION: fn_10750
-__declspec(noinline) void UIEditCtrl::SnapLinkSelection(const std::string& prefix, const int& bytes) {
+void UIEditCtrl::SnapLinkSelection(const std::string& prefix, const int& bytes) {
   if (g_windowMgr.rodexComposeWnd && g_windowMgr.rodexComposeWnd->m_contents != g_windowMgr.GetHoverWindow()) {
     return;
   }
@@ -193,7 +177,7 @@ void UIEditCtrl3::PlaceLinks(const std::string& value, int y, int line, int firs
 
       it = entry;
       auto* button = static_cast<UINaviLinkButton*>(*it);
-      NavigationLinkParser* parser = g_navigationLinkParser;
+      CTagMgr* parser = g_navigationLinkParser;
       const std::string name = parser->FormatNavigationLink(button->Link(), false);
       const std::string fitted = this->FitTextToWidth(name, this->geometry.width / 2);
       std::string display = "<";
@@ -254,12 +238,12 @@ void UIEditCtrl::UpdateLinks() {
       break;
     }
 
-    NavigationLinkParser* const parser = g_navigationLinkParser;
+    CTagMgr* const parser = g_navigationLinkParser;
     auto* button = static_cast<UINaviLinkButton*>(*entry);
     const std::string name = parser->FormatNavigationLink(button->Link(), false);
     const std::string fitted = this->FitTextToWidth(name, this->geometry.width / 2);
     std::string display = "<";
-    display.append(fitted.c_str(), fitted.size());
+    [&] { display.append(fitted.c_str(), fitted.size()); }();
     display += ">";
     const int found = static_cast<int>(remaining.find(display));
 
@@ -268,15 +252,13 @@ void UIEditCtrl::UpdateLinks() {
       prefix += head;
       std::string visible = head;
 
-      const int visibleOffset = this->firstVisible;
-      if (prefix.size() - 1 < static_cast<unsigned>(visibleOffset)) {
+      if (prefix.size() - 1 < static_cast<unsigned>(this->firstVisible)) {
         visible = prefix.substr(prefix.size() - 1);
       } else {
-        visible = prefix.substr(visibleOffset);
+        visible = prefix.substr(this->firstVisible);
       }
 
-      const int firstVisible = this->firstVisible;
-      if (firstVisible != 0 && prefix.size() <= static_cast<unsigned>(firstVisible)) {
+      if (this->firstVisible != 0 && prefix.size() <= static_cast<unsigned>(this->firstVisible)) {
         (*entry)->Move(1000, this->textY - 1);
       } else {
         (*entry)->Move(this->TextWidth(visible.c_str(), 0, 0, 12, 0, 0) + 2, this->textY - 1);
@@ -327,4 +309,3 @@ void UIChatEditCtrl::InsertItemTag(int tagId) {
   UIItemTagOnChat* const tags = this->itemTags;
   tags->taggedText = this->text;
 }
-

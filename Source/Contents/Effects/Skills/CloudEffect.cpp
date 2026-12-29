@@ -6,16 +6,11 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
 #include "Utility/Text/FormatString.h"
-
-#include <algorithm>
-#include <cstdlib>
-#include <string>
 
 namespace {
   // INLINED
-  __forceinline int Random(int range) {
+ int Random(int range) {
     if (range == 0) {
       return 0;
     }
@@ -24,25 +19,9 @@ namespace {
     return value >= 0 ? value : 0;
   }
 
-  // INLINED
-  __forceinline void StepDrift(int& angle, int& target) {
-    int goal = target;
-    if (goal > angle) {
-      angle = std::min(360, angle + 1);
-      target = goal < angle ? Random(angle) : goal;
-    } else {
-      angle = std::max(0, angle - 1);
-      target = goal >= angle ? 360 - Random(angle) : goal;
-    }
-  }
 
   // INLINED
-  __forceinline vector3d Sum(const vector3d& left, const vector3d& right) {
-    return vector3d{left.x + right.x, left.y + right.y, left.z + right.z};
-  }
-
-  // INLINED
-  __forceinline void SetOffset(CParticle* particle, float x, float y, float z) {
+ void SetOffset(CParticle* particle, float x, float y, float z) {
     particle->offsetX = x;
     particle->offsetY = y;
     particle->offsetZ = z;
@@ -59,7 +38,7 @@ CCloud::CCloud()
 
 // OFFSET: 0x006FBAE0
 // FUNCTION: fn_46097
-__declspec(noinline) CCloud::~CCloud() {
+CCloud::~CCloud() {
 }
 
 // OFFSET: 0x006FBBA0
@@ -107,7 +86,10 @@ void CCloud::ResetParticles() {
 
   this->particle->elapsedFrames = 0;
   CParticle* particle = this->particle;
-  SetOffset(particle, static_cast<float>(Random(static_cast<int>(this->offsetRangeX))), static_cast<float>(Random(static_cast<int>(this->offsetRangeY))), static_cast<float>(Random(static_cast<int>(this->offsetRangeZ))));
+  SetOffset(
+    particle, static_cast<float>(Random(static_cast<int>(this->offsetRangeX))), static_cast<float>(Random(static_cast<int>(this->offsetRangeY))),
+    static_cast<float>(Random(static_cast<int>(this->offsetRangeZ)))
+  );
 
   this->particle->SetColor(this->red, this->green, this->blue);
   this->particle->alpha = 0;
@@ -149,7 +131,7 @@ void CCloud::Render() {
 
 // OFFSET: 0x006FC0D0
 // FUNCTION: fn_46170
-__forceinline void CCloud::UpdateAlpha() {
+void CCloud::UpdateAlpha() {
   CParticle* particle = this->particle;
   const int frame = particle->elapsedFrames;
   if (frame < this->fadeInEnd) {
@@ -167,28 +149,47 @@ __forceinline void CCloud::UpdateAlpha() {
 // OFFSET: 0x006FC160
 // FUNCTION: fn_06922
 void CCloud::Drift() {
-  StepDrift(this->driftX, this->driftTargetX);
-  StepDrift(this->driftZ, this->driftTargetZ);
+  [](int& angle, int& target) {
+    int goal = target;
+    if (goal > angle) {
+      angle = std::min(360, angle + 1);
+      target = goal < angle ? Random(angle) : goal;
+    } else {
+      angle = std::max(0, angle - 1);
+      target = goal >= angle ? 360 - Random(angle) : goal;
+    }
+  }(this->driftX, this->driftTargetX);
+  [](int& angle, int& target) {
+    int goal = target;
+    if (goal > angle) {
+      angle = std::min(360, angle + 1);
+      target = goal < angle ? Random(angle) : goal;
+    } else {
+      angle = std::max(0, angle - 1);
+      target = goal >= angle ? 360 - Random(angle) : goal;
+    }
+  }(this->driftZ, this->driftTargetZ);
 
   CParticle* particle = this->particle;
   vector3d offset = particle->offset;
-  offset.x = g_sinTable[this->driftX] * 0.05f + offset.x;
-  offset.z = g_sinTable[this->driftZ] * 0.05f + offset.z;
+  offset.x += g_sinTable[this->driftX] * 0.05f;
+  offset.z += g_sinTable[this->driftZ] * 0.05f;
   particle->offset = offset;
-
-  this->particle->position = Sum(offset, this->positionVector);
+  vector3d position;
+  position = offset + this->positionVector;
+  this->particle->position = position;
 }
 
 // OFFSET: 0x006FC300
 // FUNCTION: fn_46171
-__forceinline void CCloud::UpdateScale() {
+void CCloud::UpdateScale() {
   this->phase = (this->phase + 1) % 360;
   this->particle->scale = this->baseScale * this->scaleAmplitude * g_sinTable[this->phase] + this->baseScale;
 }
 
 // OFFSET: 0x006FC350
 // FUNCTION: fn_46172
-__forceinline void CCloud::UpdateTransform() {
+void CCloud::UpdateTransform() {
   matrix scale;
   scale.SetScale(this->particle->scale, this->particle->scale, 1.0f);
   matrix rotation;

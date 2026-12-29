@@ -1,29 +1,17 @@
-#include "UI/Window/WindowId.h"
 #include "Contents/Skills/SkillId.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/SkillDelayInfo/SkillDelayInfo.h"
 #include "Client/Session/Session.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Resource/ResourceMgr.h"
 #include "Contents/Skin/SkinMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "Script/LuaScript.h"
 #include "Utility/Text/StringUtil.h"
-#include "UI/Lists/UIVScrollBar.h"
 #include "UI/Text/UIStaticTextControl.h"
 #include "UI/Text/UITextViewerControl.h"
-#include "UI/Window/WindowBorder.h"
 #include "UI/Window/UIRegisterMgr.h"
 #include "UI/Window/UIWindowMgr.h"
-#include <algorithm>
-#include <cstring>
-#include <iterator>
-#include <map>
-#include <string>
-#include <vector>
 #include "Resource/MSGSTRINGID.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
 
 namespace {
@@ -46,11 +34,63 @@ struct SkillDelayInfoSelectCallback {
   void operator()(CUIListItem* const& item);
 };
 
+// OFFSET: 0x00A76410
+// FUNCTION: fn_52423
+template <>
+void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::SelectItem(CUIListItem* item) {
+  if (this->layoutFlag) {
+    return;
+  }
+  for (SkillDelayInfo::CUIDelayItem* other : this->items) {
+    if (item != other) {
+      other->SetSelected(0);
+    }
+  }
+  item->SetSelected(1);
+  if (item->index == this->selected && this->selectionFlag) {
+    return;
+  }
+  SkillDelayInfo::CUIDelayItem* selectedItem = dynamic_cast<SkillDelayInfo::CUIDelayItem*>(item);
+  if (!selectedItem) {
+    return;
+  }
+  this->selected = selectedItem->index;
+  if (this->onSelect && this->selected >= 0 && this->selected < this->data.size()) {
+    auto node = this->data.begin();
+    for (int count = this->selected; count > 0; --count) {
+      ++node;
+    }
+    this->onSelect(selectedItem, *node);
+  }
+}
+
+// OFFSET: 0x00A71B00
+// FUNCTION: fn_52282
+template <>
+std::optional<SkillDelayInfo::CDelayItemData*> CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::SelectedData() {
+  const int index = this->selected;
+  if (index >= 0 && index < this->data.size()) {
+    auto node = this->data.begin();
+    std::advance(node, index);
+    return &*node;
+  }
+  return std::nullopt;
+}
+
+// OFFSET: 0x00A75CD0
+// FUNCTION: fn_52285
+template <>
+void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::HighlightItem(CUIListItem* item) {
+  for (SkillDelayInfo::CUIDelayItem* other : this->items) {
+    other->SetHighlighted(item == other);
+  }
+}
+
 // OFFSET: 0x00A71140
 // FUNCTION: fn_16799
 template <>
 CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::CUIListBoxEx()
-    : CUIControl(), scrollBar(nullptr), itemWidth(0), rowHeight(0), itemX(0), itemY(0), layoutFlag(0), selected(static_cast<unsigned int>(-1)),
+    : CUIControl(), scrollBar(nullptr), itemWidth(0), rowHeight(0), itemX(0), itemY(0), layoutFlag(0), selected(-1),
       selectionFlag(1), rebind(0) {
 }
 
@@ -62,13 +102,13 @@ CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::~CUI
 
 // OFFSET: 0x00A718D0
 // FUNCTION: fn_16805
-CUISkillDelayInfo* CreateSkillDelayInfo() {
+CUIFrameWnd* CreateSkillDelayInfo() {
   return new CUISkillDelayInfo();
 }
 
 struct UIRegistration {
   // INLINED
-  __forceinline UIRegistration(int id, std::function<CUIFrameWnd*()> factory) {
+  UIRegistration(int id, std::function<CUIFrameWnd*()> factory) {
     Singleton<CUIRegisterMgr>::GetInstance()->Register(id, factory);
   }
 };
@@ -76,18 +116,6 @@ struct UIRegistration {
 // OFFSET: 0x0049C2D0
 // FUNCTION: fn_45556
 static UIRegistration s_skillDelayInfoRegistered(10030, CreateSkillDelayInfo);
-
-// OFFSET: 0x00A71950
-// FUNCTION: fn_16806
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::ClearItems() {
-  for (SkillDelayInfo::CUIDelayItem* item : this->items) {
-    this->RemoveChild(item, 1);
-  }
-
-  this->items.clear();
-  this->selected = static_cast<unsigned int>(-1);
-}
 
 // OFFSET: 0x00A719E0
 // FUNCTION: fn_16807
@@ -102,10 +130,11 @@ void CUISkillDelayInfo::Initialize() {
   this->SetSkinColors(0, 0, 0, 0);
 }
 
+template <>
+void
 // OFFSET: 0x00A719B0
 // FUNCTION: fn_45783
-template <>
-__forceinline void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::SetListSize(int width, int height, int itemWidth, int rowHeight) {
+CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::SetListSize(int width, int height, int itemWidth, int rowHeight) {
   this->itemWidth = itemWidth;
   this->rowHeight = rowHeight;
   this->SetSize(width, height);
@@ -125,7 +154,7 @@ namespace SkillDelayInfo {
 
 // OFFSET: 0x00A71A40
 // FUNCTION: fn_45782
-__forceinline CUITime* CUIDelayItem::AddTime() {
+CUITime* CUIDelayItem::AddTime() {
   CUITime* time = new CUITime();
   time->SetSize(70, 21);
   this->AddChild(time);
@@ -141,9 +170,9 @@ void CUIDelayItem::OnCreate(int width, int height) {
   this->level->Move(0, 0);
   this->level->SetText("");
   this->level->SetFitText(0);
-  this->level->SetAlign(6, 6);
+  this->level->SetAlign(TA_CENTER, TA_CENTER);
   // GLOBAL: gl_25165
-  this->level->SetFont(std::string(OBFUSCATE_ARRAY_TEXT("Gulim", 0xE33F2FF779878559ULL, std::uint8_t)));
+  this->level->SetFont(OBFUSCATE_KEY("Gulim", 0xE33F2FF779878559ULL).Text());
   this->level->SetFontHeight(12);
   this->level->SetBold(0);
   this->level->SetColor(0);
@@ -169,9 +198,9 @@ void CUITime::OnCreate(int width, int height) {
   this->text->Move(5, 0);
   this->text->SetText("");
   this->text->SetFitText(0);
-  this->text->SetAlign(6, 6);
+  this->text->SetAlign(TA_CENTER, TA_CENTER);
   // GLOBAL: gl_25166
-  this->text->SetFont(std::string(OBFUSCATE_ARRAY_TEXT("Gulim", 0xD5A78DB38D8DAFABULL, std::uint8_t)));
+  this->text->SetFont(OBFUSCATE_KEY("Gulim", 0xD5A78DB38D8DAFABULL).Text());
   this->text->SetFontHeight(12);
   this->text->SetBold(0);
   this->text->SetColor(0);
@@ -182,182 +211,10 @@ void CUITime::OnCreate(int width, int height) {
 
 }
 
-// OFFSET: 0x00A75C80
-// FUNCTION: fn_16812
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::Paint() {
-  this->ClearSurface(0xFFFF00FF);
-}
-
-// OFFSET: 0x00A75C90
-// FUNCTION: fn_16813
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::OnWheel(int value) {
-  if (!this->scrollBar->dragging && this->scrollBar->total > this->scrollBar->visible) {
-    this->scrollBar->OnWheel(value);
-  } else if (this->parent) {
-    this->parent->OnWheel(value);
-  }
-}
-
-// OFFSET: 0x00A75D20
-// FUNCTION: fn_16814
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::AddNewItem() {
-  if (this->itemWidth <= 0 || this->rowHeight <= 0) {
-    return;
-  }
-
-  const auto end = this->items.end();
-  for (auto it = this->items.begin(); it != end; ++it) {
-    this->RemoveChild(*it, 1);
-  }
-  this->items.clear();
-  this->selected = static_cast<unsigned int>(-1);
-
-  if (this->geometry.height >= this->rowHeight) {
-    unsigned int count = static_cast<unsigned int>(this->geometry.height / this->rowHeight) + 1;
-    if (this->geometry.height % this->rowHeight >= 2) {
-      ++count;
-    }
-    this->items.resize(count);
-    for (SkillDelayInfo::CUIDelayItem*& slot : this->items) {
-      SkillDelayInfo::CUIDelayItem* item = new SkillDelayInfo::CUIDelayItem();
-      item->SetSize(this->itemWidth, this->rowHeight);
-      item->Show(WINDOW_HIDDEN);
-      item->SetImageResources(this->normalImage, this->hoverImage, this->pressedImage, this->disabledImage);
-      item->SetOnHover([this](CUIListItem* listItem) {
-        for (SkillDelayInfo::CUIDelayItem* row : this->items) {
-          row->SetHighlighted(listItem == row);
-        }
-      });
-      item->SetOnPress([this](CUIListItem* listItem) {
-        if (this->layoutFlag) {
-          return;
-        }
-        for (SkillDelayInfo::CUIDelayItem* row : this->items) {
-          if (listItem != row) {
-            row->SetSelected(false);
-          }
-        }
-
-        listItem->SetSelected(true);
-        if (listItem->index == static_cast<int>(this->selected) && this->selectionFlag) {
-          return;
-        }
-        SkillDelayInfo::CUIDelayItem* delayItem = dynamic_cast<SkillDelayInfo::CUIDelayItem*>(listItem);
-        if (!delayItem) {
-          return;
-        }
-        this->selected = delayItem->index;
-        if (this->onSelect && delayItem->index >= 0 && static_cast<unsigned int>(delayItem->index) < this->data.size()) {
-          auto node = this->data.begin();
-          for (int index = delayItem->index; index > 0; --index) {
-            ++node;
-          }
-          this->onSelect(delayItem, *node);
-        }
-      });
-      this->AddChild(item);
-      slot = item;
-    }
-  }
-
-  this->scrollBar->SetTotal(this->geometry.height);
-  this->scrollBar->SetVisible(this->geometry.height);
-}
-
-// OFFSET: 0x00A75F80
-// FUNCTION: fn_16815
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::LoadSkin(bool resolveSkin) {
-  this->normalImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[0], resolveSkin));
-  this->hoverImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[1], resolveSkin));
-  this->pressedImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[2], resolveSkin));
-  this->disabledImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->disabledName, resolveSkin));
-  for (SkillDelayInfo::CUIDelayItem* item : this->items) {
-    item->SetImageResources(this->normalImage, this->hoverImage, this->pressedImage, this->disabledImage);
-  }
-}
-
-// OFFSET: 0x00A76190
-// FUNCTION: fn_16816
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::Resize(int width, int height) {
-  UIWindow::Resize(width, height);
-  this->AddNewItem();
-  this->scrollBar->Resize(this->scrollBar->geometry.width, height);
-  this->scrollBar->SetTotal(this->rowHeight * static_cast<int>(this->data.size()) + this->itemY);
-  this->scrollBar->SetVisible(this->geometry.height);
-  this->scrollBar->SetPosition(this->scrollBar->position);
-  this->rebind = 1;
-}
-
-// OFFSET: 0x00A76210
-// FUNCTION: fn_16817
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::OnScroll(int position) {
-  if (this->items.empty()) {
-    return;
-  }
-  if (this->data.size() == 0) {
-    for (SkillDelayInfo::CUIDelayItem* item : this->items) {
-      item->index = -1;
-      item->Show(WINDOW_HIDDEN);
-    }
-    return;
-  }
-
-  const int first = this->items.front()->index;
-  unsigned int row = position / this->rowHeight;
-  if (first != -1) {
-    if (first < static_cast<int>(row)) {
-      if (row - first < static_cast<unsigned int>(this->items.size())) {
-        std::rotate(this->items.begin(), this->items.begin() + (row - first), this->items.end());
-      }
-    } else if (first > static_cast<int>(row)) {
-      const unsigned int distance = first - row;
-      if (distance < static_cast<unsigned int>(this->items.size())) {
-        std::rotate(this->items.begin(), this->items.end() - distance, this->items.end());
-      }
-    }
-  }
-
-  auto it = this->items.begin();
-  for (int y = this->itemY - position % this->rowHeight; y < this->geometry.height; y += this->rowHeight, ++it, ++row) {
-    if (it == this->items.end() || row >= this->data.size()) {
-      break;
-    }
-    SkillDelayInfo::CUIDelayItem* item = *it;
-    if (item) {
-      if (this->rebind || row != static_cast<unsigned int>(item->index)) {
-        item->index = row;
-        if (this->binder) {
-          auto node = this->data.begin();
-          std::advance(node, static_cast<int>(row));
-          this->binder(item, *node);
-        }
-      }
-      item->SetSelected(row == this->selected);
-      item->Move(this->itemX, y);
-      item->Show(WINDOW_VISIBLE);
-    }
-  }
-
-  for (const auto end = this->items.end(); it != end; ++it) {
-    SkillDelayInfo::CUIDelayItem* item = *it;
-    item->index = -1;
-    item->Show(WINDOW_HIDDEN);
-  }
-}
-
 // OFFSET: 0x00A768F0
 // FUNCTION: fn_16833
 void SkillDelayInfoFreezeCallback::operator()(CUIListItem* const& item) {
-  CUIListItem* selectedItem = item;
-  for (SkillDelayInfo::CUIDelayItem* row : this->list->items) {
-    row->SetHighlighted(selectedItem == row);
-  }
+  this->list->HighlightItem(item);
 }
 
 // OFFSET: 0x00A76960
@@ -375,7 +232,7 @@ void SkillDelayInfoSelectCallback::operator()(CUIListItem* const& item) {
   }
 
   selectedItem->SetSelected(true);
-  if (selectedItem->index == static_cast<int>(list->selected) && list->selectionFlag) {
+  if (selectedItem->index == list->selected && list->selectionFlag) {
     return;
   }
   SkillDelayInfo::CUIDelayItem* delayItem = dynamic_cast<SkillDelayInfo::CUIDelayItem*>(selectedItem);
@@ -384,54 +241,27 @@ void SkillDelayInfoSelectCallback::operator()(CUIListItem* const& item) {
   }
   const int selectedIndex = delayItem->index;
   list->selected = selectedIndex;
-  if (list->onSelect && selectedIndex >= 0 && static_cast<unsigned int>(selectedIndex) < list->data.size()) {
-    auto node = list->data.begin();
-    for (int index = selectedIndex; index > 0; --index) {
-      ++node;
-    }
-    list->onSelect(delayItem, *node);
+  if (!list->onSelect || selectedIndex < 0 || static_cast<unsigned int>(selectedIndex) >= list->data.size()) {
+    return;
   }
+  auto node = list->data.begin();
+  for (int index = selectedIndex; index > 0; --index) {
+    ++node;
+  }
+  list->onSelect(delayItem, *node);
 }
 
-// OFFSET: 0x00A77200
-// FUNCTION: fn_16872
-CUISkillDelayInfo::CUISkillDelayInfo()
-    : titleBar(nullptr), skillNameText(nullptr), labels{nullptr, nullptr, nullptr}, columns{nullptr, nullptr, nullptr, nullptr},
-      delayList(nullptr), description(nullptr), backgroundColor(0), borderColor(0), skillId(SKILLID_NORMAL_END) {
+// OFFSET: 0x00A77720
+// FUNCTION: fn_49378
+// OFFSET: 0x00A77850
+// FUNCTION: fn_16876
+CUISkillDelayInfo::~CUISkillDelayInfo() {
 }
 
-namespace SkillDelayInfo {
-// OFFSET: 0x00A77160
-// FUNCTION: fn_16871
-CUIDelayItem::CUIDelayItem() : CUIListItem(), level(nullptr), times(), backgroundColor(0), borderColor(0) {
-}
-}
-
-namespace SkillDelayInfo {
-// OFFSET: 0x00A77350
-// FUNCTION: fn_16873
-CUITime::CUITime() : CUIControl(), text(nullptr) {
-}
-}
-
-namespace SkillDelayInfo {
-// OFFSET: 0x00A778C0
-// FUNCTION: fn_16877
-CUITime::~CUITime() = default;
-}
 
 // OFFSET: 0x00A77A70
 // FUNCTION: fn_16879
 void CUISkillDelayInfo::OnButtonClick() {
-}
-
-// OFFSET: 0x00A77A80
-// FUNCTION: fn_46631
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::ClearData() {
-  this->data.clear();
-  this->selected = static_cast<unsigned int>(-1);
-  this->UpdateScrollBar();
 }
 
 // OFFSET: 0x00A77B00
@@ -499,11 +329,14 @@ void CUITime::OnInit() {
 void CUITime::SetTime(int milliseconds) {
   this->text->SetText(FormatDecimal(static_cast<float>(milliseconds) / 1000.0f, 3, true) + LookupMessage(MSI_SECOND));
 }
+
 }
 
 // OFFSET: 0x00A78190
 // FUNCTION: fn_16888
-int CUISkillDelayInfo::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int CUISkillDelayInfo::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_REFRESH) {
     return CUIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -513,9 +346,24 @@ int CUISkillDelayInfo::SendMsg(UIWindow* sender, int message, std::intptr_t argu
   return 0;
 }
 
-// INLINED
-static void AddDelayItem(CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>* list, SkillDelayInfo::CDelayItemData&& item) {
-  list->data.push_back(std::move(item));
+// OFFSET: 0x00A77930
+// FUNCTION: fn_52288
+template <>
+int CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::EmplaceData(SkillDelayInfo::CDelayItemData&& value, bool refresh) {
+  this->data.push_back(std::move(value));
+  if (refresh) {
+    this->UpdateScrollBar();
+  }
+  return this->data.size() - 1;
+}
+
+// OFFSET: 0x00A77A40
+// FUNCTION: fn_52291
+const char* CUISkillDelayInfo::GetSkillNote(int skillId) {
+  if (skillId != SO_EL_ACTION) {
+    return nullptr;
+  }
+  return LookupMessage(MSI_SKILL_DELAY_INFO_SO_EL_ACTION);
 }
 
 // OFFSET: 0x00A781C0
@@ -538,8 +386,7 @@ void CUISkillDelayInfo::SetSkill(void* skill) {
   std::vector<std::map<int, long>> delays;
   g_session.LoadSkillDelayList(skillId, delays, skillFlag);
   for (unsigned int index = 0; index < delays.size(); ++index) {
-    auto* list = this->delayList;
-    AddDelayItem(list, SkillDelayInfo::CDelayItemData{static_cast<int>(index), delays[index]});
+    this->delayList->EmplaceData(SkillDelayInfo::CDelayItemData{static_cast<int>(index), delays[index]}, false);
   }
   this->delayList->UpdateScrollBar();
 
@@ -553,10 +400,8 @@ void CUISkillDelayInfo::SetSkill(void* skill) {
     }
     this->description->AddLine(LookupMessage(MSI_SKILL_DELAY_FLAG_NOREDUCT));
   }
-  if (skillId == SO_EL_ACTION) {
-    if (const char* message = LookupMessage(MSI_SKILL_DELAY_INFO_SO_EL_ACTION)) {
-      this->description->AddLine(message);
-    }
+  if (const char* note = this->GetSkillNote(skillId)) {
+    this->description->AddLine(note);
   }
 
   this->delayList->Resize(this->delayList->geometry.width, this->delayList->data.size() * this->delayList->rowHeight + this->delayList->itemY);
@@ -565,7 +410,9 @@ void CUISkillDelayInfo::SetSkill(void* skill) {
     this->Resize(this->geometry.width, this->delayList->geometry.y + this->delayList->geometry.height + 10);
   } else {
     this->description->Show(WINDOW_VISIBLE);
-    this->description->Resize(this->description->geometry.width, this->description->contentHeight + this->description->paddingBottom + this->description->paddingTop);
+    this->description->Resize(
+      this->description->geometry.width, this->description->contentHeight + this->description->paddingBottom + this->description->paddingTop
+    );
     this->description->Move(this->description->geometry.x, this->delayList->geometry.y + this->delayList->geometry.height + 10);
     this->Resize(this->geometry.width, this->description->geometry.y + this->description->geometry.height + 10);
   }
@@ -609,8 +456,6 @@ void CUISkillDelayInfo::OnInit() {
   this->description->scrollBar->SetHidden(1);
 }
 
-#include "UI/Window/UIWindowMgr.h"
-
 // OFFSET: 0x00A720A0
 // FUNCTION: fn_16810
 void CUISkillDelayInfo::OnCreate(int width, int height) {
@@ -630,7 +475,7 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   title->Move(18, 0);
   title->SetText(OBFUSCATE_TEXT("캐스팅 정보", 0x01CB4F1DF9D3F931ULL));
   title->SetFitText(0);
-  title->SetAlign(0, 6);
+  title->SetAlign(TA_LEFT, TA_CENTER);
   title->SetFont(OBFUSCATE_TEXT("Gulim", 0xC5B1BBCD9BC9C997ULL));
   title->SetFontHeight(12);
   title->SetBold(0);
@@ -674,7 +519,7 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   this->skillNameText->Move(10, 27);
   this->skillNameText->SetText("");
   this->skillNameText->SetFitText(1);
-  this->skillNameText->SetAlign(6, 6);
+  this->skillNameText->SetAlign(TA_CENTER, TA_CENTER);
   this->skillNameText->SetFont(OBFUSCATE_TEXT("Gulim", 0x192D654D29337BE5ULL));
   this->skillNameText->SetFontHeight(13);
   this->skillNameText->SetBold(1);
@@ -689,7 +534,7 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   labels[0]->Move(54, 58);
   labels[0]->SetText(OBFUSCATE_TEXT("캐스팅", 0xB3E307A5F753D5E3ULL));
   labels[0]->SetFitText(0);
-  labels[0]->SetAlign(6, 6);
+  labels[0]->SetAlign(TA_CENTER, TA_CENTER);
   labels[0]->SetFont(OBFUSCATE_TEXT("Gulim", 0xDB27CB557D038759ULL));
   labels[0]->SetFontHeight(13);
   labels[0]->SetBold(1);
@@ -703,7 +548,7 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   labels[1]->Move(194, 58);
   labels[1]->SetText(OBFUSCATE_TEXT("쿨타임", 0x3FA3AFA7035DE3FFULL));
   labels[1]->SetFitText(0);
-  labels[1]->SetAlign(6, 6);
+  labels[1]->SetAlign(TA_CENTER, TA_CENTER);
   labels[1]->SetFont(OBFUSCATE_TEXT("Gulim", 0x87E3D1C50D572DEFULL));
   labels[1]->SetFontHeight(13);
   labels[1]->SetBold(1);
@@ -717,7 +562,7 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   labels[2]->Move(10, 82);
   labels[2]->SetText(OBFUSCATE_TEXT("레벨", 0x51BB39B763BBBD8DULL));
   labels[2]->SetFitText(1);
-  labels[2]->SetAlign(6, 6);
+  labels[2]->SetAlign(TA_CENTER, TA_CENTER);
   labels[2]->SetFont(OBFUSCATE_TEXT("Gulim", 0xADC51BF9C98B413DULL));
   labels[2]->SetFontHeight(12);
   labels[2]->SetBold(1);
@@ -732,7 +577,7 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   columns[0]->Move(54, 82);
   columns[0]->SetText(OBFUSCATE_TEXT("고정", 0xDF8117FF49CFF551ULL));
   columns[0]->SetFitText(1);
-  columns[0]->SetAlign(6, 6);
+  columns[0]->SetAlign(TA_CENTER, TA_CENTER);
   columns[0]->SetFont(OBFUSCATE_TEXT("Gulim", 0x114901C7E37F6D49ULL));
   columns[0]->SetFontHeight(12);
   columns[0]->SetBold(1);
@@ -746,7 +591,7 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   columns[1]->Move(124, 82);
   columns[1]->SetText(OBFUSCATE_TEXT("변동", 0x7D5D0F110B6B8371ULL));
   columns[1]->SetFitText(1);
-  columns[1]->SetAlign(6, 6);
+  columns[1]->SetAlign(TA_CENTER, TA_CENTER);
   columns[1]->SetFont(OBFUSCATE_TEXT("Gulim", 0xF715514F5961B75BULL));
   columns[1]->SetFontHeight(12);
   columns[1]->SetBold(1);
@@ -760,7 +605,7 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   columns[2]->Move(194, 82);
   columns[2]->SetText(OBFUSCATE_TEXT("글로벌", 0x4191BB5531FD3999ULL));
   columns[2]->SetFitText(1);
-  columns[2]->SetAlign(6, 6);
+  columns[2]->SetAlign(TA_CENTER, TA_CENTER);
   columns[2]->SetFont(OBFUSCATE_TEXT("Gulim", 0xB19D1FA9116F39D3ULL));
   columns[2]->SetFontHeight(12);
   columns[2]->SetBold(1);
@@ -774,7 +619,7 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   columns[3]->Move(264, 82);
   columns[3]->SetText(OBFUSCATE_TEXT("스킬", 0x9569C9C7E70909AFULL));
   columns[3]->SetFitText(1);
-  columns[3]->SetAlign(6, 6);
+  columns[3]->SetAlign(TA_CENTER, TA_CENTER);
   columns[3]->SetFont(OBFUSCATE_TEXT("Gulim", 0xD7A749EB27D5BF6DULL));
   columns[3]->SetFontHeight(12);
   columns[3]->SetBold(1);
@@ -783,7 +628,8 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   columns[3]->SetOutline(0, 0xFFFFFF);
   this->AddChild(columns[3]);
 
-  CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>* listBox = new CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>();
+  CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>* listBox =
+    new CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>();
   this->delayList = listBox;
   listBox->SetListSize(325, 220, 325, 22);
   this->delayList->Move(10, 104);
@@ -806,11 +652,10 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
     OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_mid.bmp", 0x7F2DFFC1ABE91F2BULL),
     OBFUSCATE_SOURCE_TEXT("유저인터페이스\\scroll0bar_down.bmp", 0xD98F5345098D630DULL)
   );
-  this->delayList->AddNewItem();
+  this->delayList->RebuildItems();
   this->AddChild(this->delayList);
 
-  auto& description = this->description;
-  description = new CUITextViewer();
+  this->description = new CUITextViewer();
   this->description->SetSize(330, 35);
   this->description->Move(11, 334);
   this->description->SetTextOffset(0, 0);
@@ -836,3 +681,4 @@ void CUISkillDelayInfo::OnCreate(int width, int height) {
   );
   this->AddChild(this->description);
 }
+

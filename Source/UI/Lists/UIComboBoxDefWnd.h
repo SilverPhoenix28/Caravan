@@ -2,7 +2,6 @@
 #define RAGNAROK_SOURCE_UI_LISTS_UICOMBOBOXDEFWND_H
 
 #include "UI/Lists/UIComboBoxEx.h"
-#include "UI/Window/UIWindow.h"
 
 class UIBitmapButton;
 class UIStaticText;
@@ -48,7 +47,9 @@ public:
 
 class UINewComboBoxCtrl : public UIWindow {
 public:
+  ~UINewComboBoxCtrl() override;
   UINewComboBoxCtrl();
+  void ReplaceOption(int index, std::string text);
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnLBtnDblClk(int x, int y) override;
@@ -89,6 +90,7 @@ public:
 
 class UIComboBox_BmpWnd : public UIComboBoxDefWnd {
 public:
+  ~UIComboBox_BmpWnd() override;
   UIComboBox_BmpWnd();
   void Paint() override;
   void Create(int width, int height, const char* path, const char* name);

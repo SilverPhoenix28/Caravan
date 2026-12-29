@@ -2,9 +2,7 @@
 #include "Client/Mode/ModeMessage.h"
 #include "Client/Application/ApplicationMessages.h"
 #include "Contents/Models/ModelActor.h"
-#include "Contents/Ground/TerrainHeight.h"
 #include "Contents/World/WorldModelLoading.h"
-#include "Contents/World/WorldSpatialInitialization.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/World/WorldResource.h"
 #include "Security/ThemidaMgr.h"
@@ -14,22 +12,11 @@
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Actors/Pc.h"
-#include "Contents/Ground/GroundGeometry.h"
 #include "Contents/Movies/BinkMovies.h"
 #include "Contents/World/World.h"
-#include "Render/Renderer.h"
-#include "Resource/World/GroundResource.h"
-#include "Resource/World/TerrainResource.h"
 #include "UI/Window/UIWindowMgr.h"
 
 #include <algorithm>
-#include <atomic>
-#include <cmath>
-#include <cstdint>
-#include <cstring>
-#include <timeapi.h>
-#include <windows.h>
-
 
 // GLOBAL: gl_24754
 vector3d g_worldLightDirection;
@@ -41,24 +28,7 @@ vector3d g_worldDiffuse;
 vector3d g_worldAmbient;
 
 // GLOBAL: gl_24758
-float g_worldLoadCenter[3];
-
-// INLINED
-inline bool operator<(const DeferredWorldModel& left, const DeferredWorldModel& right) {
-  if (left.distance < right.distance) {
-    return true;
-  }
-
-  if (right.distance < left.distance) {
-    return false;
-  }
-
-  if (left.distance == right.distance) {
-    return reinterpret_cast<std::uintptr_t>(left.placement) < reinterpret_cast<std::uintptr_t>(right.placement);
-  }
-
-  return false;
-}
+vector3d g_worldLoadCenter;
 
 namespace {
   // INLINED
@@ -103,7 +73,7 @@ DWORD WINAPI CWorld::LoadDeferredModels(void* parameter) {
   std::sort(g_deferredWorldModels.begin(), g_deferredWorldModels.end());
 
   for (auto it = g_deferredWorldModels.begin(); it != g_deferredWorldModels.end(); ++it) {
-    const WorldModelRecord& placement = *it->placement;
+    const WorldModelRecord& placement = *it->second;
     auto* resource = static_cast<C3dModelRes*>(ResourceMgr::Instance().Load(placement.model));
 
     if (!resource) {
@@ -123,19 +93,6 @@ DWORD WINAPI CWorld::LoadDeferredModels(void* parameter) {
 
   s_threadIds.erase(GetCurrentThreadId());
   return 0;
-}
-
-// OFFSET: 0x00ACB6C0
-// FUNCTION: fn_17705
-__declspec(noinline) void CWorld::FinishModelLoading() {
-  if (hObject) {
-    WaitForSingleObject(hObject, INFINITE);
-    CloseHandle(hObject);
-    hObject = nullptr;
-  }
-
-  g_deferredWorldModels.clear();
-  this->pending = 0;
 }
 
 // OFFSET: 0x00AC94C0
@@ -190,7 +147,7 @@ void CWorld::InitWorld() {
   }
 
   if (groundRes->loaded != 0) {
-    this->ground = new GroundGeometry();
+    this->ground = new C3dGround15();
     this->ground->Build(*groundRes, &g_worldLightDirection.x, &g_worldDiffuse.x, &g_worldAmbient.x);
     this->ground->terrain = this->terrain;
 
@@ -234,11 +191,11 @@ void CWorld::InitWorld() {
 
       const WorldModelRecord* placement = *placementIt;
       g_modeMgr.GetGameMode()
-        ->CellCenter(g_session.m_playerX, g_session.m_playerY, g_worldLoadCenter[0], g_worldLoadCenter[2]);
+        ->CellCenter(g_session.m_playerX, g_session.m_playerY, g_worldLoadCenter.x, g_worldLoadCenter.z);
 
-      const float dx = placement->position.x - g_worldLoadCenter[0];
-      const float dy = placement->position.y - g_worldLoadCenter[1];
-      const float dz = placement->position.z - g_worldLoadCenter[2];
+      const float dx = placement->position.x - g_worldLoadCenter.x;
+      const float dy = placement->position.y - g_worldLoadCenter.y;
+      const float dz = placement->position.z - g_worldLoadCenter.z;
       const float squared = dy * dy + dx * dx + dz * dz;
       const float distance = SquareRoot(squared);
 

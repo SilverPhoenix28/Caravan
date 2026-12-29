@@ -3,7 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
 #include <list>
 
 class CParticle;
@@ -22,10 +21,6 @@ public:
   void AddParticle();
   void AddSprites();
   void UpdateSprite(CSpriteParticle* particle);
-  // INLINED
-  void UpdateSpriteForProcess(CSpriteParticle* particle);
-  // INLINED
-  void UpdateParticleForProcess(CSpriteParticle* particle);
   void RenderParticle(CParticle* particle);
   void RenderSprite(CParticle* particle);
 

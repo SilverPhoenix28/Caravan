@@ -1,31 +1,16 @@
 #include "Render/DX7/DeviceOwnerDX7.h"
 #include "Client/Application/ApplicationWindow.h"
 #include "Render/DX7/DirectDrawEnumeration.h"
-#include "Render/DX7/RenderSystemDX7.h"
 #include "Render/DX7/TextureAllocationDX7.h"
-#include "Render/Textures/Surface.h"
-#include "Render/Renderer.h"
 #include "UI/GameSettings/GameSettingsUI.h"
 
-#include <cstdio>
-#include <cstring>
+// GLOBAL: gl_30414
+static std::uint32_t g_transparentPaletteColor = 0x421;
 
 namespace {
   // INLINED
   HRESULT DeviceError(unsigned code) {
     return static_cast<HRESULT>(0x82000000u | code);
-  }
-
-  __declspec(noinline) void SurfaceDescription(DDSURFACEDESC2* result, DWORD flags, DWORD caps);
-
-  // OFFSET: 0x00548C00
-  // FUNCTION: fn_01862
-  void SurfaceDescription(DDSURFACEDESC2* result, DWORD flags, DWORD caps) {
-    std::memset(result, 0, sizeof(*result));
-    result->dwSize = sizeof(*result);
-    result->dwFlags = flags;
-    result->ddsCaps.dwCaps = caps;
-    result->ddpfPixelFormat.dwSize = sizeof(DDPIXELFORMAT);
   }
 
   // OFFSET: 0x0054AA50
@@ -64,11 +49,6 @@ namespace {
     }
 
     return D3DENUMRET_OK;
-  }
-
-  // INLINED
-  HRESULT SurfaceError(HRESULT status, unsigned code) {
-    return status == DDERR_OUTOFVIDEOMEMORY ? status : DeviceError(code);
   }
 }
 
@@ -283,19 +263,55 @@ HRESULT DeviceOwnerDX7::CreateSurfaces(const DDSURFACEDESC2* mode, DWORD flags) 
   return FAILED(status) ? E_OUTOFMEMORY : S_OK;
 }
 
-// INLINED
-static HRESULT CreateDirectDraw(DeviceOwnerDX7* owner, GUID* drawIdentity, DWORD flags) {
-  if (FAILED(DirectDrawCreateEx(drawIdentity, reinterpret_cast<void**>(&owner->draw), IID_IDirectDraw7, nullptr))) {
+// OFFSET: 0x00549E10
+// FUNCTION: fn_48898
+HRESULT DeviceOwnerDX7::CreateDirect3D(const GUID* renderIdentity, DWORD flags) {
+  if (FAILED(this->draw->QueryInterface(IID_IDirect3D7, reinterpret_cast<void**>(&this->direct3D)))) {
+    return DeviceError(3);
+  }
+
+  if (FAILED(this->direct3D->CreateDevice(*renderIdentity, this->renderTarget, &this->device))) {
+    return DeviceError(4);
+  }
+
+  D3DVIEWPORT7 viewport{};
+  viewport.dwWidth = this->width;
+  viewport.dwHeight = this->height;
+  viewport.dvMaxZ = 1.0f;
+
+  if (FAILED(this->device->SetViewport(&viewport))) {
+    return DeviceError(6);
+  }
+
+  std::memset(&this->depthFormat, 0, sizeof(this->depthFormat));
+  if (flags & 8) {
+    this->depthFormat.dwFlags = DDPF_ZBUFFER | DDPF_STENCILBUFFER;
+  } else {
+    this->depthFormat.dwFlags = DDPF_ZBUFFER;
+  }
+  this->direct3D->EnumZBufferFormats(*renderIdentity, SelectDepthFormat, &this->depthFormat);
+
+  if (this->depthFormat.dwSize != sizeof(this->depthFormat)) {
+    return DeviceError(5);
+  }
+
+  return S_OK;
+}
+
+// OFFSET: 0x00549F30
+// FUNCTION: fn_48897
+HRESULT DeviceOwnerDX7::CreateDirectDraw(GUID* drawIdentity, DWORD flags) {
+  if (FAILED(DirectDrawCreateEx(drawIdentity, reinterpret_cast<void**>(&this->draw), IID_IDirectDraw7, nullptr))) {
     return DeviceError(1);
   }
 
   DDSURFACEDESC2 description{};
   description.dwSize = sizeof(description);
-  owner->draw->GetDisplayMode(&description);
-  owner->desktopBitDepth = description.ddpfPixelFormat.dwRGBBitCount;
+  this->draw->GetDisplayMode(&description);
+  this->desktopBitDepth = description.ddpfPixelFormat.dwRGBBitCount;
   DWORD cooperative = DDSCL_NORMAL;
 
-  if (owner->fullscreen) {
+  if (this->fullscreen) {
     cooperative = DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE;
   }
 
@@ -303,7 +319,7 @@ static HRESULT CreateDirectDraw(DeviceOwnerDX7* owner, GUID* drawIdentity, DWORD
     cooperative |= DDSCL_FPUSETUP;
   }
 
-  if (FAILED(owner->draw->SetCooperativeLevel(owner->window, cooperative | DDSCL_MULTITHREADED))) {
+  if (FAILED(this->draw->SetCooperativeLevel(this->window, cooperative | DDSCL_MULTITHREADED))) {
     return DeviceError(2);
   }
 
@@ -311,41 +327,7 @@ static HRESULT CreateDirectDraw(DeviceOwnerDX7* owner, GUID* drawIdentity, DWORD
 }
 
 // INLINED
-static HRESULT CreateDirect3D(DeviceOwnerDX7* owner, const GUID* renderIdentity) {
-  if (FAILED(owner->draw->QueryInterface(IID_IDirect3D7, reinterpret_cast<void**>(&owner->direct3D)))) {
-    return DeviceError(3);
-  }
-
-  if (FAILED(owner->direct3D->CreateDevice(*renderIdentity, owner->renderTarget, &owner->device))) {
-    return DeviceError(4);
-  }
-
-  D3DVIEWPORT7 viewport{};
-  viewport.dwWidth = owner->width;
-  viewport.dwHeight = owner->height;
-  viewport.dvMaxZ = 1.0f;
-
-  if (FAILED(owner->device->SetViewport(&viewport))) {
-    return DeviceError(6);
-  }
-
-  return S_OK;
-}
-
-// INLINED
-static HRESULT CreateDepth(DeviceOwnerDX7* owner, const GUID* renderIdentity, DWORD flags) {
-  std::memset(&owner->depthFormat, 0, sizeof(owner->depthFormat));
-  if (flags & 8) {
-    owner->depthFormat.dwFlags = DDPF_ZBUFFER | DDPF_STENCILBUFFER;
-  } else {
-    owner->depthFormat.dwFlags = DDPF_ZBUFFER;
-  }
-  owner->direct3D->EnumZBufferFormats(*renderIdentity, SelectDepthFormat, &owner->depthFormat);
-
-  if (owner->depthFormat.dwSize != sizeof(owner->depthFormat)) {
-    return DeviceError(5);
-  }
-
+static HRESULT CreateDepth(DeviceOwnerDX7* owner) {
   owner->device->GetCaps(&owner->caps);
 
   if (!(owner->caps.dpcTriCaps.dwRasterCaps & D3DPRASTERCAPS_ZBUFFERLESSHSR)) {
@@ -388,7 +370,7 @@ HRESULT DeviceOwnerDX7::CreateDevice(GUID* drawIdentity, const GUID* renderIdent
     this->depthMemory = DDSCAPS_SYSTEMMEMORY;
   }
 
-  HRESULT status = CreateDirectDraw(this, drawIdentity, flags);
+  HRESULT status = this->CreateDirectDraw(drawIdentity, flags);
 
   if (FAILED(status)) {
     return status;
@@ -404,13 +386,13 @@ HRESULT DeviceOwnerDX7::CreateDevice(GUID* drawIdentity, const GUID* renderIdent
     return S_OK;
   }
 
-  status = CreateDirect3D(this, renderIdentity);
+  status = this->CreateDirect3D(renderIdentity, flags);
 
   if (FAILED(status)) {
     return status;
   }
 
-  return CreateDepth(this, renderIdentity, flags);
+  return CreateDepth(this);
 }
 
 // OFFSET: 0x0054A7D0
@@ -571,7 +553,8 @@ HRESULT DeviceOwnerDX7::RestoreSurfaces() {
   IDirectDrawSurface7* surfaces[] = {this->primary, this->backBuffer, this->depthBuffer};
   HRESULT status = S_OK;
 
-  for (unsigned index = 0; index < 3; ++index) {
+  constexpr unsigned surfaceCount = static_cast<unsigned>(sizeof(surfaces) / sizeof(surfaces[0]));
+  for (unsigned index = 0; index < surfaceCount; ++index) {
     IDirectDrawSurface7* surface = surfaces[index];
 
     if (surface) {
@@ -610,6 +593,21 @@ HRESULT DeviceOwnerDX7::BlitBackBuffer() {
   return this->backBuffer->Blt(&this->source, this->primary, &this->destination, DDBLT_WAIT, nullptr);
 }
 
+// OFFSET: 0x00549820
+// FUNCTION: fn_51685
+void DeviceOwnerDX7::ConvertPalette(std::uint32_t* output, const PALETTEENTRY* palette, int count) {
+  constexpr BYTE magentaMinimum = 0xFE;
+  constexpr BYTE magentaGreenLimit = 4;
+  constexpr std::uint32_t fiveBitChannelMask = 0xF8u;
+  for (const PALETTEENTRY* entry = palette; entry != palette + count; ++entry, ++output) {
+    if (entry->peRed >= magentaMinimum && entry->peGreen < magentaGreenLimit && entry->peBlue >= magentaMinimum) {
+      *output = g_transparentPaletteColor;
+    } else {
+      *output = ((((entry->peRed & fiveBitChannelMask) + 0x100) << 5) + (entry->peGreen & fiveBitChannelMask)) * 4 + (entry->peBlue >> 3);
+    }
+  }
+}
+
 // OFFSET: 0x0054A650
 // FUNCTION: fn_45924
 HRESULT DeviceOwnerDX7::CreateDepthBuffer() {
@@ -635,6 +633,49 @@ HRESULT DeviceOwnerDX7::CreateDepthBuffer() {
   }
 
   return S_OK;
+}
+
+// OFFSET: 0x00549D90
+// FUNCTION: fn_51691
+CDCBitmap* DeviceOwnerDX7::CreateBitmap(int width, int height) {
+  CDCBitmap* bitmap = new CDCBitmap(width, height);
+  bitmap->Fill(nullptr, 0xFFFF00FFu);
+  return bitmap;
+}
+
+// OFFSET: 0x0054A9C0
+// FUNCTION: fn_51692
+HRESULT DeviceOwnerDX7::FlipToGDISurface(int redrawFrame) {
+  if (this->draw && this->fullscreen) {
+    this->draw->FlipToGDISurface();
+
+    if (redrawFrame) {
+      DrawMenuBar(this->window);
+      RedrawWindow(this->window, nullptr, nullptr, RDW_FRAME);
+    }
+  }
+
+  return S_OK;
+}
+
+// OFFSET: 0x0054AE90
+// FUNCTION: fn_51695
+HRESULT DeviceOwnerDX7::RestoreDepthBuffer() {
+  if (this->depthBuffer) {
+    this->depthBuffer->Restore();
+  }
+
+  return this->draw->RestoreAllSurfaces();
+}
+
+// OFFSET: 0x0054AEB0
+// FUNCTION: fn_45505
+void DeviceOwnerDX7::RestoreBackBufferImpl() {
+  if (this->renderTarget && this->captureSurface) {
+    if (FAILED(this->renderTarget->Blt(nullptr, this->captureSurface, nullptr, DDBLT_ASYNC, nullptr))) {
+      this->renderTarget->Blt(nullptr, this->captureSurface, nullptr, DDBLT_WAIT, nullptr);
+    }
+  }
 }
 
 // OFFSET: 0x0054AF10
@@ -736,16 +777,20 @@ void DeviceOwnerDX7::AdjustTextureDimensions(std::uint32_t& width, std::uint32_t
   height = selectedHeight;
 }
 
+// OFFSET: 0x00549570
+// FUNCTION: fn_45504
+void DeviceOwnerDX7::CaptureBackBufferImpl() {
+  if (this->captureSurface && this->renderTarget) {
+    if (FAILED(this->captureSurface->Blt(nullptr, this->renderTarget, nullptr, DDBLT_ASYNC, nullptr))) {
+      this->captureSurface->Blt(nullptr, this->renderTarget, nullptr, DDBLT_WAIT, nullptr);
+    }
+  }
+}
+
 // OFFSET: 0x0054AE50
 // FUNCTION: fn_01902
 bool DeviceOwnerDX7::SupportsTextureDimensions(std::uint32_t width, std::uint32_t height) const {
   return this->minTextureWidth <= width && width <= this->maxTextureWidth && this->minTextureHeight <= height && height <= this->maxTextureHeight;
-}
-
-// OFFSET: 0x0056B890
-// FUNCTION: fn_02324
-void CRenderSystemDX7::RestoreDisplayMode() {
-  this->m_device->RestoreDisplayMode();
 }
 
 // OFFSET: 0x0054AA10
@@ -764,28 +809,10 @@ void DeviceOwnerDX7::PrepareErrorDialog() {
   }
 }
 
-// OFFSET: 0x0056B8B0
-// FUNCTION: fn_02325
-void CRenderSystemDX7::PrepareErrorDialog() {
-  this->m_device->PrepareErrorDialog();
-}
-
-// OFFSET: 0x0056BB90
-// FUNCTION: fn_02327
-IDirect3D7* DeviceOwnerDX7::Direct3D() {
-  return this->direct3D;
-}
-
 // OFFSET: 0x0054AF00
 // FUNCTION: fn_45503
 HRESULT DeviceOwnerDX7::RestoreAllSurfaces() {
   return this->draw->RestoreAllSurfaces();
-}
-
-// OFFSET: 0x0056C4B0
-// FUNCTION: fn_02336
-HRESULT CRenderSystemDX7::TestDevice() {
-  return this->m_device->RestoreAllSurfaces();
 }
 
 // OFFSET: 0x0054A8D0

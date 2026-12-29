@@ -8,28 +8,16 @@
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cmath>
 
 // OFFSET: 0x0072ED00
 // FUNCTION: fn_07521
 CTriangleShotArrow::CTriangleShotArrow() : CEffect(EF_NONE) {
-  this->current.x = 0.0f;
-  this->current.y = 0.0f;
-  this->current.z = 0.0f;
-  this->direction.x = 0.0f;
-  this->direction.y = 0.0f;
-  this->direction.z = 0.0f;
-  this->origin.x = 0.0f;
-  this->origin.y = 0.0f;
-  this->origin.z = 0.0f;
   this->rotationParameter = 0;
 }
 
 // OFFSET: 0x0072EDC0
 // FUNCTION: fn_46011
-__declspec(noinline) CTriangleShotArrow::~CTriangleShotArrow() {
+CTriangleShotArrow::~CTriangleShotArrow() {
 }
 
 // OFFSET: 0x0072EE80
@@ -42,9 +30,7 @@ void CTriangleShotArrow::Close() {
 // FUNCTION: fn_07524
 void CTriangleShotArrow::Open() {
   vector3d& pos = this->current;
-  pos.x = this->position[0];
-  pos.y = this->position[1];
-  pos.z = this->position[2];
+  pos = this->positionVector;
 
   CEZ2STRParticle* arrow = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(&pos, 5));
   if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
@@ -62,12 +48,9 @@ void CTriangleShotArrow::Open() {
   this->step = 0;
   target.y -= 10.0f;
 
-  const vector3d delta{target.x - pos.x, target.y - pos.y, target.z - pos.z};
-  this->direction = delta;
-  const float length = SquareRoot(delta.y * delta.y + delta.x * delta.x + delta.z * delta.z);
-  this->direction.x *= 0.125f;
-  this->direction.y *= 0.125f;
-  this->direction.z *= 0.125f;
+  this->direction = target - pos;
+  const float length = this->direction.Magnitude();
+  this->direction *= 0.125f;
   if (length < 40.0f) {
     this->speed = 40.0f / length;
     this->direction *= this->speed;
@@ -83,9 +66,9 @@ void CTriangleShotArrow::Open() {
   this->origin.x = pos.x = x;
   this->origin.y = pos.y = y;
   this->origin.z = pos.z = z;
-  this->position[0] = x;
-  this->position[1] = y;
-  this->position[2] = z;
+  this->positionVector.x = x;
+  this->positionVector.y = y;
+  this->positionVector.z = z;
 
   CGameMode* mode = g_modeMgr.GetGameMode();
   const float angle = static_cast<float>(atan2(static_cast<double>(target.z - this->current.z), static_cast<double>(target.x - pos.x)));
@@ -108,15 +91,13 @@ bool CTriangleShotArrow::IsAlive() {
 
 // OFFSET: 0x0072F3B0
 // FUNCTION: fn_46012
-__forceinline void CTriangleShotArrow::UpdateArrow(CEZ2STRParticle* particle) {
+void CTriangleShotArrow::UpdateArrow(CEZ2STRParticle* particle) {
   if (particle) {
     const float step = static_cast<float>(this->step);
     this->current.x = step * this->direction.x + this->origin.x;
     this->current.y = step * this->direction.y + this->origin.y;
     this->current.z = step * this->direction.z + this->origin.z;
-    this->position[0] = this->current.x;
-    this->position[1] = this->current.y;
-    this->position[2] = this->current.z;
+    this->positionVector = this->current;
     particle->position = this->current;
     particle->Process(0.0f, 0.0f, 0.0f);
   }
@@ -136,7 +117,7 @@ void CTriangleShotArrow::OnProcess() {
 
 // OFFSET: 0x0072F4A0
 // FUNCTION: fn_46013
-__forceinline void CTriangleShotArrow::RenderArrow(CEZ2STRParticle* particle) {
+void CTriangleShotArrow::RenderArrow(CEZ2STRParticle* particle) {
   if (particle) {
     particle->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }

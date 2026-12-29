@@ -4,36 +4,7 @@ struct SpriteLayerQuad;
 template <>
 inline std::_Tree<std::_Tmap_traits<int,SpriteLayerQuad,std::less<int>,std::allocator<std::pair<int const ,SpriteLayerQuad> >,0> >::~_Tree() noexcept;
 #include "Contents/Actors/CharacterRender.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Session/Session.h"
-#include "Contents/Actors/Pc.h"
-#include "Contents/Actors/RenderObject.h"
-#include "Contents/Camera/Camera.h"
-#include "Contents/Skills/ClientSkills.h"
 #include "Contents/Sprites/SpriteLayerDrawing.h"
-#include "Contents/Sprites/SpriteLayerOrder.h"
-#include "Contents/Sprites/SpriteRidingOffset.h"
-#include "Contents/Sprites/SpriteRidingPolicy.h"
-#include "Render/DeviceContext/DCSurface.h"
-#include "Render/Primitives/RenderPrimitive.h"
-#include "Render/Renderer.h"
-#include "Render/Drawing/SpriteGeometry.h"
-#include "Render/Primitives/SpriteQuad.h"
-#include "Render/Textures/SpritePixels.h"
-#include "Resource/Sprites/ImfResource.h"
-#include "Resource/Bitmap/PaletteResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Resource/Sprites/SpriteResource.h"
-#include "Script/LuaScript.h"
-#include <algorithm>
-#include <cstring>
-#include <list>
-#include <map>
-#include <string>
-#include <vector>
-#include <windows.h>
 
 template <>
 template <>
@@ -50,10 +21,8 @@ template <>
 template <>
 // OFFSET: 0x0080CF10
 // FUNCTION: fn_10096
-inline auto std::_Tree<std::_Tmap_traits<int,SpriteLayerQuad,std::less<int>,std::allocator<std::pair<int const ,SpriteLayerQuad> >,0>>::emplace<std::pair<int,SpriteLayerQuad> >(std::pair<int,SpriteLayerQuad>&& _Vals) -> std::pair<iterator, bool> {
-  const auto _Result = _Emplace(std::forward<std::pair<int,SpriteLayerQuad> >(_Vals));
-  return {iterator(_Result.first, _Get_scary()), _Result.second};
-}
+inline auto std::_Tree<std::_Tmap_traits<int,SpriteLayerQuad,std::less<int>,std::allocator<std::pair<int const ,SpriteLayerQuad> >,0>>::emplace<std::pair<int,SpriteLayerQuad> >(std::pair<int,SpriteLayerQuad>&& _Vals) -> std::pair<iterator, bool>;
+
 
 template <>
 // OFFSET: 0x0080D060
@@ -73,11 +42,19 @@ constexpr std::vector<CSprRes *,std::allocator<CSprRes *> >::vector(const size_t
 
 template __declspec(noinline) std::vector<CActRes*>::vector(const size_type, CActRes* const&, const std::allocator<CActRes*>&);
 template __declspec(noinline) std::vector<CSprRes*>::vector(const size_type, CSprRes* const&, const std::allocator<CSprRes*>&);
-template std::vector<CActRes*>::~vector() noexcept;
+template __declspec(noinline) std::vector<CActRes*>::~vector() noexcept;
 template std::vector<CSprRes*>::~vector() noexcept;
 template void std::list<CharacterRenderDrawItem>::push_back(const CharacterRenderDrawItem&);
-template __declspec(noinline) std::pair<std::map<int, SpriteLayerQuad>::iterator, bool> std::map<int, SpriteLayerQuad>::_Mybase::emplace<std::pair<int, SpriteLayerQuad>>(std::pair<int, SpriteLayerQuad>&&);
 template std::map<int, SpriteLayerQuad>::_Mybase::~_Tree() noexcept;
+
+
+// OFFSET: 0x007D46A0
+// FUNCTION: fn_47693
+template std::map<int, SpriteLayerResources>::~map() noexcept;
+
+// OFFSET: 0x0080D680
+// FUNCTION: fn_47694
+template std::map<int, SpriteLayerQuad>::~map() noexcept;
 
 
 template <>

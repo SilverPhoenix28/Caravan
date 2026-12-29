@@ -1,21 +1,12 @@
 #include "Render/DX9/DeviceOwnerDX9.h"
-#include "Render/Drawing/BlendColor.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/World/World.h"
 #include "Render/Primitives/TextureQuad.h"
-#include "Render/DX9/DeviceStateDX9.h"
-#include "Render/Primitives/LightmappedPrimitive.h"
-#include "Render/Primitives/RenderPrimitive.h"
-#include "Render/Primitives/RenderQueues.h"
 #include "Render/DX9/RendererDX9.h"
-#include "Render/DX9/TextureDX9.h"
 
 #include <algorithm>
 #include <atlbase.h>
-#include <bit>
-#include <functional>
-#include <new>
 
 // OFFSET: 0x00568460
 // FUNCTION: fn_02240
@@ -47,9 +38,9 @@ void CRendererDX9::SetLighting(const float* direction, const float* diffuse, con
 // FUNCTION: fn_02214
 void CRendererDX9::ClearDepth(int clearColor) {
   if (clearColor) {
-    this->nativeDevice->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xFF000000u, 1.0f, 0);
+    this->nativeDevice->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, D3DCOLOR_XRGB(0, 0, 0), 1.0f, 0);
   } else {
-    this->nativeDevice->Clear(0, nullptr, D3DCLEAR_ZBUFFER, 0xFF000000u, 1.0f, 0);
+    this->nativeDevice->Clear(0, nullptr, D3DCLEAR_ZBUFFER, D3DCOLOR_XRGB(0, 0, 0), 1.0f, 0);
   }
 }
 
@@ -72,14 +63,18 @@ void CRendererDX9::DrawPrimitive(RenderCommand* primitive) {
   }
 
   const auto type = static_cast<D3DPRIMITIVETYPE>(primitive->primitiveType);
+  constexpr int triangleListElements = 3;
+  constexpr int otherPrimitiveElements = 2;
   this->device->state.SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1);
   if (primitive->indexCount) {
     this->nativeDevice->DrawIndexedPrimitiveUP(
-      type, 0, primitive->vertexCount, primitive->indexCount / (type == D3DPT_TRIANGLELIST ? 3 : 2), primitive->indices, D3DFMT_INDEX16, primitive->vertices,
-      sizeof(RenderVertex)
+      type, 0, primitive->vertexCount, primitive->indexCount / (type == D3DPT_TRIANGLELIST ? triangleListElements : otherPrimitiveElements), primitive->indices,
+      D3DFMT_INDEX16, primitive->vertices, sizeof(RenderVertex)
     );
   } else {
-    this->nativeDevice->DrawPrimitiveUP(type, primitive->vertexCount / (type == D3DPT_TRIANGLELIST ? 3 : 2), primitive->vertices, sizeof(RenderVertex));
+    this->nativeDevice->DrawPrimitiveUP(
+      type, primitive->vertexCount / (type == D3DPT_TRIANGLELIST ? triangleListElements : otherPrimitiveElements), primitive->vertices, sizeof(RenderVertex)
+    );
   }
 }
 
@@ -91,14 +86,19 @@ void CRendererDX9::DrawLightmappedPrimitive(LightmappedPrimitive* primitive) {
   }
 
   const auto type = static_cast<D3DPRIMITIVETYPE>(primitive->primitiveType);
+  constexpr int triangleListElements = 3;
+  constexpr int otherPrimitiveElements = 2;
   this->device->state.SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX2);
   if (primitive->indexCount) {
     this->nativeDevice->DrawIndexedPrimitiveUP(
-      type, 0, primitive->vertexCount, primitive->indexCount / (type == D3DPT_TRIANGLELIST ? 3 : 2), primitive->indices, D3DFMT_INDEX16, primitive->vertices,
-      sizeof(LightmappedVertex)
+      type, 0, primitive->vertexCount, primitive->indexCount / (type == D3DPT_TRIANGLELIST ? triangleListElements : otherPrimitiveElements), primitive->indices,
+      D3DFMT_INDEX16, primitive->vertices, sizeof(LightmappedVertex)
     );
   } else {
-    this->nativeDevice->DrawPrimitiveUP(type, primitive->vertexCount / (type == D3DPT_TRIANGLELIST ? 3 : 2), primitive->vertices, sizeof(LightmappedVertex));
+    this->nativeDevice->DrawPrimitiveUP(
+      type, primitive->vertexCount / (type == D3DPT_TRIANGLELIST ? triangleListElements : otherPrimitiveElements), primitive->vertices,
+      sizeof(LightmappedVertex)
+    );
   }
 }
 
@@ -110,7 +110,7 @@ void CRendererDX9::DrawDepthQueue(bool sort, std::vector<DepthPrimitive>& queue)
   }
 
   for (const DepthPrimitive& entry : queue) {
-    RenderCommand* command = entry.primitive;
+    RenderCommand* command = entry.second;
     IDirect3DTexture9* nativeTexture = command->texture ? static_cast<CTextureDX9*>(command->texture)->NativeTexture() : nullptr;
     this->device->state.SetTexture(0, nativeTexture);
     this->DrawPrimitive(command);

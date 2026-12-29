@@ -2,9 +2,6 @@
 
 #include "Archive/GPakUpdate.h"
 
-#include <algorithm>
-#include <cstring>
-
 namespace myGPack {
   namespace {
     // GLOBAL: gl_24709
@@ -150,17 +147,11 @@ namespace myGPack {
       for (std::uint8_t shift = 0; shift < s_keyRotations[round]; ++shift) {
         std::uint8_t carry = halves.bytes[0] & 0x80;
 
-        halves.bytes[0] <<= 1;
-        if (halves.bytes[1] & 0x80) {
-          halves.bytes[0] += 1;
-        }
-        halves.bytes[1] <<= 1;
-        if (halves.bytes[2] & 0x80) {
-          halves.bytes[1] += 1;
-        }
-        halves.bytes[2] <<= 1;
-        if (halves.bytes[3] & 0x80) {
-          halves.bytes[2] += 1;
+        for (int i = 0; i < 3; ++i) {
+          halves.bytes[i] <<= 1;
+          if (halves.bytes[i + 1] & 0x80) {
+            halves.bytes[i] += 1;
+          }
         }
         halves.bytes[3] <<= 1;
         if (carry) {
@@ -169,17 +160,11 @@ namespace myGPack {
 
         carry = halves.bytes[4] & 0x80;
 
-        halves.bytes[4] <<= 1;
-        if (halves.bytes[5] & 0x80) {
-          halves.bytes[4] += 1;
-        }
-        halves.bytes[5] <<= 1;
-        if (halves.bytes[6] & 0x80) {
-          halves.bytes[5] += 1;
-        }
-        halves.bytes[6] <<= 1;
-        if (halves.bytes[7] & 0x80) {
-          halves.bytes[6] += 1;
+        for (int i = 4; i < 7; ++i) {
+          halves.bytes[i] <<= 1;
+          if (halves.bytes[i + 1] & 0x80) {
+            halves.bytes[i] += 1;
+          }
         }
         halves.bytes[7] <<= 1;
         if (carry) {
@@ -358,6 +343,108 @@ namespace myGPack {
       this->DecodeBlock(1, this->m_roundKeys, blockInput, &decoded);
       for (i = 0; i < 8; ++i) {
         output[i + block * 8] = decoded.bytes[i];
+      }
+
+      if ((block + 1) * 8 >= length) {
+        break;
+      }
+
+      ++block;
+    }
+
+    return 1;
+  }
+
+  // OFFSET: 0x00AE8AB0
+  // FUNCTION: fn_51653
+  int PakCipher::Encode(const std::uint8_t* input, int length, std::uint8_t* output, int* outputLength, int cycle) const {
+    length = (length + 7) / 8 * 8;
+    *outputLength = (length + 7) / 8 * 8;
+    if (cycle < 3) {
+      cycle = 1;
+    } else if (cycle < 5) {
+      cycle += 1;
+    } else if (cycle < 7) {
+      cycle += 9;
+    } else {
+      cycle += 15;
+    }
+
+    Block64 blockInput;
+    Block64 blockOutput;
+    int block = 0;
+    int i = 0;
+    int shuffled = 0;
+
+    while (true) {
+      if (block < 20 || block % cycle == 0) {
+        for (i = 0; i < 8; ++i) {
+          blockInput.bytes[i] = input[block * 8 + i];
+        }
+
+        this->EncodeBlock(1, this->m_roundKeys, blockInput, &blockOutput);
+        for (i = 0; i < 8; ++i) {
+          output[block * 8 + i] = blockOutput.bytes[i];
+        }
+      } else {
+        if (shuffled != 7) {
+          std::memcpy(output + block * 8, input + block * 8, 8);
+        } else {
+          std::memcpy(output + 3 + block * 8, input + block * 8, 2);
+          std::memcpy(output + block * 8, input + 3 + block * 8, 3);
+          output[5 + block * 8] = input[6 + block * 8];
+          output[6 + block * 8] = input[2 + block * 8];
+          std::uint8_t last = input[7 + block * 8];
+          switch (last) {
+          case 0:
+            last = 43;
+            break;
+          case 43:
+            last = 0;
+            break;
+          case 185:
+            last = 192;
+            break;
+          case 192:
+            last = 185;
+            break;
+          case 254:
+            last = 235;
+            break;
+          case 235:
+            last = 254;
+            break;
+          case 108:
+            last = 128;
+            break;
+          case 128:
+            last = 108;
+            break;
+          case 1:
+            last = 104;
+            break;
+          case 104:
+            last = 1;
+            break;
+          case 119:
+            last = 72;
+            break;
+          case 72:
+            last = 119;
+            break;
+          case 96:
+            last = 255;
+            break;
+          case 255:
+            last = 96;
+            break;
+          }
+
+          output[7 + block * 8] = last;
+          shuffled = 0;
+        }
+
+        ++shuffled;
       }
 
       if ((block + 1) * 8 >= length) {

@@ -3,12 +3,10 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <string>
-
 class UICandidateWnd : public UIFrameWnd {
 public:
   UICandidateWnd();
-  __declspec(noinline) ~UICandidateWnd() override;
+  ~UICandidateWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
@@ -24,7 +22,7 @@ protected:
 class UICompositionWnd : public UIFrameWnd {
 public:
   UICompositionWnd();
-  __declspec(noinline) ~UICompositionWnd() override;
+  ~UICompositionWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
@@ -36,7 +34,7 @@ protected:
 class UIKeyStrokeWnd : public UIFrameWnd {
 public:
   UIKeyStrokeWnd();
-  __declspec(noinline) ~UIKeyStrokeWnd() override;
+  ~UIKeyStrokeWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;

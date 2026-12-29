@@ -3,12 +3,9 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-
 class UIBitmapButton;
 class UIStaticText;
 struct SeekPartyWndInfo;
-
 
 class UISeekPartyWnd : public UIFrameWnd {
 public:

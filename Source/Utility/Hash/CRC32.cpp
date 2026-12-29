@@ -1,7 +1,6 @@
 #include "Utility/Hash/CRC32.h"
 
 #include <cstring>
-#include <cwchar>
 
 // OFFSET: 0x00403140
 // FUNCTION: fn_00142
@@ -26,7 +25,7 @@ CRC32::~CRC32() {
 
 // OFFSET: 0x004031F0
 // FUNCTION: fn_00144
-__declspec(noinline) bool CRC32::Update(const BYTE* data, int length, DWORD* checksum) {
+bool CRC32::Update(const BYTE* data, int length, DWORD* checksum) {
   if (data == NULL) {
     m_error = InvalidArgument;
     return false;
@@ -37,6 +36,78 @@ __declspec(noinline) bool CRC32::Update(const BYTE* data, int length, DWORD* che
     *checksum = (*checksum >> 8) ^ m_table[*data ^ static_cast<BYTE>(*checksum)];
     data++;
   }
+  return true;
+}
+
+// OFFSET: 0x00403240
+// FUNCTION: fn_52433
+bool CRC32::CalculateFileBuffered(const char* filename, DWORD* checksum) {
+  BYTE buffer[65536];
+  DWORD bytesRead;
+
+  *checksum = 0xFFFFFFFF;
+  if (filename == NULL || *filename == 0) {
+    m_error = InvalidArgument;
+    return false;
+  }
+
+  HANDLE file = CreateFileA(filename, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+  if (file == INVALID_HANDLE_VALUE) {
+    m_error = FileOpenFailed;
+    return false;
+  }
+
+  BOOL readResult = ReadFile(file, buffer, 0xFFFF, &bytesRead, NULL);
+  while (readResult && bytesRead != 0) {
+    const BYTE* data = buffer;
+    const BYTE* end = buffer + bytesRead;
+    for (; data < end; ++data) {
+      *checksum = (*checksum >> 8) ^ m_table[*data ^ static_cast<BYTE>(*checksum)];
+    }
+    readResult = ReadFile(file, buffer, 0xFFFF, &bytesRead, NULL);
+  }
+
+  if (!readResult) {
+    m_error = FileReadFailed;
+  }
+  CloseHandle(file);
+  *checksum = ~*checksum;
+  return true;
+}
+
+// OFFSET: 0x00403370
+// FUNCTION: fn_52434
+bool CRC32::CalculateFileBuffered(const WCHAR* filename, DWORD* checksum) {
+  BYTE buffer[65536];
+  DWORD bytesRead;
+
+  *checksum = 0xFFFFFFFF;
+  if (filename == NULL || *filename == 0) {
+    m_error = InvalidArgument;
+    return false;
+  }
+
+  HANDLE file = CreateFileW(filename, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+  if (file == INVALID_HANDLE_VALUE) {
+    m_error = FileOpenFailed;
+    return false;
+  }
+
+  BOOL readResult = ReadFile(file, buffer, 0xFFFF, &bytesRead, NULL);
+  while (readResult && bytesRead != 0) {
+    const BYTE* data = buffer;
+    const BYTE* end = buffer + bytesRead;
+    for (; data < end; ++data) {
+      *checksum = (*checksum >> 8) ^ m_table[*data ^ static_cast<BYTE>(*checksum)];
+    }
+    readResult = ReadFile(file, buffer, 0xFFFF, &bytesRead, NULL);
+  }
+
+  if (!readResult) {
+    m_error = FileReadFailed;
+  }
+  CloseHandle(file);
+  *checksum = ~*checksum;
   return true;
 }
 
@@ -100,7 +171,7 @@ DWORD CRC32::Calculate(const char* text) {
 
 // OFFSET: 0x00403670
 // FUNCTION: fn_00147
-__declspec(noinline) DWORD CRC32::Calculate(const WCHAR* text) {
+DWORD CRC32::Calculate(const WCHAR* text) {
   char converted[MAX_PATH];
   WideCharToMultiByte(CP_ACP, 0, text, -1, converted, MAX_PATH, NULL, NULL);
   DWORD checksum = 0xFFFFFFFF;
@@ -130,7 +201,7 @@ DWORD CRC32::CalculateLowercase(const WCHAR* text) {
 
 // OFFSET: 0x00403800
 // FUNCTION: fn_00150
-__declspec(noinline) bool CRC32::Calculate(const BYTE* data, int length, DWORD* checksum) {
+bool CRC32::Calculate(const BYTE* data, int length, DWORD* checksum) {
   *checksum = 0xFFFFFFFF;
   Update(data, length, checksum);
   *checksum = ~*checksum;
@@ -169,5 +240,14 @@ bool CRC32::CalculateFile(const WCHAR* filename, DWORD* checksum) {
     }
     CloseHandle(file);
   }
+  return true;
+}
+
+// OFFSET: 0x00403930
+// FUNCTION: fn_52435
+bool CRC32::CalculateFile(const WCHAR* filename, LONG offset, DWORD length, DWORD* checksum) {
+  *checksum = 0xFFFFFFFF;
+  this->UpdateFile(filename, offset, length, checksum);
+  *checksum = ~*checksum;
   return true;
 }

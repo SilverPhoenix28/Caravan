@@ -1,11 +1,7 @@
 #ifndef RAGNAROK_SOURCE_UI_SHORTCUTS_UIQUICKSLOTWND_H
 #define RAGNAROK_SOURCE_UI_SHORTCUTS_UIQUICKSLOTWND_H
 
-#include "UI/Shortcuts/ShortcutCooldowns.h"
 #include "UI/Window/UIFrameWnd.h"
-
-#include <cstdint>
-#include <list>
 
 struct ITEM_INFO;
 class AutomaticSkills;
@@ -23,7 +19,8 @@ struct QuickSlotWndInfo;
 class UIQuickSlotWnd : public UIFrameWnd {
 public:
   UIQuickSlotWnd();
-  void DragAndDrop(int x, int y, std::intptr_t argument) override;
+  ~UIQuickSlotWnd() override;
+  void DragAndDrop(int x, int y, std::intptr_t dragState) override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;

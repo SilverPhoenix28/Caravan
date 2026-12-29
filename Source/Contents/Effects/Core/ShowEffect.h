@@ -7,6 +7,8 @@
 
 #include <map>
 
+class CRenderObject;
+
 class CShowEffect : public CEffect {
 public:
   /* 00CC */ std::map<int, RagEffectID> effects;
@@ -15,7 +17,9 @@ public:
   void Close() override;
   void Add(int tag, int effectId);
   void Remove(int tag);
-  unsigned Count() const;
+  int Count() const;
+  bool HasEffect(int tag) const;
+  CRenderObject* FindActor(std::uint32_t actorId) const;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

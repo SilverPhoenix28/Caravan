@@ -1,4 +1,5 @@
 #include "Contents/Effects/Skills/SoulCollectEffect.h"
+#include "Contents/Effects/Skills/TalismanMarkEffect.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 
 #include "Client/Mode/CGameMode.h"
@@ -6,12 +7,6 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Render/Projection/RenderProjection.h"
-#include "Render/Textures/Texture.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <algorithm>
-#include <cmath>
 
 // OFFSET: 0x0072A210
 // FUNCTION: fn_07455
@@ -21,7 +16,7 @@ CSoulCollectEffect::CSoulCollectEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x0072A2A0
 // FUNCTION: fn_07456
-__declspec(noinline) CSoulCollectEffect::~CSoulCollectEffect() {
+CSoulCollectEffect::~CSoulCollectEffect() {
 }
 
 // OFFSET: 0x0072A580
@@ -35,7 +30,7 @@ void CSoulCollectEffect::Close() {
 
 // OFFSET: 0x0072A3F0
 // FUNCTION: fn_46276
-__forceinline void CSoulCollectEffect::AddParticlePair() {
+void CSoulCollectEffect::AddParticlePair() {
   for (int layer = 0; layer < 2; ++layer) {
     CParticle* particle = CreateParticle(&this->positionVector, 5);
     if (!particle) {
@@ -59,6 +54,19 @@ __forceinline void CSoulCollectEffect::AddParticlePair() {
   }
 }
 
+// OFFSET: 0x0072A530
+// FUNCTION: fn_52025
+void CSoulCollectEffect::RemoveParticlePair() {
+  if (this->particles.size() != 0) {
+    for (int layer = 0; layer < 2; ++layer) {
+      auto last = this->particles.end();
+      --last;
+      FreeParticle(*last);
+      this->particles.erase(last);
+    }
+  }
+}
+
 // OFFSET: 0x0072A5F0
 // FUNCTION: fn_07460
 void CSoulCollectEffect::Open() {
@@ -74,14 +82,7 @@ void CSoulCollectEffect::Open() {
     }
   } else if (current > count) {
     for (int index = 0; index < current - this->effectLevel; ++index) {
-      if (this->particles.size() != 0) {
-        for (int layer = 0; layer < 2; ++layer) {
-          auto last = this->particles.end();
-          --last;
-          FreeParticle(*last);
-          this->particles.erase(last);
-        }
-      }
+      this->RemoveParticlePair();
     }
   }
 }
@@ -162,10 +163,10 @@ void CSoulCollectEffect::OnProcess() {
       particle->transform = result;
 
       const int step = 360 / std::min(5u, pairs);
-      const float angle = (static_cast<float>(step * (index - group * 5)) + rotation) / 180.0f * 3.141592f;
-      const float cosine = ClientCos(angle) * g_projectionDepthOffset;
-      const float sine = ClientSin(angle) * g_projectionDepthOffset;
-      particle->position = vector3d{sine + this->position[0], this->position[1] - g_projectionDepthOffset, cosine + this->position[2]};
+      const float angle = (static_cast<float>(step * (index - group * 5)) + this->rotationParameter) / 180.0f * 3.141592f;
+      const float cosine = ClientCos(angle) * 10.0f;
+      const float sine = ClientSin(angle) * 10.0f;
+      particle->position = vector3d{sine + this->positionVector.x, this->positionVector.y - 10.0f, cosine + this->positionVector.z};
     } else {
       particle->alpha = 0;
     }
@@ -178,6 +179,68 @@ void CSoulCollectEffect::OnProcess() {
   rotation = next;
 }
 
+// OFFSET: 0x0072AB00
+// FUNCTION: fn_52397
+void CSoulCollectEffect::UpdateParticle(CParticle* particle) {
+  if (!particle) {
+    return;
+  }
+
+  const unsigned int pairs = this->particles.size() / 2;
+  const int index = particle->columnIndex;
+  if (index >= static_cast<int>(pairs - 5)) {
+    int maxAlpha = 255;
+    const int group = index / 5;
+    switch (group) {
+    case 0:
+      particle->scale = 2.0f;
+      particle->SetColor(0, 255, 0);
+      maxAlpha = 150;
+      break;
+    case 1:
+      particle->scale = 3.5f;
+      particle->SetColor(0, 255, 0);
+      maxAlpha = 150;
+      break;
+    case 2:
+      particle->scale = 3.5f;
+      particle->SetColor(255, 0, 0);
+      maxAlpha = 255;
+      break;
+    case 3:
+      particle->scale = 5.5f;
+      particle->SetColor(255, 0, 0);
+      maxAlpha = 255;
+      break;
+    }
+
+    if (particle->rowIndex == 1) {
+      particle->scale *= 0.5f;
+      particle->SetColor(255, 255, 255);
+      maxAlpha = 255;
+    }
+
+    matrix rotationMatrix;
+    rotationMatrix.MakeZRotation(3.141592f);
+    rotationMatrix.AppendXRotation(g_modeMgr.GetGameMode()->camera->camera.pitch / 180.0f * 3.141592f);
+    matrix scaling;
+    scaling.SetScale(particle->scale, particle->scale, 1.0f);
+    matrix result;
+    result.Compose(scaling, rotationMatrix);
+
+    particle->alpha = std::min(maxAlpha, particle->alpha + 2);
+    particle->transform = result;
+
+    const int step = 360 / std::min(5u, pairs);
+    const float angle = (static_cast<float>(step * (index - group * 5)) + this->rotationParameter) / 180.0f * 3.141592f;
+    const float cosine = ClientCos(angle) * 10.0f;
+    const float sine = ClientSin(angle) * 10.0f;
+    particle->position = vector3d{sine + this->positionVector.x, this->positionVector.y - 10.0f, cosine + this->positionVector.z};
+  } else {
+    particle->alpha = 0;
+  }
+}
+
 // OFFSET: 0x0072AD90
 // FUNCTION: fn_07464
 void CSoulCollectEffect::Render() {
@@ -185,3 +248,41 @@ void CSoulCollectEffect::Render() {
     this->RenderParticle(*it);
   }
 }
+
+namespace {
+// INLINED
+vector3d TransformPoint(const matrix& transform, const vector3d point) {
+  return vector3d{point.y * transform.values[3] + point.x * transform.values[0] + point.z * transform.values[6] + transform.values[9],
+                  point.y * transform.values[4] + point.x * transform.values[1] + point.z * transform.values[7] + transform.values[10],
+                  point.y * transform.values[5] + point.x * transform.values[2] + point.z * transform.values[8] + transform.values[11]};
+}
+}
+
+// OFFSET: 0x0072E3F0
+// FUNCTION: fn_07506
+void CTalismanMarkEffect::UpdateParticle(CEZ2STRParticle* particle) {
+  if (!particle) {
+    return;
+  }
+
+  const vector3d center = this->positionVector;
+  const matrix& view = g_modeMgr.GetGameMode()->camera->frame.view;
+  const vector3d viewPos = {center.x * view.values[0] + center.y * view.values[3] + center.z * view.values[6] + view.values[9],
+                            center.x * view.values[1] + center.y * view.values[4] + center.z * view.values[7] + view.values[10],
+                            center.x * view.values[2] + center.y * view.values[5] + center.z * view.values[8] + view.values[11]};
+
+  const matrix& inverse = g_modeMgr.GetGameMode()->camera->frame.inverse;
+  int angle = particle->phaseParameter;
+  if (particle->animationState == TALISMAN_MARK_LOOP) {
+    angle = (angle + 1) % 360;
+    particle->phaseParameter = angle;
+  }
+
+  const float radians = static_cast<float>(angle) / 180.0f * 3.141592f;
+  const float offsetY = ClientSin(radians) * 8.5f - 20.0f;
+  const float offsetX = ClientCos(radians) * 8.5f;
+  const vector3d local = {offsetX + viewPos.x, offsetY + viewPos.y, viewPos.z + 0.0f};
+  particle->position = TransformPoint(inverse, local);
+  particle->Process(0.0f, 0.0f, 0.0f);
+}
+

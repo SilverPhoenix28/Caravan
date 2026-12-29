@@ -9,19 +9,18 @@
 #include "Utility/Text/FormatString.h"
 #include "Utility/Text/StringUtil.h"
 #include "Utility/Text/TextTokens.h"
-
-#include <cstdio>
-#include <cstring>
-#include <intrin.h>
-#include <vector>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
 
+// OFFSET: 0x004AE390
+// FUNCTION: fn_49175
 // STATIC: 0x016D5780
 // GLOBAL: gl_24382
 std::unordered_map<int, std::string, MessageIdHash> g_messageStrings;
 
+// OFFSET: 0x004AE460
+// FUNCTION: fn_49103
 // GLOBAL: gl_24601
 static CCommonObject g_messageTableObject;
 
@@ -4907,13 +4906,7 @@ using MessageMap = std::unordered_map<int, std::string, MessageIdHash>;
 #if !defined(RODECOMP_PORT)
 using MessageBucket = MessageMap::_Unchecked_iterator;
 
-// OFFSET: 0x00B00360
-// FUNCTION: fn_18368
-__declspec(noinline) void FillMessageBuckets(MessageBucket* first, MessageBucket* last, const MessageBucket& value) {
-  for (; first != last; ++first) {
-    *first = value;
-  }
-}
+void FillMessageBuckets(MessageBucket* first, MessageBucket* last, const MessageBucket& value);
 
 // INLINED
 template <> inline void MessageMap::_Mybase::clear() noexcept {
@@ -4945,11 +4938,6 @@ MessageMap::_Mybase::emplace<int&, const char*&>(int& id, const char*& text) {
   return {this->_List._Make_iter(this->_Insert_new_node_before(hash, target._Insert_before, node._Release())), true};
 }
 #endif
-
-// INLINED
-void InsertMessage(int id, const char* text) {
-  g_messageStrings.emplace(id, text);
-}
 
 // OFFSET: 0x00B00F00
 // FUNCTION: fn_18376
@@ -4984,6 +4972,12 @@ const char* LookupMessage(int id) {
   return "NO MSG";
 }
 
+// OFFSET: 0x00B00350
+// FUNCTION: fn_52167
+const char* GetMessageName(int id) {
+  return messageNames[id];
+}
+
 // OFFSET: 0x00B00810
 // FUNCTION: fn_18370
 int FindMessageId(const char* name) {
@@ -5003,6 +4997,29 @@ int FindMessageId(const char* name) {
   }
 
   return id;
+}
+
+// OFFSET: 0x00B003D0
+// FUNCTION: fn_52144
+int FindMessageName(const char* name) {
+  for (int id = 0; id < 4699; ++id) {
+    if (messageNames[id] && std::strcmp(messageNames[id], name) == 0) {
+      return id;
+    }
+  }
+
+  return 4698;
+}
+
+// OFFSET: 0x00B00780
+// FUNCTION: fn_52356
+int FindMessageId(const std::string& name) {
+  const char* text = name.c_str();
+  if (!text || std::strlen(text) == 0) {
+    return 4698;
+  }
+
+  return FindMessageName(text);
 }
 
 // OFFSET: 0x00B00890
@@ -5047,10 +5064,16 @@ void InsertMessageRow(std::vector<const char*>& row) {
   }
 }
 
+// OFFSET: 0x00B00720
+// FUNCTION: fn_49050
+void ClearMessageTable() {
+  g_messageStrings.clear();
+}
+
 // OFFSET: 0x00B00E40
 // FUNCTION: fn_18374
 void ImportMessageTable() {
-  g_messageStrings.clear();
+  ClearMessageTable();
   g_messageTableObject.LoadCsv("msgstringtable.csv", TransformFields, InsertMessageRow);
 }
 

@@ -1,16 +1,10 @@
 #include "Contents/Items/SelectPackageItemMgr.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Session/Session.h"
 #include "Network/TextEncoding.h"
-#include "Script/LuaInstance.h"
 #include "UI/SelectPackageItemBox/SelectPackageItemBox.h"
 #include "UI/Window/UIWindowMgr.h"
 extern "C" {
-#include <lua.h>
 }
-#include <cstdlib>
-#include <new>
-#include <windows.h>
 
 // GLOBAL: gl_24790
 template <>
@@ -20,6 +14,12 @@ CSelectPackageItemMgr* Singleton<CSelectPackageItemMgr>::s_instance = nullptr;
 // FUNCTION: fn_04439
 CSelectPackageItemMgr::CSelectPackageItemMgr() {
 }
+
+// OFFSET: 0x0061E7E0
+// FUNCTION: fn_49343
+// OFFSET: 0x0061EAE0
+// FUNCTION: fn_04444
+CSelectPackageItemMgr::~CSelectPackageItemMgr() = default;
 
 // OFFSET: 0x0061EC30
 // FUNCTION: fn_04445
@@ -33,7 +33,7 @@ void CSelectPackageItemMgr::AddTab(int packageId, int tabIndex, const std::strin
   }
 
   this->m_packages[packageId][tabIndex].name = name;
-  this->m_packages[packageId][tabIndex].items.resize(itemCount);
+  this->GetItems(packageId, tabIndex).resize(itemCount);
 }
 
 // OFFSET: 0x0061EF60
@@ -57,7 +57,9 @@ inline std::vector<ITEM_INFO>& CSelectPackageItemMgr::GetItems(const int& packag
 
 // OFFSET: 0x0061EB70
 // FUNCTION: fn_46619
-inline void CSelectPackageItemMgr::AddItem(int packageId, int tabIndex, int slot, int itemId, int quantity, int duration, int refiningLevel, bool placeholder, short grade, unsigned char kind) {
+inline void CSelectPackageItemMgr::AddItem(
+  int packageId, int tabIndex, int slot, int itemId, int quantity, int duration, int refiningLevel, bool placeholder, short grade, unsigned char kind
+) {
   std::vector<ITEM_INFO>& items = this->GetItems(packageId, tabIndex);
   if (slot >= 0 && static_cast<std::size_t>(slot) < items.size()) {
     ITEM_INFO& item = items[slot];
@@ -178,8 +180,8 @@ int CSelectPackageItemMgr::LuaAddItem(lua_State* L) {
 
   CSelectPackageItemMgr::GetInstance()->AddItem(packageId, tabIndex, static_cast<int>(index), static_cast<int>(itemId),
                                                  static_cast<int>(quantity), static_cast<int>(option), static_cast<int>(value),
-                                                 placeholder, static_cast<short>(static_cast<int>(refine)),
-                                                 static_cast<unsigned char>(static_cast<int>(kind)));
+                                                 placeholder, static_cast<short>(refine),
+                                                 static_cast<unsigned char>(kind));
 
   lua_pushboolean(L, 1);
   lua_pushstring(L, "good");

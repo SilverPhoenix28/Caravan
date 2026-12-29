@@ -2,7 +2,6 @@
 #define RAGNAROK_SOURCE_UI_LOGIN_UISELECTSERVERWND_H
 
 #include "UI/Window/UIFrameWnd.h"
-#include <string>
 
 class UIListBox;
 class UIServerListBox;
@@ -10,6 +9,7 @@ class UIServerListBox;
 class UISelectServerWnd : public UIFrameWnd {
 public:
   UISelectServerWnd();
+  ~UISelectServerWnd() override;
 
   void OnCreate(int width, int height) override;
   void OnDestroy() override;

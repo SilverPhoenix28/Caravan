@@ -1,50 +1,29 @@
-#include "UI/Window/WindowId.h"
 #include "Network/Packets/PacketId.h"
-#include "Render/Text/FontCache.h"
 #include "UI/Window/UIEnums.h"
-#include "Render/Text/TextContext.h"
 #include "UI/Items/UIChangeMaterialWnd.h"
-#include "Client/Mode/CMode.h"
 
 #include "Client/Input/InputCharset.h"
 #include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ChangeMaterialMgr.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
 #include "Network/Connection/Connection.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBasicButton.h"
-#include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UIBmpTextButton.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Shop/ItemDrawing.h"
-#include "UI/Text/ColoredText.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Login/UINewSelectCharWnd.h"
+#include "UI/Buttons/ButtonState.h"
 #include "Utility/Text/FormatString.h"
 #include "Client/Mode/ModeMgr.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include <algorithm>
-#include <cctype>
-#include <cstdint>
-#include <cstdlib>
-#include <malloc.h>
-#include <string>
 
 #pragma pack(push, 1)
 struct ChangeMaterialPacket {
-  /* 0000 */ std::uint16_t type;
+  /* 0000 */ std::uint16_t packetType;
   /* 0002 */ std::int16_t length;
-  /* 0004 */ std::int32_t action;
-  /* 0008 */ std::int32_t source;
+  /* 0004 */ std::int32_t type;
+  /* 0008 */ std::int32_t action;
 };
 
 struct ChangeMaterialPacketItem {
@@ -55,6 +34,18 @@ struct ChangeMaterialPacketItem {
 
 static_assert(sizeof(ChangeMaterialPacket) == 0xC);
 static_assert(sizeof(ChangeMaterialPacketItem) == 4);
+
+// OFFSET: 0x005E09B0
+// FUNCTION: fn_49342
+// OFFSET: 0x005E0F90
+// FUNCTION: fn_03869
+UIChangeMaterialWnd_List::~UIChangeMaterialWnd_List() = default;
+
+// OFFSET: 0x005E08D0
+// FUNCTION: fn_48926
+UIChangeMaterialWnd::~UIChangeMaterialWnd() {
+  this->SendCancel();
+}
 
 // OFFSET: 0x005E12A0
 // FUNCTION: fn_47507
@@ -74,7 +65,7 @@ inline const MaterialListEntry* UIChangeMaterialWnd_List::GetEntry(unsigned int 
 // OFFSET: 0x005E03B0
 // FUNCTION: fn_03861
 UIChangeMaterialWnd::UIChangeMaterialWnd()
-    : UIFrameWnd(0), itemList(nullptr), searchEdit(nullptr), m_sortBox(nullptr), m_button(nullptr), m_resultItem(), m_materials(), m_resultAmount(0),
+    : UIFrameWnd(0), itemList(nullptr), searchEdit(nullptr), m_sortBox(nullptr), m_button(nullptr), m_resultItem(), m_materials(), m_successRate(0),
       m_resultText() {
   this->m_resultX = 168;
   this->m_resultY = 131;
@@ -88,8 +79,8 @@ UIChangeMaterialWnd::UIChangeMaterialWnd()
 // OFFSET: 0x005E0560
 // FUNCTION: fn_03862
 UIChangeMaterialWnd_List::UIChangeMaterialWnd_List()
-    : UIFrameWnd(0), rowHeight(27), scrollBarWidth(16), m_selectedIndex(0), m_hoverIndex(0), m_scrollOffset(0), m_previousScrollOffset(0), m_scrollBar(nullptr), m_items(),
-      m_entries() {
+    : UIFrameWnd(0), rowHeight(27), scrollBarWidth(16), m_selectedIndex(0), m_hoverIndex(0), m_scrollOffset(0), m_previousScrollOffset(0), m_scrollBar(nullptr),
+      m_items(), m_entries() {
 }
 
 // OFFSET: 0x005E0650
@@ -102,7 +93,7 @@ UIChangeMaterialWnd_ScrollBar::UIChangeMaterialWnd_ScrollBar() : UIScrollBar() {
 // FUNCTION: fn_03877
 void UIChangeMaterialWnd_List::OnCreate(int width, int height) {
   this->m_scrollBar = new UIChangeMaterialWnd_ScrollBar();
-  this->m_scrollBar->Configure(width - this->scrollBarWidth, 0, 1, height);
+  this->m_scrollBar->Configure(width - this->scrollBarWidth, 0, SCROLLBAR_VERTICAL, height);
   this->m_scrollBar->Show(WINDOW_HIDDEN);
   this->AddChild(this->m_scrollBar);
   this->m_pageSize = height / this->rowHeight;
@@ -138,6 +129,15 @@ void UIChangeMaterialWnd_List::SelectNextItem(int delta) {
   this->SetSelectedIndex(targetIndex);
 }
 
+// OFFSET: 0x005E11E0
+// FUNCTION: fn_03873
+static std::string ItemDisplayName(int id) {
+  ITEM_INFO item;
+  item.SetItemId(id);
+  item.identified = 1;
+  return item.DisplayName(0);
+}
+
 // OFFSET: 0x005E1120
 // FUNCTION: fn_03872
 ITEM_INFO* UIChangeMaterialWnd::GetItemAt(int x, int y) {
@@ -170,7 +170,7 @@ void UIChangeMaterialWnd_List::Move(int x, int y) {
 // FUNCTION: fn_03883
 void UIChangeMaterialWnd_List::OnLBtnUp(int, int position) {
   const int rowHeight = this->rowHeight;
-  const unsigned int last = static_cast<unsigned int>(this->m_items.size() - 1);
+  const unsigned int last = this->m_items.size() - 1;
   unsigned int index = static_cast<unsigned int>(position / rowHeight + this->m_scrollOffset);
   index = std::min(index, last);
   this->SetSelectedIndex(static_cast<int>(index));
@@ -228,8 +228,8 @@ void UIChangeMaterialWnd::OnRBtnUp(int x, int y) {
 
 // OFFSET: 0x005E2A30
 // FUNCTION: fn_03889
-void UIChangeMaterialWnd_List::OnWheel(int argument) {
-  if (argument < 0) {
+void UIChangeMaterialWnd_List::OnWheel(int delta) {
+  if (delta < 0) {
     this->SendMsg(this->m_scrollBar, UM_SCROLLVERTPAGEDOWN, 0, 0, 0, 0);
   } else {
     this->SendMsg(this->m_scrollBar, UM_SCROLLVERTPAGEUP, 0, 0, 0, 0);
@@ -256,6 +256,24 @@ void UIChangeMaterialWnd_List::UpdateScrollBar() {
   if (this->parent) {
     this->parent->Invalidate();
   }
+}
+
+// OFFSET: 0x005E3AD0
+// FUNCTION: fn_51951
+void UIChangeMaterialWnd::SendCancel() {
+  ChangeMaterialPacket packet = {ID_CZ_ITEMLISTWIN_RES, sizeof(ChangeMaterialPacket), 0, 0};
+  GetRagConnection().Send(packet.length, &packet);
+}
+
+// OFFSET: 0x005E3B20
+// FUNCTION: fn_51476
+void UIChangeMaterialWnd_List::ResetItems() {
+  this->m_pageSize = this->geometry.height / this->rowHeight;
+  this->m_selectedIndex = 0;
+  this->m_scrollOffset = 0;
+  this->m_previousScrollOffset = 0;
+  this->m_scrollBar->Show(WINDOW_HIDDEN);
+  this->m_items.clear();
 }
 
 // OFFSET: 0x005E2B20
@@ -293,6 +311,48 @@ void UIChangeMaterialWnd_List::ApplyFilter(std::string text) {
 
   this->UpdateScrollBar();
   this->SortItems(true);
+}
+
+// OFFSET: 0x005E2E10
+// FUNCTION: fn_51452
+void UIChangeMaterialWnd::SelectEntry(const MaterialListEntry* entry) {
+  if (!entry) {
+    return;
+  }
+
+  this->m_materials.clear();
+  this->m_resultItem.SetItemId(entry->results.begin()->itemId);
+  this->m_resultItem.quantity = entry->results.begin()->count;
+
+  for (auto it = entry->materials.begin(); it != entry->materials.end(); ++it) {
+    ITEM_INFO info;
+    info.SetItemId(it->itemId);
+    info.quantity = it->count;
+    const ITEM_INFO stock = g_session.LookupClientItem(it->itemId, 1);
+    info.itemIndex = stock.itemIndex;
+    info.identified = stock.quantity >= it->count;
+    this->m_materials.push_back(info);
+  }
+
+  if (entry->results.size() > 1) {
+    int total = 0;
+    for (const ChangeMaterialProduct& result : entry->results) {
+      total += result.rate;
+    }
+    this->m_successRate = total > 1000 ? total : 1000;
+    this->m_resultText = static_cast<const std::string&>(FormatOwnedString(
+      LookupMessage(MSI_CHANGE_MATERIAL_MESSAGE), ItemDisplayName(entry->results.begin()->itemId).c_str(), entry->results.begin()->count,
+      entry->results.rbegin()->count
+    ));
+  } else {
+    this->m_successRate = entry->results.begin()->rate;
+    this->m_resultText = "";
+  }
+
+  UIButton* button = this->m_button;
+  button->SetDisabled(entry->state != 1);
+  button->Invalidate();
+  this->Invalidate();
 }
 
 // OFFSET: 0x005E30B0
@@ -344,10 +404,10 @@ void UIChangeMaterialWnd::SendChangeMaterial() {
     return;
   }
 
-  packet->type = ID_CZ_ITEMLISTWIN_RES;
+  packet->packetType = ID_CZ_ITEMLISTWIN_RES;
   packet->length = static_cast<std::int16_t>(length);
-  packet->action = 0;
-  packet->source = 1;
+  packet->type = 0;
+  packet->action = 1;
 
   auto* entry = reinterpret_cast<ChangeMaterialPacketItem*>(packet + 1);
   for (auto it = this->m_materials.begin(); it != this->m_materials.end(); ++it) {
@@ -410,12 +470,12 @@ int UIChangeMaterialWnd::SendMsg(
       break;
     }
     break;
-  case UM_REFRESHITEM:
-    if (argument1 != 0) {
-      auto* entry = reinterpret_cast<MaterialListEntry*>(argument1);
+  case UM_REFRESHITEM: {
+    const MaterialListEntry* entry = reinterpret_cast<const MaterialListEntry*>(argument1);
+    if (entry) {
       this->m_materials.clear();
-      this->m_resultItem.SetItemId(entry->results.front().itemId);
-      this->m_resultItem.quantity = entry->results.front().count;
+      this->m_resultItem.SetItemId(entry->results.begin()->itemId);
+      this->m_resultItem.quantity = entry->results.begin()->count;
 
       for (auto it = entry->materials.begin(); it != entry->materials.end(); ++it) {
         ITEM_INFO info;
@@ -432,13 +492,13 @@ int UIChangeMaterialWnd::SendMsg(
         for (const ChangeMaterialProduct& result : entry->results) {
           total += result.rate;
         }
-        this->m_resultAmount = total > 1000 ? total : 1000;
+        this->m_successRate = total > 1000 ? total : 1000;
         this->m_resultText = static_cast<const std::string&>(FormatOwnedString(
-          LookupMessage(MSI_CHANGE_MATERIAL_MESSAGE), ItemDisplayName(entry->results.front().itemId).c_str(), entry->results.front().count,
-          entry->results.back().count
+          LookupMessage(MSI_CHANGE_MATERIAL_MESSAGE), ItemDisplayName(entry->results.begin()->itemId).c_str(), entry->results.begin()->count,
+          entry->results.rbegin()->count
         ));
       } else {
-        this->m_resultAmount = entry->results.front().rate;
+        this->m_successRate = entry->results.begin()->rate;
         this->m_resultText = "";
       }
 
@@ -448,6 +508,7 @@ int UIChangeMaterialWnd::SendMsg(
       this->Invalidate();
     }
     break;
+  }
   default:
     break;
   }
@@ -485,7 +546,7 @@ int UIChangeMaterialWnd_List::SendMsg(
     } else if (message == UM_SCROLLVERTPAGEDOWN) {
       this->m_scrollOffset = previous + 1;
     } else {
-      this->m_scrollOffset = previous + static_cast<int>(argument1);
+      this->m_scrollOffset = previous + argument1;
     }
     if (previous != this->m_scrollOffset) {
       this->UpdateScrollBar();
@@ -558,7 +619,7 @@ void UIChangeMaterialWnd::Paint() {
   this->DrawItemAndQuantity(this->m_resultX, this->m_resultY, this->m_resultItem, 1, 0);
 
   {
-    const std::string amount = FormatOwnedString(LookupMessage(MSI_CHANGE_MATERIAL_SUCCESS_RATE), this->m_resultAmount / 10);
+    const std::string amount = FormatOwnedString(LookupMessage(MSI_CHANGE_MATERIAL_SUCCESS_RATE), this->m_successRate / 10);
     this->DrawOutlinedText(79 + (200 - this->TextWidth(amount.c_str(), 0, 29, 23, 1, 0)) / 2, 100, amount.c_str(), 0, 0x5082DC, 0x643C00, 29, 23, 1, 0);
   }
 
@@ -675,19 +736,20 @@ void UIChangeMaterialWnd_List::OnMouseHover(int x, int y) {
   int screenY = y;
   this->ToScreen(screenX, screenY);
 
-  const std::string text = FormatOwnedString(LookupMessage(MSI_EA2), ItemDisplayName(entry->results.front().itemId).c_str(), entry->results.front().count);
+  const ChangeMaterialProduct& product = entry->results.front();
+  const std::string text = FormatOwnedString(LookupMessage(MSI_EA2), ItemDisplayName(product.itemId).c_str(), product.count);
   CMode* const mode = g_modeMgr.currentMode;
   mode->ShowTooltip(text.c_str(), screenX + 5, screenY - 5, -1, 0, 1);
 }
 
 // INLINED
-static __forceinline void SetButtonText(UIBmpTextButton* button, std::string value) {
+static void SetButtonText(UIBmpTextButton* button, std::string value) {
   button->text = value;
   button->Invalidate();
 }
 
 // INLINED
-__forceinline void UIChangeMaterialWnd_CheckBox::SetLabels(std::string ascending, std::string descending) {
+void UIChangeMaterialWnd_CheckBox::SetLabels(std::string ascending, std::string descending) {
   this->ascendingText = ascending;
   this->descendingText = descending;
   this->Invalidate();
@@ -697,9 +759,9 @@ __forceinline void UIChangeMaterialWnd_CheckBox::SetLabels(std::string ascending
 // FUNCTION: fn_03876
 void UIChangeMaterialWnd::OnCreate(int width, int height) {
   UIBitmapButton* close = new UIBitmapButton();
-  close->SetBitmap("유저인터페이스\\basic_interface\\sys_close_off.bmp", 0, 0);
-  close->SetBitmap("유저인터페이스\\basic_interface\\sys_close_on.bmp", 1, 0);
-  close->SetBitmap("유저인터페이스\\basic_interface\\sys_close_on.bmp", 2, 0);
+  close->SetBitmap("유저인터페이스\\basic_interface\\sys_close_off.bmp", BUTTON_STATE_NORMAL, 0);
+  close->SetBitmap("유저인터페이스\\basic_interface\\sys_close_on.bmp", BUTTON_STATE_HOVER, 0);
+  close->SetBitmap("유저인터페이스\\basic_interface\\sys_close_on.bmp", BUTTON_STATE_PRESSED, 0);
   close->SetSize(close->BitmapWidth(), close->BitmapHeight());
   close->Move(480, 16);
   close->SetId(ID_CLOSE);
@@ -717,10 +779,10 @@ void UIChangeMaterialWnd::OnCreate(int width, int height) {
   this->AddChild(this->searchEdit);
 
   UIBmpTextButton* search = new UIBmpTextButton();
-  search->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_search.bmp", 0, 0);
-  search->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_search_over.bmp", 1, 0);
-  search->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_search_press.bmp", 2, 0);
-  search->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_search_disable.bmp", 3, 0);
+  search->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_search.bmp", BUTTON_STATE_NORMAL, 0);
+  search->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_search_over.bmp", BUTTON_STATE_HOVER, 0);
+  search->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_search_press.bmp", BUTTON_STATE_PRESSED, 0);
+  search->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_search_disable.bmp", BUTTON_STATE_DISABLED, 0);
   search->SetSize(search->BitmapWidth(), search->BitmapHeight());
   SetButtonText(search, LookupMessage(MSI_SEARCH));
   search->Move(432, 259);
@@ -728,10 +790,10 @@ void UIChangeMaterialWnd::OnCreate(int width, int height) {
   this->AddChild(search);
 
   UIBitmapButton* refresh = new UIBitmapButton();
-  refresh->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_refresh.bmp", 0, 0);
-  refresh->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_refresh_over.bmp", 1, 0);
-  refresh->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_refresh_press.bmp", 2, 0);
-  refresh->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_refresh_disable.bmp", 3, 0);
+  refresh->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_refresh.bmp", BUTTON_STATE_NORMAL, 0);
+  refresh->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_refresh_over.bmp", BUTTON_STATE_HOVER, 0);
+  refresh->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_refresh_press.bmp", BUTTON_STATE_PRESSED, 0);
+  refresh->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_refresh_disable.bmp", BUTTON_STATE_DISABLED, 0);
   refresh->SetSize(refresh->BitmapWidth(), refresh->BitmapHeight());
   refresh->Move(476, 259);
   refresh->SetId(ID_REFRESH);
@@ -747,10 +809,10 @@ void UIChangeMaterialWnd::OnCreate(int width, int height) {
   this->AddChild(this->m_sortBox);
 
   this->m_button = new UIBitmapButton();
-  this->m_button->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_change_start.bmp", 0, 0);
-  this->m_button->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_change_over.bmp", 1, 0);
-  this->m_button->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_change_press.bmp", 2, 0);
-  this->m_button->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_change_disable.bmp", 3, 0);
+  this->m_button->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_change_start.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_button->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_change_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_button->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_change_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->m_button->SetBitmap("유저인터페이스\\ChangeMaterial\\btn_change_disable.bmp", BUTTON_STATE_DISABLED, 0);
   this->m_button->SetSize(this->m_button->BitmapWidth(), this->m_button->BitmapHeight());
   this->m_button->Move(140, 171);
   this->m_button->SetId(ID_OK);

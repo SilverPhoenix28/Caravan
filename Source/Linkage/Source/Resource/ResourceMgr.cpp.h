@@ -1,40 +1,28 @@
 #pragma once
 #include <map>
 #include <vector>
-struct ResourceName;
+namespace myGPack {
+  class PakName;
+}
 class CRes;
 struct ResourceNameLess;
 template <>
-constexpr auto std::vector<std::map<ResourceName const *,CRes *,ResourceNameLess,std::allocator<std::pair<ResourceName const * const,CRes *> > >,std::allocator<std::map<ResourceName const *,CRes *,ResourceNameLess,std::allocator<std::pair<ResourceName const * const,CRes *> > > > >::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) -> pointer;
+constexpr auto std::vector<std::map<myGPack::PakName const *,CRes *,ResourceNameLess,std::allocator<std::pair<myGPack::PakName const * const,CRes *> > >,std::allocator<std::map<myGPack::PakName const *,CRes *,ResourceNameLess,std::allocator<std::pair<myGPack::PakName const * const,CRes *> > > > >::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) -> pointer;
 
-#include <map>
-#include <vector>
 #include "Resource/ResourceMgr.h"
 
 template <>
 // OFFSET: 0x00AEDFB0
 // FUNCTION: fn_18168
-constexpr std::vector<std::map<const ResourceName*, CRes*, ResourceNameLess>>::~vector() noexcept {
+constexpr std::vector<std::map<const myGPack::PakName*, CRes*, ResourceNameLess>>::~vector() noexcept {
   this->_Tidy();
 }
 
-#include "Resource/ResourceMgr.h"
-#include <map>
-#include <utility>
-#include "File/ResourcePath.h"
-#include "Resource/ResourceFailures.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Text/GroupedInteger.h"
-#include "Utility/Threading/CSyncObject.h"
-#include <algorithm>
-#include <cstdio>
-#include <cstring>
-#include <windows.h>
-#include <timeapi.h>
+template __declspec(noinline) int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
 
-template __forceinline std::pair<std::map<const ResourceName*, CRes*, ResourceNameLess>::iterator, bool> std::map<const ResourceName*, CRes*, ResourceNameLess>::_Mybase::insert<0, 0>(std::pair<const ResourceName* const, CRes*>&&);
-template __forceinline std::pair<std::map<const ResourceName*, CRes*, ResourceNameLess>::_Mybase::_Nodeptr, bool> std::map<const ResourceName*, CRes*, ResourceNameLess>::_Mybase::_Emplace<std::pair<const ResourceName* const, CRes*>>(std::pair<const ResourceName* const, CRes*>&&);
-template __forceinline std::_Tree_temp_node<std::map<const ResourceName*, CRes*, ResourceNameLess>::_Mybase::_Alnode>::_Tree_temp_node(std::map<const ResourceName*, CRes*, ResourceNameLess>::_Mybase::_Alnode&, std::map<const ResourceName*, CRes*, ResourceNameLess>::_Mybase::_Nodeptr, std::pair<const ResourceName* const, CRes*>&&);
+template __forceinline std::pair<std::map<const myGPack::PakName*, CRes*, ResourceNameLess>::iterator, bool> std::map<const myGPack::PakName*, CRes*, ResourceNameLess>::_Mybase::insert<0, 0>(std::pair<const myGPack::PakName* const, CRes*>&&);
+template __forceinline std::pair<std::map<const myGPack::PakName*, CRes*, ResourceNameLess>::_Mybase::_Nodeptr, bool> std::map<const myGPack::PakName*, CRes*, ResourceNameLess>::_Mybase::_Emplace<std::pair<const myGPack::PakName* const, CRes*>>(std::pair<const myGPack::PakName* const, CRes*>&&);
+template __forceinline std::_Tree_temp_node<std::map<const myGPack::PakName*, CRes*, ResourceNameLess>::_Mybase::_Alnode>::_Tree_temp_node(std::map<const myGPack::PakName*, CRes*, ResourceNameLess>::_Mybase::_Alnode&, std::map<const myGPack::PakName*, CRes*, ResourceNameLess>::_Mybase::_Nodeptr, std::pair<const myGPack::PakName* const, CRes*>&&);
 
 template <>
 // OFFSET: 0x005B77A0
@@ -59,10 +47,10 @@ template <>
 template <>
 // OFFSET: 0x00AED510
 // FUNCTION: fn_18158
-inline void std::_Tree_val<std::_Tree_simple_types<std::pair<ResourceName const * const,CRes *>>>::_Erase_tree<std::allocator<std::_Tree_node<std::pair<ResourceName const * const,CRes *>,void *>>>(std::allocator<std::_Tree_node<std::pair<ResourceName const * const,CRes *>,void *>>& _Al, _Nodeptr _Rootnode) noexcept {
+inline void std::_Tree_val<std::_Tree_simple_types<std::pair<myGPack::PakName const * const,CRes *>>>::_Erase_tree<std::allocator<std::_Tree_node<std::pair<myGPack::PakName const * const,CRes *>,void *>>>(std::allocator<std::_Tree_node<std::pair<myGPack::PakName const * const,CRes *>,void *>>& _Al, _Nodeptr _Rootnode) noexcept {
   while (!_Rootnode->_Isnil) {
     _Erase_tree(_Al, _Rootnode->_Right);
-    std::allocator<std::_Tree_node<std::pair<ResourceName const * const,CRes *>,void *>>::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
+    std::allocator<std::_Tree_node<std::pair<myGPack::PakName const * const,CRes *>,void *>>::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
   }
 }
 
@@ -84,7 +72,7 @@ constexpr std::vector<CRes *, std::allocator<CRes *>>::~vector() noexcept {
 template <>
 // OFFSET: 0x00AF0F80
 // FUNCTION: fn_18199
-std::_Tree_val<std::_Tree_simple_types<std::pair<ResourceName const * const,CRes *>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<ResourceName const * const,CRes *>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
+std::_Tree_val<std::_Tree_simple_types<std::pair<myGPack::PakName const * const,CRes *>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<myGPack::PakName const * const,CRes *>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
   ++_Mysize;
   const auto _Head = _Myhead;
   _Newnode->_Parent = _Loc._Parent;
@@ -266,7 +254,7 @@ template <>
 template <>
 // OFFSET: 0x00AED740
 // FUNCTION: fn_18163
-constexpr void std::vector<std::map<ResourceName const *,CRes *,ResourceNameLess,std::allocator<std::pair<ResourceName const * const,CRes *> > >,std::allocator<std::map<ResourceName const *,CRes *,ResourceNameLess,std::allocator<std::pair<ResourceName const * const,CRes *> > > > >::_Resize_reallocate<std::_Value_init_tag>(const size_type _Newsize, std::_Value_init_tag const& _Val) {
+constexpr void std::vector<std::map<myGPack::PakName const *,CRes *,ResourceNameLess,std::allocator<std::pair<myGPack::PakName const * const,CRes *> > >,std::allocator<std::map<myGPack::PakName const *,CRes *,ResourceNameLess,std::allocator<std::pair<myGPack::PakName const * const,CRes *> > > > >::_Resize_reallocate<std::_Value_init_tag>(const size_type _Newsize, std::_Value_init_tag const& _Val) {
   if (_Newsize > max_size()) {
     _Xlength();
   }
@@ -303,7 +291,7 @@ constexpr void std::vector<CRes *,std::allocator<CRes *> >::push_back(const valu
 template <>
 // OFFSET: 0x00AF1460
 // FUNCTION: fn_18203
-constexpr auto std::vector<std::map<ResourceName const *,CRes *,ResourceNameLess,std::allocator<std::pair<ResourceName const * const,CRes *> > >,std::allocator<std::map<ResourceName const *,CRes *,ResourceNameLess,std::allocator<std::pair<ResourceName const * const,CRes *> > > > >::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) -> pointer {
+constexpr auto std::vector<std::map<myGPack::PakName const *,CRes *,ResourceNameLess,std::allocator<std::pair<myGPack::PakName const * const,CRes *> > >,std::allocator<std::map<myGPack::PakName const *,CRes *,ResourceNameLess,std::allocator<std::pair<myGPack::PakName const * const,CRes *> > > > >::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) -> pointer {
   return std::_Uninitialized_value_construct_n(_Dest, _Count, _Getal());
 }
 
@@ -333,7 +321,7 @@ inline auto std::_Tree<std::_Tmap_traits<char const *,int,ResourceExtensionLess,
 template <>
 // OFFSET: 0x00AEE2B0
 // FUNCTION: fn_18170
-inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<ResourceName const * const,CRes *> > >,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<ResourceName const * const,CRes *> > >,std::_Iterator_base0>::operator++() noexcept {
+inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<myGPack::PakName const * const,CRes *> > >,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<myGPack::PakName const * const,CRes *> > >,std::_Iterator_base0>::operator++() noexcept {
   if (_Ptr->_Right->_Isnil) {
     _Nodeptr _Pnode;
     while (!(_Pnode = _Ptr->_Parent)->_Isnil && _Ptr == _Pnode->_Right) {
@@ -342,7 +330,7 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 
     _Ptr = _Pnode;
   } else {
-    _Ptr = std::_Tree_val<std::_Tree_simple_types<std::pair<ResourceName const * const,CRes *> > >::_Min(_Ptr->_Right);
+    _Ptr = std::_Tree_val<std::_Tree_simple_types<std::pair<myGPack::PakName const * const,CRes *> > >::_Min(_Ptr->_Right);
   }
 
   return *this;
@@ -351,7 +339,7 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 template <>
 // OFFSET: 0x00AF0CA0
 // FUNCTION: fn_18196
-inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<ResourceName const * const,CRes *> > >::_Extract(_Unchecked_const_iterator _Where) noexcept -> _Nodeptr {
+inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<myGPack::PakName const * const,CRes *> > >::_Extract(_Unchecked_const_iterator _Where) noexcept -> _Nodeptr {
     _Nodeptr _Erasednode = _Where._Ptr;
     ++_Where;
 
@@ -508,13 +496,13 @@ inline void std::_Tree_val<std::_Tree_simple_types<std::pair<char const * const,
 // FUNCTION: fn_18161
 template <>
 template <>
-inline auto std::_Tree<std::_Tmap_traits<ResourceName const *,CRes *,ResourceNameLess,std::allocator<std::pair<ResourceName const * const,CRes *> >,false> >::_Find_lower_bound<ResourceName const *>(ResourceName const * const& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
+inline auto std::_Tree<std::_Tmap_traits<myGPack::PakName const *,CRes *,ResourceNameLess,std::allocator<std::pair<myGPack::PakName const * const,CRes *> >,false> >::_Find_lower_bound<myGPack::PakName const *>(myGPack::PakName const * const& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
   const auto _Scary = _Get_scary();
   std::_Tree_find_result<_Nodeptr> _Result{{_Scary->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary->_Myhead};
   _Nodeptr _Trynode = _Result._Location._Parent;
   while (!_Trynode->_Isnil) {
     _Result._Location._Parent = _Trynode;
-    if (_Getcomp()(std::_Tmap_traits<ResourceName const *,CRes *,ResourceNameLess,std::allocator<std::pair<ResourceName const * const,CRes *> >,false>::_Kfn(_Trynode->_Myval), _Keyval)) {
+    if (_Getcomp()(std::_Tmap_traits<myGPack::PakName const *,CRes *,ResourceNameLess,std::allocator<std::pair<myGPack::PakName const * const,CRes *> >,false>::_Kfn(_Trynode->_Myval), _Keyval)) {
       _Result._Location._Child = std::_Tree_child::_Right;
       _Trynode = _Trynode->_Right;
     } else {
@@ -526,3 +514,48 @@ inline auto std::_Tree<std::_Tmap_traits<ResourceName const *,CRes *,ResourceNam
 
   return _Result;
 }
+#include "Client/Input/Mouse.h"
+#include "Client/Application/Launcher.h"
+#include "Client/Input/InputCharset.h"
+#include "Render/DeviceContext/DCSurface.h"
+#include "UI/Navigation/UIRoMapWnd.h"
+#include "File/FileEnumeration.h"
+#include "Contents/World/World.h"
+#include "Contents/Actors/Pc.h"
+#include "Client/Mode/ModeMgr.h"
+#include "Client/Mode/CGameMode.h"
+#include "Contents/Tables/MessageTable.h"
+#include "Contents/Navigation/NavigationManager.h"
+#include "Resource/Bitmap/BitmapResource.h"
+#include "Resource/Bitmap/PaletteResource.h"
+#include "Resource/Bitmap/TextureNames.h"
+#include "Resource/Sprites/SpriteResource.h"
+#include "UI/Buttons/UIBasicButton.h"
+#include "UI/Buttons/UIBitmapButton.h"
+#include "UI/Buttons/UICheckBox.h"
+#include "UI/Buttons/UIItemTagButton.h"
+#include "UI/Lists/UIComboBoxDefWnd.h"
+#include "UI/Navigation/UIListBoxNaviSearch.h"
+#include "UI/Navigation/UIScrollBarNavi.h"
+#include "Render/Textures/TextureCache.h"
+#include "UI/Text/TextWrapping.h"
+#include "UI/Navigation/NavigationLink.h"
+#include "UI/Buttons/UIStaticBitmap.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
+#include "UI/Navigation/UINavigationV4Wnd.h"
+#include "UI/Navigation/UIPrivateAirplaneWnd.h"
+#include "UI/Text/UIStaticText.h"
+#include "Contents/Map/PrivateAirplaneMgr.h"
+#include "Resource/MSGSTRINGID.h"
+#include <atlconv.h>
+
+// GLOBAL: gl_25180
+static int s_navigationBodyFrame = 0;
+// GLOBAL: gl_25181
+static int s_navigationAccessoryFrame0 = 0;
+// GLOBAL: gl_25182
+static int s_navigationAccessoryFrame1 = 0;
+// GLOBAL: gl_25183
+static int s_navigationAccessoryFrame2 = 0;
+

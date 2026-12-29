@@ -3,14 +3,9 @@
 
 extern "C" {
 #include <lauxlib.h>
-#include <lua.h>
 #include <lualib.h>
 }
 #include <algorithm>
-#include <cstdarg>
-#include <cstdio>
-#include <cstring>
-#include <new>
 #include <windows.h>
 
 // GLOBAL: gl_24855
@@ -29,17 +24,33 @@ MaterialKey::MaterialKey(const std::vector<ChangeMaterialEntry>& materials) {
   }
 }
 
-// OFFSET: 0x005DCBF0
-// FUNCTION: fn_03814
-bool MaterialKeyLess::operator()(const MaterialKey& left, const MaterialKey& right) const {
-  const int leftCount = static_cast<int>(left.itemIds.size());
-  const int rightCount = static_cast<int>(right.itemIds.size());
+// OFFSET: 0x005DCB20
+// FUNCTION: fn_51686
+bool ChangeMaterialRecipe::HasSameMaterials(const ChangeMaterialRecipe& other) const {
+  if (this->materials.size() != other.materials.size()) {
+    return false;
+  }
+
+  for (unsigned int i = 0; i < this->materials.size(); ++i) {
+    if (this->materials[i].itemId != other.materials[i].itemId || this->materials[i].count != other.materials[i].count) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+// OFFSET: 0x005DCB80
+// FUNCTION: fn_51687
+bool MaterialKey::operator<(const MaterialKey& other) const {
+  const int leftCount = static_cast<int>(this->itemIds.size());
+  const int rightCount = static_cast<int>(other.itemIds.size());
   int i = 0;
   const int count = std::max(leftCount, rightCount);
 
   for (; i < count; ++i) {
-    const int leftId = i < leftCount ? left.itemIds[i] : 0;
-    const int rightId = i < rightCount ? right.itemIds[i] : 0;
+    const int leftId = i < leftCount ? this->itemIds[i] : 0;
+    const int rightId = i < rightCount ? other.itemIds[i] : 0;
     if (leftId < rightId) {
       return true;
     }
@@ -49,6 +60,26 @@ bool MaterialKeyLess::operator()(const MaterialKey& left, const MaterialKey& rig
   }
 
   return false;
+}
+
+// OFFSET: 0x005DCBF0
+// FUNCTION: fn_03814
+bool MaterialKeyLess::operator()(const MaterialKey& left, const MaterialKey& right) const {
+  return left < right;
+}
+
+// OFFSET: 0x005DCCE0
+// FUNCTION: fn_51688
+std::pair<unsigned int, std::vector<ChangeMaterialEntry>> CChangeMaterialMgr::FindProducts(std::vector<ChangeMaterialEntry>& materials) {
+  std::sort(materials.begin(), materials.end());
+  MaterialKey key(materials);
+
+  std::map<MaterialKey, ChangeMaterialRecipeList, MaterialKeyLess>::iterator it = this->m_library.find(key);
+  if (it == this->m_library.end()) {
+    return std::make_pair(0, std::vector<ChangeMaterialEntry>());
+  }
+
+  return std::make_pair(0, std::vector<ChangeMaterialEntry>());
 }
 
 // OFFSET: 0x005DCF60
@@ -125,9 +156,10 @@ bool CChangeMaterialMgr::Load() {
   return true;
 }
 
+std::pair<bool, std::string>
 // OFFSET: 0x005DD360
 // FUNCTION: fn_03819
-ChangeMaterialResult CChangeMaterialMgr::InsertRecipe(std::vector<ChangeMaterialEntry> materials, const std::vector<ChangeMaterialProduct>& products, int type) {
+CChangeMaterialMgr::InsertRecipe(std::vector<ChangeMaterialEntry> materials, const std::vector<ChangeMaterialProduct>& products, int type) {
   std::sort(materials.begin(), materials.end());
   MaterialKey key(materials);
 
@@ -136,7 +168,7 @@ ChangeMaterialResult CChangeMaterialMgr::InsertRecipe(std::vector<ChangeMaterial
     std::pair<std::map<MaterialKey, ChangeMaterialRecipeList, MaterialKeyLess>::iterator, bool> inserted =
         this->m_library.insert(std::make_pair(key, ChangeMaterialRecipeList()));
     if (!inserted.second) {
-      return ChangeMaterialResult(false, "error m_Library.insert()");
+      return std::make_pair(false, "error m_Library.insert()");
     }
     it = inserted.first;
   }
@@ -146,26 +178,17 @@ ChangeMaterialResult CChangeMaterialMgr::InsertRecipe(std::vector<ChangeMaterial
 
 // OFFSET: 0x005DD6A0
 // FUNCTION: fn_03820
-ChangeMaterialResult ChangeMaterialRecipeList::Add(std::vector<ChangeMaterialEntry> materials, std::vector<ChangeMaterialProduct> products, int type) {
+std::pair<bool, std::string> ChangeMaterialRecipeList::Add(std::vector<ChangeMaterialEntry> materials, std::vector<ChangeMaterialProduct> products, int type) {
   ChangeMaterialRecipe recipe(materials, products, type);
 
   for (std::vector<ChangeMaterialRecipe>::iterator it = this->m_recipes.begin(); it != this->m_recipes.end(); ++it) {
-    const unsigned int count = recipe.materials.size();
-    if (count == it->materials.size()) {
-      unsigned int i = 0;
-      for (; i < count; ++i) {
-        if (recipe.materials[i].itemId != it->materials[i].itemId || recipe.materials[i].count != it->materials[i].count) {
-          break;
-        }
-      }
-      if (i >= count) {
-        return ChangeMaterialResult(false, "found same recipe");
-      }
+    if (recipe.HasSameMaterials(*it)) {
+      return std::make_pair(false, "found same recipe");
     }
   }
 
   this->m_recipes.push_back(recipe);
-  return ChangeMaterialResult(true, "");
+  return std::make_pair(true, "");
 }
 
 // OFFSET: 0x005DD8A0

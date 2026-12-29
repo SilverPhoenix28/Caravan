@@ -4,8 +4,6 @@
 #include "Contents/Items/ItemInfo.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <string>
-
 enum ItemObtainNoticeKind : int {
   ITEM_OBTAIN_NOTICE_ITEM = 0,
   ITEM_OBTAIN_NOTICE_ZENY = 1,
@@ -25,6 +23,7 @@ public:
   void OnProcess() override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
+  int DrawObtainedItemName(int x, int y, int width, ITEM_INFO* item, std::uint32_t color, int unused, int lineHeight);
 
   /* 00E8 */ int m_kind;
   /* 00F0 */ ITEM_INFO m_item;

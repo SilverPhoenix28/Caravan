@@ -1,13 +1,14 @@
+#include "UI/CashEmotion/UICashEmotionPiece.h"
 #include "UI/Buttons/ButtonState.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UITextureButton.h"
 #include "UI/Buttons/UIBitmapButton2.h"
-#include "Render/Textures/Texture.h"
+#include "UI/Buttons/UISlotBitmap.h"
+#include "UI/Window/UIEnums.h"
 #include "Render/Textures/TextureCache.h"
 
 // OFFSET: 0x0084EAB0
@@ -29,6 +30,15 @@ UIBitmapButton2::UIBitmapButton2()
 // OFFSET: 0x00870280
 // FUNCTION: fn_45792
 UIBitmapButton2::~UIBitmapButton2() = default;
+
+// OFFSET: 0x008696E0
+// FUNCTION: fn_52369
+void UITextureButton::EnableToggle(bool enabled) {
+  if (enabled == true) {
+    this->toggleEnabled = 1;
+    this->toggled = 0;
+  }
+}
 
 // OFFSET: 0x008695B0
 // FUNCTION: fn_45624
@@ -87,6 +97,24 @@ bool UIBitmapButton::SetBitmap(const char* name, int state, unsigned char exactS
   return true;
 }
 
+// OFFSET: 0x0085ADA0
+// FUNCTION: fn_10789
+void UISlotBitmap::OnCreate(int, int) {
+  if (this->showAddButton == 1) {
+    this->addButton = new UIBitmapButton();
+    this->addButton->SetBitmap("유저인터페이스\\select_character\\btn_add_out.bmp", BUTTON_STATE_NORMAL, 0);
+    this->addButton->SetBitmap("유저인터페이스\\select_character\\btn_add_over.bmp", BUTTON_STATE_HOVER, 0);
+    this->addButton->SetBitmap("유저인터페이스\\select_character\\btn_add_press.bmp", BUTTON_STATE_PRESSED, 0);
+    this->addButton->SetSize(this->addButton->BitmapWidth(), this->addButton->BitmapHeight());
+    this->addButton->Move(
+      static_cast<int>((this->geometry.width - this->addButton->geometry.width) * 0.5),
+      static_cast<int>((this->geometry.height - this->addButton->geometry.height) * 0.5)
+    );
+    this->addButton->SetId(ID_MAKE);
+    this->AddChild(this->addButton);
+  }
+}
+
 // OFFSET: 0x0085BA90
 // FUNCTION: fn_10795
 void UIBitmapButton::Paint() {
@@ -112,5 +140,11 @@ void UIBitmapButton::Paint() {
   if (this->m_invalidateParent != 0 && this->parent) {
     this->parent->Invalidate();
   }
+}
+
+// OFFSET: 0x007CB9F0
+// FUNCTION: fn_09479
+UICashEmotionPiece::UICashEmotionPiece()
+    : UIWindow(0), m_packId(0), m_emotionId(0), m_button(nullptr), m_hoverable(false), m_hovered(false) {
 }
 

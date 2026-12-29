@@ -1,5 +1,3 @@
-#include "Contents/Actors/Skill.h"
-#include "Contents/Actors/ActorEnums.h"
 #include "Contents/Skills/SkillId.h"
 #include "Contents/Skills/SkillUnitId.h"
 #include "Contents/Jobs/JobId.h"
@@ -14,60 +12,23 @@
 #include "Contents/Actors/Pc.h"
 #include "Contents/Effects/Skills/CaneOfEvilEyeEffect.h"
 #include "Contents/Effects/Particles/EZ2STREffect.h"
-#include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectLists.h"
 #include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
 #include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Ground/TerrainHeight.h"
 #include "Contents/Models/ModelActor.h"
-#include "Contents/Skills/SkillInfo.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Contents/World/World.h"
-#include "Resource/Models/ModelResource.h"
 #include "Resource/ResourceMgr.h"
-#include "Render/Renderer.h"
-#include "Render/Drawing/SpriteGeometry.h"
-#include "Resource/World/TerrainResource.h"
 #include "UI/Text/UITransBalloonText.h"
 #include "UI/Window/UIWindowMgr.h"
 
-#include <cstring>
-#include <cstdlib>
-#include <new>
-#include <windows.h>
-#include <timeapi.h>
-
-struct SkillHitMessage {
-  /* 0000 */ int skillId;
-  /* 0004 */ int damage;
-  /* 0008 */ int action;
-  /* 000C */ std::uint32_t targetAid;
-  /* 0010 */ int startTime;
-  /* 0014 */ int monsterValue;
-  /* 0018 */ int hitCount;
-  /* 001C */ int cellX;
-  /* 0020 */ int cellY;
-  /* 0024 */ int attackMotionTime;
-  /* 0028 */ int motionSpeed;
-};
-
-struct SkillUnitMessage {
-  /* 0000 */ std::uint32_t aid;
-  /* 0004 */ std::uint32_t owner;
-  /* 0008 */ int type;
-  /* 000C */ int x;
-  /* 0010 */ int y;
-  /* 0014 */ unsigned char visible;
-  /* 0018 */ int range;
-  /* 001C */ int level;
-  /* 0020 */ std::uint32_t characterId;
-};
-
-#if defined(_WIN32) && !defined(_WIN64)
-static_assert(sizeof(SkillHitMessage) == 0x2C);
-static_assert(sizeof(SkillUnitMessage) == 0x24);
-#endif
+// OFFSET: 0x00E4A8F0
+// FUNCTION: fn_49285
+// OFFSET: 0x00E4ABF0
+// FUNCTION: fn_24262
+CGraffiSkill::~CGraffiSkill() {
+  delete this->m_canvas;
+}
 
 // OFFSET: 0x00E4A350
 // FUNCTION: fn_24252
@@ -77,6 +38,12 @@ CGraffiSkill::CGraffiSkill() : CSkill(0) {
 // OFFSET: 0x00E4A6D0
 // FUNCTION: fn_24256
 CSkill::CSkill(std::uint32_t aid) {
+  this->Init(aid);
+}
+
+// OFFSET: 0x00E4BDE0
+// FUNCTION: fn_49008
+void CSkill::Init(std::uint32_t aid) {
   this->skillAid = aid;
   this->SetActorJob(JT_SAFETYWALL);
   this->m_effectTimer = 0x8CA0;
@@ -91,9 +58,9 @@ CSkill::CSkill(std::uint32_t aid) {
   this->m_targets.clear();
 }
 
-// OFFSET: 0x00E4AA30
-// FUNCTION: fn_24259
-CSkill::~CSkill() {
+// OFFSET: 0x00E4B990
+// FUNCTION: fn_51403
+void CSkill::Clear() {
   if (this->actorWindows[0] != 0) {
     g_windowMgr.Schedule(this->actorWindows[0]);
     this->actorWindows[0] = 0;
@@ -106,6 +73,12 @@ CSkill::~CSkill() {
   }
 
   this->m_targets.clear();
+}
+
+// OFFSET: 0x00E4AA30
+// FUNCTION: fn_24259
+CSkill::~CSkill() {
+  this->Clear();
 }
 
 // OFFSET: 0x00E4B400
@@ -183,7 +156,7 @@ void CSkill::ReleaseModel() {
   delete this->m_model;
   this->m_model = nullptr;
   if (this->m_effect != nullptr) {
-    this->m_effect->SendMsg(nullptr, AM_MASTER_DEAD, 0, 0, 0, 0, 0, 0);
+    this->m_effect->SendMsg(nullptr, AM_MASTER_DEAD, 0, 0, 0);
   }
 
   this->m_effect = nullptr;
@@ -222,7 +195,7 @@ void CSkill::Render(std::intptr_t argument) {
 // FUNCTION: fn_24271
 __declspec(safebuffers) void CSkill::LaunchGroundEffects(int effectId, int, int duration) {
   if (g_effectMgr->HasAllocator(effectId)) {
-    g_effectMgr->Spawn(this->render.accountId, effectId, ZeroVector3d(), 0, -1, 1, 0);
+    g_effectMgr->Spawn(this->render.accountId, effectId, vector3d(), 0, -1, 1, 0);
   }
 
   unsigned interval = EffectLifetime(effectId) - 20;
@@ -265,7 +238,7 @@ void CSkill::SetRenderInfo(const float* box, float x, float y) {
     info->corners[1].z = box[4] + 350.0f;
     info->accountId = this->skillAid;
     info->job = this->GetEffectiveJob(-1);
-    info->healthState = 0;
+    info->pkMode = 0;
     info->kind = ACTOR_PICK_GROUND_SKILL;
 
     const int width = static_cast<int>(info->corners[1].x - info->corners[0].x);
@@ -288,51 +261,48 @@ void CSkill::SetRenderInfo(const float* box, float x, float y) {
   this->SetTlvert(x, y);
 }
 
-// INLINED
-static __forceinline void ShowModelImpl(CSkill* skill, const char* modelName) {
-  if (modelName == nullptr || skill->render.enabled == 0) {
+// OFFSET: 0x00E55320
+// FUNCTION: fn_24304
+void CSkill::ShowModel(const char* modelName) {
+  if (modelName == nullptr || this->render.enabled == 0) {
     return;
   }
 
-  skill->ReleaseModel();
+  this->ReleaseModel();
   const vector3d diffuse{0.5f, 0.7f, 0.5f};
   const vector3d white{1.0f, 1.0f, 1.0f};
   const vector3d ambient{0.5f, 0.5f, 0.5f};
   auto* resource = static_cast<C3dModelRes*>(ResourceMgr::Instance().Load(modelName));
   if (resource->major == 1) {
-    skill->m_model = new C3dActorV1;
+    this->m_model = new C3dActorV1;
   } else if (resource->major == 2) {
-    skill->m_model = new C3dActorV2;
+    this->m_model = new C3dActorV2;
   }
 
-  skill->m_model->CopyVolumes(resource->volumes);
-  skill->m_model->SetSpeed(1.0f);
-  const vector3d position = skill->placement.position;
-  skill->m_model->SetPosition(position);
-  skill->m_model->Assign(*resource);
-  skill->m_model->Animate(3.0);
-  skill->m_model->occlusionEnabled = 0;
-  skill->m_model->playback = 0;
-  skill->m_model->Prepare(&diffuse.x, &white.x, &ambient.x);
-  g_modeMgr.GetGameMode()->scene->spatial.InsertModelAfter(skill->m_model, 0);
-}
-
-// OFFSET: 0x00E55320
-// FUNCTION: fn_24304
-void CSkill::ShowModel(const char* modelName) {
-  ShowModelImpl(this, modelName);
+  this->m_model->CopyVolumes(resource->volumes);
+  this->m_model->SetSpeed(1.0f);
+  const vector3d position = this->placement.position;
+  this->m_model->SetPosition(position);
+  this->m_model->Assign(*resource);
+  this->m_model->Animate(3.0);
+  this->m_model->occlusionEnabled = 0;
+  this->m_model->playback = 0;
+  this->m_model->Prepare(&diffuse.x, &white.x, &ambient.x);
+  g_modeMgr.GetGameMode()->scene->spatial.InsertModelAfter(this->m_model, 0);
 }
 
 // OFFSET: 0x00E51BD0
 // FUNCTION: fn_24302
-void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
+void CSkill::SendMsg(
+  CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
+) {
   CGameMode* mode = g_modeMgr.GetGameMode();
 
   switch (message) {
   case AM_SKILL: {
-    const SkillHitMessage* hit = reinterpret_cast<const SkillHitMessage*>(static_cast<std::intptr_t>(b));
+    const ActorSkillInfo* hit = reinterpret_cast<const ActorSkillInfo*>(b);
     const int skillId = hit->skillId;
-    const int monsterValue = hit->monsterValue;
+    const int level = hit->level;
     const int cellX = hit->cellX;
     const int cellY = hit->cellY;
     const int motionSpeed = hit->motionSpeed;
@@ -429,14 +399,14 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
       ActorDamageMessage damageMessage;
       damageMessage.time = timeGetTime();
       damageMessage.targetAid = targetAidValue;
-      damageMessage.action = 26;
+      damageMessage.action = AM_ATTACKED;
       damageMessage.damage = damage;
       damageMessage.attackerAid = attackerAid;
       damageMessage.cellX = cellX;
       damageMessage.cellY = cellY;
       damageMessage.hitEffect = effectId;
       damageMessage.effectId = -1;
-      damageMessage.monsterValue = monsterValue;
+      damageMessage.monsterValue = level;
       damageMessage.motionSpeed = static_cast<float>(motionSpeed) / 288.0f;
       damageMessage.blueDamage = 0;
       damageMessage.skillId = skillId;
@@ -474,7 +444,7 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
           !g_effectMgr->Spawn(0, this->m_effectId, this->placement.position, 0, -1, 0, 0)) {
         CRagEffect* effect = this->LaunchEffect(this->m_effectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
         if (effect != nullptr) {
-          effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::int64_t>(this) + offsetof(CRenderObject, placement.position), 0, 0, 0, 0);
+          effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<std::int64_t>(this) + offsetof(CRenderObject, placement.position), 0, 0);
         }
       }
       break;
@@ -487,7 +457,7 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
     }
     break;
   case AM_SKILLSTANDENTRY: {
-    const SkillUnitMessage* unit = reinterpret_cast<const SkillUnitMessage*>(static_cast<std::intptr_t>(b));
+    const SkillUnitMessage* unit = reinterpret_cast<const SkillUnitMessage*>(b);
     this->range = unit->range;
     this->skillAid = unit->aid;
     this->render.accountId = unit->aid;
@@ -552,12 +522,12 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
     case UNT_VERDURETRAP:
       this->m_effectId = EF_SANDMAN;
       this->render.trackBounds = 0;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       break;
     case UNT_ELECTRICSHOCKER:
       this->m_effectId = EF_CLAYMORE;
       this->render.trackBounds = 0;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       if (!this->HasId(EF_SHOCKWAVE)) {
         this->LaunchEffect(EF_SHOCKWAVE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       }
@@ -566,12 +536,12 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
     case UNT_CLUSTERBOMB:
       this->m_effectId = EF_CLAYMORE;
       this->render.trackBounds = 0;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       break;
     case UNT_ICEBOUNDTRAP:
       this->m_effectId = EF_FREEZING;
       this->render.trackBounds = 0;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       break;
     case UNT_GROUNDDRIFT_WATER:
       this->m_effectId = EF_FREEZING;
@@ -588,12 +558,12 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
     }
     case UNT_TRAP:
       this->render.trackBounds = 1;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       break;
     case UNT_BLASTMINE:
       this->render.trackBounds = 1;
       this->m_effectId = EF_BLASTMINEBOMB;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       break;
     case UNT_REVERBERATION:
     case UNT_NETHERWORLD:
@@ -606,31 +576,31 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
     case UNT_TALKIEBOX:
     case UNT_THORNS_TRAP:
       this->render.trackBounds = 1;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       break;
     case UNT_SANDMAN:
       this->render.trackBounds = 1;
       this->m_effectId = EF_SANDMAN;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       break;
     case UNT_FLASHER:
       this->render.trackBounds = 1;
       this->m_effectId = EF_FLASHER;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       break;
     case UNT_FREEZINGTRAP:
       this->render.trackBounds = 1;
       this->m_effectId = EF_FREEZING;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       break;
     case UNT_CLAYMORETRAP:
       this->render.trackBounds = 1;
       this->m_effectId = EF_CLAYMORE;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       break;
     case UNT_SHOCKWAVE:
       this->render.trackBounds = 1;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       if (this->render.enabled && !this->HasId(EF_SHOCKWAVE)) {
         this->LaunchEffect(EF_SHOCKWAVE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       }
@@ -658,7 +628,9 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
     }
     case UNT_MAGMA_ERUPTION: {
       const vector3d& player = g_modeMgr.GetGameMode()->scene->player->placement.position;
-      g_soundMgr->PlayWave("effect\\NC_MAGMA_ERUPTION.wav", this->placement.position.x - player.x, 0.0f, this->placement.position.z - player.z, 250, 40, 1.0f, 0);
+      g_soundMgr->PlayWave(
+        "effect\\NC_MAGMA_ERUPTION.wav", this->placement.position.x - player.x, 0.0f, this->placement.position.z - player.z, 250, 40, 1.0f, 0
+      );
       this->render.trackBounds = 0;
       break;
     }
@@ -760,8 +732,9 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
         if (!g_effectMgr->Has(this->render.accountId, static_cast<int>(effectId))) {
           g_effectMgr->Retire(this->render.accountId, static_cast<int>(effectId));
         }
-        EffectLists* effects = g_effectMgr;
-        CEZ2STREffect* effect = static_cast<CEZ2STREffect*>(effects->Spawn(this->render.accountId, static_cast<int>(effectId), this->placement.position, 0, unit->level, 0, 0));
+        CEffectMgr* effects = g_effectMgr;
+        CEZ2STREffect* effect =
+          static_cast<CEZ2STREffect*>(effects->Spawn(this->render.accountId, static_cast<int>(effectId), this->placement.position, 0, unit->level, 0, 0));
         if (effect != nullptr) {
           effect->SetAngle(90.0f);
           effect->followCamera = 1;
@@ -855,28 +828,28 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
       break;
     case UNT_DEEPBLINDTRAP:
       this->render.trackBounds = 1;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       if (this->render.enabled) {
         g_effectMgr->Spawn(this->render.accountId, EF_DEEP_BLIND_TRAP, this->placement.position, 0, -1, 0, 0);
       }
       break;
     case UNT_SOLIDTRAP:
       this->render.trackBounds = 1;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       if (this->render.enabled) {
         g_effectMgr->Spawn(this->render.accountId, EF_SOLID_TRAP, this->placement.position, 0, -1, 0, 0);
       }
       break;
     case UNT_SWIFTTRAP:
       this->render.trackBounds = 1;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       if (this->render.enabled) {
         g_effectMgr->Spawn(this->render.accountId, EF_SWIFT_TRAP, this->placement.position, 0, -1, 0, 0);
       }
       break;
     case UNT_FLAMETRAP:
       this->render.trackBounds = 1;
-      ShowModelImpl(this, this->GetTrapModelName());
+      ShowModel(this->GetTrapModelName());
       if (this->render.enabled) {
         g_effectMgr->Spawn(this->render.accountId, EF_FLAME_TRAP, this->placement.position, 0, -1, 0, 0);
       }
@@ -920,7 +893,7 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
     }
     break;
   case AM_CHAT: {
-    const char* text = reinterpret_cast<const char*>(static_cast<std::intptr_t>(b));
+    const char* text = reinterpret_cast<const char*>(b);
     if (std::strlen(text) == 0) {
       break;
     }
@@ -938,7 +911,7 @@ void CSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, 
     static_cast<UITransBalloonText*>(this->actorWindows[0])->SetColors(0xFF8080, 0);
     this->chatWidth = this->actorWindows[0]->geometry.width;
     this->chatHeight = this->actorWindows[0]->geometry.height;
-    this->actorWindows[0]->Move(this->render.screenX - this->chatWidth / 2, this->render.screenY - g_renderer->viewport.height * 110 / 480);
+    this->actorWindows[0]->Move(this->render.screenX - this->chatWidth / 2, this->render.screenY - ScaleByScreenHeight(110));
     break;
   }
   case AM_DISAPPEAR:

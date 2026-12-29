@@ -1,25 +1,27 @@
-#include "Client/Mode/CMode.h"
 #include "UI/GameSettings/TalkType.h"
 #include "Client/Mode/ModeMessage.h"
-#include "UI/Window/UIEnums.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Tables/ForbiddenWords.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Shop/UIMerchantShopTitle.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowBorder.h"
 #include "UI/Text/UIStaticText.h"
-#include "UI/Text/ColoredText.h"
 
 // OFFSET: 0x008519B0
 // FUNCTION: fn_45642
 UIMerchantShopTitle::~UIMerchantShopTitle() = default;
+
+// INLINED
+static void SetLabelFont(UIStaticText* label, int family, int height) {
+  label->fontFamily = family;
+  label->fontHeight = height;
+  label->bold = 0;
+  label->italic = 0;
+}
 
 // OFFSET: 0x0085ACE0
 // FUNCTION: fn_10788
@@ -28,11 +30,7 @@ void UIMerchantShopTitle::OnCreate(int, int) {
   this->label->SetSize(this->geometry.width - 34, 15);
   this->label->Move(31, 8);
   this->label->SetTextFitted("");
-  auto* const label = this->label;
-  label->fontFamily = 0;
-  label->fontHeight = 12;
-  label->bold = 0;
-  label->italic = 0;
+  SetLabelFont(this->label, 0, 12);
   this->AddChild(this->label);
 }
 
@@ -84,7 +82,7 @@ void UIMerchantShopTitle::ResetCursor(int x, int y) {
   if (x >= 0 && x < this->geometry.width && y >= 0 && y <= this->geometry.height) {
     g_modeMgr.currentMode->SetCursorAction(CURSOR_ACTION_BUTTON);
   } else {
-    g_modeMgr.currentMode->SetCursorAction(0);
+    g_modeMgr.currentMode->SetCursorAction(CURSOR_ACTION_DEFAULT);
   }
 }
 
@@ -101,82 +99,4 @@ void UIMerchantShopTitle::OnRBtnDown(int, int) {
 // FUNCTION: fn_10667
 UIMerchantShopTitle::UIMerchantShopTitle(int buyingShop) : UIWindow(0), buyingShop(buyingShop) {
   this->geometry.id = 189;
-}
-
-// INLINED
-static void SetLabelFont(UIStaticText* label, int family, int height) {
-  label->fontFamily = family;
-  label->fontHeight = height;
-  label->bold = 0;
-  label->italic = 0;
-}
-
-// OFFSET: 0x00864DB0
-// FUNCTION: fn_10918
-int UIMerchantShopTitle::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
-  switch (message) {
-  case UM_COMMAND:
-    break;
-
-  case UM_SETINFO: {
-    char* text = reinterpret_cast<char*>(a);
-    if (g_forbiddenWords.Contains(text) == true) {
-      std::string masked = "";
-      g_forbiddenWords.Mask(text, &masked);
-    }
-
-    std::string title(text);
-    const std::size_t end = title.find('\r');
-    if (end != std::string::npos) {
-      title = title.substr(0, end);
-    }
-
-    const char* fitted = title.c_str();
-    this->fontStyle = static_cast<std::int16_t>(b);
-    switch (this->fontStyle) {
-    case TEXT_FONT_STYLE_RIX_LOVEANGEL:
-      SetLabelFont(this->label, 21, 12);
-      break;
-    case TEXT_FONT_STYLE_RIX_SQUIRREL:
-      SetLabelFont(this->label, 20, 12);
-      break;
-    case TEXT_FONT_STYLE_RIX_NHCGOGO:
-      SetLabelFont(this->label, 22, 12);
-      break;
-    case TEXT_FONT_STYLE_RIX_DIARY:
-      SetLabelFont(this->label, 23, 12);
-      break;
-    case TEXT_FONT_STYLE_RIX_MINI_HEART:
-      SetLabelFont(this->label, 24, 12);
-      break;
-    case TEXT_FONT_STYLE_RIX_FRESHMAN:
-      SetLabelFont(this->label, 25, 12);
-      break;
-    case TEXT_FONT_STYLE_RIX_KID:
-      SetLabelFont(this->label, 26, 12);
-      break;
-    case TEXT_FONT_STYLE_RIX_MAGIC:
-      SetLabelFont(this->label, 27, 12);
-      break;
-    case TEXT_FONT_STYLE_RIX_JJANGU:
-      SetLabelFont(this->label, 28, 12);
-      break;
-    default:
-      SetLabelFont(this->label, 0, 12);
-      break;
-    }
-    this->label->SetTextFitted(fitted);
-    this->Invalidate();
-    break;
-  }
-
-  case UM_SETNAID:
-    this->ownerAid = a;
-    break;
-
-  default:
-    return UIWindow::SendMsg(sender, message, a, b, c, d);
-  }
-
-  return 0;
 }

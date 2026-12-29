@@ -1,51 +1,55 @@
-#include "UI/Window/WindowId.h"
-#include "Contents/Items/ItemId.h"
+#include "Contents/Items/ItemInfoInline.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Items/UIItemReformWnd.h"
-#include "UI/Window/UIEnums.h"
 
 #include "Client/Input/InputCharset.h"
 #include "Client/Input/Mouse.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Items/ItemReformMgr.h"
 #include "Contents/Items/SelectPackageItemMgr.h"
+#include "Contents/Items/ItemType.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBasicButton.h"
-#include "UI/Shop/ItemDrawing.h"
 #include "UI/Text/CreateLineInfo.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowBorder.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include <algorithm>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <map>
-#include <new>
-#include <string>
-#include <vector>
 
 #pragma pack(push, 1)
+struct PACKET_CZ_CLOSE_REFORM_UI {
+  /* 0000 */ std::int16_t packetType;
+};
+
 struct PACKET_CZ_ITEM_REFORM {
   /* 0000 */ std::int16_t packetType;
   /* 0002 */ int itemId;
   /* 0006 */ std::int16_t index;
 };
 #pragma pack(pop)
+
+// OFFSET: 0x005FC460
+// FUNCTION: fn_51325
+UIItemReformWnd_List::~UIItemReformWnd_List() = default;
+
+// OFFSET: 0x005FC340
+// FUNCTION: fn_49329
+// OFFSET: 0x005FC4C0
+// FUNCTION: fn_04100
+UIItemReformWnd::~UIItemReformWnd() {
+  if (this->detailMsg) {
+    g_windowMgr.Schedule(this->detailMsg);
+  }
+  PACKET_CZ_CLOSE_REFORM_UI packet;
+  packet.packetType = ID_CZ_CLOSE_REFORM_UI;
+  GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+}
 
 // OFFSET: 0x005FC010
 // FUNCTION: fn_04095
@@ -129,7 +133,7 @@ void UIItemReformWnd::OnCreate(int width, int height) {
   this->resultIcon->Move(54, 50);
   this->AddChild(this->resultIcon);
 
-  for (unsigned int index = 0; index < CItemReformMgr::Instance()->m_maxMaterials; ++index) {
+  for (unsigned int index = 0; index < CItemReformMgr::GetInstance()->m_maxMaterials; ++index) {
     UIItemReformWnd_Item* icon = new UIItemReformWnd_Item();
     icon->SetSize(24, 24);
     icon->Move(index % 3 * 69 + 30, index / 3 * 50 + 140);
@@ -148,7 +152,7 @@ void UIItemReformWnd::OnCreate(int width, int height) {
 // FUNCTION: fn_04109
 void UIItemReformWnd_List::OnCreate(int width, int height) {
   this->scrollBar = new UIScrollBar();
-  this->scrollBar->Configure(width - 13, 0, 1, height);
+  this->scrollBar->Configure(width - 13, 0, SCROLLBAR_VERTICAL, height);
   this->scrollBar->Show(WINDOW_HIDDEN);
   this->AddChild(this->scrollBar);
   this->visibleCount = height / this->itemHeight;
@@ -200,10 +204,12 @@ void UIItemReformWnd_DetailBtn::Paint() {
 // OFFSET: 0x005FD770
 // FUNCTION: fn_04112
 void UIItemReformWnd_DetailMsg::Paint() {
+  constexpr int outlineInset = 2;
+  constexpr int contentInset = 8;
   this->ClearSurface(0xFFFF00FF);
   this->DrawFilledRoundedOutline(0, 0, this->geometry.width, this->geometry.height, 0xFFFFFF);
-  this->DrawRoundedOutline(2, 2, this->geometry.width - 4, this->geometry.height - 4, 0xC8C8C8);
-  this->FillRegion(8, 8, this->geometry.width - 16, this->geometry.height - 16, 0xF7F7F7);
+  this->DrawRoundedOutline(outlineInset, outlineInset, this->geometry.width - 2 * outlineInset, this->geometry.height - 2 * outlineInset, 0xC8C8C8);
+  this->FillRegion(contentInset, contentInset, this->geometry.width - 2 * contentInset, this->geometry.height - 2 * contentInset, 0xF7F7F7);
 }
 
 // OFFSET: 0x005FD7E0
@@ -211,7 +217,11 @@ void UIItemReformWnd_DetailMsg::Paint() {
 void UIItemReformWnd_Item::Paint() {
   this->ClearSurface(0xFFFF00FF);
   if (this->item) {
-    this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\item\\%s.bmp", this->item->ResourcePath()).c_str()))), true);
+    this->DrawBitmap(
+      0, 0,
+      static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\item\\%s.bmp", this->item->ResourcePath()).c_str()))),
+      true
+    );
   }
 }
 
@@ -243,6 +253,13 @@ void UIItemReformWnd_List::Paint() {
       DrawReformRow(this, row);
     }
   }
+}
+
+// OFFSET: 0x005FCCA0
+// FUNCTION: fn_51817
+unsigned int UIItemReformWnd_List::IndexAt(int y) const {
+  const unsigned int count = this->items.size();
+  return std::max(0u, std::min(y / this->itemHeight + this->scrollPosition, count - 1));
 }
 
 // OFFSET: 0x005FDA60
@@ -319,6 +336,11 @@ void UIItemReformWnd_Item::OnRBtnDown(int x, int y) {
   }
 }
 
+// OFFSET: 0x005FDD00
+// FUNCTION: fn_04125
+void UIItemReformWnd_List::OnRBtnDown(int, int) {
+}
+
 // OFFSET: 0x005FDD10
 // FUNCTION: fn_04126
 void UIItemReformWnd_List::OnRBtnUp(int x, int y) {
@@ -362,6 +384,13 @@ void UIItemReformWnd_List::UpdateScrollBar() {
   }
 }
 
+// OFFSET: 0x005FEAD0
+// FUNCTION: fn_51820
+void UIItemReformWnd_Item::SetItem(ITEM_INFO* item) {
+  this->item = item;
+  this->Invalidate();
+}
+
 // OFFSET: 0x005FDEA0
 // FUNCTION: fn_04129
 void UIItemReformWnd::SelectItem(ITEM_INFO* item) {
@@ -384,13 +413,13 @@ void UIItemReformWnd::SelectItem(ITEM_INFO* item) {
     return;
   }
 
-  ItemReformInfo* info = CItemReformMgr::Instance()->FindReform(std::atoi(this->reformItem.itemId.c_str()), std::atoi(this->selectedItem->itemId.c_str()));
+  ItemReformInfo* info = CItemReformMgr::GetInstance()->FindReform(std::atoi(this->reformItem.itemId.c_str()), std::atoi(this->selectedItem->itemId.c_str()));
   if (!info) {
     return;
   }
 
   this->resultItem.SetItemId(info->resultItem);
-  this->resultItem.itemType = 5;
+  this->resultItem.itemType = TYPE_WEAPON;
   this->resultItem.identified = 1;
   ITEM_INFO* const& selected = this->selectedItem;
   const ITEM_INFO& source = *selected;
@@ -539,10 +568,10 @@ int UIItemReformWnd_List::SendMsg(
   }
   case UM_REFRESHITEM: {
     this->items.clear();
-    const int reformItemId = static_cast<int>(argument1);
-    std::vector<int> baseItems = CItemReformMgr::Instance()->GetReformBaseItems(reformItemId);
+    const int reformItemId = argument1;
+    std::vector<int> baseItems = CItemReformMgr::GetInstance()->GetReformBaseItems(reformItemId);
     for (std::vector<int>::iterator base = baseItems.begin(); base != baseItems.end(); ++base) {
-      ItemReformInfo* info = CItemReformMgr::Instance()->FindReform(reformItemId, *base);
+      ItemReformInfo* info = CItemReformMgr::GetInstance()->FindReform(reformItemId, *base);
       if (!info) {
         continue;
       }
@@ -563,7 +592,7 @@ int UIItemReformWnd_List::SendMsg(
         bool emptySocket = true;
         if (info->isEmptySocket == 1) {
           for (unsigned int slot = std::min(item.SlotCount(), 4); slot < 4; ++slot) {
-            if (static_cast<int>(slot) < 4 && static_cast<int>(item.cards[slot]) > 0) {
+            if (static_cast<int>(slot) < 4 && item.cards[slot] > 0) {
               emptySocket = false;
               break;
             }
@@ -584,13 +613,4 @@ int UIItemReformWnd_List::SendMsg(
   }
   }
   return UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
-}
-
-// OFFSET: 0x005FECD0
-// FUNCTION: fn_04137
-CItemReformMgr* CItemReformMgr::Instance() {
-  if (!g_itemReformMgr) {
-    g_itemReformMgr = new (std::nothrow) CItemReformMgr;
-  }
-  return g_itemReformMgr;
 }

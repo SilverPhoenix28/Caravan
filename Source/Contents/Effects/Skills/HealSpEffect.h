@@ -3,9 +3,7 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
 #include <list>
-#include <vector>
 
 class CParticle;
 class CSpriteParticle;
@@ -28,8 +26,10 @@ public:
   /* 00E4 */ int alphaLevel;
 
 private:
+  void CreateSprite();
   void UpdateRing(CParticle* particle);
   void UpdateSprite(CSpriteParticle* sprite);
+  void RenderRing(CParticle* particle);
   void RenderSprite(CSpriteParticle* sprite);
 };
 

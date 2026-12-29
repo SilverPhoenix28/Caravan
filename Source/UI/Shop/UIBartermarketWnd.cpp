@@ -3,39 +3,23 @@
 #include "Client/Mode/ModeMessage.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Edit/ItemDropCountMode.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
 
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeDragState.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Items/ItemDescriptionCopy.h"
-#include "Contents/Items/ItemInfo.h"
 #include "Contents/Items/ItemType.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Render/Text/FontCache.h"
-#include "Render/Text/TextContext.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Shop/ItemDrawing.h"
-#include "UI/Text/ColoredText.h"
 #include "UI/Window/UIResizer.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cstdlib>
-#include <cstring>
-#include <fmt/core.h>
-#include <format>
-#include <map>
-#include <new>
-#include <string>
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Lists/UIScrollBar.h"
 
 // OFFSET: 0x00840B30
 // FUNCTION: fn_10545
@@ -196,6 +180,29 @@ std::pair<bool, BarterMarketItem> UIBarterItemPurchaseWnd::GetBarterItemAt(int x
   return std::make_pair(false, BarterMarketItem());
 }
 
+// OFFSET: 0x00841850
+// FUNCTION: fn_52290
+bool UIBarterItemPurchaseWnd::HasInventoryItems(int itemId, int count) {
+  return count <= this->GetInventoryItemCount(itemId);
+}
+
+// OFFSET: 0x00841870
+// FUNCTION: fn_52293
+bool UIBarterItemPurchaseWnd::IsItemArea(int x, int y) const {
+  return x >= 40 && x < this->geometry.width - 20 && y >= 17 && this->visibleRows * 32 + 17 > y;
+}
+
+// OFFSET: 0x008418B0
+// FUNCTION: fn_52298
+bool UIBarterItemPurchaseWnd::IsItemOrPriceArea(int x, int y) const {
+  return x >= 40 && x < this->geometry.width - 20 && y >= 17 && this->visibleRows * 32 + 17 > y;
+}
+
+// OFFSET: 0x008418F0
+// FUNCTION: fn_52301
+bool UIBarterItemPurchaseWnd::ExceedsItemLimit(int owned, int added) const {
+  return owned + added > 30000;
+}
 
 // OFFSET: 0x00841910
 // FUNCTION: fn_10551
@@ -208,36 +215,6 @@ int UIBarterItemPurchaseWnd::GetInventoryItemCount(int itemId) {
     }
   }
   return 0;
-}
-
-// OFFSET: 0x00AE75C0
-// FUNCTION: fn_18076
-__declspec(noinline) ITEM_INFO BarterMarketItem::ToItemInfo() const {
-  ITEM_INFO item;
-  item.itemType = this->itemType;
-  item.quantity = this->value;
-  item.price = this->price;
-  item.itemId = this->name;
-  item.identified = 1;
-  item.location = this->location;
-  item.sprite = this->viewSprite;
-  return item;
-}
-
-// OFFSET: 0x00AE7660
-// FUNCTION: fn_18077
-__declspec(noinline) ITEM_INFO BarterMarketEntry::ToItemInfo() const {
-  ITEM_INFO item;
-  item.itemType = this->field_0;
-  item.quantity = this->value;
-  item.price = this->field_8;
-  item.itemId = this->name;
-  item.refiningLevel = this->refine;
-  item.identified = 1;
-  item.priceFactor = static_cast<std::uint16_t>(this->factor);
-  item.location = this->location;
-  item.sprite = this->viewSprite;
-  return item;
 }
 
 // OFFSET: 0x00843190
@@ -263,7 +240,7 @@ void UIBarterItemPurchaseWnd::OnLBtnDown(int x, int y) {
 
 // OFFSET: 0x00840EC0
 // FUNCTION: fn_46511
-__forceinline int UIBartermarketWnd::GetBarterItemIndexAt(int x, int y) {
+inline int UIBartermarketWnd::GetBarterItemIndexAt(int x, int y) {
   if (x < 40 || x >= this->geometry.width - 20 || y < 17 || this->visibleRows * 32 + 17 <= y) {
     return -1;
   }
@@ -352,7 +329,8 @@ void UIBarterItemPurchaseWnd::OnMouseHover(int x, int y) {
   std::string text;
   BarterMarketItem item = found.second;
   ITEM_DESC description = FindItemDescription(item.currencyItemId);
-  text = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_BARTERITEM_NAME_COUNT), description.identifiedName, item.value * item.currencyAmount));
+  text =
+    static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_BARTERITEM_NAME_COUNT), description.identifiedName, item.value * item.currencyAmount));
   CMode* tooltip = g_modeMgr.currentMode;
   ITEM_INFO info = item.ToItemInfo();
   if (tooltip) {
@@ -475,14 +453,14 @@ bool UIBarterItemPurchaseWnd::Purchase() {
 void UIBarterItemPurchaseWnd::OnCreate(int width, int height) {
   this->resizer = new UIResizer();
   this->resizer->SetSize(16, 16);
-  this->resizer->SetDirection(3);
+  this->resizer->SetDirection(RESIZE_BOTTOM);
   this->resizer->SetBitmapName("유저인터페이스\\btn_resize.bmp");
   this->resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
   this->resizer->SetColors(0xFFFF00FF, 0xFFFF00FF);
   this->AddChild(this->resizer);
 
   this->scrollBar = new UIScrollBar();
-  this->scrollBar->Configure(this->geometry.width - 15, 14, 1, this->geometry.height - 38);
+  this->scrollBar->Configure(this->geometry.width - 15, 14, SCROLLBAR_VERTICAL, this->geometry.height - 38);
   this->AddChild(this->scrollBar);
 
   const std::string prefix("유저인터페이스\\");
@@ -499,9 +477,9 @@ void UIBarterItemPurchaseWnd::OnCreate(int width, int height) {
     } else {
       this->buttons[index] = new UIBitmapButton();
     }
-    this->buttons[index]->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
-    this->buttons[index]->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
-    this->buttons[index]->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), 2, 0);
+    this->buttons[index]->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->buttons[index]->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->buttons[index]->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->buttons[index]->SetSize(this->buttons[index]->BitmapWidth(), this->buttons[index]->BitmapHeight());
     this->buttons[index]->Move(positions[index][0], positions[index][1]);
     this->buttons[index]->SetId(ids[index]);
@@ -512,11 +490,6 @@ void UIBarterItemPurchaseWnd::OnCreate(int width, int height) {
   this->visibleRows = (height - 38) / 32;
 
   this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
-}
-
-// INLINED
-__forceinline static void PushItem(std::list<ITEM_INFO>& items, const ITEM_INFO& item) {
-  items.push_back(item);
 }
 
 // OFFSET: 0x00843FA0
@@ -582,17 +555,17 @@ int UIBarterItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       return 0;
     }
 
-    const int amountById = g_barterMarketItemMgr->GetAmountById(mode->drag.barterId);
-    if (amountById < 0) {
+    const int weight = g_barterMarketItemMgr->GetWeightById(mode->drag.barterId);
+    if (weight < 0) {
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_EXCHANGED_FAILED)), 255, 0, 0, 0);
       mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
       break;
     }
 
-    if (amountById > 0) {
+    if (weight > 0) {
       const int available = g_session.m_maxWeight - g_session.m_weight;
-      const float remaining = static_cast<float>(available) - g_barterMarketItemMgr->GetTotalAmount();
-      if (static_cast<int>(remaining) / amountById < mode->drag.quantity) {
+      const float remaining = static_cast<float>(available) - g_barterMarketItemMgr->GetTotalWeight();
+      if (static_cast<int>(remaining) / weight < mode->drag.quantity) {
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_OVER_WEIGHT)), 255, 0, 0, 0);
         mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
         break;
@@ -634,8 +607,8 @@ int UIBarterItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     }
 
-    int width = static_cast<int>(b);
-    int height = static_cast<int>(c);
+    int width = b;
+    int height = c;
     if (width > 320) {
       width = 320;
     }
@@ -678,7 +651,7 @@ int UIBarterItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intptr_
     this->items.erase(this->items.begin(), this->items.end());
     std::list<BarterMarketItem>* items = g_barterMarketItemMgr->GetAllItems();
     for (std::list<BarterMarketItem>::iterator it = items->begin(); it != items->end(); ++it) {
-      PushItem(this->items, it->ToItemInfo());
+      this->items.push_back(it->ToItemInfo());
     }
     this->Invalidate();
     this->UpdateScrollBar();
@@ -733,8 +706,8 @@ int UIBartermarketWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
 
   case UM_RESIZE: {
     if (a == 7) {
-      int width = b <= 320 ? static_cast<int>(b) : 320;
-      int height = c <= 336 ? static_cast<int>(c) : 336;
+      int width = b <= 320 ? b : 320;
+      int height = c <= 336 ? c : 336;
       if (width < 232) {
         width = 232;
       }
@@ -763,7 +736,7 @@ int UIBartermarketWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
     this->items.erase(this->items.begin(), this->items.end());
     std::list<BarterMarketItem>* items = g_barterMarketItemMgr->GetItems();
     for (std::list<BarterMarketItem>::iterator it = items->begin(); it != items->end(); ++it) {
-      PushItem(this->items, it->ToItemInfo());
+      this->items.push_back(it->ToItemInfo());
     }
     this->Invalidate();
     this->UpdateScrollBar();
@@ -782,14 +755,14 @@ int UIBartermarketWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
 void UIBartermarketWnd::OnCreate(int width, int height) {
   this->resizer = new UIResizer();
   this->resizer->SetSize(16, 16);
-  static_cast<UIResizer*>(this->resizer)->SetDirection(7);
-  static_cast<UIResizer*>(this->resizer)->SetBitmapName("유저인터페이스\\btn_resize.bmp");
+  this->resizer->SetDirection(RESIZE_BOTTOM_RIGHT);
+  this->resizer->SetBitmapName("유저인터페이스\\btn_resize.bmp");
   this->resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
-  static_cast<UIResizer*>(this->resizer)->SetColors(0xFFFF00FF, 0xFFFF00FF);
+  this->resizer->SetColors(0xFFFF00FF, 0xFFFF00FF);
   this->AddChild(this->resizer);
 
   this->scrollBar = new UIScrollBar();
-  static_cast<UIScrollBar*>(this->scrollBar)->Configure(this->geometry.width - 15, 14, 1, this->geometry.height - this->bottomPadding - 17);
+  this->scrollBar->Configure(this->geometry.width - 15, 14, SCROLLBAR_VERTICAL, this->geometry.height - this->bottomPadding - 17);
   this->AddChild(this->scrollBar);
 
   this->columns = 1;
@@ -942,7 +915,7 @@ void UIBartermarketWnd::Paint() {
       this->FillRegion(x + 72, y + 19, this->geometry.width - 88, 28, RGB(hoverRed, hoverGreen, hoverBlue));
     }
 
-    if (it->flag_38 == true) {
+    if (it->unlimited == true) {
       this->DrawItemIcon(x + 44, (y + 21), it->ToItemInfo(), 0);
     } else {
       this->DrawItemAndQuantity(x + 44, (y + 21), it->ToItemInfo(), 0, 0);
@@ -972,18 +945,6 @@ UIBarterItemPurchaseWnd::UIBarterItemPurchaseWnd() : UIItemPurchaseWnd() {
 // OFFSET: 0x00840160
 // FUNCTION: fn_10539
 UIBartermarketWnd::UIBartermarketWnd() : UIItemShopWnd() {
-}
-
-struct PairStringIntDtor {
-  /* 0000 */ std::string first;
-  /* 0018 */ int second;
-
-  ~PairStringIntDtor();
-};
-
-// OFFSET: 0x008402A0
-// FUNCTION: fn_47698
-PairStringIntDtor::~PairStringIntDtor() {
 }
 
 // OFFSET: 0x008402F0

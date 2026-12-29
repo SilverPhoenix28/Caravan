@@ -1,13 +1,9 @@
 #include "Resource/Models/RmaResource.h"
-#include "Client/Application/ErrorDialog.h"
 #include "File/File.h"
-#include "Render/DeviceContext/DCSurface.h"
 #include "Utility/Text/Tokenizer.h"
 #include "Resource/ResourceMgr.h"
 
-#include <cstdlib>
 #include <strstream>
-#include <cstring>
 
 struct RmaNameTag {
   std::uint32_t first;
@@ -16,7 +12,7 @@ struct RmaNameTag {
 
 // OFFSET: 0x007461C0
 // FUNCTION: fn_07770
-CRmaRes::CRmaRes() {
+CRmaRes::CRmaRes() : interiorZoom(1.0f), interiorOffsetX(0), interiorOffsetY(0), interiorFrameStart(0), interiorFrameEnd(0) {
   this->shadowZoom = 1.0f;
 }
 
@@ -116,6 +112,10 @@ int CRmaRes::EndFrame(int action) {
   return this->actions[action].endFrame;
 }
 
+namespace {
+  constexpr int missingFrame = -1;
+}
+
 // OFFSET: 0x00747130
 // FUNCTION: fn_45822
 int CRmaRes::GetFirstFrame(int action) {
@@ -124,7 +124,7 @@ int CRmaRes::GetFirstFrame(int action) {
     return frames.front();
   }
 
-  return -1;
+  return missingFrame;
 }
 
 // OFFSET: 0x007473A0
@@ -162,7 +162,7 @@ int CRmaRes::HasFrame(int action, int frame) {
 // OFFSET: 0x00747450
 // FUNCTION: fn_45827
 int CRmaRes::IsValidAction(int action) {
-  if (action < this->actions.size() && action >= 0 && this->actions[action].startFrame != -1) {
+  if (action < this->actions.size() && action >= 0 && this->actions[action].startFrame != missingFrame) {
     return 1;
   }
 
@@ -174,5 +174,7 @@ CRmaRes::CRmaRes(const char* extension, const char* prefix) {
   ResourceMgr::Instance().Register(extension, prefix, this);
 }
 
+// OFFSET: 0x0044BFB0
+// FUNCTION: fn_48930
 // GLOBAL: gl_25547
 CRmaRes g_rmaPrototype("rma", "model\\");

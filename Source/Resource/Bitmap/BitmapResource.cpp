@@ -1,15 +1,8 @@
 #include "Client/Application/ErrorDialog.h"
 #include "File/File.h"
 #include "Render/DeviceContext/DCSurface.h"
-#include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/Bitmap/GifResource.h"
 #include "Resource/ResourceMgr.h"
-
-#include <algorithm>
-#include <cstring>
-#include <windows.h>
-#include <string>
-#include <timeapi.h>
 
 // OFFSET: 0x00749580
 // FUNCTION: fn_07847
@@ -108,12 +101,20 @@ CBitmapRes::CBitmapRes(const char* extension, const char* prefix) {
   ResourceMgr::Instance().Register(extension, prefix, this);
 }
 
+// OFFSET: 0x0044C340
+// FUNCTION: fn_49138
 // GLOBAL: gl_25549
 CBitmapRes g_tgaPrototype("tga", "texture\\");
+// OFFSET: 0x0044C3C0
+// FUNCTION: fn_49139
 // GLOBAL: gl_25550
 CBitmapRes g_jpgPrototype("jpg", "texture\\");
+// OFFSET: 0x0044C440
+// FUNCTION: fn_49140
 // GLOBAL: gl_25551
 CBitmapRes g_pngPrototype("png", "texture\\");
+// OFFSET: 0x0044C4C0
+// FUNCTION: fn_49141
 // GLOBAL: gl_25552
 CBitmapRes g_bmpPrototype("bmp", "texture\\");
 namespace {
@@ -151,16 +152,14 @@ namespace {
   static_assert(sizeof(GifScreenDescriptor) == 7);
   static_assert(sizeof(GifImageDescriptor) == 9);
   static_assert(sizeof(GifGraphicControl) == 5);
-  // INLINED
-  bool IsGifSignature(const void* data) {
-    constexpr char signature[] = {'G', 'I', 'F'};
-    return std::memcmp(data, signature, sizeof(signature)) == 0;
-  }
 }
 
 // OFFSET: 0x0074A1D0
 // FUNCTION: fn_07861
 CBitmapRes::CBitmapRes() {
+  this->image.alpha = 0;
+  this->image.pixels = nullptr;
+  this->image.auxiliary = nullptr;
 }
 
 // OFFSET: 0x0074A250
@@ -168,8 +167,6 @@ CBitmapRes::CBitmapRes() {
 CGifRes::CGifRes() : loopCount(0), unknown_0132(0), currentFrame(0), lastFrameTime(0), animated(false), frameChanged(false) {
 }
 
-// INLINED
-CGifRes::~CGifRes() = default;
 // OFFSET: 0x00749910
 // FUNCTION: fn_07852
 CGifRes* CGifRes::Create() {
@@ -199,29 +196,7 @@ bool CGifRes::Decode(const char* name, const void* data, int bytes, bool iconOnl
     return this->DecodeGif(data, bytes, iconOnly);
   }
 
-  const char* extension = std::strrchr(name, '.');
-  if (!extension) {
-    return false;
-  }
-
-  if (lstrcmpiA(extension, ".bmp") == 0) {
-    return this->DecodeBitmap(data, bytes, iconOnly);
-  }
-
-  if (lstrcmpiA(extension, ".tga") == 0) {
-    return this->DecodeTga(data, bytes);
-  }
-
-  if (lstrcmpiA(extension, ".jpg") == 0) {
-    return this->DecodeJpeg(data, bytes);
-  }
-
-  if (lstrcmpiA(extension, ".png") == 0) {
-    return this->DecodePng(data, bytes, name);
-  }
-
-  ShowErrorDialog("Unsupport fileformat!", 0);
-  return false;
+  return CBitmapRes::Decode(name, data, bytes, iconOnly);
 }
 
 // OFFSET: 0x00749C60
@@ -249,7 +224,7 @@ void CGifRes::Unload() {
   this->image.width = 0;
   this->image.alpha = 0;
   if (this->image.auxiliary) {
-    delete[] static_cast<unsigned char*>(this->image.auxiliary);
+    delete[] this->image.auxiliary;
   }
 
   this->image.auxiliary = nullptr;
@@ -311,7 +286,7 @@ void CGifRes::CreateBlank(int width, int height) {
   this->image.alpha = 0;
 
   std::uint32_t* pixels = new std::uint32_t[width * height];
-  std::memset(pixels, 0xFF, 4 * width * height);
+  std::memset(pixels, 0xFF, static_cast<int>(sizeof(*pixels)) * width * height);
   this->frames.push_back(Frame(0, pixels));
   this->image.pixels = pixels;
 }
@@ -508,5 +483,7 @@ CGifRes::CGifRes(const char* extension, const char* prefix) {
   ResourceMgr::Instance().Register(extension, prefix, this);
 }
 
+// OFFSET: 0x0044C540
+// FUNCTION: fn_49046
 // GLOBAL: gl_25553
 CGifRes g_gifPrototype("gif", "texture\\");

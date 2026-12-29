@@ -1,8 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_ACTORS_ACTORPICKNODE_H
 #define RAGNAROK_SOURCE_CONTENTS_ACTORS_ACTORPICKNODE_H
 
-#include <cstddef>
-#include <cstdint>
 #include <list>
 
 enum ActorPickQuadrant : int {
@@ -31,7 +29,7 @@ struct ActorPickInfo {
   /* 0018 */ std::uint32_t accountId;
   /* 001C */ int job;
   /* 0020 */ int kind;
-  /* 0024 */ int healthState;
+  /* 0024 */ int pkMode;
 };
 
 struct ActorPickBounds {
@@ -43,10 +41,16 @@ struct ActorPickBounds {
 
 class CActorPickNode {
 public:
-  CActorPickNode();
+  // OFFSET: 0x00ADA4F0
+  // FUNCTION: fn_45894
+  CActorPickNode() {
+    for (int index = 0; index < 4; ++index) {
+      this->children[index] = nullptr;
+    }
+  }
   virtual ~CActorPickNode();
   void AddPickInfo(ActorPickInfo* info);
-  __declspec(noinline) void Clear();
+  void Clear();
   ActorPickInfo* Pick(vector2d point);
   void MakeQuardTree(int depth, ActorPickBounds bounds);
   int QuadrantAt(int x, int y) const;

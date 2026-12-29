@@ -1,85 +1,23 @@
 #pragma once
-#include <list>
+#include "UI/Lists/UIListBoxID.h"
+#include "UI/Text/UIString.h"
 struct UITreeNode;
 template <>
 template <>
 inline auto std::list<UITreeNode *,std::allocator<UITreeNode *> >::_Emplace<UITreeNode * const &>(const _Nodeptr _Where, UITreeNode * const & _Val0) -> _Nodeptr;
-#include <string>
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >* std::_Move_unchecked<std::basic_string<char,std::char_traits<char>,std::allocator<char> >*,std::basic_string<char,std::char_traits<char>,std::allocator<char> >*>(std::basic_string<char,std::char_traits<char>,std::allocator<char> >* _First, std::basic_string<char,std::char_traits<char>,std::allocator<char> >* _Last, std::basic_string<char,std::char_traits<char>,std::allocator<char> >* _Dest);
 
-#include "Client/Mode/ModeMessage.h"
-#include "UI/Window/WindowId.h"
-#include "Network/TextEncoding.h"
-#include "UI/Window/UIEnums.h"
 #include "Render/Text/FontCache.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Contents/Skin/SkinMgr.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Lists/UIScrollBar.h"
-#include "UI/Lists/UIScrollBarVariants.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Window/UIBasicCtrl.h"
-#include "Utility/Text/FormatString.h"
 #include "UI/Lists/UIChatHisBox.h"
-#include "UI/Lists/UIImgMenu.h"
 #include "UI/Lists/UIListBoxEx.h"
-#include "UI/Lists/UITabControl.h"
-#include "UI/Lists/UITreeView.h"
-#include "UI/Buttons/UITVTextButton.h"
-#include "UI/Buttons/UITVBitmapButton.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Edit/UIEditCtrl_Currency.h"
-#include "Render/Text/TextContext.h"
-#include "UI/Buttons/UIBitmapButton2.h"
-#include "UI/Buttons/UINaviLinkButton.h"
-#include "UI/Buttons/UIItemTagButton.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Tables/TipOfTheDay.h"
-#include "Contents/Tables/MessageTable.h"
-#include <algorithm>
-#include <cstdio>
-#include <cstring>
-#include "UI/Gauges/UIPcGage.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeDragState.h"
-#include "Client/Session/Session.h"
-#include "Contents/Skills/ClientSkills.h"
-#include "Contents/Skills/SkillInfo.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "Client/Input/InputCharset.h"
-#include "Client/Input/Language.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include <cstdlib>
-#include <windows.h>
-#include <timeapi.h>
-#include "UI/Edit/UIItemTagCtrl.h"
-#include "UI/Rodex/UIRodexComposeWnd.h"
-#include "Resource/MSGSTRINGID.h"
-#include <map>
-#include "UI/Lists/ScrollBarState.h"
-#include "UI/Text/UITextViewer.h"
-#include "Contents/Items/ItemInfo.h"
 #include "Contents/Items/ItemLink.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Contents/Tables/TipBoxTitles.h"
-#include "UI/Navigation/NavigationLink.h"
-#include <mbstring.h>
-#include <vector>
 
 template __declspec(noinline) std::string std::operator+(const char* const, const std::string&);
 template std::vector<int>::vector(const std::vector<int>&);
 template std::_List_node<UITreeNode*, void*>* std::list<UITreeNode*>::_Emplace<UITreeNode* const&>(std::_List_node<UITreeNode*, void*>* const, UITreeNode* const&);
-template __declspec(noinline) std::_List_node<std::vector<UINaviLinkButton*>, void*>* std::allocator<std::_List_node<std::vector<UINaviLinkButton*>, void*>>::allocate(const std::size_t);
-template __declspec(noinline) std::_List_node<std::vector<UIItemTagButton*>, void*>* std::allocator<std::_List_node<std::vector<UIItemTagButton*>, void*>>::allocate(const std::size_t);
+extern template std::_List_node<std::vector<UINaviLinkButton*>, void*>* std::allocator<std::_List_node<std::vector<UINaviLinkButton*>, void*>>::allocate(const std::size_t);
+extern template std::_List_node<std::vector<UIItemTagButton*>, void*>* std::allocator<std::_List_node<std::vector<UIItemTagButton*>, void*>>::allocate(const std::size_t);
 
 template <>
 // OFFSET: 0x0089F2D0
@@ -245,7 +183,7 @@ constexpr void std::vector<std::basic_string<char,std::char_traits<char>,std::al
   _Resize(_Newsize, std::_Value_init_tag{});
 }
 
-template __declspec(noinline) UINaviLinkButton** std::allocator<UINaviLinkButton*>::allocate(const std::size_t);
+template UINaviLinkButton** std::allocator<UINaviLinkButton*>::allocate(const std::size_t);
 template __declspec(noinline) void std::vector<UINaviLinkButton*>::_Change_array(UINaviLinkButton** const, const std::size_t, const std::size_t);
 
 
@@ -292,71 +230,6 @@ constexpr auto std::vector<UINaviLinkButton *,std::allocator<UINaviLinkButton *>
   return _Newvec + _Whereoff;
 }
 
-#include "Client/Mode/ModeMessage.h"
-#include "UI/Window/WindowId.h"
-#include "Network/TextEncoding.h"
-#include "UI/Window/UIEnums.h"
-#include "Render/Text/FontCache.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Contents/Skin/SkinMgr.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Lists/UIScrollBar.h"
-#include "UI/Lists/UIScrollBarVariants.h"
-#include "UI/Lists/ScrollBarState.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Window/UIBasicCtrl.h"
-#include "Utility/Text/FormatString.h"
-#include "UI/Lists/UIChatHisBox.h"
-#include "UI/Lists/UIImgMenu.h"
-#include "UI/Lists/UIListBoxEx.h"
-#include "UI/Lists/UITabControl.h"
-#include "UI/Lists/UITreeView.h"
-#include "UI/Buttons/UITVTextButton.h"
-#include "UI/Buttons/UITVBitmapButton.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Edit/UIEditCtrl_Currency.h"
-#include "UI/Text/UITextViewer.h"
-#include "Render/Text/TextContext.h"
-#include "UI/Buttons/UIBitmapButton2.h"
-#include "UI/Buttons/UINaviLinkButton.h"
-#include "UI/Buttons/UIItemTagButton.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Tables/TipOfTheDay.h"
-#include "Contents/Tables/MessageTable.h"
-#include <algorithm>
-#include <cstdio>
-#include <cstring>
-#include "UI/Gauges/UIPcGage.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeDragState.h"
-#include "Client/Session/Session.h"
-#include "Contents/Skills/ClientSkills.h"
-#include "Contents/Skills/SkillInfo.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "Client/Input/InputCharset.h"
-#include "Client/Input/Language.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include <cstdlib>
-#include <windows.h>
-#include <timeapi.h>
-#include "UI/Edit/UIItemTagCtrl.h"
-#include "UI/Rodex/UIRodexComposeWnd.h"
-#include "Resource/MSGSTRINGID.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemLink.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Contents/Tables/TipBoxTitles.h"
-#include "UI/Navigation/NavigationLink.h"
-#include <mbstring.h>
-
 template <>
 // OFFSET: 0x0086C060
 // FUNCTION: fn_11020
@@ -385,8 +258,7 @@ constexpr void std::vector<bool>::push_back(const bool& _Val) {
   insert(end(), _Val);
 }
 
-template __declspec(noinline) void std::vector<bool>::push_back(const bool&);
-
+extern template void std::vector<bool>::push_back(const bool&);
 
 template <>
 // OFFSET: 0x0086BCB0

@@ -1,11 +1,7 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_CAMERA_CAMERAFRAME_H
 #define RAGNAROK_SOURCE_CONTENTS_CAMERA_CAMERAFRAME_H
 
-#include "Contents/Camera/CameraState.h"
 #include "Utility/Math/AffineMatrix.h"
-
-#include <cstddef>
-#include "Utility/Math/Vector3d.h"
 
 class CRenderer;
 
@@ -14,10 +10,7 @@ struct CameraFrame {
   /* 008C */ vector3d up{0.0f, 0.0f, 0.0f};
   /* 0098 */ matrix view;
   /* 00C8 */ matrix inverse;
-
-  void Forward(const CameraState& camera, float* output) const;
 };
-
 
 static_assert(sizeof(CameraFrame) == 120);
 

@@ -2,15 +2,9 @@
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_PARTICLES_PARTICLE_H
 
 #include "Contents/Effects/Core/Effect.h"
-#include "Render/Primitives/RenderPrimitive.h"
 #include "Resource/Effects/EZeffectResource.h"
 #include "UI/Window/UIControl.h"
 #include "Utility/Math/AffineMatrix.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <string>
 
 enum EZeffectAnimationType : std::uint32_t {
   EZ_ANIMATION_NONE = 0,
@@ -57,7 +51,7 @@ struct StarParticleState {
 
 class CParticle {
 public:
-  __declspec(noinline) CParticle(vector3d position, int flags);
+  CParticle(vector3d position, int flags);
   virtual ~CParticle();
   virtual void ReleaseResource() {}
 
@@ -97,9 +91,14 @@ public:
     /* 0054 */ StarParticleState starState;
     /* 0054 */ float animationValues[21];
   };
-  /* 00A8 */ signed char animationState;
-  /* 00A9 */ signed char frameIndex;
-  /* 00AA */ unsigned char padding_00AA[0x16];
+  union {
+    struct {
+      /* 00A8 */ signed char animationState;
+      /* 00A9 */ signed char frameIndex;
+    };
+    /* 00A8 */ signed char animationStates[21];
+  };
+  /* 00BD */ unsigned char padding_00BD[3];
   /* 00C0 */ float speedParameter;
   /* 00C4 */ float angle;
   /* 00C8 */ int auxiliaryParameter;
@@ -112,15 +111,13 @@ public:
       /* 00D8 */ float offsetZ;
     };
   };
-  /* 00DC */ float originX = 0;
-  /* 00E0 */ float originY = 0;
-  /* 00E4 */ float originZ = 0;
+  /* 00DC */ vector3d origin = {0.0f, 0.0f, 0.0f};
   /* 00E8 */ int elapsedFrames;
   /* 00EC */ int renderOptions;
   /* 00F0 */ RenderPrimitive primitive;
   /* 0198 */ matrix rotation;
   /* 01C8 */ matrix transform;
-  /* 01F8 */ RenderVertex vertices[4];
+  /* 01F8 */ RenderTriangleVertex vertices[4];
   /* 0278 */ vector3d corners[4];
   /* 02A8 */ int sourceBlend;
   /* 02AC */ int destinationBlend;
@@ -159,7 +156,9 @@ public:
   /* 3CC8 */ int m_clipLimit;
   /* 3CCC */ bool m_active[128];
   /* 3D4C */ int m_cursors[128];
-  /* 3F4C */ vector3d m_screen;
+  /* 3F4C */ float m_screenX;
+  /* 3F50 */ float m_screenY;
+  /* 3F54 */ float m_screenZ;
   /* 3F58 */ int m_frame;
   /* 3F5C */ unsigned char m_loop;
   /* 3F5D */ unsigned char m_hold = 0;
@@ -238,7 +237,7 @@ static_assert(sizeof(CParticle) == 0x2BC);
 static_assert(offsetof(CEZ2STRParticle, m_transforms) == 0x2C4);
 static_assert(offsetof(CEZ2STRParticle, m_finishedClips) == 0x3CC4);
 static_assert(offsetof(CEZ2STRParticle, m_cursors) == 0x3D4C);
-static_assert(offsetof(CEZ2STRParticle, m_screen) == 0x3F4C);
+static_assert(offsetof(CEZ2STRParticle, m_screenX) == 0x3F4C);
 static_assert(offsetof(CEZ2STRParticle, m_name) == 0x3F60);
 static_assert(offsetof(CEZ2STRParticle, m_texturePrefix) == 0x3F78);
 static_assert(offsetof(CEZ2STRParticle, m_endFrame) == 0x3F90);

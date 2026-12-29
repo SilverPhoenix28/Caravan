@@ -2,13 +2,10 @@
 #include "Contents/Actors/ActorEnums.h"
 #include "Contents/Jobs/JobId.h"
 #include "Contents/Actors/Resources/EquipmentResourceMgr.h"
-#include "Resource/ResourceMgr.h"
 #include "Utility/Text/FormatString.h"
 
-#include <string>
-
 // GLOBAL: gl_24703
-EquipmentResourceMgr* g_equipmentResourceMgr;
+CUIResourceMgr* g_equipmentResourceMgr;
 // GLOBAL: gl_24539
 const char* g_equipmentResourceExtensions[2] = {"act", "spr"};
 
@@ -154,12 +151,6 @@ int CSession::GetDisplayJob() {
   return job;
 }
 
-// OFFSET: 0x00E0A430
-// FUNCTION: fn_23796
-__declspec(noinline) std::string CSession::GetSexName(int sex) {
-  return this->m_sexNames[sex];
-}
-
 // OFFSET: 0x00DDD100
 // FUNCTION: fn_23380
 std::string CSession::GetImfName(int job) {
@@ -173,8 +164,11 @@ static const std::string SexNameOf(int sex) {
 
 // OFFSET: 0x00BAB110
 // FUNCTION: fn_19751
-std::string EquipmentResourceMgr::GetHeadName(int type, int job, int sex, int* head) {
-  if (job < JT_NOVICE || (job > JT_SUMMER2 && job < JT_MON_BEGIN) || (job > JT_MON_BEGIN && job < JT_MONSTER_LAST) || (job >= JT_EXTENDED_JOB_NAME_START && job < JT_EXTENDED_JOB_NAME_END)) {
+std::string CUIResourceMgr::GetHeadName(int type, int job, int sex, int* head) {
+  if (
+    job < JT_NOVICE || (job > JT_SUMMER2 && job < JT_MON_BEGIN) || (job > JT_MON_BEGIN && job < JT_MONSTER_LAST) ||
+    (job >= JT_EXTENDED_JOB_NAME_START && job < JT_EXTENDED_JOB_NAME_END)
+  ) {
     job = 0;
   }
 
@@ -209,7 +203,9 @@ std::string EquipmentResourceMgr::GetHeadName(int type, int job, int sex, int* h
 
   sexName = SexNameOf(sex);
   result = static_cast<const std::string&>(this->GetBodyRacePrefix(job)) +
-           static_cast<const std::string&>(FormatOwnedString("\\머리통\\%s\\%s_%s.%s", sexName.c_str(), headName.c_str(), sexName.c_str(), g_equipmentResourceExtensions[type]));
+           static_cast<const std::string&>(
+             FormatOwnedString("\\머리통\\%s\\%s_%s.%s", sexName.c_str(), headName.c_str(), sexName.c_str(), g_equipmentResourceExtensions[type])
+           );
   return result;
 }
 
@@ -261,8 +257,56 @@ std::string CSession::GetHeadActName(int job, int sex, int* head) {
 // OFFSET: 0x00DDCDC0
 // FUNCTION: fn_23374
 std::string CSession::GetPlayerHeadActName() {
-  EquipmentResourceMgr* const mgr = g_equipmentResourceMgr;
+  CUIResourceMgr* const mgr = g_equipmentResourceMgr;
   return mgr->GetHeadName(0, this->GetDisplayJob(), this->GetCurrentSex(), &this->m_head);
+}
+
+// OFFSET: 0x00DDCE40
+// FUNCTION: fn_52441
+int CSession::BaseJobIndex(int category, int job) const {
+  if (category == 0) {
+    switch (job) {
+    case JT_NOVICE:
+      return 0;
+    case JT_SWORDMAN:
+      return 1;
+    case JT_MAGICIAN:
+      return 2;
+    case JT_ARCHER:
+      return 3;
+    case JT_ACOLYTE:
+      return 4;
+    case JT_MERCHANT:
+      return 5;
+    case JT_THIEF:
+      return 6;
+    case JT_SUPERNOVICE:
+      return 0;
+    case JT_NOVICE_H:
+      return 0;
+    default:
+      return 0;
+    }
+  } else {
+    switch (category) {
+    case 1:
+      return 0;
+    case 2:
+      return 1;
+    case 3:
+      return 2;
+    case 4:
+      return 3;
+    case 5:
+      return 4;
+    case 6:
+      return 5;
+    case 7:
+      return 6;
+    default:
+      return 0;
+    }
+  }
 }
 
 // OFFSET: 0x00DDCEF0
@@ -286,7 +330,7 @@ std::string CSession::GetHeadSprName(int job, int sex, int* head) {
 // OFFSET: 0x00DDD050
 // FUNCTION: fn_23378
 std::string CSession::GetPlayerHeadSprName() {
-  EquipmentResourceMgr* resources = g_equipmentResourceMgr;
+  CUIResourceMgr* resources = g_equipmentResourceMgr;
   const int sex = this->GetCurrentSex();
   const int job = this->GetDisplayJob();
   return resources->GetHeadName(1, job, sex, &this->m_head);

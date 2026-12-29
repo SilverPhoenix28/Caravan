@@ -2,10 +2,7 @@
 #define RAGNAROK_SOURCE_CONTENTS_EVENTS_SHOWRANKINGSCHEDULER_H
 
 #include "Contents/Schedule/Schedule.h"
-#include <cstddef>
-#include <cstdint>
 #include <map>
-#include <vector>
 
 struct RankingBoardStyle {
   /* 0000 */ const char* title;
@@ -27,16 +24,17 @@ std::map<int, RankingBoardStyle> RankingBoardStyles();
 
 class CShowRankingScheduler : public CSchedule {
 public:
-  __declspec(noinline) CShowRankingScheduler(const std::uint64_t& timestamp, const std::int64_t& interval, int scheduleType);
-  ~CShowRankingScheduler() override = default;
+  CShowRankingScheduler(const std::uint64_t& timestamp, const std::int64_t& interval, int scheduleType);
+  ~CShowRankingScheduler() override;
   void Process(const std::uint64_t& now) override;
 
-  __declspec(noinline) void SetData(const void* data);
+  void AddListedId(unsigned long id);
+  void SetData(const void* data);
   void Show();
 
   /* 0030 */ RankingData rankingData;
   /* 0088 */ std::int64_t delay = 0;
-  /* 0090 */ std::vector<std::uint32_t> rankingList;
+  /* 0090 */ std::vector<unsigned long> rankingList;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

@@ -2,14 +2,8 @@
 #define RAGNAROK_SOURCE_CONTENTS_SPRITES_SPRITELAYERDRAWING_H
 
 #include "Contents/Actors/RenderObject.h"
+#include "Contents/Sprites/SpriteLayerResources.h"
 #include "Render/Primitives/SpriteQuad.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <map>
-#include <string>
-#include <utility>
 
 enum SpriteBlendVariant : char {
   SPRITE_BLEND_CUSTOM_WEAPON = 1,
@@ -23,19 +17,6 @@ class CSprRes;
 struct ActionFrame;
 struct SpriteFrameCell;
 struct SpriteRleImage;
-
-struct SpriteLayerResources {
-  // INLINED
-  SpriteLayerResources() : sprite(nullptr), action(nullptr) {
-  }
-
-  // INLINED
-  SpriteLayerResources(CSprRes* sprite, CActRes* action) : sprite(sprite), action(action) {
-  }
-
-  /* 0000 */ CSprRes* sprite;
-  /* 0004 */ CActRes* action;
-};
 
 struct SpriteLayerCell {
   /* 0000 */ const SpriteRleImage* image;
@@ -67,8 +48,8 @@ public:
     int layer, const SpriteFrameCell* cell, int cellIndex, CSprRes* sprite, CActRes* action, const ActionFrame* frame,
     const SpriteRleImage* image, int animation, int frameIndex, bool replaced
   );
-  __declspec(noinline) std::pair<int, int> GetItemOffset(int layer);
-  __declspec(noinline) const std::uint32_t* GetPalette(int layer, CSprRes* sprite, CActRes* action);
+  std::pair<int, int> GetItemOffset(int layer);
+  const std::uint32_t* GetPalette(int layer, CSprRes* sprite, CActRes* action);
   __declspec(noinline) std::pair<bool, SpriteLayerResources> FindLayer(int layer);
   std::pair<bool, std::string> GetLayerSound(int layer, CActRes* action, int sound);
   void DrawLayer(
@@ -76,7 +57,11 @@ public:
   );
   void LoadLayers();
   void PrepareLayers();
+  bool ShouldDrawCell(
+    int layer, const SpriteFrameCell* cell, int cellIndex, SpriteLayerResources resources, const ActionFrame* frame, int animation, int frameIndex
+  ) const;
   bool ShouldDrawLayer(int layer) const;
+  int ResolveLayer(int index, bool& headDrawn, bool& swapped) const;
   std::pair<bool, const ActionFrame*> FindSyncedFrame(int layer, CActRes* action) const;
   int GetLayerBlend(int layer, std::uint32_t color) const;
   void DrawQueuedLayers();

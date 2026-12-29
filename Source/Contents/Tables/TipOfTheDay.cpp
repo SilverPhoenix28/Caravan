@@ -6,13 +6,10 @@
 #include "File/ResourcePath.h"
 #include "UI/Text/TextWrapping.h"
 
-#include <cstdio>
+#include "Network/TextEncoding.h"
 
 // GLOBAL: gl_24741
 CTipOfTheDay g_tipOfTheDay;
-
-// GLOBAL: gl_24740
-bool g_tipOfTheDayEnglish;
 
 // OFFSET: 0x00AE7760
 // FUNCTION: fn_18079
@@ -27,7 +24,7 @@ int CTipOfTheDay::Load() {
   if (g_serviceType == ServiceKorea) {
     fName = "tipOfTheday.txt";
   } else if (g_serviceType == ServiceUae) {
-    fName = g_tipOfTheDayEnglish ? "tipoftheday.txt" : "tipOfTheday_Eng.txt";
+    fName = g_windowMgr.tipOfTheDayEnglish ? "tipoftheday.txt" : "tipOfTheday_Eng.txt";
   } else {
     fName = g_serverLanguage->ServiceName("tipofday.txt");
 
@@ -113,14 +110,36 @@ StringList& CTipOfTheDay::GetTip(int index) {
   return this->m_tipList[index];
 }
 
-struct SubAE7C10 {
-  int a;
-  int b;
-  char c;
-  SubAE7C10();
-};
+// OFFSET: 0x009B45D0
+// FUNCTION: fn_13832
+void SplitTitle(const char* text, std::vector<std::string>& lines, int width) {
+  const char* current = text;
+  const char* end = current + std::char_traits<char>::length(current);
+  const char* limit = current + width;
+  const char* begin = current;
 
-// OFFSET: 0x00AE7C10
-// FUNCTION: fn_18080
-SubAE7C10::SubAE7C10() : a(0), b(0), c(0) {
+  while (current < end) {
+    if (current >= limit || *current == '\n') {
+      {
+        const std::string line(begin, current);
+        lines.push_back(line);
+      }
+      begin = current;
+      limit = current + width;
+    }
+
+    current = g_serverLanguage->NextChar(current, 0);
+  }
+}
+
+// OFFSET: 0x00AE7060
+// FUNCTION: fn_18065
+char* Lowercase(char* text) {
+  for (char* current = text; current < text + std::strlen(text); current = CharNextExA(static_cast<unsigned short>(g_textCodePage), current, 0)) {
+    if (*current > 0 && std::isupper(*current)) {
+      *current += 32;
+    }
+  }
+
+  return text;
 }

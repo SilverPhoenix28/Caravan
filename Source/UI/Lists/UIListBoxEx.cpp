@@ -1,18 +1,10 @@
-#include "Render/DeviceContext/DeviceContext.h"
-#include "UI/Window/UIEnums.h"
 #include "UI/Window/UIEnums.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/SkinPalette.h"
 #include "Contents/Skin/SkinMgr.h"
-#include "UI/Text/ColoredText.h"
-#include "UI/Lists/UIListBox.h"
 #include "UI/Lists/UIComboBoxEx.h"
-#include "UI/Lists/UIListBoxEx.h"
 #include "UI/Lists/UIScrollBar.h"
-
-#include <algorithm>
-#include <utility>
 
 // OFFSET: 0x0086CD40
 // FUNCTION: fn_11037
@@ -86,11 +78,13 @@ void UIComboBoxEx::Resize(int width, int height) {
 // OFFSET: 0x00897750
 // FUNCTION: fn_11533
 void UIListBoxEx::Resize(int width, int height) {
+  constexpr int scrollbarThickness = 12;
+  constexpr int scrollbarInset = scrollbarThickness + 1;
   UIWindow::Resize(width, height);
-  this->verticalBar->Resize(12, height);
-  this->verticalBar->Move((width - 13), 0);
-  this->horizontalBar->Resize((width - 13), 12);
-  this->horizontalBar->Move(0, (height - 13));
+  this->verticalBar->Resize(scrollbarThickness, height);
+  this->verticalBar->Move((width - scrollbarInset), 0);
+  this->horizontalBar->Resize((width - scrollbarInset), scrollbarThickness);
+  this->horizontalBar->Move(0, (height - scrollbarInset));
   this->Refresh();
 }
 
@@ -158,7 +152,7 @@ void UIListBoxEx::Paint() {
 
   const int first = this->topLine;
   const int visible = this->geometry.height / this->lineHeight - this->bottomMargin;
-  const unsigned end = std::min(static_cast<unsigned>(visible + first), static_cast<unsigned>(this->lines.size()));
+  const unsigned end = std::min<std::size_t>(static_cast<unsigned>(visible + first), this->lines.size());
 
   for (int index = first; index < static_cast<int>(end); ++index) {
     if (index == this->selected) {
@@ -169,7 +163,7 @@ void UIListBoxEx::Paint() {
     const int y = (index - first) * this->lineHeight;
     std::uint32_t color = this->lines[index].color;
     this->DrawColoredText(
-      x, y, this->lines[index].text.c_str(), static_cast<unsigned>(this->lines[index].text.size()), color, 0, 12, false
+      x, y, this->lines[index].text.c_str(), this->lines[index].text.size(), color, 0, 12, false
     );
   }
 }
@@ -177,7 +171,7 @@ void UIListBoxEx::Paint() {
 // OFFSET: 0x00898EB0
 // FUNCTION: fn_11553
 int UIListBoxEx::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
-  const int value = static_cast<int>(a);
+  const int value = a;
 
   switch (message) {
   case UM_SETCURITEM:
@@ -302,17 +296,16 @@ int UIListBoxEx::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
 // FUNCTION: fn_11353
 void UIComboBoxEx2::Paint() {
   this->ClearSurface(0xC59582u);
-  auto& geometryRef = this->geometry;
-  this->FillRegion(1, 1, (geometryRef.width - 2), (geometryRef.height - 2), 0xFCF4F0u);
+  this->FillRegion(1, 1, (this->geometry.width - 2), (this->geometry.height - 2), 0xFCF4F0u);
 
   const int firstItem = this->topLine;
-  const int end = static_cast<int>(std::min(
-    static_cast<unsigned>((firstItem + (geometryRef.height / this->lineHeight - this->bottomMargin))), static_cast<unsigned>(this->lines.size())
+  const int end = static_cast<int>(std::min<std::size_t>(
+    static_cast<unsigned>((firstItem + (this->geometry.height / this->lineHeight - this->bottomMargin))), this->lines.size()
   ));
 
   for (int row = firstItem; row < end; ++row) {
     if (row == this->selected) {
-      this->FillRegion(3, this->lineHeight * (row - firstItem) + 1, geometryRef.width - 6, this->lineHeight - 2, 0xF8D5C4u);
+      this->FillRegion(3, this->lineHeight * (row - firstItem) + 1, this->geometry.width - 6, this->lineHeight - 2, 0xF8D5C4u);
     }
   }
 
@@ -321,7 +314,7 @@ void UIComboBoxEx2::Paint() {
       this->DrawTextAt(3 - this->horizontalOffset, this->lineHeight * (row - firstItem) + 2, lines[row].text.c_str(), 0, 0, 12, lines[row].color, 0, 0);
     } else if (this->alignment == 1) {
       const int x = static_cast<int>(
-        static_cast<float>(geometryRef.width) * 0.5f -
+        static_cast<float>(this->geometry.width) * 0.5f -
         static_cast<float>(this->TextWidth(lines[row].text.c_str(), 0, 0, 12, 0, 0)) * 0.5f
       );
       this->DrawTextAt(x, this->lineHeight * (row - firstItem) + 2, lines[row].text.c_str(), 0, 0, 12, lines[std::move(row)].color, 0, 0);
@@ -331,4 +324,75 @@ void UIComboBoxEx2::Paint() {
   if (this->parent) {
     this->parent->Invalidate();
   }
+}
+
+// OFFSET: 0x0088B120
+// FUNCTION: fn_11362
+void UIItemStoreComboBox::Paint() {
+  char path[260];
+  const int first = this->topLine;
+  const unsigned end = std::min<std::size_t>(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first),
+    this->lines.size());
+
+  for (int index = first; index < static_cast<int>(end); ++index) {
+    if (index == this->selected) {
+      if (!this->pink) {
+        std::sprintf(path, "유저인터페이스\\basic_interface\\combobox_blue%d.bmp", this->selected);
+      } else if (this->pink == true) {
+        std::sprintf(path, "유저인터페이스\\basic_interface\\combobox_pink%d.bmp", this->selected);
+      }
+
+      CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
+      this->DrawBitmap(0, 0, bitmap, false);
+    }
+  }
+
+  for (int index = first; index < static_cast<int>(end); ++index) {
+    this->DrawTextAt(3 - this->horizontalOffset, (index - first) * this->lineHeight + 2, this->lines[index].text.c_str(), 0,
+      0, 12, this->lines[index].color, 0, 0
+    );
+  }
+
+  this->Invalidate();
+}
+
+// OFFSET: 0x0088A360
+// FUNCTION: fn_11354
+void UIComboBoxEx::Paint() {
+  unsigned red, green, blue;
+  g_skinInfo.PaletteChannels(6, 6, red, green, blue);
+  this->ClearSurface(RGB(red, green, blue));
+  g_skinInfo.PaletteChannels(2, 2, red, green, blue);
+  this->FillRegion(1, 1, (this->geometry.width - 2), (this->geometry.height - 2), RGB(red, green, blue));
+
+  auto* leftUp = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\sysboxs_lu.bmp")));
+  this->DrawBitmap(0, 0, leftUp, false);
+  auto* leftDown = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\sysboxs_ld.bmp")));
+  this->DrawBitmap(0, (this->geometry.height - leftDown->image.height), leftDown, false);
+  auto* rightUp = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\sysboxs_ru.bmp")));
+  this->DrawBitmap((this->geometry.width - rightUp->image.width), 0, rightUp, false);
+  auto* rightDown = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\sysboxs_rd.bmp")));
+  this->DrawBitmap(
+    (this->geometry.width - rightDown->image.width), (this->geometry.height - rightDown->image.height), rightDown, false
+  );
+
+  const int top = this->topLine;
+  const int end = static_cast<int>(std::min<std::size_t>(
+    static_cast<unsigned>((top + (this->geometry.height / this->lineHeight - this->bottomMargin))), this->lines.size()
+  ));
+
+  for (int row = top; row < end; ++row) {
+    if (row == this->selected) {
+      g_skinInfo.PaletteChannels(6, 2, red, green, blue);
+      this->FillRegion(3, ((this->lineHeight * (row - top)) + 1), (this->geometry.width - 6), (this->lineHeight - 2), RGB(red, green, blue));
+    }
+    this->DrawTextAt(3 - this->horizontalOffset, this->lineHeight * (row - top) + 2, this->lines[row].text.c_str(), 0, 0, 12, this->lines[row].color, 0, 0);
+  }
+
+  if (this->verticalOverflow != 0) {
+    g_skinInfo.PaletteChannels(2, 2, red, green, blue);
+    this->FillRegion((this->geometry.width - 16), 0, 16, this->geometry.height, RGB(red, green, blue));
+  }
+
+  this->parent->Invalidate();
 }

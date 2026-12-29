@@ -3,7 +3,6 @@
 
 #include "Render/Primitives/RenderPrimitive.h"
 
-#include <cstddef>
 #include <map>
 
 struct CooldownEdge {
@@ -32,7 +31,6 @@ struct CooldownState {
   CooldownState(int slot, int x, int y, std::uint32_t duration, std::uint32_t start, std::uint32_t elapsed, int reverse);
   CooldownState(const CooldownState& other);
   ~CooldownState();
-  void ClearEdges() noexcept;
   void AddEdge(unsigned segment, float origin, int radius, unsigned char increasing);
   float EdgePosition(float origin, int radius, unsigned char increasing) const;
   void UpdateSegment(std::uint32_t progress);

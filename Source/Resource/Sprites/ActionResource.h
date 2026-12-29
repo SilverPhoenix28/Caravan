@@ -4,9 +4,9 @@
 #include "Render/Textures/SpritePixels.h"
 #include "Resource/Resource.h"
 
-#include <cstddef>
 #include <string>
 #include <vector>
+#include <windows.h>
 
 class ResourceBytes;
 class ResourceMgr;
@@ -18,7 +18,8 @@ struct ActionAnchor {
 };
 
 struct ActionFrame {
-  /* 0000 */ std::int32_t rangeBounds[8];
+  /* 0000 */ RECT range1;
+  /* 0010 */ RECT range2;
   /* 0020 */ std::vector<SpriteFrameCell> cells;
   /* 002C */ int cellCount;
   /* 0030 */ int sound;
@@ -27,28 +28,37 @@ struct ActionFrame {
 
   // OFFSET: 0x00746150
   // FUNCTION: fn_07769
-  ActionFrame() {}
+  ActionFrame() noexcept = default;
   void InitializeCells(unsigned cellCount);
   const SpriteFrameCell& Cell(unsigned index) const;
+  // INLINED
+  int CellCount() const {
+    return this->cells.size();
+  }
 };
 
 struct ActionAnimation {
   /* 0000 */ std::vector<ActionFrame> frames;
+
+  const ActionFrame& Frame(unsigned frame) const;
 };
 
 class CActRes : public CRes {
 public:
   CActRes();
   CActRes(const char* extension, const char* prefix);
-  ~CActRes() override;
   CActRes* Create() override;
   bool Load(const char* name) override;
   void Unload() override;
   void InitializeAnimations(unsigned animationCount);
   void ReCalcClipXY(SpriteFrameCell* cell, int width, int height, int doubleWidth, int doubleHeight);
-  const std::vector<ActionFrame>& Animation(unsigned index) const;
+  const ActionAnimation& Animation(unsigned index) const;
   const ActionFrame& Frame(unsigned animation, unsigned frame) const;
-  unsigned FrameCount(unsigned animation) const;
+  int FrameCount(unsigned animation) const;
+  // INLINED
+  int AnimationCount() const {
+    return this->animations.size();
+  }
   float Speed(unsigned index) const;
   const char* Sound(unsigned index) const;
   /* 0110 */ std::vector<ActionAnimation> animations;

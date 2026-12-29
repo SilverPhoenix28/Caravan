@@ -4,14 +4,11 @@
 #include "UI/Window/FrameSkin.h"
 #include "UI/Lists/UIListBoxTemplate.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <string>
-
 namespace EquipmentPropertiesWnd {
 class CUIItemEquipmentPropertiesLine : public CUIListItem {
 public:
-  __declspec(noinline) CUIItemEquipmentPropertiesLine();
+  CUIItemEquipmentPropertiesLine();
+  ~CUIItemEquipmentPropertiesLine() override;
 
   /* 00E8 */ CUIStaticText* labelText;
   /* 00EC */ CUIStaticText* valueText;
@@ -63,15 +60,7 @@ public:
 template <>
 CUIListBoxEx<EquipmentPropertiesWnd::CUIItemEquipmentPropertiesLine, std::string>::CUIListBoxEx();
 template <>
-CUIListBoxEx<EquipmentPropertiesWnd::CUIItemEquipmentPropertiesLine, std::string>::~CUIListBoxEx();
-template <>
 void CUIListBoxEx<EquipmentPropertiesWnd::CUIItemEquipmentPropertiesLine, std::string>::OnCreate(int width, int height);
-template <>
-void CUIListBoxEx<EquipmentPropertiesWnd::CUIItemEquipmentPropertiesLine, std::string>::AddNewItem();
-template <>
-void CUIListBoxEx<EquipmentPropertiesWnd::CUIItemEquipmentPropertiesLine, std::string>::Resize(int width, int height);
-template <>
-void CUIListBoxEx<EquipmentPropertiesWnd::CUIItemEquipmentPropertiesLine, std::string>::LoadSkin(bool resolveSkin);
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(EquipmentPropertiesWnd::CUIItemEquipmentPropertiesLine) == 0xF8);

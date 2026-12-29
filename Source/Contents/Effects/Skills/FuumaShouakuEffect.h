@@ -2,16 +2,13 @@
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_FUUMASHOUAKUEFFECT_H
 
 #include "Contents/Effects/Core/Effect.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
 
 class CEZ2STRParticle;
 
 class CFuumaShouakuEffect : public CEffect {
 public:
   CFuumaShouakuEffect();
-  __declspec(noinline) ~CFuumaShouakuEffect() override;
+  ~CFuumaShouakuEffect() override;
 
   void Open() override;
   void OnProcess() override;

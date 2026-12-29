@@ -5,13 +5,6 @@
 #include "Script/LuaInstance.h"
 #include "Utility/Singleton.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <map>
-#include <string>
-#include <utility>
-#include <vector>
-
 enum ReputeVisibility : std::int64_t {
   REPUTE_VISIBLE = 0,
   REPUTE_HIDDEN = 1,
@@ -47,6 +40,7 @@ class CReputeMgr : public Singleton<CReputeMgr> {
   friend class UIReputeWnd;
 
 public:
+  ~CReputeMgr() override;
   CReputeMgr();
   std::vector<std::string> GetGroupNames() const;
   std::vector<const ReputeInfo*> GetGroupReputes(const std::string& groupName) const;

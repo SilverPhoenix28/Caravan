@@ -6,10 +6,6 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstdio>
-#include <cstring>
 
 // OFFSET: 0x006FEA20
 // FUNCTION: fn_06954
@@ -19,12 +15,12 @@ CEvilsPawEffect::CEvilsPawEffect()
 
 // OFFSET: 0x006FEB10
 // FUNCTION: fn_46141
-__declspec(noinline) CEvilsPawEffect::~CEvilsPawEffect() {
+CEvilsPawEffect::~CEvilsPawEffect() {
 }
 
 // OFFSET: 0x006FEC10
 // FUNCTION: fn_46142
-__forceinline void CEvilsPawEffect::AddParticle() {
+inline void CEvilsPawEffect::AddParticle() {
   CParticle* particle = CreateParticle(&this->positionVector, 5);
   if (!particle) {
     return;
@@ -63,7 +59,7 @@ void CEvilsPawEffect::Open() {
 
 // OFFSET: 0x006FEF50
 // FUNCTION: fn_46143
-__forceinline void CEvilsPawEffect::InitializeParticle(CParticle* particle) {
+inline void CEvilsPawEffect::InitializeParticle(CParticle* particle) {
   particle->SetColor(255, 255, 255);
   particle->alpha = 255;
   particle->scale = static_cast<float>(this->size);
@@ -90,7 +86,7 @@ bool CEvilsPawEffect::IsAlive() {
 }
 
 // INLINED
-static __forceinline vector3d Sum(const vector3d& left, const vector3d& right) {
+static inline vector3d Sum(const vector3d& left, const vector3d& right) {
   return vector3d{left.x + right.x, left.y + right.y, left.z + right.z};
 }
 
@@ -99,10 +95,7 @@ static __forceinline vector3d Sum(const vector3d& left, const vector3d& right) {
 void CEvilsPawEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    (*it)->position = this->positionVector;
     this->UpdateParticle(particle);
     ++particle->elapsedFrames;
   }
@@ -126,14 +119,14 @@ void CEvilsPawEffect::UpdateParticle(CParticle* particle) {
   particle->SetTexture(this->textures[this->textureIndex].c_str());
 
   matrix rotation;
-  std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+  rotation.Identity();
   rotation.MakeZRotation(3.141592f);
   const CView* view = g_modeMgr.GetGameMode()->camera;
   rotation.AppendXRotation(view->camera.pitch / 180.0f * 3.141592f);
 
   const float size = particle->scale;
   matrix scale;
-  std::memcpy(scale.values, g_identityMatrix, sizeof(scale.values));
+  scale.Identity();
   scale.SetScale(size, size, 1.0f);
 
   matrix result;
@@ -152,7 +145,7 @@ void CEvilsPawEffect::Render() {
 
 // OFFSET: 0x006FF440
 // FUNCTION: fn_46284
-__forceinline void CEvilsPawEffect::RenderParticle(CParticle* particle) {
+inline void CEvilsPawEffect::RenderParticle(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }

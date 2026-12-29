@@ -1,4 +1,3 @@
-#include "UI/Window/WindowId.h"
 #include "Contents/Effects/Core/EffectMessageId.h"
 #include "Script/LuaScript.h"
 #include "Archive/PakRegistry.h"
@@ -11,43 +10,34 @@
 #include "Contents/Effects/Particles/EmitterEffect.h"
 #include "Contents/Effects/Skills/EvilsPawEffect.h"
 #include "Contents/Effects/Skills/WindEffect.h"
-#include "Contents/Hotkeys/HotkeyInfo.h"
 #include "Contents/Skills/SkillTreeScript.h"
 #include "File/File.h"
 #include "File/ResourcePath.h"
 #include "Script/LuaFileOperations.h"
+#include "Script/MiniMapPosition.h"
 #include "UI/CashShop/UICashShopWnd.h"
 #include "UI/Chat/UINewChatWnd.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/GameSettings/TalkType.h"
 #include "UI/Events/UICheckAttendanceWnd.h"
 #include "UI/Items/UILapineScrollBar.h"
 #include "UI/Items/UILapineUpgradeBoxWnd.h"
-#include "UI/Window/UIWindowMgr.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 extern "C" {
 #include <lauxlib.h>
 #include <lualib.h>
 }
 
-#include <algorithm>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <map>
-#include <string>
-#include <utility>
-#include <vector>
-#include <windows.h>
-#if defined(RODECOMP_PORT)
-#include "features/CaravanHooks.h"
-#endif
+// OFFSET: 0x0047F5D0
+// FUNCTION: fn_48390
+// GLOBAL: gl_24913
+std::map<std::string, MiniMapPosition> g_exceptionMiniMapPosList;
 
-// OFFSET: 0x00910BE0
-// FUNCTION: fn_12509
-SubChatWndInfo::SubChatWndInfo() noexcept {
-}
+// OFFSET: 0x0047F630
+// FUNCTION: fn_48391
+// GLOBAL: gl_24914
+std::map<std::string, std::vector<std::string>> g_kafraServiceMapList;
 
 // OFFSET: 0x00914AD0
 // FUNCTION: fn_12545
@@ -62,24 +52,6 @@ SubChatWndInfo& SubChatWndInfo::operator=(const SubChatWndInfo& other) {
   this->height = other.height;
   return *this;
 }
-
-struct MiniMapPosition {
-  MiniMapPosition() {
-  }
-
-  /* 0000 */ float x;
-  /* 0004 */ float y;
-};
-
-// OFFSET: 0x0047F5D0
-// FUNCTION: fn_48390
-// GLOBAL: gl_24913
-std::map<std::string, MiniMapPosition> g_exceptionMiniMapPosList;
-
-// OFFSET: 0x0047F630
-// FUNCTION: fn_48391
-// GLOBAL: gl_24914
-std::map<std::string, std::vector<std::string>> g_kafraServiceMapList;
 
 // OFFSET: 0x00AFC8B0
 // FUNCTION: fn_18325
@@ -168,20 +140,12 @@ int SetSubChatWndOption(lua_State* state) {
   return 1;
 }
 
-// INLINED
-static CGameSettingsMgr* GameSettingsInstance() {
-  if (Singleton<CGameSettingsMgr>::s_instance == nullptr) {
-    Singleton<CGameSettingsMgr>::s_instance = new (std::nothrow) CGameSettingsMgr;
-  }
-  return Singleton<CGameSettingsMgr>::s_instance;
-}
-
 // OFFSET: 0x00AFF020
 // FUNCTION: fn_18351
 int SetCmdOnOffList(lua_State* state) {
   const char* name = luaL_checkstring(state, 1);
   const bool enabled = luaL_checknumber(state, 2) != 0.0;
-  GameSettingsInstance();
+  CGameSettingsMgr::GetInstance();
   const int optionId = SetOption(name, enabled);
   if (optionId != TT_UNKNOWN) {
     if (optionId == TT_MIN_EFFECT_ON_OFF) {
@@ -196,7 +160,7 @@ int SetCmdOnOffList(lua_State* state) {
 // FUNCTION: fn_18350
 int GetCmdOnOffValue(lua_State* state) {
   const char* name = luaL_checkstring(state, 1);
-  GameSettingsInstance();
+  CGameSettingsMgr::GetInstance();
   const auto option = FindServiceOption(name);
   lua_pushnumber(state, option.first != 3 ? static_cast<double>(option.second != 0) : -1.0);
   return 1;
@@ -351,7 +315,7 @@ int SetEmitterInfo(lua_State* state) {
 // OFFSET: 0x00B80640
 // FUNCTION: fn_19251
 int SetMagicFloorInfo(lua_State* state) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   const int index = static_cast<int>(luaL_checknumber(state, 1));
   const double value = luaL_checknumber(state, 2);
   CEffect* effect = effects->At(EF_MAGIC_FLOOR, static_cast<unsigned>(index));
@@ -413,7 +377,7 @@ int SetMagicFloorInfo(lua_State* state) {
 // OFFSET: 0x00B804E0
 // FUNCTION: fn_19250
 int SetEvilsPawInfo(lua_State* state) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   const int index = static_cast<int>(luaL_checknumber(state, 1));
   const double key = luaL_checknumber(state, 2);
   CEvilsPawEffect* effect = static_cast<CEvilsPawEffect*>(effects->At(EF_EVILS_PAW, static_cast<unsigned>(index)));
@@ -448,7 +412,7 @@ int SetEvilsPawInfo(lua_State* state) {
 // OFFSET: 0x00B807E0
 // FUNCTION: fn_19252
 int SetOtherEffectInfo(lua_State* state) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   const int id = static_cast<int>(luaL_checknumber(state, 1));
   const int index = static_cast<int>(luaL_checknumber(state, 2));
   CEffect* effect = effects->At(id, static_cast<unsigned>(index));
@@ -624,7 +588,7 @@ int SetAnimatedEmitterInfo(lua_State* state) {
 // OFFSET: 0x00B7FE50
 // FUNCTION: fn_19248
 int SetEZ2STRInfo(lua_State* state) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   const int index = static_cast<int>(luaL_checknumber(state, 1));
   const int key = static_cast<int>(luaL_checknumber(state, 2));
   CEffect* effect = effects->At(EF_NEW_RANGEDATTACK, static_cast<unsigned>(index));
@@ -635,7 +599,7 @@ int SetEZ2STRInfo(lua_State* state) {
   switch (key) {
   case MSG_SET_STR_FILENAME: {
     std::string name = luaL_checkstring(state, 3);
-    effect->SetResource(reinterpret_cast<std::intptr_t>(name.c_str()));
+    effect->SetResource(name.c_str());
     break;
   }
   case MSG_SET_RENDER_FLAG: {
@@ -662,7 +626,7 @@ int SetEZ2STRInfo(lua_State* state) {
 // OFFSET: 0x00B80990
 // FUNCTION: fn_19253
 int SetWindEffectInfo(lua_State* state) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   const int index = static_cast<int>(luaL_checknumber(state, 1));
   const double key = luaL_checknumber(state, 2);
   CWindEffect* effect = static_cast<CWindEffect*>(effects->At(EF_WIND_EFFECT, static_cast<unsigned>(index)));
@@ -874,13 +838,6 @@ int AddItmeToExceptionMiniMapPosList(lua_State* state) {
   return 0;
 }
 
-// OFFSET: 0x00933CB0
-// FUNCTION: fn_12736
-__declspec(noinline) void RegisterLuaKafraServiceMaps(lua_State* state) {
-  lua_register(state, "AddItmeTokafraServiceMapList", AddItmeTokafraServiceMapList);
-  lua_register(state, "AddItmeToExceptionMiniMapPosList", AddItmeToExceptionMiniMapPosList);
-}
-
 // OFFSET: 0x00AFC830
 // FUNCTION: fn_18323
 LuaScript::LuaScript() : m_state(nullptr) {
@@ -940,10 +897,7 @@ void LuaScript::Register() {
 // OFFSET: 0x00AFDDD0
 // FUNCTION: fn_18337
 void LuaScript::Open() {
-  if (this->m_state) {
-    lua_close(this->m_state);
-    this->m_state = nullptr;
-  }
+  this->Close();
 
   this->m_state = luaL_newstate();
   if (!this->m_state) {
@@ -1222,6 +1176,31 @@ endwhile:
   return true;
 }
 
+// OFFSET: 0x00AFD1B0
+// FUNCTION: fn_51851
+void LuaScript::ClearStack() {
+  if (this->m_state) {
+    lua_settop(this->m_state, 0);
+  }
+}
+
+// OFFSET: 0x00AFD240
+// FUNCTION: fn_51852
+bool LuaScript::GlobalBoolean(const char* name) {
+  if (!this->m_state) {
+    return false;
+  }
+
+  lua_getglobal(this->m_state, name);
+  if (!lua_isboolean(this->m_state, -1)) {
+    return false;
+  }
+
+  const bool value = lua_toboolean(this->m_state, -1) != 0;
+  lua_pop(this->m_state, 1);
+  return value;
+}
+
 // OFFSET: 0x00AFD2A0
 // FUNCTION: fn_18329
 int LuaScript::GlobalInteger(const char* name) {
@@ -1348,28 +1327,38 @@ std::string LuaScript::TableString(std::string table, int keyType, const void* k
   return value;
 }
 
-// OFFSET: 0x00A91200
-// FUNCTION: fn_17157
-int UIWindowMgr::GetHotkeyBehavior() {
-  int behavior = -1;
-  const std::int64_t mode = g_session.m_options.Get(10);
-  g_session.m_hotkeyScript->Call("GetBehaviorOfHotKey2", "ddd>d", static_cast<int>(mode), this->keyCode, this->modifierKey, &behavior);
-  if (behavior != -1) {
-    return behavior;
-  }
+// OFFSET: 0x00AFDBF0
+// FUNCTION: fn_51853
+bool LuaScript::HasTable(int keyType, const void* key) {
+  if (this->m_state) {
+    if (keyType == LUA_TABLE_KEY_INTEGER) {
+      lua_pushnumber(this->m_state, reinterpret_cast<std::intptr_t>(key));
+    } else if (keyType == LUA_TABLE_KEY_STRING) {
+      lua_pushstring(this->m_state, static_cast<const char*>(key));
+    }
 
-  if (this->modifierKey == VK_SHIFT && !g_windowMgr.inputSuggestionsEnabled) {
-    UIWindow* parent = this->hoverWindow ? this->hoverWindow->parent : nullptr;
-    if (!parent || parent == this->chatWnd || parent->geometry.visible == 0) {
-      const int count = g_session.HotkeyCount(0);
-      for (int index = 0; index < count; ++index) {
-        const HotkeyInfo hotkey = g_session.GetHotkeyInfo(0, index);
-        if (hotkey.key1 == this->keyCode && g_session.m_shortcutSlots[index].enabled != 0) {
-          return index;
-        }
-      }
+    lua_gettable(this->m_state, -2);
+    if (lua_type(this->m_state, -1) == LUA_TTABLE) {
+      return true;
     }
   }
 
-  return -1;
+  return false;
+}
+
+// OFFSET: 0x00AFDE10
+// FUNCTION: fn_51854
+lua_State* LuaScript::CreateThread(int* reference) {
+  lua_State* state = this->m_state;
+  if (!state) {
+    state = luaL_newstate();
+  }
+
+  lua_State* thread = lua_newthread(state);
+  if (!thread) {
+    return nullptr;
+  }
+
+  *reference = luaL_ref(this->m_state, LUA_REGISTRYINDEX);
+  return thread;
 }

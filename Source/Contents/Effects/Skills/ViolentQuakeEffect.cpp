@@ -6,28 +6,17 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
 #include "Utility/Text/FormatString.h"
-
-#include <algorithm>
-#include <cstdlib>
-#include <string>
 
 namespace {
 // INLINED
-__forceinline bool IsParticleActive(const CEZ2STRParticle* particle) {
+bool IsParticleActive(const CEZ2STRParticle* particle) {
   if (0.0f == particle->life) {
     return true;
   }
   return particle->life * 60.0f > static_cast<float>(particle->elapsedFrames);
 }
 
-// INLINED
-__forceinline vector3d TransformPoint(const matrix& transform, const vector3d point) {
-  return vector3d{point.y * transform.values[3] + point.x * transform.values[0] + point.z * transform.values[6] + transform.values[9],
-                  point.y * transform.values[4] + point.x * transform.values[1] + point.z * transform.values[7] + transform.values[10],
-                  point.y * transform.values[5] + point.x * transform.values[2] + point.z * transform.values[8] + transform.values[11]};
-}
 }
 
 // OFFSET: 0x0072F4E0
@@ -37,7 +26,7 @@ CViolentQuakeEffect::CViolentQuakeEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x0072F560
 // FUNCTION: fn_46234
-__declspec(noinline) CViolentQuakeEffect::~CViolentQuakeEffect() {
+CViolentQuakeEffect::~CViolentQuakeEffect() {
 }
 
 // OFFSET: 0x0072F640
@@ -84,7 +73,7 @@ void CViolentQuakeEffect::Close() {
 
 // OFFSET: 0x0072FAA0
 // FUNCTION: fn_46235
-__forceinline void CViolentQuakeEffect::InitViolentQuake() {
+void CViolentQuakeEffect::InitViolentQuake() {
   CEZ2STRParticle* emitter = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(&this->positionVector, 5));
   const int roll = rand() % 3;
   emitter->Load(FormatOwnedString("violentquake\\violentquake\\violentquake_%02d.str", (roll >= 0 ? roll : 0) + 1));
@@ -122,16 +111,17 @@ bool CViolentQuakeEffect::IsAlive() {
 
 // OFFSET: 0x0072FF90
 // FUNCTION: fn_46236
-__forceinline void CViolentQuakeEffect::ProcessEmitter(CEZ2STRParticle* emitter) {
+void CViolentQuakeEffect::ProcessEmitter(CEZ2STRParticle* emitter) {
   if (emitter) {
-    const vector3d origin = this->positionVector;
+    const vector3d position = this->positionVector;
     const matrix& view = g_modeMgr.GetGameMode()->camera->frame.view;
-    vector3d viewPos{view.values[0] * origin.x + view.values[3] * origin.y + view.values[6] * origin.z + view.values[9],
-                     view.values[1] * origin.x + view.values[4] * origin.y + view.values[7] * origin.z + view.values[10],
-                     view.values[2] * origin.x + view.values[5] * origin.y + view.values[8] * origin.z + view.values[11]};
+    vector3d viewPosition;
+    viewPosition.MatrixMult(position, view);
     const matrix& inverse = g_modeMgr.GetGameMode()->camera->frame.inverse;
-    viewPos += vector3d{emitter->offsetX, emitter->offsetY, emitter->offsetZ};
-    emitter->position = TransformPoint(inverse, viewPos);
+    viewPosition += vector3d(emitter->offsetX, emitter->offsetY, emitter->offsetZ);
+    vector3d worldPosition;
+    worldPosition.MatrixMult(viewPosition, inverse);
+    emitter->position = worldPosition;
     emitter->Process(0.0f, 0.0f, 0.0f);
   }
 }
@@ -139,15 +129,14 @@ __forceinline void CViolentQuakeEffect::ProcessEmitter(CEZ2STRParticle* emitter)
 // OFFSET: 0x0072FD60
 // FUNCTION: fn_07535
 void CViolentQuakeEffect::OnProcess() {
-  auto& emittersRef = this->emitters;
-  for (auto it = emittersRef.begin(); it != emittersRef.end(); ++it) {
+  for (auto it = this->emitters.begin(); it != this->emitters.end(); ++it) {
     this->ProcessEmitter(*it);
   }
 }
 
 // OFFSET: 0x007301E0
 // FUNCTION: fn_46237
-__forceinline void CViolentQuakeEffect::RenderEmitter(CEZ2STRParticle* emitter) {
+void CViolentQuakeEffect::RenderEmitter(CEZ2STRParticle* emitter) {
   if (emitter) {
     emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }

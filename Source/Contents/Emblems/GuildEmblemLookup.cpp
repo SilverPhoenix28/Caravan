@@ -1,5 +1,6 @@
 #include "Client/Application/Launcher.h"
-#include "Client/Replay/Replay.h"
+#include "Client/Mode/CGameMode.h"
+#include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Emblems/GuildEmblemReqBundle.h"
 #include "Contents/Guild/GuildMgr.h"
@@ -7,13 +8,11 @@
 #include "Resource/ResourceMgr.h"
 #include "Utility/Text/FormatString.h"
 
-#include <cstdio>
 #include <direct.h>
 #include <io.h>
-#include <list>
 #include <sstream>
-#include <sys/stat.h>
 #include <zlib.h>
+#include "UI/Window/WindowManagerWindows.h"
 
 // OFFSET: 0x0065E450
 // FUNCTION: fn_05174
@@ -25,7 +24,7 @@ std::string CGuildMgr::GetEmblemFilename(std::uint32_t guildId) {
 
   std::string filename = this->EmblemFilename(guildId, found->second.m_emblemVersion);
   if (!ResourceMgr::Instance().Load(filename) && g_replayAnimationScaling == 0) {
-    this->m_reqBundle->Add(guildId, this->GetEmblemVersion(guildId));
+    this->RequestEmblem(guildId);
   }
 
   return filename;
@@ -39,6 +38,12 @@ int CGuildMgr::GetEmblemVersion(std::uint32_t guildId) const {
     return 0;
   }
   return it->second.m_emblemVersion;
+}
+
+// OFFSET: 0x0065E690
+// FUNCTION: fn_50995
+void CGuildMgr::RequestEmblem(std::uint32_t guildId) {
+  this->m_reqBundle->Add(guildId, this->GetEmblemVersion(guildId));
 }
 
 // OFFSET: 0x0065E890
@@ -56,7 +61,7 @@ void CGuildMgr::StoreEmblem(const void* bytes, std::uint32_t size, std::uint32_t
 
     {
       std::stringstream stream;
-      stream << g_session.m_accountName << "_" << guild << "_*.ebm";
+      stream << g_session.m_worldName << "_" << guild << "_*.ebm";
       std::string path = stream.str();
       std::list<std::string> names;
       EnumerateFileNames(names, directory.c_str(), path.c_str());
@@ -88,8 +93,22 @@ void CGuildMgr::StoreEmblem(const void* bytes, std::uint32_t size, std::uint32_t
 // FUNCTION: fn_05178
 std::string CGuildMgr::EmblemFilename(std::uint32_t guild, std::uint32_t revision) const {
   std::stringstream name;
-  name << g_session.m_accountName << "_" << guild << "_" << (revision + 0x7FFFFFFFu) << ".ebm";
+  name << g_session.m_worldName << "_" << guild << "_" << (revision + 0x7FFFFFFFu) << ".ebm";
   return name.str();
+}
+
+// OFFSET: 0x0065EE50
+// FUNCTION: fn_05180
+void CGuildMgr::RefreshEmblem(std::uint32_t guild) {
+  if (g_modeMgr.GetGameMode()) {
+    g_modeMgr.GetGameMode()->RefreshNotificationWindows(guild);
+  }
+
+  UIWindow* window = g_windowMgr.LookupWindow(WID_GUILDINFOMANAGEWND);
+
+  if (window) {
+    window->Invalidate();
+  }
 }
 
 // OFFSET: 0x0065EEA0

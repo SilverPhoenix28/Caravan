@@ -1,7 +1,6 @@
 #ifndef RAGNAROK_SOURCE_UTILITY_THREADING_CONCURRENCYRESOURCEMANAGER_H
 #define RAGNAROK_SOURCE_UTILITY_THREADING_CONCURRENCYRESOURCEMANAGER_H
 
-#include <cstdint>
 #include <map>
 #include <windows.h>
 #include <mmiscapi2.h>
@@ -9,13 +8,12 @@
 struct TimerLock : CRITICAL_SECTION {
   /* 0018 */ std::uint32_t initialized;
 
-  __declspec(nothrow) TimerLock();
+  TimerLock();
   ~TimerLock();
 };
 
 // INLINED
-inline TimerLock::TimerLock() {
-  this->initialized = 0;
+inline TimerLock::TimerLock() : initialized(0) {
   InitializeCriticalSection(this);
   this->initialized = 1;
 }
@@ -45,7 +43,7 @@ inline ScopedTimerLock::ScopedTimerLock(TimerLock* lock) : m_lock(lock), m_owned
 
 // INLINED
 inline ScopedTimerLock::~ScopedTimerLock() {
-  if (this->m_lock->initialized != 0) {
+  if (this->m_owned && this->m_lock->initialized != 0) {
     LeaveCriticalSection(this->m_lock);
   }
 }
@@ -91,10 +89,10 @@ namespace Concurrency {
       /* 0028 */ MEMORY_BASIC_INFORMATION regionInfo;
 
       Resource(int mode);
-      void sub_E88720();
-      void sub_E8BAF0();
-      void sub_E8CF10();
-      BOOL sub_E90560();
+      void RestoreChecksum();
+      void Protect();
+      void Relocate();
+      BOOL Unprotect();
     };
 
     class ResourceManager {
@@ -104,27 +102,31 @@ namespace Concurrency {
       /* 000C */ MMRESULT timer;
 
       ResourceManager();
-      void sub_E903F0(unsigned int key, Resource* resource);
+      void AddResource(unsigned int key, Resource* resource);
     };
 
   }
 }
 
 #if defined(_WIN32) && !defined(_WIN64)
-static_assert(sizeof(TimerLock) == 0x1C);
-static_assert(sizeof(LogWriter) == 0x1448);
-static_assert(sizeof(Concurrency::details::Resource) == 0x44);
-static_assert(sizeof(Concurrency::details::ResourceManager) == 0x10);
+static_assert(sizeof(TimerLock) == 0x1C, "");
+static_assert(sizeof(LogWriter) == 0x1448, "");
+static_assert(sizeof(Concurrency::details::Resource) == 0x44, "");
+static_assert(sizeof(Concurrency::details::ResourceManager) == 0x10, "");
 #endif
 
 extern LogContext* g_logContext;
+extern Concurrency::details::ResourceManager* g_resourceState;
+extern char g_versionLogMessage[28];
 
 void CALLBACK fptc(UINT timerId, UINT message, DWORD_PTR user, DWORD_PTR reserved1, DWORD_PTR reserved2);
 
-TimerLock* sub_E94520();
-char* sub_E939D0(char* text);
-char* sub_E93D70(char* text);
-bool sub_E916F0(LogWriter* writer, const char* format, ...);
-void sub_E97C60(Rc4State* key, unsigned int length, const unsigned char* input, unsigned char* output);
+TimerLock* GetTextLock();
+char* DecodeThreadText(char* text);
+__declspec(nothrow) char* DecodeNarrowText(char* text);
+wchar_t* DecodeWideText(wchar_t* text);
+wchar_t* EncodeWideText(const wchar_t* text);
+bool WriteLogLine(LogWriter* writer, const char* format, ...);
+void Rc4Crypt(Rc4State* key, unsigned int length, const unsigned char* input, unsigned char* output);
 
 #endif

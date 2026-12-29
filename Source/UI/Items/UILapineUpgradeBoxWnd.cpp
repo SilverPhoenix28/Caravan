@@ -1,40 +1,23 @@
-#include "UI/Window/WindowId.h"
 #include "Client/Mode/ModeMessage.h"
-#include "Client/Mode/CMode.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Items/UILapineUpgradeBoxWnd.h"
 
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeDragState.h"
-#include "Client/Mode/ModeEvents.h"
 #include "Client/Session/Session.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "Script/LuaScript.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Shop/ItemDrawing.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Items/UILapineScrollBar.h"
 #include "UI/Window/WindowManagerWindows.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
-#include <algorithm>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <vector>
-#include <windows.h>
-#include <timeapi.h>
 
 namespace {
 #pragma pack(push, 1)
@@ -44,7 +27,7 @@ namespace {
   struct LapineUpgradeStartPacket {
     /* 0000 */ std::int16_t id;
     /* 0002 */ std::int32_t ingredientId;
-    /* 0006 */ std::int16_t itemId;
+    /* 0006 */ std::int16_t itemIndex;
   };
 #pragma pack(pop)
   static_assert(sizeof(LapineUpgradeClosePacket) == 2);
@@ -64,9 +47,14 @@ UILapineUpgradeBox_IngredientInfoWnd::UILapineUpgradeBox_IngredientInfoWnd()
     : UIFrameWnd(0), selected(0), quantity(0) {
 }
 
+// OFFSET: 0x00603220
+// FUNCTION: fn_49339
+UILapineUpgradeBox_IngredientInfoWnd::~UILapineUpgradeBox_IngredientInfoWnd() {
+}
+
 // OFFSET: 0x006030E0
 // FUNCTION: fn_46399
-__declspec(noinline) UILapineUpgradeBoxWnd::~UILapineUpgradeBoxWnd() {
+UILapineUpgradeBoxWnd::~UILapineUpgradeBoxWnd() {
   this->item = ITEM_INFO();
 
   LapineUpgradeClosePacket packet;
@@ -74,6 +62,13 @@ __declspec(noinline) UILapineUpgradeBoxWnd::~UILapineUpgradeBoxWnd() {
   CRagConnection& connection = GetRagConnection();
   const int packetSize = GetRagConnection().GetPacketSize(packet.id);
   connection.Send(packetSize, &packet);
+}
+
+// OFFSET: 0x006035A0
+// FUNCTION: fn_51954
+void UILapineUpgradeBox_IngredientListWnd::Create(int width, int height) {
+  this->UIWindow::Resize(width, height);
+  this->OnCreate(width, height);
 }
 
 // OFFSET: 0x006035D0
@@ -91,35 +86,39 @@ void UILapineUpgradeBoxWnd::OnCreate(int, int) {
   this->AddChild(this->ingredientList);
 
   this->closeButton = new UIBitmapButton();
-  this->closeButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_out.bmp", 0, 0);
-  this->closeButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_over.bmp", 1, 0);
-  this->closeButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_press.bmp", 2, 0);
-  this->closeButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_dis.bmp", 3, 0);
+  this->closeButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->closeButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->closeButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->closeButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_dis.bmp", BUTTON_STATE_DISABLED, 0);
   this->closeButton->SetSize(this->closeButton->BitmapWidth(), this->closeButton->BitmapHeight());
   this->closeButton->Move(280, 226);
   this->closeButton->SetId(ID_CLOSE);
   this->AddChild(this->closeButton);
 
   this->upgradeButton = new UIBitmapButton();
-  this->upgradeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_out.bmp", 0, 0);
-  this->upgradeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_over.bmp", 1, 0);
-  this->upgradeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_press.bmp", 2, 0);
-  this->upgradeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_dis.bmp", 3, 0);
+  this->upgradeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->upgradeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->upgradeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->upgradeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_dis.bmp", BUTTON_STATE_DISABLED, 0);
   this->upgradeButton->SetSize(this->upgradeButton->BitmapWidth(), this->upgradeButton->BitmapHeight());
   this->upgradeButton->Move(340, 226);
   this->upgradeButton->SetId(ID_LAPINE_START_UPGRADE);
   this->AddChild(this->upgradeButton);
 
   this->selectButton = new UIBitmapButton();
-  this->selectButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_out.bmp", 0, 0);
-  this->selectButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_over.bmp", 1, 0);
-  this->selectButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_press.bmp", 2, 0);
-  this->selectButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_dis.bmp", 3, 0);
+  this->selectButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->selectButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->selectButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->selectButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_dis.bmp", BUTTON_STATE_DISABLED, 0);
   this->selectButton->SetSize(this->selectButton->BitmapWidth(), this->selectButton->BitmapHeight());
   this->selectButton->Move(213, 110);
   this->selectButton->SetId(ID_LAPINE_ADD_INGREDIENT);
   this->AddChild(this->selectButton);
 }
+
+// OFFSET: 0x006032B0
+// FUNCTION: fn_51268
+UILapineUpgradeBox_IngredientListWnd::~UILapineUpgradeBox_IngredientListWnd() = default;
 
 // OFFSET: 0x00603A90
 // FUNCTION: fn_04199
@@ -132,7 +131,7 @@ void UILapineUpgradeBox_IngredientListWnd::OnCreate(int width, int height) {
   }
 
   this->scrollBar = new UILapineScrollBar();
-  this->scrollBar->Configure(width - this->scrollBarWidth, 0, 1, height - this->scrollBarHeight);
+  this->scrollBar->Configure(width - this->scrollBarWidth, 0, SCROLLBAR_VERTICAL, height - this->scrollBarHeight);
   this->AddChild(this->scrollBar);
 }
 
@@ -203,7 +202,7 @@ void UILapineUpgradeBox_IngredientInfoWnd::Move(int x, int y) {
 // OFFSET: 0x00603DB0
 // FUNCTION: fn_04203
 void UILapineUpgradeBoxWnd::OnLBtnDblClk(int x, int y) {
-  if (static_cast<unsigned>(x - 101) <= 24 && static_cast<unsigned>(y - 165) <= 24 && this->item.itemIndex != 0) {
+  if (x >= 101 && x <= 125 && y >= 165 && y <= 189 && this->item.itemIndex != 0) {
     this->SendMsg(this, UM_DECITEM, this->item.itemIndex, 0, 0, 0);
   }
 }
@@ -222,7 +221,7 @@ void UILapineUpgradeBoxWnd::OnLBtnDown(int x, int y) {
   if (y < 17) {
     UIFrameWnd::OnLBtnDown(x, y);
   }
-  if (static_cast<unsigned>(x - 101) <= 24 && static_cast<unsigned>(y - 165) <= 24 && this->item.itemIndex > 0) {
+  if (x >= 101 && x <= 125 && y >= 165 && y <= 189 && this->item.itemIndex > 0) {
     g_modeMgr.GetGameMode()->BeginDragItem(DRAG_LAPINE_BOX, this->item, 1, -1);
   }
 }
@@ -247,16 +246,16 @@ void UILapineUpgradeBox_IngredientInfoWnd::OnLBtnUp(int x, int y) {
 
 // OFFSET: 0x00604180
 // FUNCTION: fn_04213
-void UILapineUpgradeBox_IngredientInfoWnd::OnWheel(int argument) {
+void UILapineUpgradeBox_IngredientInfoWnd::OnWheel(int delta) {
   if (this->parent) {
-    this->parent->OnWheel(argument);
+    this->parent->OnWheel(delta);
   }
 }
 
 // OFFSET: 0x006040E0
 // FUNCTION: fn_04211
 void UILapineUpgradeBoxWnd::OnRBtnDown(int x, int y) {
-  if (static_cast<unsigned>(x - 101) <= 24 && static_cast<unsigned>(y - 165) <= 24 && this->item.itemIndex > 0) {
+  if (x >= 101 && x <= 125 && y >= 165 && y <= 189 && this->item.itemIndex > 0) {
     UIWindow* window = g_windowMgr.EnsureWindow(WID_ITEMCOLLECTIONWND);
     window->SendMsg(nullptr, UM_ITEMEXPLANATION, reinterpret_cast<std::intptr_t>(&this->item), 0, 0, 0);
   }
@@ -288,8 +287,7 @@ void UILapineUpgradeBoxWnd::SetIngredient(int id) {
 
   {
     std::vector<const char*> breaks;
-    char name[0x104];
-    std::memset(name, 0, sizeof(name));
+    char name[260] = {};
     char* highlight = nullptr;
     char* cursor = name;
     ITEM_INFO item;
@@ -398,9 +396,9 @@ void UILapineUpgradeBox_IngredientListWnd::Paint() {
 
 // OFFSET: 0x006041A0
 // FUNCTION: fn_04214
-void UILapineUpgradeBox_IngredientListWnd::OnWheel(int argument) {
+void UILapineUpgradeBox_IngredientListWnd::OnWheel(int delta) {
   if (this->wheelScroll == 1) {
-    if (argument < 0) {
+    if (delta < 0) {
       this->SendMsg(this->scrollBar, UM_SCROLLVERT, 15, 0, 0, 0);
     } else {
       this->SendMsg(this->scrollBar, UM_SCROLLVERT, -15, 0, 0, 0);
@@ -481,7 +479,7 @@ void UILapineUpgradeBox_IngredientInfoWnd::OnMouseHover(int x, int y) {
 void UILapineUpgradeBoxWnd::OnMouseHover(int x, int y) {
   this->OnMouseMove(x, y);
 
-  if (static_cast<unsigned>(x - 101) <= 24 && static_cast<unsigned>(y - 165) <= 24 && this->item.itemIndex > 0) {
+  if (x >= 101 && x <= 125 && y >= 165 && y <= 189 && this->item.itemIndex > 0) {
     int tipX = 101;
     int tipY = 145;
     this->ToScreen(tipX, tipY);
@@ -504,14 +502,39 @@ void UILapineUpgradeBoxWnd::AddMaterial(int id) {
   materials.push_back(material);
 }
 
-// OFFSET: 0x006052F0
-// FUNCTION: fn_04220
-bool UILapineUpgradeBox_IngredientListWnd::AddIngredient(std::uint32_t identity) {
+// OFFSET: 0x006050F0
+// FUNCTION: fn_51138
+bool UILapineUpgradeBoxWnd::SelectItem(std::uint32_t identity) {
   ITEM_INFO owned = g_session.LookupClientItemByIdentity(identity);
   if (owned.itemIndex <= 0) {
     return false;
   }
-  if (this->minRefine > owned.refiningLevel || this->maxRefine < owned.refiningLevel || this->minOptionCount > owned.optionCount) {
+
+  {
+    std::vector<const char*> breaks;
+    char name[260] = {};
+    char* highlight = nullptr;
+    int remaining = sizeof(name);
+    char* cursor = name;
+    int highlightColor;
+    this->BuildItemName(&owned, &highlightColor, &breaks, &cursor, &remaining, &highlight, 1, 0);
+
+    if (owned.identified == 1 && owned.optionCount != 0) {
+      sprintf_s(name, sizeof(name), LookupMessage(MSI_EA6), name, owned.optionCount);
+    }
+
+    owned.SetName(name);
+  }
+  this->item = owned;
+  this->Invalidate();
+  return true;
+}
+
+// OFFSET: 0x006052F0
+// FUNCTION: fn_04220
+bool UILapineUpgradeBox_IngredientListWnd::AddIngredient(std::uint32_t identity) {
+  ITEM_INFO owned = g_session.LookupClientItemByIdentity(identity);
+  if (owned.itemIndex <= 0 || this->minRefine > owned.refiningLevel || this->maxRefine < owned.refiningLevel || this->minOptionCount > owned.optionCount) {
     return false;
   }
   const int itemId = std::atoi(owned.itemId.c_str());
@@ -531,7 +554,6 @@ bool UILapineUpgradeBox_IngredientListWnd::AddIngredient(std::uint32_t identity)
   if (found != this->items.end()) {
     return true;
   }
-  auto* owner = static_cast<UILapineUpgradeBoxWnd*>(this->parent);
   auto* entry = new UILapineUpgradeBox_IngredientInfoWnd();
   entry->SetSize(136, 30);
   entry->SetItem(identity);
@@ -545,12 +567,11 @@ bool UILapineUpgradeBox_IngredientListWnd::AddIngredient(std::uint32_t identity)
 
 // OFFSET: 0x006059B0
 // FUNCTION: fn_04224
-__declspec(noinline) void UILapineUpgradeBox_IngredientInfoWnd::SetItem(std::uint32_t identity) {
+void UILapineUpgradeBox_IngredientInfoWnd::SetItem(std::uint32_t identity) {
   this->item = g_session.LookupClientItemByIdentity(identity);
 
   std::vector<const char*> breaks;
-  char name[0x104];
-  std::memset(name, 0, sizeof(name));
+  char name[260] = {};
   char* highlight = nullptr;
   int remaining = sizeof(name);
   char* cursor = name;
@@ -564,6 +585,25 @@ __declspec(noinline) void UILapineUpgradeBox_IngredientInfoWnd::SetItem(std::uin
   this->item.SetName(name);
   this->tooltip = name;
   this->Invalidate();
+}
+
+// OFFSET: 0x00605690
+// FUNCTION: fn_50870
+bool UILapineUpgradeBoxWnd::RemoveItem(int itemIndex) {
+  return this->RemoveItemPiece<1>(itemIndex);
+}
+
+// INLINED
+template <int Site>
+bool UILapineUpgradeBoxWnd::RemoveItemPiece(int itemIndex) {
+  if (this->item.itemIndex != itemIndex) {
+    return false;
+  }
+
+  this->item = ITEM_INFO();
+  this->SendMsg(this, UM_RECEIVE_MSG, reinterpret_cast<std::intptr_t>(""), 0, 0, 0);
+  this->Invalidate();
+  return true;
 }
 
 // OFFSET: 0x00605750
@@ -612,44 +652,12 @@ bool UILapineUpgradeBox_IngredientListWnd::CanUseIngredient(std::uint32_t identi
   return true;
 }
 
-// INLINED
-static void SelectItem(UILapineUpgradeBoxWnd* window, std::uint32_t identity) {
-  ITEM_INFO owned = g_session.LookupClientItemByIdentity(identity);
-  if (owned.itemIndex <= 0) {
-    return;
-  }
-
-  {
-    std::vector<const char*> breaks;
-    char name[260];
-    std::memset(name, 0, sizeof(name));
-    char* highlight = nullptr;
-    int remaining = sizeof(name);
-    char* cursor = name;
-    int highlightColor;
-    window->BuildItemName(&owned, &highlightColor, &breaks, &cursor, &remaining, &highlight, 1, 0);
-
-    if (owned.identified == 1 && owned.optionCount != 0) {
-      sprintf_s(name, sizeof(name), LookupMessage(MSI_EA6), name, owned.optionCount);
-    }
-
-    owned.SetName(name);
-  }
-  window->item = owned;
-  window->Invalidate();
-}
-
-// INLINED
-static void ClearItem(UILapineUpgradeBoxWnd* window) {
-  window->item = ITEM_INFO();
-}
-
 // OFFSET: 0x006041E0
 // FUNCTION: fn_04215
 int UILapineUpgradeBoxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
   switch (message) {
   case UM_REFRESHITEM:
-    this->SetIngredient(static_cast<int>(a));
+    this->SetIngredient(a);
     return 0;
   case UM_COMMAND:
     switch (a) {
@@ -669,7 +677,7 @@ int UILapineUpgradeBoxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
         LapineUpgradeStartPacket packet;
         packet.id = ID_CZ_REQ_RANDOM_UPGRADE_ITEM;
         packet.ingredientId = this->ingredientId;
-        packet.itemId = static_cast<std::int16_t>(this->item.itemIndex);
+        packet.itemIndex = static_cast<std::int16_t>(this->item.itemIndex);
         GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.id), &packet);
         this->SetWaiting(1);
         return 0;
@@ -679,15 +687,12 @@ int UILapineUpgradeBoxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
     break;
   case UM_ADDITEM:
     if (this->item.itemIndex <= 0 && this->ingredientList->CanUseIngredient(static_cast<std::uint32_t>(a)) == 1) {
-      SelectItem(this, static_cast<std::uint32_t>(a));
+      this->SelectItem(static_cast<std::uint32_t>(a));
       return 0;
     }
     break;
   case UM_DECITEM:
-    if (this->item.itemIndex != 0 && this->item.itemIndex == a) {
-      ClearItem(this);
-      this->SendMsg(this, UM_RECEIVE_MSG, reinterpret_cast<std::intptr_t>(""), 0, 0, 0);
-      this->Invalidate();
+    if (this->item.itemIndex != 0 && this->RemoveItemPiece<0>(a)) {
       this->ingredientList->AddIngredient(static_cast<std::uint32_t>(a));
       return 0;
     }

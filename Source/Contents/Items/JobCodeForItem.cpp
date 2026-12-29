@@ -1,7 +1,4 @@
 #include "Contents/Items/JobCodeForItem.h"
-#include "Contents/Jobs/JobId.h"
-
-#include <new>
 
 // OFFSET: 0x006C7720
 // FUNCTION: fn_06421
@@ -23,20 +20,18 @@
 // FUNCTION: fn_06429
 template <typename... Groups>
 void CJobCodeForItem::AddJobCodeFromGroups(unsigned long code, Groups... groups) {
-  std::set<unsigned int> groupSet = {static_cast<unsigned int>(groups)...};
+  std::set<unsigned int> groupSet{static_cast<unsigned int>(groups)...};
   if (groupSet.empty()) {
     return;
   }
   std::set<JobId> jobs;
   for (const unsigned int& group : groupSet) {
-    auto groupIt = this->m_jobGroups.find(group);
-    if (this->m_jobGroups.end() != groupIt) {
-      jobs.merge(std::set<JobId>(groupIt->second));
+    if (const auto it = this->m_jobGroups.find(group); this->m_jobGroups.end() != it) {
+      jobs.merge(std::set<JobId>(it->second));
     }
   }
 
-  auto it = this->m_jobCodes.find(code);
-  if (this->m_jobCodes.end() == it) {
+  if (const auto it = this->m_jobCodes.find(code); this->m_jobCodes.end() == it) {
     this->m_jobCodes[code] = jobs;
   } else {
     it->second.merge(jobs);
@@ -63,12 +58,11 @@ void CJobCodeForItem::AddJobCodeFromGroups(unsigned long code, Groups... groups)
 // FUNCTION: fn_48597
 template <typename... Jobs>
 void CJobCodeForItem::AddJobCode(unsigned long code, Jobs... jobs) {
-  std::set<JobId> jobSet = {jobs...};
+  std::set<JobId> jobSet{jobs...};
   if (jobSet.empty()) {
     return;
   }
-  auto it = this->m_jobCodes.find(code);
-  if (this->m_jobCodes.end() == it) {
+  if (const auto it = this->m_jobCodes.find(code); this->m_jobCodes.end() == it) {
     this->m_jobCodes[code] = jobSet;
   } else {
     it->second.merge(jobSet);
@@ -93,14 +87,15 @@ void CJobCodeForItem::AddJobCode(unsigned long code, Jobs... jobs) {
 // FUNCTION: fn_06443
 // OFFSET: 0x006C9A00
 // FUNCTION: fn_06444
+// OFFSET: 0x006C9B30
+// FUNCTION: fn_49013
 template <typename... Jobs>
 void CJobCodeForItem::AddJobGroup(unsigned int group, Jobs... jobs) {
-  std::set<JobId> jobSet = {jobs...};
+  std::set<JobId> jobSet{jobs...};
   if (jobSet.empty()) {
     return;
   }
-  auto it = this->m_jobGroups.find(group);
-  if (this->m_jobGroups.end() == it) {
+  if (const auto it = this->m_jobGroups.find(group); this->m_jobGroups.end() == it) {
     this->m_jobGroups[group] = jobSet;
   } else {
     it->second.merge(jobSet);
@@ -394,6 +389,21 @@ void CJobCodeForItem::InitJobCodes() {
 void CJobCodeForItem::Init() {
   this->InitJobGroups();
   this->InitJobCodes();
+}
+
+// OFFSET: 0x006CCB40
+// FUNCTION: fn_52164
+bool CJobCodeForItem::IsArcherOrThief(JobId job) {
+  const auto archers = this->m_jobGroups.find(4);
+  if (this->m_jobGroups.end() != archers) {
+    return archers->second.end() != archers->second.find(job);
+  }
+
+  const auto thieves = this->m_jobGroups.find(6);
+  if (this->m_jobGroups.end() != thieves) {
+    return thieves->second.end() != thieves->second.find(job);
+  }
+  return false;
 }
 
 // OFFSET: 0x006CCBE0

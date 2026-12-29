@@ -1,10 +1,11 @@
 #pragma once
 
-#include "UI/Buttons/UIBmpRadioBtn.h"
 #include "UI/Lists/UIChatHisBox.h"
 
-template __declspec(noinline) std::list<std::vector<UIItemTagButton*>>::~list() noexcept;
-template __declspec(noinline) std::list<std::vector<UINaviLinkButton*>>::~list() noexcept;
+extern template void std::vector<UIItemTagButton*>::_Tidy() noexcept;
+extern template void std::vector<UINaviLinkButton*>::_Tidy() noexcept;
+template std::list<std::vector<UIItemTagButton*>>::~list() noexcept;
+template std::list<std::vector<UINaviLinkButton*>>::~list() noexcept;
 
 
 template <>

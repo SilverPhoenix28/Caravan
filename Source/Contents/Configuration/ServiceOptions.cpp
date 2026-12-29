@@ -1,84 +1,31 @@
-#include "Client/Mode/GameModeEnums.h"
-#include "Client/Mode/ModeMessage.h"
-#include "Contents/Actors/ActorEnums.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Configuration/GameSettingsMgr.h"
 #include "Utility/Cipher/EncryptedName.h"
-#include "Contents/Actors/Pc.h"
-#include "Contents/Camera/Camera.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Map/MapSkyMgr.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Skin/SkinMgr.h"
-#include "File/File.h"
-#include "Contents/Sound/SoundMgr.h"
-#include "File/ResourcePath.h"
-#include "Render/DX7/RenderSystemDX7.h"
-#include "Render/Textures/TextureCache.h"
-#include "Resource/ResourcePreload.h"
 #include "UI/GameSettings/GameSettingsUI.h"
-#include "UI/GameSettings/TalkType.h"
-#include "UI/Items/UIItemWnd.h"
-#include "UI/Events/UIRoulletteWnd.h"
-#include "Contents/Skills/ClientSkills.h"
-#include "Contents/Messenger/WhisperBlockMgr.h"
-#include "Contents/World/World.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Application/ApplicationWindow.h"
 #include "Client/Session/Session.h"
-#include "Network/Packets/ClientOptionPacket.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
-#include "UI/Text/UITransBalloonText.h"
-#include "Script/LuaInstance.h"
-#include "Script/LuaScript.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "Utility/Singleton.h"
 #include "Utility/Text/StringUtil.h"
-#include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
-
-#include "Resource/MSGSTRINGID.h"
-#include "Network/Packets/PacketId.h"
-#include "UI/Navigation/UIMinimapZoomWnd.h"
-extern "C" {
-#include <lua.h>
-}
-
-#include <algorithm>
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <format>
-#include <functional>
-#include <list>
-#include <optional>
-#include <utility>
-#include <string>
-#include <vector>
-#include <windows.h>
-#include <timeapi.h>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
 
+extern "C" {
+}
+
+#include <algorithm>
+#include <format>
+
+// OFFSET: 0x004057F0
+// FUNCTION: fn_49145
 // GLOBAL: gl_24579
-ServiceOptions g_serviceOptions;
+ServiceOptions g_serviceOptions{};
 
 // GLOBAL: gl_25022
 float g_serviceOptionJitterScale = 400.0f;
 
 // GLOBAL: gl_25051
-const char* const g_serviceOptionNames[300] = {
+const char* const g_serviceOptionNames[301] = {
     "TT_NORMAL",
     "TT_BROADCAST",
     "TT_STAT",
@@ -381,9 +328,26 @@ const char* const g_serviceOptionNames[300] = {
     "TT_3D_SOUND_ON_OFF"
 };
 
+// OFFSET: 0x006BFD30
+// FUNCTION: fn_52179
+const char* GetServiceOptionName(int id) {
+  return g_serviceOptionNames[id];
+}
+
+// OFFSET: 0x006BFDB0
+// FUNCTION: fn_52183
+int FindServiceOptionId(const char* name) {
+  for (int id = 0; id < 301; ++id) {
+    if (g_serviceOptionNames[id] && std::strcmp(g_serviceOptionNames[id], name) == 0) {
+      return id;
+    }
+  }
+  return 300;
+}
+
 // OFFSET: 0x006BFE60
 // FUNCTION: fn_06299
-__declspec(noinline) CGameSettingsMgr::CGameSettingsMgr() {
+CGameSettingsMgr::CGameSettingsMgr() {
 }
 
 // OFFSET: 0x006C01A0
@@ -408,12 +372,12 @@ void GameSettings::SetOption(int id, bool value, bool notify) {
 
   const auto entry = this->actions.find(id);
   if (entry != this->actions.end()) {
-    const std::function<void(int, bool, bool, int, int)> action = entry->second;
+    const std::function<void(TALKTYPE, bool, bool, MSGSTRINGID, MSGSTRINGID)> action = entry->second;
     if (action) {
-      action(id, value, notify, (*option)->enabledMessage, (*option)->disabledMessage);
+      action(static_cast<TALKTYPE>(id), value, notify, (*option)->enabledMessage, (*option)->disabledMessage);
     }
   } else {
-    ApplyServiceOption(id, value, notify, (*option)->enabledMessage, (*option)->disabledMessage);
+    ApplyServiceOption(static_cast<TALKTYPE>(id), value, notify, (*option)->enabledMessage, (*option)->disabledMessage);
   }
 }
 
@@ -477,7 +441,7 @@ bool CGameSettingsMgr::LoadSettings() {
 
   this->Init_Func();
 
-  if (!this->script.LoadFile(OBFUSCATE_ARRAY_TEXT("LuaFiles514\\Lua Files\\OptionInfo\\GameSettings.lub", 0x0F41EBBDA32D1B17ULL, char))) {
+  if (!this->script.LoadFile(OBFUSCATE_KEY_TEXT("LuaFiles514\\Lua Files\\OptionInfo\\GameSettings.lub", 0x0F41EBBDA32D1B17ULL))) {
     return false;
   }
   return this->ReadOptionTable();
@@ -566,11 +530,11 @@ bool GameSettings::ReadOptionTable() {
       if (lua_type(state, -1) > LUA_TNIL && lua_istable(state, -1)) {
         lua_pushnumber(state, 1.0);
         lua_gettable(state, -2);
-        const int enabledMessage = FindMessageId(lua_tostring(state, -1));
+        const MSGSTRINGID enabledMessage = static_cast<MSGSTRINGID>(FindMessageId(lua_tostring(state, -1)));
         lua_pop(state, 1);
         lua_pushnumber(state, 2.0);
         lua_gettable(state, -2);
-        const int disabledMessage = FindMessageId(lua_tostring(state, -1));
+        const MSGSTRINGID disabledMessage = static_cast<MSGSTRINGID>(FindMessageId(lua_tostring(state, -1)));
         lua_pop(state, 1);
         option.enabledMessage = enabledMessage;
         option.disabledMessage = disabledMessage;
@@ -632,12 +596,6 @@ void GameSettings::ResetToDefaults() {
   }
 }
 
-// INLINED
-__forceinline bool GetServiceOptionInline(int id) {
-  const auto entry = g_serviceOptions.values.find(id);
-  return entry == g_serviceOptions.values.end() ? false : entry->second;
-}
-
 // OFFSET: 0x006C27D0
 // FUNCTION: fn_06323
 void GameSettings::ToggleOption(int id) {
@@ -647,7 +605,7 @@ void GameSettings::ToggleOption(int id) {
   }
 
   if ((*option)->type == 0) {
-    this->SetOption(id, GetServiceOptionInline(id) == 0, true);
+    this->SetOption(id, g_serviceOptions.Get(id) == 0, true);
     g_windowMgr.RefreshGameSettingOption(id);
   } else if ((*option)->type == 1) {
     this->RunFunction(id);
@@ -656,7 +614,7 @@ void GameSettings::ToggleOption(int id) {
 
 // OFFSET: 0x006C29A0
 // FUNCTION: fn_06324
-__declspec(noinline) int SetOption(const char* name, bool value) {
+int SetOption(const char* name, bool value) {
   if (IsNullOrEmpty(name)) {
     return TT_UNKNOWN;
   }
@@ -708,7 +666,7 @@ bool ServiceOptions::Set(int id, bool value) {
 
 // OFFSET: 0x006C1900
 // FUNCTION: fn_06320
-__declspec(noinline) void GameSettings::ApplyScriptOption(int id, const char* key) {
+void GameSettings::ApplyScriptOption(int id, const char* key) {
   for (const GameSettingsOption& option : this->options) {
     if (id != option.id) {
       continue;
@@ -748,247 +706,3 @@ int g_viewportHeight = 768;
 
 // GLOBAL: gl_24767
 const GUID g_defaultDrawGuidDX7 = {};
-
-// OFFSET: 0x00DFE4E0
-// FUNCTION: fn_23604
-void CSession::LoadOptionInfo() {
-  g_session.m_hotkeyScript->Call("SetCmdOnOffList", "");
-  ResourceExists("OptionInfo.lua", 1);
-  g_textureFiltering = this->GetOptionInteger("Trilinear", 0);
-
-  const int effectVolume = this->GetOptionInteger("Effect_Volume", 100);
-  CSoundMgr* soundMgr = g_soundMgr;
-  soundMgr->SetVolume(this->GetOptionInteger("Bgm_Volume", 100));
-  soundMgr = g_soundMgr;
-  soundMgr->SetTargetVolume(soundMgr->Volume());
-  g_soundMgr->SetSampleVolume(effectVolume);
-  g_soundMgr->Set3DVolume(effectVolume);
-
-  this->m_autoOpenWhisperWindow = this->GetOptionInteger("AutoOpen1to1Window", 1);
-  this->m_autoOpenFriendWhisperWindow = this->GetOptionInteger("AutoOpen1to1Window_Friend", 1);
-  this->m_whisperOpenSound = this->GetOptionInteger("PlaySound_Open1to1Window", 1);
-  this->m_simplifiedSkillList = this->GetOptionInteger("Simplicity_SkillList", 0);
-  this->m_showSkillDescription = this->GetOptionInteger("Show_SkillDescript", 0);
-  g_windowMgr.chatModeChanged = this->GetOptionInteger("ChangeChatMode", 1) != 0;
-  this->m_lockMouse = this->GetOptionInteger("LockMouse", 0) != 0;
-  this->m_channelCopId = this->GetOptionInteger("ChannelCopID", CHANNEL_COP_GRAVITY);
-
-  g_outdoorCameraPitch = this->GetOptionFloat("Outdoor_ViewLatitude", -45.0f);
-  g_outdoorCameraDistance = this->GetOptionFloat("Outdoor_ViewDistance", 300.0f);
-  g_indoorCameraPitch = this->GetOptionFloat("Indoor_ViewLatitude", -45.0f);
-  g_indoorCameraDistance = this->GetOptionFloat("Indoor_ViewDistance", 300.0f);
-  const float maxIndoorDistance = g_cameraBaseDistance;
-
-  if (g_indoorCameraPitch < -55.0f) {
-    g_indoorCameraPitch = -55.0f;
-  } else if (g_indoorCameraPitch > -35.0f) {
-    g_indoorCameraPitch = -35.0f;
-  }
-
-  if (g_indoorCameraDistance < g_cameraMinDistance) {
-    g_indoorCameraDistance = g_cameraMinDistance;
-  }
-
-  if (g_indoorCameraDistance > maxIndoorDistance) {
-    g_indoorCameraDistance = maxIndoorDistance;
-  }
-
-  Singleton<CGameSettingsMgr>::GetInstance();
-  ::SetOption(LookupMessage(MSI_EXPAND_SIGHT), this->GetOptionInteger(LookupMessage(MSI_EXPAND_SIGHT), 0) != 0);
-  g_serviceOptionJitterScale = g_serviceOptions.Get(TT_EXPAND_SIGHT_ON_OFF) ? 480.0f : 400.0f;
-
-  if (g_outdoorCameraPitch < -65.0f) {
-    g_outdoorCameraPitch = -65.0f;
-  } else if (g_outdoorCameraPitch > -25.0f) {
-    g_outdoorCameraPitch = -25.0f;
-  }
-
-  if (g_outdoorCameraDistance < g_cameraMinDistance) {
-    g_outdoorCameraDistance = g_cameraMinDistance;
-  }
-
-  if (g_outdoorCameraDistance > g_serviceOptionJitterScale) {
-    g_outdoorCameraDistance = g_serviceOptionJitterScale;
-  }
-
-  g_skinInfo.m_name = this->GetOptionString("SkinName", "<Basic Skin>");
-  this->monsterInfoEnabled = g_serviceOptions.Get(TT_ATTACK_SNAP_ON_OFF);
-  g_session.m_showBattleFieldIcon = this->GetOptionInteger("ShowBattleFieldIcon", 1) != 0;
-  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(ConfineCursor, "MouseExclusive");
-
-  const int resetPolicy = this->RenderSystemResetPolicy();
-  const int defaultBackend = this->DefaultRenderBackend();
-  g_renderSystemReset = this->GetOptionInteger("RenderSystemReset", 1);
-
-  if (resetPolicy != g_renderSystemReset) {
-    g_configuredRenderBackend = defaultBackend;
-    g_renderSystemReset = resetPolicy;
-    g_configuredDeviceGuid = this->GetOptionGuid("DX9DEVICEID", g_defaultDrawGuidDX7);
-  } else {
-    g_configuredRenderBackend = this->GetOptionInteger("RENDERSYSTEM", defaultBackend);
-    g_configuredDeviceGuid = this->GetOptionGuid("DX9DEVICEID", g_defaultDrawGuidDX7);
-  }
-  strncpy_s(g_configuredDeviceName, sizeof(g_configuredDeviceName), this->GetOptionString("DX9DEVICENAME", "").c_str(), _TRUNCATE);
-
-  g_configuredFullscreen = this->GetOptionInteger("ISFULLSCREENMODE", 0);
-  g_configuredScreenWidth = this->GetOptionInteger("WIDTH", 1024);
-  g_configuredScreenHeight = this->GetOptionInteger("HEIGHT", 768);
-  g_configuredOldWidth = this->GetOptionInteger("OLD_WIDTH", 0);
-  g_configuredOldHeight = this->GetOptionInteger("OLD_HEIGHT", 0);
-
-  if (static_cast<unsigned int>(g_configuredScreenHeight) < 664) {
-    g_configuredScreenWidth = 1024;
-    g_configuredScreenHeight = 768;
-  }
-
-  g_viewportWidth = g_configuredScreenWidth;
-  g_viewportHeight = g_configuredScreenHeight;
-  g_configuredBitsPerPixel = this->GetOptionInteger("BITPERPIXEL", 16);
-
-  OSVERSIONINFOA version = {};
-  version.dwOSVersionInfoSize = sizeof(version);
-  GetVersionExA(&version);
-
-  if (version.dwMajorVersion >= 6 && version.dwMinorVersion >= 2) {
-    g_configuredBitsPerPixel = 32;
-  }
-
-  g_configuredDeviceCount = this->GetOptionInteger("DEVICECNT", 0);
-  g_configuredModeCount = this->GetOptionInteger("MODECNT", 0);
-
-  g_effectDetailLevel = this->GetOptionInteger("SPRITEMODE", SPRITE_QUALITY_HIGH);
-  switch (g_effectDetailLevel) {
-  case SPRITE_QUALITY_LOW:
-    g_spriteHalfWidth = 1;
-    g_spriteHalfHeight = 1;
-    break;
-  case SPRITE_QUALITY_MEDIUM:
-    g_spriteHalfHeight = 1;
-    break;
-  default:
-    g_spriteHalfWidth = 0;
-    g_spriteHalfHeight = 0;
-    break;
-  }
-
-  g_textureDetailLevel = this->GetOptionInteger("TEXTUREMODE", TEXTURE_QUALITY_HIGH);
-  switch (g_textureDetailLevel) {
-  case TEXTURE_QUALITY_LOW:
-    g_textureReduction = 4;
-    break;
-  case TEXTURE_QUALITY_MEDIUM:
-    g_textureReduction = 2;
-    break;
-  default:
-    g_textureReduction = 1;
-    break;
-  }
-
-  this->m_lockItemDrop = this->GetOptionInteger("bLockItemDropFromItemWnd", 0) != 0;
-  this->m_skipPriceWarning = this->GetOptionInteger("bWarningPriceCheck", 0) == 0;
-  this->m_muteSellSound = this->GetOptionInteger("bSoundEffectInItemSellWnd", 0) == 0;
-  this->m_guildMemberListSort = this->GetOptionInteger("bGuildMemberListSort", 1) != 0;
-  this->m_blockPrivateTab = this->GetOptionInteger("bBlockPrivateTab", 0) != 0;
-  this->m_itemDefaultSort = this->GetOptionInteger("bItemDefaultSort", 0) != 0;
-  this->m_itemAscendingOrder = this->GetOptionInteger("bItemAscendingOrder", 0) != 0;
-  this->m_itemDescendingOrder = this->GetOptionInteger("bItemDescendingOrder", 0) != 0;
-  this->m_showMenuIcon = this->GetOptionInteger("bShowMenuIcon", 1) != 0;
-
-  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0xF3, LookupMessage(MSI_EMBLEM_FRAME));
-  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x10B, "bExtendDamage");
-  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x10C, "bShowMapName");
-  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x10D, "bShowOnlyMineFootprint");
-
-  this->m_damageSkinIndex = this->GetOptionInteger("DamageSkin", 0);
-  this->m_damageSkinMode = this->GetOptionInteger("DamageDir", 0);
-  this->m_priorityClass = this->GetOptionInteger("PriorityClass", 32);
-
-  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x10A, "bSummonTranslucent");
-  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x109, "bHidePlayer");
-  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x10E, "bQuickSlot");
-}
-
-// OFFSET: 0x00E01770
-// FUNCTION: fn_23651
-void CSession::SaveOptionInfo() {
-  std::string path = "SaveData\\OptionInfo.lua";
-  this->m_hotkeyScript->Call("SaveToFileCmdOnOffValueEx", "d", 0);
-
-  CFile input;
-  if (!input.Open(path.c_str(), 0, false, true)) {
-    return;
-  }
-
-  const std::uint32_t size = input.GetSize();
-  char* buffer = new char[size + 1];
-  input.Read(buffer, size);
-  buffer[size] = '\0';
-  input.Close();
-
-  CFile output;
-  if (!output.Open(path.c_str(), 0x1001, true, true)) {
-    return;
-  }
-
-  output.Write(buffer, size);
-  delete[] buffer;
-
-  this->WriteOptionInteger(output, "Trilinear", g_textureFiltering);
-  this->WriteOptionInteger(output, "Bgm_Volume", g_soundMgr->targetVolume);
-  this->WriteOptionInteger(output, "Effect_Volume", g_soundMgr->sampleVolume);
-  this->WriteOptionInteger(output, "AutoOpen1to1Window", this->m_autoOpenWhisperWindow);
-  this->WriteOptionInteger(output, "AutoOpen1to1Window_Friend", this->m_autoOpenFriendWhisperWindow);
-  this->WriteOptionInteger(output, "PlaySound_Open1to1Window", this->m_whisperOpenSound);
-  this->WriteOptionFloat(output, "Outdoor_ViewLatitude", g_outdoorCameraPitch);
-  this->WriteOptionFloat(output, "Outdoor_ViewDistance", g_outdoorCameraDistance);
-  this->WriteOptionFloat(output, "Indoor_ViewLatitude", g_indoorCameraPitch);
-  this->WriteOptionFloat(output, "Indoor_ViewDistance", g_indoorCameraDistance);
-  this->WriteOptionString(output, "SkinName", g_skinInfo.Name());
-  this->WriteOptionInteger(output, "ChannelCopID", this->m_channelCopId);
-
-  RECT rect;
-  GetWindowRect(hWnd, &rect);
-  this->WriteOptionInteger(output, "Window_XPos", rect.left);
-  this->WriteOptionInteger(output, "Window_YPos", rect.top);
-  this->WriteOptionInteger(output, "Simplicity_SkillList", this->m_simplifiedSkillList);
-  this->WriteOptionInteger(output, "Show_SkillDescript", this->m_showSkillDescription);
-  this->WriteOptionInteger(output, "ChangeChatMode", g_windowMgr.chatModeChanged);
-  this->WriteOptionInteger(output, "LockMouse", this->m_lockMouse);
-  this->WriteOptionInteger(output, "ShowBattleFieldIcon", g_session.m_showBattleFieldIcon);
-  this->WriteOptionInteger(output, "MouseExclusive", g_serviceOptions.Get(ConfineCursor));
-  this->WriteOptionInteger(output, "RenderSystemReset", g_renderSystemReset);
-  this->WriteOptionInteger(output, "RENDERSYSTEM", g_configuredRenderBackend);
-  this->WriteOptionGuid(output, "DX9DEVICEID", g_configuredDeviceGuid);
-  this->WriteOptionString(output, "DX9DEVICENAME", g_configuredDeviceName);
-  this->WriteOptionInteger(output, "ISFULLSCREENMODE", g_configuredFullscreen);
-  this->WriteOptionInteger(output, "WIDTH", g_configuredScreenWidth);
-  this->WriteOptionInteger(output, "HEIGHT", g_configuredScreenHeight);
-  this->WriteOptionInteger(output, "OLD_WIDTH", g_configuredScreenWidth);
-  this->WriteOptionInteger(output, "OLD_HEIGHT", g_configuredScreenHeight);
-  this->WriteOptionInteger(output, "BITPERPIXEL", g_configuredBitsPerPixel);
-  this->WriteOptionInteger(output, "DEVICECNT", g_configuredDeviceCount);
-  this->WriteOptionInteger(output, "MODECNT", g_configuredModeCount);
-  this->WriteOptionInteger(output, "SPRITEMODE", g_effectDetailLevel);
-  this->WriteOptionInteger(output, "TEXTUREMODE", g_textureDetailLevel);
-  this->WriteOptionInteger(output, "bLockItemDropFromItemWnd", this->m_lockItemDrop);
-  this->WriteOptionInteger(output, "bWarningPriceCheck", !this->m_skipPriceWarning);
-  this->WriteOptionInteger(output, "bSoundEffectInItemSellWnd", !this->m_muteSellSound);
-  this->WriteOptionInteger(output, "bGuildMemberListSort", this->m_guildMemberListSort != 0);
-  this->WriteOptionInteger(output, "bBlockPrivateTab", this->m_blockPrivateTab != 0);
-  this->WriteOptionInteger(output, "bShowMenuIcon", this->m_showMenuIcon != 0);
-  this->WriteOptionInteger(output, "bItemDefaultSort", this->m_itemDefaultSort != 0);
-  this->WriteOptionInteger(output, "bItemAscendingOrder", this->m_itemAscendingOrder != 0);
-  this->WriteOptionInteger(output, "bItemDescendingOrder", this->m_itemDescendingOrder != 0);
-  this->WriteOptionInteger(output, LookupMessage(MSI_EMBLEM_FRAME), g_serviceOptions.Get(TT_EMBLEM_FRAME_ON_OFF));
-  this->WriteOptionInteger(output, "bExtendDamage", g_serviceOptions.Get(TT_EXTEND_DAMAGE_ON_OFF));
-  this->WriteOptionInteger(output, "bShowMapName", g_serviceOptions.Get(TT_SHOW_MAP_NAME_ON_OFF));
-  this->WriteOptionInteger(output, "bShowOnlyMineFootprint", g_serviceOptions.Get(TT_HIDE_FOOTPRINT_ON_OFF));
-  this->WriteOptionInteger(output, LookupMessage(MSI_EXPAND_SIGHT), g_serviceOptions.Get(TT_EXPAND_SIGHT_ON_OFF));
-  this->WriteOptionInteger(output, "DamageSkin", this->m_damageSkinIndex);
-  this->WriteOptionInteger(output, "DamageDir", this->m_damageSkinMode);
-  this->WriteOptionInteger(output, "PriorityClass", this->m_priorityClass);
-  this->WriteOptionInteger(output, "bSummonTranslucent", g_serviceOptions.Get(TT_HIDE_SUMMON_ON_OFF));
-  this->WriteOptionInteger(output, "bHidePlayer", g_serviceOptions.Get(TT_HIDE_PLAYER_ON_OFF));
-  this->WriteOptionInteger(output, "bQuickSlot", g_serviceOptions.Get(TT_QUICK_SLOT_ON_OFF));
-  output.Close();
-}

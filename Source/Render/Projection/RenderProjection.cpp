@@ -1,22 +1,14 @@
-#include "Render/Primitives/LightmappedPrimitive.h"
-#include "Render/Primitives/RenderPrimitive.h"
-#include "Render/Projection/RenderProjection.h"
 #include "Render/Renderer.h"
 
-#include <bit>
-
-// GLOBAL: gl_25972
-float g_projectionDepthNumerator = 1.0f;
-// GLOBAL: gl_25973
-float g_projectionDepthOffset = 10.0f;
 // OFFSET: 0x0055D650
 // FUNCTION: fn_02106
 void CRenderer::Project(const float* position, const float* matrix, RenderVertex& output) const {
-  const float numerator = g_projectionDepthNumerator;
+  const float numerator = 1.0f;
   const float inverseDepth = numerator / (((matrix[5] * position[1] + matrix[2] * position[0]) + matrix[8] * position[2]) + matrix[11]);
   output.rhw = inverseDepth;
 
-  const float depth = ((numerator / inverseDepth - g_projectionDepthOffset) * 1.0067114f) * inverseDepth;
+  constexpr float depthScale = 1.0067114f;
+  const float depth = ((numerator / inverseDepth - 10.0f) * depthScale) * inverseDepth;
   const float x = ((((matrix[3] * position[1] + position[0] * matrix[0]) + matrix[6] * position[2]) + matrix[9]) * inverseDepth) * this->viewport.scaleX;
   output.x = x + static_cast<float>(this->viewport.centerX);
 
@@ -28,11 +20,12 @@ void CRenderer::Project(const float* position, const float* matrix, RenderVertex
 // OFFSET: 0x0055D750
 // FUNCTION: fn_02107
 void CRenderer::Project(const float* position, const float* matrix, LightmappedVertex& output) const {
-  const float numerator = g_projectionDepthNumerator;
+  const float numerator = 1.0f;
   const float inverseDepth = numerator / (((matrix[5] * position[1] + matrix[2] * position[0]) + matrix[8] * position[2]) + matrix[11]);
   output.rhw = inverseDepth;
 
-  const float depth = ((numerator / inverseDepth - g_projectionDepthOffset) * 1.0067114f) * inverseDepth;
+  constexpr float depthScale = 1.0067114f;
+  const float depth = ((numerator / inverseDepth - 10.0f) * depthScale) * inverseDepth;
   const float x = ((((matrix[3] * position[1] + position[0] * matrix[0]) + matrix[6] * position[2]) + matrix[9]) * inverseDepth) * this->viewport.scaleX;
   output.x = x + static_cast<float>(this->viewport.centerX);
 

@@ -1,14 +1,10 @@
 #include "Contents/Tables/ForbiddenWords.h"
 #include "File/CommonObject.h"
 #include "Network/TextEncoding.h"
+#include "UI/Window/UIWindowMgr.h"
 
 #include <atlconv.h>
-#include <atlexcept.h>
-#include <cctype>
-#include <cstring>
-#include <malloc.h>
 #include <mbstring.h>
-#include <windows.h>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
@@ -16,29 +12,26 @@
 // GLOBAL: gl_24641
 ForbiddenWords g_forbiddenWords;
 
+// OFFSET: 0x004A94F0
+// FUNCTION: fn_49056
 // GLOBAL: gl_24642
 static CCommonObject g_forbiddenWordsObject;
 
-// OFFSET: 0x00AE5E50
-// FUNCTION: fn_18060
+// OFFSET: 0x00AE5DD0
+// FUNCTION: fn_52116
+ForbiddenWords::ForbiddenWords() {
+}
+
+// OFFSET: 0x00AE5EE0
+// FUNCTION: fn_48711
 ForbiddenWords::~ForbiddenWords() {
 }
+
+char* Lowercase(char* text);
 
 namespace {
   // INLINED
   char* LowercaseMatchedWord(char* text) {
-    for (char* current = text; current < text + std::strlen(text); current = CharNextExA(static_cast<unsigned short>(g_textCodePage), current, 0)) {
-      if (*current > 0 && std::isupper(*current)) {
-        *current += 32;
-      }
-    }
-
-    return text;
-  }
-
-  // OFFSET: 0x00AE7060
-  // FUNCTION: fn_18065
-  __declspec(noinline) char* Lowercase(char* text) {
     for (char* current = text; current < text + std::strlen(text); current = CharNextExA(static_cast<unsigned short>(g_textCodePage), current, 0)) {
       if (*current > 0 && std::isupper(*current)) {
         *current += 32;
@@ -57,6 +50,11 @@ namespace {
   }
 }
 
+// OFFSET: 0x00AE5E30
+// FUNCTION: fn_52471
+ForbiddenWord::ForbiddenWord(char* value) : text(Lowercase(value)) {
+}
+
 // OFFSET: 0x00AE6F30
 // FUNCTION: fn_18064
 bool ForbiddenWords::Load(const char* name) {
@@ -69,25 +67,7 @@ bool ForbiddenWords::Load(const char* name) {
   const bool loaded = g_forbiddenWordsObject.LoadTokens(tokens, name, COMMON_OBJECT_TOKENS_HASH_OR_LINE);
 
   for (std::vector<char*>::iterator it = tokens.begin(); it != tokens.end(); ++it) {
-    char* token = *it;
-    char* cursor = token;
-
-    while (*cursor == ' ' || *cursor == '\t') {
-      ++cursor;
-    }
-
-    char* first = cursor;
-
-    if (*cursor != '\0') {
-      while (*++cursor != '\0') {
-      }
-    }
-
-    *cursor = '\0';
-
-    if (*first != '\0') {
-      this->words.emplace_back(Lowercase(token));
-    }
+    this->Add(*it);
   }
 
   return loaded;
@@ -95,10 +75,37 @@ bool ForbiddenWords::Load(const char* name) {
 
 // GLOBAL: gl_24643
 static int g_forbiddenWordCloseTagLength = 8;
+// OFFSET: 0x004A8F80
+// FUNCTION: fn_49101
 // GLOBAL: gl_24644
 static const std::string g_forbiddenWordOpenTag = "<iteml>";
+// OFFSET: 0x004A8F20
+// FUNCTION: fn_49102
 // GLOBAL: gl_24645
 static const std::string g_forbiddenWordCloseTag = "</iteml>";
+
+// OFFSET: 0x00AE6CB0
+// FUNCTION: fn_52106
+void ForbiddenWords::Add(char* token) {
+  char* cursor = token;
+
+  while (*cursor == ' ' || *cursor == '\t') {
+    ++cursor;
+  }
+
+  char* first = cursor;
+
+  if (*cursor != '\0') {
+    while (*++cursor != '\0') {
+    }
+  }
+
+  *cursor = '\0';
+
+  if (*first != '\0') {
+    this->words.emplace_back(static_cast<const char*>(Lowercase(token)));
+  }
+}
 
 // OFFSET: 0x00AE6D40
 // FUNCTION: fn_18063
@@ -123,7 +130,7 @@ bool ForbiddenWords::Allows(const char* text) const {
       }
     }
     for (auto it = this->words.begin(); it != this->words.end(); ++it) {
-      if (StartsWithWord(current, *it)) {
+      if (StartsWithWord(current, it->text)) {
         _freea(storage);
         return false;
       }
@@ -139,6 +146,19 @@ bool ForbiddenWords::Allows(const char* text) const {
 // FUNCTION: fn_18062
 bool ForbiddenWords::Contains(const char* text) const {
   return !this->Allows(text);
+}
+
+// OFFSET: 0x00AE5F30
+// FUNCTION: fn_48928
+bool ForbiddenWords::CheckAndMask(char* text) const {
+  if (!g_forbiddenWords.Allows(text)) {
+    {
+      std::string masked = "";
+      g_forbiddenWords.Mask(text, &masked);
+    }
+    g_windowMgr.SetChatInputText(text);
+  }
+  return true;
 }
 
 // OFFSET: 0x00AE6050
@@ -184,8 +204,8 @@ void ForbiddenWords::Mask(char* text, std::string* value) const {
     }
 
     for (auto it = this->words.begin(); it != this->words.end(); ++it) {
-      if (StartsWithWord(current, *it)) {
-        std::strcpy(matchedWord, *it);
+      if (StartsWithWord(current, it->text)) {
+        std::strcpy(matchedWord, it->text);
         LowercaseMatchedWord(matchedWord);
         const char* character = matchedWord;
         const char* end = character + std::strlen(character);
@@ -197,7 +217,7 @@ void ForbiddenWords::Mask(char* text, std::string* value) const {
         }
 
         std::wstring wide(ATL::CA2WEX<128>(lowercase.c_str(), CP_THREAD_ACP));
-        const std::wstring wordWide(ATL::CA2WEX<128>(*it, CP_THREAD_ACP));
+        const std::wstring wordWide(ATL::CA2WEX<128>(it->text, CP_THREAD_ACP));
         const std::size_t position = wide.find(wordWide, wide.size() - std::wstring(ATL::CA2WEX<128>(current, CP_THREAD_ACP)).size());
 
         if (position == std::wstring::npos) {

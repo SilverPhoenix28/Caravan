@@ -1,12 +1,7 @@
 #include "UI/Cooldowns/CooldownState.h"
-#include "Client/Replay/Replay.h"
 #include "UI/Cooldowns/CooldownClock.h"
 
 #include <cmath>
-#include <cstring>
-#include <new>
-#include <windows.h>
-#include <timeapi.h>
 
 namespace {
   struct CooldownVertex : RenderVertex {
@@ -33,7 +28,7 @@ CooldownState::CooldownState(int slotValue, int xValue, int yValue, std::uint32_
   this->x = xValue;
   this->y = yValue;
   this->slot = slotValue;
-  this->ClearEdges();
+  this->edges.clear();
   std::memset(this->vertices, 0, sizeof(this->vertices));
   if (this->reverse == 0) {
     this->color = 0xAA000000;
@@ -49,12 +44,6 @@ CooldownState::CooldownState(const CooldownState& other) = default;
 // OFFSET: 0x00CA5120
 // FUNCTION: fn_20947
 CooldownState::~CooldownState() {
-  this->ClearEdges();
-}
-
-// OFFSET: 0x00CA59C0
-// FUNCTION: fn_20951
-__declspec(noinline) void CooldownState::ClearEdges() noexcept {
   this->edges.clear();
 }
 

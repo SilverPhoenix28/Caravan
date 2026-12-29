@@ -1,31 +1,17 @@
 #include "UI/Items/UIMakeTargetListWnd.h"
 #include "Client/Mode/ModeMessage.h"
-#include "Contents/Items/ItemId.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/ReplayChunkTag.h"
 
 #include "Client/Input/InputCharset.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
 #include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Jobs/JobId.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Lists/UIListBox.h"
-#include "UI/Window/WindowManagerWindows.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdint>
-#include <cstring>
-#include <vector>
 
 // INLINED
 static void AppendReplayRecord(std::vector<unsigned char>& records, const std::vector<unsigned char>& record) {
@@ -55,7 +41,7 @@ void UIMakeTargetListWnd::Paint() {
 // OFFSET: 0x009A42E0
 // FUNCTION: fn_13616
 int UIMakeTargetListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
-  int itemId = static_cast<int>(a);
+  int itemId = a;
   ITEM_INFO item;
 
   switch (message) {
@@ -78,14 +64,14 @@ int UIMakeTargetListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
     break;
 
   case UM_COMMAND: {
-    const int response = static_cast<int>(a);
+    const int response = a;
     this->RecordResponse(response, b, c, this->m_list->selected);
 
     switch (response) {
     case ID_OK: {
       if (g_replayAnimationScaling) {
         UIListBox* replayList = this->m_list;
-        replayList->selected = static_cast<int>(d);
+        replayList->selected = d;
         replayList->Invalidate();
       }
 
@@ -133,24 +119,8 @@ int UIMakeTargetListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
   }
 
   case UM_REPLAY_FRAMED_DATA: {
-#pragma pack(push, 1)
-    struct ReplayTag {
-      /* 0000 */ std::int16_t id;
-      /* 0002 */ std::uint32_t bytes;
-
-      // INLINED
-      ReplayTag() : id(0), bytes(0) {}
-
-      // INLINED
-      ~ReplayTag() {
-        this->id = 0;
-        this->bytes = 0;
-      }
-    };
-#pragma pack(pop)
-
     const auto* bytes = reinterpret_cast<const unsigned char*>(a);
-    ReplayTag tag;
+    ReplayTaggedRecordHeader tag;
     std::memcpy(&tag, bytes, sizeof(tag));
     unsigned offset = sizeof(tag);
 

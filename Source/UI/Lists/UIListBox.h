@@ -3,17 +3,13 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <string>
-#include <vector>
-
 class ResourceMgr;
 class UIColorTransBalloonText;
 class UIScrollBar;
-#include "UI/Window/WindowManagerWindows.h"
 
 class UIListBox : public UIWindow {
 public:
-  __declspec(noinline) UIListBox();
+  UIListBox();
   ~UIListBox() override;
   void Resize(int width, int height) override;
   void OnCreate(int width, int height) override;
@@ -29,7 +25,7 @@ public:
   virtual void Clear();
   virtual void Refresh();
   void SetScrollPosition(int value);
-  __declspec(noinline) int LineAt(int x, int y) const;
+  int LineAt(int x, int y) const;
   int LineCount() const;
   bool CopyText(char* buffer, int length);
   int TextLength();
@@ -59,6 +55,7 @@ public:
 class UIServerListBox : public UIListBox {
 public:
   UIServerListBox();
+  ~UIServerListBox() override;
   void OnMouseHover(int x, int y) override;
 
   /* 00D4 */ std::vector<std::string> balloonTexts;
@@ -68,6 +65,7 @@ public:
 class UIListBox2 : public UIListBox {
 public:
   UIListBox2();
+  ~UIListBox2() override;
   void Paint() override;
   void SetFont(int family, int height, unsigned char bold, unsigned char italic);
 

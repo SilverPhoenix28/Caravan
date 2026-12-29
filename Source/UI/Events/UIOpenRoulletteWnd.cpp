@@ -1,16 +1,14 @@
 #include "UI/Events/UIOpenRoulletteWnd.h"
 #include "UI/Buttons/UIBitmapButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "UI/Window/UIEnums.h"
 
-#include <cstdint>
-
 namespace {
 #pragma pack(push, 1)
-struct RouletteOpenPacket {
+struct PACKET_CZ_REQ_OPEN_ROULETTE {
   /* 0000 */ std::int16_t id;
 };
 #pragma pack(pop)
@@ -25,9 +23,9 @@ void UIOpenRoulletteWnd::OnProcess() {
 // FUNCTION: fn_12897
 void UIOpenRoulletteWnd::OnCreate(int width, int height) {
   auto* button = new UIBitmapButton();
-  button->SetBitmap("유저인터페이스\\basic_interface\\roullette\\RoulletteIcon.bmp", 0, 0);
-  button->SetBitmap("유저인터페이스\\basic_interface\\roullette\\RoulletteIcon.bmp", 1, 0);
-  button->SetBitmap("유저인터페이스\\basic_interface\\roullette\\RoulletteIcon.bmp", 2, 0);
+  button->SetBitmap("유저인터페이스\\basic_interface\\roullette\\RoulletteIcon.bmp", BUTTON_STATE_NORMAL, 0);
+  button->SetBitmap("유저인터페이스\\basic_interface\\roullette\\RoulletteIcon.bmp", BUTTON_STATE_HOVER, 0);
+  button->SetBitmap("유저인터페이스\\basic_interface\\roullette\\RoulletteIcon.bmp", BUTTON_STATE_PRESSED, 0);
   button->SetSize(button->BitmapWidth(), button->BitmapHeight());
   button->SetId(ID_STATUS);
   this->AddChild(button);
@@ -46,7 +44,7 @@ int UIOpenRoulletteWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, 
   }
 
   if (a == ID_STATUS && g_windowMgr.roulletteWnd == nullptr) {
-    RouletteOpenPacket packet;
+    PACKET_CZ_REQ_OPEN_ROULETTE packet;
     packet.id = ID_CZ_REQ_OPEN_ROULETTE;
     GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.id), &packet);
   }
@@ -59,3 +57,7 @@ int UIOpenRoulletteWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, 
 UIOpenRoulletteWnd::UIOpenRoulletteWnd()
     : UIFrameWnd(0) {
 }
+
+// OFFSET: 0x009479C0
+// FUNCTION: fn_51255
+UIOpenRoulletteWnd::~UIOpenRoulletteWnd() = default;

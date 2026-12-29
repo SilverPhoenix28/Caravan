@@ -3,47 +3,33 @@
 template <>
 constexpr int
 std::_Traits_compare<std::char_traits<char>>(const char* const _Left, const size_t _Left_size, const char* const _Right, const size_t _Right_size) noexcept;
-#include <string>
 template <>
 constexpr bool
 std::_Traits_equal<std::char_traits<char>>(const char* const _Left, const size_t _Left_size, const char* const _Right, const size_t _Right_size) noexcept;
-#include <string>
 template <>
 inline char* std::_UIntegral_to_buff<char,unsigned int>(char* _RNext, unsigned int _UVal);
-#include <string>
 template <>
 constexpr std::basic_string_view<char, std::char_traits<char>>::const_pointer std::basic_string_view<char, std::char_traits<char>>::data() const noexcept;
-#include <string>
 template <>
 constexpr std::basic_string_view<char,std::char_traits<char> >::size_type std::basic_string_view<char,std::char_traits<char> >::length() const noexcept;
-#include <string>
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >::basic_string(const basic_string& _Right);
-#include <string>
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >::basic_string(const char* const _Ptr);
-#include <string>
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >& std::basic_string<char,std::char_traits<char>,std::allocator<char> >::append(const size_type _Count, const char _Ch);
-#include <string>
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >& std::basic_string<char,std::char_traits<char>,std::allocator<char> >::append(const char* const _Ptr, const size_type _Count);
-#include <string>
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >& std::basic_string<char,std::char_traits<char>,std::allocator<char> >::assign(const char* const _Ptr, const size_type _Count);
-#include <string>
 template <>
 constexpr void std::basic_string<char,std::char_traits<char>,std::allocator<char> >::clear() noexcept;
-#include <string>
 template <>
 constexpr void std::basic_string<char,std::char_traits<char>,std::allocator<char> >::push_back(const char _Ch);
-#include <string>
 template <>
 constexpr void std::basic_string<char,std::char_traits<char>,std::allocator<char> >::reserve(const size_type _Newcap);
-#include <string>
 template <>
 constexpr void std::basic_string<char,std::char_traits<char>,std::allocator<char> >::resize(const size_type _Newsize, const char _Ch);
-#include <string>
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> > std::basic_string<char,std::char_traits<char>,std::allocator<char> >::substr(const size_type _Off, const size_type _Count) const;
 
@@ -52,7 +38,6 @@ template <>
 inline const std::codecvt<char,char,_Mbstatet>& __cdecl std::use_facet<std::codecvt<char,char,_Mbstatet>>(const std::locale& _Loc);
 
 #include <map>
-#include <string>
 template <>
 template <>
 inline auto std::_Tree<std::_Tmap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,int,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,int> >,0> >::_Emplace<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,int>>(std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,int>&& _Val) -> std::pair<_Nodeptr, bool>;
@@ -65,9 +50,6 @@ template <>
 constexpr std::vector<unsigned char,std::allocator<unsigned char> >::~vector() noexcept;
 
 #include "Resource/Json/JsonCppLoader.h"
-
-#include <memory>
-#include <vector>
 
 template <>
 // OFFSET: 0x004F9500
@@ -140,7 +122,7 @@ constexpr __declspec(allocator) int * std::allocator<int>::allocate(const size_t
   return static_cast<int *>(std::_Allocate<std::_New_alignof<value_type>>(std::_Get_size_of_n<sizeof(value_type)>(_Count)));
 }
 
-template __declspec(noinline) jsoncons::json& jsoncons::json::at(const jsoncons::json::string_view_type&);
+extern template jsoncons::json& jsoncons::json::at(const jsoncons::json::string_view_type&);
 template jsoncons::range<jsoncons::json::object_iterator, jsoncons::json::const_object_iterator> jsoncons::json::object_range();
 
 
@@ -285,7 +267,7 @@ std::_Tree_val<std::_Tree_simple_types<std::pair<int const,ReputeInfoRecord>>>::
 template <>
 // OFFSET: 0x0051C600
 // FUNCTION: fn_01030
-std::_Tree_val<std::_Tree_simple_types<std::pair<int const,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<int const,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
+inline std::_Tree_val<std::_Tree_simple_types<std::pair<int const,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<int const,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
   ++_Mysize;
   const auto _Head = _Myhead;
   _Newnode->_Parent = _Loc._Parent;
@@ -527,13 +509,6 @@ constexpr void std::vector<unsigned char,std::allocator<unsigned char> >::_Resiz
   _Change_array(_Newvec, _Newsize, _Newcapacity);
 }
 
-#include "Resource/Json/JsonCppLoader.h"
-#include <jsoncons_ext/bson/bson.hpp>
-#include <cstdarg>
-#include <cstdio>
-#include <cstring>
-#include <fstream>
-
 template <>
 template <>
 // OFFSET: 0x00511980
@@ -577,12 +552,7 @@ constexpr auto std::vector<unsigned char,std::allocator<unsigned char> >::_Empla
   return _Newvec + _Whereoff;
 }
 
-#include "Resource/Json/JsonCppLoader.h"
-#include <jsoncons_ext/bson/bson.hpp>
-#include <cstdarg>
-#include <cstdio>
-#include <cstring>
-#include <fstream>
+extern template void std::vector<char>::_Buy_raw(size_type);
 
 template <>
 // OFFSET: 0x00517DE0
@@ -875,7 +845,7 @@ template <>
 template <>
 // OFFSET: 0x00510ED0
 // FUNCTION: fn_00909
-inline auto std::_Tree<std::_Tmap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::vector<int,std::allocator<int> >,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::vector<int,std::allocator<int> > > >,0> >::_Emplace<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::vector<int,std::allocator<int> > >>(std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::vector<int,std::allocator<int> > >&& _Val) -> std::pair<_Nodeptr, bool> {
+inline auto std::_Tree<std::_Tmap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::vector<int,std::allocator<int> >,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::vector<int,std::allocator<int> > > >,0> >::_Emplace<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::vector<int,std::allocator<int> > >>(std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::vector<int,std::allocator<int> > >&& _Val) -> std::pair<_Nodeptr, bool> {
   const auto _Scary = _Get_scary();
   std::_Tree_find_result<_Nodeptr> _Loc;
   _Nodeptr _Inserted;
@@ -886,7 +856,7 @@ inline auto std::_Tree<std::_Tmap_traits<std::basic_string<char,std::char_traits
   }
 
   _Check_grow_by_1();
-  _Inserted = std::_Tree_temp_node<_Alnode>(_Getal(), _Scary->_Myhead, std::forward<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::vector<int,std::allocator<int> > >>(_Val))._Release();
+  _Inserted = std::_Tree_temp_node<_Alnode>(_Getal(), _Scary->_Myhead, std::forward<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::vector<int,std::allocator<int> > >>(_Val))._Release();
   return {_Scary->_Insert_node(_Loc._Location, _Inserted), true};
 }
 
@@ -894,7 +864,7 @@ template <>
 template <>
 // OFFSET: 0x00511410
 // FUNCTION: fn_00912
-inline auto std::_Tree<std::_Tmap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,bool,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,bool> >,0> >::_Emplace<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,bool>>(std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,bool>&& _Val) -> std::pair<_Nodeptr, bool> {
+inline auto std::_Tree<std::_Tmap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,bool,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,bool> >,0> >::_Emplace<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,bool>>(std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,bool>&& _Val) -> std::pair<_Nodeptr, bool> {
   const auto _Scary = _Get_scary();
   std::_Tree_find_result<_Nodeptr> _Loc;
   _Nodeptr _Inserted;
@@ -905,7 +875,7 @@ inline auto std::_Tree<std::_Tmap_traits<std::basic_string<char,std::char_traits
   }
 
   _Check_grow_by_1();
-  _Inserted = std::_Tree_temp_node<_Alnode>(_Getal(), _Scary->_Myhead, std::forward<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,bool>>(_Val))._Release();
+  _Inserted = std::_Tree_temp_node<_Alnode>(_Getal(), _Scary->_Myhead, std::forward<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,bool>>(_Val))._Release();
   return {_Scary->_Insert_node(_Loc._Location, _Inserted), true};
 }
 
@@ -939,8 +909,6 @@ inline const std::codecvt<char,char,_Mbstatet>& __cdecl std::use_facet<std::code
     _END_LOCK()
 }
 
-template __declspec(noinline) const std::codecvt<char,char,_Mbstatet>& __cdecl std::use_facet<std::codecvt<char,char,_Mbstatet>>(const std::locale&);
-
 
 template <>
 // OFFSET: 0x0051DAB0
@@ -967,3 +935,71 @@ template <>
 constexpr std::vector<int>::~vector() noexcept {
   this->_Tidy();
 }
+
+template <>
+template <>
+// OFFSET: 0x00510870
+// FUNCTION: fn_00905
+inline auto std::_Tree<std::_Tmap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,EZ2STREffectRecord,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,EZ2STREffectRecord> >,0> >::_Emplace<std::pair<const std::basic_string<char,std::char_traits<char>,std::allocator<char> >,EZ2STREffectRecord>>(std::pair<const std::basic_string<char,std::char_traits<char>,std::allocator<char> >,EZ2STREffectRecord>&& _Val) -> std::pair<_Nodeptr, bool> {
+  const auto _Scary = _Get_scary();
+  std::_Tree_find_result<_Nodeptr> _Loc;
+  _Nodeptr _Inserted;
+  const auto& _Keyval = std::_Tmap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,EZ2STREffectRecord,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,EZ2STREffectRecord> >,0>::_Kfn(_Val);
+  _Loc = _Find_lower_bound(_Keyval);
+  if (_Lower_bound_duplicate(_Loc._Bound, _Keyval)) {
+    return {_Loc._Bound, false};
+  }
+
+  _Check_grow_by_1();
+  _Inserted = std::_Tree_temp_node<_Alnode>(_Getal(), _Scary->_Myhead, std::forward<std::pair<const std::basic_string<char,std::char_traits<char>,std::allocator<char> >,EZ2STREffectRecord>>(_Val))._Release();
+  return {_Scary->_Insert_node(_Loc._Location, _Inserted), true};
+}
+
+template <>
+// OFFSET: 0x004F0DC0
+// FUNCTION: fn_52506
+jsoncons::detail::string_wrapper<char, std::allocator<char>>::~string_wrapper() noexcept {
+  if (ptr_ != nullptr) {
+    destroy(ptr_);
+  }
+}
+
+template <>
+// OFFSET: 0x004F0E30
+// FUNCTION: fn_52517
+jsoncons::detail::tagged_string_wrapper<unsigned char, std::allocator<char>>::~tagged_string_wrapper() noexcept {
+  if (ptr_ != nullptr) {
+    destroy(ptr_);
+  }
+}
+
+template <>
+// OFFSET: 0x004F1350
+// FUNCTION: fn_52507
+constexpr std::vector<bool, std::allocator<bool>>::~vector() noexcept {
+}
+
+// OFFSET: 0x004F0A50
+// FUNCTION: fn_52799
+template jsoncons::key_value<std::string, jsoncons::json>::~key_value();
+
+// OFFSET: 0x00519FF0
+// FUNCTION: fn_52585
+template std::map<std::string, std::vector<int>>::~map();
+
+// OFFSET: 0x00518F90
+// FUNCTION: fn_47696
+template std::map<std::string, int>::_Mybase::~_Tree() noexcept;
+
+// OFFSET: 0x00519F30
+// FUNCTION: fn_47697
+template std::map<std::string, int>::~map() noexcept;
+
+// OFFSET: 0x00518BB0
+// FUNCTION: fn_47699
+template std::_Alloc_construct_ptr<std::allocator<std::_Tree_node<std::pair<const std::string, int>, void*>>>::~_Alloc_construct_ptr();
+
+// OFFSET: 0x00519440
+// FUNCTION: fn_47701
+template std::_Tree_temp_node<std::allocator<std::_Tree_node<std::pair<const std::string, int>, void*>>>::~_Tree_temp_node();
+

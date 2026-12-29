@@ -9,6 +9,7 @@ class UITabControl;
 class UIListBoxTitle;
 class UIBitmapButton;
 class UICheckBox;
+class UIRadioBtn;
 
 class UISwapEquipmentWnd;
 class UIScrollBar;
@@ -16,6 +17,11 @@ class UIScrollBar;
 class UIEquipWnd : public UIFrameWnd {
 public:
   UIEquipWnd();
+  ~UIEquipWnd() override;
+  const char* OptionOffTooltip();
+  const char* CartTooltip();
+  bool IsCartHidden() const;
+  bool IsEquipViewHidden() const;
   int DamageSkinSlotAt(int x, int y) const;
   bool NeedsFrameRefresh() override;
   void Move(int x, int y) override;
@@ -25,7 +31,7 @@ public:
   void OnCreate(int width, int height) override;
   /* 00B4 */ int m_viewOther;
   /* 00B8 */ int m_highlight[3];
-  /* 00C4 */ int m_show;
+  /* 00C4 */ int m_restoreHeight;
   /* 00C8 */ EquipWndInfo* m_placement;
   /* 00CC */ UIBitmapButton* m_viewButton;
   /* 00D0 */ UIBitmapButton* m_otherButton;
@@ -40,9 +46,9 @@ public:
   /* 00F8 */ int displayJob;
   /* 00FC */ int displaySex;
   /* 0100 */ int displayHead;
-  /* 0104 */ int upperHeadgear;
-  /* 0108 */ int middleHeadgear;
-  /* 010C */ int lowerHeadgear;
+  /* 0104 */ int lowerHeadgear;
+  /* 0108 */ int upperHeadgear;
+  /* 010C */ int middleHeadgear;
   /* 0110 */ int bodyStyle;
   /* 0114 */ int headPalette;
   /* 0118 */ int robeId;
@@ -53,10 +59,11 @@ public:
   /* 012C */ UIBitmapButton* swapButton;
   /* 0130 */ UIBitmapButton* unequipButton;
   /* 0134 */ UIScrollBar* m_scrollBar;
-  /* 0138 */ UIWindow* damageSkinButtons[6];
+  /* 0138 */ UIBitmapButton* damageSkinButtons[2];
+  /* 0140 */ UIRadioBtn* damageSkinRadios[4];
   /* 0150 */ int padding_0150;
   /* 0154 */ int m_firstSlot;
-  /* 0158 */ int m_hoverSlot;
+  /* 0158 */ int m_selectedSlot;
   /* 015C */ int damageSkinMode;
   /* 0160 */ std::vector<std::string> m_damageSkinNames;
   /* 016C */ std::vector<std::string> m_damageSkinIcons;
@@ -88,6 +95,11 @@ public:
   }
 
   // INLINED
+  int GetLowerHeadgear() const {
+    return this->lowerHeadgear;
+  }
+
+  // INLINED
   int GetUpperHeadgear() const {
     return this->upperHeadgear;
   }
@@ -98,16 +110,12 @@ public:
   }
 
   // INLINED
-  int GetLowerHeadgear() const {
-    return this->lowerHeadgear;
-  }
-
-  // INLINED
   int GetCostumeJob() const {
     return this->costumeJob;
   }
 
   void DrawDamageSkinPage();
+  void DrawCharacter();
   void DrawEquipSlots();
   void RefreshTitleList();
   void NotifyEquipmentChanged();

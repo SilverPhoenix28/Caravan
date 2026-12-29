@@ -4,11 +4,6 @@
 #include "Contents/Skills/SkillInfo.h"
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Party/UIMiniPartyWnd.h"
-#include "UI/Window/UIFrameWnd.h"
-
-#include <cstddef>
-#include <list>
-#include <vector>
 
 class UIResizer;
 class UIScrollBar;
@@ -22,6 +17,7 @@ enum SkillListTab : int {
 class UISkillListWnd : public UIFrameWnd {
 public:
   UISkillListWnd();
+  ~UISkillListWnd() override;
   bool NeedsFrameRefresh() override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
@@ -34,12 +30,13 @@ public:
   void OnWheel(int value) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 
-  __declspec(noinline) int SkillAt(int x, int y);
-  __declspec(noinline) CSkillInfo GetSkillByIndex(int index);
+  int SkillAt(int x, int y);
+  CSkillInfo GetSkillByIndex(int index);
   CSkillInfo GetSkillAt(int x, int y);
   CSkillInfo GetVisibleSkill(int row);
   void UpdateScrollBar();
   void UpdateRowButtons();
+  void Refresh();
 
   /* 00B4 */ UIResizer* resizer;
   /* 00B8 */ UIScrollBar* scrollBar;

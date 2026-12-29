@@ -1,25 +1,17 @@
 #include "Contents/Configuration/ServiceEnums.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Chat/UISubChatHisWnd.h"
-#include "Contents/UserData/NormalItemSlots.h"
 #include "Client/Session/Session.h"
 
-#include "Network/TextEncoding.h"
 #include "Render/Text/FontCache.h"
-#include "Render/Text/TextContext.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Chat/UINewChatWnd.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Chat/UINewChatWnd.h"
 #include "UI/Edit/UIEditCtrl.h"
-#include "UI/Text/ColoredText.h"
-#include "UI/Window/InputFocus.h"
 #include "UI/Lists/UIChatHisBox.h"
 #include "UI/Window/UIResizer.h"
-#include "UI/Window/UIWindowMgr.h"
 
-#include <cstring>
-#include <string>
+#include "Contents/Configuration/ServiceConfiguration.h"
 
 // OFFSET: 0x009312E0
 // FUNCTION: fn_12700
@@ -77,8 +69,8 @@ void UISubChatHisWnd::Move(int x, int y) {
   int screenX = 0;
   int screenY = 0;
   this->ToScreen(screenX, screenY);
-  this->m_state.x = screenX;
-  this->m_state.y = screenY + this->m_inputHeight;
+  this->m_transBox.x = screenX;
+  this->m_transBox.y = screenY + this->m_inputHeight;
   g_session.m_subChatWnds[this->m_index].x = screenX;
   g_session.m_subChatWnds[this->m_index].y = screenY;
 }
@@ -86,7 +78,7 @@ void UISubChatHisWnd::Move(int x, int y) {
 // OFFSET: 0x0091C9E0
 // FUNCTION: fn_12619
 bool UISubChatHisWnd::GetCustomTransBoxInfo(void* output) {
-  *static_cast<SubChatHistoryState*>(output) = this->m_state;
+  *static_cast<BalloonRectangle*>(output) = this->m_transBox;
   return true;
 }
 
@@ -129,9 +121,9 @@ void UISubChatHisWnd::OnCreate(int width, int height) {
   {
     const std::string name = "유저인터페이스\\basic_interface\\stickon";
     this->m_stickButton = new UIBitmapButton();
-    this->m_stickButton->SetBitmap((name + "_a.bmp").c_str(), 0, 0);
-    this->m_stickButton->SetBitmap((name + "_b.bmp").c_str(), 1, 0);
-    this->m_stickButton->SetBitmap((name + "_b.bmp").c_str(), 2, 0);
+    this->m_stickButton->SetBitmap((name + "_a.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_stickButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_stickButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_stickButton->SetSize(this->m_stickButton->BitmapWidth(), this->m_stickButton->BitmapHeight());
     this->m_stickButton->Move(this->m_inputWidth + 1, 4);
     this->m_stickButton->SetId(ID_STICK_ON);
@@ -142,9 +134,9 @@ void UISubChatHisWnd::OnCreate(int width, int height) {
     std::string name = "유저인터페이스\\basic_interface\\battle_option";
     name += "2";
     this->m_optionButton = new UIBitmapButton();
-    this->m_optionButton->SetBitmap((name + "_a.bmp").c_str(), 0, 0);
-    this->m_optionButton->SetBitmap((name + "_b.bmp").c_str(), 1, 0);
-    this->m_optionButton->SetBitmap((name + "_b.bmp").c_str(), 2, 0);
+    this->m_optionButton->SetBitmap((name + "_a.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_optionButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_optionButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_optionButton->SetSize(this->m_optionButton->BitmapWidth(), this->m_optionButton->BitmapHeight());
     this->m_optionButton->Move(this->m_inputWidth + 15, 5);
     this->m_optionButton->SetId(ID_OPTION);
@@ -154,9 +146,9 @@ void UISubChatHisWnd::OnCreate(int width, int height) {
   {
     const std::string name = "유저인터페이스\\basic_interface\\wnd_mini";
     this->m_miniButton = new UIBitmapButton();
-    this->m_miniButton->SetBitmap((name + "_a.bmp").c_str(), 0, 0);
-    this->m_miniButton->SetBitmap((name + "_b.bmp").c_str(), 1, 0);
-    this->m_miniButton->SetBitmap((name + "_b.bmp").c_str(), 2, 0);
+    this->m_miniButton->SetBitmap((name + "_a.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_miniButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_miniButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_miniButton->SetSize(this->m_miniButton->BitmapWidth(), this->m_miniButton->BitmapHeight());
     this->m_miniButton->SetId(ID_MINI);
     this->AddChild(this->m_miniButton);
@@ -169,7 +161,7 @@ void UISubChatHisWnd::OnCreate(int width, int height) {
 
   this->m_resizer = new UIResizer();
   this->m_resizer->SetSize(14, 14);
-  this->m_resizer->SetDirection(7);
+  this->m_resizer->SetDirection(RESIZE_BOTTOM_RIGHT);
   this->m_resizer->SetBitmapName("유저인터페이스\\btn_resize.bmp");
   this->m_resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
   this->m_resizer->SetColors(0xFFFF00FF, 0xFFFF00FF);
@@ -179,13 +171,13 @@ void UISubChatHisWnd::OnCreate(int width, int height) {
     int x = 0;
     int y = 0;
     this->ToScreen(x, y);
-    this->m_state.x = x;
-    this->m_state.backgroundColor = 0x66000000;
-    this->m_state.y = y + this->m_inputHeight;
-    this->m_state.width = this->geometry.width;
-    this->m_state.flags = 0;
-    this->m_state.height = this->geometry.height - this->m_inputHeight;
-    this->m_state.borderStyle = 0;
+    this->m_transBox.x = x;
+    this->m_transBox.color = 0x66000000;
+    this->m_transBox.y = y + this->m_inputHeight;
+    this->m_transBox.width = this->geometry.width;
+    this->m_transBox.flags = 0;
+    this->m_transBox.height = this->geometry.height - this->m_inputHeight;
+    this->m_transBox.borderStyle = 0;
   }
 
   const auto found = g_session.m_subChatWnds.find(this->m_index);
@@ -234,3 +226,61 @@ UISubChatHisWnd::UISubChatHisWnd()
 // OFFSET: 0x009148F0
 // FUNCTION: fn_45708
 UISubChatHisWnd::~UISubChatHisWnd() = default;
+
+// OFFSET: 0x00933980
+// FUNCTION: fn_12732
+void UINewChatWnd::ApplyInputLayout() {
+  if (g_windowMgr.inputSuggestionsEnabled) {
+    this->m_whisperEdit->Move(6, this->geometry.height - this->m_inputAreaHeight + 4);
+    this->m_chatEdit->Move(110, this->geometry.height - this->m_inputAreaHeight + 4);
+    UIWindow* child = this->m_inputResizer;
+    child->Move(3, this->geometry.height - child->geometry.height);
+
+    this->m_inputButtons[0]->Move(97, this->geometry.height - this->m_inputAreaHeight + 3);
+    this->m_inputButtons[1]->Move(586, this->geometry.height - this->m_inputAreaHeight + 7);
+    this->m_inputButtons[2]->Move(572, this->geometry.height - this->m_inputAreaHeight + 7);
+  } else {
+    this->m_whisperEdit->Move(-100, -100);
+    this->m_chatEdit->Move(-100, -100);
+    this->m_inputResizer->Move(-100, -100);
+    for (int index = 0; index < 3; ++index) {
+      this->m_inputButtons[index]->Move(-100, -100);
+    }
+  }
+
+  this->Invalidate();
+}
+
+// OFFSET: 0x009337F0
+// FUNCTION: fn_12730
+void UINewChatWnd::ApplyHeaderLayout() {
+  if (!g_session.m_canDragWnd && this->geometry.state != 0) {
+    this->m_headerButtons[1]->Move(-100, -100);
+    this->m_headerButtons[0]->Move(-100, -100);
+    this->m_headerButton->Move(-100, -100);
+    this->m_chatModeButton->Move(this->m_lockButtonX - this->m_chatModeButton->geometry.width - 2, 4);
+    return;
+  }
+
+  if (this->geometry.state == 0) {
+    this->m_headerButtons[1]->Move(-100, -100);
+    this->m_headerButtons[0]->Move(-100, -100);
+    this->m_headerButton->Move(-100, -100);
+    this->m_chatModeButton->Move(-100, -100);
+    return;
+  }
+
+  UIWindow* button = this->m_headerButtons[1];
+  int x = this->m_lockButtonX - button->geometry.width - 2;
+  button->Move(x, 4);
+  button = this->m_headerButtons[0];
+  x -= (button->geometry.width + 2);
+  button->Move(x, 4);
+  button = this->m_headerButton;
+  x -= (button->geometry.width + 2);
+  button->Move(x, 4);
+  button = this->m_chatModeButton;
+  x -= (button->geometry.width + 2);
+  button->Move(x, 4);
+}
+

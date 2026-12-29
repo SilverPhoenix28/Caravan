@@ -1,10 +1,5 @@
 #include "Render/DeviceContext/DCBitmap.h"
-#include "Render/Textures/BitmapPixels.h"
-#include "Render/RenderSystemBase.h"
-#include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
-
-#include <algorithm>
 
 // OFFSET: 0x00548380
 // FUNCTION: fn_01854
@@ -74,12 +69,41 @@ void CDCBitmap::Draw(int x, int y, int width, int height, std::uint32_t color) {
       (*texture)->Draw(x, y, width, height, color);
     }
   } else {
+    constexpr int tileSize = 256;
     auto texture = this->m_textures.begin();
-    for (int row = 0; row < height; row += 256) {
-      for (int column = 0; column < width; column += 256) {
-        (*texture)->Draw(x + column, y + row, width - column > 256 ? 256 : width - column, height - row > 256 ? 256 : height - row, color);
+    for (int row = 0; row < height; row += tileSize) {
+      for (int column = 0; column < width; column += tileSize) {
+        (*texture)->Draw(x + column, y + row, width - column > tileSize ? tileSize : width - column, height - row > tileSize ? tileSize : height - row, color);
         ++texture;
       }
     }
   }
+}
+
+// OFFSET: 0x00547A80
+// FUNCTION: fn_01845
+HGDIOBJ CDCBitmap::Create(int width, int height) {
+  this->m_bitmap.width = width;
+  this->m_bitmap.dirty = true;
+  this->m_bitmap.height = height;
+  this->ClearTextures();
+  BITMAPINFO info;
+  info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  info.bmiHeader.biWidth = this->m_bitmap.width;
+  info.bmiHeader.biHeight = -static_cast<int>(this->m_bitmap.height);
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = static_cast<WORD>(sizeof(*this->m_bitmap.pixels) * CHAR_BIT);
+  info.bmiHeader.biCompression = BI_RGB;
+  info.bmiHeader.biSizeImage = 0;
+  info.bmiHeader.biXPelsPerMeter = 100;
+  info.bmiHeader.biYPelsPerMeter = 100;
+  info.bmiHeader.biClrUsed = 0;
+  info.bmiHeader.biClrImportant = 0;
+  this->m_bitmap.bitmap = CreateDIBSection(nullptr, &info, DIB_RGB_COLORS, reinterpret_cast<void**>(&this->m_bitmap.pixels), nullptr, 0);
+  if (!this->m_bitmap.bitmap) {
+    this->m_bitmap.pixels = nullptr;
+  }
+
+  this->m_bitmap.previous = SelectObject(this->m_bitmap.dc, this->m_bitmap.bitmap);
+  return this->m_bitmap.previous;
 }

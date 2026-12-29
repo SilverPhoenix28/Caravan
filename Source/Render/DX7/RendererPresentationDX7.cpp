@@ -1,13 +1,9 @@
 #include "Render/DeviceContext/DCSurface.h"
+#include "Render/Textures/Texture.h"
+#include "Render/Textures/TextureCache.h"
 #include "Render/DX7/DeviceOwnerDX7.h"
-#include "Render/RendererBackBuffer.h"
 #include "Render/DX7/RendererDX7.h"
 #include "Render/Text/TextContext.h"
-#include <cstdio>
-#include <cstring>
-#include <windows.h>
-#include <timeapi.h>
-#include <utility>
 
 // OFFSET: 0x0055B000
 // FUNCTION: fn_02087
@@ -83,4 +79,49 @@ int CRenderer::DrawBackBufferText(int x, int y, const char* text, COLORREF color
   SetTextColor(context.Dc(), color);
   TextOutA(context.Dc(), x, y, text, static_cast<int>(std::strlen(text)));
   return 0;
+}
+
+// OFFSET: 0x0055D200
+// FUNCTION: fn_51697
+SIZE CRenderer::MeasureText(const char* text, int length, int family, int height, unsigned char bold) {
+  if (!text) {
+    return SIZE{};
+  }
+
+  if (!length) {
+    length = static_cast<int>(std::strlen(text));
+    if (!length) {
+      return SIZE{};
+    }
+  }
+
+  CDCSurface surface(GetRenderSystemHolder()->BackBufferSurface());
+  TextContext context(surface);
+  context.SetFont(family, height, bold, 0);
+  SIZE size;
+  context.Measure(text, length, &size);
+  return size;
+}
+
+// OFFSET: 0x005715E0
+// FUNCTION: fn_02449
+CTexture* TextureCache::Upload(int width, int height, const std::uint32_t* pixels, int format, int option, bool fullSize, bool dynamic, bool renderTarget) {
+  int outputWidth;
+  int outputHeight;
+
+  if (fullSize == true) {
+    outputWidth = width;
+    outputHeight = height;
+  } else {
+    outputWidth = width / g_textureReduction;
+    outputHeight = height / g_textureReduction;
+  }
+
+  CTexture* texture = GetRenderSystemHolder()->CreateTexture(outputWidth, outputHeight, format, dynamic, renderTarget);
+  if (texture) {
+    texture->Upload(0, 0, width, height, pixels, option, 0);
+    texture->fullSize = fullSize;
+  }
+
+  return texture;
 }

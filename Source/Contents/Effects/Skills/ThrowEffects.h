@@ -2,10 +2,7 @@
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_THROWEFFECTS_H
 
 #include "Contents/Effects/Core/Effect.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <vector>
+#include "Contents/Effects/Core/EffectPoint.h"
 
 class CParticle;
 
@@ -14,6 +11,7 @@ public:
   CThrowItemEffect();
   ~CThrowItemEffect() override;
   void Open() override;
+  void UpdateParticle(CParticle* target);
   void OnProcess() override;
   void Render() override;
   void Close() override;
@@ -25,8 +23,13 @@ public:
   void InitializeParticle(CParticle* particle);
   void InitPotionParticle(CParticle* particle, int kind);
   void InitStoneParticle(CParticle* particle);
+  void InitKunaiParticle(CParticle* particle);
+  void InitCoinParticle(CParticle* particle);
   void InitSpinParticle(CParticle* particle);
   void InitTrajectory(CParticle* particle);
+  void RenderParticle(CParticle* particle);
+  void RotateOwner(CParticle* particle);
+  void InitProjectileCount();
   short CalculateTrajectoryOffset(CParticle* particle);
 
   /* 00CC */ int travelFrames;
@@ -47,19 +50,26 @@ static_assert(offsetof(CThrowItemEffect, particles) == 0xF8);
 
 class CVolcanoEffect : public CEffect {
 public:
+  CVolcanoEffect();
+  ~CVolcanoEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
   void Close() override;
   bool IsAlive() override;
   void AddRings();
+  void UpdateRing(CParticle* particle);
+  void UpdateRingVertices(CParticle* particle);
+  void SetRingTexture(CParticle* particle, int id);
+  void RenderParticle(CParticle* particle);
+  void UpdateAlpha(CParticle* particle, int id);
 
-  /* 00CC */ vector3d lastInner;
-  /* 00D8 */ vector3d lastOuter;
+  /* 00CC */ EffectPoint lastPoints[2];
   /* 00E4 */ std::vector<CParticle*> particles;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
+static_assert(offsetof(CVolcanoEffect, lastPoints) == 0xCC);
 static_assert(offsetof(CVolcanoEffect, particles) == 0xE4);
 #endif
 

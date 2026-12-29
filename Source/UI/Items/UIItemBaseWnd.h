@@ -1,11 +1,7 @@
 #ifndef RAGNAROK_SOURCE_UI_ITEMS_UIITEMBASEWND_H
 #define RAGNAROK_SOURCE_UI_ITEMS_UIITEMBASEWND_H
 
-#include "Contents/Items/ItemInfo.h"
 #include "UI/Window/UIFrameWnd.h"
-
-#include <cstddef>
-#include <list>
 
 class UIResizer;
 class UIScrollBar;
@@ -14,9 +10,7 @@ class UIBitmapButton;
 class UIItemBaseWnd : public UIFrameWnd {
 public:
   UIItemBaseWnd();
-  // OFFSET: 0x0096F6C0
-  // FUNCTION: fn_13234
-  ~UIItemBaseWnd() override {}
+  ~UIItemBaseWnd() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
@@ -25,9 +19,10 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 
   int GetItemIndexAt(int x, int y);
-  __declspec(noinline) ITEM_INFO GetItemByIndex(int index);
+  ITEM_INFO GetItemByIndex(int index);
   ITEM_INFO GetItemAt(int x, int y);
   void UpdateScrollBar();
+  void Refresh();
 
   /* 00B4 */ int showQuantity;
   /* 00B8 */ int alternateButtonBar;

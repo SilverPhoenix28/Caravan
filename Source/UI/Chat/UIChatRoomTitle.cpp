@@ -1,7 +1,5 @@
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMessage.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Tables/ForbiddenWords.h"
@@ -9,15 +7,11 @@
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Chat/UIChatRoomTitle.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Text/ColoredText.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Window/UIWindowMgr.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdio>
-#include <string>
 
 // OFFSET: 0x0084EF70
 // FUNCTION: fn_10655
@@ -97,7 +91,7 @@ void UIChatRoomTitle::ResetCursor(int x, int y) {
   if (x >= 0 && x < this->geometry.width && y >= 0 && y <= this->geometry.height) {
     g_modeMgr.currentMode->SetCursorAction(CURSOR_ACTION_BUTTON);
   } else {
-    g_modeMgr.currentMode->SetCursorAction(0);
+    g_modeMgr.currentMode->SetCursorAction(CURSOR_ACTION_DEFAULT);
   }
 }
 
@@ -189,3 +183,9 @@ int UIChatRoomTitle::SendMsg(UIWindow* sender, int message, std::intptr_t a, std
   this->Invalidate();
   return 0;
 }
+
+#if !defined(RODECOMP_PORT)
+template std::string::size_type std::string::find(const char, const std::string::size_type) const noexcept;
+
+template void std::map<int, UIWindow*>::_Mybase::clear() noexcept;
+#endif

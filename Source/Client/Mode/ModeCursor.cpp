@@ -2,7 +2,6 @@
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/UIWindowMgr.h"
 
-#include <windows.h>
 #include <timeapi.h>
 
 // OFFSET: 0x00AD52D0
@@ -13,7 +12,7 @@ CMode::CMode() : screenshotName("") {
   this->connectionReady = 1;
   this->tooltip = nullptr;
   this->tooltipTick = timeGetTime();
-  this->cursorAction = 0;
+  this->cursorAction = CURSOR_ACTION_DEFAULT;
   this->cursorActionFrame = 0;
   this->cursorTick = timeGetTime();
   this->lockOnMouse = 0;

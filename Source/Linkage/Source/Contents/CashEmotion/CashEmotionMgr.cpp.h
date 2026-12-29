@@ -1,6 +1,5 @@
 #pragma once
 
-#include <string>
 #include <unordered_map>
 
 struct CashEmotionData;
@@ -42,83 +41,118 @@ std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::
   this->_Tidy();
 }
 
-#include <vector>
-#include "UI/Window/WindowId.h"
-#include "Contents/Skin/SkinMgr.h"
-#include "Client/Mode/ModeMessage.h"
 #include "Render/DeviceContext/DCSurface.h"
-#include "UI/Window/UIEnums.h"
 #include "UI/Login/UINewSelectCharWnd.h"
 #include "Contents/CashEmotion/CashEmotionMgr.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Renderer.h"
-#include "Render/Textures/SpriteAtlas.h"
-#include "Render/Textures/Texture.h"
-#include "Resource/Bitmap/PaletteResource.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Resource/Sprites/SpriteResource.h"
-#include "UI/Buttons/UISpriteButton.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Session/Session.h"
-#include "Contents/Skills/SkillId.h"
-#include "Contents/Skills/SkillInfo.h"
-#include "Contents/UserData/NormalItemSlots.h"
-#include "Network/Connection/Connection.h"
-#include "Contents/Tables/SimpleStringMgr.h"
-#include "Network/TextEncoding.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "Script/LuaScript.h"
-#include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIBmpRadioBtn.h"
-#include "UI/CashEmotion/UICashEmotionSprBtn.h"
-#include "UI/CashEmotion/UICashEmotionPack.h"
-#include "UI/CashEmotion/UICashEmotionPiece.h"
-#include "UI/Chat/UINewChatWnd.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "Contents/Tables/MessageTable.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Lists/UIScrollBar.h"
-#include "UI/Text/UIStaticText.h"
-#include "UI/Items/UILapineScrollBar.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Window/UIFrameWnd.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Dialogs/UINormalMB.h"
-#include "UI/Window/WindowBorder.h"
-#include "Utility/Text/FormatString.h"
 #include "Contents/Schedule/CheckGDISchedule.h"
-#include "Contents/Schedule/EmotionSchedule.h"
-#include "Contents/Schedule/TimeScheduler.h"
-#include "UI/Emotion/UIEmotionWnd.h"
-#include "Client/Mode/CMode.h"
-#include "Network/Packets/PacketId.h"
-#include "Resource/MSGSTRINGID.h"
 extern "C" {
-#include <lauxlib.h>
-#include <lua.h>
 }
-#include <algorithm>
-#include <array>
-#include <cctype>
-#include <climits>
-#include <cstdlib>
-#include <cstring>
-#include <ctime>
 #include <fmt/core.h>
 #include <format>
-#include <functional>
-#include <iterator>
-#include <map>
-#include <new>
-#include <utility>
-#include <windows.h>
-#include "Contents/CashEmotion/CashEmotionActions.h"
-#include "UI/CashEmotion/UICashEmotionListWnd.h"
-#include "UI/CashEmotion/UICashEmotionMiniWnd.h"
+#include "Contents/Actors/ActorNameCard.h"
+#include "Contents/Navigation/NavigationManager.h"
+using ActorNameCardTree =
+  std::_Tree<std::_Tmap_traits<std::uint32_t, CActorNameCard, std::less<std::uint32_t>, std::allocator<std::pair<const std::uint32_t, CActorNameCard>>, false>>;
+extern template std::_Tree_find_result<std::_Tree_node<std::pair<const std::uint32_t, CActorNameCard>, void*>*>
+ActorNameCardTree::_Find_lower_bound<std::uint32_t>(const std::uint32_t&) const;
+template 
+std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const std::uint32_t, CActorNameCard>>>, std::_Iterator_base0>&
+std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const std::uint32_t, CActorNameCard>>>, std::_Iterator_base0>::operator++() noexcept;
+
+template <>
+// OFFSET: 0x005C17E0
+// FUNCTION: fn_03517
+inline std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned int,CActorNameCard>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned int,CActorNameCard>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
+  ++_Mysize;
+  const auto _Head = _Myhead;
+  _Newnode->_Parent = _Loc._Parent;
+  if (_Loc._Parent == _Head) {
+    _Head->_Left = _Newnode;
+    _Head->_Parent = _Newnode;
+    _Head->_Right = _Newnode;
+    _Newnode->_Color = _Black;
+    return _Newnode;
+  }
+
+  if (_Loc._Child == _Tree_child::_Right) {
+    _Loc._Parent->_Right = _Newnode;
+    if (_Loc._Parent == _Head->_Right) {
+      _Head->_Right = _Newnode;
+    }
+  } else {
+    _Loc._Parent->_Left = _Newnode;
+    if (_Loc._Parent == _Head->_Left) {
+      _Head->_Left = _Newnode;
+    }
+  }
+
+  for (_Nodeptr _Pnode = _Newnode; _Pnode->_Parent->_Color == _Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      const auto _Parent_sibling = _Pnode->_Parent->_Parent->_Right;
+      if (_Parent_sibling->_Color == _Red) {
+        _Pnode->_Parent->_Color = _Black;
+        _Parent_sibling->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _Lrotate(_Pnode);
+        }
+
+        _Pnode->_Parent->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      const auto _Parent_sibling = _Pnode->_Parent->_Parent->_Left;
+      if (_Parent_sibling->_Color == _Red) {
+        _Pnode->_Parent->_Color = _Black;
+        _Parent_sibling->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _Rrotate(_Pnode);
+        }
+
+        _Pnode->_Parent->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+
+  _Head->_Parent->_Color = _Black;
+  return _Newnode;
+}
+
+template <>
+// OFFSET: 0x005C1120
+// FUNCTION: fn_03512
+constexpr void std::vector<char,std::allocator<char> >::_Clear_and_reserve_geometric(const size_type _Newsize) {
+  auto& _My_data = _Mypair._Myval2;
+  pointer& _Myfirst = _My_data._Myfirst;
+  pointer& _Mylast = _My_data._Mylast;
+  pointer& _Myend = _My_data._Myend;
+
+  if (_Newsize > max_size()) {
+    _Xlength();
+  }
+
+  const size_type _Newcapacity = _Calculate_growth(_Newsize);
+  if (_Myfirst) {
+    _Destroy(_Myfirst, _Mylast);
+    _Getal().deallocate(_Myfirst, static_cast<size_type>(_Myend - _Myfirst));
+    _Myfirst = nullptr;
+    _Mylast = nullptr;
+    _Myend = nullptr;
+  }
+
+  _Buy_raw(_Newcapacity);
+}
+template __declspec(noinline) bool std::_Traits_equal<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
 template <>
 template <>
 inline auto std::_Hash<std::_Umap_traits<int,CashEmotionPack,std::_Uhash_compare<int,CashEmotionKeyHash,std::equal_to<int> >,std::allocator<std::pair<int const ,CashEmotionPack> >,false> >::_Find_last<int>(const int& _Keyval, const size_t _Hashval) const -> std::_Hash_find_last_result<_Nodeptr>;
@@ -159,23 +193,16 @@ constexpr void std::vector<int,std::allocator<int> >::_Reallocate_exactly(const 
   _Change_array(_Newvec, _Size, _Newcapacity);
 }
 
-template __declspec(noinline) std::back_insert_iterator<std::vector<int>> std::copy(
+extern template std::back_insert_iterator<std::vector<int>> std::copy(
   std::vector<int>::const_iterator, std::vector<int>::const_iterator, std::back_insert_iterator<std::vector<int>>
 );
 extern template std::vector<int>::vector(const std::vector<int>&);
 template std::unordered_map<std::string, CashEmotionCommand*>::iterator
 std::unordered_map<std::string, CashEmotionCommand*>::_Mybase::find<void>(const std::string&);
-template std::pair<std::unordered_map<std::string, CashEmotionCommand*>::_Mybase::_Nodeptr, bool>
-std::unordered_map<std::string, CashEmotionCommand*>::_Mybase::_Try_emplace<const std::string&, CashEmotionCommand*&>(
-  const std::string&, CashEmotionCommand*&
-);
 template std::size_t std::unordered_map<std::string, CashEmotionCommand*>::_Mybase::_Min_load_factor_buckets(const std::size_t) const noexcept;
-template __forceinline std::size_t std::unordered_map<std::string, CashEmotionCommand*>::_Mybase::_Desired_grow_bucket_count(const std::size_t) const noexcept;
-template __forceinline void std::unordered_map<std::string, CashEmotionCommand*>::_Mybase::_Rehash_for_1();
-template __forceinline std::function<int()>::~function() noexcept;
 template std::string fmt::format<int&>(fmt::format_string<int&>, int&);
-template __forceinline std::vector<CashEmotionEntry>::~vector();
-template __forceinline void std::vector<CashEmotionEntry>::_Tidy() noexcept;
+template std::vector<CashEmotionEntry>::~vector();
+template void std::vector<CashEmotionEntry>::_Tidy() noexcept;
 
 template <>
 // OFFSET: 0x007C8BD0
@@ -318,7 +345,7 @@ std::_Tree_val<std::_Tree_simple_types<std::pair<UIWindow * const,tagPOINT>>>::_
 template <>
 // OFFSET: 0x005957F0
 // FUNCTION: fn_02898
-__declspec(noinline) constexpr void std::fill<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,CashEmotionPack>>>>*, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,CashEmotionPack>>>>>(std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,CashEmotionPack>>>>* const _First, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,CashEmotionPack>>>>* const _Last, const std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,CashEmotionPack>>>>& _Val) {
+constexpr void std::fill<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,CashEmotionPack>>>>*, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,CashEmotionPack>>>>>(std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,CashEmotionPack>>>>* const _First, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,CashEmotionPack>>>>* const _Last, const std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,CashEmotionPack>>>>& _Val) {
   std::_Adl_verify_range(_First, _Last);
   auto _UFirst = std::_Get_unwrapped(_First);
   const auto _ULast = std::_Get_unwrapped(_Last);
@@ -330,7 +357,7 @@ __declspec(noinline) constexpr void std::fill<std::_List_unchecked_iterator<std:
 template <>
 // OFFSET: 0x00595860
 // FUNCTION: fn_02899
-__declspec(noinline) constexpr void std::fill<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>>*, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>>>(std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>>* const _First, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>>* const _Last, const std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>>& _Val) {
+constexpr void std::fill<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>>*, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>>>(std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>>* const _First, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>>* const _Last, const std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>>>& _Val) {
   std::_Adl_verify_range(_First, _Last);
   auto _UFirst = std::_Get_unwrapped(_First);
   const auto _ULast = std::_Get_unwrapped(_Last);
@@ -342,7 +369,7 @@ __declspec(noinline) constexpr void std::fill<std::_List_unchecked_iterator<std:
 template <>
 // OFFSET: 0x005958D0
 // FUNCTION: fn_02900
-__declspec(noinline) constexpr void std::fill<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<const int,CashEmotionData>>>>>>>*, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<const int,CashEmotionData>>>>>>>>(std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<const int,CashEmotionData>>>>>>>* const _First, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<const int,CashEmotionData>>>>>>>* const _Last, const std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<const int,CashEmotionData>>>>>>>& _Val) {
+constexpr void std::fill<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<const int,CashEmotionData>>>>>>>*, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<const int,CashEmotionData>>>>>>>>(std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<const int,CashEmotionData>>>>>>>* const _First, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<const int,CashEmotionData>>>>>>>* const _Last, const std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<const int,CashEmotionData>>>>>>>& _Val) {
   std::_Adl_verify_range(_First, _Last);
   auto _UFirst = std::_Get_unwrapped(_First);
   const auto _ULast = std::_Get_unwrapped(_Last);
@@ -354,7 +381,7 @@ __declspec(noinline) constexpr void std::fill<std::_List_unchecked_iterator<std:
 template <>
 // OFFSET: 0x00595940
 // FUNCTION: fn_02901
-__declspec(noinline) constexpr void std::fill<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::vector<int,std::allocator<int>>>>>>*, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::vector<int,std::allocator<int>>>>>>>(std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::vector<int,std::allocator<int>>>>>>* const _First, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::vector<int,std::allocator<int>>>>>>* const _Last, const std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::vector<int,std::allocator<int>>>>>>& _Val) {
+constexpr void std::fill<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::vector<int,std::allocator<int>>>>>>*, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::vector<int,std::allocator<int>>>>>>>(std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::vector<int,std::allocator<int>>>>>>* const _First, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::vector<int,std::allocator<int>>>>>>* const _Last, const std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,std::vector<int,std::allocator<int>>>>>>& _Val) {
   std::_Adl_verify_range(_First, _Last);
   auto _UFirst = std::_Get_unwrapped(_First);
   const auto _ULast = std::_Get_unwrapped(_Last);
@@ -518,9 +545,7 @@ std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::
 // OFFSET: 0x00597310
 // FUNCTION: fn_02923
 template <>
-std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<int const, CashEmotionData>>>>>>::~_Hash_vec() {
-  this->_Tidy();
-}
+std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<int const, CashEmotionData>>>>>>::~_Hash_vec();
 
 template <>
 template <>
@@ -535,7 +560,7 @@ inline auto std::_Hash<std::_Umap_traits<int,std::basic_string<char,std::char_tr
   }
 
   _Check_max_size();
-  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), _Key, std::move(_Str));
+  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::piecewise_construct, std::forward_as_tuple(_Key), std::forward_as_tuple(std::move(_Str)));
   if (_Check_rehash_required_1()) {
     _Rehash_for_1();
     _Target = _Find_last(_Newnode._Ptr->_Myval.first, _Hashval);
@@ -943,11 +968,6 @@ inline std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_va
 }
 
 template <>
-// OFFSET: 0x00596170
-// FUNCTION: fn_02911
-inline std::unordered_map<int,int,std::hash<int>,std::equal_to<int>,std::allocator<std::pair<int const ,int> > >::unordered_map() : _Mybase(_Key_compare(), allocator_type()) {}
-
-template <>
 template <>
 // OFFSET: 0x00592D00
 // FUNCTION: fn_02867
@@ -1311,7 +1331,7 @@ inline auto std::_Hash<std::_Umap_traits<int,std::unordered_map<int,CashEmotionD
   }
 
   _Check_max_size();
-  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::forward<int &>(_V0), std::forward<std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<int const ,CashEmotionData> > > &>(_V1));
+  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::piecewise_construct, std::forward_as_tuple(std::forward<int &>(_V0)), std::forward_as_tuple(std::forward<std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<int const ,CashEmotionData> > > &>(_V1)));
   if (_Check_rehash_required_1()) {
     _Rehash_for_1();
     _Target = _Find_last(std::_Umap_traits<int,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<int const ,CashEmotionData> > >,std::_Uhash_compare<int,CashEmotionKeyHash,std::equal_to<int> >,std::allocator<std::pair<int const ,std::unordered_map<int,CashEmotionData,CashEmotionKeyHash,std::equal_to<int>,std::allocator<std::pair<int const ,CashEmotionData> > > > >,false>::_Kfn(_Newnode._Ptr->_Myval), _Hashval);
@@ -1333,7 +1353,7 @@ inline auto std::_Hash<std::_Umap_traits<int,std::vector<int,std::allocator<int>
   }
 
   _Check_max_size();
-  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::forward<int &>(_V0), std::forward<std::vector<int,std::allocator<int> >>(_V1));
+  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::piecewise_construct, std::forward_as_tuple(_V0), std::forward_as_tuple(_V1));
   if (_Check_rehash_required_1()) {
     _Rehash_for_1();
     _Target = _Find_last(std::_Umap_traits<int,std::vector<int,std::allocator<int> >,std::_Uhash_compare<int,CashEmotionKeyHash,std::equal_to<int> >,std::allocator<std::pair<int const ,std::vector<int,std::allocator<int> > > >,false>::_Kfn(_Newnode._Ptr->_Myval), _Hashval);
@@ -1355,7 +1375,7 @@ inline auto std::_Hash<std::_Umap_traits<std::basic_string<char,std::char_traits
   }
 
   _Check_max_size();
-  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::forward<std::basic_string<char,std::char_traits<char>,std::allocator<char> > &>(_V0), std::forward<int &>(_V1));
+  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::piecewise_construct, std::forward_as_tuple(std::forward<std::basic_string<char,std::char_traits<char>,std::allocator<char> > &>(_V0)), std::forward_as_tuple(std::forward<int &>(_V1)));
   if (_Check_rehash_required_1()) {
     _Rehash_for_1();
     _Target = _Find_last(std::_Umap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,int,std::_Uhash_compare<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,int> >,false>::_Kfn(_Newnode._Ptr->_Myval), _Hashval);
@@ -1544,4 +1564,642 @@ inline auto std::_Hash<std::_Umap_traits<CashEmotionSpecial,int,std::_Uhash_comp
 
     _Where = _Where->_Prev;
   }
+}
+
+struct BarterChunk16;
+template <>
+constexpr std::vector<BarterChunk16,std::allocator<BarterChunk16> >::~vector() noexcept;
+
+struct BarterMarketItem;
+template <>
+inline void std::list<BarterMarketItem>::push_back(const BarterMarketItem& _Val);
+
+#include "Contents/Items/BarterMarketItemMgr.h"
+
+template <>
+// OFFSET: 0x005DB050
+// FUNCTION: fn_03782
+constexpr void std::vector<BarterChunk16,std::allocator<BarterChunk16> >::_Tidy() noexcept {
+  auto& _My_data = _Mypair._Myval2;
+  pointer& _Myfirst = _My_data._Myfirst;
+  pointer& _Mylast = _My_data._Mylast;
+  pointer& _Myend = _My_data._Myend;
+
+  _My_data._Orphan_all();
+  if (_Myfirst) {
+    _Destroy(_Myfirst, _Mylast);
+    _Getal().deallocate(_Myfirst, static_cast<size_type>(_Myend - _Myfirst));
+    _Myfirst = nullptr;
+    _Mylast = nullptr;
+    _Myend = nullptr;
+  }
+}
+
+// OFFSET: 0x005D6F60
+// FUNCTION: fn_03717
+template <>
+template <>
+inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,int> > >::_Erase_tree<std::allocator<std::_Tree_node<std::pair<int const ,int>,void *> >>(std::allocator<std::_Tree_node<std::pair<int const ,int>,void *> >& _Al, _Nodeptr _Rootnode) noexcept {
+  while (!_Rootnode->_Isnil) {
+    _Erase_tree(_Al, _Rootnode->_Right);
+    std::allocator<std::_Tree_node<std::pair<int const ,int>,void *> >::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
+  }
+}
+
+// OFFSET: 0x005D7390
+// FUNCTION: fn_03720
+template <>
+inline std::_Tree<std::_Tmap_traits<int,int,std::less<int>,std::allocator<std::pair<int const ,int> >,0> >::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+
+// OFFSET: 0x005D84F0
+// FUNCTION: fn_03743
+template <>
+inline void std::_Tree<std::_Tmap_traits<int,int,std::less<int>,std::allocator<std::pair<int const ,int> >,0> >::clear() noexcept {
+  const auto _Scary = _Get_scary();
+  _Scary->_Orphan_ptr(nullptr);
+  auto _Head = _Scary->_Myhead;
+  _Scary->_Erase_tree(_Getal(), _Head->_Parent);
+  _Head->_Parent = _Head;
+  _Head->_Left = _Head;
+  _Head->_Right = _Head;
+  _Scary->_Mysize = 0;
+}
+
+// OFFSET: 0x005D9630
+// FUNCTION: fn_03756
+template <>
+inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,ITEM_INFO> > >,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,ITEM_INFO> > >,std::_Iterator_base0>::operator++() noexcept {
+  if (_Ptr->_Right->_Isnil) {
+    _Nodeptr _Pnode;
+    while (!(_Pnode = _Ptr->_Parent)->_Isnil && _Ptr == _Pnode->_Right) {
+      _Ptr = _Pnode;
+    }
+
+    _Ptr = _Pnode;
+  } else {
+    _Ptr = std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,ITEM_INFO> > >::_Min(_Ptr->_Right);
+  }
+
+  return *this;
+}
+
+template __declspec(noinline) std::multimap<int, ITEM_INFO>::iterator std::multimap<int, ITEM_INFO>::_Mybase::erase(std::multimap<int, ITEM_INFO>::const_iterator) noexcept;
+// OFFSET: 0x005D7530
+// FUNCTION: fn_47476
+template std::map<int, int>::~map() noexcept;
+
+
+template <>
+// OFFSET: 0x005D82E0
+// FUNCTION: fn_03742
+inline std::_Tree_val<std::_Tree_simple_types<std::pair<int const,int>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<int const,int>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
+  ++_Mysize;
+  const auto _Head = _Myhead;
+  _Newnode->_Parent = _Loc._Parent;
+  if (_Loc._Parent == _Head) {
+    _Head->_Left = _Newnode;
+    _Head->_Parent = _Newnode;
+    _Head->_Right = _Newnode;
+    _Newnode->_Color = _Black;
+    return _Newnode;
+  }
+
+  if (_Loc._Child == _Tree_child::_Right) {
+    _Loc._Parent->_Right = _Newnode;
+    if (_Loc._Parent == _Head->_Right) {
+      _Head->_Right = _Newnode;
+    }
+  } else {
+    _Loc._Parent->_Left = _Newnode;
+    if (_Loc._Parent == _Head->_Left) {
+      _Head->_Left = _Newnode;
+    }
+  }
+
+  for (_Nodeptr _Pnode = _Newnode; _Pnode->_Parent->_Color == _Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      const auto _Parent_sibling = _Pnode->_Parent->_Parent->_Right;
+      if (_Parent_sibling->_Color == _Red) {
+        _Pnode->_Parent->_Color = _Black;
+        _Parent_sibling->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _Lrotate(_Pnode);
+        }
+
+        _Pnode->_Parent->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      const auto _Parent_sibling = _Pnode->_Parent->_Parent->_Left;
+      if (_Parent_sibling->_Color == _Red) {
+        _Pnode->_Parent->_Color = _Black;
+        _Parent_sibling->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _Rrotate(_Pnode);
+        }
+
+        _Pnode->_Parent->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+
+  _Head->_Parent->_Color = _Black;
+  return _Newnode;
+}
+
+template <>
+// OFFSET: 0x005DAD80
+// FUNCTION: fn_03779
+std::_Tree_val<std::_Tree_simple_types<std::pair<int const,ITEM_INFO>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<int const,ITEM_INFO>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
+  ++_Mysize;
+  const auto _Head = _Myhead;
+  _Newnode->_Parent = _Loc._Parent;
+  if (_Loc._Parent == _Head) {
+    _Head->_Left = _Newnode;
+    _Head->_Parent = _Newnode;
+    _Head->_Right = _Newnode;
+    _Newnode->_Color = _Black;
+    return _Newnode;
+  }
+
+  if (_Loc._Child == _Tree_child::_Right) {
+    _Loc._Parent->_Right = _Newnode;
+    if (_Loc._Parent == _Head->_Right) {
+      _Head->_Right = _Newnode;
+    }
+  } else {
+    _Loc._Parent->_Left = _Newnode;
+    if (_Loc._Parent == _Head->_Left) {
+      _Head->_Left = _Newnode;
+    }
+  }
+
+  for (_Nodeptr _Pnode = _Newnode; _Pnode->_Parent->_Color == _Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      const auto _Parent_sibling = _Pnode->_Parent->_Parent->_Right;
+      if (_Parent_sibling->_Color == _Red) {
+        _Pnode->_Parent->_Color = _Black;
+        _Parent_sibling->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _Lrotate(_Pnode);
+        }
+
+        _Pnode->_Parent->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      const auto _Parent_sibling = _Pnode->_Parent->_Parent->_Left;
+      if (_Parent_sibling->_Color == _Red) {
+        _Pnode->_Parent->_Color = _Black;
+        _Parent_sibling->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _Rrotate(_Pnode);
+        }
+
+        _Pnode->_Parent->_Color = _Black;
+        _Pnode->_Parent->_Parent->_Color = _Red;
+        _Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+
+  _Head->_Parent->_Color = _Black;
+  return _Newnode;
+}
+
+template <>
+// OFFSET: 0x005DB260
+// FUNCTION: fn_03789
+constexpr BarterChunk16* std::allocator<BarterChunk16>::allocate(const std::size_t _Count) {
+  return static_cast<BarterChunk16*>(std::_Allocate<std::_New_alignof<BarterChunk16>>(std::_Get_size_of_n<sizeof(BarterChunk16)>(_Count)));
+}
+
+// OFFSET: 0x005D74B0
+// FUNCTION: fn_03721
+template <>
+inline std::list<BarterMarketItem, std::allocator<BarterMarketItem>>::~list() noexcept {
+  this->_Tidy();
+}
+
+// OFFSET: 0x005D94C0
+// FUNCTION: fn_03754
+template <>
+constexpr std::vector<BarterMarketEntry, std::allocator<BarterMarketEntry>>::~vector() noexcept {
+  this->_Tidy();
+}
+
+template <>
+// OFFSET: 0x005D8570
+// FUNCTION: fn_03744
+inline void std::list<BarterMarketItem,std::allocator<BarterMarketItem> >::clear() noexcept {
+  auto& _My_data = _Mypair._Myval2;
+  _My_data._Orphan_non_end();
+  _Node::_Free_non_head(_Getal(), _My_data._Myhead);
+  _My_data._Myhead->_Next = _My_data._Myhead;
+  _My_data._Myhead->_Prev = _My_data._Myhead;
+  _My_data._Mysize = 0;
+}
+
+template <>
+template <>
+// OFFSET: 0x005D8890
+// FUNCTION: fn_03748
+constexpr auto std::vector<BarterMarketEntry,std::allocator<BarterMarketEntry> >::_Emplace_reallocate<BarterMarketEntry const &>(const pointer _Whereptr, BarterMarketEntry const & _Val0) -> pointer {
+  _Alty& _Al = _Getal();
+  auto& _My_data = _Mypair._Myval2;
+  pointer& _Myfirst = _My_data._Myfirst;
+  pointer& _Mylast = _My_data._Mylast;
+
+  const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
+  const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
+  if (_Oldsize == max_size()) {
+    _Xlength();
+  }
+
+  const size_type _Newsize = _Oldsize + 1;
+  const size_type _Newcapacity = _Calculate_growth(_Newsize);
+  const pointer _Newvec = _Al.allocate(_Newcapacity);
+  const pointer _Constructed_last = _Newvec + _Whereoff + 1;
+  pointer _Constructed_first = _Constructed_last;
+
+  _TRY_BEGIN
+  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<BarterMarketEntry const &>(_Val0));
+  _Constructed_first = _Newvec + _Whereoff;
+
+  if (_Whereptr == _Mylast) {
+    _Umove_if_noexcept(_Myfirst, _Mylast, _Newvec);
+  } else {
+    _Umove(_Myfirst, _Whereptr, _Newvec);
+    _Constructed_first = _Newvec;
+    _Umove(_Whereptr, _Mylast, _Newvec + _Whereoff + 1);
+  }
+  _CATCH_ALL
+  _Destroy(_Constructed_first, _Constructed_last);
+  _Al.deallocate(_Newvec, _Newcapacity);
+  _RERAISE;
+  _CATCH_END
+
+  _Change_array(_Newvec, _Newsize, _Newcapacity);
+  return _Newvec + _Whereoff;
+}
+
+template <>
+template <>
+// OFFSET: 0x005D8AE0
+// FUNCTION: fn_03749
+constexpr auto std::vector<BarterChunk16,std::allocator<BarterChunk16> >::_Emplace_reallocate<BarterChunk16 const &>(const pointer _Whereptr, BarterChunk16 const & _Val0) -> pointer {
+  _Alty& _Al = _Getal();
+  auto& _My_data = _Mypair._Myval2;
+  pointer& _Myfirst = _My_data._Myfirst;
+  pointer& _Mylast = _My_data._Mylast;
+
+  const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
+  const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
+  if (_Oldsize == max_size()) {
+    _Xlength();
+  }
+
+  const size_type _Newsize = _Oldsize + 1;
+  const size_type _Newcapacity = _Calculate_growth(_Newsize);
+  const pointer _Newvec = _Al.allocate(_Newcapacity);
+  const pointer _Constructed_last = _Newvec + _Whereoff + 1;
+  pointer _Constructed_first = _Constructed_last;
+
+  _TRY_BEGIN
+  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<BarterChunk16 const &>(_Val0));
+  _Constructed_first = _Newvec + _Whereoff;
+
+  if (_Whereptr == _Mylast) {
+    _Umove_if_noexcept(_Myfirst, _Mylast, _Newvec);
+  } else {
+    _Umove(_Myfirst, _Whereptr, _Newvec);
+    _Constructed_first = _Newvec;
+    _Umove(_Whereptr, _Mylast, _Newvec + _Whereoff + 1);
+  }
+  _CATCH_ALL
+  _Destroy(_Constructed_first, _Constructed_last);
+  _Al.deallocate(_Newvec, _Newcapacity);
+  _RERAISE;
+  _CATCH_END
+
+  _Change_array(_Newvec, _Newsize, _Newcapacity);
+  return _Newvec + _Whereoff;
+}
+
+// OFFSET: 0x005D8C50
+// FUNCTION: fn_03750
+template <>
+template <>
+inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,ITEM_INFO> > >::_Erase_tree<std::allocator<std::_Tree_node<std::pair<int const ,ITEM_INFO>,void *> > >(std::allocator<std::_Tree_node<std::pair<int const ,ITEM_INFO>,void *> > & _Al, _Nodeptr _Rootnode) noexcept {
+  while (!_Rootnode->_Isnil) {
+    _Erase_tree(_Al, _Rootnode->_Right);
+    std::allocator<std::_Tree_node<std::pair<int const ,ITEM_INFO>,void *> > ::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
+  }
+}
+
+// OFFSET: 0x005D6FD0
+// FUNCTION: fn_03718
+template <>
+template <>
+inline auto std::_Tree<std::_Tmap_traits<int,int,std::less<int>,std::allocator<std::pair<int const ,int> >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
+  const auto _Scary = _Get_scary();
+  std::_Tree_find_result<_Nodeptr> _Result{{_Scary->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary->_Myhead};
+  _Nodeptr _Trynode = _Result._Location._Parent;
+  while (!_Trynode->_Isnil) {
+    _Result._Location._Parent = _Trynode;
+    if (_Getcomp()(std::_Tmap_traits<int,int,std::less<int>,std::allocator<std::pair<int const ,int> >,0> ::_Kfn(_Trynode->_Myval), _Keyval)) {
+      _Result._Location._Child = std::_Tree_child::_Right;
+      _Trynode = _Trynode->_Right;
+    } else {
+      _Result._Location._Child = std::_Tree_child::_Left;
+      _Result._Bound = _Trynode;
+      _Trynode = _Trynode->_Left;
+    }
+  }
+
+  return _Result;
+}
+
+template <>
+template <>
+// OFFSET: 0x005D8720
+// FUNCTION: fn_03747
+constexpr void std::vector<BarterChunk16,std::allocator<BarterChunk16> >::_Assign_range<BarterChunk16 *>(BarterChunk16 * _First, BarterChunk16 * _Last, std::forward_iterator_tag) {
+  const auto _Newsize = _Convert_size<size_type>(static_cast<size_t>(std::distance(_First, _Last)));
+  auto& _My_data = _Mypair._Myval2;
+  pointer& _Myfirst = _My_data._Myfirst;
+  pointer& _Mylast = _My_data._Mylast;
+  pointer& _Myend = _My_data._Myend;
+
+  _My_data._Orphan_all();
+  if constexpr (std::conjunction_v<std::bool_constant<std::_Ptr_copy_cat<BarterChunk16 *, BarterChunk16*>::_Trivially_copyable>,
+                    std::_Uses_default_construct<_Alty, BarterChunk16*, decltype(*_First)>,
+                    std::_Uses_default_destroy<_Alty, BarterChunk16*>>) {
+    const auto _Oldcapacity = static_cast<size_type>(_Myend - _Myfirst);
+    if (_Newsize > _Oldcapacity) {
+      _Clear_and_reserve_geometric(_Newsize);
+    }
+
+    _Mylast = std::_Refancy<pointer>(std::_Copy_memmove(_First, _Last, std::_Unfancy(_Myfirst)));
+    return;
+  }
+  auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
+  if (_Newsize > _Oldsize) {
+    const auto _Oldcapacity = static_cast<size_type>(_Myend - _Myfirst);
+    if (_Newsize > _Oldcapacity) {
+      _Clear_and_reserve_geometric(_Newsize);
+      _Oldsize = 0;
+    }
+
+    BarterChunk16 * const _Mid = std::next(_First, static_cast<difference_type>(_Oldsize));
+    std::_Copy_unchecked(_First, _Mid, _Myfirst);
+    _Mylast = _Ucopy(_Mid, _Last, _Mylast);
+  } else {
+    const pointer _Newlast = _Myfirst + _Newsize;
+    std::_Copy_unchecked(_First, _Last, _Myfirst);
+    _Destroy(_Newlast, _Mylast);
+    _Mylast = _Newlast;
+  }
+}
+
+template <>
+// OFFSET: 0x005DAAC0
+// FUNCTION: fn_03778
+inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,ITEM_INFO> > >::_Extract(_Unchecked_const_iterator _Where) noexcept -> _Nodeptr {
+    _Nodeptr _Erasednode = _Where._Ptr;
+    ++_Where;
+
+    _Nodeptr _Fixnode;
+    _Nodeptr _Fixnodeparent;
+    _Nodeptr _Pnode = _Erasednode;
+
+    if (_Pnode->_Left->_Isnil) {
+        _Fixnode = _Pnode->_Right;
+    } else if (_Pnode->_Right->_Isnil) {
+        _Fixnode = _Pnode->_Left;
+    } else {
+        _Pnode   = _Where._Ptr;
+        _Fixnode = _Pnode->_Right;
+    }
+
+    if (_Pnode == _Erasednode) {
+        _Fixnodeparent = _Erasednode->_Parent;
+        if (!_Fixnode->_Isnil) {
+            _Fixnode->_Parent = _Fixnodeparent;
+        }
+
+        if (_Myhead->_Parent == _Erasednode) {
+            _Myhead->_Parent = _Fixnode;
+        } else if (_Fixnodeparent->_Left == _Erasednode) {
+            _Fixnodeparent->_Left = _Fixnode;
+        } else {
+            _Fixnodeparent->_Right = _Fixnode;
+        }
+
+        if (_Myhead->_Left == _Erasednode) {
+            _Myhead->_Left = _Fixnode->_Isnil ? _Fixnodeparent
+                                              : _Min(_Fixnode);
+        }
+
+        if (_Myhead->_Right == _Erasednode) {
+            _Myhead->_Right = _Fixnode->_Isnil ? _Fixnodeparent
+                                               : _Max(_Fixnode);
+        }
+    } else {
+        _Erasednode->_Left->_Parent = _Pnode;
+        _Pnode->_Left               = _Erasednode->_Left;
+
+        if (_Pnode == _Erasednode->_Right) {
+            _Fixnodeparent = _Pnode;
+        } else {
+            _Fixnodeparent = _Pnode->_Parent;
+            if (!_Fixnode->_Isnil) {
+                _Fixnode->_Parent = _Fixnodeparent;
+            }
+
+            _Fixnodeparent->_Left        = _Fixnode;
+            _Pnode->_Right               = _Erasednode->_Right;
+            _Erasednode->_Right->_Parent = _Pnode;
+        }
+
+        if (_Myhead->_Parent == _Erasednode) {
+            _Myhead->_Parent = _Pnode;
+        } else if (_Erasednode->_Parent->_Left == _Erasednode) {
+            _Erasednode->_Parent->_Left = _Pnode;
+        } else {
+            _Erasednode->_Parent->_Right = _Pnode;
+        }
+
+        _Pnode->_Parent = _Erasednode->_Parent;
+        std::swap(_Pnode->_Color, _Erasednode->_Color);
+    }
+
+    if (_Erasednode->_Color == _Black) {
+        for (; _Fixnode != _Myhead->_Parent && _Fixnode->_Color == _Black; _Fixnodeparent = _Fixnode->_Parent) {
+            if (_Fixnode == _Fixnodeparent->_Left) {
+                _Pnode = _Fixnodeparent->_Right;
+                if (_Pnode->_Color == _Red) {
+                    _Pnode->_Color         = _Black;
+                    _Fixnodeparent->_Color = _Red;
+                    _Lrotate(_Fixnodeparent);
+                    _Pnode = _Fixnodeparent->_Right;
+                }
+
+                if (_Pnode->_Isnil) {
+                    _Fixnode = _Fixnodeparent;
+                } else if (_Pnode->_Left->_Color == _Black
+                           && _Pnode->_Right->_Color == _Black) {
+                    _Pnode->_Color = _Red;
+                    _Fixnode       = _Fixnodeparent;
+                } else {
+                    if (_Pnode->_Right->_Color == _Black) {
+                        _Pnode->_Left->_Color = _Black;
+                        _Pnode->_Color        = _Red;
+                        _Rrotate(_Pnode);
+                        _Pnode = _Fixnodeparent->_Right;
+                    }
+
+                    _Pnode->_Color         = _Fixnodeparent->_Color;
+                    _Fixnodeparent->_Color = _Black;
+                    _Pnode->_Right->_Color = _Black;
+                    _Lrotate(_Fixnodeparent);
+                    break;
+                }
+            } else {
+                _Pnode = _Fixnodeparent->_Left;
+                if (_Pnode->_Color == _Red) {
+                    _Pnode->_Color         = _Black;
+                    _Fixnodeparent->_Color = _Red;
+                    _Rrotate(_Fixnodeparent);
+                    _Pnode = _Fixnodeparent->_Left;
+                }
+
+                if (_Pnode->_Isnil) {
+                    _Fixnode = _Fixnodeparent;
+                } else if (_Pnode->_Right->_Color == _Black
+                           && _Pnode->_Left->_Color == _Black) {
+                    _Pnode->_Color = _Red;
+                    _Fixnode       = _Fixnodeparent;
+                } else {
+                    if (_Pnode->_Left->_Color == _Black) {
+                        _Pnode->_Right->_Color = _Black;
+                        _Pnode->_Color         = _Red;
+                        _Lrotate(_Pnode);
+                        _Pnode = _Fixnodeparent->_Left;
+                    }
+
+                    _Pnode->_Color         = _Fixnodeparent->_Color;
+                    _Fixnodeparent->_Color = _Black;
+                    _Pnode->_Left->_Color  = _Black;
+                    _Rrotate(_Fixnodeparent);
+                    break;
+                }
+            }
+        }
+
+        _Fixnode->_Color = _Black;
+    }
+
+    if (0 < _Mysize) {
+        --_Mysize;
+    }
+
+    return _Erasednode;
+}
+
+template <>
+// OFFSET: 0x005D8670
+// FUNCTION: fn_03746
+inline void std::list<BarterMarketItem>::push_back(const BarterMarketItem& _Val) {
+  _Emplace(_Mypair._Myval2._Myhead, _Val);
+}
+
+template <>
+// OFFSET: 0x005D8600
+// FUNCTION: fn_03745
+inline auto std::list<BarterMarketItem,std::allocator<BarterMarketItem> >::erase(const const_iterator _Where) noexcept -> iterator {
+  const auto _Result = _Where._Ptr->_Next;
+  _Node::_Freenode(_Getal(), _Mypair._Myval2._Unlinknode(_Where._Ptr));
+  return _Make_iter(_Result);
+}
+
+template <>
+// OFFSET: 0x005D8D00
+// FUNCTION: fn_03751
+inline auto std::_Tree<std::_Tmap_traits<int,ITEM_INFO,std::less<int>,std::allocator<std::pair<int const ,ITEM_INFO> >,1> >::erase(const_iterator _Where) noexcept -> iterator {
+  const auto _Scary = _Get_scary();
+  _Unchecked_const_iterator _Successor = _Where._Unwrapped();
+  ++_Successor;
+  _Nodeptr _Erasednode = _Scary->_Extract(_Where._Unwrapped());
+  _Scary->_Orphan_ptr(_Erasednode);
+  _Node::_Freenode(_Getal(), _Erasednode);
+  return iterator(_Successor._Ptr, _Scary);
+}
+
+template <>
+// OFFSET: 0x005D9580
+// FUNCTION: fn_03755
+constexpr std::vector<BarterChunk16,std::allocator<BarterChunk16> >::~vector() noexcept {
+    _Tidy();
+}
+
+
+template std::unordered_map<int, int>::unordered_map();
+template void std::unordered_map<int, int>::_Mybase::_Forced_rehash(size_type);
+
+
+template void std::vector<ITEM_INFO>::push_back(const ITEM_INFO&);
+template std::basic_string<char>::~basic_string();
+template <>
+template <>
+// INLINED
+inline auto std::_Hash<std::_Umap_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,CashEmotionCommand *,std::_Uhash_compare<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,CashEmotionCommand *> >,0> >::_Try_emplace<const std::string&, CashEmotionCommand*&>(const std::string& _Keyval_arg, CashEmotionCommand*& _Mapval) -> std::pair<_Nodeptr, bool> {
+  const auto& _Keyval = _Keyval_arg;
+  const auto _Hashval = _Traitsobj(_Keyval);
+  auto _Target = _Find_last(_Keyval, _Hashval);
+  if (_Target._Duplicate) {
+    return {_Target._Duplicate, false};
+  }
+  _Check_max_size();
+  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::piecewise_construct, std::forward_as_tuple(_Keyval_arg), std::forward_as_tuple(_Mapval));
+  if (_Check_rehash_required_1()) {
+    const auto _Oldsize = _List._Mypair._Myval2._Mysize;
+    const auto _Newsize = _Oldsize + 1;
+    const size_type _Old_buckets = bucket_count();
+    const size_type _Req_buckets = (std::max)(_Min_buckets, _Min_load_factor_buckets(_Newsize));
+    size_type _Buckets;
+    if (_Old_buckets >= _Req_buckets) {
+      _Buckets = _Old_buckets;
+    } else if (_Old_buckets < 512 && _Old_buckets * 8 >= _Req_buckets) {
+      _Buckets = _Old_buckets * 8;
+    } else {
+      _Buckets = _Req_buckets;
+    }
+    _Forced_rehash(_Buckets);
+    _Target = _Find_last(_Newnode._Ptr->_Myval.first, _Hashval);
+  }
+  return {_Insert_new_node_before(_Hashval, _Target._Insert_before, _Newnode._Release()), true};
 }

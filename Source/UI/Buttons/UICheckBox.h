@@ -3,7 +3,7 @@
 
 #include "UI/Buttons/UIButton.h"
 
-enum CheckBoxState : unsigned int {
+enum CheckBoxState {
   CHECKBOX_UNCHECKED = 0,
   CHECKBOX_CHECKED = 1,
 };
@@ -50,7 +50,6 @@ protected:
 
 private:
   void InvalidateCheckState();
-  void Notify();
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

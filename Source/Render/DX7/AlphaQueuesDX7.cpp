@@ -1,18 +1,18 @@
 #include "Render/DX7/QueuedDrawingDX7.h"
 
 #include <algorithm>
-#include <cstdint>
 
 namespace {
   // INLINED
   bool WritesDepth(const RenderCommand& command) {
-    return (command.depthFlags & 0xFFu) != 0 && (command.depthFlags & 0xFF00u) != 0;
+    return command.depthTest != 0 && command.commandMode != 0;
   }
 }
 
 // OFFSET: 0x0055B160
 // FUNCTION: fn_02089
 void CRendererDX7::DrawAlphaQueues() {
+  constexpr DWORD baseTextureStage = 0;
   std::sort(this->alphaTestedQueue.begin(), this->alphaTestedQueue.end());
   std::sort(this->secondaryAlphaQueue.begin(), this->secondaryAlphaQueue.end());
 
@@ -39,25 +39,25 @@ void CRendererDX7::DrawAlphaQueues() {
   this->device->SetRenderState(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_GREATEREQUAL);
 
   const auto drawAlphaTested = [this](const DepthPrimitive& entry) {
-    RenderCommand* command = entry.primitive;
+    RenderCommand* command = entry.second;
     this->device->SetRenderState(D3DRENDERSTATE_ALPHAREF, WritesDepth(*command) ? 1 : 240);
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
+    command->Draw(this->device);
   };
 
   if (this->twoPass == 1) {
     this->device->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
     this->device->SetRenderState(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_GREATEREQUAL);
-    this->device->SetTextureStageState(0, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
+    this->device->SetTextureStageState(baseTextureStage, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
     std::for_each(this->alphaTestedQueue.begin(), this->alphaTestedQueue.end(), drawAlphaTested);
-    this->device->SetTextureStageState(0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
+    this->device->SetTextureStageState(baseTextureStage, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
     std::for_each(this->secondaryAlphaQueue.begin(), this->secondaryAlphaQueue.end(), drawAlphaTested);
 
     this->device->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
     this->device->SetRenderState(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_LESS);
-    this->device->SetTextureStageState(0, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
+    this->device->SetTextureStageState(baseTextureStage, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
     std::for_each(this->alphaTestedQueue.begin(), this->alphaTestedQueue.end(), drawAlphaTested);
-    this->device->SetTextureStageState(0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
+    this->device->SetTextureStageState(baseTextureStage, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
     std::for_each(this->secondaryAlphaQueue.begin(), this->secondaryAlphaQueue.end(), drawAlphaTested);
 
     this->device->SetRenderState(D3DRENDERSTATE_ALPHAREF, 1);
@@ -65,21 +65,21 @@ void CRendererDX7::DrawAlphaQueues() {
     std::sort(this->alphaQueue.begin(), this->alphaQueue.end());
 
     for (auto it = this->alphaQueue.begin(); it != this->alphaQueue.end(); ++it) {
-      RenderCommand* command = it->primitive;
+      RenderCommand* command = it->second;
       this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
+      command->Draw(this->device);
     }
   } else {
     const auto drawDepthWriting = [this](const DepthPrimitive& entry) {
-      RenderCommand* command = entry.primitive;
+      RenderCommand* command = entry.second;
       this->device->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, WritesDepth(*command));
       this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
+      command->Draw(this->device);
     };
 
-    this->device->SetTextureStageState(0, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
+    this->device->SetTextureStageState(baseTextureStage, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
     std::for_each(this->alphaTestedQueue.begin(), this->alphaTestedQueue.end(), drawDepthWriting);
-    this->device->SetTextureStageState(0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
+    this->device->SetTextureStageState(baseTextureStage, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
     std::for_each(this->secondaryAlphaQueue.begin(), this->secondaryAlphaQueue.end(), drawDepthWriting);
   }
 
@@ -90,10 +90,10 @@ void CRendererDX7::DrawAlphaQueues() {
   this->device->SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, alphaBlend);
   this->device->SetRenderState(D3DRENDERSTATE_SRCBLEND, sourceBlend);
   this->device->SetRenderState(D3DRENDERSTATE_DESTBLEND, destinationBlend);
-  this->device->SetTextureStageState(0, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
+  this->device->SetTextureStageState(baseTextureStage, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
 }
 
 // OFFSET: 0x0055B710
 // FUNCTION: fn_02090
-void __stdcall Nullsub99() {
+void Nullsub99() {
 }

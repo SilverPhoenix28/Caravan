@@ -2,7 +2,6 @@
 #define RAGNAROK_SOURCE_UI_TEXT_COLOREDTEXT_H
 
 #include <cstdint>
-#include <string>
 
 class UIWindow;
 class FontCache;
@@ -32,7 +31,6 @@ enum TextFontFamily : int {
   TEXT_FONT_FAMILY_RIX_MAGIC = 27,
   TEXT_FONT_FAMILY_RIX_JJANGU = 28,
 };
-
 
 extern unsigned char g_hexDigits[256];
 

@@ -1,13 +1,12 @@
 #ifndef RAGNAROK_SOURCE_CLIENT_BROWSER_WEBBROWSER_H
 #define RAGNAROK_SOURCE_CLIENT_BROWSER_WEBBROWSER_H
 
-#include <windows.h>
 #include <ole2.h>
 #include <exdisp.h>
+#include <map>
 #include <string>
-#include <cstddef>
 
-class BrowserClientSite;
+class COleClientSiteEx;
 
 class CWebBrowser {
 public:
@@ -25,7 +24,7 @@ public:
   bool AttachSite();
   void DetachSite();
   bool CreateAddressBar(int width, int height);
-  __declspec(noinline) void Resize(int width, int height);
+  void Resize(int width, int height);
   void RefreshSize();
   int AuxiliaryHeight();
   void Normalize();
@@ -41,7 +40,7 @@ public:
 
   /* 0000 */ IWebBrowser2* browser;
   /* 0004 */ IUnknown* externalEvents;
-  /* 0008 */ BrowserClientSite* site;
+  /* 0008 */ COleClientSiteEx* site;
   /* 000C */ HWND host;
   /* 0010 */ HWND browserWindow;
   /* 0014 */ int cursorState;
@@ -65,6 +64,18 @@ LRESULT CALLBACK BrowserHostProc(HWND window, UINT message, WPARAM value, LPARAM
 LRESULT CALLBACK BrowserAddressEditProc(HWND window, UINT message, WPARAM value, LPARAM flags);
 HRESULT __stdcall AdviseBrowserEvents(IUnknown* source, IUnknown* sink, REFIID events, DWORD* cookie);
 HRESULT __stdcall UnadviseBrowserEvents(IUnknown* source, REFIID events, DWORD cookie);
+
+// INLINED
+inline void PollBrowserWindows(std::map<HWND, CWebBrowser*>& browsers) {
+  for (auto browser = browsers.begin(); browser != browsers.end(); ++browser) {
+    if (browser->second) {
+      browser->second->Poll();
+    }
+    if (browsers.empty()) {
+      break;
+    }
+  }
+}
 
 enum class BrowserCommand : WORD { Navigate = 1000 };
 

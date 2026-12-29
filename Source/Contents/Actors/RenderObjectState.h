@@ -1,15 +1,8 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_ACTORS_RENDEROBJECTSTATE_H
 #define RAGNAROK_SOURCE_CONTENTS_ACTORS_RENDEROBJECTSTATE_H
 
-#include "Contents/InstantVar.h"
 #include "Render/Drawing/SpriteGeometry.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Resource/Sprites/SpriteResource.h"
 #include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <string>
 
 class ResourceMgr;
 class CSprRes;
@@ -37,9 +30,9 @@ struct RenderObjectState {
   /* 0034 */ int animation;
   /* 0038 */ int previousAnimation;
   /* 003C */ int curMotion;
-  /* 0040 */ std::uint32_t lastSoundAnimation;
-  /* 0044 */ std::uint32_t lastSoundMotion;
-  /* 0048 */ std::uint32_t bodyPalette;
+  /* 0040 */ int lastSoundAnimation;
+  /* 0044 */ int lastSoundMotion;
+  /* 0048 */ int bodyPalette;
   /* 004C */ float angle;
   /* 0050 */ float scale;
   /* 0054 */ float shadowScale;
@@ -51,9 +44,9 @@ struct RenderObjectState {
   /* 006C */ std::uint32_t motionType;
   /* 0070 */ int state;
   /* 0074 */ std::uint32_t previousState;
-  /* 0078 */ std::uint32_t spriteOffsetX;
-  /* 007C */ std::uint32_t spriteAngle;
-  /* 0080 */ std::uint32_t depthLayer;
+  /* 0078 */ int spriteOffsetX;
+  /* 007C */ int spriteAngle;
+  /* 0080 */ int depthLayer;
   /* 0084 */ std::uint32_t overrideColor;
   /* 0088 */ std::uint32_t started;
   /* 008C */ std::uint32_t motionStartTime;
@@ -132,19 +125,14 @@ struct RenderObjectState {
   /* 00F8 */ short hoverAngle;
   /* 00FA */ unsigned char hoverHeight;
   /* 00FB */ unsigned char battleTeam;
-  union {
-    /* 00FC */ std::uint32_t fontSequenceState;
-    struct {
-      /* 00FC */ std::uint16_t font;
-      /* 00FE */ unsigned char sequenceMode;
-      /* 00FF */ unsigned char sequenceSpriteIndex;
-    };
-  };
+  /* 00FC */ short font;
+  /* 00FE */ unsigned char sequenceMode;
+  /* 00FF */ unsigned char sequenceSpriteIndex;
   /* 0100 */ unsigned char sequenceReset;
   /* 0101 */ unsigned char padding_0101[3];
   /* 0104 */ CSprRes* sprite;
   /* 0108 */ CActRes* action;
-  /* 010C */ std::uint32_t spriteJob;
+  /* 010C */ int spriteJob;
   /* 0110 */ std::uint32_t accountId;
   /* 0114 */ unsigned char specialMotionLocked;
   /* 0115 */ unsigned char padding_0115[3];

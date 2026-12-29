@@ -10,132 +10,34 @@ constexpr int std::string::compare(const char* const _Ptr) const noexcept;
 template <>
 std::string std::format<int&, const char*, int&>(const std::_Fmt_string<int&, const char*, int&> _Fmt, int& _Arg0, const char*&& _Arg1, int& _Arg2);
 
-#include "Contents/Actors/ActorEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Mode/CGameMode.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Client/Mode/GameModeEnums.h"
-#include "Contents/Items/ItemId.h"
 #include "Contents/Jobs/JobId.h"
 #include "Contents/Skills/SkillId.h"
 #include "Contents/Skills/SkillUnitId.h"
 #include "UI/GameSettings/TalkType.h"
 #include "Client/Mode/CLoginMode.h"
-#include "Client/Mode/ModeMgr.h"
 #include "Client/Replay/Replay.h"
 #include "Client/Input/InputCharset.h"
-#include "Client/Session/Session.h"
-#include "Contents/Actors/Npc.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/Camera/Camera.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Effects/Core/DummyEffectLauncher.h"
-#include "Contents/Effects/Core/EffectLists.h"
-#include "Contents/Effects/Skills/SkillEffects.h"
-#include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Ground/GroundGeometry.h"
-#include "Contents/Jobs/JobInheritance.h"
-#include "Contents/Guild/GuildInfo.h"
-#include "Contents/Guild/GuildMgr.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/MousePointer.h"
-#include "Contents/Actors/RenderObject.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
 #include "Contents/Skills/ClientSkills.h"
-#include "Contents/Skills/SkillInfo.h"
-#include "Contents/Sound/SoundMgr.h"
-#include "Contents/World/World.h"
-#include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketLengths.h"
-#include "Network/Packets/PacketId.h"
-#include "Render/Renderer.h"
-#include "Resource/World/TerrainResource.h"
-#include "Script/LuaScript.h"
-#include "UI/Text/UIBroadcastBalloon.h"
-#include "UI/Chat/UINewChatWnd.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "Contents/Actors/GrannyGameActor.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Text/TextTokens.h"
-#include "Client/Application/Launcher.h"
-#include "UI/Navigation/NavigationLink.h"
-#include "Contents/Quest/RenewQuestMgr.h"
-#include "Contents/Party/AdventurerAgencyMgr.h"
-#include "Contents/Skills/AutomaticSkills.h"
-#include "UI/Shortcuts/UIShortCutWnd.h"
-#include "Contents/Map/MapInfoMgr.h"
-#include <timeapi.h>
-#include "File/File.h"
-#include "Client/Stove/StoveMgr.h"
-#include "Contents/Events/ShowRankingScheduler.h"
-#include "Render/Primitives/TextureQuad.h"
-#include "UI/Cooldowns/CooldownOwner.h"
-#include "Utility/Text/HexString.h"
-#include "Client/Application/Timer.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Contents/Messenger/WhisperBlockMgr.h"
-#include "Contents/Tables/ForbiddenWords.h"
-#include "Contents/Items/BarterMarketItemMgr.h"
-#include "Client/Input/Language.h"
 #include "UI/Chat/UIChatRoomMakeWnd.h"
-#include "UI/Gauges/UIPcGage.h"
 #include "Render/Projection/ScreenGeometry.h"
-#include "UI/Shop/UIMerchantShopMakeWnd.h"
-#include "UI/Items/UIRefiningWnd.h"
-#include "UI/Items/UIGradeEnchantWnd.h"
 #include "UI/Items/UISwapEquipmentWnd.h"
-#include "UI/Monster/UIMonsterInfoWnd.h"
-#include "Contents/Clan/ClanInfo.h"
-#include "Contents/Actors/ActorStateFlags.h"
-#include "Contents/Items/SelectPackageItemMgr.h"
-#include "Contents/Jobs/JobNames.h"
-#include "Contents/Navigation/NavigationManager.h"
 #include "UI/Guild/UIGuildWnd.h"
-#include "Contents/CashEmotion/CashEmotionMgr.h"
-#include "Contents/Tables/SimpleStringMgr.h"
-#include "File/ShortcutFilename.h"
-#include "UI/Dialogs/UICntWnd.h"
-#include "UI/Dialogs/UINormalMB.h"
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <mbstring.h>
-#include <new>
-#include "Client/Application/ApplicationWindow.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "Network/TextEncoding.h"
-#include "Resource/MSGSTRINGID.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
-#include "Network/Packets/NoticeEnums.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "Network/Packets/ActorNamePacket.h"
-#include "Contents/Items/ItemType.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/Actors/MercenaryAI.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include "UI/Chat/UIChatRoomWnd.h"
-#include "UI/Dialogs/UIChooseWnd.h"
-#include "UI/Login/UIPasswordWnd.h"
-#include "UI/Navigation/UIMiniMapWnd.h"
-#include "UI/Replay/UIReplayControlWnd.h"
-#include "UI/Replay/UIReplayRECControlWnd.h"
-#include <map>
+template const char** std::allocator<const char*>::allocate(const std::size_t);
 
 template int std::_Traits_compare<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
 template __declspec(noinline) std::vector<char>::vector(const std::size_t, const char&, const std::allocator<char>&);
 template __declspec(noinline) std::string& std::string::operator=(std::string&&) noexcept;
-template __forceinline std::unordered_set<std::uint32_t>::size_type std::_Hash<std::_Uset_traits<std::uint32_t, std::_Uhash_compare<std::uint32_t, std::hash<std::uint32_t>, std::equal_to<std::uint32_t>>, std::allocator<std::uint32_t>, false>>::erase(const std::uint32_t&) noexcept;
 template void std::_Tree<std::_Tmap_traits<std::uint32_t, std::pair<int, int>, std::less<std::uint32_t>, std::allocator<std::pair<const std::uint32_t, std::pair<int, int>>>, false>>::clear() noexcept;
 template __forceinline void std::_Tree<std::_Tmap_traits<std::uint32_t, MiniMapMember, std::less<std::uint32_t>, std::allocator<std::pair<const std::uint32_t, MiniMapMember>>, false>>::clear() noexcept;
 template __declspec(noinline) std::_Tree_node<std::pair<const int, MiniMapTooltip>, void*>* std::allocator<std::_Tree_node<std::pair<const int, MiniMapTooltip>, void*>>::allocate(const std::size_t);
-template __forceinline std::_List_node<UIWindow*, void*>* std::allocator<std::_List_node<UIWindow*, void*>>::allocate(const std::size_t);
+template std::_List_node<UIWindow*, void*>* std::allocator<std::_List_node<UIWindow*, void*>>::allocate(const std::size_t);
 
 template <>
 // OFFSET: 0x00CEE8D0
@@ -209,7 +111,7 @@ std::_Tree_val<std::_Tree_simple_types<std::pair<int const,std::array<char,16>>>
 template <>
 // OFFSET: 0x00BF8420
 // FUNCTION: fn_20006
-__declspec(noinline) constexpr void std::fill<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,int>>>>*, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,int>>>>>(std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,int>>>>* const _First, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,int>>>>* const _Last, const std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,int>>>>& _Val) {
+constexpr void std::fill<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,int>>>>*, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,int>>>>>(std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,int>>>>* const _First, std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,int>>>>* const _Last, const std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<const int,int>>>>& _Val) {
   std::_Adl_verify_range(_First, _Last);
   auto _UFirst = std::_Get_unwrapped(_First);
   const auto _ULast = std::_Get_unwrapped(_Last);
@@ -447,14 +349,6 @@ std::string std::format<int&, const char*, int&>(const std::_Fmt_string<int&, co
 }
 
 template <>
-// OFFSET: 0x005EEE30
-// FUNCTION: fn_04002
-constexpr std::vector<unsigned char,std::allocator<unsigned char> >::vector(const size_type _Count, const allocator_type& _Al)
-    : _Mypair(std::_One_then_variadic_args_t{}, _Al) {
-  _Construct_n_copies_of_ty(_Count, std::_Value_init_tag{});
-}
-
-template <>
 // OFFSET: 0x00CEDEE0
 // FUNCTION: fn_21372
 inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,int> > >::_Extract(_Unchecked_const_iterator _Where) noexcept -> _Nodeptr {
@@ -644,4 +538,13 @@ inline auto std::_Hash<std::_Uset_traits<unsigned int,std::_Uhash_compare<unsign
   }
 
   return {_List._Make_iter(_Insert_new_node_before(_Hashval, _Target._Insert_before, _Newnode._Release())), true};
+}
+
+template <>
+// OFFSET: 0x004EFFE0
+// FUNCTION: fn_49428
+constexpr std::_Tidy_guard<std::vector<char>>::~_Tidy_guard() {
+  if (_Target) {
+    _Target->_Tidy();
+  }
 }

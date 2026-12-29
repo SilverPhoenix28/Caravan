@@ -1,16 +1,6 @@
 #pragma once
 
 #include "Contents/Skills/PlayerSkillBundle.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Contents/Skills/SkillId.h"
-#include "Client/Session/Session.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/WindowManagerWindows.h"
-#include <algorithm>
-
-#include <list>
-#include <map>
 
 template <>
 // OFFSET: 0x00770A40
@@ -38,7 +28,7 @@ using SkillGroupTreeValue = std::_Tree_val<std::_Tree_simple_types<std::pair<con
 // OFFSET: 0x00770C20
 // FUNCTION: fn_08263
 template <>
-inline __declspec(noinline) std::_Tree_unchecked_const_iterator<SkillGroupTreeValue, std::_Iterator_base0>&
+inline std::_Tree_unchecked_const_iterator<SkillGroupTreeValue, std::_Iterator_base0>&
 std::_Tree_unchecked_const_iterator<SkillGroupTreeValue, std::_Iterator_base0>::operator++() noexcept {
   if (_Ptr->_Right->_Isnil) {
     _Nodeptr _Pnode;

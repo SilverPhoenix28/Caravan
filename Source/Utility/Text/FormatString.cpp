@@ -1,13 +1,11 @@
-#include "Utility/Text/FormatString.h"
+#include <winsock2.h>
+
+#include "Network/NIPAddr.h"
+#include "Utility/Text/SourceMessage.h"
 #include "Utility/Threading/NSyncObject.h"
 
 #include <array>
-#include <cstdarg>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <map>
-#include <windows.h>
 
 // GLOBAL: gl_24365
 static char s_numberBuffer[1024];
@@ -30,11 +28,12 @@ namespace {
   public:
     // OFFSET: 0x00733F00
     // FUNCTION: fn_07592
-    __declspec(noinline) ThreadSafeBuffer() {
+    ThreadSafeBuffer() {
       InitializeCriticalSection(&this->m_criticalSection);
     }
 
-    // INLINED
+    // OFFSET: 0x00734160
+    // FUNCTION: fn_52936
     virtual ~ThreadSafeBuffer() {
       DeleteCriticalSection(&this->m_criticalSection);
     }
@@ -74,17 +73,26 @@ const char* FormatString(const char* format, ...) {
   return s_buffer.GetBuffer();
 }
 
-// OFFSET: 0x00AF62D0
-// FUNCTION: fn_18252
-std::string FormatOwnedString(const char* format, ...) {
-  char buffer[4096];
-  va_list arguments;
+// OFFSET: 0x00734550
+// FUNCTION: fn_51755
+const char* FormatAddress(const NIPAddr& address) {
+  // GLOBAL: gl_30415
+  static ThreadSafeBuffer s_addressBuffer;
+  in_addr value;
+  value.s_addr = address.address;
+  StringFormat(s_addressBuffer.GetBuffer(), 2048, static_cast<std::size_t>(-1), "%s", inet_ntoa(value));
 
-  va_start(arguments, format);
-  _vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, format, arguments);
-  va_end(arguments);
+  return s_addressBuffer.GetBuffer();
+}
 
-  return std::string(buffer);
+// OFFSET: 0x00734630
+// FUNCTION: fn_51756
+const char* FormatSourceMessage(const SourceMessage& message) {
+  // GLOBAL: gl_30416
+  static ThreadSafeBuffer s_messageBuffer;
+  StringFormat(s_messageBuffer.GetBuffer(), 2048, static_cast<std::size_t>(-1), "%s\n%s(%d)", message.text.c_str(), message.file.c_str(), message.line);
+
+  return s_messageBuffer.GetBuffer();
 }
 
 // OFFSET: 0x00A95590
@@ -117,6 +125,38 @@ std::string IntToSignedString(int value, bool grouped, bool showPlus) {
   std::string digits = IntToString(static_cast<int>(magnitude), 0);
   std::string text;
   const bool negative = value < 0;
+  for (std::size_t i = 0; i < digits.size(); ++i) {
+    std::size_t remaining = digits.size() - i;
+    if (remaining % 3 == 0) {
+      text += std::string(",");
+    }
+    text += digits.at(i);
+  }
+
+  if (text.at(0) == ',') {
+    text.erase(text.begin());
+  }
+
+  if (negative) {
+    text.insert(text.begin(), '-');
+  } else if (showPlus && value != 0) {
+    text.insert(text.begin(), '+');
+  }
+
+  return text;
+}
+
+// OFFSET: 0x00A95BC0
+// FUNCTION: fn_51984
+std::string Int64ToSignedString(__int64 value, bool, bool showPlus) {
+  char buffer[128] = {};
+  std::sprintf(buffer, "%I64d", value);
+  std::string digits = buffer;
+  std::string text;
+  bool negative = false;
+  if (value < 0) {
+    negative = true;
+  }
   for (std::size_t i = 0; i < digits.size(); ++i) {
     std::size_t remaining = digits.size() - i;
     if (remaining % 3 == 0) {

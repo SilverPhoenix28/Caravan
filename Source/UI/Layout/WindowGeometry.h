@@ -1,19 +1,17 @@
 #ifndef RAGNAROK_SOURCE_UI_LAYOUT_WINDOWGEOMETRY_H
 #define RAGNAROK_SOURCE_UI_LAYOUT_WINDOWGEOMETRY_H
 
-#include <cstdint>
-
-class CDC;
+#include "Render/DeviceContext/DCBitmap.h"
 
 struct WindowGeometry {
   /* 0014 */ int width;
   /* 0018 */ int height;
   /* 001C */ int x;
   /* 0020 */ int y;
-  /* 0024 */ CDC* surface;
+  /* 0024 */ CDCBitmap* surface;
   /* 0028 */ int visible;
   /* 002C */ int id;
-  /* 0030 */ std::uint32_t state;
+  /* 0030 */ int state;
   /* 0034 */ std::uint32_t animationFrame;
   /* 0038 */ std::uint32_t targetAlpha;
   /* 003C */ std::uint32_t alphaStart;

@@ -1,6 +1,5 @@
 #include "Contents/Models/ModelActor.h"
 
-#include <cstring>
 #include <windows.h>
 
 namespace {
@@ -13,11 +12,9 @@ namespace {
 // OFFSET: 0x00AB59A0
 // FUNCTION: fn_17461
 C3dActor::C3dActor()
-    : position{0.0f, 0.0f, 0.0f}, rotation{0.0f, 0.0f, 0.0f}, scale{0.0f, 0.0f, 0.0f}, offset{0.0f, 0.0f, 0.0f}, dirty(1), oriented{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}}, minimum{0.0f, 0.0f, 0.0f}, maximum{0.0f, 0.0f, 0.0f}, enabled(1), renderFrame(0), occlusionEnabled(0),
+    : dirty(1), enabled(1), renderFrame(0), occlusionEnabled(0),
       occluded(0), alpha(255), commandMode(0), color(0xFFFFFFFFu), playback(MODEL_PLAYBACK_LOOP), speed(0), shade(MODEL_SHADE_UNLIT) {
-  this->scale.x = 1.0f;
-  this->scale.y = 1.0f;
-  this->scale.z = 1.0f;
+  this->scale.Set(1.0f, 1.0f, 1.0f);
 }
 
 // OFFSET: 0x00AB6420
@@ -50,11 +47,12 @@ C3dActorV1::~C3dActorV1() {
 C3dActorV2::C3dActorV2() : framesPerSecond(0), duration(0), startTick(GetTickCount()) {
 }
 
-// INLINED
+// OFFSET: 0x00AB6590
+// FUNCTION: fn_52355
 C3dActorV2::~C3dActorV2() {
-  for (C3dNodeV2*& root : this->roots) {
-    delete root;
-    root = nullptr;
+  for (auto it = this->roots.begin(); it != this->roots.end(); ++it) {
+    delete *it;
+    *it = nullptr;
   }
 
   this->roots.clear();
@@ -87,7 +85,7 @@ void C3dActorV2::Assign(const C3dModelRes& resource) {
 
   auto* roots = &this->roots;
   resource.ForEachRootName([&resource, roots, this](const std::string& name) {
-    ModelNode* source = resource.FindNode(name.c_str());
+    C3dNodeRes* source = resource.FindNode(name.c_str());
     auto* root = new C3dNodeV2;
     root->model = this;
     root->Initialize(*source);
@@ -114,7 +112,7 @@ void C3dActor::UpdateMatrix() {
 // OFFSET: 0x00ABB970
 // FUNCTION: fn_17517
 void C3dActorV2::UpdateMatrix() {
-  std::memcpy(this->transform.values, g_identityMatrix, sizeof(g_identityMatrix));
+  this->transform.Identity();
   this->transform.values[4] = -1.0f;
   this->transform.AppendScale(this->scale.x, this->scale.y, this->scale.z);
   this->transform.AppendYRotation(Radians(this->rotation.y));
@@ -172,10 +170,10 @@ void C3dActorV1::Animate(double frame) {
 // OFFSET: 0x00AB90A0
 // FUNCTION: fn_17505
 void C3dActorV2::Animate(double frame) {
-  const float selected = static_cast<float>(static_cast<double>(this->framesPerSecond) * frame / 1000.0);
+  const float selected = static_cast<float>(this->framesPerSecond * frame / 1000.0);
 
   for (auto it = this->roots.begin(); it != this->roots.end(); ++it) {
-    (*it)->Animate(static_cast<double>(selected));
+    (*it)->Animate(selected);
   }
 
   this->dirty = 1;
@@ -226,7 +224,7 @@ C3dNode* C3dActorV2::Find(const char* name) {
 void C3dActor::CopyVolumes(const std::list<ModelVolume*>& source) {
   for (auto it = source.begin(); it != source.end(); ++it) {
     ModelVolume* volume = new ModelVolume;
-    *volume = **it;
+    memcpy(volume, *it, sizeof(ModelVolume));
     this->volumes.push_back(volume);
   }
 }

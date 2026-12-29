@@ -3,13 +3,12 @@
 
 #include "Network/Http/CURLMgr.h"
 
-#include <cstddef>
-#include <string>
-
 class CCURLPostHander {
 public:
   explicit CCURLPostHander(std::string url);
   virtual ~CCURLPostHander();
+  bool Open();
+  void Close();
   int AddField(std::string name, std::string value, int type);
   int Perform();
   long ResponseCode();

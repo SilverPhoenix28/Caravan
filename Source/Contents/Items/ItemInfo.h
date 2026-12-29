@@ -1,9 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_ITEMS_ITEMINFO_H
 #define RAGNAROK_SOURCE_CONTENTS_ITEMS_ITEMINFO_H
 
-#include <cstddef>
-#include <cstdint>
-#include <ctime>
 #include <list>
 #include <string>
 #include <vector>
@@ -87,6 +84,7 @@ struct ITEM_INFO {
   bool SetName(const char* name);
   std::string DisplayName(unsigned char detailed) const;
   bool HasCards() const;
+  std::uint32_t CardColor() const;
   bool IsEquipment() const;
   const char* ResourcePath() const;
   int SlotCount() const;
@@ -103,11 +101,15 @@ struct ITEM_INFO {
   void SetCard(const int& card, const int& index);
   int GetItemId() const;
   bool HasSpecialCard() const;
+  bool IsWeddingRing() const;
   bool IsApprenticeItem() const;
   bool IsForgeMaterial() const;
   bool IsElementalStone() const;
   bool IsAboveItemId600() const;
   int Refine(char* output, int& capacity, unsigned char consume) const;
+  void AddWritten(int written, int& total, int& capacity, unsigned char consume) const;
+  int WriteText(char* output, int& capacity, const char* text, unsigned char consume) const;
+  int FormatText(char* output, int& capacity, unsigned char consume, const char* format, ...) const;
   int GetIdDisplayName(char* output, int& capacity, unsigned char consume) const;
   int UnidentifiedName(char* output, int& capacity, unsigned char consume) const;
   const std::vector<const char*>& Description() const;
@@ -118,9 +120,9 @@ struct ITEM_INFO {
   /* 0008 */ std::uint32_t location;
   /* 000C */ std::uint32_t wearLocation;
   /* 0010 */ std::int32_t quantity;
-  /* 0014 */ std::uint32_t price;
-  /* 0018 */ std::uint32_t realPrice;
-  /* 001C */ std::uint32_t cards[4];
+  /* 0014 */ int price;
+  /* 0018 */ std::int32_t realPrice;
+  /* 001C */ int cards[4];
   /* 002C */ std::string itemId;
   /* 0044 */ std::string displayName;
   /* 005C */ unsigned char identified;
@@ -156,7 +158,6 @@ bool MatchItemName(std::string name, std::string query, unsigned char partial, s
 std::list<int> SearchItemIds(std::string query, unsigned char cardsOnly, unsigned char partial);
 int ReadItemList(std::list<ITEM_INFO>& items, int offset, int size, const std::vector<unsigned char>& data);
 int ReadItemArray(ITEM_INFO* items, int offset, int size, const std::vector<unsigned char>& data);
-
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(ITEM_INFO) == 248);

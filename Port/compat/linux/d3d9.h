@@ -55,6 +55,8 @@ struct LUID {
 #define MAX_DEVICE_IDENTIFIER_STRING 512
 
 typedef DWORD D3DCOLOR;
+#define D3DCOLOR_ARGB(a, r, g, b) ((D3DCOLOR)((((a) & 0xff) << 24) | (((r) & 0xff) << 16) | (((g) & 0xff) << 8) | ((b) & 0xff)))
+#define D3DCOLOR_XRGB(r, g, b) D3DCOLOR_ARGB(0xff, r, g, b)
 typedef DWORD D3DFORMAT;
 typedef DWORD D3DPOOL;
 typedef DWORD D3DRESOURCETYPE;
@@ -533,6 +535,7 @@ struct IDirect3DQuery9;
 #ifndef D3DTSS_TEXCOORDINDEX
 #define D3DTSS_TEXCOORDINDEX 11
 #endif
+#define D3DTSS_CONSTANT 32
 
 // D3DSAMPLERSTATETYPE and values
 #define D3DSAMP_ADDRESSU 1
@@ -545,6 +548,7 @@ struct IDirect3DQuery9;
 #define D3DSAMP_MIPMAPLODBIAS 8
 #define D3DSAMP_MAXMIPLEVEL 9
 #define D3DSAMP_MAXANISOTROPY 10
+#define D3DSAMP_DMAPOFFSET 13
 #define D3DTEXF_NONE 0
 #define D3DTEXF_POINT 1
 #define D3DTEXF_LINEAR 2

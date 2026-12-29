@@ -1,11 +1,7 @@
 #ifndef RAGNAROK_SOURCE_UI_TEXT_CREATELINEINFO_H
 #define RAGNAROK_SOURCE_UI_TEXT_CREATELINEINFO_H
 
-#include <cstddef>
-#include <cstdint>
 #include <string>
-#include <tuple>
-#include <utility>
 #include <vector>
 
 class FontCache;
@@ -39,7 +35,8 @@ enum LineSegmentType {
 
 struct LineTextStyle {
   // INLINED
-  LineTextStyle(std::uint32_t color, int fontHeight, unsigned char bold, unsigned char italic) : color(color), fontHeight(fontHeight), bold(bold), italic(italic) {
+  LineTextStyle(std::uint32_t color, int fontHeight, unsigned char bold, unsigned char italic)
+      : color(color), fontHeight(fontHeight), bold(bold), italic(italic) {
   }
 
   /* 0000 */ std::uint32_t color;
@@ -108,7 +105,7 @@ public:
   /* 004C */ std::string m_text;
   /* 0064 */ std::vector<LineTextSegment> m_segments;
   /* 0070 */ std::vector<LineWindows> m_lines;
-  /* 007C */ int m_height;
+  /* 007C */ unsigned m_height;
 
   CCreateLineInfo(
     UIWindow* parent, const char* text, int width, int lineSpacing, LineTextStyle style, bool outlineEnabled,
@@ -120,8 +117,8 @@ public:
   void AddWindow(UIWindow* window);
   void ApplyFont(std::string tag);
   __declspec(noinline) int AddLink(int index, int type);
-  __declspec(noinline) void NewLine();
-  __declspec(noinline) void AddSegment(int type);
+  void NewLine();
+  void AddSegment(int type);
   void ParseText();
   int ParseEmotion(int index);
   int ParseMarkup(int index);
@@ -129,17 +126,22 @@ public:
   int ParseItemImage(int index);
   int ParseItemName(int index);
   int ParseChar(int index);
+  int ParseColorCode(int index);
   int ParseTag(int index);
   void ArrangeLines();
+  void AlignCenter(std::vector<UIWindow*>& line, int lineHeight, int y);
+  void AlignLeft(std::vector<UIWindow*>& line, int lineHeight, int y);
+  void AlignRight(std::vector<UIWindow*>& line, int lineHeight, int y);
   void BuildWindows();
   void Rebuild(int unused);
-  __declspec(noinline) int LayoutEmotion(int x, const std::string& text);
-  __declspec(noinline) int LayoutLink(int x, std::string text, int type, LineTextStyle style);
-  __declspec(noinline) int LayoutItemImage(int x, const std::string& text);
-  __declspec(noinline) int LayoutText(int x, std::string text, LineTextStyle style);
+  int LayoutEmotion(int x, const std::string& text);
+  int LayoutLink(int x, std::string text, int type, LineTextStyle style);
+  int LayoutItemImage(int x, const std::string& text);
+  int LayoutText(int x, std::string text, LineTextStyle style);
   UITextButton* CreateLinkWindow(const std::string& text, const std::vector<std::string>& parts, int type, LineTextStyle style);
+  UIWindow* CreateEmotionWindow(int group, int id, int loops);
   UIWindow* CreateItemImageWindow(std::string itemId);
-  __declspec(noinline) UIWindow* CreateTextWindow(std::string text, const LineTextStyle& style);
+  UIWindow* CreateTextWindow(std::string text, const LineTextStyle& style);
 
 private:
   void CloseFont(std::string tag);

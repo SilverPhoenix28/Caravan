@@ -3,9 +3,6 @@
 
 #include "Utility/Async/NAsyncWorkThread.h"
 
-#include <cstdint>
-#include <vector>
-
 class NAsyncWorkMgr {
 public:
   explicit NAsyncWorkMgr(std::uint32_t workers);
@@ -19,6 +16,7 @@ protected:
   bool Initialize(std::uint32_t workers);
   void DestroyWorkers();
   void DestroyQueues();
+  void Destroy();
 
   /* 0004 */ bool m_enabled;
   /* 0008 */ std::uint32_t m_workerCount;

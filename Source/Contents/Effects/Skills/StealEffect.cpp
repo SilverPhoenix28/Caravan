@@ -5,21 +5,7 @@
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/SpriteParticle.h"
-#include "Contents/Ground/TerrainHeight.h"
-#include "Contents/Map/MapSkyMgr.h"
 #include "Contents/World/World.h"
-#include "Resource/World/TerrainResource.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <algorithm>
-#include <cstdlib>
-
-// INLINED
-static void MatrixMult(vector3d& result, vector3d v, const matrix& m) {
-  result.x = v.y * m.values[3] + v.x * m.values[0] + v.z * m.values[6] + m.values[9];
-  result.y = v.y * m.values[4] + v.x * m.values[1] + v.z * m.values[7] + m.values[10];
-  result.z = v.y * m.values[5] + v.x * m.values[2] + v.z * m.values[8] + m.values[11];
-}
 
 // OFFSET: 0x00B4CBE0
 // FUNCTION: fn_45992
@@ -29,7 +15,7 @@ CSteal::CSteal() : CEffect(EF_STEAL), particles() {
 
 // OFFSET: 0x00B4CCA0
 // FUNCTION: fn_18967
-__declspec(noinline) CSteal::~CSteal() {
+CSteal::~CSteal() {
 }
 
 // OFFSET: 0x00B4CDF0
@@ -38,13 +24,13 @@ void CSteal::SpawnParticles() {
   for (int i = 0; i < 10; ++i) {
     const int life = this->effectLifetime;
     const int yawRoll = rand() % 360;
-    const int yaw = yawRoll >= 0 ? yawRoll : 0;
+    const float yaw = static_cast<float>(yawRoll >= 0 ? yawRoll : 0);
     const int pitchRoll = rand() % 100;
-    const int pitch = (pitchRoll >= 0 ? pitchRoll : 0) - 50;
+    const float pitch = static_cast<float>((pitchRoll >= 0 ? pitchRoll : 0) - 50);
 
     const int frameDelayRoll = rand() % 50;
     const float frameDelay = static_cast<float>((frameDelayRoll >= 0 ? frameDelayRoll : 0) + 50) / 100.0f;
-    const float shrink = -(frameDelay / static_cast<float>(life)) * g_depthAverageHalf;
+    const float shrink = -(frameDelay / static_cast<float>(life)) * 0.5f;
 
     const int liftRoll = rand() % 90;
     const float lift = -static_cast<float>((liftRoll >= 0 ? liftRoll : 0) + 60) / 100.0f;
@@ -56,20 +42,17 @@ void CSteal::SpawnParticles() {
     const float fadeStart = static_cast<float>(life - life / 3);
 
     matrix rotation;
-    rotation.MakeYRotation(GetRadian(static_cast<int>(static_cast<float>(yaw))));
-    rotation.AppendXRotation(GetRadian(static_cast<int>(static_cast<float>(pitch))));
+    rotation.MakeYRotation(GetRadian(static_cast<int>(yaw)));
+    rotation.AppendXRotation(GetRadian(static_cast<int>(pitch)));
 
     const int distanceRoll = rand() % 4;
     const int distance = (distanceRoll >= 0 ? distanceRoll : 0) + 4;
 
-    EffectPoint& offset = this->offsets[i];
-    offset.x = 0.0f;
-    offset.y = 0.0f;
-    offset.z = 0.0f;
+    this->offsets[i] = vector3d(0.0f, 0.0f, 0.0f);
 
     vector3d velocity;
-    MatrixMult(velocity, vector3d{0.0f, 0.0f, static_cast<float>(distance)}, rotation);
-    velocity += vector3d{0.0f, -10.0f, 0.0f};
+    velocity.MatrixMult(vector3d(0.0f, 0.0f, static_cast<float>(distance)), rotation);
+    velocity += vector3d(0.0f, -10.0f, 0.0f);
 
     CSpriteParticle* particle = static_cast<CSpriteParticle*>(CreateSpriteParticle(&this->positionVector, 1));
     particle->effectId = this->id;
@@ -81,16 +64,14 @@ void CSteal::SpawnParticles() {
 
     float* params = &particle->animationParameter;
     params[0] = shrink;
-    params[1] = static_cast<float>(yaw);
-    params[2] = static_cast<float>(pitch);
+    params[1] = yaw;
+    params[2] = pitch;
     params[3] = lift;
     params[4] = liftStep;
     params[5] = scaleStep;
     params[6] = fadeStart;
 
-    particle->velocity.x = velocity.x;
-    particle->velocity.y = velocity.y;
-    particle->velocity.z = velocity.z;
+    particle->velocity = velocity;
     particle->SetSprite("이팩트\\particle7.spr");
     particle->SetAction("이팩트\\particle7.act");
     particle->alpha = 255;
@@ -147,16 +128,14 @@ void CSteal::UpdateParticle(CSpriteParticle* particle) {
   rotation.MakeYRotation(GetRadian(static_cast<int>(particle->animationParameters[0])));
 
   vector3d move;
-  MatrixMult(move, vector3d{0.0f, 0.0f, distance}, rotation);
+  move.MatrixMult(vector3d(0.0f, 0.0f, distance), rotation);
   this->offsets[index].x += move.x;
   this->offsets[index].y += lift;
   this->offsets[index].z += move.z;
 
-  const EffectPoint& offset = this->offsets[index];
-  position += origin;
-  position.x += offset.x;
-  position.y += offset.y;
-  position.z += offset.z;
+  const vector3d& offset = this->offsets[index];
+  position = position + origin;
+  position += offset;
 
   const float newScale = scaleStep + scale;
 
@@ -176,13 +155,12 @@ void CSteal::UpdateParticle(CSpriteParticle* particle) {
 // FUNCTION: fn_18975
 void CSteal::Render() {
   for (std::list<CSpriteParticle*>::iterator it = this->particles.begin(); it != this->particles.end(); ++it) {
-    (*it)->Draw(1);
+    this->RenderParticle(*it);
   }
 }
 
 // OFFSET: 0x00B4D750
 // FUNCTION: fn_46189
-__declspec(noinline) void CSteal::RenderParticle(CSpriteParticle* particle) {
+void CSteal::RenderParticle(CSpriteParticle* particle) {
   particle->Draw(1);
 }
-

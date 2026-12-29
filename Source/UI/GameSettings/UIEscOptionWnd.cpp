@@ -1,4 +1,3 @@
-#include "UI/Window/WindowId.h"
 #include "Client/Mode/ModeMessage.h"
 #include "UI/GameSettings/UIEscOptionWnd.h"
 #include "UI/Window/UIEnums.h"
@@ -6,13 +5,14 @@
 #include "Client/Session/Session.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Tables/MessageTable.h"
-#include "File/ShortcutFilename.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "Utility/Text/FormatString.h"
 
-#include <string>
 #include "Resource/MSGSTRINGID.h"
+#include "Client/Mode/CGameMode.h"
+#include "Client/Mode/ModeMgr.h"
 
 namespace {
 enum EscOptionMode : int {
@@ -32,9 +32,9 @@ void UIEscOptionWnd::OnCreate(int, int) {
   for (int i = 0; i < 7; ++i) {
     this->m_buttons[i] = new UIBitmapButton();
 
-    this->m_buttons[i]->SetBitmap((prefix + names[i] + "a.bmp").c_str(), 0, 0);
-    this->m_buttons[i]->SetBitmap((prefix + names[i] + "b.bmp").c_str(), 1, 0);
-    this->m_buttons[i]->SetBitmap((prefix + names[i] + "c.bmp").c_str(), 2, 0);
+    this->m_buttons[i]->SetBitmap((prefix + names[i] + "a.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_buttons[i]->SetBitmap((prefix + names[i] + "b.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_buttons[i]->SetBitmap((prefix + names[i] + "c.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_buttons[i]->SetSize(this->m_buttons[i]->BitmapWidth(), this->m_buttons[i]->BitmapHeight());
     this->m_buttons[i]->Move(-100, -100);
     this->m_buttons[i]->SetId(ids[i]);
@@ -47,7 +47,8 @@ void UIEscOptionWnd::OnCreate(int, int) {
 // OFFSET: 0x0092BDE0
 // FUNCTION: fn_12662
 void UIEscOptionWnd::Paint() {
-  this->m_titleHeight = this->DrawTitleBar(true, FormatOwnedString("%s (%s)", LookupMessage(MSI_ESC_OPTIONWND), g_session.ShortcutFilename(g_session.m_gid).c_str()).c_str(), 0);
+  this->m_titleHeight =
+    this->DrawTitleBar(true, FormatOwnedString("%s (%s)", LookupMessage(MSI_ESC_OPTIONWND), g_session.ShortcutFilename(g_session.m_gid).c_str()).c_str(), 0);
 
   this->DrawPanelBackground(this->m_titleHeight, 0, "");
 }
@@ -134,7 +135,7 @@ int UIEscOptionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
     }
     break;
   case ID_RETURN_TO_LOGIN:
-    if (g_windowMgr.Confirm(LookupMessage(MSI_MOVETO_SAVEPOINT), 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+    if (g_windowMgr.Confirm(LookupMessage(MSI_MOVETO_SAVEPOINT), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
       mode->SendMsg(MM_RESTART, 0, 0, 0, 0);
       g_windowMgr.CloseWindow(WID_ESCOPTIONWND);
     }
@@ -145,3 +146,7 @@ int UIEscOptionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
   }
   return 0;
 }
+
+// OFFSET: 0x00914050
+// FUNCTION: fn_51258
+UIEscOptionWnd::~UIEscOptionWnd() = default;

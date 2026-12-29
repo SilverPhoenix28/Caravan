@@ -2,8 +2,6 @@
 #define RAGNAROK_SOURCE_RENDER_DX9_RENDERERDX9_H
 
 #include "Render/Renderer.h"
-#include <list>
-#include <vector>
 #include "Render/DX9/TextureDX9.h"
 
 class DeviceOwnerDX9;
@@ -35,6 +33,8 @@ public:
   void UnlockBackBuffer() override;
 
   void SetTextureMode(int mode);
+  void SetTexture(UINT stage, CTextureDX9* texture);
+  void UpdateFPS();
   void DrawDepthQueue(bool sort, std::vector<DepthPrimitive>& queue);
   void DrawNoDepthCustomBlendQueue();
   void DrawDepthSortedAlphaQueue();
@@ -44,11 +44,16 @@ public:
   void DrawAdditiveQueue();
   void DrawNoDepthAdditiveQueue();
   void DrawTopmostAlphaQueue();
+  void DrawTopmostCustomBlendQueue();
+  void DrawCustomBlendQueue();
+  void DrawBlendCommand(RenderCommand* const& command);
   void DrawOpaqueQueues();
   void DrawGroundQueues();
   void DrawAlphaQueues();
   void DrawAuxiliaryQueue();
   void DrawBaseQueue();
+  void DrawLightmapOverlayQueue();
+  void DrawLightmappedQueue();
   void DrawQueues();
   void ApplyFog();
   bool SaveScreenshot(const char* filename, int format, CTexture* overlay, const tagRECT* rectangle);

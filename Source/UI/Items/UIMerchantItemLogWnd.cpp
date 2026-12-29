@@ -1,36 +1,24 @@
-#include "UI/Window/WindowId.h"
 #include "Contents/Skin/SkinMgr.h"
-#include "Render/Text/FontCache.h"
 #include "UI/Window/UIEnums.h"
-#include "Render/Text/TextContext.h"
 #include "UI/Items/UIMerchantItemLogWnd.h"
 
 #include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Actors/PlayerNameDictionary.h"
 #include "Client/Mode/ModeMgr.h"
-#include "UI/Window/UIWindowMgr.h"
 #include "Client/Input/InputCharset.h"
 #include "UI/Buttons/UIBitmapButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Window/UIResizer.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Utility/Text/FormatString.h"
 #include "Utility/Text/GroupedInteger.h"
-#include "Utility/Timestamp.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Shop/ItemDrawing.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 
 // OFFSET: 0x0099E0E0
 // FUNCTION: fn_13571
@@ -44,7 +32,7 @@ UIMerchantItemLogWnd::lcData::~lcData() = default;
 
 // OFFSET: 0x0099E260
 // FUNCTION: fn_45768
-__declspec(noinline) UIMerchantItemLogWnd::~UIMerchantItemLogWnd() {
+UIMerchantItemLogWnd::~UIMerchantItemLogWnd() {
   this->items.clear();
 }
 
@@ -61,20 +49,20 @@ void UIMerchantItemLogWnd::OnCreate(int width, int height) {
 
   this->resizer = new UIResizer();
   this->resizer->SetSize(16, 16);
-  this->resizer->SetDirection(3);
+  this->resizer->SetDirection(RESIZE_BOTTOM);
   this->resizer->SetBitmapName("유저인터페이스\\btn_resize.bmp");
   this->resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
   this->resizer->SetColors(0xFFFF00FF, 0xFFFF00FF);
   this->AddChild(this->resizer);
 
   this->scrollBar = new UIScrollBar();
-  this->scrollBar->Configure(this->geometry.width - 15, 14, 1, this->geometry.height - 38);
+  this->scrollBar->Configure(this->geometry.width - 15, 14, SCROLLBAR_VERTICAL, this->geometry.height - 38);
   this->AddChild(this->scrollBar);
 
   this->buttons[0] = new UIBitmapButton();
-  this->buttons[0]->SetBitmap("유저인터페이스\\btn_close.bmp", 0, 0);
-  this->buttons[0]->SetBitmap("유저인터페이스\\btn_close_a.bmp", 1, 0);
-  this->buttons[0]->SetBitmap("유저인터페이스\\btn_close_b.bmp", 2, 0);
+  this->buttons[0]->SetBitmap("유저인터페이스\\btn_close.bmp", BUTTON_STATE_NORMAL, 0);
+  this->buttons[0]->SetBitmap("유저인터페이스\\btn_close_a.bmp", BUTTON_STATE_HOVER, 0);
+  this->buttons[0]->SetBitmap("유저인터페이스\\btn_close_b.bmp", BUTTON_STATE_PRESSED, 0);
   this->buttons[0]->SetSize(this->buttons[0]->BitmapWidth(), this->buttons[0]->BitmapHeight());
   this->buttons[0]->Move(this->geometry.width - 61, this->geometry.height - 24);
   this->buttons[0]->SetId(ID_CLOSE);
@@ -157,13 +145,16 @@ void UIMerchantItemLogWnd::Paint() {
           char grouped[64];
           std::memset(price, 0, sizeof(price));
           std::memset(grouped, 0, sizeof(grouped));
-          const int length = std::sprintf(price, " %10s Zeny", FormatGroupedInteger(static_cast<int>(item.price), grouped, sizeof(grouped)));
+          const int length = std::sprintf(price, " %10s Zeny", FormatGroupedInteger(item.price, grouped, sizeof(grouped)));
           this->DrawTextAt(textX, textY, price, length, 0, 12, 0, 0, 0);
           textX += 110;
 
           char date[20] = {};
           Timestamp stamp(log->time);
-          StringFormat(date, sizeof(date), static_cast<std::size_t>(-1), "%02d/%02d - %02d:%02d:%02d", stamp.Month(), stamp.Day(), stamp.Hour(), stamp.Minute(), stamp.Second());
+          StringFormat(
+            date, sizeof(date), static_cast<std::size_t>(-1), "%02d/%02d - %02d:%02d:%02d", stamp.Month(), stamp.Day(), stamp.Hour(), stamp.Minute(),
+            stamp.Second()
+          );
           this->DrawTextAt(textX, textY, date, static_cast<int>(std::strlen(date)), 0, 12, 0, 0, 0);
           ++visible;
         }
@@ -190,17 +181,11 @@ void UIMerchantItemLogWnd::OnMouseHover(int x, int y) {
 
     CMode* gameMode = g_modeMgr.currentMode;
     if (item.identified == 1 && item.optionCount != 0) {
-      std::uint32_t color = g_session.GetItemNameColor(item);
-      int screenY = tooltipY;
-      int screenX = tooltipX;
-      gameMode->ShowTooltip(FormatOwnedString(LookupMessage(MSI_EA5), item.DisplayName(0).c_str(), item.optionCount, item.quantity).c_str(), screenX, screenY,
-                 color, 0, 1);
+      gameMode->ShowTooltip(FormatOwnedString(LookupMessage(MSI_EA5), item.DisplayName(0).c_str(), item.optionCount, item.quantity).c_str(), tooltipX, tooltipY,
+                            g_session.GetItemNameColor(item), 0, 1);
     } else {
-      std::uint32_t color = g_session.GetItemNameColor(item);
-      int screenY = tooltipY;
-      int screenX = tooltipX;
-      gameMode->ShowTooltip(FormatOwnedString(LookupMessage(MSI_EA2), item.DisplayName(0).c_str(), item.quantity).c_str(), screenX, screenY,
-                 color, 0, 1);
+      gameMode->ShowTooltip(FormatOwnedString(LookupMessage(MSI_EA2), item.DisplayName(0).c_str(), item.quantity).c_str(), tooltipX, tooltipY,
+                            g_session.GetItemNameColor(item), 0, 1);
     }
   }
 }
@@ -271,7 +256,7 @@ int UIMerchantItemLogWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
     ITEM_INFO item(*reinterpret_cast<const ITEM_INFO*>(a));
     this->items.push_back(item);
 
-    const int characterId = static_cast<int>(b);
+    const int characterId = b;
     lcData data;
     data.name = LookupPlayerName(characterId);
     data.time = c;

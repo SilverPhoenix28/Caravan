@@ -1,32 +1,18 @@
 #pragma once
 
-#include "UI/Window/WindowId.h"
-#include "UI/Quest/UIOngoingQuestInfo.h"
-#include "Client/Input/InputCharset.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Contents/Quest/RenewQuestMgr.h"
-#include "Render/Renderer.h"
-#include "UI/Items/UIGameItem.h"
-#include "UI/Lists/UIVScrollBar.h"
-#include "UI/Quest/UIRenewQuestWnd.h"
-#include "UI/Text/UIStaticTextControl.h"
-#include "UI/Text/UITextViewerControl.h"
-#include "UI/Window/UIRegisterMgr.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Text/FormatString.h"
-#include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cstring>
-#include <format>
-#include <string>
-
 #include <functional>
-#include <vector>
+
+class CUIListItem;
+
+template <>
+// OFFSET: 0x009BEF60
+// FUNCTION: fn_49463
+inline std::_Func_class<void, CUIListItem*>::~_Func_class() noexcept {
+  this->_Tidy();
+}
+
+#include "UI/Quest/UIOngoingQuestInfo.h"
+#include <format>
 
 extern template std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >::_Insert_node(std::_Tree_id<std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> *>,std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * const) noexcept;
 template <>
@@ -38,8 +24,6 @@ inline std::function<void __cdecl(OngoingQuestInfo::CUIRewardItem *,OngoingQuest
 }
 
 template std::function<void(CUIListItem*)>& std::function<void(CUIListItem*)>::operator=(const std::function<void(CUIListItem*)>&);
-template __declspec(noinline) std::_Tree_find_result<std::_Tree_node<std::pair<const unsigned int, RenewQuestOngoingInfo>, void*>*>
-std::map<unsigned int, RenewQuestOngoingInfo>::_Mybase::_Find_lower_bound<unsigned int>(const unsigned int&) const;
 // OFFSET: 0x00A4FA80
 // FUNCTION: fn_16219
 template <>
@@ -117,3 +101,5 @@ inline void std::_Func_class<void,OngoingQuestInfo::CUIRewardItem *,OngoingQuest
     _Right._Reset_move(std::move(_Temp));
   }
 }
+
+template void CUIListBoxEx<OngoingQuestInfo::CUIRewardItem, OngoingQuestInfo::CRewardItemData>::ClearItems();

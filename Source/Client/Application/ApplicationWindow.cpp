@@ -1,6 +1,4 @@
-#include "Client/Application/ApplicationWindow.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Application/ApplicationActivation.h"
 #include "Client/Application/Launcher.h"
 #include "Client/Browser/WebBrowser.h"
@@ -8,22 +6,17 @@
 #include "Client/Input/Mouse.h"
 #include "Client/Mode/CLoginMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Client/Session/Session.h"
 #include "Client/Application/Timer.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Party/AdventurerAgencyMgr.h"
-#include "Contents/Skills/AutomaticSkills.h"
 #include "Contents/UserData/AccountLinkedUserDataMgr.h"
 #include "Contents/UserData/CharacterLinkedUserDataMgr.h"
 #include "Render/DeviceContext/DCSurface.h"
 #include "UI/Edit/UIEditBoxEx.h"
-#include "UI/Window/UIWindowMgr.h"
 
-#include <cstring>
 #include <shellapi.h>
-#include <string>
 
 // GLOBAL: gl_24399
 HWND hWnd;
@@ -67,7 +60,8 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       for (int i = 0; i < count; ++i) {
         candidates[i] = g_serverLanguage->Candidate(first + i);
       }
-      g_windowMgr.EnsureWindow(WID_CANDIDATEWND)->SendMsg(nullptr, UM_IME_SET_CANDIDATE, reinterpret_cast<std::intptr_t>(candidates), reinterpret_cast<std::intptr_t>(info), 0, 0);
+      g_windowMgr.EnsureWindow(WID_CANDIDATEWND)
+        ->SendMsg(nullptr, UM_IME_SET_CANDIDATE, reinterpret_cast<std::intptr_t>(candidates), reinterpret_cast<std::intptr_t>(info), 0, 0);
     } else {
       g_windowMgr.CloseWindow(WID_CANDIDATEWND);
     }
@@ -107,7 +101,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
         g_mouse.Reset();
         g_mouse.active = 0;
       }
-    } else if ((WA_CLICKACTIVE == state || WA_ACTIVE == state) && g_mouse.active != 1) {
+    } else if ((WA_ACTIVE == state || WA_CLICKACTIVE == state) && g_mouse.active != 1) {
       g_mouse.Reset();
       g_mouse.active = 1;
     }
@@ -116,25 +110,19 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       if (g_isAppActive == 1) {
         g_restoreSurfaces = 1;
         ShowWindow(window, SW_MAXIMIZE);
-        return 1;
-      }
-      CWebBrowser* browser = g_windowMgr.FindBrowser(reinterpret_cast<HWND>(lParam));
-      if (browser && browser->MatchesWindow(reinterpret_cast<HWND>(lParam))) {
-        SetApplicationActive(1);
       } else {
-        ShowWindow(window, SW_MINIMIZE);
+        CWebBrowser* browser = g_windowMgr.FindBrowser(reinterpret_cast<HWND>(lParam));
+        if (browser && browser->MatchesWindow(reinterpret_cast<HWND>(lParam))) {
+          SetApplicationActive(1);
+        } else {
+          ShowWindow(window, SW_MINIMIZE);
+        }
       }
-      return 1;
-    }
-
-    if (g_isAppActive == 1) {
+    } else if (g_isAppActive == 1) {
       g_restoreSurfaces = 1;
-      return 1;
     }
     return 1;
   }
-  case WM_ERASEBKGND:
-    return 1;
   case WM_GETMINMAXINFO:
     if (hWnd) {
       MINMAXINFO* info = reinterpret_cast<MINMAXINFO*>(lParam);
@@ -169,12 +157,14 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       }
     }
     return 0;
+  case WM_ERASEBKGND:
+    return 1;
   case WM_PAINT:
     ValidateRect(window, nullptr);
     return 0;
   case WM_DESTROY:
-    if (std::strlen(g_homepageUrl) != 0) {
-      ShellExecuteA(hWnd, "open", g_homepageUrl, nullptr, nullptr, SW_SHOWNORMAL);
+    if (std::strlen(g_windowMgr.homepageUrl) != 0) {
+      ShellExecuteA(hWnd, "open", g_windowMgr.homepageUrl, nullptr, nullptr, SW_SHOWNORMAL);
     }
     return 0;
   case WM_KEYDOWN:
@@ -186,17 +176,17 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       return 0;
     }
     if (!g_windowMgr.imeInputActive) {
-      g_windowMgr.RefreshWindow01C8Edits();
+      g_windowMgr.ResetHoveredChatEdit();
       return 0;
     }
-    if (g_windowMgr.IsHoverOnWindow01C8Button() && g_serviceType != ServiceVietnam && g_windowMgr.ProcessDialogKey(wParam, lParam)) {
+    if (g_windowMgr.IsHoverOnChatEdit() && g_serviceType != ServiceVietnam && g_windowMgr.ProcessDialogKey(wParam, lParam)) {
       return 0;
     }
     if (!g_windowMgr.GetHoverWindow() || g_windowMgr.GetHoverWindow()->SendMsg(nullptr, WM_KEYDOWN, wParam, lParam, 0, 0) != 3) {
       g_serverLanguage->KeyDown(wParam, lParam);
     }
     if (g_session.quitBlocked && !g_session.quitAllowed) {
-      g_windowMgr.RefreshWindow01C8Edits();
+      g_windowMgr.ResetHoveredChatEdit();
     }
     return 0;
   case WM_SYSKEYDOWN:

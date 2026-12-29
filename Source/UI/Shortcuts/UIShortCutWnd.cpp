@@ -1,83 +1,58 @@
+#include "Resource/Json/JsonCppLoader.h"
+#include "Contents/Actors/ActorEnums.h"
+#include "UI/Shop/UISerachStoreInfoWnd.h"
+#include "Network/Packets/NoticeEnums.h"
+#include "UI/Buttons/UIRadioBtn.h"
+#include "UI/Buttons/UITextButton.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/CombatTypes.h"
 #include "Contents/Items/ItemId.h"
 #include "Contents/Items/ItemType.h"
 #include "Client/Mode/ModeMessage.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
 #include "Client/Session/MemorialDungeonState.h"
 #include "Client/Session/Session.h"
 #include "Client/Input/Mouse.h"
-#include "Client/Mode/ModeDragState.h"
-#if defined(RODECOMP_PORT)
-#include "features/CaravanHooks.h"
-#endif
-#include "Client/Mode/ModeEvents.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "UI/Shortcuts/ShortcutActivation.h"
-#include "Contents/Skills/ClientSkills.h"
-#include "UI/Shortcuts/ShortcutCooldowns.h"
-#include "UI/Window/UIWindowMgr.inl"
 #include "UI/Shortcuts/UIShortCutWnd.h"
-#include "UI/Chat/UINewChatWnd.h"
+#include "UI/Shortcuts/UIQuickSlotWnd.h"
 #include "UI/Chat/UINewChatWnd.h"
 #include "UI/Chat/UISubChatHisWnd.h"
 #include "UI/Chat/UISubChatMiniWnd.h"
 #include "UI/Navigation/UIMemorialDunWnd.h"
 #include "UI/Buttons/UIBasicButton.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Buttons/UICheckBox.h"
 #include "UI/Lists/UIChatHisBox.h"
 #include "UI/Lists/UITabControl.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Buttons/UIWindowCallBtnWnd.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Navigation/UIRoMapWnd.h"
 #include "UI/Navigation/UINavigationWnd.h"
 #include "UI/Navigation/UINavigationV4Wnd.h"
 #include "Contents/Navigation/NavigationManager.h"
-#include "Render/Text/FontCache.h"
-#include "Render/Text/TextContext.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Client/Application/Launcher.h"
-#include "Client/Replay/Replay.h"
-#include "Contents/Navigation/NavigationManager.h"
-#include "UI/Navigation/UINavigationWnd.h"
+#include "Client/Session/SessionOptionId.h"
 #include "Utility/Text/FormatString.h"
-#include "UI/Text/ColoredText.h"
-#include "UI/Text/PixelTextWrapping.h"
-#include "Network/TextEncoding.h"
 #include "File/File.h"
-#include "Render/Renderer.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Window/UIResizer.h"
 #include "UI/Edit/UIEditCtrl.h"
 #include "UI/CashEmotion/UICashEmotionMiniWnd.h"
+#include "UI/Dialogs/MessageBoxType.h"
 
 #include <direct.h>
 #include <io.h>
-#include <stdio.h>
-#include <algorithm>
-#include <cstdlib>
-#include <cstring>
-#include <ctime>
-#include <map>
-#include <new>
-#include <string>
-#include <vector>
 #include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 namespace {
 #pragma pack(push, 1)
@@ -88,18 +63,14 @@ struct MemorialDungeonCommandPacket {
 #pragma pack(pop)
 }
 
-// GLOBAL: gl_24888
-static bool g_subChatMiniFirstCollapsed;
-
-// GLOBAL: gl_24889
-static bool g_subChatMiniSecondCollapsed;
-
 // OFFSET: 0x009122B0
 // FUNCTION: fn_12528
 UIShortCutWnd::UIShortCutWnd()
     : UIFrameWnd(0), m_decrease(nullptr), m_increase(nullptr) {
 }
 
+// OFFSET: 0x009148A0
+// FUNCTION: fn_50892
 // OFFSET: 0x00915D90
 // FUNCTION: fn_12577
 UIShortCutWnd::~UIShortCutWnd() = default;
@@ -166,235 +137,16 @@ void UIShortCutWnd::OnLBtnUp(int x, int y) {
   this->StoreInfo();
 }
 
-// INLINED
-__forceinline void UIShortCutWnd::ClickControl(int id) {
-  switch (id) {
-  case ID_MINUS:
-    if (this->m_grid.rows > 1) {
-      --this->m_grid.rows;
-    }
 
-    this->SendMsg(nullptr, UM_RESIZE, 0, 0, 0, 0);
-    return;
 
-  case ID_PLUS:
-    if (this->geometry.visible == 0) {
-      g_windowMgr.ShowWindowById(WID_SHORTCUTWND, 1);
-      return;
-    }
 
-    ++this->m_grid.rows;
-    if (this->m_grid.rows > 4) {
-      this->m_grid.rows = 1;
-      g_windowMgr.ShowWindowById(WID_SHORTCUTWND, 0);
-    }
-
-    this->SendMsg(nullptr, UM_RESIZE, 0, 0, 0, 0);
-    return;
-
-  case ID_CLOSE:
-    g_windowMgr.ShowWindowById(WID_SHORTCUTWND, 0);
-    return;
-
-  case SHORTCUT_BUTTON_BANK: {
-    const int bank = g_session.GetOption(10);
-    if (bank == 0) {
-      g_session.SetOption(10, 1);
-    } else {
-      g_session.SetOption(10, 0);
-    }
-    {
-      UICheckBox* checkBox = this->m_bank;
-      checkBox->geometry.state = bank == 0;
-      checkBox->Invalidate();
-    }
-
-    for (std::list<ShortcutCooldownRecord>::iterator record = g_session.m_requestTimers.begin(); record != g_session.m_requestTimers.end(); ++record) {
-      record->main.clear();
-    }
-
-    this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
-    return;
-  }
-
-  case SHORTCUT_BUTTON_HIDE_ITEMS:
-    g_session.ItemSlotActive() = false;
-    this->m_showItems->Enable(1);
-    {
-      UIBitmapButton* button = this->m_showItems;
-      button->SetDisabled(0);
-      button->Invalidate();
-    }
-    this->m_hideItems->Enable(0);
-    {
-      UIBitmapButton* button = this->m_hideItems;
-      button->SetDisabled(1);
-      button->Invalidate();
-    }
-    this->SendMsg(nullptr, UM_RESIZE, 0, 0, 0, 0);
-    return;
-
-  case SHORTCUT_BUTTON_SHOW_ITEMS:
-    g_session.ItemSlotActive() = true;
-    this->m_showItems->Enable(0);
-    {
-      UIBitmapButton* button = this->m_showItems;
-      button->SetDisabled(1);
-      button->Invalidate();
-    }
-    this->m_hideItems->Enable(1);
-    {
-      UIBitmapButton* button = this->m_hideItems;
-      button->SetDisabled(0);
-      button->Invalidate();
-    }
-    this->SendMsg(nullptr, UM_RESIZE, 0, 0, 0, 0);
-    return;
-
-  default:
-    return;
-  }
-}
-
-// INLINED
-__forceinline void UIShortCutWnd::PlaceRowButtons() {
-  this->m_decrease->Move(this->geometry.width - this->m_decrease->geometry.width - 2, this->m_grid.rows * 33 - 28);
-  this->m_increase->Move(this->geometry.width - this->m_increase->geometry.width - 2, this->m_grid.rows * 33 - 13);
-  switch (this->m_grid.rows) {
-  case 1:
-    this->m_decrease->Enable(0);
-    this->m_increase->Enable(1);
-    {
-      UIBitmapButton* button = this->m_increase;
-      button->SetDisabled(0);
-      button->Invalidate();
-    }
-    break;
-
-  case 4:
-    this->m_decrease->Enable(1);
-    this->m_increase->Enable(1);
-    {
-      UIBitmapButton* button = this->m_increase;
-      button->SetDisabled(1);
-      button->Invalidate();
-    }
-    break;
-
-  default:
-    this->m_decrease->Enable(1);
-    this->m_increase->Enable(1);
-    {
-      UIBitmapButton* button = this->m_increase;
-      button->SetDisabled(0);
-      button->Invalidate();
-    }
-    break;
-  }
-}
-
-// INLINED
-__forceinline void UIShortCutWnd::ResizeRows() {
-  const int height = this->m_grid.rows * 33 + (g_session.ItemSlotActive() ? 43 : 10);
-  if (height == this->geometry.height) {
-    return;
-  }
-
-  this->Resize(this->geometry.width, height);
-
-  this->m_decrease->Move(this->geometry.width - this->m_decrease->geometry.width - 2, this->m_grid.rows * 33 - 28);
-  this->m_increase->Move(this->geometry.width - this->m_increase->geometry.width - 2, this->m_grid.rows * 33 - 13);
-  this->m_showItems->Move(247, height - 10);
-  this->m_hideItems->Move(247, height - 10);
-  switch (this->m_grid.rows) {
-  case 1:
-    this->m_decrease->Enable(0);
-    this->m_increase->Enable(1);
-    {
-      UIBitmapButton* button = this->m_increase;
-      button->SetDisabled(0);
-      button->Invalidate();
-    }
-    break;
-
-  case 4:
-    this->m_decrease->Enable(1);
-    this->m_increase->Enable(1);
-    {
-      UIBitmapButton* button = this->m_increase;
-      button->SetDisabled(1);
-      button->Invalidate();
-    }
-    break;
-
-  default:
-    this->m_decrease->Enable(1);
-    this->m_increase->Enable(1);
-    {
-      UIBitmapButton* button = this->m_increase;
-      button->SetDisabled(0);
-      button->Invalidate();
-    }
-    break;
-  }
-  this->StoreInfo();
-}
-
-// INLINED
-__forceinline void UIShortCutWnd::RestoreLayout(NormalItemSlotWindow* value) {
-  this->m_saved = value;
-  if (!this->m_saved->IsValid()) {
-    this->m_saved->Reset();
-  }
-
-  int height = this->m_saved->height;
-  if (g_session.ItemSlotActive()) {
-    height -= 43;
-    this->Resize(this->geometry.width, this->m_saved->height);
-    this->m_showItems->Move(247, this->m_saved->height - 10);
-    this->m_hideItems->Move(247, this->m_saved->height - 10);
-    this->m_showItems->Enable(0);
-    {
-      UIBitmapButton* button = this->m_showItems;
-      button->SetDisabled(1);
-      button->Invalidate();
-    }
-    this->m_hideItems->Enable(1);
-    {
-      UIBitmapButton* button = this->m_hideItems;
-      button->SetDisabled(0);
-      button->Invalidate();
-    }
-  } else {
-    this->Resize(this->geometry.width, this->m_saved->height);
-    this->m_showItems->Move(247, height - 10);
-    this->m_hideItems->Move(247, height - 10);
-    this->m_showItems->Enable(1);
-    {
-      UIBitmapButton* button = this->m_showItems;
-      button->SetDisabled(0);
-      button->Invalidate();
-    }
-    this->m_hideItems->Enable(0);
-    {
-      UIBitmapButton* button = this->m_hideItems;
-      button->SetDisabled(1);
-      button->Invalidate();
-    }
-  }
-
-  this->m_grid.rows = height / 33;
-  this->PlaceRowButtons();
-  this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
-  this->Move(this->m_saved->x, this->m_saved->y);
-}
 
 // OFFSET: 0x0093B450
 // FUNCTION: fn_12760
 int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
   switch (message) {
   case UM_USE_SHORTEN_ITEM: {
-    if (g_session.GetOption(5) > 0) {
+    if (g_session.GetOption(SESSION_OPTION_ACTORINIT_PENDING) > 0) {
       return 0;
     }
 
@@ -429,7 +181,10 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
     case TYPE_HEAL:
     case TYPE_SCHANGE:
     case TYPE_SPECIAL:
-      if (item.GetItemId() != ITEMID_TIME_GUARDIAN_BOX || g_windowMgr.Confirm(LookupMessage(MSI_CONFIRM_TO_OPEN_EVENT_ITEM), 2, false, false, 0, "메시지", 280, 120, 0) != ID_NO) {
+      if (
+        item.GetItemId() != ITEMID_TIME_GUARDIAN_BOX ||
+        g_windowMgr.Confirm(LookupMessage(MSI_CONFIRM_TO_OPEN_EVENT_ITEM), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) != ID_NO
+      ) {
         mode->SendMsg(MM_USEITEM, item.itemIndex, 0, 0, 0);
       }
 
@@ -437,8 +192,10 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
 
     case TYPE_CASH_POINT_ITEM:
       if (g_session.m_manner >= 0) {
-        const int result =
-          g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_CONFIRM_TO_OPEN_CASH_ITEM), item.DisplayName(0).c_str()).c_str(), 2, false, false, 0, "메시지", 280, 120, 0);
+        const int result = g_windowMgr.Confirm(
+          FormatOwnedString(LookupMessage(MSI_CONFIRM_TO_OPEN_CASH_ITEM), item.DisplayName(0).c_str()).c_str(), MESSAGE_BOX_YES_NO, false, false, 0, "메시지",
+          280, 120, 0
+        );
         if (result == ID_YES) {
           mode->SendMsg(MM_USEITEM, item.itemIndex, 0, 0, 0);
         }
@@ -467,7 +224,7 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
   }
 
   case UM_REFRESHITEM: {
-    const int bank = g_session.GetOption(10);
+    const int bank = g_session.GetOption(SESSION_OPTION_SHORTCUT_BANK);
     std::list<ShortcutCooldownRecord>& cooldowns = g_session.m_requestTimers;
     for (int index = 0; index < 36; ++index) {
       NormalItemSlot*& slot = this->m_slots[index];
@@ -520,17 +277,230 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
     return 0;
   }
 
-  case UM_SETINFO:
-    this->RestoreLayout(reinterpret_cast<NormalItemSlotWindow*>(a));
-    return 0;
+  case UM_SETINFO: {
+    NormalItemSlotWindow* value = reinterpret_cast<NormalItemSlotWindow*>(a);
+  this->m_saved = value;
+  if (!this->m_saved->IsValid()) {
+    this->m_saved->Reset();
+  }
 
-  case UM_COMMAND:
-    this->ClickControl(static_cast<int>(a));
-    return 0;
+  int height = this->m_saved->height;
+  if (g_session.ItemSlotActive()) {
+    height -= 43;
+    this->Resize(this->geometry.width, this->m_saved->height);
+    this->m_showItems->Move(247, this->m_saved->height - 10);
+    this->m_hideItems->Move(247, this->m_saved->height - 10);
+    this->m_showItems->Enable(0);
+    {
+      UIBitmapButton* button = this->m_showItems;
+      button->SetDisabled(1);
+      button->Invalidate();
+    }
+    this->m_hideItems->Enable(1);
+    {
+      UIBitmapButton* button = this->m_hideItems;
+      button->SetDisabled(0);
+      button->Invalidate();
+    }
+  } else {
+    this->Resize(this->geometry.width, this->m_saved->height);
+    this->m_showItems->Move(247, height - 10);
+    this->m_hideItems->Move(247, height - 10);
+    this->m_showItems->Enable(1);
+    {
+      UIBitmapButton* button = this->m_showItems;
+      button->SetDisabled(0);
+      button->Invalidate();
+    }
+    this->m_hideItems->Enable(0);
+    {
+      UIBitmapButton* button = this->m_hideItems;
+      button->SetDisabled(1);
+      button->Invalidate();
+    }
+  }
 
-  case UM_RESIZE:
-    this->ResizeRows();
+  this->m_grid.rows = height / 33;
+  {
+  this->m_decrease->Move(this->geometry.width - this->m_decrease->geometry.width - 2, this->m_grid.rows * 33 - 28);
+  this->m_increase->Move(this->geometry.width - this->m_increase->geometry.width - 2, this->m_grid.rows * 33 - 13);
+  switch (this->m_grid.rows) {
+  case 1:
+    this->m_decrease->Enable(0);
+    this->m_increase->Enable(1);
+    {
+      UIBitmapButton* button = this->m_increase;
+      button->SetDisabled(0);
+      button->Invalidate();
+    }
+    break;
+
+  case 4:
+    this->m_decrease->Enable(1);
+    this->m_increase->Enable(1);
+    {
+      UIBitmapButton* button = this->m_increase;
+      button->SetDisabled(1);
+      button->Invalidate();
+    }
+    break;
+
+  default:
+    this->m_decrease->Enable(1);
+    this->m_increase->Enable(1);
+    {
+      UIBitmapButton* button = this->m_increase;
+      button->SetDisabled(0);
+      button->Invalidate();
+    }
+    break;
+  }
+  }
+  this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+  this->Move(this->m_saved->x, this->m_saved->y);
     return 0;
+  }
+
+  case UM_COMMAND: {
+    const int id = static_cast<int>(a);
+  switch (id) {
+  case ID_MINUS:
+    if (this->m_grid.rows > 1) {
+      --this->m_grid.rows;
+    }
+
+    this->SendMsg(nullptr, UM_RESIZE, 0, 0, 0, 0);
+    break;
+
+  case ID_PLUS:
+    if (this->geometry.visible == 0) {
+      g_windowMgr.ShowWindowById(WID_SHORTCUTWND, 1);
+      break;
+    }
+
+    ++this->m_grid.rows;
+    if (this->m_grid.rows > 4) {
+      this->m_grid.rows = 1;
+      g_windowMgr.ShowWindowById(WID_SHORTCUTWND, 0);
+    }
+
+    this->SendMsg(nullptr, UM_RESIZE, 0, 0, 0, 0);
+    break;
+
+  case ID_CLOSE:
+    g_windowMgr.ShowWindowById(WID_SHORTCUTWND, 0);
+    break;
+
+  case SHORTCUT_BUTTON_BANK: {
+    const int bank = g_session.GetOption(10);
+    g_session.SetOption(10, !bank);
+    {
+      UICheckBox* checkBox = this->m_bank;
+      checkBox->geometry.state = bank == 0;
+      checkBox->Invalidate();
+    }
+
+    for (std::list<ShortcutCooldownRecord>::iterator record = g_session.m_requestTimers.begin(); record != g_session.m_requestTimers.end(); ++record) {
+      record->main.clear();
+    }
+
+    this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+    break;
+  }
+
+  case SHORTCUT_BUTTON_HIDE_ITEMS:
+    g_session.ItemSlotActive() = false;
+    this->m_showItems->Enable(1);
+    {
+      UIBitmapButton* button = this->m_showItems;
+      button->SetDisabled(0);
+      button->Invalidate();
+    }
+    this->m_hideItems->Enable(0);
+    {
+      UIBitmapButton* button = this->m_hideItems;
+      button->SetDisabled(1);
+      button->Invalidate();
+    }
+    this->SendMsg(nullptr, UM_RESIZE, 0, 0, 0, 0);
+    break;
+
+  case SHORTCUT_BUTTON_SHOW_ITEMS:
+    g_session.ItemSlotActive() = true;
+    this->m_showItems->Enable(0);
+    {
+      UIBitmapButton* button = this->m_showItems;
+      button->SetDisabled(1);
+      button->Invalidate();
+    }
+    this->m_hideItems->Enable(1);
+    {
+      UIBitmapButton* button = this->m_hideItems;
+      button->SetDisabled(0);
+      button->Invalidate();
+    }
+    this->SendMsg(nullptr, UM_RESIZE, 0, 0, 0, 0);
+    break;
+
+  default:
+    break;
+  }
+    return 0;
+  }
+
+  case UM_RESIZE: {
+  int height = this->m_grid.rows * 33;
+  int extra;
+  if (g_session.ItemSlotActive()) {
+    extra = 43;
+  } else {
+    extra = 10;
+  }
+  [&] { height += extra; }();
+  if (height == this->geometry.height) {
+    return 0;
+  }
+
+  this->Resize(this->geometry.width, height);
+
+  this->m_decrease->Move(this->geometry.width - this->m_decrease->geometry.width - 2, this->m_grid.rows * 33 - 28);
+  this->m_increase->Move(this->geometry.width - this->m_increase->geometry.width - 2, this->m_grid.rows * 33 - 13);
+  this->m_showItems->Move(247, height - 10);
+  this->m_hideItems->Move(247, height - 10);
+  switch (this->m_grid.rows) {
+  case 1:
+    this->m_decrease->Enable(0);
+    this->m_increase->Enable(1);
+    {
+      UIBitmapButton* button = this->m_increase;
+      button->SetDisabled(0);
+      button->Invalidate();
+    }
+    break;
+
+  case 4:
+    this->m_decrease->Enable(1);
+    this->m_increase->Enable(1);
+    {
+      UIBitmapButton* button = this->m_increase;
+      button->SetDisabled(1);
+      button->Invalidate();
+    }
+    break;
+
+  default:
+    this->m_decrease->Enable(1);
+    this->m_increase->Enable(1);
+    {
+      UIBitmapButton* button = this->m_increase;
+      button->SetDisabled(0);
+      button->Invalidate();
+    }
+    break;
+  }
+  this->StoreInfo();
+    return 0;
+  }
 
   case UM_ROTATE_SHORTCUT_ROWS: {
     const int amount = static_cast<int>(a);
@@ -550,7 +520,7 @@ int UIShortCutWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
 // OFFSET: 0x0091C9B0
 // FUNCTION: fn_12618
 bool UINewChatWnd::GetCustomTransBoxInfo(void* output) {
-  std::memcpy(output, &this->m_inputX, 28);
+  std::memcpy(output, &this->m_transBox, sizeof(this->m_transBox));
   return true;
 }
 
@@ -561,8 +531,8 @@ void UINewChatWnd::Move(int x, int y) {
   int screenX = 0;
   int screenY = 0;
   this->ToScreen(screenX, screenY);
-  this->m_inputX = screenX + 3;
-  this->m_inputY = this->m_inputOffsetY + screenY;
+  this->m_transBox.x = screenX + 3;
+  this->m_transBox.y = this->m_inputOffsetY + screenY;
 
   if (UIWindow* window = g_windowMgr.subChatMiniWnd) {
     window->SendMsg(this, UM_COMMAND, ID_DIALOG, this->geometry.width + x, this->geometry.height + y, 0);
@@ -592,8 +562,8 @@ void UINewChatWnd::Show(int visible) {
 // FUNCTION: fn_12737
 void UINewChatWnd::Resize(int width, int height) {
   this->UIFrameWnd::Resize(width, height);
-  this->m_listWidth = this->geometry.width - 6;
-  this->m_listHeight = this->geometry.height - this->m_inputOffsetY;
+  this->m_transBox.width = this->geometry.width - 6;
+  this->m_transBox.height = this->geometry.height - this->m_inputOffsetY;
 }
 
 // OFFSET: 0x00933E40
@@ -654,8 +624,8 @@ void UINewChatWnd::OnMouseMove(int x, int y) {
 // OFFSET: 0x00930D40
 // FUNCTION: fn_12695
 void UINewChatWnd::OnLBtnDown(int x, int y) {
-  if (static_cast<unsigned int>(y - 1) <= 19) {
-    if (static_cast<int>(this->geometry.state) <= 0) {
+  if (y >= 1 && y <= 20) {
+    if (this->geometry.state <= 0) {
       return;
     }
 
@@ -709,9 +679,10 @@ void UINewChatWnd::Paint() {
     this->DrawBitmap(0, this->geometry.height - background->image.height, background, false);
   }
 
-  if (static_cast<int>(this->geometry.state) > 0) {
+  if (this->geometry.state > 0) {
     if (g_windowMgr.chatModeChanged) {
-      const char* chatModeName = g_windowMgr.inputSuggestionsEnabled ? "유저인터페이스\\basic_interface\\chatmode_on.bmp" : "유저인터페이스\\basic_interface\\chatmode_off.bmp";
+      const char* chatModeName =
+        g_windowMgr.inputSuggestionsEnabled ? "유저인터페이스\\basic_interface\\chatmode_on.bmp" : "유저인터페이스\\basic_interface\\chatmode_off.bmp";
       auto* chatMode = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(chatModeName)));
       if (chatMode) {
         this->m_chatModeX = this->m_chatModeButton->geometry.x - chatMode->image.width - 2;
@@ -736,8 +707,8 @@ void UINewChatWnd::OnLBtnUp(int x, int y) {
 // OFFSET: 0x009313F0
 // FUNCTION: fn_12704
 void UIRoMapWnd::OnLBtnUp(int x, int y) {
-  const int& mouseX = x;
-  const int& mouseY = y;
+  const int mouseX = x;
+  const int mouseY = y;
   this->fieldNames.clear();
 
   {
@@ -784,7 +755,7 @@ void UIRoMapWnd::OnLBtnUp(int x, int y) {
     }
 
     g_navigationManager.expandedMap = false;
-    g_navigationManager.SearchNavigation(name, 0, false);
+    g_navigationManager.SearchNavigation(name, NAVIGATION_SEARCH_ALL, false);
     if (g_windowMgr.navigationWnd) {
       g_windowMgr.navigationWnd->SelectRoute(0);
       g_windowMgr.navigationWnd->SelectRouteNode(0);
@@ -817,9 +788,9 @@ void UIMemorialDunWnd::OnCreate(int, int) {
   {
     const std::string name = "유저인터페이스\\btn_ok";
     this->m_actionButton = new UIBitmapButton();
-    this->m_actionButton->SetBitmap((name + ".bmp").c_str(), 0, 0);
-    this->m_actionButton->SetBitmap((name + "_a.bmp").c_str(), 1, 0);
-    this->m_actionButton->SetBitmap((name + "_b.bmp").c_str(), 2, 0);
+    this->m_actionButton->SetBitmap((name + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_actionButton->SetBitmap((name + "_a.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_actionButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_actionButton->SetSize(this->m_actionButton->BitmapWidth(), this->m_actionButton->BitmapHeight());
     this->m_actionButton->Move(-100, -100);
     this->m_actionButton->SetId(ID_OK);
@@ -858,7 +829,6 @@ void UIMemorialDunWnd::Paint() {
 
   std::uint32_t color;
   char text[500];
-  const unsigned short codePage = static_cast<unsigned short>(g_textCodePage);
 
   if (g_session.memorialDungeonState != MEMORIAL_DUNGEON_STATE_ENTRY_EXPIRED) {
     char nameColor[10];
@@ -961,6 +931,17 @@ int UISubChatMiniWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, st
   return 0;
 }
 
+// OFFSET: 0x00916F50
+// FUNCTION: fn_51093
+void UIWindowCallBtnWnd::CreateButton(int width, const char* text, int id) {
+  UIBasicButton* button = new UIBasicButton();
+  button->Configure(width, text);
+  button->Move(0, 0);
+  button->SetId(id);
+  this->AddChild(button);
+  this->Resize(button->geometry.width, button->geometry.height);
+}
+
 // OFFSET: 0x0093CAB0
 // FUNCTION: fn_12763
 int UIWindowCallBtnWnd::SendMsg(UIWindow*, int message, std::intptr_t a, std::intptr_t, std::intptr_t, std::intptr_t) {
@@ -979,9 +960,9 @@ void UIWindowCallBtnWnd::Paint() {
 // OFFSET: 0x00930550
 // FUNCTION: fn_12683
 void UISubChatMiniWnd::Paint() {
-  const char* firstName = g_subChatMiniFirstCollapsed ? "유저인터페이스\\basic_interface\\st_a.tga" : "유저인터페이스\\basic_interface\\st_b.tga";
+  const char* firstName = g_windowMgr.onStSubChat ? "유저인터페이스\\basic_interface\\st_a.tga" : "유저인터페이스\\basic_interface\\st_b.tga";
   auto* first = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(firstName)));
-  const char* secondName = g_subChatMiniSecondCollapsed ? "유저인터페이스\\basic_interface\\bt_a.tga" : "유저인터페이스\\basic_interface\\bt_b.tga";
+  const char* secondName = g_windowMgr.battleSubChatEnabled ? "유저인터페이스\\basic_interface\\bt_a.tga" : "유저인터페이스\\basic_interface\\bt_b.tga";
   auto* second = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(secondName)));
   this->DrawBitmap(0, 0, first, false);
   this->DrawBitmap(this->m_rowHeight, 0, second, false);
@@ -991,9 +972,9 @@ void UISubChatMiniWnd::Paint() {
 // FUNCTION: fn_12701
 void UISubChatMiniWnd::OnLBtnDown(int x, int) {
   if (x > 0 && x <= this->m_rowHeight) {
-    g_subChatMiniFirstCollapsed = !g_subChatMiniFirstCollapsed;
+    g_windowMgr.onStSubChat = !g_windowMgr.onStSubChat;
   } else {
-    g_subChatMiniSecondCollapsed = !g_subChatMiniSecondCollapsed;
+    g_windowMgr.battleSubChatEnabled = !g_windowMgr.battleSubChatEnabled;
   }
   this->SendMsg(this, UM_COMMAND, ID_APPLY, 0, 0, 0);
   this->Invalidate();
@@ -1108,7 +1089,9 @@ void UIMemorialDunWnd::ArrangeButtons() {
 
 // OFFSET: 0x00935850
 // FUNCTION: fn_12747
-int UIMemorialDunWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIMemorialDunWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_DEFPUSH: {
     this->SendMsg(nullptr, UM_COMMAND, this->m_message0, 0, 0, 0);
@@ -1156,11 +1139,11 @@ int UIMemorialDunWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argum
 // OFFSET: 0x0093CB60
 // FUNCTION: fn_12764
 bool UINavigationWnd::LoadRoute(int index) {
-  if (this->m_history.empty() || static_cast<unsigned int>(index) > this->m_history.size() || index < 0) {
+  if (this->m_routeFiles.empty() || static_cast<unsigned int>(index) > this->m_routeFiles.size() || index < 0) {
     return false;
   }
 
-  std::string name = this->m_history[index].c_str();
+  std::string name = this->m_routeFiles[index].c_str();
   if (name.size() == 0) {
     return false;
   }
@@ -1190,7 +1173,7 @@ bool UINavigationWnd::LoadRoute(int index) {
     this->RecordData(0x38F, g_navigationManager.WriteStates());
   }
 
-  this->FillRouteList();
+  this->FillSearchResults();
   this->SendMsg(this, UM_COMMAND, ID_BUTTON2, 0, 0, 0);
   return true;
 }
@@ -1201,10 +1184,19 @@ UIMemorialDunWnd::UIMemorialDunWnd()
     : UIFrameWnd(0), m_partyButton(nullptr) {
 }
 
+// OFFSET: 0x009141C0
+// FUNCTION: fn_50891
+UIMemorialDunWnd::~UIMemorialDunWnd() = default;
+
 // OFFSET: 0x00912460
 // FUNCTION: fn_12530
 UISubChatMiniWnd::UISubChatMiniWnd()
     : UIFrameWnd(0), rowCount(2), m_rowHeight(32), m_offsetY(32) {
+}
+
+// OFFSET: 0x009124E0
+// FUNCTION: fn_51092
+UIWindowCallBtnWnd::UIWindowCallBtnWnd() : UIFrameWnd(0) {
 }
 
 // OFFSET: 0x00911700
@@ -1239,195 +1231,25 @@ UINewChatWnd::UINewChatWnd() : UIFrameWnd(0) {
   this->m_suggestions = nullptr;
 }
 
+// OFFSET: 0x00914350
+// FUNCTION: fn_49333
+// OFFSET: 0x00915890
+// FUNCTION: fn_12567
+UINewChatWnd::~UINewChatWnd() {
+  SaveChatWndInfo();
+}
+
 // OFFSET: 0x00933D60
 // FUNCTION: fn_12738
 void UISubChatHisWnd::Resize(int width, int height) {
   this->UIFrameWnd::Resize(width, height);
-  this->m_chatBox->Resize(this->geometry.width - 8, this->geometry.height - this->headerHeight - this->m_inputHeight - 4, true);
+  this->ChatBox()->Resize(this->geometry.width - 8, this->geometry.height - this->headerHeight - this->m_inputHeight - 4, true);
   this->m_resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
   this->m_miniButton->Move(this->m_inputWidth + 26, 5);
-  this->m_state.width = this->geometry.width;
-  this->m_state.height = this->geometry.height - this->m_inputHeight;
+  this->m_transBox.width = this->geometry.width;
+  this->m_transBox.height = this->geometry.height - this->m_inputHeight;
   g_session.m_subChatWnds[this->m_index].width = this->geometry.width;
   g_session.m_subChatWnds[this->m_index].height = this->geometry.height;
-}
-
-#include "UI/Edit/UIEditCtrl.h"
-
-#include <mbstring.h>
-
-// OFFSET: 0x0093C210
-// FUNCTION: fn_12761
-int UISubChatHisWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
-  switch (message) {
-  case UM_DEFPUSH:
-    if (sender == this->m_edit && this->m_edit->geometry.x != -100) {
-      std::string local(this->m_edit->Text());
-      const int previousWidth = this->m_inputWidth;
-      if (local.size() > 0) {
-        if (this->TextWidth(local.c_str(), 0, 0, 12, 0, 0) + 10 < this->geometry.width - 50) {
-          this->m_name = local;
-          g_session.m_subChatWnds[this->m_index].name = this->m_name;
-          const int renamed = this->TextWidth(local.c_str(), 0, 0, 12, 0, 0);
-          this->m_inputWidth = renamed + 10;
-          if (this->m_inputWidth < 25) {
-            this->m_inputWidth = 25;
-          }
-        }
-      }
-      if (this->TextWidth(local.c_str(), 0, 0, 12, 0, 0) + 10 >= this->geometry.width - 50) {
-        g_windowMgr.Confirm(LookupMessage(MSI_FAILED_CHANGE_TABNAME), 0, true, false, 0, "메시지", 280, 120, 0);
-      }
-      this->m_edit->Move(-100, -100);
-      this->m_edit->SetText("");
-      this->Invalidate();
-      this->ApplyButtonLayout();
-      g_windowMgr.SetFocus(ChatWindow());
-      RECT rectangle;
-      rectangle.left = 0;
-      rectangle.top = 0;
-      rectangle.right = (previousWidth < this->m_inputWidth ? this->m_inputWidth : previousWidth) + 50;
-      rectangle.bottom = this->m_inputHeight + 10;
-      this->FillSurface(0xFFFF00FF, &rectangle);
-      if (UIWindow* window = g_windowMgr.LookupWindow(WID_BATTLEMSGOPTIONWND)) {
-        window->SendMsg(this, UM_COMMAND, ID_OPTION, this->m_index, 0, 2);
-      }
-      return 0;
-    }
-    if (ChatWindow() != nullptr) {
-      ChatWindow()->SendMsg(this, UM_DEFPUSH, 0, 0, 0, 0);
-      return 0;
-    }
-    return 0;
-  case UM_CHILD_CHANGED:
-    if (sender == this->m_chatBox && this->geometry.height > this->m_inputHeight) {
-      RECT rectangle;
-      rectangle.left = this->m_chatBox->geometry.x;
-      rectangle.top = this->m_chatBox->geometry.y;
-      rectangle.right = this->geometry.width - 3;
-      rectangle.bottom = this->geometry.height - this->headerHeight;
-      this->FillSurface(0xFFFF00FF, &rectangle);
-      return 0;
-    }
-    return 0;
-  case UM_SETINFO: {
-    this->m_saved = reinterpret_cast<SubChatHisWndInfo*>(argument1);
-    if (this->m_saved->IsValid() == 0) {
-      this->m_saved->Reset(this->geometry.id);
-    }
-    this->Move(this->m_saved->x, this->m_saved->y);
-    this->Resize(this->m_saved->width, this->m_saved->height);
-    return 0;
-  }
-  case UM_ADDCHAT: {
-    char detail[25];
-    std::memset(detail, 0, sizeof(detail));
-    if (argument3 != 0) {
-      std::strcpy(detail, reinterpret_cast<const char*>(argument3));
-    }
-    const char* text = reinterpret_cast<const char*>(argument1);
-    this->m_chatBox->AddLinkRecord(text, static_cast<int>(argument2), detail);
-    if (_mbsstr(reinterpret_cast<const unsigned char*>(text), reinterpret_cast<const unsigned char*>(s_chatItemLinkOpening.c_str())) != nullptr) {
-      this->m_chatBox->AddText(text, static_cast<int>(argument2), detail);
-    } else {
-      this->m_chatBox->AddTextWrapped(text, static_cast<int>(argument2), detail);
-    }
-    return 0;
-  }
-  case UM_RESIZE:
-    if (g_session.m_canDragWnd != 0 && argument1 == 7) {
-      int width = static_cast<int>(argument2);
-      int height = static_cast<int>(argument3);
-      if (width > 512) {
-        width = 512;
-      }
-      if (height > 384) {
-        height = 384;
-      }
-      if (width < 280) {
-        width = 280;
-      }
-      if (height < 74) {
-        height = 74;
-      }
-      width = (width - 280) / 32 * 32 + 280;
-      height = (height - 74) / 32 * 32 + 74;
-      if (width != this->geometry.width || height != this->geometry.height) {
-        this->Resize(width, height);
-        this->m_resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
-        this->ApplyButtonLayout();
-        return 0;
-      }
-    }
-    return 0;
-  case UM_PAGEDOWNPUSH:
-    if (this->m_chatBox->verticalOverflow != 0) {
-      this->m_chatBox->SendMsg(nullptr, UM_SCROLLVERTPAGEDOWN, 0, 0, 0, 0);
-      return 0;
-    }
-    return 0;
-  case UM_PAGEUPPUSH:
-    if (this->m_chatBox->verticalOverflow != 0) {
-      this->m_chatBox->SendMsg(nullptr, UM_SCROLLVERTPAGEUP, 0, 0, 0, 0);
-      return 0;
-    }
-    return 0;
-  case UM_COMMAND:
-    switch (argument1) {
-    case ID_NAME:
-      g_windowMgr.SelectWhisperName(reinterpret_cast<const char*>(argument2));
-      return 0;
-    case ID_OPTION:
-      if (UIWindow* window = g_windowMgr.EnsureWindow(WID_BATTLEMSGOPTIONWND)) {
-        window->SendMsg(this, UM_COMMAND, ID_OPTION, this->m_index, 0, 0);
-        return 0;
-      }
-      return 0;
-    case ID_STICK_ON:
-      if (ChatWindow() != nullptr) {
-        ChatWindow()->SendMsg(this, UM_ATTACH_CHAT_TAB, 0, 0, 0, 0);
-        return 0;
-      }
-      return 0;
-    case ID_MINI: {
-      std::map<int, SubChatWndInfo>& names = g_session.m_subChatWnds;
-      std::map<int, SubChatWndInfo>::iterator it = names.find(this->m_index);
-      if (it == names.end()) {
-        return 0;
-      }
-      const int key = it->first;
-      names.erase(it);
-      if (key != static_cast<int>(names.size())) {
-        std::map<int, SubChatWndInfo> saved(names);
-        names.clear();
-        int index = 0;
-        for (it = saved.begin(); it != saved.end(); ++it, ++index) {
-          names[index] = it->second;
-        }
-      }
-      g_windowMgr.ReleaseRetainedWindow(this->m_index);
-      if (UIWindow* window = g_windowMgr.LookupWindow(WID_BATTLEMSGOPTIONWND)) {
-        window->SendMsg(this, UM_COMMAND, ID_OPTION, this->m_index, 0, 1);
-      }
-      std::map<int, UIWindow*>& retained = g_windowMgr.retainedWindows;
-      if (this->m_index != static_cast<int>(retained.size())) {
-        const std::map<int, UIWindow*> saved(retained);
-        retained.clear();
-        int index = 0;
-        for (std::map<int, UIWindow*>::const_iterator it = saved.begin(); it != saved.end(); ++it, ++index) {
-          static_cast<UISubChatHisWnd*>(it->second)->m_index = index;
-          retained[index] = it->second;
-        }
-      }
-      return 0;
-    }
-    default:
-      return 0;
-    }
-  default:
-    break;
-  }
-  return this->UIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
 }
 
 // OFFSET: 0x009230A0
@@ -1436,9 +1258,9 @@ void UINewChatWnd::OnCreate(int width, int height) {
   if (height <= this->m_inputAreaHeight) {
     this->geometry.state = 0;
   } else {
-    const int reserved = static_cast<int>(this->geometry.state) + (this->m_inputOffsetY + 74);
+    const int reserved = this->geometry.state + (this->m_inputOffsetY + 74);
     this->geometry.state = (height - reserved) / 42 + 1;
-    if (static_cast<int>(this->geometry.state) > 4) {
+    if (this->geometry.state > 4) {
       this->geometry.state = 4;
     }
   }
@@ -1455,9 +1277,9 @@ void UINewChatWnd::OnCreate(int width, int height) {
   {
     std::string name = "유저인터페이스\\basic_interface\\stickoff";
     this->m_headerButton = new UIBitmapButton();
-    this->m_headerButton->SetBitmap((name + "_a.bmp").c_str(), 0, 0);
-    this->m_headerButton->SetBitmap((name + "_b.bmp").c_str(), 1, 0);
-    this->m_headerButton->SetBitmap((name + "_b.bmp").c_str(), 2, 0);
+    this->m_headerButton->SetBitmap((name + "_a.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_headerButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_headerButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_headerButton->SetSize(this->m_headerButton->BitmapWidth(), this->m_headerButton->BitmapHeight());
     this->m_headerButton->Move(this->m_tabWidth * 2 + 4, 4);
     this->m_headerButton->SetId(ID_STICK_OFF);
@@ -1468,9 +1290,9 @@ void UINewChatWnd::OnCreate(int width, int height) {
     std::string name = "유저인터페이스\\basic_interface\\battle_option";
     name.append("2", 1);
     this->m_chatModeButton = new UIBitmapButton();
-    this->m_chatModeButton->SetBitmap((name + "_a.bmp").c_str(), 0, 0);
-    this->m_chatModeButton->SetBitmap((name + "_b.bmp").c_str(), 1, 0);
-    this->m_chatModeButton->SetBitmap((name + "_b.bmp").c_str(), 2, 0);
+    this->m_chatModeButton->SetBitmap((name + "_a.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_chatModeButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_chatModeButton->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_chatModeButton->SetSize(this->m_chatModeButton->BitmapWidth(), this->m_chatModeButton->BitmapHeight());
     this->m_chatModeButton->Move(this->m_tabWidth * 2 + 19, 5);
     this->m_chatModeButton->SetId(ID_OPTION);
@@ -1480,9 +1302,9 @@ void UINewChatWnd::OnCreate(int width, int height) {
   {
     std::string name = "유저인터페이스\\basic_interface\\battle_option";
     this->m_headerButtons[0] = new UIBitmapButton();
-    this->m_headerButtons[0]->SetBitmap((name + "_a.bmp").c_str(), 0, 0);
-    this->m_headerButtons[0]->SetBitmap((name + "_b.bmp").c_str(), 1, 0);
-    this->m_headerButtons[0]->SetBitmap((name + "_b.bmp").c_str(), 2, 0);
+    this->m_headerButtons[0]->SetBitmap((name + "_a.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_headerButtons[0]->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_headerButtons[0]->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_headerButtons[0]->SetSize(this->m_headerButtons[0]->BitmapWidth(), this->m_headerButtons[0]->BitmapHeight());
     this->m_headerButtons[0]->Move(this->m_tabWidth * 2 + 34, 5);
     this->m_headerButtons[0]->SetId(ID_ADD_CHAT_TAB);
@@ -1492,9 +1314,9 @@ void UINewChatWnd::OnCreate(int width, int height) {
   {
     std::string name = "유저인터페이스\\basic_interface\\wnd_mini";
     this->m_headerButtons[1] = new UIBitmapButton();
-    this->m_headerButtons[1]->SetBitmap((name + "_a.bmp").c_str(), 0, 0);
-    this->m_headerButtons[1]->SetBitmap((name + "_b.bmp").c_str(), 1, 0);
-    this->m_headerButtons[1]->SetBitmap((name + "_b.bmp").c_str(), 2, 0);
+    this->m_headerButtons[1]->SetBitmap((name + "_a.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_headerButtons[1]->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_headerButtons[1]->SetBitmap((name + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_headerButtons[1]->SetSize(this->m_headerButtons[1]->BitmapWidth(), this->m_headerButtons[1]->BitmapHeight());
     this->m_headerButtons[1]->SetId(ID_MINI);
     this->AddChild(this->m_headerButtons[1]);
@@ -1543,7 +1365,7 @@ void UINewChatWnd::OnCreate(int width, int height) {
   this->m_inputResizer = new UIResizer();
   this->m_inputResizer->SetBitmapName("유저인터페이스\\basic_interface\\dialog_mid.bmp");
   this->m_inputResizer->SetSize(this->m_inputResizer->geometry.width, this->m_inputResizer->geometry.height);
-  this->m_inputResizer->SetDirection(0);
+  this->m_inputResizer->SetDirection(RESIZE_LEFT);
   this->m_inputResizer->Move(2, this->geometry.height - this->m_inputResizer->geometry.height);
   this->AddChild(this->m_inputResizer);
 
@@ -1556,23 +1378,25 @@ void UINewChatWnd::OnCreate(int width, int height) {
   };
   const int buttonIds[3] = {0xE1, 0xD4, 0xEE};
   const int buttonPositions[3][2] = {{0x61, base + 3}, {0x24A, base + 7}, {0x23C, base + 7}};
-  const char* const tooltips[3] = {LookupMessage(MSI_CHATWND_RECEIVER_LIST), LookupMessage(MSI_CHATWND_CHANGE_SIZE), LookupMessage(MSI_CHATWND_RECEPTIVE_GROUP_LIST)};
+  const char* const tooltips[3] = {
+    LookupMessage(MSI_CHATWND_RECEIVER_LIST), LookupMessage(MSI_CHATWND_CHANGE_SIZE), LookupMessage(MSI_CHATWND_RECEPTIVE_GROUP_LIST)
+  };
   for (int index = 0; index < 3; ++index) {
     this->m_inputButtons[index] = new UIBitmapButton();
-    static_cast<UIBitmapButton*>(this->m_inputButtons[index])->SetBitmap((basePath + buttonNames[index][0] + ".bmp").c_str(), 0, 0);
-    static_cast<UIBitmapButton*>(this->m_inputButtons[index])->SetBitmap((basePath + buttonNames[index][1] + ".bmp").c_str(), 1, 0);
-    static_cast<UIBitmapButton*>(this->m_inputButtons[index])->SetBitmap((basePath + buttonNames[index][2] + ".bmp").c_str(), 2, 0);
-    UIBitmapButton* bitmap = static_cast<UIBitmapButton*>(this->m_inputButtons[index]);
+    this->m_inputButtons[index]->SetBitmap((basePath + buttonNames[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_inputButtons[index]->SetBitmap((basePath + buttonNames[index][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_inputButtons[index]->SetBitmap((basePath + buttonNames[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+    UIBitmapButton* bitmap = this->m_inputButtons[index];
     bitmap->SetSize(bitmap->BitmapWidth(), bitmap->BitmapHeight());
     this->m_inputButtons[index]->Move(buttonPositions[index][0], buttonPositions[index][1]);
     this->m_inputButtons[index]->SetId(buttonIds[index]);
-    static_cast<UIBitmapButton*>(this->m_inputButtons[index])->SetTooltip(tooltips[index]);
+    this->m_inputButtons[index]->SetTooltip(tooltips[index]);
     this->AddChild(this->m_inputButtons[index]);
   }
 
   UIResizer* splitter = new UIResizer();
   splitter->SetSize(this->geometry.width - 26, 6);
-  splitter->SetDirection(2);
+  splitter->SetDirection(RESIZE_TOP);
   splitter->Move(3, this->m_inputOffsetY);
   splitter->SetColors(0xFFFF00FF, 0xFFFF00FF);
   this->AddChild(splitter);
@@ -1580,13 +1404,13 @@ void UINewChatWnd::OnCreate(int width, int height) {
   int screenX = 0;
   int screenY = 0;
   this->ToScreen(screenX, screenY);
-  this->m_inputX = screenX + 3;
-  this->m_listColor = 0x66000000;
-  this->m_inputY = screenY + this->m_inputOffsetY;
-  this->m_listFlags = 0;
-  this->m_listWidth = this->geometry.width - 6;
-  this->m_listBorderStyle = 0;
-  this->m_listHeight = this->geometry.height - this->m_inputOffsetY - this->m_inputAreaHeight;
+  this->m_transBox.x = screenX + 3;
+  this->m_transBox.color = 0x66000000;
+  this->m_transBox.y = screenY + this->m_inputOffsetY;
+  this->m_transBox.flags = 0;
+  this->m_transBox.width = this->geometry.width - 6;
+  this->m_transBox.borderStyle = 0;
+  this->m_transBox.height = this->geometry.height - this->m_inputOffsetY - this->m_inputAreaHeight;
   g_windowMgr.OnChatWndCreated();
 
   if (!g_windowMgr.chatModeChanged) {
@@ -1606,4 +1430,561 @@ void UINewChatWnd::OnCreate(int width, int height) {
       }
     }
   }
+}
+
+// OFFSET: 0x00938850
+// FUNCTION: fn_12752
+int UIQuickSlotWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+  switch (message) {
+  case UM_USE_SHORTEN_ITEM: {
+    const QuickSlotEntry entry = this->m_entries[argument1];
+    if (entry.skill == 0) {
+      if (entry.id == 0) {
+        return 0;
+      }
+
+      ITEM_INFO item = g_session.LookupClientItem(static_cast<int>(entry.id), 1);
+      if (item.itemIndex > 0) {
+        CGameMode* mode = g_modeMgr.GetGameMode();
+        switch (item.itemType) {
+        case UM_DEFPUSH:
+        case UM_CANCELPUSH:
+        case UM_TOGGLEPUSH:
+          mode->SendMsg(MM_USEITEM, item.itemIndex, 0, 0, 0);
+          break;
+        case UM_UPPUSH:
+          if (g_session.m_manner >= 0) {
+            if (
+              g_windowMgr.Confirm(
+                FormatOwnedString(LookupMessage(MSI_CONFIRM_TO_OPEN_CASH_ITEM), item.DisplayName(0).c_str()).c_str(), MESSAGE_BOX_YES_NO, false, false, 0,
+                "메시지", 280, 120, 0
+              ) == ID_YES
+            ) {
+              mode->SendMsg(MM_USEITEM, item.itemIndex, 0, 0, 0);
+            }
+          }
+          break;
+        case UM_SCROLLVERTPAGEDOWN:
+        case UM_OPENCHATWND:
+        case UM_LOADINGPERCENT:
+        case UM_DOWNPUSH:
+          if (item.wearLocation == EQP_AMMO) {
+            mode->SendMsg(MM_TAKE_OFF_EQUIP, EQUIP_SLOT_AMMO, 0, 0, 0);
+            mode->SendMsg(MM_WEAR_EQUIP_ARROW, item.itemIndex, item.location, 0, 0);
+          }
+          break;
+        default:
+          if (item.location != 0 && item.wearLocation == 0 && item.identified != 0) {
+            mode->SendMsg(MM_WEAR_EQUIP, item.itemIndex, item.location, 0, 0);
+          }
+          break;
+        }
+      }
+      return 0;
+    }
+
+    CSkillInfo skill = g_session.LookupSkill(entry.id);
+    if (skill.level != 0 && skill.available != 0) {
+      g_modeMgr.currentMode->SendMsg(MM_USING_SKILL, reinterpret_cast<std::intptr_t>(&skill), entry.count, 0, 0);
+    }
+    return 0;
+  }
+
+  case UM_REFRESHITEM: {
+    const NormalItemSlot* saved = &g_session.quickSlot;
+    for (int index = 0; index < 2; ++index) {
+      const std::uint32_t itemId = saved[index].itemId;
+      const std::uint8_t enabled = saved[index].enabled;
+      const int value = saved[index].value;
+      this->m_entries[index].id = 0;
+      this->m_entries[index].skill = 0;
+      this->m_entries[index].count = 0;
+      if (itemId == ITEMID_NONE) {
+        continue;
+      }
+
+      if (enabled != 0) {
+        CSkillInfo skill = g_session.m_skillBundle.Lookup(itemId);
+        if (skill.available == 0) {
+          std::list<ShortcutCooldownRecord>& records = g_session.m_requestTimers;
+          const auto record = std::find_if(records.begin(), records.end(), [itemId](const ShortcutCooldownRecord& value) { return value.id == itemId; });
+          if (record != records.end()) {
+            const auto state =
+              std::find_if(record->alternate.begin(), record->alternate.end(), [index](const CooldownState& value) { return value.slot == index; });
+            if (state != record->alternate.end()) {
+              record->alternate.erase(state);
+            }
+          }
+        }
+        if (skill.available == 0) {
+          skill = g_session.LookupHomunSkill(itemId);
+        }
+        if (skill.available == 0) {
+          skill = g_session.LookupMercSkill(itemId);
+        }
+        if (skill.available == 0) {
+          skill = g_session.LookupAdditionalSkill(itemId);
+        }
+
+        if (skill.available != 0 && skill.level != 0) {
+          const int skillId = skill.id;
+          this->m_entries[index].id = skillId;
+          this->m_entries[index].skill = 1;
+          int count;
+          if (g_session.UseLevel(skillId) == 0) {
+            count = skill.level;
+          } else {
+            count = value;
+          }
+          this->m_entries[index].count = static_cast<std::int16_t>(count);
+        }
+      } else {
+        ITEM_INFO item = g_session.LookupClientItem(static_cast<int>(itemId), 1);
+        if (item.itemIndex > 0 && item.identified != 0) {
+          this->m_entries[index].id = itemId;
+        }
+      }
+    }
+    this->Invalidate();
+    return 0;
+  }
+
+  case UM_SETINFO:
+    this->m_saved = reinterpret_cast<QuickSlotWndInfo*>(argument1);
+    if (!this->m_saved->IsValid()) {
+      this->m_saved->Reset();
+    }
+    this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+    this->Move(this->m_saved->x, this->m_saved->y);
+    return 0;
+  }
+  return UIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
+}
+
+#pragma pack(push, 1)
+struct SearchStoreRequestHeader {
+  /* 0000 */ std::int16_t packetType;
+};
+
+struct SearchStoreQueryPacket {
+  /* 0000 */ std::int16_t packetType;
+  /* 0002 */ std::int16_t packetLength;
+  /* 0004 */ unsigned char searchType;
+  /* 0005 */ int maxPrice;
+  /* 0009 */ int minPrice;
+  /* 000D */ unsigned char itemCount;
+  /* 000E */ unsigned char cardCount;
+  /* 000F */ int ids[508];
+};
+#pragma pack(pop)
+
+static_assert(offsetof(SearchStoreQueryPacket, ids) == 0xF);
+
+// OFFSET: 0x00914840
+// FUNCTION: fn_45693
+UISerachStoreInfoWnd::~UISerachStoreInfoWnd() = default;
+
+// OFFSET: 0x009121F0
+// FUNCTION: fn_12527
+UISerachStoreInfoWnd::UISerachStoreInfoWnd()
+    : UIFrameWnd(0), m_page(1), m_hoverRow(-1),
+      m_searchType(0), m_rowHeight(25), m_searchPending(0), m_partialMatch(1), m_statusText("") {
+}
+
+// OFFSET: 0x0091BBC0
+// FUNCTION: fn_12608
+ITEM_INFO UISerachStoreInfoWnd::ItemAt(int x, int y) {
+  ITEM_INFO item(0);
+  this->m_hoverRow = -1;
+  if (g_session.storeSearchResults.empty()) {
+    return item;
+  }
+
+  if (x > 5 && x < this->geometry.width - 10 && y > 100 && y < (this->m_rowHeight + 10) * 10) {
+    const int row = (y - 100) / this->m_rowHeight;
+    this->m_hoverRow = row;
+    const int page = this->m_page;
+    if (static_cast<unsigned int>(row + (page - 1) * 10) >= g_session.storeSearchResults.size()) {
+      return item;
+    }
+
+    std::vector<SearchStoreResult>::iterator it = g_session.storeSearchResults.begin() + (row + (page - 1) * 10);
+    if (it != g_session.storeSearchResults.end()) {
+      item = it->item;
+    }
+  }
+  return item;
+}
+
+// OFFSET: 0x009296E0
+// FUNCTION: fn_12653
+void UISerachStoreInfoWnd::OnCreate(int width, int height) {
+  UIRadioBtn** radio = this->m_radios;
+  for (int x = 10; x < 90; x += 40) {
+    *radio = new UIRadioBtn();
+    (*radio)->SetSize(this->geometry.width / 2, 12);
+    (*radio)->Move(x, 40);
+    this->AddChild(*radio);
+    ++radio;
+  }
+  this->m_radios[0]->SetText(LookupMessage(MSI_SELL));
+  this->m_radios[1]->SetText(LookupMessage(MSI_BUY));
+  this->m_radios[this->m_searchType]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+
+  this->m_edits[1] = new UIEditCtrl();
+  this->m_edits[1]->SetSize(76, 16);
+  this->m_edits[1]->Move(100, 36);
+  this->m_edits[1]->maximum = 50;
+  this->m_edits[1]->Background(0xE8, 0xE8, 0xE8);
+  this->m_edits[1]->Border(0xC0, 0xC0, 0xC0);
+  this->m_edits[1]->flat = 0;
+  this->AddChild(this->m_edits[1]);
+
+  this->m_edits[0] = new UIEditCtrl();
+  this->m_edits[0]->SetSize(76, 16);
+  this->m_edits[0]->Move(187, 36);
+  this->m_edits[0]->maximum = 50;
+  this->m_edits[0]->Background(0xE8, 0xE8, 0xE8);
+  this->m_edits[0]->Border(0xC0, 0xC0, 0xC0);
+  this->m_edits[0]->flat = 0;
+  UIEditCtrl* edit = this->m_edits[0];
+  if (const char* tooltip = LookupMessage(MSI_SSI_TOOLTIP_OF_SERACHING_THE_CARD)) {
+    edit->tooltip = tooltip;
+  }
+  edit = this->m_edits[0];
+  edit->disabled = 1;
+  edit->Invalidate();
+  this->m_edits[0]->invalidatesParent = 1;
+  this->AddChild(this->m_edits[0]);
+
+  this->m_edits[2] = new UIEditCtrl();
+  this->m_edits[2]->SetSize(76, 16);
+  this->m_edits[2]->Move(275, 36);
+  this->m_edits[2]->maximum = 50;
+  this->m_edits[2]->Background(0xE8, 0xE8, 0xE8);
+  this->m_edits[2]->Border(0xC0, 0xC0, 0xC0);
+  this->m_edits[2]->flat = 0;
+  edit = this->m_edits[2];
+  edit->disabled = 1;
+  edit->Invalidate();
+  this->AddChild(this->m_edits[2]);
+
+  this->m_edits[3] = new UIEditCtrl();
+  this->m_edits[3]->SetSize(76, 16);
+  this->m_edits[3]->Move(364, 36);
+  this->m_edits[3]->maximum = 50;
+  this->m_edits[3]->Background(0xE8, 0xE8, 0xE8);
+  this->m_edits[3]->Border(0xC0, 0xC0, 0xC0);
+  this->m_edits[3]->flat = 0;
+  edit = this->m_edits[3];
+  edit->disabled = 1;
+  edit->Invalidate();
+  this->AddChild(this->m_edits[3]);
+
+  UICheckBox* check = new UICheckBox();
+  check->SetSize(160, 12);
+  check->SetImages("유저인터페이스\\checkbox_1.bmp", "유저인터페이스\\checkbox_0.bmp", LookupMessage(MSI_SEARCH_INCLUDED));
+  check->Move(100, 60);
+  check->SetChecked(this->m_partialMatch);
+  this->AddChild(check);
+
+  {
+    std::string path = "유저인터페이스\\";
+    this->m_findButton = new UIBitmapButton();
+    this->m_findButton->SetBitmap((path + "btn_find" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_findButton->SetBitmap((path + "btn_find_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_findButton->SetBitmap((path + "btn_find_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+    this->m_findButton->SetSize(this->m_findButton->BitmapWidth(), this->m_findButton->BitmapHeight());
+    this->m_findButton->Move(this->geometry.width - 45, 56);
+    this->m_findButton->SetId(ID_FIND);
+    this->AddChild(this->m_findButton);
+  }
+
+  this->m_prevButton = new UITextButton();
+  this->m_prevButton->Configure(LookupMessage(MSI_PREV_PAGE), 0x8E8E8E, 0, 0xC, 0, 0);
+  this->m_prevButton->m_hoverColor = 0xEFB700;
+  this->m_prevButton->Move(
+      this->geometry.width / 2 - this->TextWidth(LookupMessage(MSI_PREV_PAGE), 0, 0, 12, 0, 0) - 0x14,
+      this->geometry.height - 0x15);
+  this->m_prevButton->SetTooltip(LookupMessage(MSI_PREV_PAGE));
+  this->m_prevButton->SetId(ID_PREV_PAGE);
+  this->AddChild(this->m_prevButton);
+
+  this->m_nextButton = new UITextButton();
+  this->m_nextButton->Configure(LookupMessage(MSI_NEXT_PAGE), 0x8E8E8E, 0, 0xC, 0, 0);
+  this->m_nextButton->m_hoverColor = 0xEFB700;
+  this->m_nextButton->Move(this->geometry.width / 2 + 20, this->geometry.height - 21);
+  this->m_nextButton->SetTooltip(LookupMessage(MSI_NEXT_PAGE));
+  this->m_nextButton->SetId(ID_NEXT_PAGE);
+  this->AddChild(this->m_nextButton);
+
+  this->AddBaseButton();
+  this->AddCloseButton("", 0);
+  this->SendMsg(this, UM_REFRESH, 0, 0, 0, 0);
+  g_windowMgr.SetFocus(this->m_edits[1]);
+  this->m_message0 = ID_FIND;
+}
+
+// OFFSET: 0x009331F0
+// FUNCTION: fn_12723
+void UISerachStoreInfoWnd::OnRBtnDown(int x, int y) {
+  ITEM_INFO item = this->ItemAt(x, y);
+  if (item.itemId.size() != 0 && ((x > 160 && x < 330) || static_cast<unsigned int>(x - 6) <= 43)) {
+    g_modeMgr.GetGameMode();
+    g_windowMgr.EnsureWindow(WID_ITEMCOLLECTIONWND)->SendMsg(nullptr, UM_ITEMEXPLANATION, reinterpret_cast<std::intptr_t>(&item), 0, 0, 0);
+  }
+}
+
+// OFFSET: 0x0093A9F0
+// FUNCTION: fn_12759
+int UISerachStoreInfoWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
+  switch (message) {
+  case UM_COMMAND:
+    switch (argument1) {
+    case ID_CHECK:
+      this->m_partialMatch = argument2 != 0;
+      break;
+    case ID_CLOSE: {
+      SearchStoreRequestHeader packet;
+      packet.packetType = ID_CZ_CLOSE_SEARCH_STORE_INFO;
+      GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+      g_session.storeSearchX = -1;
+      g_session.storeSearchY = -1;
+      g_session.storeSearchOwnerAid = INVALID_AID;
+      g_session.storeSearchResults.clear();
+      g_windowMgr.CloseWindow(WID_SEARCH_STORE_INFO);
+      break;
+    }
+    case ID_RADIOBTN:
+      for (int index = 0; index < 2; ++index) {
+        this->m_radios[index]->Invalidate();
+        if (sender == this->m_radios[index]) {
+          this->m_searchType = index;
+          this->m_radios[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+        } else {
+          this->m_radios[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
+        }
+      }
+      break;
+    case ID_FIND: {
+      this->m_searchPending = 1;
+      UIBitmapButton* findButton = this->m_findButton;
+      findButton->SetDisabled(1);
+      findButton->Invalidate();
+      std::string cardName = this->m_edits[0]->Text();
+      std::string itemName = this->m_edits[1]->Text();
+      if (itemName.size() == 0) {
+        this->m_searchPending = 0;
+        this->m_statusText = LookupMessage(MSI_SSI_FAILED_ENTER_THE_NAME_OF_ITEM);
+      }
+      if (this->m_searchPending != 0) {
+        std::list<int> itemIds;
+        std::list<int> cardIds;
+        itemIds = static_cast<const std::list<int>&>(SearchItemIds(itemName, 0, this->m_partialMatch));
+        if (itemIds.size() == 0) {
+          this->m_searchPending = 0;
+          this->m_statusText = LookupMessage(MSI_SSI_FAILED_ITEM_DOES_NOT_EXIST);
+        } else if (cardName.size() != 0) {
+          cardIds = static_cast<const std::list<int>&>(SearchItemIds(cardName, 1, this->m_partialMatch));
+          if (cardIds.size() == 0) {
+            this->m_searchPending = 0;
+            this->m_statusText = LookupMessage(MSI_SSI_FAILED_NAME_OF_CARD_DOES_NOT_EXIST);
+          }
+        }
+
+        const int count = static_cast<int>(itemIds.size() + cardIds.size());
+        if (this->m_searchPending != 0) {
+          if (count > 20) {
+            this->SendMsg(this, UM_REFRESH, 1, 1, 0, 0);
+            return 0;
+          }
+
+          int minPrice = std::atoi(this->m_edits[2]->Text());
+          int maxPrice = std::atoi(this->m_edits[3]->Text());
+          const int maxLength = static_cast<int>(std::strlen(this->m_edits[3]->Text()));
+          if (minPrice > maxPrice && maxLength > 0) {
+            this->m_searchPending = 0;
+          }
+          if (std::strlen(this->m_edits[2]->Text()) != 0) {
+            std::string text = FormatOwnedString("%d", minPrice);
+            if (text != this->m_edits[2]->Text()) {
+              this->m_searchPending = 0;
+            }
+          }
+          if (maxLength > 0) {
+            std::string text = FormatOwnedString("%d", maxPrice);
+            if (text != this->m_edits[3]->Text()) {
+              this->m_searchPending = 0;
+            }
+          }
+          if (this->m_searchPending == 0) {
+            this->m_statusText = LookupMessage(MSI_SSI_FAILED_PRICE_ISNOT_VALID);
+          }
+        }
+        if (this->m_searchPending != 0) {
+          const short length = count * 4 + 15;
+          const int maxPrice = std::atoi(this->m_edits[3]->Text());
+          const int minPrice = std::atoi(this->m_edits[2]->Text());
+          const unsigned char searchType = static_cast<unsigned char>(this->m_searchType);
+          if (0x800 < length) {
+            this->m_searchPending = 0;
+          }
+          if (this->m_searchPending != 0) {
+            char buffer[0x800];
+            SearchStoreQueryPacket* packet = reinterpret_cast<SearchStoreQueryPacket*>(buffer);
+            packet->packetType = ID_CZ_SEARCH_STORE_INFO;
+            packet->packetLength = count * 4 + 15;
+            packet->searchType = searchType;
+            packet->maxPrice = maxPrice;
+            packet->minPrice = minPrice;
+            packet->itemCount = static_cast<unsigned char>(itemIds.size());
+            packet->cardCount = static_cast<unsigned char>(cardIds.size());
+            int index = 0;
+            for (std::list<int>::iterator it = itemIds.begin(); it != itemIds.end(); ++it) {
+              packet->ids[index++] = *it;
+            }
+            index = itemIds.size();
+            for (std::list<int>::iterator it = cardIds.begin(); it != cardIds.end(); ++it) {
+              packet->ids[index++] = *it;
+            }
+            GetRagConnection().Send(static_cast<short>(count * 4 + 15), buffer);
+          }
+        }
+      }
+      if (this->m_searchPending == 0) {
+        UIBitmapButton* findButton = this->m_findButton;
+        findButton->SetDisabled(0);
+        findButton->Invalidate();
+        this->SendMsg(this, UM_REFRESH, 0, 0, 0, 0);
+      }
+      break;
+    }
+    }
+    break;
+
+  case UM_REFRESH:
+    if (argument1 != 0) {
+      this->m_statusText = "";
+      switch (argument2) {
+      case ID_FIRST_PAGE:
+        this->m_page = 1;
+        break;
+      case SSI_FAILED_NOTHING_SEARCH_ITEM:
+        this->m_page = 1;
+        g_session.storeSearchResults.clear();
+        g_session.m_storeSearchHasNext = 0;
+        this->m_statusText = LookupMessage(MSI_SSI_FAILED_SEARCH_STORE);
+        --g_session.storeSearchCount;
+        break;
+      case SSI_FAILED_OVER_MAXCOUNT:
+        this->m_statusText = LookupMessage(MSI_SSI_FAILED_OVER_MAXCOUNT);
+        break;
+      case SSI_FAILED_SEARCH_CNT:
+        this->m_statusText = LookupMessage(MSI_SSI_FAILED_SEARCH_CNT);
+        break;
+      case SSI_FAILED_LIMIT_SEARCH_TIME:
+        g_windowMgr.Confirm(LookupMessage(MSI_SSI_FAILED_LIMIT_SERACH_TIME), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        return 0;
+      case SSI_FAILED_SSILIST_CLICK_TO_OPEN_STORE:
+        g_session.storeSearchX = -1;
+        g_session.storeSearchY = -1;
+        g_session.storeSearchOwnerAid = INVALID_AID;
+        g_windowMgr.Confirm(LookupMessage(MSI_FAIL_OPEN_STORE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        return 0;
+      }
+      this->m_searchPending = 0;
+      UIBitmapButton* findButton = this->m_findButton;
+      findButton->SetDisabled(0);
+      findButton->Invalidate();
+    } else if (g_session.storeSearchResults.empty() && this->m_searchPending != 0) {
+      this->m_statusText = LookupMessage(MSI_SEARCHING_ITEM);
+    }
+    if (this->m_page == 1) {
+      this->m_prevButton->Enable(0);
+    } else {
+      this->m_prevButton->Enable(1);
+    }
+    this->m_nextButton->Enable(g_session.m_storeSearchHasNext);
+    if (static_cast<unsigned int>(this->m_page * 10) < g_session.storeSearchResults.size()) {
+      this->m_nextButton->Enable(1);
+    }
+    this->Invalidate();
+    return 0;
+
+  case UM_TEXT_LBTN_UP:
+    switch (argument1) {
+    case ID_PREV_PAGE:
+      if (this->m_page > 1) {
+        this->m_hoverRow = -1;
+        --this->m_page;
+        this->SendMsg(this, UM_REFRESH, 0, 0, 0, 0);
+        break;
+      }
+      break;
+    case ID_NEXT_PAGE: {
+      const int page = this->m_page;
+      this->m_hoverRow = -1;
+      if (static_cast<unsigned int>(page * 10) < g_session.storeSearchResults.size()) {
+        this->m_page = page + 1;
+        this->SendMsg(this, UM_REFRESH, 0, 0, 0, 0);
+        return 0;
+      }
+      if (g_session.m_storeSearchHasNext != 0) {
+        this->m_page = page + 1;
+        SearchStoreRequestHeader packet;
+        packet.packetType = ID_CZ_SEARCH_STORE_INFO_NEXT_PAGE;
+        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+        return 0;
+      }
+      break;
+    }
+    }
+    return 0;
+  }
+  return UIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
+}
+
+#pragma pack(push, 1)
+struct SearchStoreClickPacket {
+  /* 0000 */ std::int16_t packetType;
+  /* 0002 */ int accountId;
+  /* 0006 */ int storeId;
+  /* 000A */ int itemId;
+};
+#pragma pack(pop)
+
+// OFFSET: 0x00930780
+// FUNCTION: fn_12688
+void UISerachStoreInfoWnd::OnLBtnDblClk(int x, int y) {
+  ITEM_INFO item = this->ItemAt(x, y);
+  if (item.itemId.size() == 0 || x < 51 || x > 159) {
+    return;
+  }
+
+  std::vector<SearchStoreResult>::iterator it = g_session.storeSearchResults.begin() + (this->m_page - 1) * 10 + this->m_hoverRow;
+  if (it == g_session.storeSearchResults.end()) {
+    return;
+  }
+
+  const bool confirmed = g_session.m_storeSearchEffect == 0 ||
+                         g_windowMgr.Confirm(LookupMessage(MSI_OPEN_SEARCH_STORE), MESSAGE_BOX_YES_NO, true, false, 0, "메시지", 280, 120, 0) == ID_YES;
+  if (!confirmed) {
+    return;
+  }
+
+  const SearchStoreResult* entry = &*it;
+
+  g_session.storeSearchX = -1;
+  g_session.storeSearchY = -1;
+  g_session.storeSearchOwnerAid = INVALID_AID;
+
+  SearchStoreClickPacket packet;
+  packet.packetType = ID_CZ_SSILIST_ITEM_CLICK;
+  packet.accountId = entry->accountId;
+  packet.storeId = entry->storeId;
+  packet.itemId = entry->item.GetItemId();
+  GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+  g_session.storeSearchOwnerAid = entry->accountId;
 }

@@ -1,13 +1,15 @@
 #ifndef RAGNAROK_SOURCE_UI_LISTS_UICOMBOBOXEX_H
 #define RAGNAROK_SOURCE_UI_LISTS_UICOMBOBOXEX_H
 
-#include "Resource/Bitmap/TextureNames.h"
 #include "UI/Lists/UIListBoxEx.h"
 
 class UIComboBoxEx : public UIListBoxEx {
 public:
-  __declspec(noinline) UIComboBoxEx();
-  ~UIComboBoxEx() override;
+  UIComboBoxEx();
+  // OFFSET: 0x00870770
+  // FUNCTION: fn_47471
+  ~UIComboBoxEx() override {
+  }
   void Resize(int width, int height) override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -20,9 +22,6 @@ public:
   void Refresh() override;
 
   /* 00C0 */ int targetId;
-
-protected:
-  void DrawRows(bool centered);
 };
 
 class UIComboBoxEx2 : public UIComboBoxEx {
@@ -31,7 +30,10 @@ public:
   // FUNCTION: fn_11036
   UIComboBoxEx2() : UIComboBoxEx(), alignment(0) {
   }
-  ~UIComboBoxEx2() override;
+  // OFFSET: 0x008706D0
+  // FUNCTION: fn_11102
+  ~UIComboBoxEx2() override {
+  }
   void Resize(int width, int height) override;
   void OnCreate(int width, int height) override;
   void Paint() override;

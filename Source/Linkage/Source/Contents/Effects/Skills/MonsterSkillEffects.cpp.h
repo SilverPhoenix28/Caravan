@@ -1,58 +1,8 @@
 #pragma once
 
 #include "Contents/Effects/Skills/MonsterSkillEffects.h"
-#include <map>
 
-#include <cstddef>
-#include <string>
-
-#include <list>
-#include <vector>
-#include "Contents/Jobs/JobId.h"
-#include "UI/GameSettings/TalkType.h"
-#include "Contents/Actors/Pc.h"
-#include "Contents/Skills/SkillId.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Session/Session.h"
-#include "Contents/Actors/ActorEnums.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/Camera/Camera.h"
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Effects/Core/EffectActor.h"
-#include "Contents/Effects/Core/EffectPoint.h"
-#include "Contents/Effects/Core/EffectMemoryMgr.h"
-#include "Contents/Effects/Skills/GravityControlEffect.h"
-#include "Contents/Effects/Particles/Particle.h"
-#include "Contents/Effects/Skills/SkillEffects.h"
-#include "Contents/Effects/Particles/SpriteParticle.h"
-#include "Contents/Ground/TerrainHeight.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Contents/Sound/SoundMgr.h"
-#include "Contents/World/World.h"
-#include "Render/Renderer.h"
-#include "Render/Projection/RenderProjection.h"
-#include "Render/Primitives/TextureQuad.h"
-#include "Render/Textures/Texture.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Contents/Models/ModelAnimation.h"
-#include "Utility/Math/ClientAngles.h"
-#include "Utility/Text/FormatString.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Effects/Primitives/EffectPrim.h"
-#include "Contents/Effects/Particles/EZ2STREffectEx.h"
-#include "Resource/World/TerrainResource.h"
-#include "Script/LuaScript.h"
-#include "Utility/Text/StringUtil.h"
-#include <windows.h>
-#include <cmath>
-#include <cstdlib>
-#include <cstring>
-#include <timeapi.h>
 #include <format>
-#include <string_view>
-#include <utility>
 
 template <>
 // OFFSET: 0x00714000
@@ -229,7 +179,7 @@ inline auto std::_Tree<std::_Tmap_traits<__int64,CFromTheAbyssEffect::AbyssParti
   return _Result;
 }
 
-template __forceinline void std::vector<CEZ2STRParticle*>::_Change_array(CEZ2STRParticle** const, const std::size_t, const std::size_t);
+template void std::vector<CEZ2STRParticle*>::_Change_array(CEZ2STRParticle** const, const std::size_t, const std::size_t);
 
 
 template <>
@@ -407,4 +357,22 @@ inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<__int64 const ,CFro
 
   _Head->_Parent->_Color = _Black;
   return _Newnode;
+}
+
+template <>
+// OFFSET: 0x007120B0
+// FUNCTION: fn_49400
+constexpr std::_Alloc_construct_ptr<std::allocator<std::_List_node<CParticle*, void*>>>::~_Alloc_construct_ptr() {
+  if (_Ptr) {
+    _Al.deallocate(_Ptr, 1);
+  }
+}
+
+template <>
+// OFFSET: 0x00712100
+// FUNCTION: fn_49401
+inline std::_List_node_emplace_op2<std::allocator<std::_List_node<CParticle*, void*>>>::~_List_node_emplace_op2() {
+  if (this->_Ptr != pointer{}) {
+    _Alnode_traits::destroy(this->_Al, std::addressof(this->_Ptr->_Myval));
+  }
 }

@@ -1,8 +1,5 @@
 #include "Resource/Xml/XmlNode.h"
 
-#include <cstdlib>
-#include <cstring>
-
 // OFFSET: 0x00AFA470
 // FUNCTION: fn_18291
 XmlNode::XmlNode(const char* name) : name(name), sourceBegin(0), sourceEnd(0), sibling(nullptr), child(nullptr) {
@@ -61,21 +58,6 @@ void XmlNode::Clear() {
 
   this->sourceBegin = 0;
   this->sourceEnd = 0;
-}
-
-// OFFSET: 0x00AFA6B0
-// FUNCTION: fn_18296
-XmlNode* XmlNode::FindChild(const char* name) {
-  XmlNode* first = this->child;
-  if (first == nullptr) {
-    return nullptr;
-  }
-
-  if (std::strcmp(first->name, name) == 0) {
-    return first;
-  }
-
-  return first->FindSibling(name);
 }
 
 // OFFSET: 0x00AFA710
@@ -197,40 +179,7 @@ char* XmlDocument::ParseElements(XmlNode* parent, char* cursor, char* end) {
         continue;
       }
 
-      if (cursor[1] == '?') {
-        while (cursor != last && *cursor != '>') {
-          ++cursor;
-        }
-
-        ++cursor;
-        continue;
-      }
-
-      if (cursor[1] == '!') {
-        while (cursor != last && *cursor != '>') {
-          ++cursor;
-        }
-
-        ++cursor;
-        continue;
-      }
-
-      char* close = cursor;
-      while (close != last && *close != '>') {
-        ++close;
-      }
-
-      char* next = close + 1;
-      XmlNode* node = new XmlNode(this->TerminateName(cursor + 1, end));
-      parent->AppendChild(node);
-
-      if (next[-2] == '/') {
-        cursor = next;
-        continue;
-      }
-
-      node->sourceBegin = cursor;
-      cursor = this->ParseElements(node, next, end);
+      cursor = this->ParseElement(parent, cursor, end);
     } else {
       if (value == '&' && std::strcmp(parent->name, "registrationweb") != 0) {
         while (cursor != end && *cursor != ';') {
@@ -243,6 +192,42 @@ char* XmlDocument::ParseElements(XmlNode* parent, char* cursor, char* end) {
   }
 
   return cursor;
+}
+
+// OFFSET: 0x00AFAD80
+// FUNCTION: fn_52052
+char* XmlDocument::ParseElement(XmlNode* parent, char* cursor, char* end) {
+  char* last = end - 1;
+  if (cursor[1] == '?') {
+    while (cursor != last && *cursor != '>') {
+      ++cursor;
+    }
+
+    return cursor + 1;
+  }
+
+  if (cursor[1] == '!') {
+    while (cursor != last && *cursor != '>') {
+      ++cursor;
+    }
+
+    return cursor + 1;
+  }
+
+  char* close = cursor;
+  while (close != last && *close != '>') {
+    ++close;
+  }
+
+  char* next = close + 1;
+  XmlNode* node = new XmlNode(this->TerminateName(cursor + 1, end));
+  parent->AppendChild(node);
+  if (next[-2] == '/') {
+    return next;
+  }
+
+  node->sourceBegin = cursor;
+  return this->ParseElements(node, next, end);
 }
 
 // OFFSET: 0x00AFAD00

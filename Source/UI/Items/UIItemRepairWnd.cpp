@@ -1,49 +1,21 @@
 #include "Client/Mode/ModeMessage.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/ReplayChunkTag.h"
 #include "UI/Items/UIItemRepairWnd.h"
 
-#include "Client/Input/InputCharset.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Replay/Replay.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Contents/Tables/MessageTable.h"
 #include "UI/Items/UIMakeTargetListWnd.h"
 #include "UI/Items/UIMakeTargetProcessWnd.h"
 #include "UI/Items/UIMakeTargetResultWnd.h"
 #include "UI/Items/UIWeaponRefineWnd.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Lists/UIListBox.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdint>
-#include <cstring>
-#include <string>
-
-#pragma pack(push, 1)
-struct UIItemRepairRecordHeader {
-  /* 0000 */ std::int16_t id;
-  /* 0002 */ std::uint32_t bytes;
-
-  // INLINED
-  UIItemRepairRecordHeader() : id(0), bytes(0) {
-  }
-
-  // INLINED
-  ~UIItemRepairRecordHeader() {
-    this->id = 0;
-    this->bytes = 0;
-  }
-};
-#pragma pack(pop)
 
 // INLINED
 static void AppendReplayRecord(std::vector<unsigned char>& records, const std::vector<unsigned char>& record) {
@@ -66,7 +38,7 @@ void UIMakeTargetResultWnd::Paint() {
   this->DrawButtonBar(2, 0, 1);
 
   ITEM_INFO item;
-  item.SetItemId(this->makeType);
+  item.SetItemId(this->itemId);
   item.refiningLevel = 0;
   item.identified = 1;
 
@@ -102,9 +74,9 @@ void UIItemRepairWnd::OnCreate(int width, int height) {
 
   for (int i = 0; i < 2; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
@@ -134,9 +106,9 @@ void UIMakeTargetListWnd::OnCreate(int width, int height) {
 
   for (int i = 0; i < 2; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
@@ -156,9 +128,9 @@ void UIMakeTargetProcessWnd::OnCreate(int width, int height) {
 
   for (int i = 0; i < 2; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
@@ -176,9 +148,9 @@ void UIMakeTargetResultWnd::OnCreate(int width, int height) {
   const int buttonY = height - 24;
 
   auto* button = new UIBitmapButton();
-  button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), 0, 0);
-  button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-  button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), 2, 0);
+  button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
   button->SetSize(button->BitmapWidth(), button->BitmapHeight());
   button->Move(buttonX, buttonY);
   button->SetId(ID_OK);
@@ -207,9 +179,9 @@ void UIWeaponRefineWnd::OnCreate(int width, int height) {
 
   for (int i = 0; i < 2; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
@@ -247,14 +219,14 @@ int UIItemRepairWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std
     return 0;
 
   case UM_COMMAND: {
-    const int response = static_cast<int>(a);
+    const int response = a;
     this->RecordResponse(response, b, c, this->m_list->selected);
 
     switch (response) {
     case ID_OK: {
       if (g_replayAnimationScaling) {
         UIListBox* list = this->m_list;
-        list->selected = static_cast<int>(d);
+        list->selected = d;
         list->Invalidate();
       }
 
@@ -291,8 +263,8 @@ int UIItemRepairWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std
 
   case UM_REPLAY_FRAMED_DATA: {
     const auto* bytes = reinterpret_cast<const unsigned char*>(a);
-    UIItemRepairRecordHeader header;
-    header = *reinterpret_cast<const UIItemRepairRecordHeader*>(bytes);
+    ReplayTaggedRecordHeader header;
+    header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(bytes);
     unsigned offset = 6;
 
     if (REPLAY_CHUNK_ITEM_REPAIR_BEGIN != header.id) {
@@ -300,7 +272,7 @@ int UIItemRepairWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned>(b) > offset) {
-      header = *reinterpret_cast<const UIItemRepairRecordHeader*>(bytes + offset);
+      header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(bytes + offset);
       offset += 6;
 
       switch (header.id) {
@@ -340,7 +312,7 @@ int UIMakeTargetResultWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
     return 0;
 
   case UM_SETCURITEM:
-    this->makeType = static_cast<int>(a);
+    this->itemId = a;
     if (b) {
       this->succeeded = true;
     }
@@ -380,7 +352,7 @@ UIMakeTargetProcessWnd::~UIMakeTargetProcessWnd() {
 UIMakeTargetResultWnd::UIMakeTargetResultWnd()
     : UIFrameWnd(0) {
   this->succeeded = false;
-  this->makeType = 0;
+  this->itemId = 0;
 }
 
 // OFFSET: 0x0099FCF0
@@ -401,7 +373,7 @@ UIWeaponRefineWnd::~UIWeaponRefineWnd() {
 
 // OFFSET: 0x0099FB70
 // FUNCTION: fn_13592
-__declspec(noinline) UIItemRepairWnd::~UIItemRepairWnd() = default;
+UIItemRepairWnd::~UIItemRepairWnd() = default;
 
 // OFFSET: 0x009A0280
 // FUNCTION: fn_13599

@@ -9,29 +9,19 @@ std::vector<myGPack::PakEntry, std::allocator<myGPack::PakEntry>>::_Change_array
 namespace myGPack {
   struct PakEntry;
 }
-#include <vector>
 template <>
 constexpr void std::vector<myGPack::PakEntry,std::allocator<myGPack::PakEntry> >::_Umove_if_noexcept(pointer _First, pointer _Last, pointer _Dest);
 namespace myGPack {
   struct PakEntry;
 }
-#include <xmemory>
 template <>
 constexpr myGPack::PakEntry* std::allocator<myGPack::PakEntry>::allocate(const size_t _Count);
 
 #include "Archive/GPakUpdate.h"
-#include "Archive/GPak.h"
-#include <vector>
 #include <map>
 
-#include "Archive/PakUsedBlock.h"
-
-#include <set>
-#include "Archive/PakFile.h"
-#include "Archive/PakCipher.h"
-#include <algorithm>
-#include <cstring>
-#include <zlib.h>
+template int std::_Traits_compare<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
+extern template std::_Tree_find_result<std::_Tree_node<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,void *>*> std::_Tree<std::_Tset_traits<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,0> >::_Find_lower_bound<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >(const std::basic_string<char,std::char_traits<char>,std::allocator<char> >&) const;
 
 template <>
 // OFFSET: 0x005F7150
@@ -73,7 +63,6 @@ constexpr void std::vector<myGPack::PakEntry,std::allocator<myGPack::PakEntry> >
   _Change_array(_Newvec, _Size, _Newcapacity);
 }
 
-template __declspec(noinline) std::pair<std::set<PakUsedBlock>::iterator, bool> std::set<PakUsedBlock>::_Mybase::insert<false, 0>(PakUsedBlock&&);
 template class std::_Func_impl_no_alloc<bool (*)(std::string_view, std::span<const std::uint8_t, 60>, std::span<const std::uint8_t, 16>, std::span<const std::uint8_t>, std::span<std::uint8_t>), bool, std::string_view, std::span<const std::uint8_t, 60>, std::span<const std::uint8_t, 16>, std::span<const std::uint8_t>, std::span<std::uint8_t>>;
 
 
@@ -234,33 +223,9 @@ constexpr void std::vector<myGPack::PakEntry,std::allocator<myGPack::PakEntry>>:
   }
 }
 
-template __forceinline void std::vector<unsigned char>::_Buy_raw(const std::size_t);
-
-
-template <>
-// OFFSET: 0x0057C380
-// FUNCTION: fn_02602
-constexpr void std::vector<unsigned char,std::allocator<unsigned char> >::_Clear_and_reserve_geometric(const size_type _Newsize) {
-  auto& _My_data = _Mypair._Myval2;
-  pointer& _Myfirst = _My_data._Myfirst;
-  pointer& _Mylast = _My_data._Mylast;
-  pointer& _Myend = _My_data._Myend;
-
-  if (_Newsize > max_size()) {
-    _Xlength();
-  }
-
-  const size_type _Newcapacity = _Calculate_growth(_Newsize);
-  if (_Myfirst) {
-    _Destroy(_Myfirst, _Mylast);
-    _Getal().deallocate(_Myfirst, static_cast<size_type>(_Myend - _Myfirst));
-    _Myfirst = nullptr;
-    _Mylast = nullptr;
-    _Myend = nullptr;
-  }
-
-  _Buy_raw(_Newcapacity);
-}
+// OFFSET: 0x005EEE30
+// FUNCTION: fn_04002
+template std::vector<unsigned char>::vector(const std::size_t, const std::allocator<unsigned char>&);
 
 template <>
 template <>
@@ -666,3 +631,5 @@ template <>
 constexpr myGPack::PakEntry* std::allocator<myGPack::PakEntry>::allocate(const size_t _Count) {
   return static_cast<myGPack::PakEntry*>(std::_Allocate<std::_New_alignof<myGPack::PakEntry>>(std::_Get_size_of_n<sizeof(myGPack::PakEntry)>(_Count)));
 }
+
+template std::_Tree<std::_Tmap_traits<int, std::pair<int, int>, std::less<int>, std::allocator<std::pair<const int, std::pair<int, int>>>, false>>::~_Tree() noexcept;

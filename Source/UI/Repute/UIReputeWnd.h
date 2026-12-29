@@ -2,11 +2,6 @@
 #define RAGNAROK_SOURCE_UI_REPUTE_UIREPUTEWND_H
 
 #include "UI/Window/UIFrameWnd.h"
-#include "Contents/Repute/ReputeMgr.h"
-
-#include <cstdint>
-#include <string>
-#include <vector>
 
 struct ReputeInfo;
 class UIBitmapButton;
@@ -16,6 +11,7 @@ class UIEditCtrl;
 class UIReputeWnd : public UIFrameWnd {
 public:
   UIReputeWnd();
+  ~UIReputeWnd() override;
   bool IsFrameWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -37,4 +33,3 @@ public:
 };
 
 #endif
-

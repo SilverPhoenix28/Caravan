@@ -1,12 +1,13 @@
 #include "UI/Window/UIWindowMgr.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Navigation/UINavigationHelpWnd.h"
+#include "UI/Navigation/UINavigationV4Wnd.h"
+#include "Contents/Navigation/NavigationManager.h"
+#include "UI/Navigation/UIRoMapWnd.h"
+#include "UI/Navigation/UIListBoxNaviSearch.h"
 
 #include "Contents/Tables/MessageTable.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Text/UITextViewer.h"
-#include "UI/Window/WindowManagerWindows.h"
 
 #include "Resource/MSGSTRINGID.h"
 // OFFSET: 0x00921530
@@ -74,3 +75,30 @@ int UINavigationHelpWnd::SendMsg(UIWindow*, int message, std::intptr_t a, std::i
 UINavigationHelpWnd::UINavigationHelpWnd()
     : UIFrameWnd(0), m_viewer(nullptr), helpState(0) {
 }
+
+// OFFSET: 0x00914280
+// FUNCTION: fn_51289
+UINavigationHelpWnd::~UINavigationHelpWnd() = default;
+
+// OFFSET: 0x005C9FE0
+// FUNCTION: fn_03637
+void UINavigationV4Wnd::SelectRouteNode(int node) {
+  if (node == -1) {
+    return;
+  }
+
+  g_navigationManager.selectedPathNode = node;
+  if (!g_navigationManager.SelectNodeState()) {
+    g_navigationManager.selectedPathNode = 0;
+    g_navigationManager.SelectNodeState();
+  }
+
+  UIListBox_NaviSearch* list = this->searchList;
+  list->selected = g_navigationManager.selectedPathNode;
+  list->Invalidate();
+  if (g_windowMgr.roMapWnd) {
+    g_windowMgr.roMapWnd->RefreshWorldMapSelection();
+  }
+  this->Invalidate();
+}
+

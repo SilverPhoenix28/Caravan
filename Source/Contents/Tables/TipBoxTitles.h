@@ -1,11 +1,11 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_TABLES_TIPBOXTITLES_H
 #define RAGNAROK_SOURCE_CONTENTS_TABLES_TIPBOXTITLES_H
 
-#include <cstddef>
-#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
+
+void SplitTitle(const char* text, std::vector<std::string>& lines, int width);
 
 struct TipBoxImage {
   /* 0000 */ int kind;
@@ -18,7 +18,9 @@ struct TipBoxImage {
 };
 
 struct TipBoxEntry {
-  TipBoxEntry() noexcept;
+  // OFFSET: 0x007ABEC0
+  // FUNCTION: fn_09118
+  TipBoxEntry() noexcept = default;
   ~TipBoxEntry();
   /* 0000 */ std::string title;
   /* 0018 */ unsigned char randomEligible;
@@ -57,20 +59,21 @@ public:
   CTipBoxMgr();
   virtual ~CTipBoxMgr();
 
-  __declspec(noinline) void AddParagraph(int id, std::string text);
+  void AddParagraph(int id, std::string text);
   TipBoxEntry& SelectRandomTip();
   const TipBoxEntry& GetTip(int id) const;
-  void Sub7ACF50();
+  void UpdateImage();
   bool RegisterLuaFunctions();
   bool IsLastTip() const;
   std::string Title(int id, std::string* abbreviated, int width) const;
   bool HasImages() const;
   bool HasSearchResults() const;
   std::vector<int>& Search(std::string& keyword);
-  __declspec(noinline) void SelectTip(int id);
+  void SelectTip(int id);
   static bool Create();
   static void Destroy();
-  void AddTip(int id, std::string title, double flag, std::string text);
+  void AddTip(int id, std::string title, int randomEligible, std::string bitmapName);
+  void ReplaceAll(std::string& text, const std::string& from, const std::string& to);
   // OFFSET: 0x007AC6C0
   // FUNCTION: fn_46458
   void SetImageCoord(int id, int x, int y) {

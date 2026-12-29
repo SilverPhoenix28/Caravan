@@ -6,6 +6,7 @@
 #include <array>
 
 class CashEmotionCommand;
+struct CashEmotionData;
 class ICashEmotionAction;
 class UICashEmotionPiece;
 class UIBitmapButton;
@@ -24,6 +25,12 @@ public:
   void Refresh(int first);
   void Next();
   void SetIndex(int index);
+  void Activate(CashEmotionData* data);
+  void SetPiece(UICashEmotionPiece* piece, int index);
+
+  CashEmotionData* GetSelectedEmotion();
+  void EnablePrevious(int enabled);
+  void EnableNext(int enabled);
 
 protected:
   /* 007C */ CashEmotionCommand* m_selected;
@@ -31,7 +38,7 @@ protected:
   /* 008C */ UIBitmapButton* m_previous;
   /* 0090 */ UIBitmapButton* m_next;
   /* 0094 */ ICashEmotionAction* m_action;
-  /* 0098 */ int m_page;
+  /* 0098 */ int m_firstIndex;
   /* 009C */ int m_selectedIndex;
 };
 

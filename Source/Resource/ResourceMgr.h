@@ -3,7 +3,6 @@
 
 #include "Resource/Resource.h"
 
-#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -22,7 +21,7 @@ struct ResourceExtensionLess {
 
 struct ResourceNameLess {
   // INLINED
-  bool operator()(const ResourceName* left, const ResourceName* right) const {
+  bool operator()(const myGPack::PakName* left, const myGPack::PakName* right) const {
     return *left < *right;
   }
 };
@@ -33,6 +32,7 @@ public:
   ~ResourceMgr();
   static ResourceMgr& Instance();
   void Register(const char* extension, const char* prefix, CRes* prototype);
+  const char* GetExtension(const char* name) const;
   int FindType(const char* extension) const;
   CRes* Find(int type, const char* name) const;
   CRes* Load(const char* name);
@@ -41,20 +41,24 @@ public:
   bool Exists(const char* name);
   bool Exists(std::string name);
   void UnloadAll();
+  void Clear();
   void ClearUnused(const char* extension);
   void ClearUnused();
   void ClearExpired();
   void UpdateTransient();
+  void MissingFile(const char* name);
+  void WriteNames(const char* path) const;
   const char* Resolve(const char* name) const;
   std::string ResolveMapName(const char* name) const;
   std::string AddResourcePrefix(const char* name, const char* prefix) const;
   void LoadAliases(int option);
+  char* ToLower(char* text) const;
 
 private:
   /* 0000 */ std::map<const char*, int, ResourceExtensionLess> m_extensions;
   /* 0008 */ std::vector<const char*> m_prefixes;
   /* 0014 */ std::vector<CRes*> m_prototypes;
-  /* 0020 */ std::vector<std::map<const ResourceName*, CRes*, ResourceNameLess>> m_resources;
+  /* 0020 */ std::vector<std::map<const myGPack::PakName*, CRes*, ResourceNameLess>> m_resources;
   /* 002C */ CRITICAL_SECTION m_lock;
   /* 0044 */ std::map<std::string, std::string> m_aliases;
   /* 004C */ std::uint32_t unknown_004C;
@@ -75,6 +79,7 @@ private:
   /* 0088 */ std::uint32_t unknown_0088;
   /* 008C */ std::uint32_t unknown_008C;
   /* 0090 */ std::vector<CRes*> m_transient;
+  void ReleaseResources();
   void EraseTransient(CRes* resource);
   CRes* LoadNamed(const char* name);
   ResourceMgr(const ResourceMgr&) = delete;

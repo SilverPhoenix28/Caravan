@@ -1,4 +1,3 @@
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "UI/Window/UIWindowMgr.h"
@@ -10,28 +9,34 @@
 #include "UI/Login/FuncDrawWNDChar.h"
 #include "Contents/Tables/MessageTable.h"
 #include "UI/Buttons/UIBitmapButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Lists/UIComboBoxDefWnd.h"
 #include "UI/Navigation/UIListBoxNavi.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Lists/UIListBox.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Client/Session/Session.h"
 #include "Script/LuaScript.h"
 #include "Resource/MSGSTRINGID.h"
+
+#include <sstream>
+
+// OFFSET: 0x00947320
+// FUNCTION: fn_52157
+SecondCostumeEntry::SecondCostumeEntry() {
+  this->value = 0;
+}
 
 // OFFSET: 0x0094F320
 // FUNCTION: fn_45701
 int UISecondCostumeWnd::SelectedEntryValue(int tab) const {
   const std::vector<SecondCostumeEntry>& entries = this->m_entries[tab];
-  const int& selected = this->m_selected[tab];
   if (entries.empty()) {
     return 0;
   }
-  if (entries.size() <= static_cast<unsigned>(selected)) {
+  if (entries.size() <= static_cast<unsigned>(this->m_selected[tab])) {
     return 0;
   }
-  return entries[selected].value;
+  return entries[this->m_selected[tab]].value;
 }
 
 // OFFSET: 0x0094F3B0
@@ -50,9 +55,9 @@ int UISecondCostumeWnd::FindEntryIndex(int tab, int value) const {
 // FUNCTION: fn_12882
 void UISecondCostumeWnd::DrawCharacterPreview(int x, int y) {
   CGameMode* mode = g_modeMgr.GetGameMode();
-  const unsigned char flags = mode->scene->player->isRiding;
+  const bool flags = mode->scene->player->isRiding;
   const std::uint32_t time = this->m_previewStartTime;
-  const int action = this->m_page;
+  const int action = this->m_direction;
 
   const int headPalette = this->SelectedEntryValue(0);
 
@@ -168,18 +173,18 @@ void UISecondCostumeWnd::OnCreate(int width, int height) {
   this->m_typeCombo->Select(this->m_tab);
 
   auto* previous = new UIBitmapButton();
-  previous->SetBitmap("유저인터페이스\\scroll1left.bmp", 0, 0);
-  previous->SetBitmap("유저인터페이스\\scroll1left.bmp", 1, 0);
-  previous->SetBitmap("유저인터페이스\\scroll1left.bmp", 2, 0);
+  previous->SetBitmap("유저인터페이스\\scroll1left.bmp", BUTTON_STATE_NORMAL, 0);
+  previous->SetBitmap("유저인터페이스\\scroll1left.bmp", BUTTON_STATE_HOVER, 0);
+  previous->SetBitmap("유저인터페이스\\scroll1left.bmp", BUTTON_STATE_PRESSED, 0);
   previous->SetSize(previous->BitmapWidth(), previous->BitmapHeight());
   previous->Move(width - 202, 110);
   previous->SetId(ID_LEFT);
   this->AddChild(previous);
 
   auto* next = new UIBitmapButton();
-  next->SetBitmap("유저인터페이스\\scroll1right.bmp", 0, 0);
-  next->SetBitmap("유저인터페이스\\scroll1right.bmp", 1, 0);
-  next->SetBitmap("유저인터페이스\\scroll1right.bmp", 2, 0);
+  next->SetBitmap("유저인터페이스\\scroll1right.bmp", BUTTON_STATE_NORMAL, 0);
+  next->SetBitmap("유저인터페이스\\scroll1right.bmp", BUTTON_STATE_HOVER, 0);
+  next->SetBitmap("유저인터페이스\\scroll1right.bmp", BUTTON_STATE_PRESSED, 0);
   next->SetSize(next->BitmapWidth(), next->BitmapHeight());
   next->Move(width - 19, 110);
   next->SetId(ID_RIGHT);
@@ -206,20 +211,20 @@ int UISecondCostumeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, 
   case UM_COMMAND:
     switch (a) {
     case ID_LEFT:
-      if (this->m_page >= 7) {
-        this->m_page = 0;
+      if (this->m_direction >= 7) {
+        this->m_direction = 0;
       } else {
-        ++this->m_page;
+        ++this->m_direction;
       }
 
       this->Invalidate();
       return 0;
 
     case ID_RIGHT:
-      if (this->m_page <= 0) {
-        this->m_page = 7;
+      if (this->m_direction <= 0) {
+        this->m_direction = 7;
       } else {
-        --this->m_page;
+        --this->m_direction;
       }
 
       this->Invalidate();
@@ -241,8 +246,8 @@ int UISecondCostumeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, 
     return 0;
 
   case UM_COMBOBOX_SELECTED:
-    this->m_tab = static_cast<int>(a);
-    this->RefreshList(static_cast<int>(a));
+    this->m_tab = a;
+    this->RefreshList(a);
     return 0;
 
   default:
@@ -270,6 +275,17 @@ bool UISecondCostumeWnd::NeedsFrameRefresh() {
   return true;
 }
 
+// OFFSET: 0x00947AD0
+// FUNCTION: fn_49396
+// OFFSET: 0x009483C0
+// FUNCTION: fn_12875
+UISecondCostumeWnd::~UISecondCostumeWnd() {
+  this->m_entries[0].clear();
+  this->m_entries[1].clear();
+  this->m_entries[2].clear();
+  this->m_entries[3].clear();
+}
+
 // OFFSET: 0x00946FB0
 // FUNCTION: fn_12857
 UISecondCostumeWnd::UISecondCostumeWnd()
@@ -277,10 +293,9 @@ UISecondCostumeWnd::UISecondCostumeWnd()
   this->m_typeCombo = nullptr;
   this->m_list = nullptr;
   this->m_tab = 0;
-  this->m_selected[0] = 0;
-  this->m_selected[1] = 0;
-  this->m_selected[2] = 0;
-  this->m_selected[3] = 0;
+  for (int i = 0; i < 4; ++i) {
+    this->m_selected[i] = 0;
+  }
   this->m_previewStartTime = timeGetTime();
-  this->m_page = 0;
+  this->m_direction = 0;
 }

@@ -1,15 +1,11 @@
 #ifndef RAGNAROK_SOURCE_UI_CHAT_UICHATROOMWND_H
 #define RAGNAROK_SOURCE_UI_CHAT_UICHATROOMWND_H
 
-#include "UI/Window/UIFrameWnd.h"
 #include "UI/Chat/UIChatRoomTitle.h"
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Party/UIMiniPartyWnd.h"
 
 #include <map>
-#include <string>
-#include <utility>
-#include <vector>
 
 class UIBitmapButton;
 class UIChatEditCtrl;
@@ -27,14 +23,14 @@ enum ChatRoomRole : int {
 class UIChatRoomWnd : public UIFrameWnd {
 public:
   UIChatRoomWnd();
-  __declspec(noinline) ~UIChatRoomWnd() override;
+  ~UIChatRoomWnd() override;
   void Move(int x, int y) override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
   void WriteChatToFile();
-  std::vector<unsigned char> SerializeReplayData();
+  std::vector<unsigned char> GetReplayData() override;
 
   /* 00B4 */ ChatRoomTitleInfo info;
   /* 00F4 */ UIResizer* resizer;

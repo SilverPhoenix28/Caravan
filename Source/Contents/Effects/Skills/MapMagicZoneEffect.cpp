@@ -1,5 +1,4 @@
 #include "Contents/Effects/Skills/MapMagicZoneEffect.h"
-#include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 
 #include "Client/Mode/CGameMode.h"
@@ -7,9 +6,6 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstring>
 
 struct ZoneVector3d : vector3d {
   // INLINED
@@ -35,7 +31,7 @@ CMapMagicZoneEffect::CMapMagicZoneEffect() : CEffect(EF_MAP_MAGICZONE), spinners
 
 // OFFSET: 0x00B6DB90
 // FUNCTION: fn_46118
-__declspec(noinline) CMapMagicZoneEffect::~CMapMagicZoneEffect() {
+CMapMagicZoneEffect::~CMapMagicZoneEffect() {
 }
 
 // OFFSET: 0x00B6DCB0
@@ -87,7 +83,7 @@ void CMapMagicZoneEffect::Close() {
 
 // OFFSET: 0x00B6DDA0
 // FUNCTION: fn_46225
-__forceinline void CMapMagicZoneEffect::AddPetals() {
+inline void CMapMagicZoneEffect::AddPetals() {
   for (int index = 0; index < 2; ++index) {
     CParticle* particle = CreateParticle(&this->positionVector, 5);
     if (particle) {
@@ -110,7 +106,7 @@ __forceinline void CMapMagicZoneEffect::AddPetals() {
 
 // OFFSET: 0x00B6DE70
 // FUNCTION: fn_46226
-__forceinline void CMapMagicZoneEffect::AddRibbon() {
+inline void CMapMagicZoneEffect::AddRibbon() {
   for (int row = 0; row < 3; ++row) {
     for (int segment = 0; segment <= 21; ++segment) {
       CParticle* particle = CreateParticle(&this->positionVector, 5);
@@ -148,7 +144,7 @@ bool CMapMagicZoneEffect::IsAlive() {
 
 // OFFSET: 0x00B6EB70
 // FUNCTION: fn_46228
-__forceinline void CMapMagicZoneEffect::UpdatePetal(CParticle* particle) {
+inline void CMapMagicZoneEffect::UpdatePetal(CParticle* particle) {
   if (particle) {
     ZoneVector3d corners[4];
     const int angle = particle->columnIndex * 23;
@@ -177,34 +173,32 @@ __forceinline void CMapMagicZoneEffect::UpdatePetal(CParticle* particle) {
     particle->vertices[2].z = corners[3].z;
 
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.MakeYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / -180.0f * 3.141592f);
     particle->transform = rotation;
   }
 }
 
 // INLINED
-static __forceinline void UpdateRibbonInlined(CMapMagicZoneEffect* effect, CParticle* particle) {
+static inline void UpdateRibbonInlined(CMapMagicZoneEffect* effect, CParticle* particle) {
   if (particle) {
-    float& spinAngle = particle->angle;
-    spinAngle = static_cast<float>(static_cast<int>(particle->rowIndex + spinAngle + g_masterReachDistance));
+    particle->angle = static_cast<float>(static_cast<int>(particle->rowIndex + particle->angle + 3.0f));
 
     {
       matrix rotation;
-      std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+      rotation.Identity();
       rotation.MakeYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / -180.0f * 3.141592f);
       particle->transform = rotation;
     }
 
     const int segment = particle->columnIndex;
     const float wave = g_sinTable[segment * 9] * particle->speedParameter;
-    const int step = static_cast<int>(static_cast<float>(particle->angleParameter) / g_fireflyGroundOffset);
-    const int angle = static_cast<int>(static_cast<float>(step * segment) + particle->angle) % 360;
-    float flat = wave * g_cosTable[particle->phaseParameter];
+    const int step = static_cast<int>(particle->angleParameter / 20.0f);
+    const int angle = static_cast<int>(step * segment + particle->angle) % 360;
+    const float flat = wave * g_cosTable[particle->phaseParameter];
     const float rise = wave * g_sinTable[particle->phaseParameter];
-    float offsetX = flat * g_cosTable[angle];
-    float& offsetZ = flat;
-    offsetZ *= g_sinTable[angle];
+    const float offsetX = flat * g_cosTable[angle];
+    const float offsetZ = flat * g_sinTable[angle];
 
     EffectPoint points[2];
     const float innerX = particle->scale * g_cosTable[angle];
@@ -246,18 +240,14 @@ static __forceinline void UpdateRibbonInlined(CMapMagicZoneEffect* effect, CPart
 void CMapMagicZoneEffect::OnProcess() {
   for (std::vector<CParticle*>::iterator it = this->spinners.begin(); it != this->spinners.end(); ++it) {
     CParticle* particle = *it;
-    particle->position.x = this->position[0];
-    particle->position.y = this->position[1];
-    particle->position.z = this->position[2];
+    particle->position = this->positionVector;
     ++particle->elapsedFrames;
     this->UpdateSpinner(particle);
   }
 
   for (std::vector<CParticle*>::iterator it = this->petals.begin(); it != this->petals.end(); ++it) {
     CParticle* particle = *it;
-    particle->position.x = this->position[0];
-    particle->position.y = this->position[1];
-    particle->position.z = this->position[2];
+    particle->position = this->positionVector;
     ++particle->elapsedFrames;
 
     this->UpdatePetal(particle);
@@ -265,7 +255,7 @@ void CMapMagicZoneEffect::OnProcess() {
 
   for (std::vector<CParticle*>::iterator it = this->ribbon.begin(); it != this->ribbon.end(); ++it) {
     CParticle* particle = *it;
-    particle->position = this->positionVector;
+    (*it)->position = this->positionVector;
     ++particle->elapsedFrames;
     UpdateRibbonInlined(this, particle);
   }
@@ -304,7 +294,7 @@ void CMapMagicZoneEffect::UpdateSpinner(CParticle* particle) {
     particle->vertices[2].z = corners[3].z;
 
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.MakeYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / -180.0f * 3.141592f);
     particle->transform = rotation;
   }
@@ -316,44 +306,48 @@ void CMapMagicZoneEffect::UpdateRibbonVertices(CParticle* particle) {
   if (particle) {
     const int segment = particle->columnIndex;
     const float wave = g_sinTable[segment * 9] * particle->speedParameter;
-    const int step = static_cast<int>(static_cast<float>(particle->angleParameter) / g_fireflyGroundOffset);
-    const int angle = static_cast<int>(static_cast<float>(step * segment) + particle->angle) % 360;
+    const int step = static_cast<int>(particle->angleParameter / 20.0f);
+    const int angle = static_cast<int>(step * segment + particle->angle) % 360;
     const float cosine = g_cosTable[angle];
     const float sine = g_sinTable[angle];
-    const float offsetXValues[1] = {wave * g_cosTable[particle->phaseParameter] * cosine};
-    const float& offsetX = offsetXValues[0];
+    const float offsetX = wave * g_cosTable[particle->phaseParameter] * cosine;
     const float offsetZ = wave * g_cosTable[particle->phaseParameter] * sine;
     const float rise = wave * g_sinTable[particle->phaseParameter];
     EffectPoint points[2];
     const float scale = particle->scale;
-    points[1].x = scale * cosine;
-    points[1].z = scale * sine;
+    const float innerZ = scale * sine;
+    const float innerX = scale * cosine;
+    points[1].x = innerX;
+    points[1].z = innerZ;
+    points[1].y = 0.0f;
     EffectPoint& outer = points[0];
-    outer.x = points[1].x + offsetX;
+    outer.x = points[1].x;
+    outer.x += offsetX;
     outer.y = 0.0f - rise;
     outer.z = offsetZ + points[1].z;
-    particle->vertices[1].x = points[0].x;
-    particle->vertices[1].y = points[0].y;
-    particle->vertices[1].z = points[0].z;
-    particle->vertices[3].x = points[1].x;
-    particle->vertices[3].y = points[1].y;
-    particle->vertices[3].z = points[1].z;
+    RenderVertex& vertex1 = particle->vertices[1];
+    RenderVertex& vertex3 = particle->vertices[3];
+    vertex1.x = points[0].x;
+    vertex1.y = points[0].y;
+    vertex1.z = points[0].z;
+    vertex3.x = points[1].x;
+    vertex3.y = points[1].y;
+    vertex3.z = points[1].z;
 
     if (segment != 0) {
-      particle->vertices[0].x = this->previousPoints[1].x;
-      particle->vertices[0].y = this->previousPoints[1].y;
-      particle->vertices[0].z = this->previousPoints[1].z;
-      particle->vertices[2].x = this->previousPoints[0].x;
-      particle->vertices[2].y = this->previousPoints[0].y;
-      particle->vertices[2].z = this->previousPoints[0].z;
+      RenderVertex& vertex0 = particle->vertices[0];
+      RenderVertex& vertex2 = particle->vertices[2];
+      vertex0.x = this->previousPoints[1].x;
+      vertex0.y = this->previousPoints[1].y;
+      vertex0.z = this->previousPoints[1].z;
+      vertex2.x = this->previousPoints[0].x;
+      vertex2.y = this->previousPoints[0].y;
+      vertex2.z = this->previousPoints[0].z;
     }
 
-    this->previousPoints[0].x = points[1].x;
-    this->previousPoints[0].y = points[1].y;
-    this->previousPoints[0].z = points[1].z;
-    this->previousPoints[1].x = points[0].x;
-    this->previousPoints[1].y = points[0].y;
-    this->previousPoints[1].z = points[0].z;
+    auto storePrevious = [&](auto& previous, const EffectPoint& point) { previous.x = point.x; previous.y = point.y; previous.z = point.z; };
+    storePrevious(this->previousPoints[0], points[1]);
+    storePrevious(this->previousPoints[1], points[0]);
   }
 }
 
@@ -361,12 +355,11 @@ void CMapMagicZoneEffect::UpdateRibbonVertices(CParticle* particle) {
 // FUNCTION: fn_46082
 void CMapMagicZoneEffect::UpdateRibbon(CParticle* particle) {
   if (particle) {
-    float& spinAngle = particle->angle;
-    spinAngle = static_cast<float>(static_cast<int>(particle->rowIndex + spinAngle + g_masterReachDistance));
+    particle->angle = static_cast<float>(static_cast<int>(particle->rowIndex + particle->angle + 3.0f));
 
     {
       matrix rotation;
-      std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+      rotation.Identity();
       rotation.MakeYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / -180.0f * 3.141592f);
       particle->transform = rotation;
     }
@@ -374,8 +367,8 @@ void CMapMagicZoneEffect::UpdateRibbon(CParticle* particle) {
     {
       const int segment = particle->columnIndex;
       const float wave = g_sinTable[segment * 9] * particle->speedParameter;
-      const int step = static_cast<int>(static_cast<float>(particle->angleParameter) / g_fireflyGroundOffset);
-      const int angle = static_cast<int>(static_cast<float>(step * segment) + particle->angle) % 360;
+      const int step = static_cast<int>(particle->angleParameter / 20.0f);
+      const int angle = static_cast<int>(step * segment + particle->angle) % 360;
       const float cosine = g_cosTable[angle];
       const float sine = g_sinTable[angle];
       const float offsetX = wave * g_cosTable[particle->phaseParameter] * cosine;

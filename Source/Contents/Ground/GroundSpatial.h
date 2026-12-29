@@ -2,10 +2,7 @@
 #define RAGNAROK_SOURCE_CONTENTS_GROUND_GROUNDSPATIAL_H
 
 #include "Render/Drawing/SpriteGeometry.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <vector>
+#include "Utility/Math/Vector3d.h"
 
 class CTexture;
 struct GroundLightmap;
@@ -39,7 +36,7 @@ struct GroundCell {
   GroundCell();
 
   /* 0000 */ float heights[4];
-  /* 0010 */ float corners[4][3];
+  /* 0010 */ vector3d corners[4];
   /* 0040 */ GroundQuad* top;
   /* 0044 */ GroundQuad* side1;
   /* 0048 */ GroundQuad* side2;

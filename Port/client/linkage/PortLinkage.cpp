@@ -22,9 +22,13 @@
 // sync up to c27a36f03 moved its callers into EquipmentPropertyStore.cpp, GCC
 // inlines every use there and emits no copy (Clang still does). Kept the same
 // way as CTokenizer::operator[].
+//
+// ITEM_INFO::GetItemId is inline in Contents/Items/ItemInfoInline.h, which only
+// some of the units that call it include. Kept the same way.
 #include <list>
 #include <string>
 
+#include "Contents/Items/ItemInfoInline.h"
 #include "Contents/Messenger/EquipmentProperties.h"
 #include "Utility/Text/Tokenizer.h"
 
@@ -37,3 +41,5 @@ std::string& (CTokenizer::*volatile g_portKeepTokenizerIndex)(int) = &CTokenizer
 
 EquipmentProperties::CEquipmentPropertiesMgr* (*volatile g_portKeepEquipmentPropertiesInstance)() =
     &EquipmentProperties::CEquipmentPropertiesMgr::GetInstance;
+
+int (ITEM_INFO::*volatile g_portKeepItemInfoGetItemId)() const = &ITEM_INFO::GetItemId;

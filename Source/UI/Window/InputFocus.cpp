@@ -32,13 +32,9 @@ void UIWindowMgr::FocusFirst() {
         return;
       }
     }
-
-    if (this->hoverWindow) {
-      this->hoverWindow->OnFinishEdit(0);
-    }
   }
 
-  this->hoverWindow = nullptr;
+  this->SetFocus(nullptr);
 }
 
 // OFFSET: 0x00AA9C70
@@ -54,13 +50,9 @@ void UIWindowMgr::FocusLast() {
         return;
       }
     }
-
-    if (this->hoverWindow) {
-      this->hoverWindow->OnFinishEdit(0);
-    }
   }
 
-  this->hoverWindow = nullptr;
+  this->SetFocus(nullptr);
 }
 
 // OFFSET: 0x00AA9D20
@@ -86,6 +78,27 @@ bool UIWindowMgr::IsLastFocus(UIWindow* value) {
   return value && value->parent->NextFocusable(value) == nullptr;
 }
 
+// OFFSET: 0x00A96F90
+// FUNCTION: fn_51903
+bool UIWindowMgr::IsBlockedByMacroCheck(const int& id) {
+  if (this->macroBlackListCheckWnd) {
+    switch (id) {
+    case WID_ITEMWND:
+    case WID_EQUIPWND:
+    case WID_MENUWND:
+    case WID_MERCHANTITEMWND:
+    case WID_ESCOPTIONWND:
+    case WID_NAVIGATIONV4WND:
+    case WID_BANKWND:
+    case WID_RODEXINBOXWND:
+    case WID_BANK_NEWWND:
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // OFFSET: 0x00AA9DC0
 // FUNCTION: fn_17260
 void UIWindowMgr::FocusPrevious() {
@@ -100,17 +113,6 @@ void UIWindowMgr::FocusPrevious() {
     }
   } else {
     this->SetFocus(nullptr);
-  }
-}
-
-// INLINED
-void UIWindowMgr::RefreshFocus(UIWindow* const& excludedRoot) {
-  if (this->hoverWindow) {
-    this->hoverWindow->Invalidate();
-    UIWindow* root = this->hoverWindow->Root();
-    if (root && root != excludedRoot) {
-      root->Invalidate();
-    }
   }
 }
 

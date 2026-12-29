@@ -1,18 +1,20 @@
 #include "Contents/Models/ModelAnimation.h"
-#include "Resource/Models/ModelResource.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <vector>
 
 struct ModelVectorKey {
+  // INLINED
+  ModelVectorKey() {}
+
   /* 0000 */ int frame;
-  /* 0004 */ float value[4];
+  /* 0004 */ float x;
+  /* 0008 */ float y;
+  /* 000C */ float z;
+  /* 0010 */ float w;
 };
 
 static_assert(sizeof(ModelVectorKey) == 20);
 
 #if !defined(RODECOMP_PORT)
-template __declspec(noinline) ModelQuaternionKey* std::allocator<ModelQuaternionKey>::allocate(const std::size_t);
+template ModelQuaternionKey* std::allocator<ModelQuaternionKey>::allocate(const std::size_t);
 
 template <>
 // OFFSET: 0x0053FDA0
@@ -55,6 +57,7 @@ constexpr void std::vector<ModelQuaternionKey,std::allocator<ModelQuaternionKey>
 
 struct ModelPositionKeysV2 : std::vector<ModelVectorKey> {
   ModelPositionKeysV2& operator=(const ModelPositionKeysV2& other);
+  void Add(int frame, float x, float y, float z);
 };
 
 struct ModelQuaternionKeys : std::vector<ModelQuaternionKey> {
@@ -64,66 +67,92 @@ struct ModelQuaternionKeys : std::vector<ModelQuaternionKey> {
 
 struct ModelScaleKeysV2 : std::vector<ModelVectorKey> {
   ModelScaleKeysV2& operator=(const ModelScaleKeysV2& other);
+  void Add(int frame, float x, float y, float z);
 };
 
 // OFFSET: 0x0053FB40
 // FUNCTION: fn_01711
-ModelQuaternionKey::ModelQuaternionKey() : frame(0), rotation{0.0f, 0.0f, 0.0f, 1.0f} {
+ModelQuaternionKey::ModelQuaternionKey() : frame(0), x(0.0f), y(0.0f), z(0.0f), w(1.0f) {
+}
+
+// OFFSET: 0x0053FB70
+// FUNCTION: fn_52165
+ModelPositionKey::ModelPositionKey(int frame, float x, float y, float z) : frame(frame), x(x), y(y), z(z) {
 }
 
 // OFFSET: 0x0053FF20
 // FUNCTION: fn_01715
-__declspec(safebuffers) void LegacyPositionTrack::Add(int frame, float x, float y, float z) {
-  ModelPositionKey key;
-  key.frame = frame;
-  key.position[0] = x;
-  key.position[1] = y;
-  key.position[2] = z;
-  this->push_back(key);
+void LegacyPositionTrack::Add(int frame, float x, float y, float z) {
+  ModelPositionKey positionKey;
+  positionKey.frame = frame;
+  positionKey.x = x;
+  positionKey.y = y;
+  positionKey.z = z;
+  this->push_back(positionKey);
+}
+
+// OFFSET: 0x0053FF80
+// FUNCTION: fn_52111
+void ModelPositionKeysV2::Add(int frame, float x, float y, float z) {
+  ModelVectorKey positionKey;
+  positionKey.frame = frame;
+  positionKey.x = x;
+  positionKey.y = y;
+  positionKey.z = z;
+  this->push_back(std::move(positionKey));
 }
 
 // OFFSET: 0x0053FFE0
 // FUNCTION: fn_01716
-__declspec(safebuffers) void LegacyRotationTrack::Add(int frame, float x, float y, float z, float angle) {
-  angle *= 0.5f;
-  const float sine = ClientSin(angle);
+void LegacyRotationTrack::Add(int frame, float x, float y, float z, float angle) {
+  const float halfAngle = angle * 0.5f;
+  const float sine = ClientSin(halfAngle);
   ModelRotationKey key;
   key.frame = frame;
-  key.rotation[0] = sine * x;
-  key.rotation[1] = sine * y;
-  key.rotation[2] = sine * z;
-  key.rotation[3] = ClientCos(angle);
+  key.x = sine * x;
+  key.y = sine * y;
+  key.z = sine * z;
+  key.w = ClientCos(halfAngle);
   this->push_back(std::move(key));
 }
 
 // OFFSET: 0x00540080
 // FUNCTION: fn_48679
-__declspec(safebuffers) void ModelQuaternionKeys::Add(int frame, float x, float y, float z, float angle) {
-  angle *= 0.5f;
-  const float sine = ClientSin(angle);
+void ModelQuaternionKeys::Add(int frame, float x, float y, float z, float angle) {
+  const float halfAngle = angle * 0.5f;
+  const float sine = ClientSin(halfAngle);
   ModelQuaternionKey key;
   key.frame = frame;
-  key.rotation[0] = sine * x;
-  key.rotation[1] = sine * y;
-  key.rotation[2] = sine * z;
-  key.rotation[3] = ClientCos(angle);
+  key.x = sine * x;
+  key.y = sine * y;
+  key.z = sine * z;
+  key.w = ClientCos(halfAngle);
   this->push_back(std::move(key));
 }
 
 // OFFSET: 0x00540120
 // FUNCTION: fn_01717
-__declspec(safebuffers) void LegacyScaleTrack::Add(int frame, float scaleX, float scaleY, float scaleZ, float x, float y, float z, float angle) {
-  angle *= 0.5f;
-  const float sine = ClientSin(angle);
-  ModelScaleKey key;
+void LegacyScaleTrack::Add(int frame, float scaleX, float scaleY, float scaleZ, float x, float y, float z, float angle) {
+  const float halfAngle = angle * 0.5f;
+  const float sine = ClientSin(halfAngle);
+  ModelScaleKey key{frame, scaleX, scaleY, scaleZ, sine * x, sine * y, sine * z, ClientCos(halfAngle)};
+  this->push_back(key);
+}
+
+// OFFSET: 0x005402A0
+// FUNCTION: fn_52112
+void ModelRotationTrack::Add(ModelRotationKey& key) {
+  this->emplace_back(key);
+}
+
+// OFFSET: 0x005401E0
+// FUNCTION: fn_52169
+void ModelScaleKeysV2::Add(int frame, float x, float y, float z) {
+  ModelVectorKey key;
   key.frame = frame;
-  key.scale[0] = scaleX;
-  key.scale[1] = scaleY;
-  key.scale[2] = scaleZ;
-  key.rotation[0] = sine * x;
-  key.rotation[1] = sine * y;
-  key.rotation[2] = sine * z;
-  key.rotation[3] = ClientCos(angle);
+  key.x = x;
+  key.y = y;
+  key.z = z;
   this->push_back(key);
 }
 

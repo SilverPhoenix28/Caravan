@@ -2,40 +2,9 @@
 
 #include "Client/Application/ErrorDialog.h"
 #include "Render/Primitives/TextureQuad.h"
-#include "Render/Projection/RenderProjection.h"
 #include "Render/DX7/RendererFogDX7.h"
 #include "Render/DX7/DeviceOwnerDX7.h"
-#include "Render/DeviceContext/DCSurface.h"
 #include "Render/DX7/RendererDX7.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <bit>
-#include <cmath>
-#include <xmmintrin.h>
-
-// OFFSET: 0x00548C30
-// FUNCTION: fn_01863
-HRESULT PerspectiveMatrixDX7(D3DMATRIX& matrix, float fov, float aspect, float nearPlane, float farPlane) {
-  if (std::fabs(farPlane - nearPlane) < 0.01f) {
-    return E_INVALIDARG;
-  }
-  if (std::fabs(ClientSin(fov / 2)) < 0.01f) {
-    return E_INVALIDARG;
-  }
-
-  const float width = aspect * (ClientCos(fov / 2) / ClientSin(fov / 2));
-  const float height = 1.0f * (ClientCos(fov / 2) / ClientSin(fov / 2));
-  const float depth = farPlane / (farPlane - nearPlane);
-
-  ZeroMemory(&matrix, sizeof(D3DMATRIX));
-  matrix._11 = width;
-  matrix._22 = height;
-  matrix._33 = depth;
-  matrix._34 = 1.0f;
-  matrix._43 = -depth * nearPlane;
-
-  return S_OK;
-}
 
 // INLINED
 static D3DDEVICEDESC7 SelectFogCaps(D3DDEVICEDESC7 empty) {
@@ -70,33 +39,27 @@ void CRendererDX7::ApplyFog() {
   if (this->fog.enabled) {
     D3DDEVICEDESC7 capsPair[2];
     capsPair[0] = g_emptyCapabilitiesDX7;
-    capsPair[1] = g_deviceOwnerDX7 ? g_deviceOwnerDX7->caps : capsPair[0];
+    if (g_deviceOwnerDX7)
+      capsPair[1] = g_deviceOwnerDX7->caps;
+    else
+      capsPair[1] = capsPair[0];
     const D3DDEVICEDESC7& caps = capsPair[1];
-    const float start = g_depthStart * 1490.0f + g_projectionDepthOffset;
-    const float end = g_depthEnd * 1490.0f + g_projectionDepthOffset;
+    const float start = g_depthStart * 1490.0f + 10.0f;
+    const float end = g_depthEnd * 1490.0f + 10.0f;
     const int vertexFog = (caps.dpcTriCaps.dwRasterCaps & D3DPRASTERCAPS_FOGVERTEX) != 0;
-    D3DMATRIX identity;
-    identity._34 = 0.0f;
-    identity._32 = 0.0f;
-    identity._31 = 0.0f;
-    identity._24 = 0.0f;
-    identity._23 = 0.0f;
-    identity._21 = 0.0f;
-    identity._14 = 0.0f;
-    identity._13 = 0.0f;
-    identity._12 = 0.0f;
-    identity._43 = 0.0f;
-    identity._42 = 0.0f;
-    identity._41 = 0.0f;
-    identity._44 = 1.0f;
-    identity._33 = 1.0f;
-    identity._22 = 1.0f;
-    identity._11 = 1.0f;
-    D3DMATRIX projection;
-    PerspectiveMatrixDX7(projection, 0.26179934f, this->viewport.aspect, 10.0f, 1500.0f);
-    this->device->SetTransform(D3DTRANSFORMSTATE_WORLD, &identity);
-    this->device->SetTransform(D3DTRANSFORMSTATE_PROJECTION, &projection);
-    this->device->SetTransform(D3DTRANSFORMSTATE_VIEW, &identity);
+
+    {
+      D3DMATRIX identity;
+      identity._12 = identity._13 = identity._14 = identity._21 = identity._23 = identity._24 = 0.0f;
+      identity._31 = identity._32 = identity._34 = identity._41 = identity._42 = identity._43 = 0.0f;
+      identity._11 = identity._22 = identity._33 = identity._44 = 1.0f;
+      D3DMATRIX projection;
+      PerspectiveMatrixDX7(projection, 0.26179934f, this->viewport.aspect, 10.0f, 1500.0f);
+      this->device->SetTransform(D3DTRANSFORMSTATE_WORLD, &identity);
+      this->device->SetTransform(D3DTRANSFORMSTATE_PROJECTION, &projection);
+      this->device->SetTransform(D3DTRANSFORMSTATE_VIEW, &identity);
+    }
+
     this->device->SetRenderState(D3DRENDERSTATE_FOGCOLOR, g_worldOverlayColor);
 
     if (g_fogVertexMode == D3DFOG_LINEAR) {

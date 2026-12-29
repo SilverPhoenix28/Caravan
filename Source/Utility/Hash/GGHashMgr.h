@@ -3,8 +3,6 @@
 
 #include "Utility/Hash/GGHash.h"
 
-#include <windows.h>
-
 // VTABLE: vt_00504
 class CGGHashMgr {
 public:
@@ -15,9 +13,12 @@ public:
   static void Destroy();
 
   bool IsValid();
+  bool VerifyList();
+  void DestroyHash();
   bool VerifyFile(const char* filename);
   bool VerifyBuffer(const char* name, const unsigned char* buf, unsigned int size);
   void VerifyPendingFiles();
+  bool Init();
 
   /* 0004 */ bool m_initialized;
   /* 0008 */ CGGHash* m_hash;

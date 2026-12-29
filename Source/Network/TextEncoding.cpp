@@ -1,15 +1,8 @@
 #include "Network/Http/CURLMgr.h"
-#include "Network/TextEncoding.h"
 
 #include <algorithm>
 #include <atlconv.h>
-#include <cctype>
-
-#include <cstdlib>
-#include <cstring>
-#include <cwctype>
-#include <malloc.h>
-#include <oleauto.h>
+#include <chrono>
 
 // STATIC: 0x016D3A78
 // GLOBAL: gl_24375
@@ -56,92 +49,6 @@ std::string CCURLMgr::FromUtf8(std::string text) {
     SysFreeString(wide);
   }
 
-  return result;
-}
-
-// OFFSET: 0x00AF87B0
-// FUNCTION: fn_18264
-std::string FromUtf8(const std::string& text, UINT codePage) {
-  std::wstring wide = DecodeText(CP_UTF8, text);
-  if (wide.empty()) {
-    return "";
-  }
-
-  std::string result = EncodeText(codePage, wide);
-  if (result.empty()) {
-    return "";
-  }
-
-  return result;
-}
-
-// OFFSET: 0x00AF4050
-// FUNCTION: fn_18243
-std::string ToUtf8(const std::string& text, UINT codePage) {
-  std::wstring wide = DecodeText(codePage, text);
-  if (wide.empty()) {
-    return "";
-  }
-
-  std::string result = EncodeText(CP_UTF8, wide);
-  if (result.empty()) {
-    return "";
-  }
-
-  return result;
-}
-
-// OFFSET: 0x00AF7110
-// FUNCTION: fn_18257
-void LowercaseText(std::string& text) {
-  for (unsigned index = 0; index < text.size(); ++index) {
-    if (static_cast<signed char>(text[index]) > 0) {
-      if (std::isupper(text[index]) != 0) {
-        text[index] += 32;
-      }
-    } else {
-      ++index;
-    }
-  }
-}
-
-// OFFSET: 0x00AF7450
-// FUNCTION: fn_18258
-std::wstring DecodeText(UINT codePage, const std::string& text) {
-  const int length = MultiByteToWideChar(codePage, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-  if (length == 0) {
-    return L"";
-  }
-  BSTR converted = SysAllocStringLen(nullptr, length);
-  if (converted == nullptr) {
-    return L"";
-  }
-  if (MultiByteToWideChar(codePage, 0, text.data(), static_cast<int>(text.size()), converted, length) == 0) {
-    SysFreeString(converted);
-    return L"";
-  }
-  std::wstring result(converted);
-  SysFreeString(converted);
-  return result;
-}
-
-// OFFSET: 0x00AF8930
-// FUNCTION: fn_18265
-std::string EncodeText(UINT codePage, const std::wstring& text) {
-  const int length = WideCharToMultiByte(codePage, 0, text.c_str(), -1, nullptr, 0, nullptr, nullptr);
-  if (length == 0) {
-    return "";
-  }
-  char* converted = new char[length];
-  if (converted == nullptr) {
-    return "";
-  }
-  if (WideCharToMultiByte(codePage, 0, text.c_str(), -1, converted, length, nullptr, nullptr) == 0) {
-    delete[] converted;
-    return "";
-  }
-  std::string result(converted);
-  delete[] converted;
   return result;
 }
 

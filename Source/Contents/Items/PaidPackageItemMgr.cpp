@@ -1,12 +1,8 @@
 #include "Contents/Items/NeoPackageItemMgr.h"
-#include "Contents/Items/ItemInfoMgr.h"
 #include "Contents/Items/SelectPackageItemMgr.h"
 #include "Script/LuaInstance.h"
 extern "C" {
-#include <lua.h>
 }
-#include <cstdlib>
-#include <windows.h>
 
 // GLOBAL: gl_24960
 template <>
@@ -18,6 +14,12 @@ namespace NEO_PACKAGEITEM {
 // FUNCTION: fn_06532
 CPaidPackageItemMgr::CPaidPackageItemMgr() {
 }
+
+// OFFSET: 0x006D2D40
+// FUNCTION: fn_49345
+// OFFSET: 0x006D2DC0
+// FUNCTION: fn_06535
+CPaidPackageItemMgr::~CPaidPackageItemMgr() = default;
 
 // OFFSET: 0x006D2D30
 // FUNCTION: fn_06533
@@ -108,11 +110,7 @@ int CPaidPackageItemMgr::LuaAddItemSold(lua_State* L) {
   }
 
   const int itemId = static_cast<int>(lua_tonumber(L, -1));
-  if (!CPaidPackageItemMgr::s_instance) {
-    CPaidPackageItemMgr::s_instance = new (std::nothrow) CPaidPackageItemMgr;
-  }
-
-  CPaidPackageItemMgr::s_instance->AddItem(itemId);
+  CPaidPackageItemMgr::GetInstance()->AddItem(itemId);
   return 2;
 }
 

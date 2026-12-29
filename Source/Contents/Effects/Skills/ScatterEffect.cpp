@@ -3,11 +3,8 @@
 
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/SpriteParticle.h"
-#include "Utility/Math/AffineMatrix.h"
 
 #include <algorithm>
-#include <cstdlib>
-#include <cstring>
 
 // OFFSET: 0x00B75D10
 // FUNCTION: fn_19167
@@ -16,7 +13,7 @@ CScatterEffect::CScatterEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x00B75D90
 // FUNCTION: fn_46040
-__declspec(noinline) CScatterEffect::~CScatterEffect() {
+CScatterEffect::~CScatterEffect() {
 }
 
 // OFFSET: 0x00B75E70
@@ -31,19 +28,15 @@ void CScatterEffect::Close() {
 
 // OFFSET: 0x00B76020
 // FUNCTION: fn_46190
-__forceinline void CScatterEffect::InitializeParticle(CSpriteParticle* particle) {
+void CScatterEffect::InitializeParticle(CSpriteParticle* particle) {
   if (particle && this->id == EF_KO_HUUMARANKA) {
     this->effectLifetime = 300;
     particle->SetSprite("이팩트\\sakura01.spr");
     particle->SetAction("이팩트\\sakura01.act");
-    const int scaleRoll = rand() % 6;
-    particle->scale = static_cast<float>((scaleRoll >= 0 ? scaleRoll : 0) + 22) / 70.0f;
-    const int delayRoll = rand() % 3;
-    particle->frameDelay = static_cast<float>((delayRoll >= 0 ? delayRoll : 0) + 2) * 0.15f;
-    const int spinRoll = rand() % 360;
-    particle->angle = static_cast<float>(spinRoll >= 0 ? spinRoll : 0);
-    const int angleRoll = rand() % 360;
-    const int angle = angleRoll >= 0 ? angleRoll : 0;
+    particle->scale = static_cast<float>(std::ranges::max(rand() % 6, 0) + 22) / 70.0f;
+    particle->frameDelay = static_cast<float>(std::ranges::max(rand() % 3, 0) + 2) * 0.15f;
+    particle->angle = static_cast<float>(std::ranges::max(rand() % 360, 0));
+    const int angle = std::ranges::max(rand() % 360, 0);
     particle->velocity = vector3d{0.0f, 0.0f, 0.0f};
     particle->phaseParameter = angle;
     particle->alpha = 250;
@@ -54,7 +47,8 @@ __forceinline void CScatterEffect::InitializeParticle(CSpriteParticle* particle)
 // OFFSET: 0x00B75EB0
 // FUNCTION: fn_19170
 void CScatterEffect::Open() {
-  for (int i = 0; i < 50; ++i) {
+  constexpr int particleCount = 50;
+  for (int i = 0; i < particleCount; ++i) {
     CSpriteParticle* particle = static_cast<CSpriteParticle*>(CreateSpriteParticle(&this->positionVector, 1));
     if (!particle) {
       continue;
@@ -78,7 +72,7 @@ bool CScatterEffect::IsAlive() {
 
 // OFFSET: 0x00B76280
 // FUNCTION: fn_46191
-__forceinline void CScatterEffect::UpdateParticle(CSpriteParticle* particle) {
+void CScatterEffect::UpdateParticle(CSpriteParticle* particle) {
   if (particle) {
     particle->alpha = std::ranges::max(particle->alpha - 3, 0);
 
@@ -86,12 +80,13 @@ __forceinline void CScatterEffect::UpdateParticle(CSpriteParticle* particle) {
     const float rise = particle->frameDelay;
     const float driftX = g_cosTable[angle] * 0.2f;
     const float driftZ = g_sinTable[angle] * 0.2f;
-    vector3d velocity{driftX, rise, driftZ};
-    velocity += particle->velocity;
+    vector3d velocity;
+    velocity = particle->velocity;
+    velocity += vector3d(driftX, rise, driftZ);
     particle->velocity = velocity;
 
     matrix translate;
-    std::memcpy(translate.values, g_identityMatrix, sizeof(translate.values));
+    translate.Identity();
     translate.MakeTranslate(velocity.x + 0.0f, velocity.y - 40.0f, velocity.z + 0.0f);
     particle->transform = translate;
   }
@@ -103,9 +98,7 @@ void CScatterEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CSpriteParticle* particle = *it;
     vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    position = this->positionVector;
     this->UpdateParticle(particle);
     ++particle->elapsedFrames;
   }
@@ -113,7 +106,7 @@ void CScatterEffect::OnProcess() {
 
 // OFFSET: 0x00B763C0
 // FUNCTION: fn_46192
-__forceinline void CScatterEffect::RenderParticle(CSpriteParticle* particle) {
+void CScatterEffect::RenderParticle(CSpriteParticle* particle) {
   if (particle) {
     particle->Draw(1);
   }

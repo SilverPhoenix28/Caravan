@@ -1,5 +1,5 @@
 #include "Contents/EntryQueue/EntryQueueMgr.h"
-#include "UI/Window/WindowId.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Window/UIEnums.h"
 #include "Network/Packets/NoticeEnums.h"
 #include "Client/Session/Session.h"
@@ -7,14 +7,11 @@
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "UI/EntryQueue/UIEntryQueueWnd.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Script/LuaScript.h"
 #include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
-#include <cstring>
-#include <string>
 
 struct EntryQueueAdmissionPacket {
   /* 0000 */ std::int16_t id;
@@ -36,17 +33,15 @@ struct EntryQueueNamePacket {
 
 // GLOBAL: gl_24868
 CEntryQueueMgr* g_entryQueueMgr;
+// OFFSET: 0x004C2120
+// FUNCTION: fn_49099
 // GLOBAL: gl_24869
 std::map<unsigned int, EntryQueueInfo*> g_entryQueueList;
 
 // OFFSET: 0x00BA1CD0
 // FUNCTION: fn_46480
-__declspec(noinline) CEntryQueueMgr::~CEntryQueueMgr() {
-  for (std::map<unsigned int, EntryQueueInfo*>::iterator it = g_entryQueueList.begin(); it != g_entryQueueList.end(); ++it) {
-    if (it->second) {
-      delete it->second;
-    }
-  }
+CEntryQueueMgr::~CEntryQueueMgr() {
+  this->DeleteEntries();
 }
 
 // OFFSET: 0x00BA1F80
@@ -68,6 +63,24 @@ void CEntryQueueMgr::SendAdmissionReply(int result) {
     this->ready = 0;
   }
 
+  GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.id), &packet);
+}
+
+#pragma pack(push, 1)
+struct EntryQueueAdmissionReplyPacket {
+  /* 0000 */ std::int16_t id;
+  /* 0002 */ std::uint8_t result;
+  /* 0003 */ char queueName[24];
+};
+#pragma pack(pop)
+
+// OFFSET: 0x00BA1F10
+// FUNCTION: fn_51042
+void CEntryQueueMgr::SendAdmissionReply(const char* name, std::uint8_t result) {
+  EntryQueueAdmissionReplyPacket packet;
+  packet.id = ID_CZ_REPLY_ENTRY_QUEUE_ADMISSION;
+  strcpy_s(packet.queueName, sizeof(packet.queueName), name);
+  packet.result = result;
   GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.id), &packet);
 }
 
@@ -112,6 +125,12 @@ void DestroyEntryQueueMgr() {
   }
 }
 
+// OFFSET: 0x00BA21A0
+// FUNCTION: fn_51043
+void ReadEntryQueueList() {
+  g_session.m_hotkeyScript->Call("ReadEntryQueueList", "");
+}
+
 // OFFSET: 0x00BA2250
 // FUNCTION: fn_19665
 void CEntryQueueMgr::SetQueueName(const char* name) {
@@ -122,6 +141,16 @@ void CEntryQueueMgr::SetQueueName(const char* name) {
 // FUNCTION: fn_19666
 void CEntryQueueMgr::SetCharacterName(const char* name) {
   std::memcpy(this->characterName.text, name, sizeof(this->characterName.text));
+}
+
+// OFFSET: 0x00BA2290
+// FUNCTION: fn_52029
+void CEntryQueueMgr::DeleteEntries() {
+  for (std::map<unsigned int, EntryQueueInfo*>::iterator it = g_entryQueueList.begin(); it != g_entryQueueList.end(); ++it) {
+    if (it->second) {
+      delete it->second;
+    }
+  }
 }
 
 // OFFSET: 0x00BA2310
@@ -147,34 +176,34 @@ void CEntryQueueMgr::OnApplyResult(const EntryQueueApplyResult* packet) {
     return;
   }
   case BG_APPLY_QUEUE_FINISHED:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_FULL), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_FULL), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case BG_APPLY_INVALID_NAME:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_UNKNOWN_NAME), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_UNKNOWN_NAME), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case BG_APPLY_INVALID_APP:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_UNKNOWN_TYPE), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_UNKNOWN_TYPE), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case BG_APPLY_PLAYER_COUNT:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_MAXOVER), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_MAXOVER), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case BG_APPLY_PLAYER_LEVEL:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_JOIN_NOTLEVEL), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_JOIN_NOTLEVEL), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case BG_APPLY_DUPLICATE:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_JOIN_OVERLAP), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_JOIN_OVERLAP), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case BG_APPLY_RECONNECT:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_RESTART), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_RESTART), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case BG_APPLY_PLAYER_CLASS:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_NOTJOB), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_NOTJOB), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case BG_APPLY_PARTYGUILD_LEADER:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_JOIN_ONLYBOSS), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_JOIN_ONLYBOSS), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case BG_APPLY_BUSY_PARTYMEMBER:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_BUSY_PARTYMEMBER), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_BUSY_PARTYMEMBER), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   }
 }
@@ -184,18 +213,18 @@ void CEntryQueueMgr::OnApplyResult(const EntryQueueApplyResult* packet) {
 void CEntryQueueMgr::OnCancelResult(const EntryQueueNotice* notice) {
   switch (notice->result) {
   case ENTRYQUEUE_NOTICE_CANCELLED:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_CANCEL_JOINWAIT), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_CANCEL_JOINWAIT), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     g_windowMgr.CloseWindow(WID_ENTRYQUEUESTANDBYWND);
     this->ready = 0;
     break;
   case ENTRYQUEUE_NOTICE_WRONG_NAME:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_WRONG_NAME), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_WRONG_NAME), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case ENTRYQUEUE_NOTICE_NOT_RANKED:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_NOTRANK), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_NOTRANK), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case ENTRYQUEUE_NOTICE_FAIL_CHOICE:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_FAIL_CHOICE), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_FAIL_CHOICE), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     g_windowMgr.CloseWindow(WID_ENTRYQUEUESTANDBYWND);
     this->ready = 0;
     break;
@@ -274,10 +303,10 @@ void CEntryQueueMgr::OnReady(const EntryQueueReady* packet) {
 void CEntryQueueMgr::OnResultNotice(const EntryQueueNotice* notice) {
   switch (notice->result) {
   case ENTRYQUEUE_NOTICE_WRONG_NAME:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_WRONG_NAME), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_WRONG_NAME), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
     break;
   case ENTRYQUEUE_NOTICE_NOT_RANKED:
-    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_NOTRANK), 0, false, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_BATTLEFIELD_MSG_NOTRANK), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
   }
 }
 
@@ -294,7 +323,7 @@ void CEntryQueueMgr::OnNotify(const EntryQueueNotice* notice) {
 // FUNCTION: fn_46482
 CEntryQueueMgr::CEntryQueueMgr() : current(nullptr), ready(0) {
   std::memset(&this->queueName, 0, sizeof(this->queueName) + sizeof(this->characterName));
-  g_session.m_hotkeyScript->Call("ReadEntryQueueList", "");
+  ReadEntryQueueList();
 }
 
 // OFFSET: 0x00BA1DF0

@@ -3,36 +3,28 @@
 
 #include "Contents/Items/ItemInfo.h"
 
-#include <list>
 #include <map>
-#include <string>
-#include <utility>
-#include <vector>
 
 struct BarterMarketItem {
   /* 0000 */ std::string name;
   /* 0018 */ int value = 0;
   /* 001C */ int itemType = 0;
   /* 0020 */ int price = 0;
-  /* 0024 */ bool flag_24 = true;
+  /* 0024 */ bool identified = true;
   /* 0028 */ int currencyAmount = 0;
   /* 002C */ int currencyItemId = 0;
-  /* 0030 */ int amount = 0;
+  /* 0030 */ int weight = 0;
   /* 0034 */ int field_34 = 0;
-  /* 0038 */ bool flag_38 = false;
+  /* 0038 */ bool unlimited = false;
   /* 003C */ int id = -1;
   /* 0040 */ int location = 0;
   /* 0044 */ int viewSprite = 0;
 
-  // OFFSET: 0x00AE73A0
-  // FUNCTION: fn_18072
-  __declspec(noinline) BarterMarketItem() {}
+  BarterMarketItem();
   // OFFSET: 0x005D7020
   // FUNCTION: fn_03719
   BarterMarketItem(const BarterMarketItem& other) = default;
-  // OFFSET: 0x00AE7510
-  // FUNCTION: fn_18074
-  __declspec(noinline) ~BarterMarketItem() = default;
+  ~BarterMarketItem();
   ITEM_INFO ToItemInfo() const;
 };
 
@@ -56,9 +48,9 @@ public:
   std::pair<bool, BarterMarketItem> FindAllItem(int id);
   int GetAllItemValueByName(std::string name);
   int GetValueById(int id);
-  int GetAmountById(int id);
+  int GetWeightById(int id);
   int GetAllItemValueById(int id);
-  float GetTotalAmount();
+  float GetTotalWeight();
   std::list<BarterMarketItem>* GetItems();
   std::list<BarterMarketItem>* GetAllItems();
   int GetAllItemCount();
@@ -84,31 +76,29 @@ static_assert(sizeof(CBarterMarketItemMgr) == 0x20);
 #endif
 
 struct BarterChunk16 {
-  /* 0000 */ int field_0 = 0;
-  /* 0004 */ int field_4 = 0;
+  /* 0000 */ int itemId = 0;
+  /* 0004 */ int refine = 0;
   /* 0008 */ int amount = 0;
-  /* 000C */ int field_c = 0;
+  /* 000C */ int itemType = 0;
 
   ~BarterChunk16() {}
 };
 
 struct BarterMarketEntry {
-  /* 0000 */ int field_0 = 0;
+  /* 0000 */ int itemType = 0;
   /* 0004 */ int value = 0;
-  /* 0008 */ int field_8 = 0;
+  /* 0008 */ int price = 0;
   /* 000C */ std::string name;
-  /* 0024 */ bool flag_24 = true;
+  /* 0024 */ bool identified = true;
   /* 0028 */ int refine = 0;
-  /* 002C */ float factor = 0.0f;
-  /* 0030 */ bool flag_30 = false;
+  /* 002C */ float weight = 0.0f;
+  /* 0030 */ bool unlimited = false;
   /* 0034 */ int id = 0;
   /* 0038 */ int location = 0;
   /* 003C */ int viewSprite = 0;
   /* 0040 */ std::vector<BarterChunk16> chunks;
 
-  // OFFSET: 0x00AE7450
-  // FUNCTION: fn_18073
-  __declspec(noinline) BarterMarketEntry() {}
+  BarterMarketEntry();
 
   // OFFSET: 0x005D8DA0
   // FUNCTION: fn_03752
@@ -118,9 +108,7 @@ struct BarterMarketEntry {
   // FUNCTION: fn_10571
   BarterMarketEntry& operator=(const BarterMarketEntry& other) = default;
 
-  // OFFSET: 0x00AE7560
-  // FUNCTION: fn_18075
-  __declspec(noinline) ~BarterMarketEntry() = default;
+  ~BarterMarketEntry();
 
   ITEM_INFO ToItemInfo() const;
 };
@@ -142,14 +130,15 @@ public:
   void Clear();
   std::vector<BarterMarketEntry>* GetItems();
   int GetItemValueById(int id);
-  float GetItemFactorById(int id);
+  float GetItemWeightById(int id);
   std::vector<BarterMarketEntry>* GetEntries();
   int GetEntryCount();
   int GetValueById(int id);
   std::vector<BarterChunk16>* GetChunks();
-  float GetWeightedTotal();
+  float GetTotalWeight();
   void LoadInventoryItems();
   bool HasRequiredItems();
+  bool TakeRequiredItem(const BarterChunk16& chunk);
   static void DestroyInstance();
 
   virtual ~CExpandedBarterMarketItemMgr();
@@ -163,6 +152,8 @@ public:
 
 private:
   void RemoveEntryQuantity(const BarterMarketEntry& entry);
+  void AddEntryQuantity(const BarterMarketEntry& entry);
+  void RestoreItemQuantity(const BarterMarketEntry& entry);
   void TakeItemQuantity(const BarterMarketEntry& entry);
   void RemoveChunkQuantity(BarterChunk16 chunk, int count);
   void AddChunkQuantity(BarterChunk16 chunk, int count);

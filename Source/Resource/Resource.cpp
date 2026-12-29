@@ -1,43 +1,11 @@
 #include "Client/Application/ErrorDialog.h"
 #include "Resource/Resource.h"
 
-#include <cstdio>
-#include <cstring>
-#include <windows.h>
 #include <timeapi.h>
-
-// OFFSET: 0x00AECDE0
-// FUNCTION: fn_18144
-ResourceName::ResourceName(const char* name) {
-  this->Assign(name);
-}
-
-// FOLDED: fn_18149
-void ResourceName::Assign(const char* name) {
-  std::strcpy(this->text, name);
-  _strlwr(this->text);
-  const std::size_t length = std::strlen(this->text);
-  std::uint32_t value = 5381;
-
-  for (std::size_t i = 0; i < length; ++i) {
-    value = 33 * value + static_cast<std::int8_t>(this->text[i]);
-  }
-
-  this->hash = value;
-}
-
-// FOLDED: fn_18148
-bool ResourceName::operator<(const ResourceName& other) const {
-  if (this->hash != other.hash) {
-    return this->hash < other.hash;
-  }
-
-  return std::strcmp(this->text, other.text) < 0;
-}
 
 // OFFSET: 0x00AEDA10
 // FUNCTION: fn_18165
-CRes::CRes() : references(0) {
+CRes::CRes() : references(0), name("") {
 }
 
 // OFFSET: 0x00745260
@@ -79,12 +47,26 @@ std::uint32_t CRes::Lock() {
 // OFFSET: 0x00AF0BE0
 // FUNCTION: fn_18194
 std::uint32_t CRes::Unlock() {
-  this->lastUse = timeGetTime();
+  this->Touch();
   return --this->references;
 }
 
 // OFFSET: 0x00AEF390
 // FUNCTION: fn_18178
 const char* CRes::GetName() {
-  return this->name.text;
+  return this->name.m_name;
+}
+
+// OFFSET: 0x00AF0C00
+// FUNCTION: fn_51408
+void CRes::SetName(const char* name, int type) {
+  this->name.Assign(name);
+  this->type = type;
+  this->Touch();
+}
+
+// OFFSET: 0x00AF0C30
+// FUNCTION: fn_52012
+void CRes::Touch() {
+  this->lastUse = timeGetTime();
 }

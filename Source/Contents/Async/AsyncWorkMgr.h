@@ -7,7 +7,6 @@
 class CAsyncWorkRecycleObjectPoolMgr;
 class CConnection;
 class CEmblemDataMgr;
-#include "UI/Window/WindowManagerWindows.h"
 
 class CAsyncWorkMgr : public NAsyncWorkMgr {
 public:
@@ -40,11 +39,6 @@ public:
   void SaveStore(std::uint32_t accountId, std::uint32_t characterId, std::string world, std::string url, std::string token, std::string data, int type);
   void RegisterParty(std::uint32_t accountId, std::uint32_t characterId, std::string world, std::string url, std::string token, CAdvenPartyInfo info);
   void StopRecruiting(std::uint32_t accountId, std::string world, std::string url, std::string token, std::uint32_t masterAccountId);
-
-  // INLINED
-  CAsyncWorkRecycleObjectPoolMgr& Pools() {
-    return *this->m_pools;
-  }
 
 private:
   bool InitializePools();

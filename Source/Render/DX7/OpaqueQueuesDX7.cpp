@@ -1,7 +1,6 @@
 #include "Render/DX7/QueuedDrawingDX7.h"
 
 #include <algorithm>
-#include <cstdint>
 
 // OFFSET: 0x0055B0C0
 // FUNCTION: fn_02088
@@ -9,9 +8,9 @@ void CRendererDX7::DrawDepthSortedQueue() {
   std::sort(this->depthSortedAlphaQueue.begin(), this->depthSortedAlphaQueue.end());
 
   for (auto it = this->depthSortedAlphaQueue.begin(); it != this->depthSortedAlphaQueue.end(); ++it) {
-    RenderCommand* command = it->primitive;
+    RenderCommand* command = it->second;
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
+    command->Draw(this->device);
   }
 }
 
@@ -24,7 +23,7 @@ void CRendererDX7::DrawOpaqueQueues() {
   for (auto it = this->opaqueQueue.begin(); it != this->opaqueQueue.end(); ++it) {
     if (RenderCommand* command = *it) {
       this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
+      command->Draw(this->device);
     }
   }
 
@@ -34,7 +33,7 @@ void CRendererDX7::DrawOpaqueQueues() {
   for (auto it = this->secondaryOpaqueQueue.begin(); it != this->secondaryOpaqueQueue.end(); ++it) {
     if (RenderCommand* command = *it) {
       this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-      command->Draw(reinterpret_cast<std::intptr_t>(this->device));
+      command->Draw(this->device);
     }
   }
 
@@ -49,6 +48,6 @@ void CRendererDX7::DrawGroundBaseQueue() {
   for (auto it = this->preOpaqueQueue.begin(); it != this->preOpaqueQueue.end(); ++it) {
     RenderCommand* command = *it;
     this->BindTexture(static_cast<CTextureDX7*>(command->texture));
-    command->Draw(reinterpret_cast<std::intptr_t>(this->device));
+    command->Draw(this->device);
   }
 }

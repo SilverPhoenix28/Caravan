@@ -3,9 +3,6 @@
 
 #include "Utility/Text/FormatString.h"
 
-#include <cstddef>
-#include <string>
-
 enum UserHotkeyTab : int {
   HOTKEY_TAB_SKILL_BAR_1 = 0,
   HOTKEY_TAB_INTERFACE = 1,
@@ -44,9 +41,10 @@ struct HotkeyInfo {
 };
 
 int HotkeyCount(LuaScript& script, int tab);
+std::string SkillTooltip(bool percent, const char* hotkey, const char* name, int level, int sp);
 std::string SkillTooltipPercent(const char* hotkey, const char* name, int level, int sp, int ap);
 std::string SkillTooltipFlat(const char* hotkey, const char* name, int level, int sp, int ap);
-std::string SkillTooltip(const char* hotkey, const char* name, int level, int sp, int ap, bool percent);
+std::string SkillUseText(bool percent, const char* name, int level, int sp);
 bool SkillUsesPercentSp(int id);
 
 #if defined(_WIN32) && !defined(_WIN64)

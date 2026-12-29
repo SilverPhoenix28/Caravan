@@ -3,15 +3,10 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <list>
-#include <string>
-#include <vector>
-
-struct CLanguageBase;
-struct CLanguageBase;
-using InputCharset = CLanguageBase;
+class CLanguage;
+class CLanguage;
+using InputCharset = CLanguage;
 struct BitmapImage;
-#include "UI/Window/WindowManagerWindows.h"
 class UINaviLinkButton;
 class UIItemTagButton;
 struct ITEM_INFO;
@@ -58,6 +53,7 @@ public:
   bool DecodeItemLink(const std::vector<int>& values, ITEM_INFO& item);
   int HasItemLinkTag(const std::string& text);
   int HasNaviLinkTag(const std::string& text);
+  void ClearLinks();
   // INLINED
   void SetTooltip(const char* text) {
     if (text) {
@@ -138,12 +134,13 @@ public:
   std::string PlaceLineLinks(const char* line, std::string& text, const int* lineIndex);
   void WrapText(std::vector<std::string>& lines, const std::string& text);
   void WrapLines(std::vector<std::string>& lines);
+  int WrappedTextHeight();
   std::string TakePendingText();
   void SetTagColor(std::uint32_t color);
   void ClearTags();
   void ClearLineState();
   int DecodeLinkNumber(std::string text);
-  void DecodeLinkOptions(std::vector<unsigned int>& options, const char* text, int& position, const int& length, const char& separator, const char& alternate);
+  void DecodeLinkOptions(std::vector<int>& options, const char* text, int& position, const int& length, const char& separator, const char& alternate);
   int DecodeLinkCards(std::vector<int>& fields, const char* text, int& position, const char& separator, const int& length, int index);
   void DecodeLinkFields(const std::string& link, std::vector<int>& fields);
   bool LinkDisplayName(const std::string& encoded, std::string& output);
@@ -175,7 +172,7 @@ public:
 
 class CUIEditCtrl : public UIEditCtrl3 {
 public:
-  __declspec(noinline) ~CUIEditCtrl() override;
+  ~CUIEditCtrl() override;
   void Paint() override;
   void Invalidate() override;
   void DrawBlinkingCaret(const std::uint32_t& color) override;
@@ -214,7 +211,7 @@ public:
 class UIChatEditCtrl : public UIEditCtrl {
 public:
   UIChatEditCtrl();
-  __declspec(noinline) ~UIChatEditCtrl() override;
+  ~UIChatEditCtrl() override;
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
@@ -232,10 +229,13 @@ public:
 class UIEditCtrl_OldList : public UIEditCtrl {
 public:
   UIEditCtrl_OldList();
+  ~UIEditCtrl_OldList() override;
   void Paint() override;
   void OnWheel(int value) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
-  __declspec(noinline) void RecallHistory(int step);
+  void RecallHistory(int step);
+  void RememberText();
+  void SetBitmapName(const char* name);
   /* 011C */ std::string bitmapName;
   /* 0134 */ std::vector<std::string> history;
   /* 0140 */ int historyIndex;
@@ -273,6 +273,7 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   void SetMinute(int value);
   void SetSecond(int value);
+  void Configure();
 
   /* 007C */ UIEditCtrlVarId* fields[2];
 

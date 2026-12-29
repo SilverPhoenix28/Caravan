@@ -10,6 +10,7 @@
 #include <cstring>
 #include <vector>
 
+#include "Contents/Effects/Core/EffectLists.h"
 #include "Render/DX7/RenderSystemDX7.h"
 #include "Render/Device/DisplayMode.h"
 #include "Render/Device/RenderAdapter.h"
@@ -17,6 +18,7 @@
 #include "Render/Renderer.h"
 #include "Render/Text/TextContext.h"
 #include "Render/Textures/SpritePixels.h"
+#include "Render/Textures/TextureCache.h"
 
 // --- Globals owned by the DX7 units -------------------------------------------------
 // (Source/Render/DX7/RenderSystemDX7.cpp, DeviceCapabilitiesDX7.cpp). Same zero
@@ -43,11 +45,33 @@ float SquareRoot(float value) { return std::sqrt(value); }
 
 // --- Source/Render/DX7/DisplayModeDX7.cpp --------------------------------------------
 // The DirectDraw mode list; the port reports the Direct3D 9 one.
-std::vector<DisplayMode> EnumerateDisplayModesDX7(unsigned deviceIndex) {
+std::vector<RenderResolutionInfo> EnumerateDisplayModesDX7(unsigned deviceIndex) {
   return EnumerateDisplayModesDX9(deviceIndex);
 }
 
+// --- Source/Render/DX7/RendererDX7Operations.cpp -------------------------------------
+void CRenderer::ClearFrame() {
+  g_effectMgr->ClearRetired();
+  this->ClearQueues();
+  this->commands.Rewind();
+  this->primitives.Rewind();
+  this->lightmapped.Rewind();
+  this->vertices.Rewind();
+}
+
 // --- Source/Render/DX7/RendererPresentationDX7.cpp -----------------------------------
+CTexture* TextureCache::Upload(int width, int height, const std::uint32_t* pixels, int format, int option, bool fullSize, bool dynamic, bool renderTarget) {
+  const int outputWidth = fullSize ? width : width / g_textureReduction;
+  const int outputHeight = fullSize ? height : height / g_textureReduction;
+
+  CTexture* texture = GetRenderSystemHolder()->CreateTexture(outputWidth, outputHeight, format, dynamic, renderTarget);
+  if (texture != nullptr) {
+    texture->Upload(0, 0, width, height, pixels, option, 0);
+    texture->fullSize = fullSize;
+  }
+  return texture;
+}
+
 // Screenshot captions: GDI text on the back buffer (same code as the original).
 int CRenderer::DrawBackBufferText(int x, int y, const char* text, COLORREF color) {
   CDCSurface surface(GetRenderSystemHolder()->BackBufferSurface());
@@ -60,7 +84,7 @@ int CRenderer::DrawBackBufferText(int x, int y, const char* text, COLORREF color
 
 // --- Source/Render/DX7/RenderAdapterDX7.cpp ------------------------------------------
 // There is no DirectDraw: no DX7 adapters (the options window lists Direct3D 9).
-std::vector<RenderAdapter> EnumerateAdaptersDX7() {
+std::vector<RenderAdapterInfo> EnumerateAdaptersDX7() {
   return {};
 }
 

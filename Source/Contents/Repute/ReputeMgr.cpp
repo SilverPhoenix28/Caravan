@@ -1,8 +1,6 @@
 #include "Contents/Repute/ReputeMgr.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Application/ErrorDialog.h"
-#include "Render/DeviceContext/DCSurface.h"
 #include "Contents/Tables/MessageTable.h"
 #include "File/File.h"
 #include "Network/TextEncoding.h"
@@ -11,9 +9,40 @@
 #include "Resource/Json/JsonCppLoader.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cstring>
-#include <utility>
+
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x0060C750
+// FUNCTION: fn_49471
+inline std::map<int, ReputeGroupRecord>::_Mybase::~_Tree() noexcept {
+  this->_Get_scary()->_Erase_head(this->_Getal());
+}
+
+template <>
+// OFFSET: 0x0060C7B0
+// FUNCTION: fn_49472
+inline std::map<int, ReputeInfoRecord>::_Mybase::~_Tree() noexcept {
+  this->_Get_scary()->_Erase_head(this->_Getal());
+}
+
+template <>
+// OFFSET: 0x0060C810
+// FUNCTION: fn_49473
+inline std::map<std::uint64_t, ReputeGroup>::_Mybase::~_Tree() noexcept {
+  this->_Get_scary()->_Erase_head(this->_Getal());
+}
+
+template <>
+// OFFSET: 0x0060C870
+// FUNCTION: fn_49474
+inline std::map<std::uint64_t, ReputeInfo>::_Mybase::~_Tree() noexcept {
+  this->_Get_scary()->_Erase_head(this->_Getal());
+}
+#endif
+
+// INLINED
+CReputeMgr::~CReputeMgr() {
+}
 
 // OFFSET: 0x0060DC70
 // FUNCTION: fn_04294

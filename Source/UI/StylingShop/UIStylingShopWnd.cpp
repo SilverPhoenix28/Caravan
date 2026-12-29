@@ -1,13 +1,7 @@
-#include "Client/Replay/Replay.h"
 #include "Client/Mode/ModeMessage.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowPolicy.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "Client/Mode/ModeMgr.h"
 #include "UI/StylingShop/UIStylingShopWnd.h"
-#include "Client/Mode/ModeEvents.h"
 #include "Client/Session/Session.h"
 #include "Network/Packets/PacketId.h"
 #include "Contents/Jobs/JobId.h"
@@ -19,10 +13,55 @@
 #include "Resource/Bitmap/TextureNames.h"
 #include "Script/LuaScript.h"
 #include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Window/UIWindowMgr.h"
-#include <cstring>
 #include <mbstring.h>
 #include "Resource/MSGSTRINGID.h"
+#include "Contents/Tables/ForbiddenWords.h"
+#include "UI/Shop/UIMerchantShopTitle.h"
+#include "UI/Text/ColoredText.h"
+
+// OFFSET: 0x008238A0
+// FUNCTION: fn_49287
+// OFFSET: 0x00823FA0
+// FUNCTION: fn_10304
+UIAccessoryShowCase::~UIAccessoryShowCase() = default;
+
+// OFFSET: 0x00823900
+// FUNCTION: fn_49288
+// OFFSET: 0x00824020
+// FUNCTION: fn_10305
+UIBasicStylingWnd::~UIBasicStylingWnd() = default;
+
+// OFFSET: 0x00823970
+// FUNCTION: fn_49289
+// OFFSET: 0x00824120
+// FUNCTION: fn_10307
+UIDisplayCharacter::~UIDisplayCharacter() {
+  this->m_jobs.clear();
+}
+
+// OFFSET: 0x00823A30
+// FUNCTION: fn_49290
+// OFFSET: 0x008241F0
+// FUNCTION: fn_10308
+UIMyStyleWnd::~UIMyStyleWnd() {
+  this->SaveLikeList();
+}
+
+struct PACKET_CZ_CLOSE_UI_STYLINGSHOP {
+  /* 0000 */ std::int16_t packetType;
+};
+
+// OFFSET: 0x00823BF0
+// FUNCTION: fn_49291
+// OFFSET: 0x00824460
+// FUNCTION: fn_10313
+UIStylingShopWnd::~UIStylingShopWnd() {
+  PACKET_CZ_CLOSE_UI_STYLINGSHOP packet;
+  packet.packetType = ID_CZ_CLOSE_UI_STYLINGSHOP;
+  GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+}
 
 // OFFSET: 0x00823BA0
 // FUNCTION: fn_48541
@@ -244,7 +283,9 @@ void UIAccBitmapButton::OnRBtnUp(int, int) {
 
 // OFFSET: 0x0082CCB0
 // FUNCTION: fn_10366
-int UI2ndCostumeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UI2ndCostumeWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_COMMAND) {
     return UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -273,7 +314,9 @@ int UI2ndCostumeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
 
 // OFFSET: 0x0082CD70
 // FUNCTION: fn_10367
-int UIAccessoryCusWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIAccessoryCusWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_COMMAND) {
     return UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -284,7 +327,9 @@ int UIAccessoryCusWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
 
 // OFFSET: 0x0082D100
 // FUNCTION: fn_10369
-int UIBasicStylingWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIBasicStylingWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_COMMAND) {
     return UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -306,7 +351,7 @@ int UIBasicStylingWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
           this->m_display->headPalette = i + 1;
           this->m_display->Invalidate();
         } else {
-          g_windowMgr.Confirm(LookupMessage(MSI_STYLING_SHOP_IS_NOT_COLORING_HEAD), 0, false, false, 0, "메시지", 280, 120, 0);
+          g_windowMgr.Confirm(LookupMessage(MSI_STYLING_SHOP_IS_NOT_COLORING_HEAD), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
         }
       } else {
         this->m_paletteButtons[i]->SetState(BUTTON_STATE_NORMAL);
@@ -330,43 +375,21 @@ int UIBasicStylingWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argu
 
 // OFFSET: 0x0082D3A0
 // FUNCTION: fn_10370
-int UICostumeChangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UICostumeChangeWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   UIWindow* preview = g_windowMgr.LookupWindow(WID_STYLINGSHOPWND);
   if (message != UM_COMMAND) {
     return UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
 
   switch (argument1) {
-  case STYLINGSHOP_BUTTON_JOB_PREV: {
-    UIDisplayCharacter* display = this->m_display;
-    if (display->m_jobs.size() >= 2) {
-      std::map<int, int>::iterator it = display->m_jobs.find(display->job);
-      if (it == display->m_jobs.end()) {
-        it = --display->m_jobs.end();
-      }
-      if (it == display->m_jobs.begin()) {
-        it = --display->m_jobs.end();
-      } else {
-        --it;
-      }
-      display->job = it->first;
-    }
+  case STYLINGSHOP_BUTTON_JOB_PREV:
+    this->m_display->SelectPreviousJob();
     break;
-  }
-  case STYLINGSHOP_BUTTON_JOB_NEXT: {
-    UIDisplayCharacter* display = this->m_display;
-    if (display->m_jobs.size() >= 2) {
-      std::map<int, int>::iterator it = display->m_jobs.find(display->job);
-      if (it != display->m_jobs.end()) {
-        ++it;
-      }
-      if (it == display->m_jobs.end()) {
-        it = display->m_jobs.begin();
-      }
-      display->job = it->first;
-    }
+  case STYLINGSHOP_BUTTON_JOB_NEXT:
+    this->m_display->SelectNextJob();
     break;
-  }
   }
 
   this->Invalidate();
@@ -375,16 +398,6 @@ int UICostumeChangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
   }
 
   return 0;
-}
-
-// INLINED
-__forceinline static void CopyFavoriteStyles(UIStylingShopWnd* shop, UIDisplayCharacter* display) {
-  for (std::map<UIWindow*, UIStylingshopTabParentWnd*>::iterator it = shop->m_tabs.begin(); it != shop->m_tabs.end(); ++it) {
-    if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE && it->second->geometry.visible == 1) {
-      shop->m_preview->CopyStyle(display);
-      shop->SendMsg(nullptr, UM_COMMAND, ID_BASE, 0, 0, 0);
-    }
-  }
 }
 
 // OFFSET: 0x0082D980
@@ -398,13 +411,13 @@ int UIMyStyleWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1
     UIStylingShopWnd* shop = static_cast<UIStylingShopWnd*>(g_windowMgr.LookupWindow(WID_STYLINGSHOPWND));
     if (this->m_slots[this->m_selectedSlot]) {
       UIDisplayCharacter* display = this->m_slots[this->m_selectedSlot]->m_display;
-      CopyFavoriteStyles(shop, display);
+      shop->CopyFavoriteStyles(display);
       shop->Invalidate();
     }
   } else {
     switch (argument1) {
     case ID_CLOSE:
-      if (g_windowMgr.Confirm(LookupMessage(MSI_STYLING_SHOP_DELETE_CHAR), 2, false, false, 0, "메시지", 280, 120, 0) != ID_NO) {
+      if (g_windowMgr.Confirm(LookupMessage(MSI_STYLING_SHOP_DELETE_CHAR), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) != ID_NO) {
         for (int i = 0; i < 2; ++i) {
           if (sender == this->deleteStyleButtons[i]) {
             this->RemoveChild(this->m_slots[i], 1);
@@ -418,9 +431,7 @@ int UIMyStyleWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1
       }
       break;
     case ID_SLOT:
-      if (this->geometry.visible) {
-        this->m_selectedSlot = argument2 / (this->geometry.width / 2);
-      }
+      this->SelectSlotAt(argument2, argument3);
 
       for (int i = 0; i < 2; ++i) {
         if (this->m_slots[i]) {
@@ -469,7 +480,9 @@ int UIShowInfoWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
 
 // OFFSET: 0x0082DC90
 // FUNCTION: fn_10374
-int UISlotOfMyStyleWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UISlotOfMyStyleWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_COMMAND) {
     return UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -549,17 +562,20 @@ void UIDisplayCharacter::CopyStyle(const UIDisplayCharacter* other) {
   this->Invalidate();
 }
 
-// INLINED
-static bool IsSavedStyle(UIMyStyleWnd* myStyle, UIDisplayCharacter* display) {
+// OFFSET: 0x00825B80
+// FUNCTION: fn_51526
+bool UISlotOfMyStyleWnd::IsSameStyle(const UIDisplayCharacter* display) const {
+  return this->m_display->head == display->head && this->m_display->headPalette == display->headPalette && this->m_display->bodyStyle == display->bodyStyle &&
+         this->m_display->topAccessory == display->topAccessory && this->m_display->middleAccessory == display->middleAccessory &&
+         this->m_display->bottomAccessory == display->bottomAccessory && this->m_display->job == display->job;
+}
+
+// OFFSET: 0x00825C00
+// FUNCTION: fn_51528
+bool UIMyStyleWnd::IsSavedStyle(const UIDisplayCharacter* display) const {
   for (int i = 0; i < 2; ++i) {
-    UISlotOfMyStyleWnd* slot = myStyle->m_slots[i];
-    if (slot) {
-      UIDisplayCharacter* saved = slot->m_display;
-      if (saved->head == display->head && saved->headPalette == display->headPalette && saved->bodyStyle == display->bodyStyle &&
-          saved->topAccessory == display->topAccessory && saved->middleAccessory == display->middleAccessory && saved->bottomAccessory == display->bottomAccessory &&
-          saved->job == display->job) {
-        return true;
-      }
+    if (this->m_slots[i] && this->m_slots[i]->IsSameStyle(display)) {
+      return true;
     }
   }
   return false;
@@ -583,20 +599,36 @@ void UIStylingShopWnd::RefreshFavoriteButton() {
     if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
       UIMyStyleWnd* myStyle = static_cast<UIMyStyleWnd*>(it->second);
       UIDisplayCharacter* display = visibleTab->m_display;
-      const bool favorite = IsSavedStyle(myStyle, display);
-      visibleTab->UpdateFavoriteButton(favorite);
+      const bool favorite = myStyle->IsSavedStyle(display);
+      void (UIStylingshopTabParentWnd::*updateFn)(const bool&) = &UIStylingshopTabParentWnd::UpdateFavoriteButton;
+      (visibleTab->*updateFn)(favorite);
     }
   }
 }
 
-// OFFSET: 0x00824900
-// FUNCTION: fn_10316
-__declspec(noinline) void UIStylingshopTabParentWnd::UpdateFavoriteButton(const bool& favorite) {
-  UIDisplayCharacter* display = this->m_display;
-  if (!display) {
-    return;
+// OFFSET: 0x00824590
+// FUNCTION: fn_52020
+void UIDisplayCharacter::SetHighlighted(bool highlighted) {
+  const char* name = "유저인터페이스\\styleshop\\shadow_chr_off.bmp";
+  if (highlighted == true) {
+    name = "유저인터페이스\\styleshop\\shadow_chr_on.bmp";
   }
 
+  this->shadowBitmapName = name;
+  this->Invalidate();
+}
+
+// OFFSET: 0x008245C0
+// FUNCTION: fn_52024
+void UIStylingshopTabParentWnd::SetHighlighted(bool highlighted) {
+  if (this->m_display) {
+    this->m_display->SetHighlighted(highlighted);
+  }
+}
+
+// OFFSET: 0x008245F0
+// FUNCTION: fn_49016
+void UIDisplayCharacter::UpdateFavoriteButton(const bool& favorite) {
   UIStylingShopWnd* shop = static_cast<UIStylingShopWnd*>(g_windowMgr.LookupWindow(WID_STYLINGSHOPWND));
   if (!shop) {
     return;
@@ -607,34 +639,65 @@ __declspec(noinline) void UIStylingshopTabParentWnd::UpdateFavoriteButton(const 
   while (it != shop->m_tabs.end()) {
     if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
       UIMyStyleWnd* myStyle = static_cast<UIMyStyleWnd*>(it->second);
-      full = true;
-      for (int i = 0; i < 2; ++i) {
-        if (!myStyle->m_slots[i]) {
-          full = false;
-          break;
-        }
-      }
+      full = myStyle->IsFull();
       break;
     }
     ++it;
   }
 
   if (!full) {
-    display->m_favoriteButton->SetTooltip("");
+    this->m_favoriteButton->SetTooltip("");
   }
 
-  display->m_favoriteButton->m_argument = 0;
-  display->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_off.bmp", 0, 0);
-  display->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_off.bmp", 1, 0);
-  display->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_off.bmp", 2, 0);
+  this->m_favoriteButton->m_argument = 0;
+  this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_off.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_off.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_off.bmp", BUTTON_STATE_PRESSED, 0);
   if (favorite == true) {
-    display->m_favoriteButton->m_argument = 1;
-    display->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_on.bmp", 0, 0);
-    display->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_on.bmp", 1, 0);
-    display->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_on.bmp", 2, 0);
+    this->m_favoriteButton->m_argument = 1;
+    this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_on.bmp", BUTTON_STATE_NORMAL, 0);
+    this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_on.bmp", BUTTON_STATE_HOVER, 0);
+    this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_on.bmp", BUTTON_STATE_PRESSED, 0);
   }
 
-  display->m_favoriteButton->Invalidate();
+  this->m_favoriteButton->Invalidate();
+}
+
+// OFFSET: 0x00824900
+// FUNCTION: fn_10316
+void UIStylingshopTabParentWnd::UpdateFavoriteButton(const bool& favorite) {
+  UIDisplayCharacter* display = this->m_display;
+  if (!display) {
+    return;
+  }
+
+  display->UpdateFavoriteButton(favorite);
+}
+
+// OFFSET: 0x00824A80
+// FUNCTION: fn_48907
+bool UIMyStyleWnd::AddStyle(UIDisplayCharacter* display) {
+  int index = 0;
+  for (; index < 2; ++index) {
+    if (this->m_slots[index] == nullptr) {
+      break;
+    }
+  }
+  if (index >= 2) {
+    return false;
+  }
+
+  UISlotOfMyStyleWnd* slot = new UISlotOfMyStyleWnd();
+  slot->SetSize(static_cast<int>(this->geometry.width * 0.5 - 3.0), this->geometry.height + 25);
+  slot->Move(static_cast<int>(this->geometry.width * 0.5 * index), 0);
+  display->slotNumber = index;
+  slot->m_display->CopyStyle(display);
+  this->AddChildFront(slot);
+  this->m_slots[index] = slot;
+  this->deleteStyleButtons[index]->Enable(1);
+  this->rotateLeftButtons[index]->Enable(1);
+  this->rotateRightButtons[index]->Enable(1);
+  return true;
 }
 
 // OFFSET: 0x00824BF0
@@ -650,31 +713,22 @@ bool UIStylingShopWnd::AddToMyStyle() {
   for (std::map<UIWindow*, UIStylingshopTabParentWnd*>::iterator it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
     if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
       UIMyStyleWnd* myStyle = static_cast<UIMyStyleWnd*>(it->second);
-      int index = 0;
-      for (; index < 2; ++index) {
-        if (myStyle->m_slots[index] == nullptr) {
-          break;
-        }
-      }
-      if (index >= 2) {
-        return false;
-      }
-
-      UISlotOfMyStyleWnd* slot = new UISlotOfMyStyleWnd();
-      slot->SetSize(static_cast<int>(myStyle->geometry.width * 0.5 - 3.0), myStyle->geometry.height + 25);
-      slot->Move(static_cast<int>(myStyle->geometry.width * 0.5 * index), 0);
-      display->slotNumber = index;
-      slot->m_display->CopyStyle(display);
-      myStyle->AddChildFront(slot);
-      myStyle->m_slots[index] = slot;
-      myStyle->deleteStyleButtons[index]->Enable(1);
-      myStyle->rotateLeftButtons[index]->Enable(1);
-      myStyle->rotateRightButtons[index]->Enable(1);
-      return true;
+      return myStyle->AddStyle(display);
     }
   }
 
   return false;
+}
+
+// OFFSET: 0x00824E30
+// FUNCTION: fn_50873
+void UIStylingShopWnd::CopyFavoriteStyles(const UIDisplayCharacter* display) {
+  for (std::map<UIWindow*, UIStylingshopTabParentWnd*>::iterator it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
+    if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE && it->second->geometry.visible == 1) {
+      this->m_preview->CopyStyle(display);
+      this->SendMsg(nullptr, UM_COMMAND, ID_BASE, 0, 0, 0);
+    }
+  }
 }
 
 // OFFSET: 0x00825790
@@ -683,7 +737,8 @@ bool UIStylingshopTabParentWnd::IsBuyable() const {
   return this->m_showInfo->m_buyable;
 }
 
-// INLINED
+// OFFSET: 0x008257A0
+// FUNCTION: fn_48912
 bool UIMyStyleWnd::IsBuyable() const {
   if (this->m_selectedSlot < 2) {
     UISlotOfMyStyleWnd* slot = this->m_slots[this->m_selectedSlot];
@@ -695,7 +750,8 @@ bool UIMyStyleWnd::IsBuyable() const {
   return false;
 }
 
-// INLINED
+// OFFSET: 0x008257D0
+// FUNCTION: fn_48913
 bool UIStylingShopWnd::RefreshBuyButton() {
   for (auto it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
     if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
@@ -706,7 +762,8 @@ bool UIStylingShopWnd::RefreshBuyButton() {
   return false;
 }
 
-// INLINED
+// OFFSET: 0x008267C0
+// FUNCTION: fn_48914
 bool UIStylingshopTabParentWnd::IsTabVisible(unsigned int index) const {
   if (index <= 4) {
     return this->tabVisible[index];
@@ -719,14 +776,14 @@ bool UIStylingshopTabParentWnd::IsTabVisible(unsigned int index) const {
 void UIStylingShopWnd::SetBuyEnabled(bool enabled) {
   if (!enabled) {
     this->m_buyButton->m_argument = 1;
-    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", 0, 0);
-    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", 1, 0);
-    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", 2, 0);
+    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", BUTTON_STATE_NORMAL, 0);
+    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", BUTTON_STATE_HOVER, 0);
+    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_disable.bmp", BUTTON_STATE_PRESSED, 0);
   } else {
     this->m_buyButton->m_argument = 0;
-    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_out.bmp", 0, 0);
-    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_over.bmp", 1, 0);
-    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_down.bmp", 2, 0);
+    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_out.bmp", BUTTON_STATE_NORMAL, 0);
+    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_over.bmp", BUTTON_STATE_HOVER, 0);
+    this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_down.bmp", BUTTON_STATE_PRESSED, 0);
   }
 
   this->m_buyButton->Invalidate();
@@ -798,7 +855,6 @@ void UIDisplayCharacter::LoadCostumes() {
 }
 
 #include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemDescriptionCopy.h"
 
 // OFFSET: 0x0082E0B0
 // FUNCTION: fn_10377
@@ -868,48 +924,20 @@ void UIShowInfoWnd::ArrangeCheckBoxes(const int& layout) {
 
 // OFFSET: 0x0082E500
 // FUNCTION: fn_10378
-__declspec(noinline) void UIAccessoryShowCase::ToggleStylingAccessory(int itemId, int slot) {
+void UIAccessoryShowCase::ToggleStylingAccessory(int itemId, int slot) {
   UIStylingShopWnd* shop = static_cast<UIStylingShopWnd*>(g_windowMgr.LookupWindow(WID_STYLINGSHOPWND));
-  auto it = shop->m_tabs.begin();
-  for (; it != shop->m_tabs.end(); ++it) {
-    if (it->first->geometry.id == STYLINGSHOP_TAB_ACCESSORY) {
-      break;
-    }
-  }
-  UIStylingshopTabParentWnd* tab = it != shop->m_tabs.end() ? it->second : nullptr;
+  UIStylingshopTabParentWnd* tab = shop->GetAccessoryTab();
 
   ITEM_DESC desc = FindItemDescription(itemId);
-  UIDisplayCharacter* display;
   switch (slot) {
   case STYLING_ACCESSORY_TOP:
-    display = tab->m_display;
-    if (desc.viewId != display->topAccessory) {
-      display->topAccessoryItemId = itemId;
-      display->topAccessory = desc.viewId;
-    } else {
-      display->topAccessoryItemId = 0;
-      display->topAccessory = 0;
-    }
+    tab->m_display->ToggleTopAccessory(desc.viewId, itemId);
     break;
   case STYLING_ACCESSORY_MID:
-    display = tab->m_display;
-    if (desc.viewId != display->middleAccessory) {
-      display->middleAccessoryItemId = itemId;
-      display->middleAccessory = desc.viewId;
-    } else {
-      display->middleAccessoryItemId = 0;
-      display->middleAccessory = 0;
-    }
+    tab->m_display->ToggleMiddleAccessory(desc.viewId, itemId);
     break;
   case STYLING_ACCESSORY_LOW:
-    display = tab->m_display;
-    if (desc.viewId != display->bottomAccessory) {
-      display->bottomAccessoryItemId = itemId;
-      display->bottomAccessory = desc.viewId;
-    } else {
-      display->bottomAccessoryItemId = 0;
-      display->bottomAccessory = 0;
-    }
+    tab->m_display->ToggleBottomAccessory(desc.viewId, itemId);
     break;
   }
 
@@ -1023,7 +1051,8 @@ std::string UIDisplayCharacter::GetStyleTable(const int& type) {
   }
 }
 
-// INLINED
+// OFFSET: 0x008277E0
+// FUNCTION: fn_48915
 int UIStylingShopWnd::IsFavoriteVisible() {
   for (auto it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
     if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
@@ -1033,7 +1062,8 @@ int UIStylingShopWnd::IsFavoriteVisible() {
   return 0;
 }
 
-// INLINED
+// OFFSET: 0x00825890
+// FUNCTION: fn_48917
 bool UIShowInfoWnd::CheckZeny(int zeny, int index) {
   if (g_session.m_zeny >= zeny) {
     this->m_checks[index]->SetTooltip("");
@@ -1077,22 +1107,37 @@ bool UIShowInfoWnd::CheckPayment(const int& index, const int& zeny, const int& i
 void UIShowInfoWnd::GetPayment(const int& type, int* zeny, int* itemId, int* costumeItemId) {
   switch (type) {
   case STYLE_TABLE_HEAD_PALETTE:
-    g_session.m_hotkeyScript->Call("StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->headPalette, zeny, itemId, costumeItemId);
+    g_session.m_hotkeyScript->Call(
+      "StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->headPalette, zeny, itemId, costumeItemId
+    );
     break;
   case STYLE_TABLE_HEAD_STYLE:
-    g_session.m_hotkeyScript->Call("StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->head, zeny, itemId, costumeItemId);
+    g_session.m_hotkeyScript->Call(
+      "StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->head, zeny, itemId, costumeItemId
+    );
     break;
   case STYLE_TABLE_BODY_PALETTE:
-    g_session.m_hotkeyScript->Call("StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->bodyStyle, zeny, itemId, costumeItemId);
+    g_session.m_hotkeyScript->Call(
+      "StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->bodyStyle, zeny, itemId, costumeItemId
+    );
     break;
   case STYLE_TABLE_TOP_ACCESSORY:
-    g_session.m_hotkeyScript->Call("StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->topAccessoryItemId, zeny, itemId, costumeItemId);
+    g_session.m_hotkeyScript->Call(
+      "StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->topAccessoryItemId, zeny, itemId,
+      costumeItemId
+    );
     break;
   case STYLE_TABLE_MID_ACCESSORY:
-    g_session.m_hotkeyScript->Call("StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->middleAccessoryItemId, zeny, itemId, costumeItemId);
+    g_session.m_hotkeyScript->Call(
+      "StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->middleAccessoryItemId, zeny, itemId,
+      costumeItemId
+    );
     break;
   case STYLE_TABLE_BOTTOM_ACCESSORY:
-    g_session.m_hotkeyScript->Call("StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->bottomAccessoryItemId, zeny, itemId, costumeItemId);
+    g_session.m_hotkeyScript->Call(
+      "StylingShop_GetPayment_by_goods", "sd>ddd", this->m_display->GetStyleTable(type).c_str(), this->m_display->bottomAccessoryItemId, zeny, itemId,
+      costumeItemId
+    );
     break;
   case STYLE_TABLE_BODY_STYLE:
     g_session.m_hotkeyScript->Call("StylingShop_GetPaymentChangeCostume", "dd>ddd", g_session.m_job, this->m_display->job, zeny, itemId, costumeItemId);
@@ -1157,7 +1202,9 @@ void UIShowInfoWnd::UpdateChangedStyles() {
 
 // OFFSET: 0x0082D550
 // FUNCTION: fn_10371
-int UIDisplayCharacter::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIDisplayCharacter::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   UIStylingShopWnd* shop = static_cast<UIStylingShopWnd*>(g_windowMgr.LookupWindow(WID_STYLINGSHOPWND));
   if (message != UM_COMMAND) {
     return UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
@@ -1195,7 +1242,7 @@ int UIDisplayCharacter::SendMsg(UIWindow* sender, int message, std::intptr_t arg
   case ID_BOOKMARK:
     if (this->m_favoriteButton->m_argument == 0) {
       if (shop->AddToMyStyle() == true) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STYLING_SHOP_REGISTER_BOOKMARK), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STYLING_SHOP_REGISTER_BOOKMARK), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
       } else {
         this->m_favoriteButton->SetTooltip(LookupMessage(MSI_STYLING_SHOP_FAIL_TO_ADD_CHAR_TO_LIKE));
       }
@@ -1224,7 +1271,6 @@ struct LikeStyle {
 // OFFSET: 0x0082A350
 // FUNCTION: fn_10361
 void UIMyStyleWnd::SaveLikeList() {
-  char formatted[512];
   char slotText[512];
   char text[512];
   std::string likeList = "";
@@ -1242,12 +1288,20 @@ void UIMyStyleWnd::SaveLikeList() {
     for (int i = 0; i < size; ++i) {
       switch (data[i]) {
       case '*':
-        if (_mbsstr(reinterpret_cast<const unsigned char*>(characterName), reinterpret_cast<const unsigned char*>(g_session.DecodePlayerName())) != nullptr || style.slotNum > 2) {
+        if (
+          _mbsstr(reinterpret_cast<const unsigned char*>(characterName), reinterpret_cast<const unsigned char*>(g_session.DecodePlayerName())) != nullptr ||
+          style.slotNum > 2
+        ) {
           break;
         }
         {
           memset(text, 0, sizeof(text));
-          sprintf_s(text, "characterName:%s\nslotNum:%d\nheadPaletteNum:%d\nheadStyle:%d\nbodyStyle:%d\nbodyPaletteNum:%d\ntopAccNum:%d\nmidAccNum:%d\nbottomAccNum:%d\nRobe:%d\n*\n", characterName, style.slotNum, style.headPaletteNum, style.headStyle, style.bodyStyle, style.bodyPaletteNum, style.topAccNum, style.midAccNum, style.bottomAccNum, style.robe);
+          sprintf_s(
+            text,
+            "characterName:%s\nslotNum:%d\nheadPaletteNum:%d\nheadStyle:%d\nbodyStyle:%d\nbodyPaletteNum:%d\ntopAccNum:%d\nmidAccNum:%d\nbottomAccNum:%d\nRobe:%d\n*\n",
+            characterName, style.slotNum, style.headPaletteNum, style.headStyle, style.bodyStyle, style.bodyPaletteNum, style.topAccNum, style.midAccNum,
+            style.bottomAccNum, style.robe
+          );
           likeList += text;
           SecureZeroMemory(&style, sizeof(style));
           style.slotNum = 3;
@@ -1256,35 +1310,37 @@ void UIMyStyleWnd::SaveLikeList() {
       case '\r':
         line = &data[i + 1];
         break;
-      case ':':
+      case ':': {
         data[i] = '\0';
-        if (_mbsstr(reinterpret_cast<const unsigned char*>("characterName"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        const unsigned char* const fieldName = reinterpret_cast<const unsigned char*>(line);
+        if (_mbsstr(reinterpret_cast<const unsigned char*>("characterName"), fieldName) != nullptr) {
           ++i;
           char value[24] = {};
           for (int length = 0; data[i] != '\n' && data[i] != '\r'; ++i, ++length) {
             value[length] += data[i];
           }
           strcpy_s(characterName, sizeof(characterName), value);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("slotNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("slotNum"), fieldName) != nullptr) {
           style.slotNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("headPaletteNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("headPaletteNum"), fieldName) != nullptr) {
           style.headPaletteNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("headStyle"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("headStyle"), fieldName) != nullptr) {
           style.headStyle = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bodyPaletteNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bodyPaletteNum"), fieldName) != nullptr) {
           style.bodyPaletteNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("topAccNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("topAccNum"), fieldName) != nullptr) {
           style.topAccNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("midAccNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("midAccNum"), fieldName) != nullptr) {
           style.midAccNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bottomAccNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bottomAccNum"), fieldName) != nullptr) {
           style.bottomAccNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("Robe"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("Robe"), fieldName) != nullptr) {
           style.robe = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bodyStyle"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bodyStyle"), fieldName) != nullptr) {
           style.bodyStyle = atoi(&data[++i]);
         }
         break;
+      }
       }
     }
     if (data != nullptr) {
@@ -1296,10 +1352,7 @@ void UIMyStyleWnd::SaveLikeList() {
     UISlotOfMyStyleWnd* slot = this->m_slots[i];
     if (slot != nullptr) {
       memset(slotText, 0, sizeof(slotText));
-      memset(formatted, 0, sizeof(formatted));
-      UIDisplayCharacter* display = slot->m_display;
-      sprintf_s(formatted, "characterName:%s\nslotNum:%d\nheadPaletteNum:%d\nheadStyle:%d\nbodyStyle:%d\nbodyPaletteNum:%d\ntopAccNum:%d\nmidAccNum:%d\nbottomAccNum:%d\nRobe:%d\n*\n", g_session.DecodePlayerName(), display->slotNumber, display->headPalette, display->head, display->job, display->bodyStyle, display->topAccessory, display->middleAccessory, display->bottomAccessory, display->robe);
-      strcpy_s(slotText, sizeof(slotText), formatted);
+      slot->GetStyleText(slotText);
       likeList += slotText;
     }
   }
@@ -1309,6 +1362,21 @@ void UIMyStyleWnd::SaveLikeList() {
     fprintf(fp, likeList.c_str());
     fclose(fp);
   }
+}
+
+// OFFSET: 0x00825EF0
+// FUNCTION: fn_51036
+void UISlotOfMyStyleWnd::GetStyleText(char* text) {
+  char formatted[512];
+  memset(formatted, 0, sizeof(formatted));
+  UIDisplayCharacter* display = this->m_display;
+  sprintf_s(
+    formatted,
+    "characterName:%s\nslotNum:%d\nheadPaletteNum:%d\nheadStyle:%d\nbodyStyle:%d\nbodyPaletteNum:%d\ntopAccNum:%d\nmidAccNum:%d\nbottomAccNum:%d\nRobe:%d\n*\n",
+    g_session.DecodePlayerName(), display->slotNumber, display->headPalette, display->head, display->job, display->bodyStyle, display->topAccessory,
+    display->middleAccessory, display->bottomAccessory, display->robe
+  );
+  strcpy_s(text, 512, formatted);
 }
 
 // OFFSET: 0x008261E0
@@ -1376,7 +1444,7 @@ UIAccBitmapButton::~UIAccBitmapButton() = default;
 
 // OFFSET: 0x00823AA0
 // FUNCTION: fn_10297
-__declspec(noinline) UIShowInfoWnd::~UIShowInfoWnd() {
+UIShowInfoWnd::~UIShowInfoWnd() {
 }
 
 // OFFSET: 0x00823180
@@ -1389,7 +1457,9 @@ UIMyStyleWnd::UIMyStyleWnd() : UIStylingshopTabParentWnd(), m_selectedSlot(0), m
 void UIMyStyleWnd::RemoveSelectedStyle() {
   bool sent = false;
   UISlotOfMyStyleWnd* slot = this->m_slots[this->m_selectedSlot];
-  if (slot && slot->m_showInfo) sent = slot->m_showInfo->SendStyleChange();
+  if (slot) {
+    sent = slot->SendStyleChange();
+  }
   if (sent == true) {
     this->RemoveChild(this->m_slots[this->m_selectedSlot], 1);
     this->m_slots[this->m_selectedSlot] = nullptr;
@@ -1417,12 +1487,13 @@ UIStylingShopWnd::UIStylingShopWnd()
     : UIFrameWnd(0) {
 }
 
-#include "Contents/Items/ItemInfo.h"
 #include "UI/Buttons/UIStaticBitmap.h"
 
 // OFFSET: 0x0082CDA0
 // FUNCTION: fn_10368
-int UIAccessoryShowCase::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIAccessoryShowCase::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   char table[64];
   UIWindow* shop = g_windowMgr.LookupWindow(WID_STYLINGSHOPWND);
   switch (message) {
@@ -1492,7 +1563,9 @@ int UIAccessoryShowCase::SendMsg(UIWindow* sender, int message, std::intptr_t ar
 
 // OFFSET: 0x0082DCC0
 // FUNCTION: fn_10375
-int UIStylingShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIStylingShopWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_COMMAND) {
     return UIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -1503,7 +1576,10 @@ int UIStylingShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argum
   case STYLINGSHOP_TAB_ACCESSORY:
   case STYLINGSHOP_LAYOUT_2ND_COSTUME:
   case STYLINGSHOP_TAB_COSTUME_CHANGE:
-    if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) || g_session.IsTreeGroupTwo(g_session.GetDisplayJob()) || argument1 != STYLINGSHOP_TAB_COSTUME_CHANGE) {
+    if (
+      g_session.IsTreeGroupThree(g_session.GetDisplayJob()) || g_session.IsTreeGroupTwo(g_session.GetDisplayJob()) ||
+      argument1 != STYLINGSHOP_TAB_COSTUME_CHANGE
+    ) {
       std::map<UIWindow*, UIStylingshopTabParentWnd*>::iterator it;
       for (it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
         if (it->second->geometry.visible == 1) {
@@ -1522,8 +1598,7 @@ int UIStylingShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argum
           }
           if (it->first->geometry.id == STYLINGSHOP_LAYOUT_2ND_COSTUME) {
             UI2ndCostumeWnd* costume = static_cast<UI2ndCostumeWnd*>(it->second);
-            costume->m_hideCheckBox->SetChecked(costume->m_display->job == JT_NOVICE);
-            costume->m_showCheckBox->SetChecked(costume->m_hideCheckBox->geometry.state == CHECKBOX_UNCHECKED);
+            costume->UpdateCheckBoxes();
           }
           it->second->Show(WINDOW_VISIBLE);
           it->second->InvalidateChildren();
@@ -1540,7 +1615,7 @@ int UIStylingShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argum
     break;
   case ID_BUY:
     if (this->m_buyButton->m_argument == 0 &&
-        g_windowMgr.Confirm(LookupMessage(MSI_STYLING_SHOP_ADJUST_NEW_CHAR_STYLE), 2, false, false, 0, "메시지", 280, 120, 0) != ID_NO) {
+        g_windowMgr.Confirm(LookupMessage(MSI_STYLING_SHOP_ADJUST_NEW_CHAR_STYLE), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) != ID_NO) {
       for (std::map<UIWindow*, UIStylingshopTabParentWnd*>::iterator it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
         UIStylingshopTabParentWnd* tab = it->second;
         if (tab->geometry.visible == 0) {
@@ -1590,23 +1665,19 @@ struct StyleChangeItem {
 #pragma pack(pop)
 
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeMgr.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/World/World.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Login/FuncDrawWNDChar.h"
 #include "Utility/Text/GroupedInteger.h"
-#include <new>
-#include <string>
-#include <timeapi.h>
 
 // OFFSET: 0x00827AE0
 // FUNCTION: fn_10331
 void UIStylingShopWnd::AddTab(const char* normal, const char* hover, const char* pressed, const int& id, UIStylingshopTabParentWnd* tab, const char* tooltip) {
   UIStylingShopButton* button = new (std::nothrow) UIStylingShopButton();
-  button->SetBitmap(normal, 0, 0);
-  button->SetBitmap(hover, 1, 0);
-  button->SetBitmap(pressed, 2, 0);
+  button->SetBitmap(normal, BUTTON_STATE_NORMAL, 0);
+  button->SetBitmap(hover, BUTTON_STATE_HOVER, 0);
+  button->SetBitmap(pressed, BUTTON_STATE_PRESSED, 0);
   button->SetSize(button->BitmapWidth(), button->BitmapHeight());
   button->Move(3, static_cast<int>(this->m_tabs.size()) * button->BitmapHeight() + 21);
   button->SetId(id);
@@ -1658,17 +1729,23 @@ void UIStylingShopWnd::OnCreate(int, int) {
 
   if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true || g_session.IsTreeGroupTwo(g_session.GetDisplayJob()) == 1) {
     UICostumeChangeWnd* costume = new UICostumeChangeWnd();
-    this->AddTab("유저인터페이스\\styleshop\\tab_2ndcostume_off.bmp", "유저인터페이스\\styleshop\\tab_2ndcostume_on_over.bmp", "유저인터페이스\\styleshop\\tab_2ndcostume_on.bmp", STYLINGSHOP_TAB_COSTUME_CHANGE,
-                 costume, LookupMessage(MSI_STYLING_SHOP_2NDCOSTUMEWND));
+    this->AddTab(
+      "유저인터페이스\\styleshop\\tab_2ndcostume_off.bmp", "유저인터페이스\\styleshop\\tab_2ndcostume_on_over.bmp",
+      "유저인터페이스\\styleshop\\tab_2ndcostume_on.bmp", STYLINGSHOP_TAB_COSTUME_CHANGE, costume, LookupMessage(MSI_STYLING_SHOP_2NDCOSTUMEWND)
+    );
   } else {
     UICostumeChangeWnd* costume = new UICostumeChangeWnd();
-    this->AddTab("유저인터페이스\\styleshop\\tab_2ndcostume_off.bmp", "유저인터페이스\\styleshop\\tab_2ndcostume_off.bmp", "유저인터페이스\\styleshop\\tab_2ndcostume_off.bmp", STYLINGSHOP_TAB_COSTUME_CHANGE,
-                 costume, LookupMessage(MSI_STYLING_SHOP_2NDCOSTUMEWND));
+    this->AddTab(
+      "유저인터페이스\\styleshop\\tab_2ndcostume_off.bmp", "유저인터페이스\\styleshop\\tab_2ndcostume_off.bmp",
+      "유저인터페이스\\styleshop\\tab_2ndcostume_off.bmp", STYLINGSHOP_TAB_COSTUME_CHANGE, costume, LookupMessage(MSI_STYLING_SHOP_2NDCOSTUMEWND)
+    );
   }
 
   UIMyStyleWnd* myStyle = new (std::nothrow) UIMyStyleWnd();
-  this->AddTab("유저인터페이스\\styleshop\\tab_favorite_off.bmp", "유저인터페이스\\styleshop\\tab_favorite_off_over.bmp", "유저인터페이스\\styleshop\\tab_favorite_on.bmp", STYLINGSHOP_TAB_FAVORITE,
-               myStyle, LookupMessage(MSI_STYLING_SHOP_LIKELISTWND));
+  this->AddTab(
+    "유저인터페이스\\styleshop\\tab_favorite_off.bmp", "유저인터페이스\\styleshop\\tab_favorite_off_over.bmp", "유저인터페이스\\styleshop\\tab_favorite_on.bmp",
+    STYLINGSHOP_TAB_FAVORITE, myStyle, LookupMessage(MSI_STYLING_SHOP_LIKELISTWND)
+  );
 
   this->m_preview = new UIDisplayCharacter();
   this->m_preview->SetSize(120, 120);
@@ -1676,9 +1753,9 @@ void UIStylingShopWnd::OnCreate(int, int) {
   this->AddChild(this->m_preview);
 
   this->m_buyButton = new (std::nothrow) UIBitmapButton();
-  this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_out.bmp", 0, 0);
-  this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_over.bmp", 1, 0);
-  this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_down.bmp", 2, 0);
+  this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_buyButton->SetBitmap("유저인터페이스\\styleshop\\btn_buy_down.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_buyButton->SetSize(this->m_buyButton->BitmapWidth(), this->m_buyButton->BitmapHeight());
   this->m_buyButton->Move(396, 306);
   this->m_buyButton->SetId(ID_BUY);
@@ -1699,15 +1776,9 @@ void UIStylingShopWnd::OnCreate(int, int) {
   this->AddChild(label);
 }
 
-// OFFSET: 0x00829D10
-// FUNCTION: fn_10347
-void UIDisplayCharacter::Paint() {
-  this->ClearSurface(0xFFFFFFFF);
-  CBitmapRes* shadow = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->shadowBitmapName)));
-  if (shadow) {
-    this->DrawBitmap(this->shadow.x, this->shadow.y, shadow, false);
-  }
-
+// OFFSET: 0x00826000
+// FUNCTION: fn_48908
+void UIDisplayCharacter::DrawCharacter() {
   CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
   if (!player) {
     return;
@@ -1722,13 +1793,22 @@ void UIDisplayCharacter::Paint() {
   ).Draw(false);
 }
 
-#include "Render/Text/TextContext.h"
-#include "UI/Text/PixelTextWrapping.h"
-#include "Utility/Text/FormatString.h"
-#include <cstdio>
-#include <vector>
+// OFFSET: 0x00829D10
+// FUNCTION: fn_10347
+void UIDisplayCharacter::Paint() {
+  this->ClearSurface(0xFFFFFFFF);
+  CBitmapRes* shadow = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->shadowBitmapName)));
+  if (shadow) {
+    this->DrawBitmap(this->shadow.x, this->shadow.y, shadow, false);
+  }
 
-// INLINED
+  this->DrawCharacter();
+}
+
+#include "Utility/Text/FormatString.h"
+
+// OFFSET: 0x0082E6D0
+// FUNCTION: fn_48916
 void UIShowInfoWnd::UpdatePayable(const bool& payable, const int& row, std::uint32_t* color, const int& zeny, int* totalZeny) {
   if (payable == true) {
     *color = 0x5A5A84;
@@ -1923,53 +2003,62 @@ bool UIShowInfoWnd::SendStyleChange() {
     if (type == STYLE_TABLE_HEAD_PALETTE) {
       if (this->m_checks[index]->geometry.state != CHECKBOX_UNCHECKED) {
         changed = true;
-        int table = STYLE_TABLE_HEAD_PALETTE;
         int seq = 0;
-        g_session.m_hotkeyScript->Call("StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(table).c_str(), this->m_display->headPalette, &seq);
+        g_session.m_hotkeyScript->Call(
+          "StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(STYLE_TABLE_HEAD_PALETTE).c_str(), this->m_display->headPalette, &seq
+        );
         value = seq;
       }
     } else if (type == STYLE_TABLE_HEAD_STYLE) {
       if (this->m_checks[index]->geometry.state != CHECKBOX_UNCHECKED) {
         changed = true;
-        int table = STYLE_TABLE_HEAD_STYLE;
         int seq = 0;
-        g_session.m_hotkeyScript->Call("StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(table).c_str(), this->m_display->head, &seq);
+        g_session.m_hotkeyScript->Call(
+          "StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(STYLE_TABLE_HEAD_STYLE).c_str(), this->m_display->head, &seq
+        );
         kind = g_session.IsDoramJob(g_session.GetDisplayJob()) == true ? STYLE_CHANGE_DORAM_HAIR : STYLE_CHANGE_HAIR;
         value = seq;
       }
     } else if (type == STYLE_TABLE_BODY_PALETTE) {
       if (this->m_checks[index]->geometry.state != CHECKBOX_UNCHECKED) {
         changed = true;
-        int table = STYLE_TABLE_BODY_PALETTE;
         int seq = 0;
-        g_session.m_hotkeyScript->Call("StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(table).c_str(), this->m_display->bodyStyle, &seq);
+        g_session.m_hotkeyScript->Call(
+          "StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(STYLE_TABLE_BODY_PALETTE).c_str(), this->m_display->bodyStyle, &seq
+        );
         kind = g_session.IsDoramJob(g_session.GetDisplayJob()) == true ? STYLE_CHANGE_DORAM_BODY_PALETTE : STYLE_CHANGE_BODY_PALETTE;
         value = seq;
       }
     } else if (type == STYLE_TABLE_TOP_ACCESSORY) {
       if (this->m_checks[index]->geometry.state != CHECKBOX_UNCHECKED) {
         changed = true;
-        int table = STYLE_TABLE_TOP_ACCESSORY;
         int seq = 0;
-        g_session.m_hotkeyScript->Call("StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(table).c_str(), this->m_display->topAccessoryItemId, &seq);
+        g_session.m_hotkeyScript->Call(
+          "StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(STYLE_TABLE_TOP_ACCESSORY).c_str(), this->m_display->topAccessoryItemId,
+          &seq
+        );
         kind = STYLE_CHANGE_TOP_ACCESSORY;
         value = seq;
       }
     } else if (type == STYLE_TABLE_MID_ACCESSORY) {
       if (this->m_checks[index]->geometry.state != CHECKBOX_UNCHECKED) {
         changed = true;
-        int table = STYLE_TABLE_MID_ACCESSORY;
         int seq = 0;
-        g_session.m_hotkeyScript->Call("StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(table).c_str(), this->m_display->middleAccessoryItemId, &seq);
+        g_session.m_hotkeyScript->Call(
+          "StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(STYLE_TABLE_MID_ACCESSORY).c_str(),
+          this->m_display->middleAccessoryItemId, &seq
+        );
         kind = STYLE_CHANGE_MID_ACCESSORY;
         value = seq;
       }
     } else if (type == STYLE_TABLE_BOTTOM_ACCESSORY) {
       if (this->m_checks[index]->geometry.state != CHECKBOX_UNCHECKED) {
         changed = true;
-        int table = STYLE_TABLE_BOTTOM_ACCESSORY;
         int seq = 0;
-        g_session.m_hotkeyScript->Call("StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(table).c_str(), this->m_display->bottomAccessoryItemId, &seq);
+        g_session.m_hotkeyScript->Call(
+          "StylingShop_GetSeqnumber_by_goods", "sd>d", this->m_display->GetStyleTable(STYLE_TABLE_BOTTOM_ACCESSORY).c_str(),
+          this->m_display->bottomAccessoryItemId, &seq
+        );
         kind = STYLE_CHANGE_BOTTOM_ACCESSORY;
         value = seq;
       }
@@ -2005,13 +2094,13 @@ void UIAccessoryShowCase::LoadAccessories(int, int) {
   int skipped = 0;
 
   g_session.m_hotkeyScript->Call("StylingShop_GetSizeInTable", "s>d", "TopAccessory", &count);
-  this->AddAccessories(loaded, skipped, "TopAccessory", count, 0);
+  this->AddAccessories(loaded, skipped, "TopAccessory", count, STYLING_ACCESSORY_TOP);
 
   g_session.m_hotkeyScript->Call("StylingShop_GetSizeInTable", "s>d", "MidAccessory", &count);
-  this->AddAccessories(loaded, skipped, "MidAccessory", count, 1);
+  this->AddAccessories(loaded, skipped, "MidAccessory", count, STYLING_ACCESSORY_MID);
 
   g_session.m_hotkeyScript->Call("StylingShop_GetSizeInTable", "s>d", "BottomAccessory", &count);
-  this->AddAccessories(loaded, skipped, "BottomAccessory", count, 2);
+  this->AddAccessories(loaded, skipped, "BottomAccessory", count, STYLING_ACCESSORY_LOW);
 }
 
 // OFFSET: 0x008267E0
@@ -2037,9 +2126,9 @@ void UIAccessoryShowCase::AddAccessories(int& loaded, int& skipped, const char* 
     g_session.IconPath(id, path, 1);
 
     UIAccBitmapButton* button = new (std::nothrow) UIAccBitmapButton();
-    button->SetBitmap(path, 0, 0);
-    button->SetBitmap(path, 1, 0);
-    button->SetBitmap(path, 2, 0);
+    button->SetBitmap(path, BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap(path, BUTTON_STATE_HOVER, 0);
+    button->SetBitmap(path, BUTTON_STATE_PRESSED, 0);
     const int columns = this->geometry.width / (button->BitmapWidth() + 7) - 1;
 
     UIStaticBitmap* frame = new UIStaticBitmap();
@@ -2065,8 +2154,6 @@ void UIAccessoryShowCase::AddAccessories(int& loaded, int& skipped, const char* 
   }
 }
 
-#include "Contents/Items/ItemDescription.h"
-
 // OFFSET: 0x0082AAC0
 // FUNCTION: fn_10362
 void UIMyStyleWnd::LoadLikeList() {
@@ -2084,7 +2171,10 @@ void UIMyStyleWnd::LoadLikeList() {
     for (int i = 0; i < size; ++i) {
       switch (data[i]) {
       case '*': {
-        if (_mbsstr(reinterpret_cast<const unsigned char*>(characterName), reinterpret_cast<const unsigned char*>(g_session.DecodePlayerName())) == nullptr || style.slotNum > 2) {
+        if (
+          _mbsstr(reinterpret_cast<const unsigned char*>(characterName), reinterpret_cast<const unsigned char*>(g_session.DecodePlayerName())) == nullptr ||
+          style.slotNum > 2
+        ) {
           break;
         }
 
@@ -2151,35 +2241,37 @@ void UIMyStyleWnd::LoadLikeList() {
       case '\r':
         line = &data[i + 1];
         break;
-      case ':':
+      case ':': {
         data[i] = '\0';
-        if (_mbsstr(reinterpret_cast<const unsigned char*>("characterName"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        const unsigned char* const fieldName = reinterpret_cast<const unsigned char*>(line);
+        if (_mbsstr(reinterpret_cast<const unsigned char*>("characterName"), fieldName) != nullptr) {
           ++i;
           char value[24] = {};
           for (int length = 0; data[i] != '\n' && data[i] != '\r'; ++i, ++length) {
             value[length] += data[i];
           }
           strcpy_s(characterName, sizeof(characterName), value);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("slotNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("slotNum"), fieldName) != nullptr) {
           style.slotNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("headPaletteNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("headPaletteNum"), fieldName) != nullptr) {
           style.headPaletteNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("headStyle"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("headStyle"), fieldName) != nullptr) {
           style.headStyle = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bodyPaletteNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bodyPaletteNum"), fieldName) != nullptr) {
           style.bodyPaletteNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("topAccNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("topAccNum"), fieldName) != nullptr) {
           style.topAccNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("midAccNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("midAccNum"), fieldName) != nullptr) {
           style.midAccNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bottomAccNum"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bottomAccNum"), fieldName) != nullptr) {
           style.bottomAccNum = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("Robe"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("Robe"), fieldName) != nullptr) {
           style.robe = atoi(&data[++i]);
-        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bodyStyle"), reinterpret_cast<const unsigned char*>(line)) != nullptr) {
+        } else if (_mbsstr(reinterpret_cast<const unsigned char*>("bodyStyle"), fieldName) != nullptr) {
           style.bodyStyle = atoi(&data[++i]);
         }
         break;
+      }
       }
     }
     if (data != nullptr) {
@@ -2201,9 +2293,9 @@ void UIMyStyleWnd::OnCreate(int, int) {
 
   for (int i = 0; i < 2; ++i) {
     this->deleteStyleButtons[i] = new (std::nothrow) UIBitmapButton();
-    this->deleteStyleButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_delete_out.bmp", 0, 0);
-    this->deleteStyleButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_delete_over.bmp", 1, 0);
-    this->deleteStyleButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_delete_press.bmp", 2, 0);
+    this->deleteStyleButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_delete_out.bmp", BUTTON_STATE_NORMAL, 0);
+    this->deleteStyleButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_delete_over.bmp", BUTTON_STATE_HOVER, 0);
+    this->deleteStyleButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_delete_press.bmp", BUTTON_STATE_PRESSED, 0);
     this->deleteStyleButtons[i]->SetSize(this->deleteStyleButtons[i]->BitmapWidth(), this->deleteStyleButtons[i]->BitmapHeight());
     this->deleteStyleButtons[i]->Move(static_cast<int>(std::round(static_cast<float>(this->geometry.width) * 0.5f)) * i + 7, 4);
     this->deleteStyleButtons[i]->SetId(ID_CLOSE);
@@ -2215,11 +2307,15 @@ void UIMyStyleWnd::OnCreate(int, int) {
 
   for (int i = 0; i < 2; ++i) {
     this->rotateLeftButtons[i] = new (std::nothrow) UIBitmapButton();
-    this->rotateLeftButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_out.bmp", 0, 0);
-    this->rotateLeftButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_over.bmp", 1, 0);
-    this->rotateLeftButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_press.bmp", 2, 0);
+    this->rotateLeftButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_out.bmp", BUTTON_STATE_NORMAL, 0);
+    this->rotateLeftButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_over.bmp", BUTTON_STATE_HOVER, 0);
+    this->rotateLeftButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_press.bmp", BUTTON_STATE_PRESSED, 0);
     this->rotateLeftButtons[i]->SetSize(this->rotateLeftButtons[i]->BitmapWidth(), this->rotateLeftButtons[i]->BitmapHeight());
-    this->rotateLeftButtons[i]->Move(static_cast<int>(std::round(static_cast<float>(this->geometry.width) * (static_cast<float>(i) * 0.5f + 0.25f))) - this->rotateLeftButtons[i]->BitmapWidth(), 213);
+    this->rotateLeftButtons[i]->Move(
+      static_cast<int>(std::round(static_cast<float>(this->geometry.width) * (static_cast<float>(i) * 0.5f + 0.25f))) -
+        this->rotateLeftButtons[i]->BitmapWidth(),
+      213
+    );
     this->rotateLeftButtons[i]->SetId(ID_LEFT);
     if (this->m_slots[i] == nullptr) {
       this->rotateLeftButtons[i]->Enable(0);
@@ -2227,9 +2323,9 @@ void UIMyStyleWnd::OnCreate(int, int) {
     this->AddChild(this->rotateLeftButtons[i]);
 
     this->rotateRightButtons[i] = new (std::nothrow) UIBitmapButton();
-    this->rotateRightButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_out.bmp", 0, 0);
-    this->rotateRightButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_over.bmp", 1, 0);
-    this->rotateRightButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_press.bmp", 2, 0);
+    this->rotateRightButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_out.bmp", BUTTON_STATE_NORMAL, 0);
+    this->rotateRightButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_over.bmp", BUTTON_STATE_HOVER, 0);
+    this->rotateRightButtons[i]->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_press.bmp", BUTTON_STATE_PRESSED, 0);
     this->rotateRightButtons[i]->SetSize(this->rotateRightButtons[i]->BitmapWidth(), this->rotateRightButtons[i]->BitmapHeight());
     this->rotateRightButtons[i]->Move(static_cast<int>(std::round(static_cast<float>(this->geometry.width) * (static_cast<float>(i) * 0.5f + 0.25f))), 213);
     this->rotateRightButtons[i]->SetId(ID_RIGHT);
@@ -2267,72 +2363,72 @@ void UIAccessoryCusWnd::OnCreate(int, int) {
 // FUNCTION: fn_10326
 void UIDisplayCharacter::CreateButtons() {
   UIBitmapButton* upperLeft = new (std::nothrow) UIBitmapButton();
-  upperLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_out.bmp", 0, 0);
-  upperLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", 1, 0);
-  upperLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", 2, 0);
+  upperLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_out.bmp", BUTTON_STATE_NORMAL, 0);
+  upperLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", BUTTON_STATE_HOVER, 0);
+  upperLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", BUTTON_STATE_PRESSED, 0);
   upperLeft->SetSize(upperLeft->BitmapWidth(), upperLeft->BitmapHeight());
   upperLeft->Move(11, 90);
   upperLeft->SetId(STYLINGSHOP_BUTTON_HEAD_PREV);
   this->AddChild(upperLeft);
 
   UIBitmapButton* upperRight = new (std::nothrow) UIBitmapButton();
-  upperRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_out.bmp", 0, 0);
-  upperRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", 1, 0);
-  upperRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", 2, 0);
+  upperRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_out.bmp", BUTTON_STATE_NORMAL, 0);
+  upperRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", BUTTON_STATE_HOVER, 0);
+  upperRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", BUTTON_STATE_PRESSED, 0);
   upperRight->SetSize(upperRight->BitmapWidth(), upperRight->BitmapHeight());
   upperRight->Move(231, 90);
   upperRight->SetId(STYLINGSHOP_BUTTON_HEAD_NEXT);
   this->AddChild(upperRight);
 
   UIBitmapButton* lowerLeft = new (std::nothrow) UIBitmapButton();
-  lowerLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_out.bmp", 0, 0);
-  lowerLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", 1, 0);
-  lowerLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", 2, 0);
+  lowerLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_out.bmp", BUTTON_STATE_NORMAL, 0);
+  lowerLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", BUTTON_STATE_HOVER, 0);
+  lowerLeft->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", BUTTON_STATE_PRESSED, 0);
   lowerLeft->SetSize(lowerLeft->BitmapWidth(), lowerLeft->BitmapHeight());
   lowerLeft->Move(11, 117);
   lowerLeft->SetId(ID_PREVIEW);
   this->AddChild(lowerLeft);
 
   UIBitmapButton* lowerRight = new (std::nothrow) UIBitmapButton();
-  lowerRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_out.bmp", 0, 0);
-  lowerRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", 1, 0);
-  lowerRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", 2, 0);
+  lowerRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_out.bmp", BUTTON_STATE_NORMAL, 0);
+  lowerRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", BUTTON_STATE_HOVER, 0);
+  lowerRight->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", BUTTON_STATE_PRESSED, 0);
   lowerRight->SetSize(lowerRight->BitmapWidth(), lowerRight->BitmapHeight());
   lowerRight->Move(231, 117);
   lowerRight->SetId(ID_NEXTVIEW);
   this->AddChild(lowerRight);
 
   this->m_favoriteButton = new (std::nothrow) UIBitmapButton();
-  this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_off.bmp", 0, 0);
-  this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_off_over.bmp", 1, 0);
-  this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_on.bmp", 2, 0);
+  this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_off.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_off_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_favoriteButton->SetBitmap("유저인터페이스\\styleshop\\btn_favorite_on.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_favoriteButton->SetSize(this->m_favoriteButton->BitmapWidth(), this->m_favoriteButton->BitmapHeight());
   this->m_favoriteButton->Move(7, 174);
   this->m_favoriteButton->SetId(ID_BOOKMARK);
   this->AddChild(this->m_favoriteButton);
 
   UIBitmapButton* refresh = new (std::nothrow) UIBitmapButton();
-  refresh->SetBitmap("유저인터페이스\\styleshop\\btn_refresh_out.bmp", 0, 0);
-  refresh->SetBitmap("유저인터페이스\\styleshop\\btn_refresh_over.bmp", 1, 0);
-  refresh->SetBitmap("유저인터페이스\\styleshop\\btn_refresh_press.bmp", 2, 0);
+  refresh->SetBitmap("유저인터페이스\\styleshop\\btn_refresh_out.bmp", BUTTON_STATE_NORMAL, 0);
+  refresh->SetBitmap("유저인터페이스\\styleshop\\btn_refresh_over.bmp", BUTTON_STATE_HOVER, 0);
+  refresh->SetBitmap("유저인터페이스\\styleshop\\btn_refresh_press.bmp", BUTTON_STATE_PRESSED, 0);
   refresh->SetSize(refresh->BitmapWidth(), refresh->BitmapHeight());
   refresh->Move(7, 193);
   refresh->SetId(ID_CANCEL);
   this->AddChild(refresh);
 
   UIBitmapButton* rotateLeft = new (std::nothrow) UIBitmapButton();
-  rotateLeft->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_out.bmp", 0, 0);
-  rotateLeft->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_over.bmp", 1, 0);
-  rotateLeft->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_press.bmp", 2, 0);
+  rotateLeft->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_out.bmp", BUTTON_STATE_NORMAL, 0);
+  rotateLeft->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_over.bmp", BUTTON_STATE_HOVER, 0);
+  rotateLeft->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_l_press.bmp", BUTTON_STATE_PRESSED, 0);
   rotateLeft->SetSize(rotateLeft->BitmapWidth(), rotateLeft->BitmapHeight());
   rotateLeft->Move(-rotateLeft->BitmapWidth() - static_cast<int>(this->geometry.width * -0.5), 212);
   rotateLeft->SetId(ID_LEFT);
   this->AddChild(rotateLeft);
 
   UIBitmapButton* rotateRight = new (std::nothrow) UIBitmapButton();
-  rotateRight->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_out.bmp", 0, 0);
-  rotateRight->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_over.bmp", 1, 0);
-  rotateRight->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_press.bmp", 2, 0);
+  rotateRight->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_out.bmp", BUTTON_STATE_NORMAL, 0);
+  rotateRight->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_over.bmp", BUTTON_STATE_HOVER, 0);
+  rotateRight->SetBitmap("유저인터페이스\\styleshop\\btn_rotatearrow_r_press.bmp", BUTTON_STATE_PRESSED, 0);
   rotateRight->SetSize(rotateRight->BitmapWidth(), rotateRight->BitmapHeight());
   rotateRight->Move(static_cast<int>(this->geometry.width * 0.5), 212);
   rotateRight->SetId(ID_RIGHT);
@@ -2348,14 +2444,7 @@ void UIDisplayCharacter::OnCreate(int width, int height) {
     this->CreateButtons();
   }
 
-  this->robe = g_session.m_robe;
-  this->head = g_session.m_head;
-  this->job = g_session.m_bodyCostume;
-  this->headPalette = g_session.m_headPalette;
-  this->bodyStyle = g_session.m_bodyStyle;
-  this->topAccessory = g_session.m_accessory2;
-  this->middleAccessory = g_session.m_accessory3;
-  this->bottomAccessory = g_session.m_accessory;
+  this->LoadSessionStyle();
   this->shadow.x = static_cast<int>(std::round(static_cast<float>(this->geometry.width) * 0.55f) - 40.0f);
   this->shadow.y = static_cast<int>(std::round(static_cast<float>(this->geometry.height) * 0.877f) - 17.0f);
 }
@@ -2374,6 +2463,13 @@ void UIShowInfoWnd::OnCreate(int, int) {
   }
 
   this->ResetCheckBoxes();
+}
+
+// OFFSET: 0x00827710
+// FUNCTION: fn_52367
+void UI2ndCostumeWnd::UpdateCheckBoxes() {
+  this->m_hideCheckBox->SetChecked(this->m_display->job == JT_NOVICE);
+  this->m_showCheckBox->SetChecked(this->m_hideCheckBox->geometry.state == CHECKBOX_UNCHECKED);
 }
 
 // OFFSET: 0x00827D00
@@ -2421,8 +2517,7 @@ void UI2ndCostumeWnd::OnCreate(int, int) {
   this->m_showInfo->m_display = this->m_display;
   this->AddChild(this->m_showInfo);
 
-  this->m_hideCheckBox->SetChecked(this->m_display->job == JT_NOVICE);
-  this->m_showCheckBox->SetChecked(this->m_hideCheckBox->geometry.state == CHECKBOX_UNCHECKED);
+  this->UpdateCheckBoxes();
 }
 
 // OFFSET: 0x00828380
@@ -2451,9 +2546,9 @@ void UIBasicStylingWnd::OnCreate(int, int) {
 
     UIStylingShopButton* button = new (std::nothrow) UIStylingShopButton();
     UIButton* paletteButton = button;
-    button->SetBitmap(normal, 0, 0);
-    button->SetBitmap(hover, 1, 0);
-    button->SetBitmap(pressed, 2, 0);
+    button->SetBitmap(normal, BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap(hover, BUTTON_STATE_HOVER, 0);
+    button->SetBitmap(pressed, BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move((button->BitmapWidth() + 4) * (i % 4) + 108, (button->BitmapHeight() + 4) * (i / 4) + 237);
     button->SetId(STYLINGSHOP_BUTTON_PALETTE);
@@ -2462,8 +2557,8 @@ void UIBasicStylingWnd::OnCreate(int, int) {
   }
 
   UIStylingShopButton* defaultButton = new (std::nothrow) UIStylingShopButton();
-  defaultButton->SetBitmap("유저인터페이스\\styleshop\\color00_off.bmp", 0, 0);
-  defaultButton->SetBitmap("유저인터페이스\\styleshop\\color00_on.bmp", 2, 0);
+  defaultButton->SetBitmap("유저인터페이스\\styleshop\\color00_off.bmp", BUTTON_STATE_NORMAL, 0);
+  defaultButton->SetBitmap("유저인터페이스\\styleshop\\color00_on.bmp", BUTTON_STATE_PRESSED, 0);
   defaultButton->SetSize(defaultButton->BitmapWidth(), defaultButton->BitmapHeight());
   defaultButton->Move(77, 256);
   defaultButton->SetId(STYLINGSHOP_BUTTON_PALETTE);
@@ -2499,9 +2594,9 @@ void UICostumeChangeWnd::OnCreate(int, int) {
   this->AddChild(this->m_showInfo);
 
   UIBitmapButton* previous = new UIBitmapButton();
-  previous->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_out.bmp", 0, 0);
-  previous->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", 1, 0);
-  previous->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", 2, 0);
+  previous->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_out.bmp", BUTTON_STATE_NORMAL, 0);
+  previous->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", BUTTON_STATE_HOVER, 0);
+  previous->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_l_upper_over.bmp", BUTTON_STATE_PRESSED, 0);
   previous->SetSize(previous->BitmapWidth(), previous->BitmapHeight());
   previous->Move(19, 248);
   previous->SetId(STYLINGSHOP_BUTTON_JOB_PREV);
@@ -2509,12 +2604,432 @@ void UICostumeChangeWnd::OnCreate(int, int) {
   this->AddChild(previous);
 
   UIBitmapButton* next = new UIBitmapButton();
-  next->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_out.bmp", 0, 0);
-  next->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", 1, 0);
-  next->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", 2, 0);
+  next->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_out.bmp", BUTTON_STATE_NORMAL, 0);
+  next->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", BUTTON_STATE_HOVER, 0);
+  next->SetBitmap("유저인터페이스\\styleshop\\arrow_chr_r_upper_over.bmp", BUTTON_STATE_PRESSED, 0);
   next->SetSize(next->BitmapWidth(), next->BitmapHeight());
   next->Move(220, 248);
   next->SetId(STYLINGSHOP_BUTTON_JOB_NEXT);
   next->Enable(1);
   this->AddChild(next);
 }
+
+// OFFSET: 0x00823840
+// FUNCTION: fn_51306
+UIAccessoryCusWnd::~UIAccessoryCusWnd() = default;
+
+// OFFSET: 0x00823B40
+// FUNCTION: fn_51308
+UISlotOfMyStyleWnd::~UISlotOfMyStyleWnd() = default;
+
+// OFFSET: 0x00825700
+// FUNCTION: fn_51538
+bool UIStylingshopTabParentWnd::SendStyleChange() {
+  if (this->m_showInfo) {
+    return this->m_showInfo->SendStyleChange();
+  }
+  return false;
+}
+
+// OFFSET: 0x00826400
+// FUNCTION: fn_51540
+UIStylingshopTabParentWnd* UIStylingShopWnd::GetAccessoryTab() {
+  for (auto it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
+    if (it->first->geometry.id == STYLINGSHOP_TAB_ACCESSORY) {
+      return it->second;
+    }
+  }
+  return nullptr;
+}
+
+// OFFSET: 0x00826470
+// FUNCTION: fn_51542
+void UIMyStyleWnd::SelectSlotAt(const int& x, const int&) {
+  if (this->geometry.visible) {
+    this->m_selectedSlot = x / (this->geometry.width / 2);
+  }
+}
+
+// OFFSET: 0x00827850
+// FUNCTION: fn_51544
+bool UIMyStyleWnd::IsFull() const {
+  for (int i = 0; i < 2; ++i) {
+    if (!this->m_slots[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// OFFSET: 0x00827870
+// FUNCTION: fn_51548
+bool UIStylingShopWnd::IsMyStyleFull() {
+  for (auto it = this->m_tabs.begin(); it != this->m_tabs.end(); ++it) {
+    if (it->first->geometry.id == STYLINGSHOP_TAB_FAVORITE) {
+      return static_cast<UIMyStyleWnd*>(it->second)->IsFull();
+    }
+  }
+  return false;
+}
+
+// OFFSET: 0x0082E020
+// FUNCTION: fn_51556
+void UIDisplayCharacter::ToggleBottomAccessory(const int& accessory, const int& itemId) {
+  if (accessory != this->bottomAccessory) {
+    this->bottomAccessoryItemId = itemId;
+    this->bottomAccessory = accessory;
+  } else {
+    this->bottomAccessoryItemId = 0;
+    this->bottomAccessory = 0;
+  }
+}
+
+// OFFSET: 0x0082E060
+// FUNCTION: fn_51564
+void UIStylingShopWnd::SetPreviewStyle(const UIDisplayCharacter* other) {
+  this->m_preview->CopyStyle(other);
+}
+
+// OFFSET: 0x0082E070
+// FUNCTION: fn_51577
+void UIDisplayCharacter::ToggleMiddleAccessory(const int& accessory, const int& itemId) {
+  if (accessory != this->middleAccessory) {
+    this->middleAccessoryItemId = itemId;
+    this->middleAccessory = accessory;
+  } else {
+    this->middleAccessoryItemId = 0;
+    this->middleAccessory = 0;
+  }
+}
+
+// OFFSET: 0x0082E4A0
+// FUNCTION: fn_51585
+void UIDisplayCharacter::ToggleTopAccessory(const int& accessory, const int& itemId) {
+  if (accessory != this->topAccessory) {
+    this->topAccessoryItemId = itemId;
+    this->topAccessory = accessory;
+  } else {
+    this->topAccessoryItemId = 0;
+    this->topAccessory = 0;
+  }
+}
+
+// OFFSET: 0x0082E4E0
+// FUNCTION: fn_51591
+void UIStylingshopTabParentWnd::SetTabVisible(unsigned int index, bool visible) {
+  if (index <= 4) {
+    this->tabVisible[index] = visible;
+  }
+}
+
+// OFFSET: 0x0082E740
+// FUNCTION: fn_51592
+void UIDisplayCharacter::SetStyle(int head, int job, int bodyStyle, int headPalette, int topAccessory, int middleAccessory, int bottomAccessory, int robe) {
+  this->robe = robe;
+  this->head = head;
+  this->job = job;
+  this->headPalette = headPalette;
+  this->bodyStyle = bodyStyle;
+  this->topAccessory = topAccessory;
+  this->middleAccessory = middleAccessory;
+  this->bottomAccessory = bottomAccessory;
+}
+
+// OFFSET: 0x0082E790
+// FUNCTION: fn_51593
+void UIDisplayCharacter::SelectNextJob() {
+  if (this->m_jobs.size() < 2) {
+    return;
+  }
+
+  std::map<int, int>::iterator it = this->m_jobs.find(this->job);
+  if (it != this->m_jobs.end()) {
+    ++it;
+  }
+  if (it == this->m_jobs.end()) {
+    it = this->m_jobs.begin();
+  }
+  this->job = it->first;
+}
+
+// OFFSET: 0x0082ECF0
+// FUNCTION: fn_51594
+void UIDisplayCharacter::SelectPreviousJob() {
+  if (this->m_jobs.size() < 2) {
+    return;
+  }
+
+  std::map<int, int>::iterator it = this->m_jobs.find(this->job);
+  if (it == this->m_jobs.end()) {
+    it = --this->m_jobs.end();
+  }
+  if (it == this->m_jobs.begin()) {
+    it = --this->m_jobs.end();
+  } else {
+    --it;
+  }
+  this->job = it->first;
+}
+
+// INLINED
+static void SetLabelFont(UIStaticText* label, int family, int height) {
+  label->fontFamily = family;
+  label->fontHeight = height;
+  label->bold = 0;
+  label->italic = 0;
+}
+
+// OFFSET: 0x00864DB0
+// FUNCTION: fn_10918
+int UIMerchantShopTitle::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  switch (message) {
+  case UM_COMMAND:
+    break;
+
+  case UM_SETINFO: {
+    char* text = reinterpret_cast<char*>(a);
+    if (g_forbiddenWords.Contains(text) == true) {
+      std::string masked = "";
+      g_forbiddenWords.Mask(text, &masked);
+    }
+
+    std::string title(text);
+    const std::size_t end = title.find('\r');
+    if (end != std::string::npos) {
+      title = title.substr(0, end);
+    }
+
+    const char* fitted = title.c_str();
+    this->fontStyle = static_cast<std::int16_t>(b);
+    switch (this->fontStyle) {
+    case TEXT_FONT_STYLE_RIX_LOVEANGEL:
+      SetLabelFont(this->label, 21, 12);
+      break;
+    case TEXT_FONT_STYLE_RIX_SQUIRREL:
+      SetLabelFont(this->label, 20, 12);
+      break;
+    case TEXT_FONT_STYLE_RIX_NHCGOGO:
+      SetLabelFont(this->label, 22, 12);
+      break;
+    case TEXT_FONT_STYLE_RIX_DIARY:
+      SetLabelFont(this->label, 23, 12);
+      break;
+    case TEXT_FONT_STYLE_RIX_MINI_HEART:
+      SetLabelFont(this->label, 24, 12);
+      break;
+    case TEXT_FONT_STYLE_RIX_FRESHMAN:
+      SetLabelFont(this->label, 25, 12);
+      break;
+    case TEXT_FONT_STYLE_RIX_KID:
+      SetLabelFont(this->label, 26, 12);
+      break;
+    case TEXT_FONT_STYLE_RIX_MAGIC:
+      SetLabelFont(this->label, 27, 12);
+      break;
+    case TEXT_FONT_STYLE_RIX_JJANGU:
+      SetLabelFont(this->label, 28, 12);
+      break;
+    default:
+      SetLabelFont(this->label, 0, 12);
+      break;
+    }
+    this->label->SetTextFitted(fitted);
+    this->Invalidate();
+    break;
+  }
+
+  case UM_SETNAID:
+    this->ownerAid = a;
+    break;
+
+  default:
+    return UIWindow::SendMsg(sender, message, a, b, c, d);
+  }
+
+  return 0;
+}
+
+#include "UI/Guild/UIGuildHelperWnd.h"
+#include "Contents/Skin/SkinMgr.h"
+#include "UI/Edit/UIEditCtrl.h"
+#include "Contents/Guild/GuildTip.h"
+#include "UI/Text/UITextViewer.h"
+
+// OFFSET: 0x0095DB20
+// FUNCTION: fn_13071
+void UIGuildHelperWnd::Paint() {
+  this->DrawTitleBar(true, LookupMessage(MSI_GUILD_HELPER), 0);
+  this->DrawPanelBackground(17, 0, "");
+  this->DrawButtonBar(2, 0, 1);
+  this->DrawTextAt(15, 32, LookupMessage(MSI_NO_GUILD_CURRENTLY_PARTICIPATED_IN), 0, 0, 12, 0, 0, 0);
+}
+
+// OFFSET: 0x0095D5C0
+// FUNCTION: fn_13069
+void UICreateGuildWnd::Paint() {
+  this->DrawPanelBackground(17, 0, "");
+  this->DrawButtonBar(2, 0, 1);
+  const auto drawPrompt = [this](int titleId, int promptId) {
+    const char* title = LookupMessage(titleId);
+    this->DrawTitleBar(true, title, 0);
+    const char* prompt = LookupMessage(promptId);
+    this->DrawTextAt(16, 23, prompt, 0, 0, 12, 0, 0, 0);
+  };
+  if (this->m_mode == 0) {
+    drawPrompt(MSI_CREATE_GUILD, MIS_PUT_GUILD_NAME_IN);
+  } else {
+    drawPrompt(MSI_GUILD_DISBAND, MSI_PUT_DISBAND_GUILDNAME);
+  }
+}
+
+// OFFSET: 0x0095F420
+// FUNCTION: fn_13078
+void UIGuildTipWnd::Paint() {
+  this->DrawTitleBar(true, LookupMessage(MIS_GUILD_TIP), 0);
+  this->DrawPanelBackground(17, 0, "");
+  this->DrawButtonBar(2, 0, 1);
+}
+
+// OFFSET: 0x0095E310
+// FUNCTION: fn_13073
+void UIGuildLeaveReasonDescWnd::Paint() {
+  this->DrawBorder(0, 0, 0, 0);
+}
+
+// OFFSET: 0x00958070
+// FUNCTION: fn_13055
+void UICreateGuildWnd::OnCreate(int, int) {
+  this->m_nameEdit = new UIEditCtrl();
+  this->m_nameEdit->SetSize(124, 20);
+  this->m_nameEdit->Move(13, 42);
+  this->m_nameEdit->maximum = 23;
+  this->m_nameEdit->Background(230, 230, 230);
+  this->AddChild(this->m_nameEdit);
+
+  {
+    const std::string prefix("유저인터페이스\\");
+    int positions[2][2] = {{this->geometry.width - 92, this->geometry.height - 24}, {this->geometry.width - 46, this->geometry.height - 24}};
+    const char* names[2][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}};
+    int ids[2] = {ID_OK, ID_CANCEL};
+    for (unsigned int i = 0; i < 2; ++i) {
+      UIBitmapButton* button = new UIBitmapButton();
+      button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+      button->SetSize(button->BitmapWidth(), button->BitmapHeight());
+      button->Move(positions[i][0], positions[i][1]);
+      button->SetId(ids[i]);
+      this->AddChild(button);
+    }
+  }
+
+  g_windowMgr.SetFocus(this->m_nameEdit);
+  this->m_message0 = ID_OK;
+}
+
+// OFFSET: 0x00958990
+// FUNCTION: fn_13058
+void UIGuildHelperWnd::OnCreate(int width, int height) {
+  const std::string prefix("유저인터페이스\\guild_helper\\");
+  const char* names[3][3] = {
+    {"btn_help", "btn_help_a", "btn_help_b"}, {"create_guild", "create_guild_a", "create_guild_b"}, {"btn_ok", "btn_ok_a", "btn_ok_b"}
+  };
+  const int ids[3] = {ID_HELP, ID_CREATE_GUILD, ID_OK};
+
+  for (unsigned int i = 0; i < 3; ++i) {
+    this->m_button = new UIBitmapButton();
+    this->m_button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+    this->m_button->SetSize(this->m_button->BitmapWidth(), this->m_button->BitmapHeight());
+    if (static_cast<int>(i) < 2) {
+      this->m_button->Move(i * 62 + 8, height - 24);
+    } else {
+      this->m_button->Move(width - 52, height - 24);
+    }
+    this->m_button->SetId(ids[i]);
+    this->AddChild(this->m_button);
+  }
+}
+
+// OFFSET: 0x009597E0
+// FUNCTION: fn_13060
+void UIGuildLeaveReasonDescWnd::OnCreate(int, int) {
+  this->m_reasonEdit = new UIEditCtrl();
+  this->m_reasonEdit->SetSize(this->geometry.width - 32, 16);
+  this->m_reasonEdit->Move(15, 22);
+  this->m_reasonEdit->maximum = 39;
+  this->m_reasonEdit->Background(232, 232, 232);
+  this->m_reasonEdit->SetText("");
+  this->AddChild(this->m_reasonEdit);
+
+  g_windowMgr.SetFocus(this->m_reasonEdit);
+
+  this->m_reasonText = new UIStaticText();
+  this->m_reasonText->SetSize(this->geometry.width - 30, 15);
+  this->m_reasonText->Move(15, 6);
+  this->m_reasonText->SetText(LookupMessage(MSI_PLEASE_INPUT_WHY_LEAVING), 0);
+  this->AddChild(this->m_reasonText);
+
+  {
+    const std::string prefix("유저인터페이스\\");
+    int positions[2][2] = {{this->geometry.width - 101, this->geometry.height - 32}, {this->geometry.width - 55, this->geometry.height - 32}};
+    const char* names[2][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}};
+    int ids[2] = {ID_OK, ID_CANCEL};
+
+    for (int i = 0; i < 2; ++i) {
+      UIBitmapButton* button = new UIBitmapButton();
+      button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+      button->SetSize(button->BitmapWidth(), button->BitmapHeight());
+      button->Move(positions[i][0], positions[i][1]);
+      button->SetId(ids[i]);
+      this->AddChild(button);
+    }
+  }
+
+  this->m_message0 = ID_OK;
+}
+
+// OFFSET: 0x0095CCD0
+// FUNCTION: fn_13065
+void UIGuildTipWnd::OnCreate(int width, int height) {
+  this->m_textViewer = new UITextViewer();
+  this->m_textViewer->Configure(10, 22, width - 15, height - 55, 0);
+
+  unsigned int red;
+  unsigned int green;
+  unsigned int blue;
+  g_skinInfo.PaletteChannels(2, 2, red, green, blue);
+  UITextViewer* viewer = this->m_textViewer;
+  const COLORREF color = RGB(red, green, blue);
+  viewer->SetBackgroundColor(color | 0xFF000000);
+  this->AddChild(this->m_textViewer);
+
+  bool needsLoad = !g_guildTip.m_bTryLoading;
+  if (needsLoad) {
+    g_guildTip.Load();
+  }
+
+  if (g_guildTip.m_tipList.size() != 0) {
+    std::vector<StringList> tipList = g_guildTip.GetTipList();
+    for (auto tipIt = tipList.begin(); tipIt != tipList.end(); ++tipIt) {
+      const auto& tip = *tipIt;
+      for (unsigned int i = 0; i < tip.size(); ++i) {
+        this->m_textViewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(tip[i].c_str()), 50, 0, 0);
+      }
+    }
+  }
+
+  const std::string prefix("유저인터페이스\\");
+  this->m_closeButton = new UIBitmapButton();
+  this->m_closeButton->SetBitmap((prefix + "btn_close" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  this->m_closeButton->SetBitmap((prefix + "btn_close_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  this->m_closeButton->SetBitmap((prefix + "btn_close_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+  this->m_closeButton->SetSize(this->m_closeButton->BitmapWidth(), this->m_closeButton->BitmapHeight());
+  this->m_closeButton->Move(width - 50, height - 24);
+  this->m_closeButton->SetId(ID_CLOSE);
+  this->AddChild(this->m_closeButton);
+}
+

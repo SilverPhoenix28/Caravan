@@ -8,14 +8,7 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Render/Primitives/RenderPrimitive.h"
 #include "Render/Renderer.h"
-#include "Render/Primitives/TextureQuad.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <algorithm>
-#include <cstdint>
-#include <cstdlib>
 
 // OFFSET: 0x00B41DE0
 // FUNCTION: fn_46006
@@ -25,7 +18,7 @@ CBash::CBash() : CEffect(EF_BASH), screenX(0.0f), screenY(0.0f) {
 
 // OFFSET: 0x00B41EA0
 // FUNCTION: fn_46007
-__declspec(noinline) CBash::~CBash() {
+CBash::~CBash() {
 }
 
 // OFFSET: 0x00B42270
@@ -46,7 +39,7 @@ void CBash::Close() {
 
 // OFFSET: 0x00B41FA0
 // FUNCTION: fn_45934
-__forceinline void CBash::CreateRays() {
+inline void CBash::CreateRays() {
   const int fadeFrame = this->effectLifetime - 10;
   const vector3d* origin = &this->positionVector;
   for (int index = 0; index < 10; ++index) {
@@ -69,7 +62,7 @@ __forceinline void CBash::CreateRays() {
 
 // OFFSET: 0x00B42090
 // FUNCTION: fn_45935
-__forceinline void CBash::CreateSparks() {
+inline void CBash::CreateSparks() {
   int count = 20;
   if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
     count = 10;
@@ -130,7 +123,7 @@ void CBash::UpdateRay(CParticle* particle) {
     step = static_cast<float>(-(alpha / (this->effectLifetime - this->frame)));
   }
 
-  alpha = static_cast<int>(static_cast<float>(alpha) + step);
+  alpha = static_cast<int>(alpha + step);
   if (alpha < 0.0f) {
     alpha = 0;
   }
@@ -157,7 +150,7 @@ void CBash::UpdateSpark(CParticle* particle) {
     step = static_cast<float>(-(oldAlpha / (this->effectLifetime - this->frame)));
   }
 
-  int alpha = static_cast<int>(static_cast<float>(oldAlpha) + step);
+  int alpha = static_cast<int>(oldAlpha + step);
   if (static_cast<float>(alpha) < 0.0f) {
     alpha = 0;
   }
@@ -187,7 +180,7 @@ void CBash::OnProcess() {
 
 // OFFSET: 0x00B42870
 // FUNCTION: fn_45938
-__forceinline void CBash::RenderRay(CParticle* particle) {
+inline void CBash::RenderRay(CParticle* particle) {
   const int angle = static_cast<int>(particle->angle);
   const float cosine = g_cosTable[angle];
   const float sine = g_sinTable[angle];
@@ -236,7 +229,7 @@ __forceinline void CBash::RenderRay(CParticle* particle) {
 
 // OFFSET: 0x00B42A60
 // FUNCTION: fn_45939
-__forceinline void CBash::RenderSpark(CParticle* particle) {
+inline void CBash::RenderSpark(CParticle* particle) {
   const float angle = particle->animationValues[0];
   const float width = particle->animationValues[3];
   const float radius = particle->animationValues[4];
@@ -249,7 +242,7 @@ __forceinline void CBash::RenderSpark(CParticle* particle) {
   const std::uint32_t color = ((static_cast<std::uint32_t>(particle->alpha) << 8 | particle->red) << 8 | particle->green) << 8 | particle->blue;
 
   RenderPrimitive& primitive = particle->primitive;
-  RenderVertex* vertices = primitive.quad;
+  auto& vertices = primitive.quad;
   vertices[0].x = this->screenX;
   vertices[0].y = this->screenY;
   vertices[0].z = 0.000001f;

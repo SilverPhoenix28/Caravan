@@ -1,35 +1,30 @@
 #include "Contents/Actors/Pc.h"
-#include "Render/Primitives/RenderQueues.h"
 #include "UI/GameSettings/TalkType.h"
 #include "Contents/Effects/Particles/EZ2STREffect.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/Actors/RenderObject.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Effects/Core/EffectLists.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Skills/ClientSkills.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Contents/World/World.h"
-#include "Render/Renderer.h"
 #include "Render/Projection/ScreenGeometry.h"
 #include "Render/Projection/ScreenRectangle.h"
-#include "Render/Primitives/TextureQuad.h"
 #include "Script/LuaScript.h"
-#include "Utility/Math/AffineMatrix.h"
 #include "Utility/Text/FormatString.h"
-#include <cmath>
-#include <cstdlib>
-#include <string>
 
 // OFFSET: 0x00B51810
 // FUNCTION: fn_19030
 CEZ2STREffect::CEZ2STREffect()
     : CEffect(EF_NONE), particle(nullptr), name("빨간포션.str"), fadePulse(0), overlayColor(0), followCamera(0), cameraAngle(0.0), jobScaled(0) {
+}
+
+// OFFSET: 0x00B51950
+// FUNCTION: fn_51207
+CEZ2STREffect::~CEZ2STREffect() {
 }
 
 // OFFSET: 0x00B51D60
@@ -158,13 +153,13 @@ int GetHatEffectOffsetY(int id, CGameActor* actor) {
     offset -= 8;
     break;
   case EF_NPC_GATE_SKYBLUE:
-    offset = height + (-8);
+    offset = height - 8;
     break;
   case EF_FSTONE:
     offset -= 7;
     break;
   case EF_CHAIN_REACTION_SHOT:
-    offset = height + (-7);
+    offset = height - 7;
     break;
   case EF_QSCARABA:
     offset -= 5;
@@ -191,7 +186,7 @@ int GetHatEffectOffsetY(int id, CGameActor* actor) {
     offset -= 5;
     break;
   case EF_ABYSS_DAGGER_HIT_2:
-    offset = height + (-5);
+    offset = height - 5;
     break;
   case EF_FRESHSHRIMP:
   case EF_SU_TUNABELLY:
@@ -203,7 +198,7 @@ int GetHatEffectOffsetY(int id, CGameActor* actor) {
   case EF_SU_BUNCHOFSHRIMP:
   case EF_STRATUM_TREMOR:
   case EF_STRATUM_TREMOR_BOTTOM:
-    offset = height + (-8);
+    offset = height - 8;
     break;
   case EF_SU_CHATTERING:
   case EF_SU_POWEROFFLOCK:
@@ -270,7 +265,7 @@ int GetHatEffectOffsetY(int id, CGameActor* actor) {
     offset -= 6;
     break;
   case EF_OVERSLASH_HIT:
-    offset = height + (-6);
+    offset = height - 6;
     break;
   case EF_WE_ONEFOREVER:
     offset -= 4;
@@ -369,7 +364,7 @@ int GetHatEffectOffsetY(int id, CGameActor* actor) {
     offset -= 4;
     break;
   case EF_BLAST_FORGE_HIT:
-    offset = height + (-4);
+    offset = height - 4;
     break;
   case EF_FALLING_STAR:
     offset -= 10;
@@ -378,10 +373,10 @@ int GetHatEffectOffsetY(int id, CGameActor* actor) {
     offset -= 10;
     break;
   case EF_SOUL_REVOLVE:
-    offset = height + (-10);
+    offset = height - 10;
     break;
   case EF_SOUL_GOLEM:
-    offset = height + (-16);
+    offset = height - 16;
     break;
   case EF_NEWMOON_KICK:
   case EF_FULLMOON_KICK:
@@ -398,7 +393,7 @@ int GetHatEffectOffsetY(int id, CGameActor* actor) {
   case EF_RED_WAVE_1:
   case EF_RED_WAVE_2:
   case EF_RED_WAVE_3:
-    offset = height + (-6);
+    offset = height - 6;
     break;
   case EF_TETRA_VORTEX_CAST:
     offset -= 2;
@@ -425,7 +420,7 @@ int GetHatEffectOffsetY(int id, CGameActor* actor) {
     offset -= 2;
     break;
   case EF_THE_W_PROTECTION_REUSE:
-    offset = height + (-2);
+    offset = height - 2;
     break;
   case EF_ELEMENTAL_BUSTER_FIRE_REUSE:
     offset -= 2;
@@ -437,7 +432,7 @@ int GetHatEffectOffsetY(int id, CGameActor* actor) {
   case EF_TETRA_VORTEX_BALL_2:
   case EF_TETRA_VORTEX_BALL_3:
   case EF_TETRA_VORTEX_BALL_4:
-    offset = height + (-10);
+    offset = height - 10;
     break;
   case EF_TETRA_VORTEX_FIRE_EXP:
   case EF_TETRA_VORTEX_WATER_EXP:
@@ -696,7 +691,7 @@ int GetHatEffectOffsetY(int id, CGameActor* actor) {
   case EF_STATE_CRYSTALLIZATION:
   case EF_STATE_DEADLYPOISON:
   case EF_SERVANT_SIGN_BOTTOM:
-    offset = height + (-2);
+    offset = height - 2;
     break;
   case EF_NEW_ARMSCANNON_01_UP:
   case EF_NEW_ARMSCANNON_01_DOWN:
@@ -1643,6 +1638,15 @@ void CEZ2STREffect::Close() {
   FreeParticle(this->particle);
 }
 
+// OFFSET: 0x00B51A30
+// FUNCTION: fn_52181
+void CEZ2STREffect::SetScreenShift(float x, float y) {
+  if (CEZ2STRParticle* particle = this->particle) {
+    particle->m_screenShiftX = x;
+    particle->m_screenShiftY = y;
+  }
+}
+
 // OFFSET: 0x00B51CD0
 // FUNCTION: fn_19034
 vector3d CEZ2STREffect::GetWindowOffset() {
@@ -1669,7 +1673,7 @@ bool CEZ2STREffect::IsVisible() {
     return false;
   }
 
-  if (actor->hpGaugeFlags > 0) {
+  if (actor->isBoss > 0) {
     return actor->EffectVisible();
   }
 
@@ -5408,7 +5412,7 @@ void CEZ2STREffect::InitParticle(CEZ2STRParticle* particle, int id) {
 
 // OFFSET: 0x00B663D0
 // FUNCTION: fn_46000
-__forceinline void CEZ2STREffect::UpdateCameraAngle() {
+void CEZ2STREffect::UpdateCameraAngle() {
   if (this->particle) {
     double yaw = g_modeMgr.GetGameMode()->camera->camera.yaw;
     if (yaw != this->cameraAngle) {
@@ -5427,7 +5431,7 @@ __forceinline void CEZ2STREffect::UpdateCameraAngle() {
 
 // OFFSET: 0x00B66140
 // FUNCTION: fn_45998
-__forceinline void CEZ2STREffect::ProcessParticle(CEZ2STRParticle* particle) {
+void CEZ2STREffect::ProcessParticle(CEZ2STRParticle* particle) {
   if (particle) {
     if (this->ApplyHeadOffset(particle) || this->id == EF_NEW_RANGEDATTACK) {
       particle->Process(0.0f, 0.0f, 0.0f);
@@ -5445,9 +5449,7 @@ void CEZ2STREffect::OnProcess() {
   }
 
   CEZ2STRParticle* target = this->particle;
-  target->position.x = this->position[0];
-  target->position.y = this->position[1];
-  target->position.z = this->position[2];
+  target->position = this->positionVector;
 
   this->ProcessParticle(this->particle);
 
@@ -5480,10 +5482,9 @@ void CEZ2STREffect::OnProcess() {
     CEZ2STRParticle* particle = this->particle;
     float extent[2];
     const float* shift = actor->GetExtent(extent);
-    const float shiftX = factor * shift[0];
-    const float shiftY = factor * shift[1];
-    particle->m_shiftY = shiftY;
-    particle->m_shiftX = shiftX;
+    const float scaled[2] = {factor * shift[0], factor * shift[1]};
+    particle->m_shiftX = scaled[0];
+    particle->m_shiftY = scaled[1];
   }
 
   this->particle->m_lift = actor->hover.offset;
@@ -5491,11 +5492,12 @@ void CEZ2STREffect::OnProcess() {
 
 // OFFSET: 0x00B662C0
 // FUNCTION: fn_45999
-__forceinline void CEZ2STREffect::RenderParticle(CEZ2STRParticle* particle) {
+void CEZ2STREffect::RenderParticle(CEZ2STRParticle* particle) {
   if (!particle) {
     return;
   }
 
+  bool overlayVisible = true;
   switch (this->id) {
   case EF_GRADE_ENCHANT_INTRO:
   case EF_UI_ENCHANT_INTRO_YELLOW:
@@ -5514,16 +5516,18 @@ __forceinline void CEZ2STREffect::RenderParticle(CEZ2STRParticle* particle) {
     this->overlayColor += 0x10000000;
     break;
   default:
-    goto draw;
+    overlayVisible = false;
+    break;
   }
 
-  if (this->overlayColor >= 0xAA000000u) {
-    this->overlayColor = 0xAA000000u;
+  if (overlayVisible) {
+    if (this->overlayColor >= 0xAA000000u) {
+      this->overlayColor = 0xAA000000u;
+    }
+
+    DrawBlendedRectangle(0, 0, g_renderer->viewport.width, g_renderer->viewport.height, this->overlayColor);
   }
 
-  DrawBlendedRectangle(0, 0, g_renderer->viewport.width, g_renderer->viewport.height, this->overlayColor);
-
-draw:
   particle->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
 }
 
@@ -5535,15 +5539,15 @@ void CEZ2STREffect::Render() {
 
 // OFFSET: 0x00B66460
 // FUNCTION: fn_19046
-void CEZ2STREffect::SetRenderFunc(ParticleSubmit argument) {
-  this->particle->submit = argument;
+void CEZ2STREffect::SetRenderFunc(ParticleSubmit submit) {
+  this->particle->submit = submit;
 }
 
 // OFFSET: 0x00B66480
 // FUNCTION: fn_19047
-void CEZ2STREffect::SetAlpha(float argument) {
+void CEZ2STREffect::SetAlpha(float alpha) {
   if (this->particle) {
-    this->particle->m_alpha = argument;
+    this->particle->m_alpha = alpha;
   }
 }
 
@@ -5598,39 +5602,39 @@ void CEZ2STREffect::SetWindowOffset(vector3d offset, int attachToWindow, int win
 
 // OFFSET: 0x00B665B0
 // FUNCTION: fn_19050
-void CEZ2STREffect::SetFlags(int argument) {
-  this->particle->flags = argument;
+void CEZ2STREffect::SetFlags(int flags) {
+  this->particle->flags = flags;
 }
 
 // OFFSET: 0x00B665D0
 // FUNCTION: fn_19051
-void CEZ2STREffect::SetRepeat(int argument) {
+void CEZ2STREffect::SetRepeat(int repeat) {
   if (this->particle) {
-    this->particle->m_repeat = argument - 1;
+    this->particle->m_repeat = repeat - 1;
   }
 }
 
 // OFFSET: 0x00B665F0
 // FUNCTION: fn_19052
-void CEZ2STREffect::SetLifeTime(int argument) {
+void CEZ2STREffect::SetLifeTime(int lifeTime) {
   if (this->particle) {
-    this->particle->m_lifeTime = argument;
+    this->particle->m_lifeTime = lifeTime;
   }
 }
 
 // OFFSET: 0x00B66610
 // FUNCTION: fn_19053
-void CEZ2STREffect::SetAngle(float argument) {
+void CEZ2STREffect::SetAngle(float angle) {
   if (this->particle) {
-    this->particle->m_angle = argument;
+    this->particle->m_angle = angle;
   }
 }
 
 // OFFSET: 0x00B66630
 // FUNCTION: fn_19054
-void CEZ2STREffect::SetScale(float argument) {
+void CEZ2STREffect::SetScale(float scale) {
   if (this->particle) {
-    this->particle->m_scale = argument;
+    this->particle->m_scale = scale;
   }
 }
 
@@ -5644,16 +5648,16 @@ void CEZ2STREffect::AdvanceFrame(float speed) {
 
 // OFFSET: 0x00B66680
 // FUNCTION: fn_19056
-void CEZ2STREffect::SetDelay(int argument) {
+void CEZ2STREffect::SetDelay(int delay) {
   if (this->particle) {
-    this->particle->m_delay = argument;
+    this->particle->m_delay = delay;
   }
 }
 
 // OFFSET: 0x00B666A0
 // FUNCTION: fn_19057
-void CEZ2STREffect::SetResource(std::intptr_t argument) {
-  this->name = reinterpret_cast<const char*>(argument);
+void CEZ2STREffect::SetResource(const char* name) {
+  this->name = name;
   FreeParticle(this->particle);
   this->Open();
 }
@@ -6128,7 +6132,7 @@ void CEZ2STREffect::InitEvents() {
 
   case EF_DEADLY_PROJECTION_HIT: {
     CGameActor* actor = static_cast<CGameActor*>(FindRenderObject(this->actor));
-    if (actor && actor->bodyState == OPT1_NONE && actor->effectState == OPT2_NONE) {
+    if (actor && actor->bodyState == OPT1_NONE && actor->healthState == OPT2_NONE) {
       this->AddEvent(EFFECT_EVENT_SOUND, "effect\\AG_DEADLY_PROJECTION.wav", 0, 0);
     }
     break;

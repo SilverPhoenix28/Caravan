@@ -5,11 +5,6 @@
 #include "UI/Lists/UIScrollWnd.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <string>
-#include <vector>
-
 enum RenewQuestRowId : int {
   RENEWQUEST_ROW_1 = 389,
   RENEWQUEST_ROW_2 = 390,
@@ -32,18 +27,15 @@ class UITab;
 
 class UINpcSprWnd : public UIWindow {
 public:
-  __declspec(noinline) UINpcSprWnd();
-  // INLINED
-  ~UINpcSprWnd() override {
-    this->m_mapName.clear();
-  }
+  UINpcSprWnd();
+  ~UINpcSprWnd() override;
   void Paint() override;
   void ResetCursor(int x, int y) override;
   void OnLBtnUp(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 
   void SetSprite(int width, int height, std::string name);
-  __declspec(noinline) void SetDestination(std::string mapName, int x, int y);
+  void SetDestination(std::string mapName, int x, int y);
 
   /* 007C */ std::string m_mapName;
   /* 0094 */ CActRes* m_action;
@@ -54,7 +46,9 @@ public:
 
 class UIOngoingQuestScrollWnd : public UIScrollWnd {
 public:
-  __declspec(noinline) UIOngoingQuestScrollWnd(int width, int height);
+  UIOngoingQuestScrollWnd(int width, int height);
+  ~UIOngoingQuestScrollWnd() override;
+  void Create(int width, int height);
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnWheel(int delta) override;
@@ -63,17 +57,18 @@ public:
               std::intptr_t argument4) override;
 
   void RefreshHuntTexts();
-  void SetQuest(unsigned int questId);
+  void SetQuest(unsigned long questId);
 
   /* 00B0 */ std::vector<UIStaticText*> m_huntTexts;
-  /* 00BC */ unsigned int m_questId;
+  /* 00BC */ unsigned long m_questId;
   /* 00C0 */ int m_lineHeight;
 };
 
 class UIRecommededQuestScrollWnd : public UIScrollWnd {
 public:
-  __declspec(noinline) UIRecommededQuestScrollWnd(int width, int height);
+  UIRecommededQuestScrollWnd(int width, int height);
   ~UIRecommededQuestScrollWnd() override;
+  void Create(int width, int height);
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnWheel(int delta) override;
@@ -81,15 +76,16 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3,
               std::intptr_t argument4) override;
 
-  void SetQuest(unsigned int questId);
+  void SetQuest(unsigned long questId);
 
   /* 00B0 */ int m_questId;
-  /* 00B4 */ int unknown_00B4;
+  /* 00B4 */ int m_lineHeight;
 };
 
 class UIRenewDetailQuestInfoWnd : public UIFrameWnd {
 public:
   UIRenewDetailQuestInfoWnd();
+  ~UIRenewDetailQuestInfoWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
@@ -97,12 +93,12 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3,
               std::intptr_t argument4) override;
 
-  void SetQuest(unsigned int questId, bool recommended);
+  void SetQuest(unsigned long questId, bool recommended);
 
   /* 00B4 */ UIOngoingQuestScrollWnd* m_ongoingWnd;
   /* 00B8 */ UIRecommededQuestScrollWnd* m_recommendedWnd;
   /* 00BC */ UIBitmapButton* m_closeButton;
-  /* 00C0 */ unsigned int m_questId;
+  /* 00C0 */ unsigned long m_questId;
   /* 00C4 */ std::string m_timeText;
   /* 00DC */ std::string m_imageName;
   /* 00F4 */ bool m_recommended;
@@ -110,7 +106,8 @@ public:
 
 class UIRenewQuestScrollBar : public UIScrollBar {
 public:
-  __declspec(noinline) UIRenewQuestScrollBar();
+  UIRenewQuestScrollBar();
+  ~UIRenewQuestScrollBar() override;
   // INLINED
   explicit UIRenewQuestScrollBar(int) : UIScrollBar() {
     this->arrowLength = 3;
@@ -128,6 +125,7 @@ struct RenewQuestRowControls {
 class UIRenewQuestWnd : public UIFrameWnd {
 public:
   UIRenewQuestWnd();
+  ~UIRenewQuestWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
@@ -137,7 +135,8 @@ public:
               std::intptr_t argument4) override;
   void RefreshRows();
   void UpdateScroll();
-  void RefreshQuestLists(int type, unsigned int questId);
+  void RefreshQuestLists(int type, unsigned long questId);
+  bool RowAt(int x, int y, unsigned int& row);
 
   /* 00B4 */ UITab* m_tabs;
   /* 00B8 */ UIRenewQuestScrollBar* m_scrollBar;
@@ -149,7 +148,7 @@ public:
   /* 0138 */ int m_selected;
   /* 013C */ bool m_scrollable;
   /* 0140 */ int m_pressed;
-  /* 0144 */ std::vector<unsigned int> m_questIds[4];
+  /* 0144 */ std::vector<unsigned long> m_questIds[4];
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

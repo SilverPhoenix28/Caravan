@@ -1,8 +1,5 @@
 #include "Utility/Hash/SHA3.h"
 
-#include <cstring>
-#include <utility>
-
 // GLOBAL: gl_24554
 const std::uint64_t sha3RoundConstants[24] = {0x0000000000000001ULL, 0x0000000000008082ULL, 0x800000000000808AULL, 0x8000000080008000ULL, 0x000000000000808BULL,
                                               0x0000000080000001ULL, 0x8000000080008081ULL, 0x8000000000008009ULL, 0x000000000000008AULL, 0x0000000000000088ULL,
@@ -33,6 +30,22 @@ namespace {
 // FUNCTION: fn_46756
 SHA3::SHA3(int bits) : blockSize(200 - 2 * (bits / 8)), digestBits(bits) {
   this->Reset();
+}
+
+// OFFSET: 0x0061B5E0
+// FUNCTION: fn_51824
+std::string SHA3::operator()(const std::string& text) {
+  this->Reset();
+  this->Add(reinterpret_cast<const unsigned char*>(text.c_str()), text.size());
+  return this->GetHash();
+}
+
+// OFFSET: 0x0061B690
+// FUNCTION: fn_51827
+std::string SHA3::operator()(const unsigned char* data, unsigned int length) {
+  this->Reset();
+  this->Add(data, length);
+  return this->GetHash();
 }
 
 // OFFSET: 0x0061B740

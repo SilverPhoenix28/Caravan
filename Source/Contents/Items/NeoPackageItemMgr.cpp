@@ -3,10 +3,7 @@
 #include "Contents/Items/SelectPackageItemMgr.h"
 #include "Script/LuaInstance.h"
 extern "C" {
-#include <lua.h>
 }
-#include <cstdlib>
-#include <windows.h>
 
 // GLOBAL: gl_24959
 template <>
@@ -18,6 +15,12 @@ namespace NEO_PACKAGEITEM {
 // FUNCTION: fn_06518
 CNeoPackageItemMgr::CNeoPackageItemMgr() {
 }
+
+// OFFSET: 0x006D1CA0
+// FUNCTION: fn_49344
+// OFFSET: 0x006D1D80
+// FUNCTION: fn_06522
+CNeoPackageItemMgr::~CNeoPackageItemMgr() = default;
 
 // OFFSET: 0x006D1680
 // FUNCTION: fn_06519
@@ -51,7 +54,7 @@ inline int CNeoPackageItemMgr::ResolvePackageId(int itemId) {
 
 // OFFSET: 0x006D2140
 // FUNCTION: fn_06524
-__declspec(noinline) std::optional<std::map<int, PackageGroup>*> CNeoPackageItemMgr::FindPackage(int itemId) {
+std::optional<std::map<int, PackageGroup>*> CNeoPackageItemMgr::FindPackage(int itemId) {
   int packageId = this->ResolvePackageId(itemId);
 
   return FindGroups(this->m_packages, packageId);
@@ -101,7 +104,7 @@ bool CNeoPackageItemMgr::LoadScript() {
 
 // OFFSET: 0x006D24B0
 // FUNCTION: fn_06526
-__declspec(noinline) bool CNeoPackageItemMgr::HasPackage(int itemId) {
+bool CNeoPackageItemMgr::HasPackage(int itemId) {
   const auto end = this->m_packages.end();
   int packageId = this->ResolvePackageId(itemId);
 
@@ -146,11 +149,7 @@ int CNeoPackageItemMgr::LuaInsertPackage(lua_State* state) {
   const double itemId = lua_tonumber(state, 3);
   const std::string name = lua_tostring(state, 4);
   const int probability = static_cast<int>(lua_tonumber(state, 5));
-  if (!CNeoPackageItemMgr::s_instance) {
-    CNeoPackageItemMgr::s_instance = new (std::nothrow) CNeoPackageItemMgr;
-  }
-
-  CNeoPackageItemMgr* packageItemMgr = CNeoPackageItemMgr::s_instance;
+  CNeoPackageItemMgr* packageItemMgr = CNeoPackageItemMgr::GetInstance();
   packageItemMgr->InsertPackage(packageId, static_cast<int>(groupId), static_cast<int>(itemId), name, probability);
   lua_pushboolean(state, 1);
   lua_pushstring(state, "good");

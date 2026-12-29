@@ -1,12 +1,8 @@
-#include "Contents/Store/MCStoreInfoBackup.h"
 #include "Client/Session/Session.h"
 #include "Network/TextEncoding.h"
 #include "UI/Shop/UIMerchantShopMakeWnd.h"
 #include "UI/Window/UIWindowMgr.h"
 
-#include <cstddef>
-#include <cstdlib>
-#include <cstring>
 #include <json/value.h>
 
 // OFFSET: 0x00605E80
@@ -53,7 +49,7 @@ void CMCStoreInfoBackup::ImportData(Json::Value& data) {
       item.options[index].parameter = static_cast<unsigned char>((*option).get("Parm1", 0).asInt());
     }
 
-    item.price = static_cast<std::uint32_t>((*entry).get("Price", 0).asInt());
+    item.price = (*entry).get("Price", 0).asInt();
     this->AppendItem(item);
   }
 
@@ -97,7 +93,7 @@ void CMCStoreInfoBackup::ExportData(Json::Value& data) const {
     }
 
     value["RandomOptionList"] = options;
-    value["Price"] = static_cast<int>(item.price);
+    value["Price"] = item.price;
     values.append(value);
   }
 

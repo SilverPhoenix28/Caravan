@@ -5,10 +5,7 @@
 #include "Render/Textures/TextureCache.h"
 #include "Resource/ResourceMgr.h"
 
-#include <algorithm>
 #include <format>
-#include <iterator>
-#include <string>
 
 // OFFSET: 0x0074D640
 // FUNCTION: fn_07894
@@ -82,7 +79,7 @@ bool CEZeffectRes::Load(const char* name) {
     file.Read(&clip.frameCount, sizeof(clip.frameCount));
 
     if (clip.frameCount > 0) {
-      clip.frames = static_cast<const EZeffectKeyFrame*>(file.ReadPtr(124u * static_cast<unsigned>(clip.frameCount)));
+      clip.frames = static_cast<const EZeffectKeyFrame*>(file.ReadPtr(clip.frameCount * sizeof(EZeffectKeyFrame)));
     }
   }
 
@@ -152,5 +149,7 @@ CEZeffectRes::CEZeffectRes(const char* extension, const char* prefix) {
   ResourceMgr::Instance().Register(extension, prefix, this);
 }
 
+// OFFSET: 0x0044C8A0
+// FUNCTION: fn_49157
 // GLOBAL: gl_25555
 CEZeffectRes g_strPrototype("str", "texture\\effect\\");

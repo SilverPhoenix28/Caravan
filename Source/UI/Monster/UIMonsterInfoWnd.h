@@ -3,9 +3,7 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-#include <string>
-
+#pragma pack(push, 1)
 struct MonsterInfo {
   /* 0000 */ short packetType;
   /* 0002 */ short job;
@@ -18,10 +16,12 @@ struct MonsterInfo {
   /* 0012 */ short element;
   /* 0014 */ unsigned char resistances[9];
 };
+#pragma pack(pop)
 
 class UIMonsterInfoWnd : public UIFrameWnd {
 public:
   UIMonsterInfoWnd();
+  ~UIMonsterInfoWnd() override;
 
   void OnCreate(int width, int height) override;
   void OnMouseHover(int x, int y) override;
@@ -35,9 +35,8 @@ public:
   /* 00D8 */ std::string name;
 };
 
-
 #if defined(_WIN32) && !defined(_WIN64)
-static_assert(sizeof(MonsterInfo) == 32);
+static_assert(sizeof(MonsterInfo) == 29);
 #endif
 
 #endif

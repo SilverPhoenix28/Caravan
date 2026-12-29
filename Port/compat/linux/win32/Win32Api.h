@@ -75,6 +75,7 @@ BOOL SetPriorityClass(HANDLE process, DWORD priority);
 HANDLE CreateThread(LPSECURITY_ATTRIBUTES security, SIZE_T stackSize, LPTHREAD_START_ROUTINE start, LPVOID parameter,
                     DWORD flags, LPDWORD threadId);
 DWORD ResumeThread(HANDLE thread);
+DWORD SuspendThread(HANDLE thread);
 BOOL SetThreadPriority(HANDLE thread, int priority);
 BOOL GetExitCodeThread(HANDLE thread, LPDWORD code);
 void Sleep(DWORD milliseconds);
@@ -108,6 +109,7 @@ BOOL GetVersionExA(OSVERSIONINFOA* info);
 LANGID GetUserDefaultLangID();
 int MulDiv(int number, int numerator, int denominator);
 int lstrlenA(LPCSTR text);
+int lstrlenW(LPCWSTR text);
 int lstrcmpiA(LPCSTR a, LPCSTR b);
 LPSTR lstrcpynA(LPSTR dest, LPCSTR source, int length);
 BOOL IsDBCSLeadByte(BYTE byte);

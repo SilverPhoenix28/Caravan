@@ -1,14 +1,9 @@
 #ifndef RAGNAROK_SOURCE_UI_RODEX_UIRODEXCOMPOSEWND_H
 #define RAGNAROK_SOURCE_UI_RODEX_UIRODEXCOMPOSEWND_H
 
-#include "Contents/Items/ItemInfo.h"
 #include "UI/Edit/UIEditCtrl.h"
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Window/UIFrameWnd.h"
-
-#include <cstdint>
-#include <list>
-#include <string>
 
 class UIEditCtrl_Custom;
 class UIEditCtrl_Currency;
@@ -42,12 +37,14 @@ public:
   void OnRBtnDown(int x, int y) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
+  bool IsNumericText(const char* value);
   void InsertItemTag(const ITEM_INFO& item);
   void InsertSkillTag(int tagId);
   ITEM_INFO GetItemAtPoint(int x, int y);
   int MeasureText(const std::string& text, const unsigned& bytes);
+  void SetRecipientName(const char* name);
   void SetRecipient(int id, unsigned short job, unsigned short level, const char* name);
-  __declspec(noinline) std::int64_t GetZeny();
+  std::int64_t GetZeny();
 
   /* 00B4 */ UIEditCtrl_Custom* m_recipientEdit;
   /* 00B8 */ UIEditCtrl_Custom* m_confirmedRecipientEdit;

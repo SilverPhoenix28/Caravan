@@ -4,10 +4,6 @@
 #include "Contents/Actors/RenderObject.h"
 #include "UI/Window/UIWindow.h"
 
-#include <cstddef>
-#include <string>
-#include <vector>
-
 enum SignBoardType : int {
   SIGNBOARD_BITMAP = 1,
   SIGNBOARD_ICON = 2,
@@ -47,9 +43,11 @@ public:
   CIcon();
   ~CIcon() override;
   bool OnProcess() override;
-  void SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) override;
+  void
+  SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) override;
   void Render(std::intptr_t argument) override;
   void SetRenderInfo(const float* bounds, float x, float y) override;
+  virtual void SetOverrideColor();
   void Load(const std::string& name);
 };
 
@@ -60,7 +58,6 @@ public:
   bool OnProcess() override;
   void Render(std::intptr_t argument) override;
   void Create();
-  void SetOverrideColor();
   void SetBoard(const std::string& text, const std::string& color);
   void SetWindowImage(const std::string& name);
 
@@ -84,10 +81,15 @@ struct SignBoardInfo {
 class CSignBoardMgr {
 public:
   CSignBoardMgr();
-  ~CSignBoardMgr() { std::vector<SignBoardInfo>(this->m_entries).swap(this->m_entries); }
+  // OFFSET: 0x0081F920
+  // FUNCTION: fn_52473
+  ~CSignBoardMgr() { this->ShrinkEntries(); }
 
+  void Load();
   void Initialize();
   void LoadList();
+  void ApplyDefaults(const SignBoardInfo& defaults, SignBoardInfo& info);
+  void ShrinkEntries();
 
   /* 0000 */ bool initialized;
   /* 0004 */ std::vector<SignBoardInfo> m_entries;
@@ -96,7 +98,6 @@ public:
 extern CSignBoardMgr* s_signBoardMgr;
 bool CreateSignBoardMgr();
 void DestroySignBoardMgr();
-void __fastcall InitializeSignBoardManager(CSignBoardMgr* manager);
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CIcon) == 0x138);

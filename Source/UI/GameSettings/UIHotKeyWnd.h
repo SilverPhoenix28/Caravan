@@ -5,7 +5,6 @@
 #include "UI/Window/UIFrameWnd.h"
 
 #include <array>
-#include <cstdint>
 #include <map>
 
 class UIBalloonText;
@@ -34,7 +33,7 @@ public:
   };
 
   UIHotKeyWnd();
-  __declspec(noinline) ~UIHotKeyWnd() override;
+  ~UIHotKeyWnd() override;
   void OnCreate(int width, int height) override;
   void OnLBtnDown(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
@@ -50,6 +49,7 @@ public:
   bool AssignSelectedHotkey(int mode);
   int ValidateSpecialHotkeyMode(int mode);
   int CheckHotkeyConflict();
+  void EndRollingCutterOption(int skillId1, int skillId2);
 
   /* 00B4 */ int m_selectedRow;
   /* 00B8 */ int m_rowsPerPage;

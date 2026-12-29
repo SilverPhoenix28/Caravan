@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdint>
 #include <map>
 
 template <>
@@ -11,15 +10,20 @@ inline std::map<int, std::uint64_t>::_Mybase::~_Tree() noexcept {
   scary->_Erase_head(this->_Getal());
 }
 
-#include <string>
+struct ItemReformInfo;
+
+template <>
+// OFFSET: 0x005F9530
+// FUNCTION: fn_49484
+inline std::map<std::uint64_t, ItemReformInfo>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
 #include "Contents/Items/ItemReformMgr.h"
-#include <map>
-#include "Client/Application/ErrorDialog.h"
-#include "Contents/Items/ItemDBToIDMgr.h"
-#include "Utility/Text/FormatString.h"
-#include <new>
-#include <utility>
-#include <vector>
+
+// OFFSET: 0x005F9870
+// FUNCTION: fn_49383
+template std::map<int, unsigned __int64>::~map() noexcept;
 
 extern template std::string& std::string::insert(std::string::size_type, const char*, std::string::size_type);
 template <>
@@ -379,3 +383,4 @@ inline auto std::_Tree<std::_Tmap_traits<int,unsigned __int64,std::less<int>,std
 
   return _Newroot;
 }
+template std::basic_string<char>::~basic_string();

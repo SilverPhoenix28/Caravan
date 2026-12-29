@@ -3,8 +3,6 @@
 
 #include "UI/Dialogs/UIMessageBox.h"
 
-#include <string>
-
 class CBitmapRes;
 
 class UIPayConfirmWnd : public UIMessageBox {
@@ -12,6 +10,7 @@ public:
   // INLINED
   UIPayConfirmWnd() : UIMessageBox() {
   }
+  ~UIPayConfirmWnd() override;
 
   void Configure(const std::string& text, int itemId);
   void Paint() override;

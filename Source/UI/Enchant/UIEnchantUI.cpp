@@ -1,38 +1,104 @@
 #include "UI/Enchant/EnchantUI.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Session/Session.h"
 #include "Contents/Items/EnchantMgr.h"
-#include "Render/Renderer.h"
 #include "UI/Buttons/UIRadioButton.h"
-#include "UI/Lists/UIVScrollBar.h"
 #include "UI/Text/UITextViewerControl.h"
 #include "UI/Text/UIStaticTextControl.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "UI/Window/UIRegisterMgr.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
 #include "Utility/Cipher/Obfuscate.h"
 #include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
 #include <format>
-#include <iterator>
-#include <new>
-#include <vector>
+#include "UI/Window/WindowManagerWindows.h"
 
 // GLOBAL: gl_24882
 template <>
 CEnchantMgr* Singleton<CEnchantMgr>::s_instance = nullptr;
 
-namespace {
-// INLINED
-inline CEnchantMgr* EnchantManager() {
-  if (!Singleton<CEnchantMgr>::s_instance) {
-    Singleton<CEnchantMgr>::s_instance = new (std::nothrow) CEnchantMgr;
+// OFFSET: 0x00A02BC0
+// FUNCTION: fn_52417
+template <>
+void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::SelectItem(CUIListItem* item) {
+  if (this->layoutFlag) {
+    return;
   }
-
-  return Singleton<CEnchantMgr>::s_instance;
+  for (EnchantUI::CUIEnchantItem* other : this->items) {
+    if (item != other) {
+      other->SetSelected(0);
+    }
+  }
+  item->SetSelected(1);
+  if (item->index == this->selected && this->selectionFlag) {
+    return;
+  }
+  EnchantUI::CUIEnchantItem* selectedItem = dynamic_cast<EnchantUI::CUIEnchantItem*>(item);
+  if (!selectedItem) {
+    return;
+  }
+  this->selected = selectedItem->index;
+  if (this->onSelect && this->selected >= 0 && this->selected < this->data.size()) {
+    auto node = this->data.begin();
+    for (int count = this->selected; count > 0; --count) {
+      ++node;
+    }
+    this->onSelect(selectedItem, *node);
+  }
 }
+
+// OFFSET: 0x00A02CA0
+// FUNCTION: fn_52418
+template <>
+void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::SelectItem(CUIListItem* item) {
+  if (this->layoutFlag) {
+    return;
+  }
+  for (EnchantUI::CUITargetItem* other : this->items) {
+    if (item != other) {
+      other->SetSelected(0);
+    }
+  }
+  item->SetSelected(1);
+  if (item->index == this->selected && this->selectionFlag) {
+    return;
+  }
+  EnchantUI::CUITargetItem* selectedItem = dynamic_cast<EnchantUI::CUITargetItem*>(item);
+  if (!selectedItem) {
+    return;
+  }
+  this->selected = selectedItem->index;
+  if (this->onSelect && this->selected >= 0 && this->selected < this->data.size()) {
+    auto node = this->data.begin();
+    for (int count = this->selected; count > 0; --count) {
+      ++node;
+    }
+    this->onSelect(selectedItem, *node);
+  }
+}
+
+// OFFSET: 0x009F9A90
+// FUNCTION: fn_52331
+template <>
+std::optional<EnchantUI::CEnchantItemData*> CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::SelectedData() {
+  const int index = this->selected;
+  if (index < 0 || index >= this->data.size()) {
+    return std::nullopt;
+  }
+  auto node = this->data.begin();
+  std::advance(node, index);
+  return &*node;
+}
+
+// OFFSET: 0x009F9AE0
+// FUNCTION: fn_52333
+template <>
+std::optional<ITEM_INFO*> CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::SelectedData() {
+  const int index = this->selected;
+  if (index < 0 || index >= this->data.size()) {
+    return std::nullopt;
+  }
+  auto node = this->data.begin();
+  std::advance(node, index);
+  return &*node;
 }
 
 // OFFSET: 0x009F9B40
@@ -46,51 +112,19 @@ template <class T, class D> void CUIListBoxEx<T, D>::OnCreate(int width, int hei
   this->AddChild(this->scrollBar);
 }
 
-// OFFSET: 0x009F93D0
-// FUNCTION: fn_14806
+// OFFSET: 0x00A01F10
+// FUNCTION: fn_51771
 template <>
-EnchantUI::CUIEnchantItem* CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::CreateItem() {
-  EnchantUI::CUIEnchantItem* item = new EnchantUI::CUIEnchantItem();
-  item->SetSize(this->itemWidth, this->rowHeight);
-  item->Show(WINDOW_HIDDEN);
-  item->SetImageResources(this->normalImage, this->hoverImage, this->pressedImage, this->disabledImage);
-  item->SetOnHover([this](CUIListItem* listItem) {
-    for (EnchantUI::CUIEnchantItem* other : this->items) {
-      other->SetHighlighted(other == listItem);
-    }
-  });
-  item->SetOnPress([this](CUIListItem* listItem) {
-    if (this->layoutFlag) {
-      return;
-    }
-    for (EnchantUI::CUIEnchantItem* other : this->items) {
-      if (listItem != other) {
-        other->SetSelected(0);
-      }
-    }
-    listItem->SetSelected(1);
-    if (listItem->index == static_cast<int>(this->selected) && this->selectionFlag) {
-      return;
-    }
-    EnchantUI::CUIEnchantItem* selectedItem = dynamic_cast<EnchantUI::CUIEnchantItem*>(listItem);
-    if (!selectedItem) {
-      return;
-    }
-    this->selected = selectedItem->index;
-    if (this->onSelect && static_cast<int>(this->selected) >= 0 && this->selected < this->data.size()) {
-      auto node = this->data.begin();
-      std::advance(node, static_cast<int>(this->selected));
-      this->onSelect(selectedItem, *node);
-    }
-  });
-  this->AddChild(item);
-  return item;
+void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::HighlightItem(CUIListItem* item) {
+  for (EnchantUI::CUIEnchantItem* other : this->items) {
+    other->SetHighlighted(item == other);
+  }
 }
 
 // OFFSET: 0x00A01FB0
 // FUNCTION: fn_14836
 template <>
-void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::AddNewItem() {
+void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::RebuildItems() {
   if (this->itemWidth <= 0 || this->rowHeight <= 0) {
     return;
   }
@@ -99,7 +133,7 @@ void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::AddNe
     this->RemoveChild(item, 1);
   }
   this->items.clear();
-  this->selected = static_cast<unsigned int>(-1);
+  this->selected = -1;
 
   if (this->geometry.height >= this->rowHeight) {
     unsigned int count = static_cast<unsigned int>(this->geometry.height / this->rowHeight) + 1;
@@ -108,7 +142,7 @@ void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::AddNe
     }
     this->items.resize(count);
     for (EnchantUI::CUIEnchantItem*& slot : this->items) {
-      slot = this->CreateItem();
+      slot = this->AddNewItem();
     }
   }
 
@@ -116,77 +150,10 @@ void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::AddNe
   this->scrollBar->SetVisible(this->geometry.height);
 }
 
-// OFFSET: 0x00A022A0
-// FUNCTION: fn_14839
-template <>
-void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::LoadSkin(bool resolveSkin) {
-  this->normalImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[0], resolveSkin));
-  this->hoverImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[1], resolveSkin));
-  this->pressedImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[2], resolveSkin));
-  this->disabledImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->disabledName, resolveSkin));
-  for (EnchantUI::CUIEnchantItem* item : this->items) {
-    item->SetImageResources(this->normalImage, this->hoverImage, this->pressedImage, this->disabledImage);
-  }
-}
-
-// OFFSET: 0x00A026C0
-// FUNCTION: fn_14841
-template <>
-void CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::Resize(int width, int height) {
-  UIWindow::Resize(width, height);
-  this->AddNewItem();
-  this->scrollBar->Resize(this->scrollBar->geometry.width, height);
-  this->scrollBar->SetTotal(this->rowHeight * static_cast<int>(this->data.size()) + this->itemY);
-  this->scrollBar->SetVisible(this->geometry.height);
-  this->scrollBar->SetPosition(this->scrollBar->position);
-  this->rebind = 1;
-}
-
-// OFFSET: 0x009F9570
-// FUNCTION: fn_14807
-template <>
-EnchantUI::CUITargetItem* CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::CreateItem() {
-  EnchantUI::CUITargetItem* item = new EnchantUI::CUITargetItem();
-  item->SetSize(this->itemWidth, this->rowHeight);
-  item->Show(WINDOW_HIDDEN);
-  item->SetImageResources(this->normalImage, this->hoverImage, this->pressedImage, this->disabledImage);
-  item->SetOnHover([this](CUIListItem* listItem) {
-    for (EnchantUI::CUITargetItem* other : this->items) {
-      other->SetHighlighted(other == listItem);
-    }
-  });
-  item->SetOnPress([this](CUIListItem* listItem) {
-    if (this->layoutFlag) {
-      return;
-    }
-    for (EnchantUI::CUITargetItem* other : this->items) {
-      if (listItem != other) {
-        other->SetSelected(0);
-      }
-    }
-    listItem->SetSelected(1);
-    if (listItem->index == static_cast<int>(this->selected) && this->selectionFlag) {
-      return;
-    }
-    EnchantUI::CUITargetItem* selectedItem = dynamic_cast<EnchantUI::CUITargetItem*>(listItem);
-    if (!selectedItem) {
-      return;
-    }
-    this->selected = selectedItem->index;
-    if (this->onSelect && static_cast<int>(this->selected) >= 0 && this->selected < this->data.size()) {
-      auto node = this->data.begin();
-      std::advance(node, static_cast<int>(this->selected));
-      this->onSelect(selectedItem, *node);
-    }
-  });
-  this->AddChild(item);
-  return item;
-}
-
 // OFFSET: 0x00A020C0
 // FUNCTION: fn_14837
 template <>
-void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::AddNewItem() {
+void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::RebuildItems() {
   if (this->itemWidth <= 0 || this->rowHeight <= 0) {
     return;
   }
@@ -195,7 +162,7 @@ void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::AddNewItem() {
     this->RemoveChild(item, 1);
   }
   this->items.clear();
-  this->selected = static_cast<unsigned int>(-1);
+  this->selected = -1;
 
   if (this->geometry.height >= this->rowHeight) {
     unsigned int count = static_cast<unsigned int>(this->geometry.height / this->rowHeight) + 1;
@@ -204,7 +171,7 @@ void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::AddNewItem() {
     }
     this->items.resize(count);
     for (EnchantUI::CUITargetItem*& slot : this->items) {
-      slot = this->CreateItem();
+      slot = this->AddNewItem();
     }
   }
 
@@ -212,36 +179,10 @@ void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::AddNewItem() {
   this->scrollBar->SetVisible(this->geometry.height);
 }
 
-// OFFSET: 0x00A024B0
-// FUNCTION: fn_14840
-template <>
-void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::LoadSkin(bool resolveSkin) {
-  this->normalImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[0], resolveSkin));
-  this->hoverImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[1], resolveSkin));
-  this->pressedImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->imageNames[2], resolveSkin));
-  this->disabledImage = CResPtr<CBitmapRes>(this->LoadBitmapResource(this->disabledName, resolveSkin));
-  for (EnchantUI::CUITargetItem* item : this->items) {
-    item->SetImageResources(this->normalImage, this->hoverImage, this->pressedImage, this->disabledImage);
-  }
-}
-
-// OFFSET: 0x00A02740
-// FUNCTION: fn_14842
-template <>
-void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::Resize(int width, int height) {
-  UIWindow::Resize(width, height);
-  this->AddNewItem();
-  this->scrollBar->Resize(this->scrollBar->geometry.width, height);
-  this->scrollBar->SetTotal(this->rowHeight * static_cast<int>(this->data.size()) + this->itemY);
-  this->scrollBar->SetVisible(this->geometry.height);
-  this->scrollBar->SetPosition(this->scrollBar->position);
-  this->rebind = 1;
-}
-
 // OFFSET: 0x00A04860
 // FUNCTION: fn_14958
-__declspec(noinline) CUIEnchantUI::~CUIEnchantUI() {
-  EnchantManager()->SendCloseEnchant();
+CUIEnchantUI::~CUIEnchantUI() {
+  CEnchantMgr::GetInstance()->SendCloseEnchant();
 }
 
 namespace EnchantUI {
@@ -272,6 +213,84 @@ CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::~CUIListBo
 }
 
 namespace EnchantUI {
+// OFFSET: 0x009F7E60
+// FUNCTION: fn_49294
+// OFFSET: 0x009F8A50
+// FUNCTION: fn_14785
+CUIEnchantItem::~CUIEnchantItem() = default;
+
+// OFFSET: 0x009F8060
+// FUNCTION: fn_49295
+// OFFSET: 0x009F8B20
+// FUNCTION: fn_14788
+CUIIngredient::~CUIIngredient() = default;
+
+// OFFSET: 0x009F80C0
+// FUNCTION: fn_49296
+// OFFSET: 0x009F8B90
+// FUNCTION: fn_14789
+CUIMainPage::~CUIMainPage() = default;
+
+// OFFSET: 0x009F8120
+// FUNCTION: fn_49297
+// OFFSET: 0x009F8C00
+// FUNCTION: fn_14790
+CUINormal::~CUINormal() = default;
+
+// OFFSET: 0x009F8190
+// FUNCTION: fn_49298
+// OFFSET: 0x009F8C80
+// FUNCTION: fn_14791
+CUINormalPerfect::~CUINormalPerfect() = default;
+
+// OFFSET: 0x009F81E0
+// FUNCTION: fn_49299
+// OFFSET: 0x009F8CF0
+// FUNCTION: fn_14792
+CUINormalRandom::~CUINormalRandom() = default;
+
+// OFFSET: 0x009F8280
+// FUNCTION: fn_49300
+// OFFSET: 0x009F8DD0
+// FUNCTION: fn_14794
+CUISlot0::~CUISlot0() = default;
+
+// OFFSET: 0x009F8230
+// FUNCTION: fn_49301
+// OFFSET: 0x009F8D60
+// FUNCTION: fn_14793
+CUIReset::~CUIReset() = default;
+
+// OFFSET: 0x009F82F0
+// FUNCTION: fn_49302
+// OFFSET: 0x009F8E50
+// FUNCTION: fn_14795
+CUISlot1::~CUISlot1() = default;
+
+// OFFSET: 0x009F8360
+// FUNCTION: fn_49303
+// OFFSET: 0x009F8ED0
+// FUNCTION: fn_14796
+CUISlot2::~CUISlot2() = default;
+
+// OFFSET: 0x009F83D0
+// FUNCTION: fn_49304
+// OFFSET: 0x009F8F50
+// FUNCTION: fn_14797
+CUISlot3::~CUISlot3() = default;
+
+// OFFSET: 0x009F85B0
+// FUNCTION: fn_49305
+// OFFSET: 0x009F9190
+// FUNCTION: fn_14801
+CUITargetItem::~CUITargetItem() = default;
+
+// OFFSET: 0x009F8600
+// FUNCTION: fn_49306
+// OFFSET: 0x009F9200
+// FUNCTION: fn_14802
+CUIUpgrade::~CUIUpgrade() = default;
+
 // OFFSET: 0x009F9CE0
 // FUNCTION: fn_14816
 void CUIEnchantItem::OnCreate(int width, int height) {
@@ -288,7 +307,7 @@ void CUIEnchantItem::OnCreate(int width, int height) {
   this->name->Move(28, 9);
   this->name->SetText("");
   this->name->SetFitText(1);
-  this->name->SetAlign(0, 6);
+  this->name->SetAlign(TA_LEFT, TA_CENTER);
   {
     // GLOBAL: gl_25222
     this->name->SetFont(std::string(OBFUSCATE_TEXT("Gulim", 0x39FF7FB50DEB998FULL)));
@@ -326,7 +345,7 @@ void CUITargetItem::OnCreate(int width, int height) {
   this->targetText->Move(38, 23);
   this->targetText->SetText("");
   this->targetText->SetFitText(1);
-  this->targetText->SetAlign(0, 0);
+  this->targetText->SetAlign(TA_LEFT, TA_TOP);
   {
     // GLOBAL: gl_25224
     this->targetText->SetFont(std::string(OBFUSCATE_TEXT("Gulim", 0xC517FB932D95BB6DULL)));
@@ -342,16 +361,6 @@ void CUITargetItem::OnCreate(int width, int height) {
 // OFFSET: 0x009F9880
 // FUNCTION: fn_14809
 void CUIEnchantPage::OnSelectSlot(int) {
-}
-
-// OFFSET: 0x009F99B0
-// FUNCTION: fn_14812
-CUIIngredient* CUIEnchantPage::CreateIngredient() {
-  CUIIngredient* ingredient = new CUIIngredient();
-  ingredient->SetSize(70, 50);
-  ingredient->Move(4, 200);
-  this->AddChild(ingredient);
-  return ingredient;
 }
 
 // OFFSET: 0x009FB800
@@ -388,7 +397,7 @@ void CUIIngredient::OnCreate(int width, int height) {
   this->ownedText->Move(30, 17);
   this->ownedText->SetText("");
   this->ownedText->SetFitText(0);
-  this->ownedText->SetAlign(6, 6);
+  this->ownedText->SetAlign(TA_CENTER, TA_CENTER);
   {
     // GLOBAL: gl_25227
     this->ownedText->SetFont(std::string(OBFUSCATE_TEXT("Gulim", 0xBF2B4B31397FF5A7ULL)));
@@ -405,7 +414,7 @@ void CUIIngredient::OnCreate(int width, int height) {
   this->requiredText->Move(30, 31);
   this->requiredText->SetText("");
   this->requiredText->SetFitText(0);
-  this->requiredText->SetAlign(6, 6);
+  this->requiredText->SetAlign(TA_CENTER, TA_CENTER);
   {
     // GLOBAL: gl_25228
     this->requiredText->SetFont(std::string(OBFUSCATE_TEXT("Gulim", 0x83EFBFBB37EDBDBDULL)));
@@ -426,13 +435,13 @@ void CUIEnchantPage::OnSelectEnchant(CUIEnchantItem* item, const CEnchantItemDat
 
 // OFFSET: 0x009F9710
 // FUNCTION: fn_14808
-CUIEnchantUI* CreateEnchantUI() {
+CUIFrameWnd* CreateEnchantUI() {
   return new CUIEnchantUI();
 }
 
 struct UIRegistration {
   // INLINED
-  __forceinline UIRegistration(int id, std::function<CUIFrameWnd*()> factory) {
+  UIRegistration(int id, std::function<CUIFrameWnd*()> factory) {
     Singleton<CUIRegisterMgr>::GetInstance()->Register(id, factory);
   }
 };
@@ -641,7 +650,12 @@ void CUINormal::OnCreate(int width, int height) {
     // GLOBAL: gl_25232
     // GLOBAL: gl_25231
     // GLOBAL: gl_25230
-    firstButton->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_out.bmp", 0xF3CB6F7711A71B6DULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_pressed.bmp", 0x839B27DF8F5967B3ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_out.bmp", 0x9FED7DA189490D5DULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_disable.bmp", 0x452FEF0D7FC95565ULL)));
+    firstButton->SetImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_out.bmp", 0xF3CB6F7711A71B6DULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_pressed.bmp", 0x839B27DF8F5967B3ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_out.bmp", 0x9FED7DA189490D5DULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_disable.bmp", 0x452FEF0D7FC95565ULL))
+    );
   }
   this->tab->AddChild(firstButton);
 
@@ -655,7 +669,12 @@ void CUINormal::OnCreate(int width, int height) {
     // GLOBAL: gl_25236
     // GLOBAL: gl_25235
     // GLOBAL: gl_25234
-    secondButton->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_out.bmp", 0x176F138D5DD7F365ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_pressed.bmp", 0xFBD599E117C547C1ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_out.bmp", 0x0F41EBBDA32D1B17ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_disable.bmp", 0x2D51E3B7236175EDULL)));
+    secondButton->SetImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_out.bmp", 0x176F138D5DD7F365ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_pressed.bmp", 0xFBD599E117C547C1ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_out.bmp", 0x0F41EBBDA32D1B17ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_disable.bmp", 0x2D51E3B7236175EDULL))
+    );
   }
   this->tab->AddChild(secondButton);
 
@@ -685,7 +704,12 @@ void CUISlot::OnCreate(int width, int height) {
     // GLOBAL: gl_25191
     // GLOBAL: gl_25190
     // GLOBAL: gl_25189
-    this->radioButton->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_socket_out.bmp", 0x23BBD58F8B5FF5C9ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_socket_select.bmp", 0x0B7109397F6B1387ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_socket_over.bmp", 0x03772763F96D9DA5ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_socket_out.bmp", 0x17A9E5BF39AD4737ULL)));
+    this->radioButton->SetImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_socket_out.bmp", 0x23BBD58F8B5FF5C9ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_socket_select.bmp", 0x0B7109397F6B1387ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_socket_over.bmp", 0x03772763F96D9DA5ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_socket_out.bmp", 0x17A9E5BF39AD4737ULL))
+    );
   }
   {
     CUIRadioButton* radioButton = this->radioButton;
@@ -722,7 +746,10 @@ void CUISlot::OnCreate(int width, int height) {
   {
     // GLOBAL: gl_25195
     // GLOBAL: gl_25194
-    this->description->SetScrollBarButtonImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\scroll0up.bmp", 0xCD8F077123FB7D6FULL)), std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\scroll0down.bmp", 0x9949BFD527532943ULL)));
+    this->description->SetScrollBarButtonImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\scroll0up.bmp", 0xCD8F077123FB7D6FULL)),
+      std::string(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\scroll0down.bmp", 0x9949BFD527532943ULL))
+    );
   }
   {
     // GLOBAL: gl_25196
@@ -732,7 +759,11 @@ void CUISlot::OnCreate(int width, int height) {
     // GLOBAL: gl_25199
     // GLOBAL: gl_25198
     // GLOBAL: gl_25197
-    this->description->SetScrollBarThumbImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_up.bmp", 0xD97D5DBDBB2F2709ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_mid.bmp", 0xA5FD29D7AB6DC59FULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_down.bmp", 0xF14F79170939C7F1ULL)));
+    this->description->SetScrollBarThumbImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_up.bmp", 0xD97D5DBDBB2F2709ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_mid.bmp", 0xA5FD29D7AB6DC59FULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_down.bmp", 0xF14F79170939C7F1ULL))
+    );
   }
   this->AddChild(this->description);
 }
@@ -765,7 +796,12 @@ void CUIUpgrade::OnCreate(int width, int height) {
     // GLOBAL: gl_25242
     // GLOBAL: gl_25241
     // GLOBAL: gl_25240
-    firstButton->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_out.bmp", 0x4F99DF03C3EF31B7ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_pressed.bmp", 0x9171997D6963C9F7ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_out.bmp", 0xCFF3899D95AF355FULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_disable.bmp", 0xE52DF30DCBAF7125ULL)));
+    firstButton->SetImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_out.bmp", 0x4F99DF03C3EF31B7ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_pressed.bmp", 0x9171997D6963C9F7ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_out.bmp", 0xCFF3899D95AF355FULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_random_disable.bmp", 0xE52DF30DCBAF7125ULL))
+    );
   }
   this->tab->AddChild(firstButton);
 
@@ -779,7 +815,12 @@ void CUIUpgrade::OnCreate(int width, int height) {
     // GLOBAL: gl_25246
     // GLOBAL: gl_25245
     // GLOBAL: gl_25244
-    secondButton->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_out.bmp", 0x4F637DC51307B759ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_pressed.bmp", 0x2DCB7567394DC1ABULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_out.bmp", 0xB39FA7917BCFBB8DULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_disable.bmp", 0x8D1D0FF1AF2B13F7ULL)));
+    secondButton->SetImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_out.bmp", 0x4F637DC51307B759ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_pressed.bmp", 0x2DCB7567394DC1ABULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_out.bmp", 0xB39FA7917BCFBB8DULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_confirm_disable.bmp", 0x8D1D0FF1AF2B13F7ULL))
+    );
   }
   this->tab->AddChild(secondButton);
 
@@ -814,14 +855,7 @@ void CUIUpgradeEnchantPage::OnSelectSlot(int value) {
 void CUIUpgradeEnchantPage::SetSlot(int value) {
   this->selectedSlot = value;
   for (const auto& slot : this->slots) {
-    CUISlot* item = slot.second;
-    const bool selected = value == slot.first;
-    auto* radioButton = item->radioButton;
-    radioButton->checked = selected;
-    radioButton->Invalidate();
-    item->description->SetTextColor(selected ? 0x644031 : 0xB6752E);
-    item->description->SetBold(selected);
-    item->description->Relayout();
+    slot.second->SetSelected(value == slot.first);
   }
   this->UpdateEnchantInfo();
 }
@@ -830,14 +864,12 @@ void CUIUpgradeEnchantPage::SetSlot(int value) {
 // FUNCTION: fn_14972
 int CUIEnchantPage::FindEmptySlot() {
   const ITEM_INFO* info = this->gameItem->GetItemInfo();
-  const std::vector<int>& slots = this->enchantInfo->slots;
+  const std::vector<uint32_t>& slots = this->enchantInfo->slots;
   auto it = std::find_if(slots.begin(), slots.end(), [item = *info](int slot) {
     if (slot >= 4) {
       return true;
     }
-    int card;
-    std::memcpy(&card, &item.cards[slot], sizeof(card));
-    return card == 0;
+    return item.cards[slot] == 0;
   });
   if (it != slots.end()) {
     return *it;
@@ -990,21 +1022,22 @@ void CUITargetItem::SetSelected(bool selected) {
 // FUNCTION: fn_14965
 void CUINormalPerfect::RequestEnchant() {
   CUIListBoxEx<CUIEnchantItem, CEnchantItemData>* list = this->enchantList;
-  if (static_cast<int>(list->selected) >= 0 && list->selected < list->data.size()) {
-    auto it = list->data.begin();
-    for (int i = list->selected; i > 0; --i) {
-      ++it;
-    }
-    EnchantManager()->RequestPerfectEnchant(
-      this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot), it->itemId
-    );
+  if (list->selected < 0 || list->selected >= list->data.size()) {
+    return;
   }
+  auto it = list->data.begin();
+  for (int i = list->selected; i > 0; --i) {
+    ++it;
+  }
+  CEnchantMgr::GetInstance()->RequestPerfectEnchant(
+    this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot), it->itemId
+  );
 }
 
 // OFFSET: 0x00A04E60
 // FUNCTION: fn_14966
 void CUINormalRandom::RequestEnchant() {
-  EnchantManager()->RequestRandomEnchant(
+  CEnchantMgr::GetInstance()->RequestRandomEnchant(
     this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot)
   );
 }
@@ -1012,33 +1045,34 @@ void CUINormalRandom::RequestEnchant() {
 // OFFSET: 0x00A04F10
 // FUNCTION: fn_14967
 void CUIReset::RequestEnchant() {
-  EnchantManager()->RequestResetEnchant(this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex));
+  CEnchantMgr::GetInstance()->RequestResetEnchant(this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex));
 }
 
 // OFFSET: 0x00A04FB0
 // FUNCTION: fn_14968
 void CUIUpgradePerfect::RequestEnchant() {
   if (this->isUpgrade) {
-    EnchantManager()->RequestUpgradeEnchant(
+    CEnchantMgr::GetInstance()->RequestUpgradeEnchant(
       this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot)
     );
     return;
   }
 
   CUIListBoxEx<CUIEnchantItem, CEnchantItemData>* list = this->enchantList;
-  if (static_cast<int>(list->selected) >= 0 && list->selected < list->data.size()) {
-    auto it = list->data.begin();
-    std::advance(it, static_cast<int>(list->selected));
-    Singleton<CEnchantMgr>::GetInstance()->RequestUpgradePerfectEnchant(
-      this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot), it->itemId
-    );
+  if (list->selected < 0 || list->selected >= list->data.size()) {
+    return;
   }
+  auto it = list->data.begin();
+  std::advance(it, list->selected);
+  Singleton<CEnchantMgr>::GetInstance()->RequestUpgradePerfectEnchant(
+    this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot), it->itemId
+  );
 }
 
 // OFFSET: 0x00A050E0
 // FUNCTION: fn_14969
 void CUIUpgradeRandom::RequestEnchant() {
-  EnchantManager()->RequestUpgradeRandomEnchant(
+  CEnchantMgr::GetInstance()->RequestUpgradeRandomEnchant(
     this->group, static_cast<int16_t>(this->gameItem->GetItemInfo()->itemIndex), static_cast<int16_t>(this->selectedSlot)
   );
 }
@@ -1047,14 +1081,23 @@ void CUIUpgradeRandom::RequestEnchant() {
 // OFFSET: 0x00A08110
 // FUNCTION: fn_15017
 bool CUIEnchantUI::CanHitTest() {
-  return !EnchantManager()->m_inputBlocked;
+  return !CEnchantMgr::GetInstance()->m_inputBlocked;
+}
+
+// OFFSET: 0x00A01F60
+// FUNCTION: fn_52240
+template <>
+void CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::HighlightItem(CUIListItem* item) {
+  for (EnchantUI::CUITargetItem* other : this->items) {
+    other->SetHighlighted(item == other);
+  }
 }
 
 // OFFSET: 0x009F6D40
 // FUNCTION: fn_14766
 template <>
 CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::CUIListBoxEx()
-    : CUIControl(), scrollBar(nullptr), itemWidth(0), rowHeight(0), itemX(0), itemY(0), layoutFlag(0), selected(static_cast<unsigned int>(-1)),
+    : CUIControl(), scrollBar(nullptr), itemWidth(0), rowHeight(0), itemX(0), itemY(0), layoutFlag(0), selected(-1),
       selectionFlag(1), rebind(0) {
 }
 
@@ -1062,7 +1105,7 @@ CUIListBoxEx<EnchantUI::CUIEnchantItem, EnchantUI::CEnchantItemData>::CUIListBox
 // FUNCTION: fn_14767
 template <>
 CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::CUIListBoxEx()
-    : CUIControl(), scrollBar(nullptr), itemWidth(0), rowHeight(0), itemX(0), itemY(0), layoutFlag(0), selected(static_cast<unsigned int>(-1)),
+    : CUIControl(), scrollBar(nullptr), itemWidth(0), rowHeight(0), itemX(0), itemY(0), layoutFlag(0), selected(-1),
       selectionFlag(1), rebind(0) {
 }
 
@@ -1075,16 +1118,16 @@ CUIListBoxEx<EnchantUI::CUITargetItem, ITEM_INFO>::~CUIListBoxEx() {
 // OFFSET: 0x00A05970
 // FUNCTION: fn_14978
 void CUIEnchantUI::OnSelectTarget(EnchantUI::CUITargetItem* item, const ITEM_INFO& info) {
-  this->normalPage->LoadTarget(this->enchantInfo, this->group, *item->itemIcon->GetItemInfo());
-  this->upgradePage->LoadTarget(this->enchantInfo, this->group, *item->itemIcon->GetItemInfo());
-  this->resetPage->LoadTarget(this->enchantInfo, this->group, *item->itemIcon->GetItemInfo());
+  this->normalPage->LoadTarget(this->group, this->enchantInfo, *item->itemIcon->GetItemInfo());
+  this->upgradePage->LoadTarget(this->group, this->enchantInfo, *item->itemIcon->GetItemInfo());
+  this->resetPage->LoadTarget(this->group, this->enchantInfo, *item->itemIcon->GetItemInfo());
   this->Invalidate();
 }
 
 // OFFSET: 0x00A06C40
 // FUNCTION: fn_15008
 void CUIEnchantUI::SetEnchantGroup(uint64_t group) {
-  this->enchantInfo = EnchantManager()->GetEnchantInfo(group);
+  this->enchantInfo = CEnchantMgr::GetInstance()->GetEnchantInfo(group);
   if (!this->enchantInfo) {
     g_windowMgr.CloseWindow(WID_ENCHANTUI);
     return;
@@ -1128,15 +1171,7 @@ void CUIEnchantItem::SetFrozen(bool frozen) {
 // OFFSET: 0x00A05860
 // FUNCTION: fn_14977
 void CUIEnchantPage::UpdateEnchantItem(CUIEnchantItem* item, const CEnchantItemData& data) {
-  const int itemId = data.itemId;
-  {
-    ITEM_INFO info;
-    info.SetItemId(itemId);
-    info.identified = 1;
-    item->itemIcon->SetItem(info);
-    item->name->SetText(info.DisplayName(0));
-  }
-
+  item->SetItemId(data.itemId);
   item->SetFrozen(data.frozen);
 }
 
@@ -1272,11 +1307,14 @@ void CUIEnchantPage::UpdateEnchantInfo() {
   }
 
   const bool ready = this->LoadEnchantList();
-  if (CUIMainPage* mainPage = dynamic_cast<CUIMainPage*>(this->parent)) {
-    if (CUITabButton* button = mainPage->tab->FindButton(this)) {
-      button->disabled = !ready;
-      button->Invalidate();
-    }
+  CUIMainPage* mainPage = dynamic_cast<CUIMainPage*>(this->parent);
+  if (!mainPage) {
+    return;
+  }
+
+  if (CUITabButton* button = mainPage->tab->FindButton(this)) {
+    button->disabled = !ready;
+    button->Invalidate();
   }
 }
 
@@ -1299,6 +1337,40 @@ void CUIReset::UpdateEnchantInfo() {
 }
 
 namespace EnchantUI {
+// OFFSET: 0x00A066A0
+// FUNCTION: fn_50931
+void CUIEnchantPage::LoadTarget(uint64_t targetGroup, EnchantInfo* info, const ITEM_INFO& item) {
+  this->ResetSlots();
+  if (info && this->SetItem(item)) {
+    this->group = targetGroup;
+    this->enchantInfo = info;
+    this->UpdateEnchantInfo();
+  }
+}
+
+// OFFSET: 0x00A066F0
+// FUNCTION: fn_50932
+void CUIMainPage::LoadTarget(uint64_t targetGroup, EnchantInfo* info, const ITEM_INFO& item) {
+  this->firstPage->LoadTarget(targetGroup, info, item);
+  this->secondPage->LoadTarget(targetGroup, info, item);
+}
+
+// OFFSET: 0x00A067A0
+// FUNCTION: fn_52242
+void CUIMainPage::SetSlot(int value) {
+  this->firstPage->SetSlot(value);
+  this->secondPage->SetSlot(value);
+}
+
+// OFFSET: 0x00A067D0
+// FUNCTION: fn_52243
+void CUIMainPage::SetPageEnabled(CUIEnchantPage* page, bool enabled) {
+  if (CUITabButton* button = this->tab->FindButton(page)) {
+    button->disabled = !enabled;
+    button->Invalidate();
+  }
+}
+
 // OFFSET: 0x00A06800
 // FUNCTION: fn_15004
 void CUIEnchantPage::ResetSlots() {
@@ -1318,6 +1390,31 @@ void CUIEnchantPage::ResetSlots() {
     button->Invalidate();
   }
   this->SetSlot(-1);
+}
+
+// OFFSET: 0x00A05460
+// FUNCTION: fn_52244
+bool CUISlot::IsEmpty() const {
+  return !this->itemIcon->geometry.visible;
+}
+
+// OFFSET: 0x00A06C20
+// FUNCTION: fn_52245
+void CUISlot::SetDisabled(bool disabled) {
+  CUIRadioButton* radioButton = this->radioButton;
+  radioButton->disabled = disabled;
+  radioButton->Invalidate();
+}
+
+// OFFSET: 0x00A069F0
+// FUNCTION: fn_48890
+void CUISlot::SetSelected(bool selected) {
+  CUIRadioButton* radioButton = this->radioButton;
+  radioButton->checked = selected;
+  radioButton->Invalidate();
+  this->description->SetTextColor(selected ? 0x644031 : 0xB6752E);
+  this->description->SetBold(selected);
+  this->description->Relayout();
 }
 
 // OFFSET: 0x00A06F80
@@ -1340,9 +1437,10 @@ bool CUINormalPerfect::LoadEnchantList() {
 
   for (const auto& entry : (*option)->perfectEnchants) {
     const bool lackZeny = g_session.m_zeny < entry.second.cost;
-    const bool lackMaterial = std::any_of(entry.second.materials.begin(), entry.second.materials.end(), [](const std::pair<const int, int>& material) {
-      return static_cast<unsigned int>(g_session.GetInventoryItemCount(material.first)) < static_cast<unsigned int>(material.second);
-    });
+    const bool lackMaterial =
+      std::any_of(entry.second.materials.begin(), entry.second.materials.end(), [](const std::pair<const int, unsigned long>& material) {
+        return static_cast<unsigned int>(g_session.GetInventoryItemCount(material.first)) < material.second;
+      });
     const bool frozen = lackZeny || lackMaterial;
     this->enchantList->AddData({entry.first, frozen}, false);
   }
@@ -1378,9 +1476,11 @@ void CUINormalPerfect::OnSelectEnchant(CUIEnchantItem* item, const CEnchantItemD
   if (option && (*option)->perfectEnchants.size() != 0) {
     const int itemId = item->GetItemId();
     auto it = (*option)->perfectEnchants.find(itemId);
-    if (it != (*option)->perfectEnchants.end()) {
-      this->SetCost(it->second);
+    if (it == (*option)->perfectEnchants.end()) {
+      return;
     }
+
+    this->SetCost(it->second);
   }
 }
 
@@ -1398,12 +1498,14 @@ void CUIUpgradePerfect::OnSelectEnchant(CUIEnchantItem* item, const CEnchantItem
     const int baseItemId = this->slots[this->selectedSlot]->GetItemId();
     auto base = (*option)->perfectUpgrades.find(baseItemId);
     if (base != (*option)->perfectUpgrades.end()) {
-      auto& enchants = base->second;
+      auto& enchants = base->second.enchants;
       const int itemId = item->GetItemId();
       auto it = enchants.find(itemId);
-      if (it != enchants.end()) {
-        this->SetCost(it->second);
+      if (it == enchants.end()) {
+        return;
       }
+
+      this->SetCost(it->second);
     }
   }
 }
@@ -1411,8 +1513,8 @@ void CUIUpgradePerfect::OnSelectEnchant(CUIEnchantItem* item, const CEnchantItem
 // OFFSET: 0x00A072E0
 // FUNCTION: fn_15011
 bool CUIReset::LoadEnchantList() {
-  this->SetCost(this->enchantInfo->reset);
-  if (!this->enchantInfo->resetEnabled) {
+  this->SetCost(this->enchantInfo->reset.require);
+  if (!this->enchantInfo->reset.enabled) {
     {
       CUIImageButton* button = this->enchantButton;
       button->disabled = 1;
@@ -1426,9 +1528,7 @@ bool CUIReset::LoadEnchantList() {
     if (slot >= 4) {
       return false;
     }
-    int card;
-    std::memcpy(&card, &item.cards[slot], sizeof(card));
-    return card != 0;
+    return item.cards[slot] != 0;
   });
   if (empty) {
     {
@@ -1438,6 +1538,29 @@ bool CUIReset::LoadEnchantList() {
     }
   }
   return !empty;
+}
+
+// OFFSET: 0x00A078D0
+// FUNCTION: fn_48891
+void CUISlot::SetCard(int card) {
+  ITEM_INFO cardInfo;
+  cardInfo.SetItemId(card);
+  cardInfo.identified = 1;
+  this->itemIcon->SetItem(cardInfo);
+  CUIRadioButton* radioButton = this->radioButton;
+  radioButton->tooltip = this->itemIcon->name;
+  this->description->Clear();
+  this->description->AddLine(cardInfo.DisplayName(0));
+}
+
+// OFFSET: 0x00A077E0
+// FUNCTION: fn_50885
+void CUIEnchantItem::SetItemId(int itemId) {
+  ITEM_INFO info;
+  info.SetItemId(itemId);
+  info.identified = 1;
+  this->itemIcon->SetItem(info);
+  this->name->SetText(info.DisplayName(0));
 }
 
 // OFFSET: 0x00A079E0
@@ -1453,16 +1576,7 @@ bool CUIEnchantPage::SetItem(const ITEM_INFO& item) {
     if (entry.first < 4) {
       const int card = item.cards[entry.first];
       if (card > 0) {
-        {
-          ITEM_INFO cardInfo;
-          cardInfo.SetItemId(card);
-          cardInfo.identified = 1;
-          slot->itemIcon->SetItem(cardInfo);
-          CUIRadioButton* radioButton = slot->radioButton;
-          radioButton->tooltip = slot->itemIcon->name;
-          slot->description->Clear();
-          slot->description->AddLine(cardInfo.DisplayName(0));
-        }
+        slot->SetCard(card);
         entry.second->Show(WINDOW_VISIBLE);
         continue;
       }
@@ -1596,7 +1710,7 @@ bool CUIUpgradeRandom::LoadEnchantList() {
   }
 
   this->enchantList->UpdateScrollBar();
-  this->SetCost(base->second);
+  this->SetCost(base->second.require);
   return true;
 }
 
@@ -1620,15 +1734,16 @@ bool CUIUpgradePerfect::LoadEnchantList() {
 
   const int baseItemId = this->slots[this->selectedSlot]->GetItemId();
   auto base = upgrades.find(baseItemId);
-  if (base == upgrades.end() || base->second.size() == 0) {
+  if (base == upgrades.end() || base->second.enchants.size() == 0) {
     return false;
   }
 
-  for (const auto& entry : base->second) {
+  for (const auto& entry : base->second.enchants) {
     const bool lackZeny = g_session.m_zeny < entry.second.cost;
-    const bool lackMaterial = std::any_of(entry.second.materials.begin(), entry.second.materials.end(), [](const std::pair<const int, int>& material) {
-      return static_cast<unsigned int>(g_session.GetInventoryItemCount(material.first)) < static_cast<unsigned int>(material.second);
-    });
+    const bool lackMaterial =
+      std::any_of(entry.second.materials.begin(), entry.second.materials.end(), [](const std::pair<const int, unsigned long>& material) {
+        return static_cast<unsigned int>(g_session.GetInventoryItemCount(material.first)) < material.second;
+      });
     const bool frozen = lackZeny || lackMaterial;
     this->enchantList->AddData({entry.first, frozen}, false);
   }
@@ -1694,7 +1809,12 @@ void CUIEnchantPage::OnCreate(int width, int height) {
     // GLOBAL: gl_25262
     // GLOBAL: gl_25261
     // GLOBAL: gl_25260
-    this->enchantList->SetImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_enc_item.bmp", 0xAD075B8DB599F1CDULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_enc_item_press.bmp", 0x2F8B0F37118D157FULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_enc_item_over.bmp", 0x35E5656B5DEDCD75ULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_enc_item.bmp", 0x4941FD9F21BBB9FDULL)));
+    this->enchantList->SetImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_enc_item.bmp", 0xAD075B8DB599F1CDULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_enc_item_press.bmp", 0x2F8B0F37118D157FULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_enc_item_over.bmp", 0x35E5656B5DEDCD75ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\btn_enc_item.bmp", 0x4941FD9F21BBB9FDULL))
+    );
   }
   {
     auto* const list = this->enchantList;
@@ -1707,7 +1827,10 @@ void CUIEnchantPage::OnCreate(int width, int height) {
   {
     // GLOBAL: gl_25265
     // GLOBAL: gl_25264
-    this->enchantList->SetScrollBarButtonImages(std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_up.bmp", 0xE7978FB5A94DD7FDULL)), std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_dowm.bmp", 0xB7FD8F670FC7B96BULL)));
+    this->enchantList->SetScrollBarButtonImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_up.bmp", 0xE7978FB5A94DD7FDULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_dowm.bmp", 0xB7FD8F670FC7B96BULL))
+    );
   }
   {
     // GLOBAL: gl_25266
@@ -1717,7 +1840,7 @@ void CUIEnchantPage::OnCreate(int width, int height) {
     // GLOBAL: gl_25267
     this->enchantList->SetScrollBarThumbImage(std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_btn.bmp", 0x7115D9F973F913C9ULL)));
   }
-  this->enchantList->AddNewItem();
+  this->enchantList->RebuildItems();
   this->AddChild(this->enchantList);
 
   this->costText = new CUIStaticText;
@@ -1725,7 +1848,7 @@ void CUIEnchantPage::OnCreate(int width, int height) {
   this->costText->Move(150, 309);
   this->costText->SetText("");
   this->costText->SetFitText(0);
-  this->costText->SetAlign(2, 6);
+  this->costText->SetAlign(TA_RIGHT, TA_CENTER);
   {
     // GLOBAL: gl_25268
     this->costText->SetFont(std::string(OBFUSCATE_TEXT("Gulim", 0xE55723712993051DULL)));
@@ -1812,7 +1935,7 @@ void CUIEnchantUI::OnCreate(int width, int height) {
   this->background->Move(0, 0);
   {
     // GLOBAL: gl_25281
-    this->background->SetImage(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enchantUI.bmp", 0x33133B977BCD03CDULL));
+    this->background->SetImage(std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enchantUI.bmp", 0x33133B977BCD03CDULL)));
   }
   this->AddChild(this->background);
 
@@ -1823,7 +1946,11 @@ void CUIEnchantUI::OnCreate(int width, int height) {
     // GLOBAL: gl_25284
     // GLOBAL: gl_25283
     // GLOBAL: gl_25282
-    this->titleBar->SetImages(OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\titlebar_left.bmp", 0x2FEB8739E5975BD1ULL), OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\titlebar_mid.bmp", 0x6BA1C1132F033B75ULL), OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\titlebar_right.bmp", 0xA12DAB392545D72FULL));
+    this->titleBar->SetImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\titlebar_left.bmp", 0x2FEB8739E5975BD1ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\titlebar_mid.bmp", 0x6BA1C1132F033B75ULL)),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\titlebar_right.bmp", 0xA12DAB392545D72FULL))
+    );
   }
   this->AddChild(this->titleBar);
 
@@ -1832,10 +1959,10 @@ void CUIEnchantUI::OnCreate(int width, int height) {
   title->Move(18, 0);
   title->SetText("");
   title->SetFitText(0);
-  title->SetAlign(0, 6);
+  title->SetAlign(TA_LEFT, TA_CENTER);
   {
     // GLOBAL: gl_25285
-    title->SetFont(OBFUSCATE_TEXT("Gulim", 0x234977DDB54BC71DULL));
+    title->SetFont(std::string(OBFUSCATE_TEXT("Gulim", 0x234977DDB54BC71DULL)));
   }
   title->SetFontHeight(12);
   title->SetBold(0);
@@ -1859,7 +1986,12 @@ void CUIEnchantUI::OnCreate(int width, int height) {
     // GLOBAL: gl_25288
     // GLOBAL: gl_25287
     // GLOBAL: gl_25286
-    closeButton->SetImages(OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_off.bmp", 0xEF6D1D893F2B2DC5ULL), OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_on.bmp", 0x39A39F87DD5F535BULL), OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_on.bmp", 0x6FE153231D879777ULL), OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_off.bmp", 0xA597A7E7492B39D5ULL));
+    closeButton->SetImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_off.bmp", 0xEF6D1D893F2B2DC5ULL)),
+      OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_on.bmp", 0x39A39F87DD5F535BULL),
+      OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_on.bmp", 0x6FE153231D879777ULL),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\basic_interface\\sys_close_off.bmp", 0xA597A7E7492B39D5ULL))
+    );
   }
   this->titleBar->SetSecondButton(closeButton);
 
@@ -1876,7 +2008,12 @@ void CUIEnchantUI::OnCreate(int width, int height) {
     // GLOBAL: gl_25292
     // GLOBAL: gl_25291
     // GLOBAL: gl_25290
-    this->targetList->SetImages(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear.bmp", 0xFFABE3D5D1BBEF73ULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear_press.bmp", 0x0399459DAF454F0FULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear_over.bmp", 0xD5A78DB38D8DAFABULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear.bmp", 0x8783C33941E15117ULL));
+    this->targetList->SetImages(
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear.bmp", 0xFFABE3D5D1BBEF73ULL)),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear_press.bmp", 0x0399459DAF454F0FULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear_over.bmp", 0xD5A78DB38D8DAFABULL),
+      std::string(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\bg_enc_gear.bmp", 0x8783C33941E15117ULL))
+    );
   }
   {
     auto* const list = this->targetList;
@@ -1889,7 +2026,10 @@ void CUIEnchantUI::OnCreate(int width, int height) {
   {
     // GLOBAL: gl_25295
     // GLOBAL: gl_25294
-    this->targetList->SetScrollBarButtonImages(OBFUSCATE_SOURCE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_up.bmp", 0x271B45771F83DD9FULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_dowm.bmp", 0xC70319B5EB61598FULL));
+    this->targetList->SetScrollBarButtonImages(
+      OBFUSCATE_SOURCE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_up.bmp", 0x271B45771F83DD9FULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_arrow_dowm.bmp", 0xC70319B5EB61598FULL)
+    );
   }
   {
     // GLOBAL: gl_25296
@@ -1899,7 +2039,7 @@ void CUIEnchantUI::OnCreate(int width, int height) {
     // GLOBAL: gl_25297
     this->targetList->SetScrollBarThumbImage(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\scroll_btn.bmp", 0x01CB4F1DF9D3F931ULL));
   }
-  this->targetList->AddNewItem();
+  this->targetList->RebuildItems();
   this->AddChild(this->targetList);
 
   this->tab = new CUITab;
@@ -1917,7 +2057,12 @@ void CUIEnchantUI::OnCreate(int width, int height) {
     // GLOBAL: gl_25300
     // GLOBAL: gl_25299
     // GLOBAL: gl_25298
-    normalButton->SetImages(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_common_out.bmp", 0xC5B1BBCD9BC9C997ULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_common_select.bmp", 0xC1BB8111EDD183E1ULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_common_out.bmp", 0x1767DDE18D779D8BULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_common_out.bmp", 0xE33F2FF779878559ULL));
+    normalButton->SetImages(
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_common_out.bmp", 0xC5B1BBCD9BC9C997ULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_common_select.bmp", 0xC1BB8111EDD183E1ULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_common_out.bmp", 0x1767DDE18D779D8BULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_common_out.bmp", 0xE33F2FF779878559ULL)
+    );
   }
   this->tab->AddChild(normalButton);
 
@@ -1931,7 +2076,12 @@ void CUIEnchantUI::OnCreate(int width, int height) {
     // GLOBAL: gl_25304
     // GLOBAL: gl_25303
     // GLOBAL: gl_25302
-    upgradeButton->SetImages(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_grow_out.bmp", 0xF15F8785CDE369BFULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_grow_select.bmp", 0x792FFD1325418FB5ULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_grow_out.bmp", 0x49D33529F1556333ULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_grow_out.bmp", 0x79E915E9AF6F55DDULL));
+    upgradeButton->SetImages(
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_grow_out.bmp", 0xF15F8785CDE369BFULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_grow_select.bmp", 0x792FFD1325418FB5ULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_grow_out.bmp", 0x49D33529F1556333ULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_grow_out.bmp", 0x79E915E9AF6F55DDULL)
+    );
   }
   this->tab->AddChild(upgradeButton);
 
@@ -1945,7 +2095,12 @@ void CUIEnchantUI::OnCreate(int width, int height) {
     // GLOBAL: gl_25308
     // GLOBAL: gl_25307
     // GLOBAL: gl_25306
-    resetButton->SetImages(OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_reset_out.bmp", 0xB7AFBD2FD9FD7501ULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_reset_select.bmp", 0x192D654D29337BE5ULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_reset_out.bmp", 0xB3E307A5F753D5E3ULL), OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_reset_out.bmp", 0x0B23D10F2F49D72BULL));
+    resetButton->SetImages(
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_reset_out.bmp", 0xB7AFBD2FD9FD7501ULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_reset_select.bmp", 0x192D654D29337BE5ULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_reset_out.bmp", 0xB3E307A5F753D5E3ULL),
+      OBFUSCATE_TEXT("유저인터페이스\\EnchantUI\\tab_enc_reset_out.bmp", 0x0B23D10F2F49D72BULL)
+    );
   }
   this->tab->AddChild(resetButton);
 
@@ -2000,7 +2155,9 @@ void CUIEnchantUI::OnCreate(int width, int height) {
   {
     // GLOBAL: gl_25316
     // GLOBAL: gl_25315
-    this->textViewer->SetScrollBarButtonImages(OBFUSCATE_TEXT("유저인터페이스\\scroll0up.bmp", 0x114901C7E37F6D49ULL), OBFUSCATE_TEXT("유저인터페이스\\scroll0down.bmp", 0x7D5D0F110B6B8371ULL));
+    this->textViewer->SetScrollBarButtonImages(
+      OBFUSCATE_TEXT("유저인터페이스\\scroll0up.bmp", 0x114901C7E37F6D49ULL), OBFUSCATE_TEXT("유저인터페이스\\scroll0down.bmp", 0x7D5D0F110B6B8371ULL)
+    );
   }
   {
     // GLOBAL: gl_25317
@@ -2010,7 +2167,10 @@ void CUIEnchantUI::OnCreate(int width, int height) {
     // GLOBAL: gl_25320
     // GLOBAL: gl_25319
     // GLOBAL: gl_25318
-    this->textViewer->SetScrollBarThumbImages(OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_up.bmp", 0x3FA3AFA7035DE3FFULL), OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_mid.bmp", 0x87E3D1C50D572DEFULL), OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_down.bmp", 0x51BB39B763BBBD8DULL));
+    this->textViewer->SetScrollBarThumbImages(
+      OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_up.bmp", 0x3FA3AFA7035DE3FFULL), OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_mid.bmp", 0x87E3D1C50D572DEFULL),
+      OBFUSCATE_TEXT("유저인터페이스\\scroll0bar_down.bmp", 0x51BB39B763BBBD8DULL)
+    );
   }
   this->AddChild(this->textViewer);
 
@@ -2019,3 +2179,15 @@ void CUIEnchantUI::OnCreate(int width, int height) {
   resetButton->page = this->resetPage;
   this->tab->Select(normalButton);
 }
+
+// OFFSET: 0x009F8560
+// FUNCTION: fn_51319
+CUITabButton::~CUITabButton() = default;
+
+// OFFSET: 0x009F86C0
+// FUNCTION: fn_51252
+EnchantUI::CUIUpgradePerfect::~CUIUpgradePerfect() = default;
+
+// OFFSET: 0x009F8720
+// FUNCTION: fn_51251
+EnchantUI::CUIUpgradeRandom::~CUIUpgradeRandom() = default;

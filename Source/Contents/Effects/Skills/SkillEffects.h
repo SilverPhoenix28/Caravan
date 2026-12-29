@@ -4,9 +4,7 @@
 #include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 
-#include <cstddef>
 #include <list>
-#include <vector>
 
 class CEZ2STRParticle;
 class CParticle;
@@ -64,7 +62,7 @@ public:
   ~CSprArrowEffect() override;
   void SetBulletSprite(int job);
   /* 00CC */ CSpriteParticle* spriteParticle;
-  /* 00D0 */ int startTick;
+  /* 00D0 */ std::uint32_t startTick;
   /* 00D4 */ vector3d start;
   /* 00E0 */ vector3d velocity;
   /* 00EC */ float travelSpeedScale;

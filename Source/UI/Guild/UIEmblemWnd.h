@@ -3,12 +3,10 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <cstdint>
-
 class UIEmblemWnd : public UIWindow {
 public:
   UIEmblemWnd();
-  __declspec(noinline) ~UIEmblemWnd() override;
+  ~UIEmblemWnd() override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
   void Paint() override;

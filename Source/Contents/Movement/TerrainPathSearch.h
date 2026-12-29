@@ -4,11 +4,8 @@
 #include "Contents/Movement/MovementRouteInterpolation.h"
 #include "Resource/World/TerrainResource.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <map>
 #include <string>
-#include <vector>
 
 struct NodeTotalGreater {
   // INLINED
@@ -46,11 +43,13 @@ public:
   /* 1098 */ CPriorityQueue openList;
 
   void Clear();
-  __declspec(noinline) void Reset();
+  std::uint32_t FirstStepTick(std::uint32_t tick, const MovementRouteInterpolation& route, int stepDuration) const;
+  void Reset();
   bool CanMove(int startX, int startY, int targetX, int targetY, char flag) const;
   bool Walkable(int column, int row) const;
-  __declspec(noinline) PathNode* FindOrCreateNode(int x, int y);
-  __declspec(noinline) bool AddNeighbor(PathNode* current, int cost, int nextX, int nextY, int metadata);
+  PathNode* AllocateNode();
+  PathNode* FindOrCreateNode(int x, int y);
+  bool AddNeighbor(PathNode* current, int cost, int nextX, int nextY, int metadata);
   void BuildMovementRoute(std::uint32_t tick, const PathNode* last, int stepDuration, MovementRouteInterpolation& route);
   bool FindPath(
     int startTick, int startX, int startY, int currentFractionX, int currentFractionY, int destX, int destY, int speed, MovementRouteInterpolation& route,

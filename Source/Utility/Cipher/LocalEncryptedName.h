@@ -4,8 +4,12 @@
 #include "Utility/Cipher/XorBytes.h"
 
 #include <array>
-#include <cstddef>
-#include <cstdint>
+
+namespace utility {
+
+  template <std::size_t Length, std::uint64_t Key> class Obfuscator;
+
+}
 
 template <std::size_t Length> class EncryptedSource {
 public:
@@ -44,9 +48,16 @@ namespace {
     }
 
     // INLINED
+    explicit EncryptedName(const utility::Obfuscator<Length, Key>& source) : m_encrypted(true) {
+      for (std::uint64_t index = 0; index < Length; ++index) {
+        this->m_text[index] = source.Data()[index];
+      }
+    }
+
+    // INLINED
     explicit EncryptedName(const EncryptedSource<Length>& source) : m_encrypted(true) {
       for (std::uint64_t index = 0; index < Length; ++index) {
-        this->m_text[index] = static_cast<std::uint8_t>(source.data[index]);
+        this->m_text[index] = source.data[index];
       }
     }
 
@@ -63,10 +74,24 @@ namespace {
         this->m_encrypted = false;
       }
 
-      return reinterpret_cast<const char*>(this->m_text);
+      return this->m_text;
     }
 
-    /* 0000 */ std::uint8_t m_text[Length];
+    // INLINED
+    void Decrypt() {
+      if (this->m_encrypted) {
+        utility::XorBytes(this->m_text, Length, Key);
+        this->m_encrypted = false;
+      }
+    }
+
+    // INLINED
+    const char* DecryptedText() {
+      this->Decrypt();
+      return this->m_text;
+    }
+
+    /* 0000 */ char m_text[Length];
     bool m_encrypted;
   };
 }

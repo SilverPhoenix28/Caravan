@@ -1,14 +1,9 @@
 #pragma once
 
 #include "File/CommonObject.h"
-#include "Client/Input/InputCharset.h"
-#include "File/File.h"
-#include <cstdlib>
-#include <cstring>
-#include <memory>
-#include <new>
-#include <vector>
 
+template __forceinline char** std::allocator<char*>::allocate(const std::size_t);
+template __forceinline void std::vector<char*>::_Change_array(char** const, const std::size_t, const std::size_t);
 template <>
 template <>
 // OFFSET: 0x005B6FF0
@@ -51,14 +46,6 @@ constexpr auto std::vector<char *,std::allocator<char *> >::_Emplace_reallocate<
   _Change_array(_Newvec, _Newsize, _Newcapacity);
   return _Newvec + _Whereoff;
 }
-
-#include "File/CommonObject.h"
-#include "Client/Input/InputCharset.h"
-#include "File/File.h"
-#include <cstdlib>
-#include <cstring>
-#include <memory>
-#include <new>
 
 template <>
 template <>
@@ -103,22 +90,4 @@ constexpr auto std::vector<char *,std::allocator<char *> >::_Emplace_reallocate<
   return _Newvec + _Whereoff;
 }
 
-template <>
-// OFFSET: 0x005B8B60
-// FUNCTION: fn_03425
-constexpr void std::vector<char *,std::allocator<char *> >::_Reallocate_exactly(const size_type _Newcapacity) {
-  auto& _My_data = _Mypair._Myval2;
-  pointer& _Myfirst = _My_data._Myfirst;
-  pointer& _Mylast = _My_data._Mylast;
-
-  const auto _Size = static_cast<size_type>(_Mylast - _Myfirst);
-  const pointer _Newvec = _Getal().allocate(_Newcapacity);
-  _TRY_BEGIN
-  _Umove_if_noexcept(_Myfirst, _Mylast, _Newvec);
-  _CATCH_ALL
-  _Getal().deallocate(_Newvec, _Newcapacity);
-  _RERAISE;
-  _CATCH_END
-
-  _Change_array(_Newvec, _Size, _Newcapacity);
-}
+extern template void std::vector<char*>::_Reallocate_exactly(const std::size_t);

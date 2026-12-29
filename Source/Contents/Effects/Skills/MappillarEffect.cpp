@@ -2,12 +2,7 @@
 
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Effects/Core/EffectPoint.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <algorithm>
-#include <cstring>
 
 // OFFSET: 0x00B4B890
 // FUNCTION: fn_45988
@@ -17,7 +12,7 @@ CMappillarEffect::CMappillarEffect()
 
 // OFFSET: 0x00B4B930
 // FUNCTION: fn_45989
-__declspec(noinline) CMappillarEffect::~CMappillarEffect() {
+CMappillarEffect::~CMappillarEffect() {
 }
 
 // INLINED
@@ -29,14 +24,21 @@ static void SetIndices(CParticle* particle, int effectId, int column, int row, i
 }
 
 // INLINED
-template <bool copyOuter>
-static __forceinline void UpdateParticleInlined(CMappillarEffect* effect, CParticle* particle) {
+static void SetVertexPosition(RenderVertex& vertex, const vector3d& position) {
+  vertex.x = position.x;
+  vertex.y = position.y;
+  vertex.z = position.z;
+}
+
+// OFFSET: 0x00B4BA10
+// FUNCTION: fn_45990
+void CMappillarEffect::UpdateParticle(CParticle* particle) {
   if (!particle) {
     return;
   }
 
   const float speed = particle->speedParameter;
-  int angle = static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f) * particle->columnIndex) + particle->angle) % 360;
+  int angle = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * particle->columnIndex + particle->angle) % 360;
   if (particle->columnIndex == 20) {
     angle = static_cast<int>(particle->angle);
   }
@@ -49,47 +51,22 @@ static __forceinline void UpdateParticleInlined(CMappillarEffect* effect, CParti
   const float spreadX = spread * cosine;
   const float spreadZ = spread * sine;
 
-  EffectPoint points[2];
-  points[0].x = particle->scale * cosine;
-  points[0].y = 0.0f;
-  points[0].z = particle->scale * sine;
-  if (copyOuter) {
-    points[1] = points[0];
-    points[1].x += spreadX;
-    points[1].y -= height;
-    points[1].z += spreadZ;
-  } else {
-    points[1].x = points[0].x + spreadX;
-    points[1].y = points[0].y - height;
-    points[1].z = points[0].z + spreadZ;
-  }
+  vector3d points[2];
+  points[0].Set(particle->scale * cosine, 0.0f, particle->scale * sine);
+  const vector3d inner = points[0];
+  points[1].Set(inner.x + spreadX, inner.y - height, inner.z + spreadZ);
+  const vector3d outer = points[1];
 
   if (particle->columnIndex >= 1 && particle->columnIndex <= 20) {
-    particle->vertices[1].x = points[1].x;
-    particle->vertices[1].y = points[1].y;
-    particle->vertices[1].z = points[1].z;
-    particle->vertices[3].x = points[0].x;
-    particle->vertices[3].y = points[0].y;
-    particle->vertices[3].z = points[0].z;
-    particle->vertices[0].x = effect->lastPoints[1].x;
-    particle->vertices[0].y = effect->lastPoints[1].y;
-    particle->vertices[0].z = effect->lastPoints[1].z;
-    particle->vertices[2].x = effect->lastPoints[0].x;
-    particle->vertices[2].y = effect->lastPoints[0].y;
-    particle->vertices[2].z = effect->lastPoints[0].z;
+    SetVertexPosition(particle->vertices[1], outer);
+    SetVertexPosition(particle->vertices[3], inner);
+    SetVertexPosition(particle->vertices[0], this->lastPoints[1]);
+    SetVertexPosition(particle->vertices[2], this->lastPoints[0]);
   }
 
   for (int i = 0; i < 2; ++i) {
-    effect->lastPoints[i].x = points[i].x;
-    effect->lastPoints[i].y = points[i].y;
-    effect->lastPoints[i].z = points[i].z;
+    this->lastPoints[i] = points[i];
   }
-}
-
-// OFFSET: 0x00B4BA10
-// FUNCTION: fn_45990
-void CMappillarEffect::UpdateParticle(CParticle* particle) {
-  UpdateParticleInlined<true>(this, particle);
 }
 
 // OFFSET: 0x00B4BBB0
@@ -122,7 +99,7 @@ void CMappillarEffect::Open() {
 
 // OFFSET: 0x00B4BE90
 // FUNCTION: fn_46193
-__forceinline void CMappillarEffect::InitializeParticle(CParticle* particle) {
+inline void CMappillarEffect::InitializeParticle(CParticle* particle) {
   if (!particle) {
     return;
   }
@@ -138,7 +115,7 @@ __forceinline void CMappillarEffect::InitializeParticle(CParticle* particle) {
   particle->animationValues[row] = 0.0f;
   particle->elapsedFrames = particle->rowIndex * 30;
 
-  UpdateParticleInlined<false>(this, particle);
+  this->UpdateParticle(particle);
 }
 
 // OFFSET: 0x00B4C0B0
@@ -152,10 +129,7 @@ bool CMappillarEffect::IsAlive() {
 void CMappillarEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& particlePosition = particle->position;
-    particlePosition.x = this->position[0];
-    particlePosition.y = this->position[1];
-    particlePosition.z = this->position[2];
+    particle->position = this->positionVector;
     this->UpdateParticleTransform(particle);
     ++particle->elapsedFrames;
   }
@@ -163,7 +137,7 @@ void CMappillarEffect::OnProcess() {
 
 // OFFSET: 0x00B4C2F0
 // FUNCTION: fn_46194
-__forceinline void CMappillarEffect::UpdateParticleTransform(CParticle* particle) {
+void CMappillarEffect::UpdateParticleTransform(CParticle* particle) {
   if (!particle) {
     return;
   }
@@ -188,10 +162,10 @@ __forceinline void CMappillarEffect::UpdateParticleTransform(CParticle* particle
     }
 
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.MakeYRotation(static_cast<float>(angle) / 180.0f * 3.141592f);
     matrix scale;
-    std::memcpy(scale.values, g_identityMatrix, sizeof(scale.values));
+    scale.Identity();
     scale.SetScale(1.0f, particle->animationParameter / 100.0f * 1.1f, 1.0f);
     const matrix first = rotation;
     rotation.Compose(first, scale);
@@ -210,7 +184,7 @@ void CMappillarEffect::Render() {
 
 // OFFSET: 0x00B4C560
 // FUNCTION: fn_46195
-__forceinline void CMappillarEffect::RenderParticle(CParticle* particle) {
+void CMappillarEffect::RenderParticle(CParticle* particle) {
   if (!particle) {
     return;
   }

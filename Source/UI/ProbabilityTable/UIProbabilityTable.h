@@ -3,11 +3,6 @@
 
 #include "UI/Window/FrameSkin.h"
 #include "UI/Lists/UIListBoxTemplate.h"
-#include "UI/Text/UITextViewerControl.h"
-
-#include <cstdint>
-#include <string>
-#include <string_view>
 
 namespace ProbabilityTable {
 
@@ -28,7 +23,8 @@ public:
 
 class CUIItem : public CUIListItem {
 public:
-  __declspec(noinline) CUIItem();
+  CUIItem();
+  ~CUIItem() override;
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Paint() override;
@@ -47,7 +43,8 @@ class CUITitleBar;
 class CUIStaticText;
 class CUIProbabilityTable : public CUIFrameWnd {
 public:
-  __declspec(noinline) CUIProbabilityTable();
+  CUIProbabilityTable();
+  ~CUIProbabilityTable() override;
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -81,7 +78,7 @@ template <>
 bool CUIListBoxEx<ProbabilityTable::CUIItem, ProbabilityTable::CItemData>::RebindIndex(int index);
 
 template <>
-void CUIListBoxEx<ProbabilityTable::CUIItem, ProbabilityTable::CItemData>::AddNewItem();
+void CUIListBoxEx<ProbabilityTable::CUIItem, ProbabilityTable::CItemData>::RebuildItems();
 
 template <>
 void CUIListBoxEx<ProbabilityTable::CUIItem, ProbabilityTable::CItemData>::LoadSkin(bool resolveSkin);

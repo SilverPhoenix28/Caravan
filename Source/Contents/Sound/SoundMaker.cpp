@@ -2,7 +2,6 @@
 #include "UI/GameSettings/TalkType.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Sound/SoundMaker.h"
-#include "Contents/Actors/ActorEnums.h"
 #include "Contents/Jobs/JobId.h"
 #include "Network/Packets/NoticeEnums.h"
 #include "Client/Mode/GameModeEnums.h"
@@ -14,10 +13,10 @@
 #include "Contents/Actors/Npc.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/Effects/Core/MsgEffect.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
-#include "Contents/Ground/GroundGeometry.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Map/MapSkyMgr.h"
+#include "Contents/Pet/PetEnums.h"
+#include "Contents/Monster/EnemyMonsterTalk.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Mode/CGameMode.h"
@@ -25,25 +24,11 @@
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Jobs/JobInheritance.h"
 #include "Contents/Skills/ClientSkills.h"
 #include "Contents/World/World.h"
 #include "UI/Gauges/UIPcGage.h"
-#include "UI/Window/UIWindow.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/ActionResource.h"
 #include "Resource/World/WorldResource.h"
-#include "Render/Renderer.h"
-#include "Render/Drawing/SpriteGeometry.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Utility/Math/ScalarConversion.h"
-#include <cstring>
-#include <cmath>
-#include <cstdio>
-#include <cstdlib>
-#include <windows.h>
-#include <timeapi.h>
 
 namespace {
   enum PetSpriteActionBase : int {
@@ -57,10 +42,7 @@ namespace {
 // OFFSET: 0x00DA1190
 // FUNCTION: fn_22354
 CCorpse::CCorpse() {
-  this->render.visible = 1;
-  this->render.isLieOnGround = true;
-  this->spriteOffset = 0.0f;
-  this->render.motionStartTime = timeGetTime();
+  this->Init();
 }
 
 // OFFSET: 0x00DA2CF0
@@ -82,12 +64,18 @@ CBlowEffect::CBlowEffect() {
 CGndRiser::CGndRiser() {
 }
 
+// OFFSET: 0x00DA2000
+// FUNCTION: fn_49392
+// OFFSET: 0x00DA24C0
+// FUNCTION: fn_22368
+CGndRiser::~CGndRiser() {
+  this->ResetGroundRise();
+}
+
 // OFFSET: 0x00DA1270
 // FUNCTION: fn_22356
 CHalluNPC::CHalluNPC(CGameActor* source) {
-  this->render.visible = 1;
-  this->render.shadowVisible = 0;
-  this->render.motionStartTime = timeGetTime();
+  this->Init();
   this->SetSexBit(source->sex);
   this->SetActorJob(source->GetEffectiveJob(-1));
   this->isRiding = source->isRiding;
@@ -119,9 +107,7 @@ CHalluNPC::CHalluNPC(CGameActor* source) {
 // OFFSET: 0x00DA1AF0
 // FUNCTION: fn_22359
 CHalluPlant::CHalluPlant() {
-  this->render.visible = 1;
-  this->render.shadowVisible = 0;
-  this->render.motionStartTime = timeGetTime();
+  this->Init();
   this->SetSexBit(0);
   this->SetActorJob(JT_BLUE_PLANT);
   this->isRiding = 0;
@@ -157,34 +143,19 @@ CMasterChaser::CMasterChaser() {
 // OFFSET: 0x00DA1D10
 // FUNCTION: fn_22361
 CNpc::CNpc() {
-  this->playerGaugeWindow = nullptr;
-  this->pcGaugeWindow = nullptr;
-  this->npcState = 0;
-  this->effectTick = timeGetTime();
-  this->appearanceInitialized = 0;
-  this->attachedEffect = nullptr;
-  this->attachedEffectId = QTYPE_NONE;
+  this->Init();
 }
 
 // OFFSET: 0x00DA1DB0
 // FUNCTION: fn_22362
 CNumEffect::CNumEffect() {
-  this->SetSpriteName("이팩트\\숫자.spr");
-  this->SetActionName("이팩트\\숫자.act");
-  this->render.animation = 0;
-  this->render.flatDepth = 1;
+  this->Init();
 }
 
 // OFFSET: 0x00DA1E30
 // FUNCTION: fn_22363
 CSoundMaker::CSoundMaker() {
-  this->file.clear();
-  this->volume = 100.0f;
-  this->range = 1.0f;
-  this->width = 3;
-  this->height = 3;
-  this->radius = SquareRoot(18.0f);
-  this->lastTick = timeGetTime() - 4000u;
+  this->Init();
 }
 
 // OFFSET: 0x00DA2C80
@@ -207,24 +178,64 @@ CNpc::~CNpc() {
   this->CloseGaugeWindows();
 }
 
+// OFFSET: 0x00DA1F10
+// FUNCTION: fn_49275
+// OFFSET: 0x00DA2370
+// FUNCTION: fn_22365
 CBlowEffect::~CBlowEffect() = default;
 
+// OFFSET: 0x00DA1F60
+// FUNCTION: fn_49276
+// OFFSET: 0x00DA23E0
+// FUNCTION: fn_22366
 CBlurPC::~CBlurPC() = default;
 
+// OFFSET: 0x00DA2090
+// FUNCTION: fn_49278
+// OFFSET: 0x00DA2560
+// FUNCTION: fn_22369
 CHalluNPC::~CHalluNPC() = default;
 
+// OFFSET: 0x00DA20E0
+// FUNCTION: fn_49280
+// OFFSET: 0x00DA25D0
+// FUNCTION: fn_22370
 CHalluPC2::~CHalluPC2() = default;
 
+// OFFSET: 0x00DA2130
+// FUNCTION: fn_49279
+// OFFSET: 0x00DA2640
+// FUNCTION: fn_22371
 CHalluPC::~CHalluPC() = default;
 
+// OFFSET: 0x00DA2180
+// FUNCTION: fn_49281
+// OFFSET: 0x00DA26B0
+// FUNCTION: fn_22372
 CHalluPlant::~CHalluPlant() = default;
 
+// OFFSET: 0x00DA2310
+// FUNCTION: fn_49284
+// OFFSET: 0x00DA2830
+// FUNCTION: fn_22376
 CSoundMaker::~CSoundMaker() = default;
 
+// OFFSET: 0x00DA1FB0
+// FUNCTION: fn_49277
+// OFFSET: 0x00DA2450
+// FUNCTION: fn_22367
 CCorpse::~CCorpse() = default;
 
+// OFFSET: 0x00DA21D0
+// FUNCTION: fn_49282
+// OFFSET: 0x00DA2720
+// FUNCTION: fn_22373
 CMasterChaser::~CMasterChaser() = default;
 
+// OFFSET: 0x00DA22C0
+// FUNCTION: fn_49283
+// OFFSET: 0x00DA27C0
+// FUNCTION: fn_22375
 CNumEffect::~CNumEffect() = default;
 
 // OFFSET: 0x00DA3340
@@ -236,7 +247,7 @@ bool CHalluPlant::OnProcess() {
 // OFFSET: 0x00DA3980
 // FUNCTION: fn_22405
 bool CNumEffect::OnProcess() {
-  const float elapsed = static_cast<float>((timeGetTime() - this->render.motionStartTime) / 24.0);
+  const float elapsed = this->GetElapsedFrames();
   this->render.previousAnimation = this->render.animation;
   this->placement.position.y = this->baseHeight - elapsed * 0.18f;
   this->SetColor(static_cast<int>(255.0f - (elapsed + elapsed)), -1, -1, -1);
@@ -247,10 +258,7 @@ bool CNumEffect::OnProcess() {
     this->render.scale = 1.0f;
   }
 
-  if (elapsed > 120.0f) {
-    return false;
-  }
-  return true;
+  return !(elapsed > 120.0f);
 }
 
 // OFFSET: 0x00DA3A60
@@ -317,7 +325,7 @@ bool CSoundMaker::OnProcess() {
 // OFFSET: 0x00DA2AF0
 // FUNCTION: fn_22378
 int CPc::GetBodyCostume() {
-  return this->bodyStyle;
+  return this->bodyCostume;
 }
 
 // OFFSET: 0x00DA2B00
@@ -340,8 +348,8 @@ bool CBlurPC::OnProcess() {
     }
   }
 
-  if (this->render.color >= static_cast<std::uint32_t>(this->destCellZ)) {
-    this->render.color -= this->destCellZ;
+  if (this->render.color >= this->fadeStep) {
+    this->render.color -= this->fadeStep;
     return true;
   }
 
@@ -360,9 +368,9 @@ bool CHalluPC2::OnProcess() {
     }
   }
 
-  ++this->preMoveOn;
-  if (this->render.color >= static_cast<std::uint32_t>(this->destCellZ)) {
-    this->render.color -= this->destCellZ;
+  ++this->processCount;
+  if (this->render.color >= this->fadeStep) {
+    this->render.color -= this->fadeStep;
     return true;
   }
 
@@ -398,14 +406,30 @@ int CPc::GetMadogearType() {
 
 // OFFSET: 0x00DA2B60
 // FUNCTION: fn_22382
-int CPc::GetPkState() {
-  return this->pkState;
+int CPc::GetGid() {
+  return this->gid;
 }
 
 // OFFSET: 0x00DA2B70
 // FUNCTION: fn_22383
 std::int64_t CPc::GetWeapon() {
   return this->weaponPair;
+}
+
+// OFFSET: 0x00DA2B80
+// FUNCTION: fn_51640
+bool CNpc::IsSummon() const {
+  switch (this->objectType) {
+    case NPC_PET_TYPE:
+    case NPC_HO_TYPE:
+    case NPC_MERSOL_TYPE:
+    case NPC_ELEMENTAL_TYPE:
+    case NPC_ABR_TYPE:
+    case NPC_BIONIC_TYPE:
+      return true;
+  }
+
+  return false;
 }
 
 // OFFSET: 0x00DA2BC0
@@ -421,6 +445,15 @@ void Nullsub493() {
 // OFFSET: 0x00DA2BE0
 // FUNCTION: fn_22386
 void Nullsub494() {
+}
+
+// OFFSET: 0x00DA2BF0
+// FUNCTION: fn_51643
+void CGndRiser::ResetGroundRise() {
+  CGameMode* mode = g_modeMgr.GetGameMode();
+  if (mode) {
+    mode->scene->ground->SetGndRiseAmount(0.0f, this->screenX, this->screenY);
+  }
 }
 
 // OFFSET: 0x00DA2C30
@@ -458,15 +491,97 @@ void Nullsub500() {
 void Nullsub501() {
 }
 
+// OFFSET: 0x00DA2D20
+// FUNCTION: fn_51646
+void CBlurPC::Init() {
+  this->render.visible = 1;
+  this->render.shadowVisible = 0;
+  this->render.motionStartTime = timeGetTime();
+}
+
+// OFFSET: 0x00DA2D40
+// FUNCTION: fn_51650
+void CCorpse::Init() {
+  this->render.visible = 1;
+  this->render.isLieOnGround = true;
+  this->spriteOffset = 0.0f;
+  this->render.motionStartTime = timeGetTime();
+}
+
 // OFFSET: 0x00DA2D70
 // FUNCTION: fn_22394
 void Nullsub502() {
+}
+
+// OFFSET: 0x00DA2D80
+// FUNCTION: fn_51655
+void CHalluNPC::Init() {
+  this->render.visible = 1;
+  this->render.shadowVisible = 0;
+  this->render.motionStartTime = timeGetTime();
+}
+
+// OFFSET: 0x00DA2DA0
+// FUNCTION: fn_51664
+void CHalluPC2::Init() {
+  this->render.visible = 1;
+  this->render.shadowVisible = 0;
+  this->render.motionStartTime = timeGetTime();
+}
+
+// OFFSET: 0x00DA2DC0
+// FUNCTION: fn_51669
+void CHalluPC::Init() {
+  this->render.visible = 1;
+  this->render.shadowVisible = 0;
+  this->render.motionStartTime = timeGetTime();
+}
+
+// OFFSET: 0x00DA2DE0
+// FUNCTION: fn_51672
+void CHalluPlant::Init() {
+  this->render.visible = 1;
+  this->render.shadowVisible = 0;
+  this->render.motionStartTime = timeGetTime();
 }
 
 // OFFSET: 0x00DA2E00
 // FUNCTION: fn_22395
 void CMasterChaser::ClearChaseState() {
   this->chaseState = 0;
+}
+
+// OFFSET: 0x00DA2E10
+// FUNCTION: fn_51676
+void CNpc::Init() {
+  this->playerGaugeWindow = nullptr;
+  this->pcGaugeWindow = nullptr;
+  this->npcState = 0;
+  this->effectTick = timeGetTime();
+  this->appearanceInitialized = 0;
+  this->attachedEffect = nullptr;
+  this->attachedEffectId = QTYPE_NONE;
+}
+
+// OFFSET: 0x00DA2E60
+// FUNCTION: fn_51678
+void CNumEffect::Init() {
+  this->SetSpriteName("이팩트\\숫자.spr");
+  this->SetActionName("이팩트\\숫자.act");
+  this->render.animation = 0;
+  this->render.flatDepth = 1;
+}
+
+// OFFSET: 0x00DA2E90
+// FUNCTION: fn_51802
+void CSoundMaker::Init() {
+  this->file = "";
+  this->volume = 100.0f;
+  this->range = 1.0f;
+  this->width = 3;
+  this->height = 3;
+  this->radius = SquareRoot(18.0f);
+  this->lastTick = timeGetTime() - 4000u;
 }
 
 // OFFSET: 0x00DA3F50
@@ -523,7 +638,7 @@ void CGndRiser::Render(std::intptr_t) {
 // OFFSET: 0x00DA30B0
 // FUNCTION: fn_22399
 bool CGndRiser::OnProcess() {
-  const float frame = static_cast<float>((timeGetTime() - this->render.motionStartTime) / 24.0);
+  const float frame = this->GetElapsedFrames();
   if (frame > static_cast<float>(this->lifetime)) {
     return false;
   }
@@ -531,15 +646,14 @@ bool CGndRiser::OnProcess() {
   CGameMode* mode = g_modeMgr.GetGameMode();
   if (mode) {
     const float half = static_cast<float>(this->lifetime / 2);
-    auto* scene = mode->scene;
     if (frame > half) {
       const float rise = frame - half;
-      const float span = static_cast<float>(this->lifetime) * g_depthAverageHalf;
+      const float span = static_cast<float>(this->lifetime) * 0.5f;
       const float alpha = (rise * rise - span * span) / 25.0f;
-      scene->ground->SetGndRiseAmount(alpha, this->screenX, this->screenY);
+      mode->scene->ground->SetGndRiseAmount(alpha, this->screenX, this->screenY);
     } else {
       const float alpha = -frame * frame / 25.0f;
-      scene->ground->SetGndRiseAmount(alpha, this->screenX, this->screenY);
+      mode->scene->ground->SetGndRiseAmount(alpha, this->screenX, this->screenY);
     }
   }
 
@@ -561,7 +675,7 @@ void CBlowEffect::SendMsg(
     return;
   }
 
-  const float* position = reinterpret_cast<const float*>(static_cast<std::intptr_t>(b));
+  const float* position = reinterpret_cast<const float*>(b);
   this->placement.position.x = position[0];
   this->placement.position.y = position[1];
   this->placement.position.z = position[2];
@@ -578,11 +692,11 @@ void CBlurPC::SendMsg(
     switch (message) {
       case BM_RGB:
         this->SetColor(180, static_cast<int>(b), static_cast<int>(c), static_cast<int>(d));
-        this->destCellZ = 0x8000000;
+        this->fadeStep = 0x8000000;
         return;
       case BM_ALPHA:
-        this->render.color &= (static_cast<int>(b) << 24) + 0xFFFFFF;
-        this->destCellZ = static_cast<int>(c) << 24;
+        this->render.color &= (static_cast<std::uint32_t>(b) << 24) + 0x00FFFFFFu;
+        this->fadeStep = static_cast<std::uint32_t>(c) << 24;
         return;
       case BM_MOTIONY: {
         float motionY;
@@ -612,7 +726,7 @@ void CGndRiser::SendMsg(
   CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
 ) {
   if (message == AM_SETPOS) {
-    const float* position = reinterpret_cast<const float*>(static_cast<std::intptr_t>(b));
+    const float* position = reinterpret_cast<const float*>(b);
     this->placement.position.x = position[0];
     this->placement.position.y = position[1];
     this->placement.position.z = position[2];
@@ -629,7 +743,7 @@ void CGndRiser::SendMsg(
     return;
   }
 
-  EffectActor::SendMsg(sender, message, b, c, d, e, 0, 0);
+  CAbleToMakeEffect::SendMsg(sender, message, b, c, d, e, 0, 0);
 }
 
 // OFFSET: 0x00DA4BF0
@@ -643,8 +757,8 @@ void CHalluNPC::SendMsg(
         this->fadeStep = 0x8000000;
         return;
       case BM_ALPHA:
-        this->render.color &= (static_cast<int>(b) << 24) + 0xFFFFFF;
-        this->fadeStep = static_cast<int>(c) << 24;
+        this->render.color &= (static_cast<std::uint32_t>(b) << 24) + 0x00FFFFFFu;
+        this->fadeStep = static_cast<std::uint32_t>(c) << 24;
         return;
       case BM_MOTIONY: {
         float offset;
@@ -668,11 +782,11 @@ void CHalluPC2::SendMsg(
     switch (message) {
       case BM_RGB:
         this->SetColor(180, 255, 55, 55);
-        this->destCellZ = 0x8000000;
+        this->fadeStep = 0x8000000;
         return;
       case BM_ALPHA:
-        this->render.color &= (static_cast<int>(b) << 24) + 0xFFFFFF;
-        this->destCellZ = static_cast<int>(c) << 24;
+        this->render.color &= (static_cast<std::uint32_t>(b) << 24) + 0x00FFFFFFu;
+        this->fadeStep = static_cast<std::uint32_t>(c) << 24;
         return;
       case BM_MOTIONY: {
         float motionY;
@@ -696,11 +810,11 @@ void CHalluPC::SendMsg(
     switch (message) {
       case BM_RGB:
         this->SetColor(180, static_cast<int>(b), static_cast<int>(c), static_cast<int>(d));
-        this->destCellZ = 0x8000000;
+        this->fadeStep = 0x8000000;
         return;
       case BM_ALPHA:
-        this->render.color &= (static_cast<int>(b) << 24) + 0xFFFFFF;
-        this->destCellZ = static_cast<int>(c) << 24;
+        this->render.color &= (static_cast<std::uint32_t>(b) << 24) + 0x00FFFFFFu;
+        this->fadeStep = static_cast<std::uint32_t>(c) << 24;
         return;
       case BM_MOTIONY: {
         float motionY;
@@ -721,21 +835,19 @@ void CHalluPC::SendMsg(
 void CHalluPlant::SendMsg(
   CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
 ) {
-  if (message != 0) {
-    if (message == 1) {
-      this->render.color &= (static_cast<int>(b) << 24) + 0xFFFFFF;
+  switch (message) {
+    case BM_RGB:
+      this->SetColor(180, static_cast<int>(b), static_cast<int>(c), static_cast<int>(d));
       return;
-    }
-
-    if (message == 3) {
+    case BM_ALPHA:
+      this->render.color &= (static_cast<std::uint32_t>(b) << 24) + 0x00FFFFFFu;
+      return;
+    case BM_MOTION_FREEZE:
       this->render.isMotionFreezed = 1;
       return;
-    }
-
-    CNpc::SendMsg(sender, message, b, c, d, e, 0, 0);
-  } else {
-    this->SetColor(180, static_cast<int>(b), static_cast<int>(c), static_cast<int>(d));
   }
+
+  CNpc::SendMsg(sender, message, b, c, d, e, 0, 0);
 }
 struct NpcAppearInfo {
   /* 0000 */ int aid;
@@ -754,14 +866,14 @@ void CNpc::SendMsg(
 ) {
   if (message == 4) {
     CGameActor::SendMsg(sender, message, b, c, d, e, 0, 0);
-    const NpcAppearInfo* info = reinterpret_cast<const NpcAppearInfo*>(static_cast<std::intptr_t>(b));
+    const NpcAppearInfo* info = reinterpret_cast<const NpcAppearInfo*>(b);
     switch (this->objectType) {
       case NPC_HO_TYPE:
       case NPC_MERSOL_TYPE:
       case NPC_ELEMENTAL_TYPE:
       case NPC_ABR_TYPE:
       case NPC_BIONIC_TYPE:
-        this->emblemVersion = info->ownerId;
+        this->ownerAid = info->ownerId;
         break;
     }
     this->render.visible = g_session.IsVisibleJob(info->job);
@@ -849,7 +961,7 @@ void CNpc::SendMsg(
         }
       }
       this->playerGaugeWindow->Move(
-        this->render.screenX - 30, this->render.screenY + g_renderer->viewport.height * 12 / 480
+        this->render.screenX - 30, this->render.screenY + ScaleByScreenHeight(12)
       );
       return;
     }
@@ -881,7 +993,7 @@ void CNumEffect::SendMsg(
   CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
 ) {
   if (message == AM_SETPOS) {
-    const float* position = reinterpret_cast<const float*>(static_cast<std::intptr_t>(b));
+    const float* position = reinterpret_cast<const float*>(b);
     float* target = &this->placement.position.x;
     target[0] = position[0];
     target[1] = position[1];
@@ -920,15 +1032,13 @@ void CSoundMaker::SendMsg(
     return;
   }
 
-  const WorldSoundRecord& sound = *reinterpret_cast<const WorldSoundRecord*>(static_cast<std::intptr_t>(b));
+  const WorldSoundRecord& sound = *reinterpret_cast<const WorldSoundRecord*>(b);
   this->file = sound.file;
   this->volume = sound.volume;
   this->width = sound.width;
   this->height = sound.height;
   this->range = sound.range;
-  this->placement.position.x = sound.position[0];
-  this->placement.position.y = sound.position[1];
-  this->placement.position.z = sound.position[2];
+  this->placement.position = sound.position;
   this->radius = SquareRoot(static_cast<float>(this->width * this->width + this->height * this->height));
   this->cycle = static_cast<std::int64_t>(sound.cycle * 1000.0f);
   this->lastTick = timeGetTime() - this->cycle;
@@ -979,11 +1089,11 @@ void CNpc::SetSprJob(int job) {
 // FUNCTION: fn_22400
 bool CHalluNPC::OnProcess() {
   ++this->processCount;
-  if (this->render.color >= static_cast<std::uint32_t>(this->fadeStep)) {
+  if (this->render.color >= this->fadeStep) {
     if (this->processCount == 110) {
-      static_cast<EffectActor*>(static_cast<CRenderObject*>(this))->LaunchEffect(EF_HALLUTIME, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      this->LaunchEffect(EF_HALLUTIME, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
-    if (static_cast<unsigned>(this->processCount) > 105 && (this->processCount & 3) == 0) {
+    if (this->processCount > 105 && (this->processCount & 3) == 0) {
       this->render.color -= this->fadeStep;
     }
     return true;
@@ -995,13 +1105,13 @@ bool CHalluNPC::OnProcess() {
 // OFFSET: 0x00DA32B0
 // FUNCTION: fn_22402
 bool CHalluPC::OnProcess() {
-  ++this->preMoveOn;
-  if (this->render.color >= static_cast<std::uint32_t>(this->destCellZ)) {
-    if (this->preMoveOn == 110) {
-      static_cast<EffectActor*>(static_cast<CRenderObject*>(this))->LaunchEffect(EF_HALLUTIME, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+  ++this->processCount;
+  if (this->render.color >= this->fadeStep) {
+    if (this->processCount == 110) {
+      this->LaunchEffect(EF_HALLUTIME, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
-    if (static_cast<unsigned>(this->preMoveOn) > 105 && (this->preMoveOn & 3) == 0) {
-      this->render.color -= this->destCellZ;
+    if (this->processCount > 105 && (this->processCount & 3) == 0) {
+      this->render.color -= this->fadeStep;
     }
     return true;
   }
@@ -1012,7 +1122,7 @@ bool CHalluPC::OnProcess() {
 // OFFSET: 0x00DA3010
 // FUNCTION: fn_22398
 bool CCorpse::OnProcess() {
-  const float elapsed = static_cast<float>((timeGetTime() - this->render.motionStartTime) / 24.0);
+  const float elapsed = this->GetElapsedFrames();
   this->render.previousAnimation = this->Get8Dir(this->render.angle) + this->render.animation;
   this->render.curMotion = this->GetActRes()->FrameCount(this->render.previousAnimation) - 1;
   this->SetColor(static_cast<int>(255.0f - elapsed), -1, -1, -1);
@@ -1125,13 +1235,9 @@ void CNpc::Render(std::intptr_t argument) {
             if (this->objectType == NPC_MOB_TYPE && (!this->render.visible || !this->render.enabled)) {
               this->SetColor(-1, 0, 0, 0);
               const int job = this->GetEffectiveJob(-1);
-              bool monster;
-              if ((job > JT_MON_BEGIN && job < JT_MONSTER_LAST) ||
-                  static_cast<unsigned int>(job - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
-                monster = true;
-              } else {
-                monster = false;
-              }
+              const bool monster =
+                  (job > JT_MON_BEGIN && job < JT_MONSTER_LAST) ||
+                  (job >= JT_EXTENDED_JOB_NAME_START && job < JT_EXTENDED_JOB_NAME_END);
               this->DrawSprite(argument, monster, 0.0f);
               return;
             }
@@ -1171,15 +1277,12 @@ void CNpc::Render(std::intptr_t argument) {
 // OFFSET: 0x00DA2F00
 // FUNCTION: fn_22396
 bool CBlowEffect::OnProcess() {
-  const float frame = static_cast<float>((timeGetTime() - this->render.motionStartTime) / 24.0);
+  const float frame = this->GetElapsedFrames();
   this->render.previousAnimation = this->render.animation;
-  const int frameCount = static_cast<int>(this->GetActRes()->FrameCount(this->render.previousAnimation));
+  const int frameCount = this->GetActRes()->FrameCount(this->render.previousAnimation);
   this->render.curMotion = static_cast<int>(frame / this->render.speed) % frameCount;
   this->PlayFrameSounds();
-  if (frame / this->render.speed / static_cast<float>(frameCount) >= 1.0f) {
-    return false;
-  }
-  return true;
+  return !(frame / this->render.speed / static_cast<float>(frameCount) >= 1.0f);
 }
 
 // OFFSET: 0x00DA3DF0
@@ -1189,7 +1292,7 @@ void CNpc::UpdateBubblePositions() {
     this->playerGaugeWindow->Move(
       this->render.screenX - 30,
       static_cast<int>(
-        static_cast<float>(g_renderer->viewport.height * 12 / 480) * this->render.distanceScale + static_cast<float>(this->render.screenY)
+        static_cast<float>(ScaleByScreenHeight(12)) * this->render.distanceScale + static_cast<float>(this->render.screenY)
       )
     );
     this->playerGaugeWindow->Invalidate();
@@ -1199,7 +1302,7 @@ void CNpc::UpdateBubblePositions() {
     this->pcGaugeWindow->Move(
       this->render.screenX - 30,
       static_cast<int>(
-        static_cast<float>(g_renderer->viewport.height * 12 / 480) * this->render.distanceScale + static_cast<float>(this->render.screenY)
+        static_cast<float>(ScaleByScreenHeight(12)) * this->render.distanceScale + static_cast<float>(this->render.screenY)
       )
     );
     this->pcGaugeWindow->Invalidate();
@@ -1217,9 +1320,7 @@ static std::string PaletteNameOf(CPc* source) {
 // FUNCTION: fn_22357
 CHalluPC2::CHalluPC2(CPc* source) {
   this->sourcePc = source;
-  this->render.visible = 1;
-  this->render.shadowVisible = 0;
-  this->render.motionStartTime = timeGetTime();
+  this->Init();
   this->SetSexBit(source->sex);
   this->SetActorJob(source->GetEffectiveJob(-1));
   this->SetShapeShift(source->GetShapeShift());
@@ -1248,8 +1349,8 @@ CHalluPC2::CHalluPC2(CPc* source) {
   this->guildId = source->GetGdid();
   this->render.accountId = source->render.accountId;
   this->motionY = 0.0f;
-  this->preMoveOn = 0;
-  this->destCellZ = 0x10000000;
+  this->processCount = 0;
+  this->fadeStep = 0x10000000;
   this->render.bodyPalette = source->render.bodyPalette;
   this->objectName = source->objectName;
   this->robe = 0;
@@ -1262,9 +1363,7 @@ CHalluPC2::CHalluPC2(CPc* source) {
 // FUNCTION: fn_22353
 CBlurPC::CBlurPC(CPc* source) {
   this->blurSource = source;
-  this->render.visible = 1;
-  this->render.shadowVisible = 0;
-  this->render.motionStartTime = timeGetTime();
+  this->Init();
   this->SetSexBit(source->sex);
   this->SetActorJob(source->GetEffectiveJob(-1));
   this->SetShapeShift(source->GetShapeShift());
@@ -1293,7 +1392,7 @@ CBlurPC::CBlurPC(CPc* source) {
   this->guildId = source->GetGdid();
   this->render.accountId = source->render.accountId;
   this->motionY = 0.0f;
-  this->destCellZ = 0x10000000;
+  this->fadeStep = 0x10000000;
   this->render.bodyPalette = source->render.bodyPalette;
   this->objectName = source->objectName;
   this->robe = 0;
@@ -1306,9 +1405,7 @@ CBlurPC::CBlurPC(CPc* source) {
 // FUNCTION: fn_22358
 CHalluPC::CHalluPC(CPc* source) {
   this->sourcePc = source;
-  this->render.visible = 1;
-  this->render.shadowVisible = 0;
-  this->render.motionStartTime = timeGetTime();
+  this->Init();
   this->SetSexBit(source->sex);
   this->SetActorJob(source->GetEffectiveJob(-1));
   this->SetShapeShift(source->GetShapeShift());
@@ -1337,8 +1434,8 @@ CHalluPC::CHalluPC(CPc* source) {
   this->guildId = source->GetGdid();
   this->render.accountId = source->render.accountId;
   this->motionY = 0.0f;
-  this->preMoveOn = 0;
-  this->destCellZ = 0x10000000;
+  this->processCount = 0;
+  this->fadeStep = 0x10000000;
   this->render.bodyPalette = source->render.bodyPalette;
   this->objectName = source->objectName;
   this->modelReady = true;
@@ -1388,6 +1485,25 @@ void CNpc::UpdateMinimapMarker() {
   }
 }
 
+// OFFSET: 0x00DA3EE0
+// FUNCTION: fn_50925
+void CNpc::LaunchPeriodicEffect() {
+  const int interval = this->xSize * 1000;
+  if (timeGetTime() > this->effectTick + interval) {
+    this->effectTick = timeGetTime();
+    this->LaunchEffect(this->moveSpeed, vector3d(), 0.0f);
+  }
+}
+
+// OFFSET: 0x00DA3CB0
+// FUNCTION: fn_50926
+void CNpc::UpdateSummonAlpha() {
+  if (this->IsSummon()) {
+    const int alpha = g_serviceOptions.Get(TT_HIDE_SUMMON_ON_OFF) ? 0x3A : this->render.colorChannels.alpha;
+    this->SetColor(alpha, this->render.colorChannels.red, this->render.colorChannels.green, this->render.colorChannels.blue);
+  }
+}
+
 // OFFSET: 0x00DA3360
 // FUNCTION: fn_22404
 bool CNpc::OnProcess() {
@@ -1410,14 +1526,9 @@ bool CNpc::OnProcess() {
       this->UpdateGaugePositions();
       result = this->ProcessState();
       break;
-    case JT_EFFECTLAUNCHER: {
-      const int interval = this->xSize * 1000;
-      if (timeGetTime() > this->effectTick + interval) {
-        this->effectTick = timeGetTime();
-        this->LaunchEffect(this->moveSpeed, ZeroVector3d(), 0.0f);
-      }
+    case JT_EFFECTLAUNCHER:
+      this->LaunchPeriodicEffect();
       break;
-    }
     default:
       this->ProcessBodyState();
       this->UpdateStateEffects();
@@ -1498,18 +1609,7 @@ bool CNpc::OnProcess() {
 
   this->UpdateMinimapMarker();
 
-  switch (this->objectType) {
-    case NPC_PET_TYPE:
-    case NPC_HO_TYPE:
-    case NPC_MERSOL_TYPE:
-    case NPC_ELEMENTAL_TYPE:
-    case NPC_ABR_TYPE:
-    case NPC_BIONIC_TYPE: {
-      const int alpha = g_serviceOptions.Get(TT_HIDE_SUMMON_ON_OFF) ? 0x3A : this->render.colorChannels.alpha;
-      this->SetColor(alpha, this->render.colorChannels.red, this->render.colorChannels.green, this->render.colorChannels.blue);
-      break;
-    }
-  }
+  this->UpdateSummonAlpha();
 
   return result;
 }
@@ -1629,8 +1729,6 @@ void CHalluPC::Render(std::intptr_t argument) {
   }
 }
 
-
-
 // OFFSET: 0x00DA59B0
 // FUNCTION: fn_22433
 void CNpc::SetState(int state, bool) {
@@ -1679,8 +1777,8 @@ void CNpc::SetState(int state, bool) {
       }
 
       if (this->render.state == ST_DAMAGE) {
-        this->placement.position.x = this->damageDestX;
-        this->placement.position.z = this->damageDestZ;
+        this->placement.position.x = this->damageDest.x;
+        this->placement.position.z = this->damageDest.z;
       }
 
       switch (state) {
@@ -1688,23 +1786,23 @@ void CNpc::SetState(int state, bool) {
           this->render.isLieOnGround = false;
           this->render.trackBounds = 1;
           this->SetAction(MONSTER_SPRITE_ACTION_STAND, 4, MT_LOOP);
-          if (this->healthState != OPT1_NONE) {
+          if (this->pkModeOrPetPerformance != PET_PERFORMANCE_NONE) {
             int emotion;
             int hungerLevel = g_session.GetPetHungryState(g_session.petHunger);
-            switch (this->healthState) {
-              case OPT1_STONE:
+            switch (this->pkModeOrPetPerformance) {
+              case PET_PERFORMANCE1:
                 emotion = g_session.GetPetEmotionNumber(this->GetEffectiveJob(-1), 7, hungerLevel);
                 this->SetAction(PET_SPRITE_ACTION_PERFORMANCE1, 4, MT_ONETIME);
                 break;
-              case OPT1_FREEZE:
+              case PET_PERFORMANCE2:
                 emotion = g_session.GetPetEmotionNumber(this->GetEffectiveJob(-1), 8, hungerLevel);
                 this->SetAction(PET_SPRITE_ACTION_PERFORMANCE2, 4, MT_ONETIME);
                 break;
-              case OPT1_STUN:
+              case PET_PERFORMANCE3:
                 emotion = g_session.GetPetEmotionNumber(this->GetEffectiveJob(-1), 9, hungerLevel);
                 this->SetAction(PET_SPRITE_ACTION_PERFORMANCE3, 4, MT_ONETIME);
                 break;
-              case OPT1_SLEEP:
+              case PET_PERFORMANCE_S:
                 emotion = g_session.GetPetEmotionNumber(this->GetEffectiveJob(-1), 5, hungerLevel);
                 this->SetAction(PET_SPRITE_ACTION_PERFORMANCE_SPECIAL, 4, MT_ONETIME);
                 break;
@@ -1715,7 +1813,7 @@ void CNpc::SetState(int state, bool) {
             if (this->render.accountId == g_session.petGid) {
               g_modeMgr.GetGameMode()->SendMsg(MM_PET_ACT, emotion, 0, 0, 0);
             }
-            this->healthState = OPT1_NONE;
+            this->pkModeOrPetPerformance = PET_PERFORMANCE_NONE;
             this->render.isMotionFinished = false;
           } else {
             if (this->render.state != ST_STAND) {
@@ -1811,11 +1909,10 @@ void CNpc::SetState(int state, bool) {
           this->render.trackBounds = 0;
           if (this->GetEffectiveJob(-1) >= JT_MER_ARCHER01 && this->GetEffectiveJob(-1) <= JT_MER_SWORDMAN10) {
             this->SetAction(SPRITE_ACTION_DEAD, 4, MT_ONETIME);
-            this->UnRegisterPos();
           } else {
             this->SetAction(MONSTER_SPRITE_ACTION_DEAD, 8, MT_ONETIME);
-            this->UnRegisterPos();
           }
+          this->UnRegisterPos();
           break;
         case ST_SLEEP:
           if (this->bodyState == OPT1_FREEZE) {
@@ -1835,4 +1932,38 @@ void CNpc::SetState(int state, bool) {
   this->render.previousAnimation = this->render.animation + this->Get8Dir(this->render.angle);
   this->render.state = state;
   this->render.motionStartTime = timeGetTime();
+}
+
+// OFFSET: 0x00E19090
+// FUNCTION: fn_23834
+const char* CSession::GetStateName(int event) {
+  switch (event) {
+  case MONSTER_TALK_ATTACK:
+    return "attack";
+  case MONSTER_TALK_CAST_SKILL:
+    return "castskill";
+  case MONSTER_TALK_USE_SKILL:
+    return "useskill";
+  case MONSTER_TALK_SKILL_ATTACKED:
+    return "skillattacked";
+  case MONSTER_TALK_HP_50:
+    return "hp50";
+  case MONSTER_TALK_HP_25:
+    return "hp25";
+  case MONSTER_TALK_DEAD:
+    return "dead";
+  default:
+    return nullptr;
+  }
+}
+
+// OFFSET: 0x00E30A50
+// FUNCTION: fn_24169
+int CSession::DefaultRenderBackend() {
+  const int value = this->m_hotkeyScript->GlobalInteger("RenderSystemDefault");
+  int result = 0;
+  if (value > 0) {
+    result = value;
+  }
+  return result;
 }

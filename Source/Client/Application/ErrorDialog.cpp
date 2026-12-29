@@ -1,6 +1,4 @@
-#include "Client/Application/ErrorDialog.h"
 #include "Render/DeviceContext/DCSurface.h"
-#include "Render/RenderSystemBase.h"
 
 // OFFSET: 0x00AD6320
 // FUNCTION: fn_17827
@@ -32,6 +30,5 @@ int ShowErrorDialog(CRenderSystemBase* renderSystem, const char* text, UINT type
 int ShowErrorDialog(int code) {
   char text[80];
   wsprintfA(text, "%d\n", code);
-  GetRenderSystemHolder()->PrepareErrorDialog();
-  return MessageBoxA(nullptr, text, "Error", MB_OK);
+  return ShowErrorDialog(text, MB_OK);
 }

@@ -9,6 +9,9 @@
 # matching build lands on the original bytes, and they name MSVC 14.29 STL
 # internals (std::_Swc_base, std::_Rng_from_urng, ...) that newer STLs and
 # libstdc++ do not have. C++ units get Port/compat/PortPrelude.h instead.
+# Their #include lines are the exception: upstream drops an include from a unit
+# when its prelude already has it, so the unit does not compile without them.
+# rodecomp_prelude_includes() below copies only those lines.
 #
 # Everything the port *replaces* is listed in RODECOMP_PORT_EXCLUDED below,
 # with the reason. Keep that list explicit: a unit leaves the port build only
@@ -22,6 +25,44 @@
 
 set(RODECOMP_ROOT "${CMAKE_CURRENT_LIST_DIR}/..")
 get_filename_component(RODECOMP_ROOT "${RODECOMP_ROOT}" ABSOLUTE)
+
+# Writes <binary dir>/prelude_includes/<unit>.h with the #include lines of the
+# unit's Source/Linkage prelude (keeping extern "C" blocks) and returns its path
+# in `out`, or an empty string when the unit has no prelude or no includes.
+function(rodecomp_prelude_includes unit out)
+  set(${out} "" PARENT_SCOPE)
+  set(_prelude "${RODECOMP_ROOT}/Source/Linkage/${unit}.h")
+  if(NOT EXISTS "${_prelude}")
+    return()
+  endif()
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_prelude}")
+  file(STRINGS "${_prelude}" _lines REGEX "^(#[ \t]*include|extern \"C\" {$|}$)")
+  set(_text "")
+  set(_in_extern_c FALSE)
+  foreach(_line IN LISTS _lines)
+    if(_line MATCHES "^#")
+      # Not wanted: shared Linkage headers (instantiations), MSVC STL internals
+      # and the DirectDraw surface header (the DX7 units are excluded). A bare
+      # "file" is relative to the unit's own directory; the unit includes it.
+      if(NOT _line MATCHES "\"Linkage/|\"[^/\"]*\"|<x(memory|locale|utility|tree|string|stddef)>|\"Render/DX7/SurfaceDX7\\.h\"")
+        string(APPEND _text "${_line}\n")
+      endif()
+    elseif(_line MATCHES "^extern")
+      set(_in_extern_c TRUE)
+      string(APPEND _text "${_line}\n")
+    elseif(_in_extern_c)
+      set(_in_extern_c FALSE)
+      string(APPEND _text "}\n")
+    endif()
+  endforeach()
+  if(NOT _text MATCHES "#")
+    return()
+  endif()
+  set(_output "${CMAKE_CURRENT_BINARY_DIR}/prelude_includes/${unit}.h")
+  # Rewritten only when it changes, so a configure does not rebuild the units.
+  file(CONFIGURE OUTPUT "${_output}" CONTENT "#pragma once\n${_text}" @ONLY)
+  set(${out} "${_output}" PARENT_SCOPE)
+endfunction()
 
 # --- Exclusions -----------------------------------------------------------------
 # Prefix entries end in "/". Reasons are in docs/NOTES.md ("Planned exclusions").
@@ -43,8 +84,13 @@ set(RODECOMP_PORT_EXCLUDED
   Source/Security/ProcessSecurity.cpp
   Source/Security/ThemidaMgr.cpp
   Source/Security/FileSignatureVerifier.cpp
+  # KeyboardSecurity loads SoftCamp's keyboard protection (SCSKAppLink.dll); no
+  # unit uses the class, so it has no stand-in.
+  Source/Client/Input/KeyboardSecurity.cpp
   Source/Utility/Hash/GGHashMgr.cpp
   Source/Utility/Hash/GGHash.cpp
+  # The stand-alone Lua interpreter: it defines main().
+  ThirdParty/lua/src/lua.c
   # dbghelp minidumps: replaced by Port/platform's portable crash logger.
   Source/Client/Application/UnhandledExceptionHandler.cpp
 )
@@ -213,6 +259,11 @@ foreach(unit_index RANGE ${_unit_last})
   if(_shape_${_shape}_cxx)
     set_property(SOURCE "${_path}" PROPERTY LANGUAGE CXX)
     set(_preludes "${_port_prelude}")
+    # The includes of the unit's original prelude (see the file header).
+    rodecomp_prelude_includes("${_unit}" _include_prelude)
+    if(_include_prelude)
+      list(APPEND _preludes "${_include_prelude}")
+    endif()
     # Port linkage prelude of this unit, if any (Port/client/linkage/<unit>.h):
     # explicit instantiations the original's Source/Linkage prelude provided.
     set(_linkage_prelude "${CMAKE_CURRENT_LIST_DIR}/client/linkage/${_unit}.h")

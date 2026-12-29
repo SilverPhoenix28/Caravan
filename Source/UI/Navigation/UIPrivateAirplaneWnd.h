@@ -3,9 +3,6 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <string>
-#include <vector>
-
 enum PrivateAirplaneButtonId : int {
   AIRPLANE_BUTTON_DESTINATION = 500,
 };
@@ -17,6 +14,7 @@ public:
   // OFFSET: 0x005C29C0
   // FUNCTION: fn_46534
   UIPrivateAirplaneWnd() : UIFrameWnd(0) {}
+  ~UIPrivateAirplaneWnd() override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
   void Paint() override;

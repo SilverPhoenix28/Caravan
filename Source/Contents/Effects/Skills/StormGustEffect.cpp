@@ -5,11 +5,6 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <algorithm>
-#include <cstdlib>
-#include <cstring>
 
 // INLINED
 static void SetParticleOffset(CParticle& particle, vector3d offset) {
@@ -23,7 +18,7 @@ CStormGustEffect::CStormGustEffect() : CEffect(EF_STORMGUST) {
 
 // OFFSET: 0x00B7A940
 // FUNCTION: fn_46035
-__declspec(noinline) CStormGustEffect::~CStormGustEffect() {
+CStormGustEffect::~CStormGustEffect() {
 }
 
 // OFFSET: 0x00B7AA20
@@ -38,7 +33,7 @@ void CStormGustEffect::Close() {
 
 // OFFSET: 0x00B7AC50
 // FUNCTION: fn_46036
-__forceinline void CStormGustEffect::SetupParticle(CParticle* particle) {
+void CStormGustEffect::SetupParticle(CParticle* particle) {
   if (particle) {
     particle->SetTexture("effect\\ice.tga");
     particle->alpha = 250;
@@ -93,7 +88,7 @@ bool CStormGustEffect::IsAlive() {
 
 // OFFSET: 0x00B7B2E0
 // FUNCTION: fn_46039
-__forceinline void CStormGustEffect::UpdateAlpha(CParticle* particle) {
+void CStormGustEffect::UpdateAlpha(CParticle* particle) {
   if (particle) {
     const int frame = this->frame;
     int alpha = particle->alpha;
@@ -113,7 +108,7 @@ __forceinline void CStormGustEffect::UpdateAlpha(CParticle* particle) {
 
 // OFFSET: 0x00B7B020
 // FUNCTION: fn_46037
-__forceinline void CStormGustEffect::UpdateParticle(CParticle* particle) {
+void CStormGustEffect::UpdateParticle(CParticle* particle) {
   if (particle) {
     if (particle->elapsedFrames == 3) {
       particle->speedParameter = 0.0f;
@@ -131,10 +126,10 @@ __forceinline void CStormGustEffect::UpdateParticle(CParticle* particle) {
     particle->offset = offset;
 
     matrix translation;
-    std::memcpy(translation.values, g_identityMatrix, sizeof(translation.values));
+    translation.Identity();
     translation.MakeTranslate(offset.x, offset.y, offset.z);
     matrix scale;
-    std::memcpy(scale.values, g_identityMatrix, sizeof(scale.values));
+    scale.Identity();
     scale.SetScale(particle->scale, particle->scale, 1.0f);
     matrix transform;
     transform.Compose(scale, translation);
@@ -149,10 +144,7 @@ __forceinline void CStormGustEffect::UpdateParticle(CParticle* particle) {
 void CStormGustEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& particlePosition = (*it)->position;
-    particlePosition.x = this->position[0];
-    particlePosition.y = this->position[1];
-    particlePosition.z = this->position[2];
+    (*it)->position = this->positionVector;
     this->UpdateParticle(particle);
 
     ++particle->elapsedFrames;
@@ -161,7 +153,7 @@ void CStormGustEffect::OnProcess() {
 
 // OFFSET: 0x00B7B2A0
 // FUNCTION: fn_46038
-__forceinline void CStormGustEffect::RenderParticle(CParticle* particle) {
+void CStormGustEffect::RenderParticle(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }

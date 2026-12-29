@@ -5,137 +5,22 @@ template <>
 template <>
 inline auto std::list<BroadcastBalloonLine,std::allocator<BroadcastBalloonLine> >::_Emplace<char const *, int>(const _Nodeptr _Where, char const *&& _Val0, int&& _Val1) -> _Nodeptr;
 
-#include "UI/Chat/UINewChatWnd.h"
-#include "Client/Mode/ModeMessage.h"
-#include "Contents/Actors/ActorEnums.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Client/Application/Launcher.h"
-#include "Client/Input/InputCharset.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CLoginMode.h"
-#include "Client/Mode/ModeEvents.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
-#include "Client/Stove/StoveMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/ActorStateFlags.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/Actors/Item.h"
-#include "Contents/Actors/Pc.h"
-#include "Contents/Actors/RenderObject.h"
-#include "Contents/ClientState.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Effects/Core/EffectActor.h"
-#include "Contents/Effects/Core/Effect.h"
-#include "Contents/Effects/Core/EffectLists.h"
-#include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Tables/ForbiddenWords.h"
-#include "Contents/Guild/GuildInfo.h"
-#include "Contents/Guild/GuildMgr.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Jobs/JobId.h"
-#include "Contents/Jobs/JobInheritance.h"
-#include "Contents/Map/MapPropertyMgr.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/Messenger/ClientMessenger.h"
-#include "Contents/Navigation/NavigationManager.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Contents/Quest/RenewQuestMgr.h"
 #include "Contents/Rodex/RodexMailStore.h"
-#include "Contents/Events/RouletteMgr.h"
-#include "Contents/Schedule/CaptchaUploadSchedule.h"
-#include "Contents/Schedule/CheckGDISchedule.h"
-#include "Contents/Schedule/TimeScheduler.h"
-#include "Contents/Skills/SkillInfo.h"
-#include "Contents/Skills/SkillId.h"
-#include "Contents/Sound/SoundMgr.h"
-#include "Contents/World/World.h"
-#include "File/ShortcutFilename.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "Network/Packets/NoticeEnums.h"
-#include "Render/Renderer.h"
-#include "Resource/World/TerrainResource.h"
-#include "UI/AdventureGuide/UIAdventureGuide.h"
-#include "UI/CashShop/UICashShopWnd.h"
-#include "UI/Dialogs/UISayDialogWnd.h"
-#include "UI/Guild/UIGuild_Storage_Log.h"
-#include "UI/Rodex/UIRodexComposeWnd.h"
-#include "UI/Text/UITagTextViewer.h"
-#include "UI/Macro/UICaptchaPreviewWnd.h"
-#include "UI/Macro/UICaptchaRegisterWnd.h"
-#include "UI/Items/UIGradeEnchantWnd.h"
-#include "UI/Items/UILapineScrollBar.h"
-#include "UI/Items/UILapineUpgradeBoxWnd.h"
-#include "UI/Macro/UIMacroBlackListCheckWnd.h"
-#include "UI/Macro/UIMacroDetectorWnd.h"
-#include "UI/Macro/UIMacroUserInfoWnd.h"
-#include "UI/Items/UIRefiningWnd.h"
-#include "UI/Status/UIStatusWnd.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "UI/Rodex/UIRodexContentsWnd.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Math/AffineMatrix.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Text/UIBroadcastBalloon.h"
-#include "UI/Chat/UINewChatWnd.h"
-#include "UI/Navigation/NavigationLink.h"
-#include "UI/Text/UITextViewer.h"
-#include <algorithm>
-#include <chrono>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <map>
-#include <string>
-#include <vector>
-#include <xtimec.h>
-#include "Resource/MSGSTRINGID.h"
-#include "Contents/Actors/Skill.h"
-#include "UI/GameSettings/TalkType.h"
-#include "UI/Guild/UIGuildWnd.h"
-#include "UI/Items/UIEquipWnd.h"
-#include "UI/Navigation/UIMiniMapWnd.h"
-#include "UI/Quest/UIQuestDisplay.h"
-#include "UI/Replay/UIReplayRECControlWnd.h"
-#include "UI/Shop/UIMerchantMirrorItemWnd.h"
-#include "UI/Shortcuts/UIShortCutWnd.h"
-#include "UI/Rodex/UIRodexInboxWnd.h"
-#include "Network/Packets/PacketId.h"
 #include <atlbase.h>
-#include <statreg.h>
-#include "Client/Mode/GameModeEnums.h"
-#include "Client/Mode/GameModeResultEnums.h"
-#include "Contents/CombatTypes.h"
-#include "Contents/Items/ItemId.h"
-#include "UI/Dialogs/AccountLimitedOperation.h"
-#include "UI/Shop/UInCash_CallWnd.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
-#include "Contents/Models/ModelAnimation.h"
-#include "Utility/Math/ClientAngles.h"
-#include "Contents/Camera/Camera.h"
-#include "UI/Items/UIItemStoreWnd.h"
-#include "UI/Shop/UIMerchantShopMakeWnd.h"
-#include "UI/Text/UIStaticText.h"
-#include "UI/Gauges/UIBarGraph.h"
-#include "UI/Status/UIBasicInfoWnd.h"
-#include "Contents/Effects/Particles/EmitterEffect.h"
-#include "UI/Shop/UIMerchantItemMyShopWnd.h"
-#include "UI/Shop/UIMerchantItemShopWnd.h"
 #include "Contents/Skills/ClientSkills.h"
 
 extern template std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >::_Insert_node(std::_Tree_id<std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> *>,std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * const) noexcept;
 extern template void std::list<CGameObject*>::push_back(CGameObject*&&);
-template __declspec(noinline) std::size_t std::_Traits_find<std::char_traits<char>>(const char* const, const std::size_t, const std::size_t, const char* const, const std::size_t) noexcept;
-template __declspec(noinline) void std::vector<char>::_Buy_raw(size_type);
-template __declspec(noinline) std::list<BroadcastBalloonLine>::_Nodeptr std::list<BroadcastBalloonLine>::_Emplace<const char*, int>(const std::list<BroadcastBalloonLine>::_Nodeptr, const char*&&, int&&);
+template void std::vector<std::string>::_Change_array(std::string* const, const std::size_t, const std::size_t);
+
+#include "Linkage/Source/UI/Edit/StringVectorGrowth.h"
+
+template std::size_t std::_Traits_find<std::char_traits<char>>(const char* const, const std::size_t, const std::size_t, const char* const, const std::size_t) noexcept;
+extern template void std::vector<char>::_Buy_raw(size_type);
 
 template <>
 // OFFSET: 0x00D521C0
@@ -322,135 +207,34 @@ constexpr void std::vector<GuildStorageLogEntry,std::allocator<GuildStorageLogEn
   _Mylast = _Myfirst;
 }
 
-#include <atlbase.h>
-#include <statreg.h>
-#include "Client/Mode/GameModeEnums.h"
-#include "Client/Mode/GameModeResultEnums.h"
-#include "UI/Chat/UINewChatWnd.h"
-#include "Contents/Actors/Skill.h"
-#include "Contents/CombatTypes.h"
-#include "Contents/Items/ItemId.h"
-#include "UI/GameSettings/TalkType.h"
-#include "Client/Mode/ModeMessage.h"
-#include "Contents/Actors/ActorEnums.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Client/Application/Launcher.h"
-#include "Client/Input/InputCharset.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CLoginMode.h"
-#include "Client/Mode/ModeEvents.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
-#include "Client/Stove/StoveMgr.h"
-#include "Client/Session/Session.h"
-#include "Contents/Actors/ActorStateFlags.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/Actors/Item.h"
-#include "Contents/Actors/Pc.h"
-#include "Contents/Actors/RenderObject.h"
-#include "Contents/ClientState.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Effects/Core/EffectActor.h"
-#include "Contents/Effects/Core/Effect.h"
-#include "Contents/Effects/Core/EffectLists.h"
-#include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Tables/ForbiddenWords.h"
-#include "Contents/Guild/GuildInfo.h"
-#include "Contents/Guild/GuildMgr.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Jobs/JobId.h"
-#include "Contents/Jobs/JobInheritance.h"
-#include "Contents/Map/MapPropertyMgr.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/Messenger/ClientMessenger.h"
-#include "Contents/Navigation/NavigationManager.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Contents/Quest/RenewQuestMgr.h"
-#include "Contents/Rodex/RodexMailStore.h"
-#include "Contents/Events/RouletteMgr.h"
-#include "Contents/Schedule/CaptchaUploadSchedule.h"
-#include "Contents/Schedule/CheckGDISchedule.h"
-#include "Contents/Schedule/TimeScheduler.h"
-#include "Contents/Skills/SkillInfo.h"
-#include "Contents/Skills/SkillId.h"
-#include "Contents/Sound/SoundMgr.h"
-#include "Contents/World/World.h"
-#include "File/ShortcutFilename.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "Network/Packets/NoticeEnums.h"
-#include "Render/Renderer.h"
-#include "Resource/World/TerrainResource.h"
-#include "UI/Dialogs/AccountLimitedOperation.h"
-#include "UI/AdventureGuide/UIAdventureGuide.h"
-#include "UI/CashShop/UICashShopWnd.h"
-#include "UI/Dialogs/UISayDialogWnd.h"
-#include "UI/Guild/UIGuild_Storage_Log.h"
-#include "UI/Rodex/UIRodexComposeWnd.h"
-#include "UI/Text/UITagTextViewer.h"
-#include "UI/Macro/UICaptchaPreviewWnd.h"
-#include "UI/Macro/UICaptchaRegisterWnd.h"
-#include "UI/Items/UIGradeEnchantWnd.h"
-#include "UI/Items/UILapineScrollBar.h"
-#include "UI/Items/UILapineUpgradeBoxWnd.h"
-#include "UI/Macro/UIMacroBlackListCheckWnd.h"
-#include "UI/Macro/UIMacroDetectorWnd.h"
-#include "UI/Macro/UIMacroUserInfoWnd.h"
-#include "UI/Items/UIRefiningWnd.h"
-#include "UI/Status/UIStatusWnd.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "UI/Rodex/UIRodexContentsWnd.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "UI/Text/UIBroadcastBalloon.h"
-#include "UI/Chat/UINewChatWnd.h"
-#include "UI/Navigation/NavigationLink.h"
-#include "UI/Text/UITextViewer.h"
-#include <algorithm>
-#include <chrono>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <map>
-#include <string>
-#include <vector>
-#include <xtimec.h>
-#include "Resource/MSGSTRINGID.h"
-#include "UI/Guild/UIGuildWnd.h"
-#include "UI/Items/UIEquipWnd.h"
-#include "UI/Navigation/UIMiniMapWnd.h"
-#include "UI/Quest/UIQuestDisplay.h"
-#include "UI/Replay/UIReplayRECControlWnd.h"
-#include "UI/Shop/UIMerchantMirrorItemWnd.h"
-#include "UI/Shop/UInCash_CallWnd.h"
-#include "UI/Shortcuts/UIShortCutWnd.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
-#include "Contents/Models/ModelAnimation.h"
-#include "Utility/Math/ClientAngles.h"
-#include "Contents/Camera/Camera.h"
-#include "UI/Rodex/UIRodexInboxWnd.h"
-#include "Network/Packets/PacketId.h"
-#include "UI/Items/UIItemStoreWnd.h"
-#include "UI/Shop/UIMerchantShopMakeWnd.h"
-#include "UI/Text/UIStaticText.h"
-#include "UI/Gauges/UIBarGraph.h"
-#include "UI/Status/UIBasicInfoWnd.h"
-#include "Contents/Effects/Particles/EmitterEffect.h"
-#include "Client/Application/Launcher.h"
-#include "UI/Shop/UIMerchantItemMyShopWnd.h"
-#include "UI/Shop/UIMerchantItemShopWnd.h"
-#include "Contents/Skills/ClientSkills.h"
+template void std::vector<std::pair<unsigned int, unsigned int>>::_Buy_raw(const std::size_t);
 
-template __forceinline void std::vector<std::pair<unsigned int, unsigned int>>::_Buy_raw(const std::size_t);
-template __declspec(noinline) std::pair<unsigned int, unsigned int>* std::allocator<std::pair<unsigned int, unsigned int>>::allocate(const std::size_t);
+// INLINED
+template <>
+constexpr void std::vector<std::pair<unsigned int, unsigned int>, std::allocator<std::pair<unsigned int, unsigned int>>>::_Clear_and_reserve_geometric(const size_type _Newsize) {
+  auto& _My_data = _Mypair._Myval2;
+  pointer& _Myfirst = _My_data._Myfirst;
+  pointer& _Mylast = _My_data._Mylast;
+  pointer& _Myend = _My_data._Myend;
+
+  if (_Newsize > max_size()) {
+    _Xlength();
+  }
+
+  const size_type _Newcapacity = _Calculate_growth(_Newsize);
+  if (_Myfirst) {
+    _Destroy(_Myfirst, _Mylast);
+    _Getal().deallocate(_Myfirst, static_cast<size_type>(_Myend - _Myfirst));
+    _Myfirst = nullptr;
+    _Mylast = nullptr;
+    _Myend = nullptr;
+  }
+
+  const auto _Newvec = _Getal().allocate(_Newcapacity);
+  _Myfirst = _Newvec;
+  _Mylast = _Newvec;
+  _Myend = _Newvec + _Newcapacity;
+}
 
 
 template <>
@@ -552,3 +336,15 @@ constexpr auto std::vector<PartyRosterEntry,std::allocator<PartyRosterEntry> >::
   _Change_array(_Newvec, _Newsize, _Newcapacity);
   return _Newvec + _Whereoff;
 }
+
+template <>
+template <>
+// OFFSET: 0x00D03950
+// FUNCTION: fn_21544
+inline decltype(auto) std::list<BroadcastBalloonLine,std::allocator<BroadcastBalloonLine> >::emplace_back<std::basic_string<char,std::char_traits<char>,std::allocator<char> > &, int const &>(std::basic_string<char,std::char_traits<char>,std::allocator<char> > & _Val0, int const & _Val1) {
+  reference _Result = _Emplace(_Mypair._Myval2._Myhead, std::forward<std::basic_string<char,std::char_traits<char>,std::allocator<char> > &>(_Val0), std::forward<int const &>(_Val1))->_Myval;
+
+  return _Result;
+}
+
+extern template void std::_Hash_vec<std::allocator<std::_List_unchecked_const_iterator<std::_List_val<std::_List_simple_types<unsigned int>>, std::_Iterator_base0>>>::_Assign_grow(const std::size_t, const std::_List_unchecked_const_iterator<std::_List_val<std::_List_simple_types<unsigned int>>, std::_Iterator_base0>);

@@ -1,10 +1,8 @@
 #include "UI/Window/UIEnums.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Window/UIResizer.h"
 #include "UI/Window/UIWindowMgr.h"
 
@@ -58,7 +56,7 @@ void UIResizer::OnMouseHover(int, int) {
 }
 
 // INLINED
-static __forceinline void DragResizer(UIResizer* self, int x, int y) {
+static inline void DragResizer(UIResizer* self, int x, int y) {
   int screenX = x;
   int screenY = y;
   self->ToScreen(screenX, screenY);
@@ -120,7 +118,7 @@ void UIResizer::ResetCursor(int x, int y) {
   } else if (x >= 0 && x < this->geometry.width && y >= 0 && y <= this->geometry.height) {
     g_modeMgr.currentMode->SetCursorAction(CURSOR_ACTION_BUTTON);
   } else if (g_windowMgr.Capture() != this) {
-    g_modeMgr.currentMode->SetCursorAction(0);
+    g_modeMgr.currentMode->SetCursorAction(CURSOR_ACTION_DEFAULT);
   }
 }
 

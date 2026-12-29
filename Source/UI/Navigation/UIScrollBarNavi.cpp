@@ -1,10 +1,7 @@
-#include "Render/DeviceContext/DeviceContext.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Navigation/UIScrollBarNavi.h"
-
-UIScrollBar_Navi::~UIScrollBar_Navi() = default;
 
 // OFFSET: 0x0088E930
 // FUNCTION: fn_11383

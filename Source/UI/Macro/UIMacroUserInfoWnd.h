@@ -1,12 +1,9 @@
 #ifndef RAGNAROK_SOURCE_UI_MACRO_UIMACROUSERINFOWND_H
 #define RAGNAROK_SOURCE_UI_MACRO_UIMACROUSERINFOWND_H
 
-#include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <string>
-#include <utility>
-#include <vector>
+#include "UI/Window/WindowManagerWindows.h"
 
 class UIBitmapButton;
 class UIButton;
@@ -19,12 +16,14 @@ class UITextButton;
 class UIMacroUserInfoWnd : public UIFrameWnd {
 public:
   UIMacroUserInfoWnd();
+  ~UIMacroUserInfoWnd() override;
   bool IsTransmitMouseInput() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(
     UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
   ) override;
+  void SetUser(std::string name, unsigned short job);
 
   /* 00B4 */ std::string m_name;
   /* 00CC */ std::string m_message;
@@ -37,7 +36,7 @@ struct MacroReporterEntry {
   MacroReporterEntry(std::string name, int id, short reportValue);
 
   /* 0000 */ std::string name;
-  /* 0018 */ unsigned int id;
+  /* 0018 */ unsigned long id;
   /* 001C */ short reportValue;
 
   MacroReporterEntry(const MacroReporterEntry& other) = default;
@@ -58,6 +57,7 @@ enum MacroReportMode : int {
 class UIMacroReporterWnd : public UIFrameWnd {
 public:
   UIMacroReporterWnd();
+  ~UIMacroReporterWnd() override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
@@ -76,7 +76,7 @@ public:
   void AddActorByAID(int aid);
   void AddActorRow(int aid, std::string name);
   std::string EllipsizeText(int maxWidth, const char* text, int font, int height, unsigned char bold);
-  void SendMacroUserInfoPacket(std::uint16_t first, std::uint16_t second, std::uint8_t third);
+  void SendMacroUserInfoPacket(std::uint16_t x, std::uint16_t y, std::uint8_t radius);
 
   /* 00B4 */ std::vector<std::pair<UIBitmapButton*, UITextButton*>> m_rows;
   /* 00C0 */ UIScrollBar* m_scrollBar;
@@ -89,8 +89,8 @@ public:
   /* 00DC */ UIRadioBtn* m_tabs[4];
   /* 00EC */ int m_mode;
   /* 00F0 */ UIEditCtrl* m_edit;
-  /* 00F4 */ int reportCount;
-  /* 00F8 */ int maxReportCount;
+  /* 00F4 */ int radius;
+  /* 00F8 */ int maxRadius;
   /* 00FC */ MacroReporterState* m_state;
   /* 0100 */ std::vector<MacroReporterEntry> m_entries;
   /* 010C */ bool activeOnly;

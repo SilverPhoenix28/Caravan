@@ -193,6 +193,10 @@ inline errno_t _strlwr_s(char* text, std::size_t size) {
   _strlwr(text);
   return 0;
 }
+template <std::size_t N>
+inline errno_t _strlwr_s(char (&text)[N]) {
+  return _strlwr_s(text, N);
+}
 inline errno_t _wcslwr_s(wchar_t* text, std::size_t size) {
   if (text == nullptr) {
     return EINVAL;
@@ -201,6 +205,10 @@ inline errno_t _wcslwr_s(wchar_t* text, std::size_t size) {
     text[i] = static_cast<wchar_t>(std::towlower(static_cast<std::wint_t>(text[i])));
   }
   return 0;
+}
+template <std::size_t N>
+inline errno_t _wcslwr_s(wchar_t (&text)[N]) {
+  return _wcslwr_s(text, N);
 }
 
 // --- formatted output ----------------------------------------------------------
@@ -243,6 +251,10 @@ inline int _snprintf_s(char (&dest)[N], std::size_t count, const char* format, .
   va_end(args);
   return result;
 }
+template <std::size_t N>
+inline int _vsnprintf_s(char (&dest)[N], std::size_t count, const char* format, std::va_list args) {
+  return _vsnprintf_s(static_cast<char*>(dest), N, count, format, args);
+}
 // _snprintf / _vsnprintf: like snprintf, but -1 when the output did not fit.
 inline int _vsnprintf(char* dest, std::size_t count, const char* format, std::va_list args) {
   std::string translated;
@@ -256,6 +268,17 @@ inline int _snprintf(char* dest, std::size_t count, const char* format, ...) {
   const int result = _vsnprintf(dest, count, format, args);
   va_end(args);
   return result;
+}
+
+// __min / __max are macros in MSVC's <stdlib.h>; as functions here, because
+// libstdc++ and libc++ use the names internally.
+template <class Left, class Right>
+constexpr std::common_type_t<Left, Right> __min(Left left, Right right) {
+  return left < right ? left : right;
+}
+template <class Left, class Right>
+constexpr std::common_type_t<Left, Right> __max(Left left, Right right) {
+  return left > right ? left : right;
 }
 
 // --- number conversion -------------------------------------------------------
@@ -285,6 +308,9 @@ inline char* _itoa(int value, char* buffer, int radix) {
     return _i64toa(static_cast<std::int64_t>(static_cast<unsigned int>(value)), buffer, radix);
   }
   return _i64toa(value, buffer, radix);
+}
+inline char* _ltoa(__int32 value, char* buffer, int radix) {  // long is 32-bit on MSVC
+  return _itoa(value, buffer, radix);
 }
 // MSVC returns __int64, which is std::int64_t there; keep that type so overloads
 // on std::int64_t and std::min/max with std::int64_t still resolve.
@@ -376,6 +402,23 @@ inline errno_t localtime_s(std::tm* result, const std::time_t* time) {
   return localtime_r(time, result) != nullptr ? 0 : EINVAL;
 }
 
+inline errno_t _localtime32_s(std::tm* result, const __time32_t* time) {
+  const std::time_t value = *time;
+  return localtime_r(&value, result) != nullptr ? 0 : EINVAL;
+}
+inline errno_t _gmtime32_s(std::tm* result, const __time32_t* time) {
+  const std::time_t value = *time;
+  return gmtime_r(&value, result) != nullptr ? 0 : EINVAL;
+}
+inline errno_t asctime_s(char* buffer, std::size_t size, const std::tm* time) {
+  char text[32];
+  if (asctime_r(time, text) == nullptr || std::strlen(text) >= size) {
+    return EINVAL;
+  }
+  std::strcpy(buffer, text);
+  return 0;
+}
+
 // --- CRT internals that the decompiled code calls directly ------------------------
 // These are what the MSVC headers expand inline functions into; the original
 // binary calls them, so the decompilation does too.
@@ -404,6 +447,13 @@ inline int __stdio_common_vsscanf(unsigned long long, const char* text, std::siz
 namespace std {
 inline unsigned int _Random_device() {
   return std::random_device{}();
+}
+// Client/Mode/GameModePackets.cpp compares two map names with the function
+// behind std::string's operator==.
+template <class Traits>
+constexpr bool _Traits_equal(const typename Traits::char_type* left, std::size_t leftSize, const typename Traits::char_type* right,
+                             std::size_t rightSize) noexcept {
+  return leftSize == rightSize && Traits::compare(left, right, leftSize) == 0;
 }
 }  // namespace std
 // Byte-order intrinsics (<stdlib.h> on MSVC).

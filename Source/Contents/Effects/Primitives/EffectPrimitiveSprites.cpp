@@ -1,26 +1,13 @@
-#include "Contents/Actors/ActorEnums.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Primitives/EffectPrim.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
 #include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Actors/GameActor.h"
 #include "Contents/Actors/Pc.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/World/World.h"
-#include "Render/Projection/RenderProjection.h"
-#include "Render/Projection/RendererViewport.h"
-#include "Render/Renderer.h"
-#include "Render/Drawing/SpriteGeometry.h"
 #include "Render/Primitives/SpriteQuad.h"
-#include "Render/Textures/SpritePixels.h"
-#include "Resource/Sprites/ActionResource.h"
 #include "Resource/Sprites/SpriteResource.h"
-#include "Resource/World/TerrainResource.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstdint>
 
 // OFFSET: 0x00BF58F0
 // FUNCTION: fn_19997
@@ -43,7 +30,7 @@ __declspec(safebuffers) void CEffectPrim::RenderLaunchEffects(matrix&) {
   vec4.z = 0.0f;
 
   for (int ec = 0; ec < 4; ++ec) {
-    const EffectPrimitiveSlot& slot = this->state.slots[ec];
+    const EffectPrimitiveSlot& slot = this->slots[ec];
 
     if (slot.life != 1) {
       continue;
@@ -62,7 +49,7 @@ __declspec(safebuffers) void CEffectPrim::RenderLaunchEffects(matrix&) {
     vec4.x = rx * g_cosTable[315];
     vec4.y = 0.0f;
     vec4.z = rx * g_sinTable[315];
-    this->Tei_TowardScreen(vec1, vec2, vec3, vec4, this->state.slots[0].alphaT, this->state.slots[1].alphaT);
+    this->Tei_TowardScreen(vec1, vec2, vec3, vec4, this->slots[0].alphaT, this->slots[1].alphaT);
 
     auto& vecBPre = slot.vecBPre;
     const float baseX = vecBPre.x;
@@ -79,14 +66,14 @@ __declspec(safebuffers) void CEffectPrim::RenderLaunchEffects(matrix&) {
           CRagEffect* effect = g_modeMgr.GetGameMode()->scene->player->LaunchEffect(EF_SOULLIGHT2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
           if (effect) {
             vector3d position{baseX, baseY, baseZ};
-            effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+            effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<std::intptr_t>(&position), 0, 0);
           }
         } else {
           if (auto* actor = g_modeMgr.GetGameMode()->scene->GetGameActorByAID(static_cast<std::uint32_t>(slot.height[10]))) {
             CRagEffect* effect = actor->LaunchEffect(EF_SOULLIGHT2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
             if (effect) {
               vector3d position{baseX, baseY, baseZ};
-              effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+              effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<std::intptr_t>(&position), 0, 0);
             }
           }
         }
@@ -95,14 +82,14 @@ __declspec(safebuffers) void CEffectPrim::RenderLaunchEffects(matrix&) {
           CRagEffect* effect = g_modeMgr.GetGameMode()->scene->player->LaunchEffect(EF_SOULLIGHT3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
           if (effect) {
             vector3d position{baseX, baseY, baseZ};
-            effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+            effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<std::intptr_t>(&position), 0, 0);
           }
         } else {
           if (auto* actor = g_modeMgr.GetGameMode()->scene->GetGameActorByAID(static_cast<std::uint32_t>(slot.height[10]))) {
             CRagEffect* effect = actor->LaunchEffect(EF_SOULLIGHT3, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
             if (effect) {
               vector3d position{baseX, baseY, baseZ};
-              effect->SendMsg(nullptr, AM_SETPOS, 0, reinterpret_cast<std::intptr_t>(&position), 0, 0, 0, 0);
+              effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<std::intptr_t>(&position), 0, 0);
             }
           }
         }
@@ -114,8 +101,8 @@ __declspec(safebuffers) void CEffectPrim::RenderLaunchEffects(matrix&) {
 // OFFSET: 0x00BF5D80
 // FUNCTION: fn_19998
 void CEffectPrim::RenderGroundSprite(matrix& wtm) {
-  if (this->state.master) {
-    this->placement.position = this->state.master->placement.position;
+  if (this->master) {
+    this->placement.position = this->master->placement.position;
   }
 
   const float z = this->placement.position.z;
@@ -132,8 +119,8 @@ void CEffectPrim::RenderGroundSprite(matrix& wtm) {
   g_renderer->ProjectViewport(&position.x, wtm.values, &screenX, &screenY, &reciprocalDepth);
   float distanceScale = g_renderer->ScaleDistance(reciprocalDepth);
 
-  if (this->state.master->state.type == EF_SOUL_REAPER_COLLECT && this->state.master && this->state.master->state.parent) {
-    this->state.master->state.parent->ScaleByFadePulse(distanceScale);
+  if (this->master->type == EF_SOUL_REAPER_COLLECT && this->master && this->master->parent) {
+    this->master->parent->ScaleByFadePulse(distanceScale);
   }
 
   CSprRes* sprite = this->GetSprite();
@@ -151,9 +138,9 @@ void CEffectPrim::RenderGroundSprite(matrix& wtm) {
     const int cellY = cell.y;
     const double factor = distanceScale;
     const float left = static_cast<float>(cellX * factor * cell.scaleX + screenX);
-    const float right = static_cast<float>(((static_cast<short>(image->doubleWidth) + 1) * image->width + cellX) * factor * cell.scaleX + screenX + 1.0);
-    const float top = static_cast<float>(cellY * factor * cell.scaleY + screenY) - this->state.spriteLift;
-    const float bottom = static_cast<float>(((static_cast<short>(image->doubleHeight) + 1) * image->height + cellY) * factor * cell.scaleY + screenY + 1.0) - this->state.spriteLift;
+    const float right = static_cast<float>(((image->doubleWidth + 1) * image->width + cellX) * factor * cell.scaleX + screenX + 1.0);
+    const float top = static_cast<float>(cellY * factor * cell.scaleY + screenY) - this->spriteLift;
+    const float bottom = static_cast<float>(((image->doubleHeight + 1) * image->height + cellY) * factor * cell.scaleY + screenY + 1.0) - this->spriteLift;
     if (top >= static_cast<float>(g_renderer->viewport.height) || bottom <= 0.0f || left >= static_cast<float>(g_renderer->viewport.width) ||
         right <= 0.0f) {
       return;
@@ -163,15 +150,15 @@ void CEffectPrim::RenderGroundSprite(matrix& wtm) {
     SpriteQuad quad;
     quad.image = image;
     quad.top = top;
-    quad.left = static_cast<float>(static_cast<int>(this->render.spriteOffsetX)) + left;
+    quad.left = this->render.spriteOffsetX + left;
     quad.bottom = bottom;
-    quad.right = static_cast<float>(static_cast<int>(this->render.spriteOffsetX)) + right;
+    quad.right = this->render.spriteOffsetX + right;
     quad.bottomRhw = 1.0f / (depth - (bottom - screenY) * g_cotangent) + 0.00001f;
     quad.topRhw = 1.0f / (depth - (top - screenY) * g_cotangent) + 0.00001f;
     quad.angle = static_cast<float>(cell.rotation);
-    const float alphaScale = static_cast<unsigned char>(static_cast<int>(this->state.alpha)) / 255.0f;
-    quad.color = static_cast<std::uint32_t>(static_cast<unsigned char>(static_cast<int>(alphaScale * static_cast<float>(color >> 24)))) << 24 | (color & 0xFFFFFF);
-    this->DrawQuad(quad, sprite->palette, this->state.renderFlag, 0.0f, 0.0f, 0);
+    const float alphaScale = static_cast<unsigned char>(this->alpha) / 255.0f;
+    quad.color = static_cast<unsigned char>(alphaScale * (color >> 24)) << 24 | (color & 0xFFFFFF);
+    this->DrawQuad(quad, sprite->palette, this->renderFlag, 0.0f, 0.0f, 0);
   }
 }
 
@@ -180,14 +167,14 @@ void CEffectPrim::RenderGroundSprite(matrix& wtm) {
 void CEffectPrim::RenderSegmentSpriteTrail(matrix& wtm) {
   CSprRes* sprite = this->GetSprite();
   CActRes* action = this->GetActRes();
-  const unsigned short alpha = static_cast<int>(this->state.alpha);
+  const unsigned short alpha = static_cast<int>(this->alpha);
 
   for (int ec = 0; ec < 4; ++ec) {
-    EffectPrimitiveSlot& slot = this->state.slots[ec];
+    EffectPrimitiveSlot& slot = this->slots[ec];
     const vector3d& vecBNow = slot.vecBNow;
-    if (slot.life > 0 && this->state.alpha > 0.0f) {
-      for (int seg = 0; seg < this->state.numSegment; ++seg) {
-        const EffectPrimitiveRecord& record = this->state.records[seg];
+    if (slot.life > 0 && this->alpha > 0.0f) {
+      for (int seg = 0; seg < this->numSegment; ++seg) {
+        const EffectPrimitiveRecord& record = this->records[seg];
         const vector3d& pos = record.position;
         const float depth = pos.y * wtm.values[5] + pos.x * wtm.values[2] + pos.z * wtm.values[8] + wtm.values[11];
 
@@ -206,21 +193,21 @@ void CEffectPrim::RenderSegmentSpriteTrail(matrix& wtm) {
 
           const SpriteRleImage* image = sprite->images[cell.imageType][cell.image];
           const double distance = distanceScale;
-          const double scale = this->state.records[seg].scale;
+          const double scale = this->records[seg].scale;
           const float top = static_cast<float>(cell.y * scale * cell.scaleY * distance + screenY);
-          const float bottom = static_cast<float>(((static_cast<short>(image->doubleHeight) + 1) * image->height + cell.y) * scale * cell.scaleY * distance + screenY);
+          const float bottom = static_cast<float>(((image->doubleHeight + 1) * image->height + cell.y) * scale * cell.scaleY * distance + screenY);
           if (!(top >= static_cast<float>(g_renderer->viewport.height) || bottom <= 0.0f)) {
             float left;
             float right;
             if ((cell.mirrored & 1) != 0) {
-              left = static_cast<float>(((static_cast<short>(image->doubleWidth) + 1) * image->width + cell.x) * scale * cell.scaleX * distance + screenX);
+              left = static_cast<float>(((image->doubleWidth + 1) * image->width + cell.x) * scale * cell.scaleX * distance + screenX);
               right = static_cast<float>(cell.x * scale * cell.scaleX * distance + screenX);
               if (right >= static_cast<float>(g_renderer->viewport.width) || left <= 0.0f) {
                 continue;
               }
             } else {
               left = static_cast<float>(cell.x * scale * cell.scaleX * distance + screenX);
-              right = static_cast<float>(((static_cast<short>(image->doubleWidth) + 1) * image->width + cell.x) * scale * cell.scaleX * distance + screenX);
+              right = static_cast<float>(((image->doubleWidth + 1) * image->width + cell.x) * scale * cell.scaleX * distance + screenX);
               if (left >= static_cast<float>(g_renderer->viewport.width) || right <= 0.0f) {
                 continue;
               }
@@ -235,18 +222,18 @@ void CEffectPrim::RenderSegmentSpriteTrail(matrix& wtm) {
             quad.color = (((((static_cast<short>(alpha) << 8) + cell.colorChannels.red) << 8) + cell.colorChannels.green) << 8) + cell.colorChannels.blue;
             quad.bottomRhw = 1.0f / ((bottom - screenY) * g_tangent + depth) + 0.0001f;
             quad.topRhw = 1.0f / ((top - screenY) * g_tangent + depth) + 0.0001f;
-            quad.angle = static_cast<float>(cell.rotation) + this->state.roll;
+            quad.angle = static_cast<float>(cell.rotation) + this->roll;
             this->DrawQuad(quad, sprite->palette, 0x101, 0.0f, 0.0f, 0);
 
-            const float baseX = slot.vecBPre.x;
+            const vector3d* previous[1] = {&slot.vecBPre};
             const float glowTop = top - 2.0f;
             quad.top = slot.vecBPre.y + glowTop;
             const float glowBottom = bottom + 2.0f;
             quad.bottom = slot.vecBPre.y + glowBottom;
             const float glowLeft = left - 2.0f;
-            quad.left = glowLeft + baseX;
+            quad.left = previous[0]->x + glowLeft;
             const float glowRight = right + 2.0f;
-            quad.right = glowRight + baseX;
+            quad.right = previous[0]->x + glowRight;
             quad.bottomRhw = 1.0f / ((bottom - screenY) * g_tangent + depth) + 0.0002f;
             quad.topRhw = 1.0f / ((top - screenY) * g_tangent + depth) + 0.0002f;
             quad.image = image;
@@ -255,7 +242,7 @@ void CEffectPrim::RenderSegmentSpriteTrail(matrix& wtm) {
             } else {
               quad.color = (static_cast<short>(alpha) << 24) + 0x64FF64;
             }
-            quad.angle = static_cast<float>(cell.rotation) + this->state.roll;
+            quad.angle = static_cast<float>(cell.rotation) + this->roll;
             this->DrawQuad(quad, sprite->palette, 5, 0.0f, 0.0f, 0);
 
             quad.image = image;
@@ -266,7 +253,7 @@ void CEffectPrim::RenderSegmentSpriteTrail(matrix& wtm) {
             quad.color = ((((((static_cast<short>(alpha) / 2) << 8) + cell.colorChannels.red) << 8) + cell.colorChannels.green) << 8) + cell.colorChannels.blue;
             quad.bottomRhw = 1.0f / ((bottom - screenY) * g_tangent + depth) + 0.0001f;
             quad.topRhw = 1.0f / ((top - screenY) * g_tangent + depth) + 0.0001f;
-            quad.angle = static_cast<float>(cell.rotation) + this->state.roll;
+            quad.angle = static_cast<float>(cell.rotation) + this->roll;
             this->DrawQuad(quad, sprite->palette, 0x101, 0.0f, 0.0f, 0);
 
             quad.top = vecBNow.y + glowTop;
@@ -280,7 +267,7 @@ void CEffectPrim::RenderSegmentSpriteTrail(matrix& wtm) {
             quad.right = vecBNow.x + glowRight;
             quad.bottomRhw = 1.0f / ((bottom - screenY) * g_tangent + depth) + 0.0002f;
             quad.topRhw = 1.0f / ((top - screenY) * g_tangent + depth) + 0.0002f;
-            quad.angle = static_cast<float>(cell.rotation) + this->state.roll;
+            quad.angle = static_cast<float>(cell.rotation) + this->roll;
             quad.image = image;
             this->DrawQuad(quad, sprite->palette, 5, 0.0f, 0.0f, 0);
 
@@ -292,7 +279,7 @@ void CEffectPrim::RenderSegmentSpriteTrail(matrix& wtm) {
             quad.bottomRhw = 1.0f / ((bottom - screenY) * g_tangent + depth) + 0.0001f;
             quad.topRhw = 1.0f / ((top - screenY) * g_tangent + depth) + 0.0001f;
             quad.color = (((((static_cast<short>(alpha) << 8) + cell.colorChannels.red) << 8) + cell.colorChannels.green) << 8) + cell.colorChannels.blue;
-            quad.angle = static_cast<float>(cell.rotation) + this->state.roll;
+            quad.angle = static_cast<float>(cell.rotation) + this->roll;
             this->DrawQuad(quad, sprite->palette, 0x101, 0.0f, 0.0f, 0);
 
             quad.top = slot.vecTPre.y + glowTop;
@@ -306,7 +293,7 @@ void CEffectPrim::RenderSegmentSpriteTrail(matrix& wtm) {
             quad.right = slot.vecTPre.x + glowRight;
             quad.bottomRhw = 1.0f / ((bottom - screenY) * g_tangent + depth) + 0.0002f;
             quad.topRhw = 1.0f / ((top - screenY) * g_tangent + depth) + 0.0002f;
-            quad.angle = static_cast<float>(cell.rotation) + this->state.roll;
+            quad.angle = static_cast<float>(cell.rotation) + this->roll;
             quad.image = image;
             this->DrawQuad(quad, sprite->palette, 5, 0.0f, 0.0f, 0);
           }

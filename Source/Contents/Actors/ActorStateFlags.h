@@ -1,8 +1,9 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_ACTORS_ACTORSTATEFLAGS_H
 #define RAGNAROK_SOURCE_CONTENTS_ACTORS_ACTORSTATEFLAGS_H
 
-#include <cstdint>
+#include <string>
 
+std::string ActorStateName(int state);
 bool IsHiding(std::uint32_t flags);
 bool IsRidingPeco(std::uint32_t flags);
 bool IsWeddingDress(std::uint32_t flags);

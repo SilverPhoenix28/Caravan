@@ -3,17 +3,10 @@
 
 #include "Render/Device/DisplayMode.h"
 #include "Render/Device/RenderAdapter.h"
-#include "Render/Device/RenderBackends.h"
 #include "UI/Window/FrameSkin.h"
 #include "UI/Lists/UIListBoxTemplate.h"
-#include "UI/Window/UIControl.h"
-#include "UI/Window/UIFrameWnd.h"
 
-#include <functional>
-#include <map>
-#include <new>
-#include <optional>
-#include <string>
+#include "UI/Window/WindowManagerWindows.h"
 
 enum TALKTYPE : int;
 
@@ -23,7 +16,7 @@ class CUIStaticText;
 class CUIImageButton;
 class CUITextButton;
 
-extern int g_textureDetailLevel;
+extern unsigned int g_textureDetailLevel;
 extern int g_textureFiltering;
 extern int g_configuredRenderBackend;
 extern bool g_restartClient;
@@ -34,18 +27,38 @@ public:
   explicit CUIComboBox()
       : CUIControl(), display(), button(), dropDownButton(), listBox(nullptr), width(), itemHeight(0), visibleItems(1), onSelect(), onChange() {
   }
+  // OFFSET: 0x00A19DC0
+  // FUNCTION: fn_52940
+  // OFFSET: 0x00A19EC0
+  // FUNCTION: fn_52941
+  // OFFSET: 0x00A19FC0
+  // FUNCTION: fn_52942
+  // OFFSET: 0x00A1A0C0
+  // FUNCTION: fn_52943
+  ~CUIComboBox() override {
+    if (this->listBox != nullptr) {
+      if (g_windowMgr.IsDropDownChild(this->listBox)) {
+        g_windowMgr.CloseDropDown();
+      }
+      delete this->listBox;
+      this->listBox = nullptr;
+    }
+  }
 
   void Paint() override;
   int AddItem(const D& value, bool refresh);
   unsigned int Selected() const;
-  __declspec(noinline) void UpdateListHeight();
+  void UpdateListHeight();
   void Create(int width, int itemHeight, int visibleItems);
+  bool SelectIndex(int index);
+  void ToggleDropDown();
+  void OnListSelect(T* item, const D& value);
   void SetItemBinder(std::function<void(T*, const D&)> binder);
   // INLINED
   void SetOnSelect(std::function<void(T*, const D&)> handler) {
     this->onSelect = handler;
   }
-  void SetButton(const std::string& normal, const std::string& hover, const std::string& pressed, const std::string& disabled);
+  void SetButton(int width, int height, const std::string& normal, const std::string& hover, const std::string& pressed, const std::string& disabled);
 
   /* 0080 */ T* display;
   /* 0084 */ CUIButton* button;
@@ -66,12 +79,12 @@ class CUIOptionItem;
 class CUIGroup : public CUIControl {
 public:
   // INLINED
-  explicit CUIGroup() : CUIControl(), m_title(nullptr) {
+  CUIGroup() {
   }
 
-  // INLINED
-  explicit CUIGroup(int) : CUIControl() {
-  }
+  // OFFSET: 0x00A3D780
+  // FUNCTION: fn_49425
+  ~CUIGroup() override = default;
 
   virtual void Apply();
   virtual void Refresh() = 0;
@@ -81,12 +94,13 @@ public:
 
 class CUIGroupEmblem : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupEmblem();
+  ~CUIGroupEmblem() override;
+  CUIGroupEmblem();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Apply() override;
   void Refresh() override;
-  __declspec(noinline) void SetEnabled(bool enabled);
+  void SetEnabled(bool enabled);
   void OnSelect(CUIRadioButton* button);
 
   /* 0084 */ CUIRadioButton* m_onButton;
@@ -97,11 +111,13 @@ public:
 
 class CUIGroupFullscreen : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupFullscreen();
+  ~CUIGroupFullscreen() override;
+  CUIGroupFullscreen();
   bool IsModified();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Refresh() override;
+  void OnSelect(CUIRadioButton* button);
 
   /* 0084 */ CUIRadioButton* m_onButton;
   /* 0088 */ CUIStaticText* m_onText;
@@ -111,53 +127,57 @@ public:
 
 class CUIGroupGraphics : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupGraphics();
+  ~CUIGroupGraphics() override;
+  CUIGroupGraphics();
   bool IsModified();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Refresh() override;
+  void ApplyMode();
   int GetPendingBackend();
   void LoadAdapters();
   void LoadModes();
-  void OnAdapterSelect(CUIComboItem* item, const RenderAdapter& adapter);
-  void OnModeSelect(CUIComboItem* item, const DisplayMode& mode);
-  void BindAdapterItem(CUIComboItem* item, const RenderAdapter& adapter);
-  void BindModeItem(CUIComboItem* item, const DisplayMode& mode);
+  void OnAdapterSelect(CUIComboItem* item, const RenderAdapterInfo& adapter);
+  void OnModeSelect(CUIComboItem* item, const RenderResolutionInfo& mode);
+  void BindAdapterItem(CUIComboItem* item, const RenderAdapterInfo& adapter);
+  void BindModeItem(CUIComboItem* item, const RenderResolutionInfo& mode);
 
-  /* 0084 */ CUIComboBox<CUIComboItem, RenderAdapter>* m_adapterCombo;
+  /* 0084 */ CUIComboBox<CUIComboItem, RenderAdapterInfo>* m_adapterCombo;
   /* 0088 */ CUIStaticText* m_modeText;
-  /* 008C */ CUIComboBox<CUIComboItem, DisplayMode>* m_modeCombo;
-  /* 0090 */ RenderAdapter m_adapter;
-  /* 00F8 */ RenderAdapter m_pendingAdapter;
-  /* 0160 */ DisplayMode m_mode;
-  /* 0184 */ DisplayMode m_pendingMode;
+  /* 008C */ CUIComboBox<CUIComboItem, RenderResolutionInfo>* m_modeCombo;
+  /* 0090 */ RenderAdapterInfo m_adapter;
+  /* 00F8 */ RenderAdapterInfo m_pendingAdapter;
+  /* 0160 */ RenderResolutionInfo m_mode;
+  /* 0184 */ RenderResolutionInfo m_pendingMode;
 };
 
 class CUIGroupGraphicsAPI : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupGraphicsAPI();
+  ~CUIGroupGraphicsAPI() override;
+  CUIGroupGraphicsAPI();
   bool IsModified();
   void OnCreate(int width, int height) override;
   void OnInit() override;
-  void Apply() override;
+  void ApplyBackend();
   void Refresh() override;
   void LoadBackends();
-  void OnSelect(CUIComboItem* item, const RenderBackend& backend);
-  void BindItem(CUIComboItem* item, const RenderBackend& backend);
+  void OnSelect(CUIComboItem* item, const RenderSystemInfo& backend);
+  void BindItem(CUIComboItem* item, const RenderSystemInfo& backend);
 
-  /* 0084 */ CUIComboBox<CUIComboItem, RenderBackend>* m_combo;
+  /* 0084 */ CUIComboBox<CUIComboItem, RenderSystemInfo>* m_combo;
   /* 0088 */ int m_backend;
   /* 008C */ int m_pendingBackend;
 };
 
 class CUIGroupLogInOut : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupLogInOut();
+  ~CUIGroupLogInOut() override;
+  CUIGroupLogInOut();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Apply() override;
   void Refresh() override;
-  __declspec(noinline) void SetEnabled(bool enabled);
+  void SetEnabled(bool enabled);
   void OnSelect(CUIRadioButton* button);
 
   /* 0084 */ CUIRadioButton* m_onButton;
@@ -168,12 +188,14 @@ public:
 
 class CUIGroupProcessPriority : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupProcessPriority();
+  ~CUIGroupProcessPriority() override;
+  CUIGroupProcessPriority();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Apply() override;
   void Refresh() override;
   void OnSelect(CUIRadioButton* button);
+  void SetPriority(int priorityClass);
 
   /* 0084 */ CUIRadioButton* m_highButton;
   /* 0088 */ CUIStaticText* m_highText;
@@ -185,12 +207,14 @@ public:
 
 class CUIGroupRodexSpam : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupRodexSpam();
+  ~CUIGroupRodexSpam() override;
+  CUIGroupRodexSpam();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Apply() override;
   void Refresh() override;
   void OnSelect(CUIRadioButton* button);
+  void SetSpamAllowed(bool allowed);
 
   /* 0084 */ CUIRadioButton* m_onButton;
   /* 0088 */ CUIStaticText* m_onText;
@@ -200,7 +224,8 @@ public:
 
 class CUIGroupSkin : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupSkin();
+  ~CUIGroupSkin() override;
+  CUIGroupSkin();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Apply() override;
@@ -213,15 +238,17 @@ public:
 
 class CUIGroupSound : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupSound();
+  ~CUIGroupSound() override;
+  CUIGroupSound();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Apply() override;
   void Paint() override;
   void Refresh() override;
-  __declspec(noinline) void SetBgmEnabled(bool enabled);
-  __declspec(noinline) void SetBgmVolume(int volume);
-  __declspec(noinline) void SetEffectVolume(int volume);
+  void SetBgmEnabled(bool enabled);
+  void SetBgmVolume(int volume);
+  void SetEffectEnabled(bool enabled);
+  void SetEffectVolume(int volume);
   void OnBgmMute(bool muted);
   void OnEffectMute(bool muted);
   void OnBgmScroll(int position);
@@ -239,35 +266,43 @@ public:
 
 class CUIGroupSpriteDetailLevel : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupSpriteDetailLevel();
+  // INLINED
+  ~CUIGroupSpriteDetailLevel() override {
+  }
+  CUIGroupSpriteDetailLevel();
   bool IsModified();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Paint() override;
   void Refresh() override;
+  void OnScroll(int position);
 
   /* 0084 */ CUIHScrollBar* m_slider;
 };
 
 class CUIGroupTextureDetailLevel : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupTextureDetailLevel();
+  ~CUIGroupTextureDetailLevel() override;
+  CUIGroupTextureDetailLevel();
   bool IsModified();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Paint() override;
   void Refresh() override;
+  void OnScroll(int position);
 
   /* 0084 */ CUIHScrollBar* m_slider;
 };
 
 class CUIGroupTrilinear : public CUIGroup {
 public:
-  __declspec(noinline) CUIGroupTrilinear();
+  ~CUIGroupTrilinear() override;
+  CUIGroupTrilinear();
   bool IsModified();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Refresh() override;
+  void OnSelect(CUIRadioButton* button);
 
   /* 0084 */ CUIRadioButton* m_onButton;
   /* 0088 */ CUIStaticText* m_onText;
@@ -281,6 +316,10 @@ public:
   explicit CUIPage() : CUIControl() {
   }
 
+  // OFFSET: 0x00A3DD80
+  // FUNCTION: fn_49426
+  ~CUIPage() override = default;
+
   void OnInit() override;
   void Paint() override;
   virtual void Apply();
@@ -289,7 +328,8 @@ public:
 
 class CUIBasicPage : public CUIPage {
 public:
-  __declspec(noinline) CUIBasicPage();
+  ~CUIBasicPage() override;
+  CUIBasicPage();
   void OnCreate(int width, int height) override;
 
   /* 0080 */ CUIGroupSkin* m_skin;
@@ -302,10 +342,11 @@ public:
 
 class CUIGraphicsPage : public CUIPage {
 public:
-  __declspec(noinline) CUIGraphicsPage();
+  ~CUIGraphicsPage() override;
+  CUIGraphicsPage();
   bool HasPendingChanges();
   void OnCreate(int width, int height) override;
-  __declspec(noinline) bool IsModified();
+  bool IsModified();
   void ApplySettings();
   int GetPendingBackend();
   void LoadAdapters();
@@ -320,7 +361,8 @@ public:
 
 class CUIListPage : public CUIControl {
 public:
-  __declspec(noinline) CUIListPage();
+  ~CUIListPage() override;
+  CUIListPage();
   void OnCreate(int width, int height) final;
   void OnInit() final;
   void Paint() final;
@@ -329,7 +371,7 @@ public:
   virtual void LoadOptions(int tab) final;
   virtual void RefreshOptions() final;
   virtual bool SetOptionChecked(int id) final;
-  __declspec(noinline) void RefreshHotkeyLabels();
+  void RefreshHotkeyLabels();
   std::string GetHotkeyText(int tab, int index);
 
   /* 0080 */ CUIListBoxEx<CUIOptionItem, TALKTYPE>* m_optionList;
@@ -337,6 +379,7 @@ public:
 
 class CUIComboItem : public CUIListItem {
 public:
+  ~CUIComboItem() override;
   CUIComboItem();
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -346,6 +389,7 @@ public:
 
 class CUIOptionItem : public CUIListItem {
 public:
+  ~CUIOptionItem() override;
   CUIOptionItem();
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -365,7 +409,10 @@ public:
 
 class CUIGameSettingsUI : public CUIFrameWnd {
 public:
-  __declspec(noinline) CUIGameSettingsUI();
+  // INLINED
+  ~CUIGameSettingsUI() override {
+  }
+  CUIGameSettingsUI();
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -377,6 +424,7 @@ public:
   void OnTitleClose();
   void OnTitleIconClick();
   void UpdateApplyButton();
+  GameSettingsUI::CUIListPage* AddListPage();
   void OnTabChanged(UIWindow* window);
   bool IsTab4Selected();
   void SelectTab4();
@@ -386,7 +434,7 @@ public:
   void OnEtcTabClick();
   void OnGraphicsTabClick();
   void RefreshOption(int id);
-  __declspec(noinline) void RefreshOptions();
+  void RefreshOptions();
   void RefreshHotkeyLabels();
   void ResetToDefaults();
 
@@ -395,48 +443,9 @@ public:
   /* 00E0 */ GameSettingsUI::CUIGraphicsPage* m_graphicsPage;
   /* 00E4 */ std::vector<GameSettingsUI::CUIListPage*> m_pages;
   /* 00F0 */ CUITab* m_tab;
-  /* 00F4 */ CUIImageButton* m_pageContainer;
+  /* 00F4 */ CUIImageButton* m_resetButton;
   /* 00F8 */ CUIImageButton* m_applyButton;
   /* 00FC */ CUIImageButton* m_closeButton;
 };
-
-template <>
-__declspec(noinline) void CUIListBoxEx<GameSettingsUI::CUIComboItem, RenderAdapter>::SelectItem(CUIListItem* item);
-template <>
-__declspec(noinline) void CUIListBoxEx<GameSettingsUI::CUIComboItem, DisplayMode>::SelectItem(CUIListItem* item);
-template <>
-__declspec(noinline) void CUIListBoxEx<GameSettingsUI::CUIComboItem, RenderBackend>::SelectItem(CUIListItem* item);
-template <>
-__declspec(noinline) void CUIListBoxEx<GameSettingsUI::CUIComboItem, std::string>::SelectItem(CUIListItem* item);
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, RenderAdapter>::AddNewItem();
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, DisplayMode>::AddNewItem();
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, RenderBackend>::AddNewItem();
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, std::string>::AddNewItem();
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIOptionItem, TALKTYPE>::AddNewItem();
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, RenderAdapter>::LoadSkin(bool resolveSkin);
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, DisplayMode>::LoadSkin(bool resolveSkin);
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, RenderBackend>::LoadSkin(bool resolveSkin);
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, std::string>::LoadSkin(bool resolveSkin);
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIOptionItem, TALKTYPE>::LoadSkin(bool resolveSkin);
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, RenderAdapter>::Resize(int width, int height);
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, DisplayMode>::Resize(int width, int height);
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, RenderBackend>::Resize(int width, int height);
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIComboItem, std::string>::Resize(int width, int height);
-template <>
-void CUIListBoxEx<GameSettingsUI::CUIOptionItem, TALKTYPE>::Resize(int width, int height);
 
 #endif

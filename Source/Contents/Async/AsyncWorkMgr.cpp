@@ -14,8 +14,6 @@
 #include "Contents/Party/RegisterPartyAsyncWork.h"
 #include "Contents/Party/StopRecruitingAsyncWork.h"
 
-#include <new>
-
 // STATIC: 0x0138968C
 // GLOBAL: gl_24349
 CAsyncWorkMgr* g_asyncWorkMgr;
@@ -60,7 +58,7 @@ CAsyncWorkMgr::CAsyncWorkMgr(std::uint32_t workers) : NAsyncWorkMgr(workers), m_
 
 // OFFSET: 0x00573A30
 // FUNCTION: fn_46364
-__declspec(noinline) CAsyncWorkMgr::~CAsyncWorkMgr() {
+CAsyncWorkMgr::~CAsyncWorkMgr() {
   this->DestroyQueues();
   this->DestroyPools();
 }
@@ -79,8 +77,7 @@ bool CAsyncWorkMgr::Initialize(std::uint32_t workers) {
   }
 
   if (!g_asyncWorkMgr->m_ready) {
-    delete g_asyncWorkMgr;
-    g_asyncWorkMgr = nullptr;
+    Shutdown();
     return false;
   }
 

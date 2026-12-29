@@ -3,8 +3,23 @@
 
 #include "UI/Window/UIControl.h"
 
-#include <cstddef>
-#include <functional>
+class CUIRadioButton;
+
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x009E85D0
+// FUNCTION: fn_49430
+inline std::_Func_class<void, CUIRadioButton*>::~_Func_class() noexcept {
+  this->_Tidy();
+}
+
+template <>
+// OFFSET: 0x009E8600
+// FUNCTION: fn_49431
+inline std::_Func_class<void, bool>::~_Func_class() noexcept {
+  this->_Tidy();
+}
+#endif
 
 class CUICheckBox : public CUIImageButton {
 public:
@@ -13,7 +28,7 @@ public:
 
   enum NoInlineInitTag { NoInlineInit };
   // INLINED
-  __forceinline CUICheckBox(NoInlineInitTag) : CUIImageButton(), checked(false), onCheck() {
+  CUICheckBox(NoInlineInitTag) : CUIImageButton(), checked(false), onCheck() {
   }
   CUICheckBox();
   ~CUICheckBox() override;
@@ -22,6 +37,14 @@ public:
   // INLINED
   void SetChecked(bool value) {
     this->checked = value;
+    this->Invalidate();
+  }
+  // INLINED
+  void SetChecked(bool value, bool notify) {
+    this->checked = value;
+    if (notify && this->onCheck != nullptr) {
+      this->onCheck(value);
+    }
     this->Invalidate();
   }
   void Paint() override;
@@ -35,10 +58,10 @@ public:
 
   enum CheckBoxInitTag { CheckBoxInit };
   // INLINED
-  __forceinline CUIRadioButton(CheckBoxInitTag) : CUICheckBox(), onSelect() {
+  CUIRadioButton(CheckBoxInitTag) : CUICheckBox(), onSelect() {
   }
   CUIRadioButton();
-  __declspec(noinline) ~CUIRadioButton() override;
+  ~CUIRadioButton() override;
   void SetOnSelect(std::function<void(CUIRadioButton*)> callback);
   void OnLBtnDown(int x, int y) override;
 };
@@ -51,6 +74,8 @@ public:
   void OnCreate(int width, int height) override;
   bool IsChecked();
   void SetChecked(bool checked, bool notify);
+  void SetButtonImages(const std::string& normal, const std::string& hover, const std::string& pressed, const std::string& disabled);
+  void OnSelect(CUIRadioButton* button);
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

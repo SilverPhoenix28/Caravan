@@ -4,7 +4,6 @@
 #include "UI/Window/UIWindow.h"
 
 #include <map>
-#include <string>
 
 class UIScrollBar;
 
@@ -62,7 +61,8 @@ protected:
   int LineAt(int x, int y) const;
 };
 
-// INLINED
+// OFFSET: 0x00880660
+// FUNCTION: fn_52359
 inline int UIListBoxEx::LineAt(int x, int y) const {
   if (x < 0 || y < 0 || x >= this->geometry.width || y >= this->geometry.height) {
     return -1;

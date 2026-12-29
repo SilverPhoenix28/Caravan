@@ -2,15 +2,14 @@
 #define RAGNAROK_SOURCE_UI_LOGIN_UINEWSELECTCHARWND_H
 
 #include "UI/Window/UIFrameWnd.h"
-#include <windows.h>
 #include <map>
-#include <string>
-#include <vector>
 
 class UIBitmapButton;
 class UIBmpTextButton;
+class UISlotBmpButton;
 class UIStaticText;
 class CUIControl;
+struct CharacterInfo;
 
 enum NewSelectCharButtonId : int {
   SELECTCHAR_BUTTON_DELETE = 407,
@@ -60,15 +59,20 @@ public:
   void DisableButtonById(int id);
   void EnableButtonById(int id);
   void SaveCurrentSlot();
+  void LoadCurrentSlot();
 
   void OnCreate(int width, int height) override;
   void OnProcess() override;
   void Paint() override;
-  // INLINED
-  void OnLBtnDown(int, int) override {}
+  void OnLBtnDown(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 
+  void UpdateDeleteButton();
   void UpdateDeleteButtons();
+  bool UpdateDeleteState(const CharacterInfo* info, int slot);
+  void UpdateSlotButton(int slot);
+  void DrawCharacter(const CharacterInfo* info, const CharSlotInfo& slotInfo);
+  void DrawServiceText(int slot);
   void UpdateSlotButtons();
   void UpdateCharacterInfo();
 
@@ -81,7 +85,7 @@ protected:
   /* 00C8 */ std::map<int, int> m_slotMap;
   /* 00D0 */ std::vector<UIStaticText*> m_slotButtons;
   /* 00DC */ std::vector<UIStaticText*> m_characterWindows;
-  /* 00E8 */ std::vector<UIWindow*> m_slotButtons2;
+  /* 00E8 */ std::vector<UISlotBmpButton*> m_slotButtons2;
   /* 00F4 */ UIBitmapButton* m_prevPageButton;
   /* 00F8 */ UIBitmapButton* m_nextPageButton;
   /* 00FC */ UIBmpTextButton* m_windowFC;

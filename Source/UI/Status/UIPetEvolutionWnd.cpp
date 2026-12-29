@@ -1,9 +1,7 @@
 #include "UI/Status/UIPetEvolutionWnd.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 
 #include "Client/Session/Session.h"
-#include "Contents/Items/ItemInfo.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Pet/PetEvolutionMgr.h"
 #include "Network/Connection/Connection.h"
@@ -12,16 +10,11 @@
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Buttons/UITextButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowBorder.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <string>
 
 // OFFSET: 0x009AAF30
 // FUNCTION: fn_13761
@@ -42,18 +35,18 @@ void UIPetEvolutionWnd::OnCreate(int width, int height) {
   this->AddCloseButton("", 0);
 
   UIBitmapButton* okButton = new UIBitmapButton();
-  okButton->SetBitmap("유저인터페이스\\btn_big_ok.bmp", 0, 0);
-  okButton->SetBitmap("유저인터페이스\\btn_big_ok_a.bmp", 1, 0);
-  okButton->SetBitmap("유저인터페이스\\btn_big_ok_b.bmp", 2, 0);
+  okButton->SetBitmap("유저인터페이스\\btn_big_ok.bmp", BUTTON_STATE_NORMAL, 0);
+  okButton->SetBitmap("유저인터페이스\\btn_big_ok_a.bmp", BUTTON_STATE_HOVER, 0);
+  okButton->SetBitmap("유저인터페이스\\btn_big_ok_b.bmp", BUTTON_STATE_PRESSED, 0);
   okButton->SetSize(okButton->BitmapWidth(), okButton->BitmapHeight());
   okButton->Move(this->geometry.width - (okButton->BitmapWidth() * 2 + 20), this->geometry.height - okButton->BitmapHeight() - 10);
   okButton->SetId(ID_OK);
   this->AddChild(okButton);
 
   UIBitmapButton* cancelButton = new UIBitmapButton();
-  cancelButton->SetBitmap("유저인터페이스\\btn_big_cancel.bmp", 0, 0);
-  cancelButton->SetBitmap("유저인터페이스\\btn_big_cancel_a.bmp", 1, 0);
-  cancelButton->SetBitmap("유저인터페이스\\btn_big_cancel_b.bmp", 2, 0);
+  cancelButton->SetBitmap("유저인터페이스\\btn_big_cancel.bmp", BUTTON_STATE_NORMAL, 0);
+  cancelButton->SetBitmap("유저인터페이스\\btn_big_cancel_a.bmp", BUTTON_STATE_HOVER, 0);
+  cancelButton->SetBitmap("유저인터페이스\\btn_big_cancel_b.bmp", BUTTON_STATE_PRESSED, 0);
   cancelButton->SetSize(cancelButton->BitmapWidth(), cancelButton->BitmapHeight());
   cancelButton->Move(this->geometry.width - cancelButton->BitmapWidth() - 10, this->geometry.height - cancelButton->BitmapHeight() - 10);
   cancelButton->SetId(ID_CANCEL);
@@ -135,7 +128,9 @@ namespace {
 
 // OFFSET: 0x009AB760
 // FUNCTION: fn_13765
-int UIPetEvolutionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIPetEvolutionWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_COMMAND:
     switch (argument1) {

@@ -3,10 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-#include <string>
-#include <vector>
-
 class CParticle;
 
 class CCommonFloorEffect : public CEffect {
@@ -28,8 +24,8 @@ public:
 private:
   void SpawnParticles();
   void ResetParticle(CParticle* particle);
-  __forceinline void UpdateParticle(CParticle* particle);
-  __declspec(noinline) void RenderParticle(CParticle* particle);
+  void UpdateParticle(CParticle* particle);
+  void RenderParticle(CParticle* particle);
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

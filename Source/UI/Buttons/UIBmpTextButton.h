@@ -3,8 +3,6 @@
 
 #include "UI/Buttons/UIBitmapButton.h"
 
-#include <cstddef>
-
 struct BitmapButtonTextStyle {
   /* 0000 */ int state;
   /* 0004 */ int x;
@@ -18,7 +16,7 @@ struct BitmapButtonTextStyle {
 class UIBmpTextButton : public UIBitmapButton {
 public:
   UIBmpTextButton();
-  __declspec(noinline) ~UIBmpTextButton() override;
+  ~UIBmpTextButton() override;
   void Paint() override;
   void SetText(std::string value);
   void AddTextStyle(int state, int height, std::uint32_t color, unsigned char bold, unsigned char shadow, int x, int y);

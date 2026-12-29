@@ -3,8 +3,6 @@
 
 #include <windows.h>
 
-#include <cstddef>
-#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -20,9 +18,12 @@ namespace GPakEx {
     return pointer ? pointer + offset : nullptr;
   }
 
-  __declspec(noinline) void XorBuffers(std::uint8_t* output, const std::uint8_t* input, const std::uint8_t* mask, unsigned int length);
+  void XorBuffers(std::uint8_t* output, const std::uint8_t* input, const std::uint8_t* mask, unsigned int length);
   void XorBuffers(std::uint8_t* buffer, const std::uint8_t* mask, unsigned int length);
   void ByteReverse(std::uint32_t* output, const std::uint32_t* input, unsigned int byteCount);
+
+  unsigned int CiphertextLength(unsigned int blockSize, unsigned int length, bool pad);
+  void IncrementCounterByOne(std::uint8_t* counter, unsigned int size);
 
   class SecureByteBuffer {
   public:
@@ -66,36 +67,37 @@ namespace GPakEx {
 
   class SecureWordBuffer {
   public:
-    /* 0000 */ std::vector<std::uint32_t> m_words;
+    /* 0000 */ std::vector<unsigned long> m_words;
 
     // OFFSET: 0x0064A1C0
     // FUNCTION: fn_47483
     ~SecureWordBuffer() {
-      SecureZeroMemory(this->m_words.data(), this->m_words.size() * sizeof(std::uint32_t));
+      SecureZeroMemory(this->m_words.data(), this->m_words.size() * sizeof(unsigned long));
     }
 
     // INLINED
-    std::uint32_t* data() {
+    unsigned long* data() {
       return this->m_words.data();
     }
     // INLINED
-    const std::uint32_t* data() const {
+    const unsigned long* data() const {
       return this->m_words.data();
     }
     // INLINED
     unsigned int size() const {
       return this->m_words.size();
     }
-    // INLINED
+    // OFFSET: 0x0065B700
+    // FUNCTION: fn_49778
     void resize(unsigned int size) {
       this->m_words.resize(size);
     }
     // INLINED
-    std::uint32_t& operator[](unsigned int index) {
+    unsigned long& operator[](unsigned int index) {
       return this->m_words[index];
     }
     // INLINED
-    std::uint32_t operator[](unsigned int index) const {
+    unsigned long operator[](unsigned int index) const {
       return this->m_words[index];
     }
   };
@@ -131,7 +133,7 @@ namespace GPakEx {
       InBlockIsCounter = 4,
     };
 
-    __declspec(noinline) virtual ~BlockCipher();
+    virtual ~BlockCipher();
     virtual bool IsForwardTransformation() const = 0;
     virtual unsigned int BlockSize() const = 0;
     virtual unsigned int KeyLength() const = 0;
@@ -147,6 +149,20 @@ namespace GPakEx {
 
   template <CipherDir DIR, class BASE> class BlockCipherFinal : public BASE {
   public:
+    // OFFSET: 0x00649930
+    // FUNCTION: fn_52553
+    // OFFSET: 0x00656E80
+    // FUNCTION: fn_52723
+    // OFFSET: 0x006499E0
+    // FUNCTION: fn_52683
+    // OFFSET: 0x00649AF0
+    // FUNCTION: fn_52680
+    // OFFSET: 0x00649A40
+    // FUNCTION: fn_52693
+    // OFFSET: 0x00656EE0
+    // FUNCTION: fn_52735
+    // OFFSET: 0x00656F40
+    // FUNCTION: fn_52734
     ~BlockCipherFinal() override = default;
     bool IsForwardTransformation() const override;
   };
@@ -165,9 +181,12 @@ namespace GPakEx {
     virtual void ResizeBuffers();
     virtual void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) = 0;
 
+    unsigned int BlockSize() const;
+    unsigned int KeyLength() const;
     unsigned int CiphertextLength(unsigned int length, bool pad) const;
     unsigned int Process(std::span<const std::uint8_t> input, std::span<std::uint8_t> output, bool pad);
     void SetKey(std::span<const std::uint8_t> key);
+    void ResetIV(std::span<const std::uint8_t> iv);
     void SetKeyWithIV(std::span<const std::uint8_t> key, std::span<const std::uint8_t> iv);
   };
 
@@ -201,6 +220,24 @@ namespace GPakEx {
 
 #if defined(_WIN32) && !defined(_WIN64)
   static_assert(sizeof(CBC_Decryption) == 0x2C);
+#endif
+
+  class CFB_Encryption : public CipherModeBase {
+  public:
+    void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) override;
+  };
+
+#if defined(_WIN32) && !defined(_WIN64)
+  static_assert(sizeof(CFB_Encryption) == 0x20);
+#endif
+
+  class CTR_Base : public CipherModeBase {
+  public:
+    void ProcessData(const std::uint8_t* input, std::uint8_t* output, unsigned int length) override;
+  };
+
+#if defined(_WIN32) && !defined(_WIN64)
+  static_assert(sizeof(CTR_Base) == 0x20);
 #endif
 
   class CFB_Decryption : public CipherModeBase {
@@ -247,6 +284,12 @@ namespace GPakEx {
     // FUNCTION: fn_04902
     // OFFSET: 0x00649FB0
     // FUNCTION: fn_04903
+    // OFFSET: 0x00649E30
+    // FUNCTION: fn_52752
+    // OFFSET: 0x0064A0E0
+    // FUNCTION: fn_52582
+    // OFFSET: 0x0064A060
+    // FUNCTION: fn_52725
     ~CipherModeFinal() override = default;
     bool IsForwardTransformation() const override;
   };
@@ -356,6 +399,8 @@ namespace GPakEx {
 
       /* 0004 */ FixedSecureBlock<std::uint32_t, 8> m_key{};
 
+      // OFFSET: 0x00657580
+      // FUNCTION: fn_52552
       ~Base() override = default;
       unsigned int BlockSize() const override;
       unsigned int KeyLength() const override;
@@ -364,12 +409,16 @@ namespace GPakEx {
 
     class Enc : public Base {
     public:
+      // OFFSET: 0x006577B0
+      // FUNCTION: fn_52699
       ~Enc() override = default;
       void ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const override;
     };
 
     class Dec : public Base {
     public:
+      // OFFSET: 0x006575E0
+      // FUNCTION: fn_52719
       ~Dec() override = default;
       void ProcessAndXorBlock(const std::uint8_t* inBlock, const std::uint8_t* xorBlock, std::uint8_t* outBlock) const override;
     };
@@ -418,7 +467,7 @@ namespace GPakEx {
 
       // OFFSET: 0x0064A730
       // FUNCTION: fn_04908
-      __declspec(noinline) ~Base() override = default;
+      ~Base() override = default;
       unsigned int BlockSize() const override;
       unsigned int KeyLength() const override;
       void SetKey(std::span<const std::uint8_t> key) override;
@@ -455,7 +504,7 @@ namespace GPakEx {
 
       // OFFSET: 0x0064A880
       // FUNCTION: fn_04909
-      __declspec(noinline) ~Base() override = default;
+      ~Base() override = default;
       unsigned int BlockSize() const override;
       unsigned int KeyLength() const override;
       void SetKey(std::span<const std::uint8_t> key) override;

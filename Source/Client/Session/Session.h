@@ -3,7 +3,6 @@
 #include "Render/Renderer.h"
 
 #include "Contents/InstantVar.h"
-#include "Contents/Items/ItemInfo.h"
 #include "Contents/Messenger/MessengerMember.h"
 #include "Contents/Party/PartyBookingMgr.h"
 #include "Contents/Skills/AutomaticSkills.h"
@@ -12,29 +11,13 @@
 #include "Contents/UserData/NormalItemSlots.h"
 #include "File/CommonObject.h"
 #include "Resource/Xml/XmlNode.h"
-#include "UI/Cooldowns/CooldownState.h"
 #include "UI/Shortcuts/ShortcutCooldowns.h"
-
-#include <windows.h>
-
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <ctime>
-#include <list>
-#include <map>
-#include <new>
-#include <set>
-#include <string>
-#include <tuple>
-#include <utility>
-#include <vector>
 
 class UIWindowMgr;
 class CActRes;
 class CFile;
 class CGameActor;
+class CRes;
 class CRenderObject;
 class LuaScript;
 struct HotkeyInfo;
@@ -78,7 +61,7 @@ struct GuildStorageLogEntry {
   /* 0054 */ unsigned char identified;
   /* 0058 */ int itemType;
   /* 005C */ int refineLevel;
-  /* 0060 */ unsigned char cards[16];
+  /* 0060 */ std::uint32_t cards[4];
   /* 0070 */ unsigned char category;
   /* 0072 */ std::int16_t grade;
 
@@ -99,7 +82,7 @@ struct SessionRecord6144 {
   SessionRecord6144(const struct AchievementRecordPacket& packet);
   /* 0000 */ unsigned char registered;
   /* 0001 */ unsigned char completed;
-  /* 0004 */ std::uint32_t objectives[10];
+  /* 0004 */ int objectives[10];
   /* 002C */ int completedAt;
   /* 0030 */ std::uint8_t rewarded;
   /* 0031 */ std::uint8_t padding_0031;
@@ -137,32 +120,36 @@ struct MapPosRect {
 };
 
 struct MapPosEntry {
+  // INLINED
+  MapPosEntry() : rect{0, 0, 0, 0}, valid(0) {}
+
   /* 0000 */ MapPosRect rect;
   /* 0010 */ int valid;
 };
 
-struct MapObjectLightEntry {
-  /* 0000 */ const char* name;
-  /* 0004 */ bool enabled;
-};
-
-#if defined(_WIN32) && !defined(_WIN64)
-static_assert(sizeof(MapObjectLightEntry) == 8);
-static_assert(offsetof(MapObjectLightEntry, enabled) == 4);
-#endif
 struct SessionRecord6178Entry {
   /* 0000 */ std::string text;
   /* 0018 */ bool completed = false;
 };
 
 struct SessionRecord6178 {
-  /* 0000 */ unsigned char padding_0000 = 0;
+  /* 0000 */ unsigned char expanded = 0;
   /* 0001 */ unsigned char completed = 0;
   /* 0004 */ int id = -1;
   /* 0008 */ std::string title;
   /* 0020 */ std::vector<SessionRecord6178Entry> objectives;
 
   SessionRecord6178& operator=(const SessionRecord6178&) = default;
+
+  // OFFSET: 0x007BA340
+  // FUNCTION: fn_48595
+  ~SessionRecord6178() = default;
+};
+
+struct MiniMapEffectMarker {
+  /* 0000 */ int count;
+  /* 0004 */ int x;
+  /* 0008 */ int y;
 };
 
 struct RobeAlpha {
@@ -178,7 +165,7 @@ struct ProhibitionLogEntry {
   /* 000C */ std::uint32_t date;
   /* 0010 */ std::uint32_t time;
   /* 0014 */ char name[32];
-  /* 0034 */ char ownerName[32];
+  /* 0034 */ char serverName[32];
 };
 
 struct SessionRecord0734 {
@@ -233,13 +220,17 @@ struct SubChatWndInfo {
   /* 003C */ int width;
   /* 0040 */ int height;
 
-  SubChatWndInfo() noexcept;
+  // OFFSET: 0x00910BE0
+  // FUNCTION: fn_12509
+  SubChatWndInfo() noexcept = default;
   SubChatWndInfo& operator=(const SubChatWndInfo& other);
 };
 
-struct SessionEntry00A4 {
+struct SkillTreePosition {
   /* 0000 */ std::string name;
-  /* 0018 */ unsigned char skillIdPositionAndMaxLevel[0x0C];
+  /* 0018 */ int skillId;
+  /* 001C */ int position;
+  /* 0020 */ int maxLevel;
   /* 0024 */ std::vector<int> values;
 };
 
@@ -275,8 +266,11 @@ public:
   unsigned BaseJob(unsigned job) const;
   HotkeyInfo GetHotkeyInfo(int tab, int index) const;
   int HotkeyCount(int tab) const;
+  int HiddenHotkeyCount(int tab, int count) const;
+  bool IsHiddenHotkey(int tab, int index) const;
   int HotkeyIndex(int tab, int index) const;
   bool SkillUsesPercentSp(int id) const;
+  BOOL IsBlank(char character) const;
   std::string ShortcutFilename(std::uint32_t identifier) const;
   bool HasEmotionHotkeyChanges() const;
   void SaveEmotionHotkeys() const;
@@ -290,7 +284,7 @@ public:
   /* 008C */ std::list<CSkillInfo> m_mercSkills;
   /* 0094 */ std::list<ShortcutCooldownIcon> m_mainCooldownIcons;
   /* 009C */ std::list<ShortcutCooldownIcon> m_alternateCooldownIcons;
-  /* 00A4 */ std::map<std::string, SessionEntry00A4> m_skillTreePositions;
+  /* 00A4 */ std::map<std::string, SkillTreePosition> m_skillTreePositions;
   /* 00AC */ std::map<std::string, std::string> m_jobInheritance;
   /* 00B4 */ int m_simplifiedSkillList;
   /* 00B8 */ int m_showSkillDescription;
@@ -318,7 +312,7 @@ public:
   /* 074D */ unsigned char padding_074D[0x03];
   /* 0750 */ std::uint32_t m_prohibitionTarget;
   /* 0754 */ std::vector<ProhibitionLogEntry> m_prohibitionLog;
-  /* 0760 */ std::string m_accountName;
+  /* 0760 */ std::string m_worldName;
   /* 0778 */ std::vector<std::pair<int, int>> keyValues;
   /* 0784 */ std::map<std::int64_t, std::int64_t> summonHp;
   /* 078C */ std::map<std::int64_t, std::int64_t> summonMaxHp;
@@ -364,7 +358,7 @@ public:
   /* 0F05 */ unsigned char padding_0F05[0x03];
   /* 0F08 */ int m_bodyCostume;
   /* 0F0C */ int m_bodyState;
-  /* 0F10 */ int m_effectState;
+  /* 0F10 */ int m_healthState;
   /* 0F14 */ std::uint32_t m_jobFlags;
   /* 0F18 */ int m_playerX;
   /* 0F1C */ int m_playerY;
@@ -381,7 +375,7 @@ public:
   /* 0F40 */ int cartMaxWeight;
   /* 0F44 */ int m_vendingSlotCount;
   /* 0F48 */ int m_buyingStoreSlotCount;
-  /* 0F4C */ int storeItemLimit;
+  /* 0F4C */ int attackRange;
   /* 0F50 */ int selectedCharacterSlot;
   /* 0F54 */ float m_guildTargetCharacter;
   /* 0F58 */ int m_autoOpenWhisperWindow;
@@ -416,7 +410,7 @@ public:
   /* 1050 */ int petEggIndex;
   /* 1054 */ int petPreviousHunger;
   /* 1058 */ int m_petActionTable[5][5][7];
-  /* 1314 */ std::string m_petTalkStrings[25];
+  /* 1314 */ std::string m_petTalkStrings[5][5];
   /* 156C */ XmlDocument m_petTalkTable;
   /* 159C */ XmlDocument m_monsterSkillInfo;
   /* 15CC */ XmlDocument m_monsterTalkTable;
@@ -451,7 +445,7 @@ public:
   /* 16B4 */ int m_aspd;
   /* 16B8 */ int m_atk1;
   /* 16BC */ int m_mdef1;
-  /* 16C0 */ int m_sp36;
+  /* 16C0 */ int m_plusAspd;
   /* 16C4 */ int m_def1;
   /* 16C8 */ int m_def2;
   /* 16CC */ int m_atk2;
@@ -484,7 +478,7 @@ public:
   /* 1760 */ std::list<ITEM_INFO> m_merchantHopeToSellItems;
   /* 1768 */ std::list<ITEM_INFO> m_merchantPurchaseSavedItems;
   /* 1770 */ std::list<ITEM_INFO> m_filteredInventoryItems;
-  /* 1778 */ std::vector<unsigned int> inventoryFilterIds;
+  /* 1778 */ std::vector<int> inventoryFilterIds;
   /* 1784 */ std::list<ITEM_INFO> inventoryCategories[11];
   /* 17DC */ std::list<MessengerMember> m_partyMembers;
   /* 17E4 */ std::list<MessengerMember> m_friends;
@@ -507,7 +501,7 @@ public:
   /* 5268 */ std::vector<std::string> m_jobHitWaves;
   /* 5274 */ std::vector<std::string> m_weaponHitWaves;
   /* 5280 */ std::list<int> padding_5280;
-  /* 5288 */ std::vector<MapObjectLightEntry> m_mapObjectLights;
+  /* 5288 */ std::vector<std::pair<const char*, bool>> m_mapObjectLights;
   /* 5294 */ std::vector<const char*> m_bodyJobNames;
   /* 52A0 */ std::vector<const char*> m_sexNames;
   /* 52AC */ std::vector<const char*> m_weaponNames;
@@ -517,7 +511,7 @@ public:
   /* 52DC */ std::vector<std::pair<const char*, int>> m_commandOptions;
   /* 52E8 */ std::vector<std::pair<const char*, int>> m_chatCommands;
   /* 52F4 */ std::vector<std::pair<const char*, int>> m_windowCommands;
-  /* 5300 */ std::vector<const char*> m_shortcutCommands;
+  /* 5300 */ std::vector<char*> m_shortcutCommands;
   /* 530C */ int m_requestedCommandValue;
   /* 5310 */ std::map<std::string, MapPosEntry> m_mapPositions;
   /* 5318 */ std::map<std::string, MapPosEntry>* m_mapPosLists;
@@ -570,12 +564,12 @@ public:
   /* 550C */ std::string storeTitle;
   /* 5524 */ std::string accountPort;
   /* 553C */ std::string m_serverName;
-  /* 5554 */ int m_whisperRecord;
+  /* 5554 */ int m_autoSaveChat;
   /* 5558 */ int currentSex;
   /* 555C */ unsigned char padding_555C[4];
   /* 5560 */ std::uint32_t m_loginAcceptTime;
   /* 5564 */ std::uint16_t m_playerMessage82Arg;
-  /* 5566 */ bool m_playerMessage82Pending;
+  /* 5566 */ bool m_progressPending;
   /* 5567 */ unsigned char padding_5567;
   /* 5568 */ int hp;
   /* 556C */ int maxHp;
@@ -653,7 +647,7 @@ public:
   /* 56E4 */ std::uint32_t m_loginAccountId;
   /* 56E8 */ std::int32_t m_passwordWndAccountId;
   /* 56EC */ bool m_launchAccountEnabled;
-  /* 56ED */ char m_loginErrorText[500];
+  /* 56ED */ char m_loginToken[500];
   /* 58E1 */ char m_launchAccountPassword[24];
   /* 58F9 */ char m_launchAccountSex;
   /* 58FA */ char m_launchServerName[0x18];
@@ -661,9 +655,9 @@ public:
   /* 5913 */ unsigned char padding_5913;
   /* 5914 */ std::uint32_t m_renameGid;
   /* 5918 */ char m_renameName[24];
-  /* 5930 */ int m_pendingAid;
-  /* 5934 */ int m_pendingGid;
-  /* 5938 */ unsigned char replaySessionFlag;
+  /* 5930 */ int m_cashPoints;
+  /* 5934 */ int m_kafraPoints;
+  /* 5938 */ unsigned char refusePartyInvite;
   /* 5939 */ unsigned char padding_5939[3];
   /* 593C */ int memorialWindowOpen;
   /* 5940 */ int memorialWindowX;
@@ -682,9 +676,9 @@ public:
   /* 59C0 */ int m_normalSlotCount;
   /* 59C4 */ int m_premiumSlotCount;
   /* 59C8 */ int m_billingSlotCount;
-  /* 59CC */ int m_producibleSlotCount;
+  /* 59CC */ int m_validSlotCount;
   /* 59D0 */ int blockedCharacterCount;
-  /* 59D4 */ int m_validSlotCount;
+  /* 59D4 */ int m_producibleSlotCount;
   /* 59D8 */ LuaScript* m_hotkeyScript;
   /* 59DC */ bool m_showBattleFieldIcon;
   /* 59DD */ unsigned char padding_59DD[3];
@@ -706,7 +700,7 @@ public:
     struct {
       /* 5BE4 */ bool m_searchStoreInfoCreated;
       /* 5BE5 */ unsigned char m_storeSearchHasNext;
-      /* 5BE6 */ std::int16_t m_storeSearchPage;
+      /* 5BE6 */ std::int16_t m_storeSearchEffect;
     };
   };
   /* 5BE8 */ int storeSearchX;
@@ -721,19 +715,19 @@ public:
   /* 5C10 */ int m_mileageWndBonus;
   /* 5C14 */ bool m_muteSellSound;
   /* 5C18 */ std::uint32_t m_monsterInfoActorId;
-  /* 5C1C */ int replayPacketMode;
+  /* 5C1C */ int cartType;
   /* 5C20 */ long long m_bankBalance;
-  /* 5C28 */ std::map<int, unsigned long long> actorEffectStates;
-  /* 5C30 */ int m_buyingStoreMode;
-  /* 5C34 */ int m_buyingStoreDbNumber;
-  /* 5C38 */ int m_buyingStoreNoPermission;
+  /* 5C28 */ std::map<int, MiniMapEffectMarker> miniMapEffectMarkers;
+  /* 5C30 */ int m_guildStorageOpen;
+  /* 5C34 */ int m_guildStoragePermission;
+  /* 5C38 */ int m_guildStorageInUse;
   /* 5C3C */ unsigned char padding_5C3C[0x04];
   /* 5C40 */ std::vector<GuildStorageLogEntry> guildStorageAllLogs;
   /* 5C4C */ std::vector<GuildStorageLogEntry> guildStorageDepositLogs;
   /* 5C58 */ std::vector<GuildStorageLogEntry> guildStorageWithdrawLogs;
   /* 5C64 */ unsigned char padding_5C64[0x04];
   /* 5C68 */ ITEM_INFO selectionItems[5];
-  /* 6140 */ std::uint16_t achievementResult;
+  /* 6140 */ std::int16_t rodexAttachedWeight;
   /* 6144 */ std::map<int, SessionRecord6144> achievements;
   /* 614C */ int achievementScore;
   /* 6150 */ std::int16_t achievementLevel;
@@ -743,7 +737,7 @@ public:
   /* 6160 */ std::vector<int> jobTitles;
   /* 616C */ std::vector<int> achievementIds;
   /* 6178 */ std::vector<SessionRecord6178> trackedAchievements;
-  /* 6184 */ int playerAppearanceState;
+  /* 6184 */ int dressUpState;
   /* 6188 */ int m_lastIntervalTime;
   /* 618C */ std::vector<const char*> m_doramMaleHeadNames;
   /* 6198 */ std::vector<const char*> m_doramFemaleHeadNames;
@@ -773,8 +767,8 @@ public:
   /* 7EC8 */ std::uint32_t swapArrowIndex;
   /* 7ECC */ bool m_sortPrivateTab;
   /* 7ECD */ unsigned char padding_7ECD[3];
-  /* 7ED0 */ int minimumNameLength;
-  /* 7ED4 */ std::uint32_t nameValidationTick;
+  /* 7ED0 */ int overheatLimitPoint;
+  /* 7ED4 */ std::uint32_t overheatTick;
   /* 7ED8 */ int m_swapEquipmentMode;
   /* 7EDC */ bool m_showMenuIcon;
   /* 7EDD */ unsigned char padding_7EDD[3];
@@ -838,7 +832,7 @@ public:
   /* 8078 */ std::vector<const char*> m_jobSpriteNames;
   /* 8084 */ char m_webAuthToken[16];
   /* 8094 */ std::uint32_t m_limitedSaleRequestTick;
-  /* 8098 */ bool m_gameOptionFlag;
+  /* 8098 */ bool m_rodexSpamFilter;
   /* 8099 */ unsigned char padding_8099[3];
   /* 809C */ std::vector<std::string> characterNames;
   /* 80A8 */ std::vector<std::string> skyMapNames;
@@ -857,7 +851,7 @@ public:
   /* 812D */ bool m_itemSlotActive;
   /* 812E */ unsigned char padding_812E[2];
   /* 8130 */ int restrictedCharacterSlots;
-  /* 8134 */ int playerSkillMode;
+  /* 8134 */ int shapeShift;
   /* 8138 */ std::int64_t m_startTimeTicks;
   /* 8140 */ std::int64_t m_loginTimeTicks;
   /* 8148 */ int sessionIndex;
@@ -874,10 +868,13 @@ public:
   void SetHotkeyDescription(const char* description, int index);
   void SetHotkeyDescription(const char* description, std::uint32_t skillLevel, int index);
   void SetHotkeySkillLevel(std::uint32_t skillLevel, int index);
+  void UppercaseAndPrint(std::string& text);
   std::int32_t MemberColor(int index);
   SessionShop* FindShop(const int& shopId);
   int FindShopId(std::string name);
   CSkillInfo* FindGroupedSkill(std::uint32_t id);
+  SkillTreePosition* FindSkillTreePosition(std::string jobName, int skillId);
+  CSkillInfo* FindOwnedSkill(std::uint32_t id);
   void AddFriend(MessengerMember& member);
   void AddPartyMember(MessengerMember& member);
   void ClearFriends();
@@ -886,6 +883,7 @@ public:
   int OnlinePartyCount() const;
   MessengerMember FriendAt(int index) const;
   MessengerMember PartyAt(int index) const;
+  MessengerMember* FindPartyMember(std::uint32_t accountId);
   MessengerMember PartyByAccount(std::uint32_t accountId) const;
   MessengerMember PartyByCharacter(std::uint32_t characterId) const;
   MessengerMember PartyByName(const char* name) const;
@@ -898,6 +896,7 @@ public:
   void AssignItemShortcut(std::uint32_t id, int slot);
   void ClearAdditionalShortcutSkills();
   bool IsPetAccessory(int itemId);
+  void SetExchangeItem(ITEM_INFO item);
   void AddItemSlot(ITEM_INFO item);
   SessionShop* GetShop(int shopId);
   void SetShopFlag(int shopId, char flag);
@@ -905,14 +904,18 @@ public:
   bool AddShopName(std::string name, int shopId);
   int SetPlayerSkillMode(int value);
   void SetElementalGid(int value);
+  void SetSessionIndex(int value);
   int GetElementalSize() const;
+  CRes* LoadAccessoryAction(int sex, std::string accessoryName);
+  CRes* LoadAccessorySprite(int sex, std::string accessoryName);
   void RequestBasicInfoRefresh();
   void PreloadCommonSprites();
+  void ReloadCommonSprites();
   void UnflagInventoryItem(int id);
   void UnflagMerchantShopItem(int id);
   void UnflagCartItem(int id);
   std::uint32_t SyncServerTime(std::uint32_t serverTime);
-  __declspec(noinline) int DefaultRenderBackend();
+  int DefaultRenderBackend();
   int RenderSystemResetPolicy();
   void LoadOptionInfo();
   void SaveOptionInfo();
@@ -922,9 +925,11 @@ public:
   void LoadRobeAlpha();
   void LoadDamageSkinSettings();
   BOOL LoadExceptionMinimapNameTable();
+  BOOL LoadMapObjectLightTable();
   BOOL LoadMapNameTable();
   BOOL LoadMapPosTable();
   BOOL ScaleMapPositions();
+  void ScaleMapRect(MapPosRect* rect);
   BOOL InitFogParameterTable();
   void SetCostumeItem(unsigned int index, const ITEM_INFO& item);
   void SetEquippedItem(unsigned int index, const ITEM_INFO& item);
@@ -942,6 +947,7 @@ public:
   int IsNewMercenaryJob(int job) const;
   bool IsSuperNovice2Job(int job) const;
   bool IsExpandedJob(int job) const;
+  bool IsKagerouOboroClass(int job) const;
   int GetMaxBaseLevel(int job) const;
   int GetMaxJobLevel(int job) const;
   bool IsCostumeJob(int job) const;
@@ -980,8 +986,8 @@ public:
   int IsLocalPlayerAid(std::uint32_t aid) const;
   int IsHomunAid(std::uint32_t aid) const;
   int IsMercenaryAid(std::uint32_t aid) const;
-  __declspec(noinline) int IsHomunculusSkill(unsigned id) const;
-  __declspec(noinline) int IsMercenarySkill(unsigned id) const;
+  int IsHomunculusSkill(unsigned id) const;
+  int IsMercenarySkill(unsigned id) const;
   int IsCompanionAid(std::uint32_t aid) const;
   int IsPetAid(std::uint32_t aid) const;
   bool IsEquipItemType(int type) const;
@@ -1006,12 +1012,13 @@ public:
   int GetPetJobByEggItem(int eggItemId);
   const char* GetPetString(int id);
   int AddAchievementJobTitle(int id);
+  SessionRecord6144* FindOrRegisterAchievement(int id);
   bool ToggleTrackedAchievement(int id);
   void RefreshTrackedAchievement(int id);
   const char* GetPetTalkName(int job);
-  __declspec(noinline) const char* GetPetTalkActionName(int action);
+  const char* GetPetTalkActionName(int action);
   void GetPetTalkText(int job, int hungerState, int action, char* text);
-  __declspec(noinline) const char* GetStateName(int event);
+  const char* GetStateName(int event);
   void GetMonsterTalkText(int job, int event, int skill, char* text, std::uint32_t aid);
   void FormatMonsterSpeech(char* text, char* output, std::uint32_t aid, int feminine);
   bool UpdateHomunSkill(const CSkillInfo& value, unsigned char notify);
@@ -1021,6 +1028,7 @@ public:
   bool EquipInventoryItem(const ITEM_INFO& item, const char* name);
   bool UnequipItem(int location, std::uint32_t identity);
   bool OnItemEquipped(ITEM_INFO& item);
+  void AddSellItem(const ITEM_INFO& item);
   bool EquipCostumeItem(const ITEM_INFO& item, const char* name);
   bool UnequipCostumeItem(int location);
   bool EquipAlternateCostumeItem(const ITEM_INFO& item);
@@ -1032,6 +1040,7 @@ public:
   void ResetAlternateCostumeItems();
   void RestoreSelectionItems();
   void ClearQuickSlots();
+  bool IsSameShortcut(NormalItemSlot slot, unsigned char enabled, int itemId, int value, int unused) const;
   void ClearShortcutSlots();
   void ClearSecondaryShortcutSlots();
   void ClearHotkeySkillLevels();
@@ -1109,14 +1118,24 @@ public:
   int CountDistinctCostumeItems() const;
   int CountDistinctEquippedItems() const;
   int GetDefaultOptionValue(const char* name, int fallback) const;
+  float GetDefaultOptionValue(const char* name, float fallback) const;
+  std::string GetDefaultOptionValue(const char* name, const char* fallback) const;
+  void UpdateExtraSkill(CSkillInfo& value, unsigned char notify);
+  void UpdateGroupedSkill(CSkillInfo value, unsigned char notify);
   int FindActorSkillAnimationValue(int key) const;
   CSkillInfo AdditionalSkillAt(int index) const;
   CSkillInfo HomunSkillAt(int index) const;
   CSkillInfo MercSkillAt(int index) const;
   int CountProhibitionLog(std::uint32_t aid);
+  int CountProhibitionLog(const char* name) const;
   void DeleteProhibitionLog(std::uint32_t aid, std::uint32_t minutes);
   void AddProhibitionLog(std::uint32_t aid, std::uint32_t minutes);
   void LoadProhibitionLog();
+  void SaveProhibitionLog();
+  void WriteProhibitionNumber(CFile& file, int value);
+  const char* GetNavigationMapSubName();
+  const char* GetItemIdText(std::uint32_t id);
+  void SetPlayerInfo(int job, int flag, const char* playerNameKey, int moveSpeed);
   void ResetPetEggAndJob();
   int ProcessEmotionShortcut(const char* text);
   int IsAdminSubMode(int subMode);
@@ -1127,6 +1146,14 @@ public:
   CSkillInfo LookupMercSkill(std::uint32_t id) const;
   CSkillInfo LookupAdditionalSkill(std::uint32_t id) const;
   CSkillInfo LookupSkill(std::uint32_t id);
+  CSkillInfo* AdditionalSkillPtrAt(int index);
+  CSkillInfo* FindAdditionalSkill(std::uint32_t id);
+  CSkillInfo* HomunSkillPtrAt(int index);
+  CSkillInfo* FindHomunSkill(std::uint32_t id);
+  CSkillInfo* MercSkillPtrAt(int index);
+  CSkillInfo* FindMercSkill(std::uint32_t id);
+  CSkillInfo* SkillInListAt(std::list<CSkillInfo>& skills, int index);
+  CSkillInfo* FindSkillInList(std::list<CSkillInfo>& skills, std::uint32_t id);
   void NotifySkillWindows();
   void RemoveSkill(std::uint32_t id);
   bool UpdateSkill(const CSkillInfo& value, unsigned char notify);
@@ -1148,6 +1175,7 @@ public:
   void GetPetFriendlyStateString(int friendly, char* buffer);
   int GetPetHungryState(int hunger);
   void GetPetHungryStateString(int hunger, char* buffer);
+  const char* GetPetHungryStateKey(int state) const;
   int GetPetEmotionNumber(int job, int action, int hungerLevel);
   void ClearItemSelection();
   bool IsDoramJob(int job) const;
@@ -1157,16 +1185,18 @@ public:
   bool IsSpecialMonsterJob(int job) const;
   bool IsRestrictedCharacterSlot(int value) const;
   bool ResetCharacterSlotState();
-  __declspec(noinline) bool IsSecondJob(int job);
+  bool IsSecondJob(int job);
   void UpdateBodyStyle(int job, int style, int renderJob);
   std::string GetBodyJobName(int job);
   char* ConvertTooltipText(const char* source, char* output) const;
   void SetCompressedEmblemImage(const void* data, std::size_t size, std::uint32_t guildId, int version);
   int MercSkillLevel(int skillId) const;
-  __declspec(noinline) int HomunSkillLevel(int skillId) const;
-  __declspec(noinline) int UseLevel(int id) const;
+  int HomunSkillLevel(int skillId) const;
+  int UseLevel(int id) const;
+  BOOL IsDefaultService() const;
   int SkillLevel(int id) const;
   CGameActor* FindGameActor(std::uint32_t aid) const;
+  int LevelTier(int level) const;
   int GetPetTargetAid() const;
   const char* GetJobName(unsigned job, int sex);
   void InitJobNameTable();
@@ -1185,23 +1215,26 @@ public:
   void AddMerchantMirrorItem(const ITEM_INFO& item);
   bool Equip(const ITEM_INFO& item);
   void AppendShopItem(const ITEM_INFO& item);
-  void MergeItem1718ByName(const ITEM_INFO& item);
-  void MergeItem1720ByName(const ITEM_INFO& item);
+  void MergeShopItemByName(const ITEM_INFO& item);
+  void MergePurchaseItemByName(const ITEM_INFO& item);
   void MergePurchaseItem(const ITEM_INFO& item);
   void AddStorageItem(const ITEM_INFO& item);
   void MergeShopItem(const ITEM_INFO& item);
   bool AddCartItem(const ITEM_INFO& item, unsigned char refresh);
-  void RemoveItem1758ByItemId(ITEM_INFO& item);
-  __declspec(noinline) void RemoveInventoryItem(std::uint32_t id, int quantity);
+  void RemoveMerchantPurchaseItemByItemId(ITEM_INFO& item);
+  void RemoveInventoryItem(std::uint32_t id, int quantity);
   bool AddExchangeItem(ITEM_INFO item);
+  void PutExchangeItem(ITEM_INFO item);
+  void PutItemSlot(ITEM_INFO item);
   bool RemoveMerchantPurchaseSavedItem(const ITEM_INFO& item, unsigned char alternate);
   bool RemoveMerchantShopItem(const ITEM_INFO& item);
   bool RemoveMerchantMyShopItem(const ITEM_INFO& item, int type, unsigned char refresh);
   void RemoveMerchantPurchaseItem(ITEM_INFO& item);
   void RemoveMerchantHopeToSellItem(const ITEM_INFO& item);
-  void RemoveItem1718ByItemId(const ITEM_INFO& item);
+  void RemoveMerchantMirrorItem(const ITEM_INFO& item);
+  void RemoveShopItemByItemId(const ITEM_INFO& item);
   void RemoveShopItem(const ITEM_INFO& item);
-  void RemoveItem1720ByName(const ITEM_INFO& item);
+  void RemovePurchaseItemByName(const ITEM_INFO& item);
   void RemovePurchaseItem(const ITEM_INFO& item);
   void RemoveStorageItem(const ITEM_INFO& item);
   void ReduceShopItemQuantity(const ITEM_INFO& item);
@@ -1282,13 +1315,17 @@ public:
   std::uint32_t ReadReplayEntryQueue(const std::vector<unsigned char>& data);
   std::vector<unsigned char> BuildShortcutReplayRecords();
   std::vector<unsigned char> BuildCharacterReplayRecords();
-  std::vector<unsigned char> BuildReservedReplayRecords(); std::vector<unsigned char> BuildShopReplayRecords(); std::vector<unsigned char> BuildExtraReplayRecords(); std::vector<unsigned char> BuildStatsReplayRecords();
+  std::vector<unsigned char> BuildReservedReplayRecords();
+  std::vector<unsigned char> BuildShopReplayRecords();
+  std::vector<unsigned char> BuildExtraReplayRecords();
+  std::vector<unsigned char> BuildStatsReplayRecords();
   std::vector<unsigned char> BuildItemReplayRecords();
   std::vector<unsigned char> BuildCompanionReplayRecords();
   std::vector<unsigned char> BuildEntryQueueReplayRecords();
   std::vector<unsigned char> BuildRenewQuestReplayRecords();
   std::vector<unsigned char> BuildMessengerReplayRecords();
-  std::vector<unsigned char> BuildSkillListReplayPacket(short id);
+  std::vector<unsigned char> BuildMapPropertyPacket() const;
+  std::vector<char> BuildSkillListReplayPacket(short id);
   void SetHomunculusAutoFeed(bool enabled);
   void SetPetAutoFeed(bool enabled);
   void SetPetInfoAlert(bool enabled);
@@ -1298,6 +1335,7 @@ public:
   int GetRobeAlpha(int robeId);
   bool IsTopLayerRobe(int robe);
   int IsExchangeItemListFull();
+  int IsItemSlotListFull();
   // OFFSET: 0x00DDC8A0
   // FUNCTION: fn_46547
   int GetFilledExchangeItemList() {
@@ -1319,6 +1357,8 @@ public:
   float GetNpcLocationRadius(int job, unsigned char riding);
   void ClearStoreSearchResults();
   int GetRidingJob(int job);
+  int GetChickenJob(int job);
+  int GetHighJobOf2nd(int job);
   int GetJobMountType(int job);
   void InitNpcLocationRadius();
   int GetSpriteJob(int job, int costumeJob, bool spriteIndex);
@@ -1327,8 +1367,9 @@ public:
   bool HasInventoryItem(std::uint32_t id) const;
   bool HasItemId(int itemId) const;
   bool HasItemCount(int itemId, int count) const;
-  __declspec(noinline) void NormalizeHead(int* head, int job);
+  void NormalizeHead(int* head, int job);
   int GetDisplayJob();
+  int GetShapeShiftJob();
   const char* GetHitWaveName(int job);
   const char* GetWeaponHitWaveName(int weapon);
   void InitJobHitWaveName();
@@ -1336,16 +1377,22 @@ public:
   const std::vector<std::string>* GetMapViewParameters(const char* rswName, int* found);
   void LoadLuaDataFiles();
   BOOL LoadMapViewParameters();
+  BOOL LoadBgmFileNameTable();
+  BOOL LoadIndoorRswTable();
+  BOOL LoadBuyingStoreItemList();
   void InitCommandTables();
   void InitJobKeyNames();
   void InitResourceNameTables();
   void InitJobSpriteNames();
   const char* GetEFSTImgFileName(int efstId, int type);
   int IsTreeGroupTwo(int job) const;
+  bool IsHighJob(int job) const;
+  bool IsClassicJob(int job) const;
   bool IsTreeGroupThree(int job) const;
   bool IsThirdJobOrHigher(int job);
   std::string GetSexName(int sex);
   std::string GetHeadActName(int job, int sex, int* head);
+  int BaseJobIndex(int category, int job) const;
   std::string GetPlayerHeadActName();
   std::string GetHeadPalName(int head, int job, int sex, int palette);
   std::string GetPlayerHeadPalName();
@@ -1358,6 +1405,8 @@ public:
   std::string GetRobeSprName(int job, int unused, int sex, int robe, unsigned char riding, int costumeJob);
   std::string GetRobeName(unsigned int robe);
   std::string GetBodyPalName(int job, int sex, int palette, int costumeJob, int costume, int unused);
+  std::string GetBodyPalName();
+  std::string GetBodyImfName();
   std::string GetBodySprName(int job, int sex, int costumeJob, int costume);
   std::string GetRaceBodyResourceName(int type, int raceJob, int job, int sex, int costumeJob);
   int GetItemDescription40(int id);
@@ -1366,7 +1415,7 @@ public:
   void GetSkillActionInfo2(int skillId, int& effectId, int& motion);
   bool IsNumberWithCommas(char* text);
   bool AreInventoryCategoriesEmpty() const;
-  bool HasItem1740Number(int value) const;
+  bool HasMerchantShopItemId(int value) const;
   bool IsRobeDrawOnTop(int action, int frame, bool riding);
   int GetPlayerSkillMode() const;
   int FindSkillEffectId(int key) const;
@@ -1376,27 +1425,41 @@ public:
   ITEM_INFO FindCostumeItem(std::uint32_t id, int* index) const;
   ITEM_INFO FindEquippedItem(std::uint32_t id, int* index) const;
   ITEM_INFO GetExchangeItem(int index) const;
+  ITEM_INFO GetSellItemAt(int index) const;
   int HasSwapEquipmentItem(std::uint32_t id) const;
   const std::vector<std::string>* GetFogParameters(const char* rswName, int* found);
+  int GetExtendedSkillLevel(int skillId) const;
   std::string GetPlayerHeadSprName();
   std::string GetImfName(int job);
   std::string GetBodyImfName(int job, int sex, int head, int costumeJob);
   std::string GetBodyActionResourceName(int job, int sex, int costumeJob, int costume);
   std::uint16_t FindInventoryIndexByItemId(int itemId);
   std::vector<int> FindInventoryIndicesByItemId(int itemId, unsigned char identifiedOnly);
-  std::vector<unsigned char> BuildStatusReplayPacket();
-  __declspec(noinline) ITEM_INFO GetInventoryItemAt(int index) const;
+  std::vector<char> BuildStatusReplayPacket();
+  ITEM_INFO GetInventoryItemAt(int index) const;
   std::uint32_t GetItemNameColor(const ITEM_INFO& item) const;
   ITEM_INFO* FindInventoryItemByItemId(int itemId, bool identifiedOnly);
+  ITEM_INFO* FindInventoryItem(int id);
+  ITEM_INFO* LookupInventoryItemByItemId(int itemId, bool identifiedOnly);
+  int UnscrambleValue(int value, int key);
+  int ScrambleValue(int value, int key);
+  int DecodeDigits(const std::string& text);
+  ITEM_INFO* FindInventoryCategoryItem(int list, int itemId);
+  int GetHpPercent() const;
+  int GetSpPercent() const;
+  bool IsMapObjectLightEnabled(const char* name) const;
   int GetInventoryItemCount(int itemId) const;
+  const char* GetItemResource(const char* itemId, int identified) const;
   ITEM_INFO GetInventoryCategoryItemInfoBySequence(int list, int index) const;
   void AddInventoryCategoryItem(const ITEM_INFO& item, int list);
   int GetCommandId(const char* name) const;
   int GetTalkType(const char* text, int* talkType, std::string* parts);
   int GetNumSellItems() const;
   ITEM_INFO GetItemSlot(int index) const;
+  int ItemSlotCount() const;
   ITEM_INFO GetAlternateEquippedItemAt(int index) const;
   int GetShopItemNumByItemId(const ITEM_INFO& item) const;
+  unsigned char IsUniqueShopItem(const ITEM_INFO& item) const;
   int GetShopItemNumOf(const ITEM_INFO& item) const;
   std::uint16_t GetShopItemPriceFactorByItemId(const ITEM_INFO& item) const;
   std::uint16_t GetShopItemPriceFactor(const ITEM_INFO& item) const;
@@ -1421,7 +1484,7 @@ public:
   ITEM_INFO FindCartItem(std::uint32_t id) const;
   ITEM_INFO GetCartItemInfoBySequence(int index) const;
   int GetCartItemNum(std::uint32_t id) const;
-  void AddPendingActorName(std::uint32_t id);
+  void AddPendingActorName(unsigned long id);
   void SetShowRankingSchedule(bool show, const void* data);
   void SetTraitStat(int type, int value);
   int GetTraitStat(int type);
@@ -1432,20 +1495,24 @@ public:
   void FlagInventoryItem(std::uint32_t id);
   void FlagMerchantShopItem(std::uint32_t id);
   void FlagCartItem(std::uint32_t id);
+  BOOL IsBuyingStoreItem(int itemId);
   void CollectFilteredMerchantMyShopItems();
+  std::uint32_t GetMerchantMirrorItemPrice(int itemId);
   void RefreshMerchantMyShopItems();
   bool IsPartyRecommendTarget(std::uint32_t aid);
   int GetBodyStyle(int job, int style, int renderJob);
   int GetBodyStyleJob(int job);
   int GetSessionIndex() const;
   void RefreshMessengerGroupWindow();
-  void RefreshItem1740Window();
-  void RefreshItem1750Window(int type);
-  void RefreshItem1768Window(unsigned char alternate, int argument);
+  void RefreshMerchantItemWindow();
+  void RefreshMerchantMirrorItemWindow(int type);
+  void RefreshMerchantShopMakeWindow(unsigned char alternate, int argument);
   void UpdateMonsterInfoEnabled(int enabled);
-  void RefreshItem1738Window();
+  void RefreshPartyWindows();
+  void RefreshItemStoreWindow();
   void RefreshHpSpWindows();
   CSession();
+  ~CSession();
   void Init();
   void InitVariables();
   void ClearItemContainers();
@@ -1461,14 +1528,14 @@ public:
   void SaveMiniPartyInfo();
   void LoadMiniPartyInfo();
   void ClearPartyMembers();
-  void SetItem1768Quantity(int index, int quantity);
+  void SetMerchantPurchaseSavedItemQuantity(int index, int quantity);
   void SetReplayPacketMode(int value);
   void UpdateFriendName(std::uint32_t characterId, const char* name);
   void UnequipSwapEquippedItem(const ITEM_INFO& item);
   void UnequipSwapCostumeItem(const ITEM_INFO& item);
   bool EquipSwapCostumeItem(const ITEM_INFO& item);
   void SetSwapArrowIndex(std::uint32_t value);
-  void ResolvePendingActorName(std::uint32_t id, const char* name);
+  void ResolvePendingActorName(unsigned long id, const char* name);
   void HiFriends(char* text);
   std::pair<int, int> GetShopEntry(unsigned int index, int key);
   bool HasCharacterName(std::string name);
@@ -1499,7 +1566,6 @@ bool IsMonsterJob(int job);
 int MonsterJobColor(int job);
 void SetMemberFlags(std::uint32_t* flags);
 void ClearMemberFlags(std::uint32_t* flags);
-void __fastcall RefreshPartyWindows(CSession* session);
 std::vector<unsigned char> SerializeMessengerMembers(const std::list<MessengerMember>& members);
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(BlockedCharacter) == 0x18);
@@ -1507,7 +1573,7 @@ static_assert(sizeof(SessionRecord6144) == 0x38);
 static_assert(sizeof(SessionRecord6178) == 0x2C);
 static_assert(sizeof(ProhibitionLogEntry) == 0x54);
 static_assert(sizeof(SubChatWndInfo) == 0x44);
-static_assert(sizeof(SessionEntry00A4) == 0x30);
+static_assert(sizeof(SkillTreePosition) == 0x30);
 static_assert(offsetof(SubChatWndInfo, x) == 0x34);
 static_assert(offsetof(CSession, m_timeAttackCountdown) == 0x7A4);
 static_assert(offsetof(CSession, m_timeAttackStart) == 0x7A8);
@@ -1519,7 +1585,7 @@ static_assert(offsetof(CSession, replayStatValuesD) == 0x5400);
 static_assert(offsetof(CSession, m_replayValue1093) == 0x549C);
 static_assert(offsetof(CSession, m_playerMessage82Arg) == 0x5564);
 static_assert(offsetof(CSession, m_showBattleFieldIcon) == 0x59DC);
-static_assert(offsetof(CSession, m_whisperRecord) == 0x5554);
+static_assert(offsetof(CSession, m_autoSaveChat) == 0x5554);
 static_assert(offsetof(CSession, m_noSubChatWnds) == 0x73C);
 static_assert(offsetof(CSession, m_subChatWnds) == 0x744);
 static_assert(offsetof(CSession, m_prohibitionLog) == 0x754);
@@ -1542,7 +1608,7 @@ static_assert(offsetof(CSession, m_jobExp) == 0x1648);
 static_assert(offsetof(CSession, m_weaponLook) == 0xEE0);
 static_assert(offsetof(CSession, m_shield) == 0xEE8);
 static_assert(offsetof(CSession, m_accessory3) == 0xEFC);
-static_assert(offsetof(CSession, m_effectState) == 0xF10);
+static_assert(offsetof(CSession, m_healthState) == 0xF10);
 static_assert(offsetof(CSession, m_lastLoginIp) == 0xEAC);
 static_assert(offsetof(CSession, m_characterFlags) == 0xED0);
 static_assert(offsetof(CSession, m_guildTargetCharacter) == 0xF54);
@@ -1560,35 +1626,35 @@ static_assert(offsetof(CSession, m_vendingSlotCount) == 0xF44);
 static_assert(offsetof(CSession, m_buyingStoreSlotCount) == 0xF48);
 static_assert(offsetof(CSession, m_renameGid) == 0x5914);
 static_assert(offsetof(CSession, m_renameName) == 0x5918);
-static_assert(offsetof(CSession, m_pendingAid) == 0x5930);
-static_assert(offsetof(CSession, m_pendingGid) == 0x5934);
+static_assert(offsetof(CSession, m_cashPoints) == 0x5930);
+static_assert(offsetof(CSession, m_kafraPoints) == 0x5934);
 static_assert(offsetof(CSession, m_launchFromPc) == 0x5479);
 static_assert(offsetof(CSession, m_loginAcceptTime) == 0x5560);
-static_assert(offsetof(CSession, m_playerMessage82Pending) == 0x5566);
+static_assert(offsetof(CSession, m_progressPending) == 0x5566);
 static_assert(offsetof(CSession, m_autoReplyEnabled) == 0x56B8);
 static_assert(offsetof(CSession, m_launchAccountPassword) == 0x58E1);
 static_assert(offsetof(CSession, m_launchAccountSex) == 0x58F9);
 static_assert(offsetof(CSession, m_showBattleFieldIcon) == 0x59DC);
 static_assert(offsetof(CSession, m_statusIconIds) == 0x59E0);
 static_assert(offsetof(CSession, m_searchStoreInfoCreated) == 0x5BE4);
-static_assert(offsetof(CSession, m_storeSearchPage) == 0x5BE6);
+static_assert(offsetof(CSession, m_storeSearchEffect) == 0x5BE6);
 static_assert(offsetof(CSession, m_mileageWndBonus) == 0x5C10);
-static_assert(offsetof(CSession, m_buyingStoreNoPermission) == 0x5C38);
+static_assert(offsetof(CSession, m_guildStorageInUse) == 0x5C38);
 static_assert(offsetof(CSession, m_sortPrivateTab) == 0x7ECC);
 static_assert(offsetof(CSession, m_swapEquipmentTick) == 0x7F78);
 static_assert(offsetof(CSession, m_overweightThresholdPercent) == 0x7F84);
-static_assert(offsetof(CSession, m_gameOptionFlag) == 0x8098);
-static_assert(offsetof(CSession, replaySessionFlag) == 0x5938);
+static_assert(offsetof(CSession, m_rodexSpamFilter) == 0x8098);
+static_assert(offsetof(CSession, refusePartyInvite) == 0x5938);
 static_assert(offsetof(CSession, m_mileageWndActive) == 0x5C04);
 static_assert(offsetof(CSession, m_monsterInfoActorId) == 0x5C18);
-static_assert(offsetof(CSession, replayPacketMode) == 0x5C1C);
-static_assert(offsetof(CSession, m_buyingStoreMode) == 0x5C30);
+static_assert(offsetof(CSession, cartType) == 0x5C1C);
+static_assert(offsetof(CSession, m_guildStorageOpen) == 0x5C30);
 static_assert(offsetof(CSession, guildStorageAllLogs) == 0x5C40);
 static_assert(offsetof(CSession, selectionItems) == 0x5C68);
 static_assert(offsetof(CSession, m_selectedIndex) == 0x7F80);
 static_assert(offsetof(CSession, m_loginModeFlag) == 0x7F88);
 static_assert(offsetof(CSession, m_priorityClass) == 0x7F8C);
-static_assert(offsetof(CSession, storeItemLimit) == 0xF4C);
+static_assert(offsetof(CSession, attackRange) == 0xF4C);
 static_assert(offsetof(CSession, m_hotkeyPage) == 0xBC);
 static_assert(offsetof(CSession, m_pairValues) == 0x5BF4);
 static_assert(offsetof(CSession, m_zeny) == 0x16F0);
@@ -1622,7 +1688,7 @@ static_assert(offsetof(CSession, m_merchantShopItems) == 0x1740);
 static_assert(offsetof(CSession, m_filteredInventoryItems) == 0x1770);
 static_assert(offsetof(CSession, m_itemSlots) == 0x4860);
 static_assert(offsetof(CSession, m_shops) == 0x80BC);
-static_assert(offsetof(CSession, playerSkillMode) == 0x8134);
+static_assert(offsetof(CSession, shapeShift) == 0x8134);
 static_assert(offsetof(CSession, m_playerDir) == 0xF20);
 static_assert(offsetof(CSession, monsterInfoEnabled) == 0x1708);
 static_assert(offsetof(CSession, exchangeMoney) == 0x5210);
@@ -1695,7 +1761,7 @@ static_assert(offsetof(CSession, m_commandOptions) == 0x52DC);
 static_assert(offsetof(CSession, currentSex) == 0x5558);
 static_assert(offsetof(CSession, m_hotkeyScript) == 0x59D8);
 static_assert(offsetof(CSession, selectionItems) == 0x5C68);
-static_assert(offsetof(CSession, achievementResult) == 0x6140);
+static_assert(offsetof(CSession, rodexAttachedWeight) == 0x6140);
 static_assert(offsetof(CSession, achievements) == 0x6144);
 static_assert(offsetof(CSession, jobTitles) == 0x6160);
 static_assert(offsetof(CSession, achievementIds) == 0x616C);

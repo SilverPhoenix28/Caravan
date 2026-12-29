@@ -4,10 +4,6 @@
 #include "UI/Edit/UIEditCtrl_Currency.h"
 #include "UI/Lists/UIComboBoxDefWnd.h"
 #include "UI/Window/UIFrameWnd.h"
-#include "UI/Dialogs/UIRPImageWnd2.h"
-
-#include <string>
-#include <vector>
 
 class UILoginWnd : public UIFrameWnd {
 public:
@@ -22,6 +18,7 @@ public:
   void OnMouseMove(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
   void SaveLogin();
+  void CreateChannelButtons();
   void LoadLogin();
   void OpenWebPage();
 

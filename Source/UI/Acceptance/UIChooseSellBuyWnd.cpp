@@ -1,43 +1,28 @@
 #include "UI/Acceptance/AcceptanceEnums.h"
 #include "UI/Dialogs/TipBoxImageKind.h"
-#include "Client/Mode/CMode.h"
-#include "Contents/Items/ItemId.h"
 #include "UI/GameSettings/TalkType.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Client/Mode/GameModeEnums.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/ReplayChunkTag.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/UIResizer.h"
 #include "Contents/Items/ItemType.h"
-#include "Client/Mode/CLoginMode.h"
-#include "Contents/UserData/NormalItemSlots.h"
 #include "Client/Application/ApplicationWindow.h"
 #include "Client/Application/Launcher.h"
 #include "Client/Input/InputCharset.h"
 #include "Contents/Actors/ActorStateFlags.h"
-#include "Contents/Skills/SkillInfo.h"
 #include "Contents/Jobs/JobId.h"
 #include "Contents/CombatTypes.h"
-#include "File/File.h"
-#include "File/ShortcutFilename.h"
 #include "Render/DeviceContext/DCSurface.h"
-#include "UI/Exchange/UIExchangeUI.h"
 #include "UI/Items/UISpellListWnd.h"
 #include "Client/Application/Registry.h"
-#include "Client/Session/Session.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Items/ItemDescription.h"
 #include "Contents/Items/NeoPackageItemMgr.h"
 #include "Contents/Items/SelectPackageItemMgr.h"
 #include "UI/ProbabilityTable/UIProbabilityTable.h"
 #include "UI/Buttons/UIBasicButton.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Tables/ForbiddenWords.h"
-#include "Contents/Messenger/ClientMessenger.h"
-#include "Contents/Jobs/JobInheritance.h"
-#include "UI/Chat/UINewChatWnd.h"
 #include "UI/Rodex/UIRodexComposeWnd.h"
 #include "Contents/Items/ItemNaming.h"
 #include "Contents/Guild/GuildInfo.h"
@@ -49,34 +34,20 @@
 #include "Client/Input/Mouse.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/World/World.h"
-#include "Client/Mode/ModeEvents.h"
-#include "Client/Mode/ModeDragState.h"
-#include "Client/Replay/Replay.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Renderer.h"
-#include "Render/Textures/SpriteAtlas.h"
-#include "Render/Textures/SpritePixels.h"
-#include "Render/Textures/Texture.h"
-#include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "Resource/Sprites/ActionResource.h"
 #include "Resource/Sprites/SpriteResource.h"
 #include "UI/Text/TextWrapping.h"
 #include "Render/Textures/TextureCache.h"
 #include "UI/Acceptance/UIJoinPartyAcceptWnd.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Buttons/UIBitmapButton.h"
 #include "UI/CashShop/UICashShopWnd.h"
-#include "UI/Buttons/UIRadioBtn.h"
 #include "UI/Buttons/UIBmpTextButton.h"
 #include "UI/Buttons/UINoneVisibleButton.h"
 #include "UI/Buttons/UICheckBox.h"
 #include "UI/Buttons/UISpriteButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Chat/UIChatRoomMakeWnd.h"
 #include "UI/Chat/UIWhisperWnd.h"
-#include "UI/Edit/UIEditCtrl.h"
 #include "UI/Edit/UIItemTagCtrl.h"
 #include "UI/Dialogs/UIBookWnd.h"
 #include "UI/Navigation/UIChooseWarpWnd.h"
@@ -89,9 +60,7 @@
 #include "UI/Navigation/UIMinimapZoomWnd.h"
 #include "UI/Dialogs/UINoticeConfirmWnd.h"
 #include "UI/Dialogs/UINpcEditDialogWnd.h"
-#include "UI/Login/UIPasswordWnd.h"
 #include "UI/Dialogs/UINotifyJobLevelUpWnd.h"
-#include "UI/Dialogs/UINotifyLevelUpWnd.h"
 #include "UI/Quest/UINotifyQuestWnd.h"
 #include "UI/Status/UIPetTamingDeceiveWnd.h"
 #include "UI/Dialogs/UIProhibitListWnd.h"
@@ -100,6 +69,9 @@
 #include "UI/Dialogs/UISayDialogWnd.h"
 #include "UI/Items/UISelectCartWnd.h"
 #include "UI/Dialogs/UITipOfTheDayWnd.h"
+#include "UI/Login/UISecondPasswordEditWnd.h"
+#include "UI/Acceptance/UIAutoMessageWnd.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Dialogs/UITipboxWnd.h"
 #include "UI/Dialogs/UIToolTipWnd.h"
 #include "UI/Dialogs/UIWaitWnd.h"
@@ -108,75 +80,48 @@
 #include "UI/Items/UISwapEquipmentWnd.h"
 #include "UI/Items/UIExchangeWnd.h"
 #include "UI/Items/UIItemCollectionWnd.h"
-#include "UI/Items/UIItemIdentifyWnd.h"
 #include "UI/Text/UITransBalloonText.h"
 #include "UI/Items/UIItemParamChangeDisplayWnd.h"
 #include "UI/Items/UINotifyItemObtainWnd.h"
-#include "UI/Lists/UIChatHisBox.h"
 #include "UI/Lists/UIMemberListBox.h"
 #include "UI/Lists/UIComboBox.h"
 #include "UI/Lists/UIComboBoxWnd.h"
 #include "UI/Lists/UIListBoxID.h"
-#include "UI/Lists/UIScrollBar.h"
-#include "UI/Lists/UIListBox.h"
 #include "UI/Party/UIPartySettingWnd.h"
-#include "UI/Shop/ItemDrawing.h"
 #include "UI/Shop/PriceColor.h"
 #include "UI/Shop/UInCash_CallWnd.h"
 #include "UI/Skill/UISkillDescribeWnd.h"
 #include "UI/Skill/UISkillNameChangeWnd.h"
 #include "UI/Status/UIStatusWnd.h"
 #include "UI/Text/ColoredText.h"
-#include "UI/Text/PixelTextWrapping.h"
-#include "UI/Text/TextWrapping.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Text/UITagTextViewer.h"
 #include "UI/Text/UITextViewer.h"
 #include "UI/Login/UIChangeNameWnd.h"
-#include "UI/Window/InputFocus.h"
 #include "UI/Monster/UIMonsterDisplayWnd.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowBorder.h"
 #include "UI/Layout/SnapMgr.h"
 #include "UI/Login/FuncDrawWNDChar.h"
 #include "UI/Lists/UITabControl.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Utility/Text/FormatString.h"
 #include "Utility/Text/TextTokens.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
 #include "Network/TextEncoding.h"
-#include "Render/Text/FontCache.h"
 #include "Render/Text/TextContext.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
 #include "Network/Packets/NoticeEnums.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Contents/Map/TownInfoMgr.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Navigation/NavigationManager.h"
 #include "UI/Navigation/NavigationLink.h"
 #include "Utility/Text/GroupedInteger.h"
-#include "Utility/Math/Int64Math.h"
 #include "Script/LuaScript.h"
 #include "Utility/Text/StringUtil.h"
 #include "UI/SkillDelayInfo/SkillDelayInfo.h"
-#include "Contents/Skills/ClientSkills.h"
-#include <algorithm>
 #include <random>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <new>
 #include <direct.h>
 #include <io.h>
 #include <mbctype.h>
 #include <mbstring.h>
-#include <string>
-#include <vector>
-#include <windows.h>
-#include <timeapi.h>
 #include "UI/Dialogs/UICntWnd.h"
 
 #include "Resource/MSGSTRINGID.h"
@@ -193,20 +138,6 @@ static const char g_slotMachineSpr[] = "SlotMachine.spr";
 
 namespace {
   constexpr char prefix[] = "유저인터페이스\\";
-#pragma pack(push, 1)
-  struct FramedMessageHeader {
-    /* 0000 */ std::int16_t type;
-    /* 0002 */ std::uint32_t length;
-
-    FramedMessageHeader() : type(0), length(0) {}
-    ~FramedMessageHeader() {
-      this->type = 0;
-      this->length = 0;
-    }
-  };
-#pragma pack(pop)
-  static_assert(sizeof(FramedMessageHeader) == 6);
-
   enum TipBoxAnimationKind : int {
     TIP_BOX_ANIMATION_DOT_TRAIL = 6,
   };
@@ -254,9 +185,19 @@ static const char bookmarkKeySuffixText[] = "\\BookMark";
 // GLOBAL: gl_24751
 const char* g_bookmarkKeySuffix = bookmarkKeySuffixText;
 
+// OFFSET: 0x008CAE00
+// FUNCTION: fn_49265
+// OFFSET: 0x008CCCC0
+// FUNCTION: fn_12027
+UIItemIdentifyWnd::~UIItemIdentifyWnd() = default;
+
+// OFFSET: 0x0047F080
+// FUNCTION: fn_49188
 // GLOBAL: gl_25459
 static const std::string s_partyItemLinkOpen = "<ITEML>";
 
+// OFFSET: 0x0047F020
+// FUNCTION: fn_49189
 // GLOBAL: gl_25460
 static const std::string s_partyItemLinkClose = "</ITEML>";
 
@@ -317,6 +258,12 @@ UIBookWnd::UIBookWnd()
 // FUNCTION: fn_48606
 UIBookWnd::~UIBookWnd() = default;
 
+// INLINED
+UIEquipWnd::~UIEquipWnd() {
+  this->m_damageSkinNames.clear();
+  this->m_damageSkinIcons.clear();
+}
+
 // OFFSET: 0x008C7860
 // FUNCTION: fn_11940
 UIEquipWnd::UIEquipWnd() : UIFrameWnd(0), swapWindow(nullptr), swapState(0), swapButton(0), unequipButton(0) {
@@ -329,20 +276,25 @@ UIEquipWnd::UIEquipWnd() : UIFrameWnd(0), swapWindow(nullptr), swapState(0), swa
   this->displayJob = 0;
   this->displaySex = 0;
   this->displayHead = 0;
+  this->lowerHeadgear = 0;
   this->upperHeadgear = 0;
   this->middleHeadgear = 0;
-  this->lowerHeadgear = 0;
   this->bodyStyle = 0;
   this->headPalette = 0;
   this->costumeJob = 0;
   this->swapButton = 0;
   this->m_scrollBar = nullptr;
-  for (int index = 0; index < 6; ++index) {
+  constexpr int damageSkinButtonCount = sizeof(this->damageSkinButtons) / sizeof(this->damageSkinButtons[0]);
+  for (int index = 0; index < damageSkinButtonCount; ++index) {
     this->damageSkinButtons[index] = nullptr;
+  }
+  constexpr int damageSkinRadioCount = sizeof(this->damageSkinRadios) / sizeof(this->damageSkinRadios[0]);
+  for (int index = 0; index < damageSkinRadioCount; ++index) {
+    this->damageSkinRadios[index] = nullptr;
   }
   this->m_firstSlot = 0;
   this->damageSkinMode = g_session.m_damageSkinMode;
-  this->m_hoverSlot = g_session.m_damageSkinIndex;
+  this->m_selectedSlot = g_session.m_damageSkinIndex;
   this->m_damageSkinNames.reserve(g_session.damageSkinCount);
   this->m_damageSkinIcons.reserve(g_session.damageSkinCount);
 }
@@ -355,39 +307,14 @@ UIExchangeWnd::UIExchangeWnd()
   this->m_moneyText = "";
 }
 
+// OFFSET: 0x008CAB40
+// FUNCTION: fn_51205
+UIExchangeWnd::~UIExchangeWnd() = default;
+
 // OFFSET: 0x008CAC40
 // FUNCTION: fn_11997
 UIItemCollectionWnd::~UIItemCollectionWnd() {
   g_windowMgr.CloseWindow(WID_ROUNDBOXTOOLTIPWND);
-}
-
-// INLINED
-void UIChooseSellBuyWnd::AddChoice(const char* name, int id, int x, int y) {
-  auto* button = new UIBitmapButton();
-  const char* suffixes[] = {"", "_a", "_b"};
-
-  for (int state = 0; state < 3; ++state) {
-    const std::string path = std::string(prefix) + name + suffixes[state] + ".bmp";
-    button->SetBitmap(path.c_str(), state, 0);
-  }
-
-  button->SetSize(button->BitmapWidth(), button->BitmapHeight());
-  button->Move(x, y);
-  button->SetId(id);
-  this->AddChild(button);
-}
-
-// INLINED
-void UIChooseSellBuyWnd::CreateViewer(int width, int height) {
-  this->viewer = new UITextViewer();
-  this->viewer->Configure(10, 22, width - 20, height - 55, 0);
-  const std::string chip = std::string(prefix) + "colorchip.bmp";
-  const auto* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(chip.c_str()));
-  const auto& image = bitmap->image;
-  const std::uint32_t pixel = image.width > 2 && image.height > 2 ? image.pixels[2 + 2 * image.width] : 0x00FF0000u;
-  this->viewer->backgroundColor = 0xFF000000u | ((pixel & 255) << 16) | (pixel & 0xFF00) | ((pixel >> 16) & 255);
-  this->viewer->Invalidate();
-  this->AddChild(this->viewer);
 }
 
 // OFFSET: 0x008C7420
@@ -409,11 +336,12 @@ void UIChooseSellBuyWnd::OnCreate(int width, int height) {
   int ids[3] = {ID_BUY, ID_SELL, ID_CANCEL};
   int positions[3][2] = {{144, 96}, {189, 96}, {234, 96}};
 
-  for (int i = 0; i < 3; ++i) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int i = 0; i < buttonCount; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((buttonPrefix + names[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((buttonPrefix + names[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((buttonPrefix + names[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((buttonPrefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((buttonPrefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((buttonPrefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
@@ -463,11 +391,12 @@ void UIChooseWarpWnd::OnCreate(int width, int height) {
   const char* names[2][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}};
   int ids[2] = {ID_OK, ID_CANCEL};
 
-  for (int i = 0; i < 2; ++i) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int i = 0; i < buttonCount; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
@@ -490,18 +419,18 @@ void UIChooseWnd::OnCreate(int width, int height) {
   this->m_message0 = ID_OK;
 
   this->m_okButton = new UIBitmapButton();
-  this->m_okButton->SetBitmap("유저인터페이스\\btn_ok.bmp", 0, 0);
-  this->m_okButton->SetBitmap("유저인터페이스\\btn_ok_a.bmp", 1, 0);
-  this->m_okButton->SetBitmap("유저인터페이스\\btn_ok_b.bmp", 2, 0);
+  this->m_okButton->SetBitmap("유저인터페이스\\btn_ok.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_okButton->SetBitmap("유저인터페이스\\btn_ok_a.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_okButton->SetBitmap("유저인터페이스\\btn_ok_b.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_okButton->SetSize(this->m_okButton->BitmapWidth(), this->m_okButton->BitmapHeight());
   this->m_okButton->Move(this->geometry.width - 92, this->geometry.height - 24);
   this->m_okButton->SetId(ID_OK);
   this->AddChild(this->m_okButton);
 
   this->m_cancelButton = new UIBitmapButton();
-  this->m_cancelButton->SetBitmap("유저인터페이스\\btn_cancel.bmp", 0, 0);
-  this->m_cancelButton->SetBitmap("유저인터페이스\\btn_cancel_a.bmp", 1, 0);
-  this->m_cancelButton->SetBitmap("유저인터페이스\\btn_cancel_b.bmp", 2, 0);
+  this->m_cancelButton->SetBitmap("유저인터페이스\\btn_cancel.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_cancelButton->SetBitmap("유저인터페이스\\btn_cancel_a.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_cancelButton->SetBitmap("유저인터페이스\\btn_cancel_b.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_cancelButton->SetSize(this->m_cancelButton->BitmapWidth(), this->m_cancelButton->BitmapHeight());
   this->m_cancelButton->Move(this->geometry.width - 46, this->geometry.height - 24);
   this->m_cancelButton->SetId(ID_CANCEL);
@@ -512,9 +441,9 @@ void UIChooseWnd::OnCreate(int width, int height) {
 // FUNCTION: fn_12169
 void UIDisconnectedServerMsgWnd::OnCreate(int width, int height) {
   auto* button = new UIBitmapButton();
-  button->SetBitmap("유저인터페이스\\btn_ok.bmp", 0, 0);
-  button->SetBitmap("유저인터페이스\\btn_ok_a.bmp", 1, 0);
-  button->SetBitmap("유저인터페이스\\btn_ok_b.bmp", 2, 0);
+  button->SetBitmap("유저인터페이스\\btn_ok.bmp", BUTTON_STATE_NORMAL, 0);
+  button->SetBitmap("유저인터페이스\\btn_ok_a.bmp", BUTTON_STATE_HOVER, 0);
+  button->SetBitmap("유저인터페이스\\btn_ok_b.bmp", BUTTON_STATE_PRESSED, 0);
   button->SetSize(button->BitmapWidth(), button->BitmapHeight());
   button->Move(234, 96);
   button->SetId(ID_OK);
@@ -550,9 +479,9 @@ void UIEmailAddressWnd::OnCreate(int, int) {
     const int x = this->geometry.width - 55;
     const int y = this->geometry.height - 28;
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(x, y);
     button->SetId(ID_OK);
@@ -563,7 +492,7 @@ void UIEmailAddressWnd::OnCreate(int, int) {
 
 // OFFSET: 0x008E9360
 // FUNCTION: fn_12202
-void __stdcall Nullsub301(int, int) {
+void UIStorePasswordInputWnd::OnCreate(int, int) {
 }
 
 // OFFSET: 0x008ED130
@@ -640,7 +569,11 @@ void UIEquipWnd::Paint() {
   }
 
   const int viewOther = this->m_viewOther;
-  if (CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(viewOther != 0 ? "유저인터페이스\\basic_interface\\equipwin_bg.bmp" : "유저인터페이스\\basic_interface\\equipwin_bg2.bmp")))) {
+  if (
+    CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(
+      Resolve(viewOther != 0 ? "유저인터페이스\\basic_interface\\equipwin_bg.bmp" : "유저인터페이스\\basic_interface\\equipwin_bg2.bmp")
+    ))
+  ) {
     this->DrawBitmap(0, this->m_contentTop + 17, bitmap, false);
   }
 
@@ -657,7 +590,8 @@ void UIEquipWnd::Paint() {
   if (this->m_page == EQUIPMENT_PAGE_NORMAL || this->m_page == EQUIPMENT_PAGE_COSTUME) {
     if (CBitmapRes* invert = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\item_invert.bmp")))) {
       int columns[2] = {4, 248};
-      for (int i = 0; i < 3; ++i) {
+      constexpr int highlightCount = sizeof(this->m_highlight) / sizeof(this->m_highlight[0]);
+      for (int i = 0; i < highlightCount; ++i) {
         const int slot = this->m_highlight[i];
         if (slot >= 0 && slot <= 7) {
           this->DrawBitmap(columns[slot / 4], this->m_contentTop + 51 + 26 * (slot % 4), invert, true);
@@ -678,9 +612,9 @@ void UIEquipWnd::Paint() {
       this->GetJob(),
       static_cast<short>(this->GetCostumeJob()),
       static_cast<short>(this->GetHead()),
+      static_cast<short>(this->GetLowerHeadgear()),
       static_cast<short>(this->GetUpperHeadgear()),
       static_cast<short>(this->GetMiddleHeadgear()),
-      static_cast<short>(this->GetLowerHeadgear()),
       this->robeId,
       0,
       g_session.madogearType,
@@ -722,18 +656,6 @@ void UIGraffiStrboxWnd::Paint() {
   this->DrawTextAt(16, 22, LookupMessage(MSI_TALKBOX_WINDOW_MSG), 0, 0, 12, 0, 0, 0);
 }
 
-// INLINED
-static __forceinline void DrawParamChangeArrow(UIWindow& window, int x, const int& before, const int& after) {
-  if (before < after) {
-    window.FillTriangleRegion(x + 4, 11, x, 19, x + 8, 19, 0xFF);
-  } else if (before == after) {
-    window.FillTriangleRegion(x, 13, x + 8, 13, x, 17, 0x505050);
-    window.FillTriangleRegion(x + 8, 13, x, 17, x + 8, 17, 0x505050);
-  } else {
-    window.FillTriangleRegion(x, 11, x + 8, 11, x + 4, 19, 0xFF0000);
-  }
-}
-
 // OFFSET: 0x008EE9D0
 // FUNCTION: fn_12227
 void UIItemParamChangeDisplayWnd::Paint() {
@@ -743,7 +665,14 @@ void UIItemParamChangeDisplayWnd::Paint() {
   this->DrawTextAt(20, 10, text, 0, 0, 12, 0, 0, 0);
   std::sprintf(text, "%d", this->m_before);
   this->DrawTextAt(70, 10, text, 0, 0, 12, 0, 0, 0);
-  DrawParamChangeArrow(*this, 90, this->m_before, this->m_after);
+  if (this->m_before < this->m_after) {
+    this->FillTriangleRegion(90 + 4, 11, 90, 19, 90 + 8, 19, 0xFF);
+  } else if (this->m_before == this->m_after) {
+    this->FillTriangleRegion(90, 13, 90 + 8, 13, 90, 17, 0x505050);
+    this->FillTriangleRegion(90 + 8, 13, 90, 17, 90 + 8, 17, 0x505050);
+  } else {
+    this->FillTriangleRegion(90, 11, 90 + 8, 11, 90 + 4, 19, 0xFF0000);
+  }
   std::sprintf(text, "%d", this->m_after);
   this->DrawTextAt(110, 10, text, 0, 0, 12, 0, 0, 0);
 
@@ -751,7 +680,14 @@ void UIItemParamChangeDisplayWnd::Paint() {
   this->DrawTextAt(152, 10, text, 0, 0, 12, 0, 0, 0);
   std::sprintf(text, "%d", this->m_beforeSecond);
   this->DrawTextAt(202, 10, text, 0, 0, 12, 0, 0, 0);
-  DrawParamChangeArrow(*this, 222, this->m_beforeSecond, this->m_afterSecond);
+  if (this->m_beforeSecond < this->m_afterSecond) {
+    this->FillTriangleRegion(222 + 4, 11, 222, 19, 222 + 8, 19, 0xFF);
+  } else if (this->m_beforeSecond == this->m_afterSecond) {
+    this->FillTriangleRegion(222, 13, 222 + 8, 13, 222, 17, 0x505050);
+    this->FillTriangleRegion(222 + 8, 13, 222, 17, 222 + 8, 17, 0x505050);
+  } else {
+    this->FillTriangleRegion(222, 11, 222 + 8, 11, 222 + 4, 19, 0xFF0000);
+  }
   std::sprintf(text, "%d", this->m_afterSecond);
   this->DrawTextAt(242, 10, text, 0, 0, 12, 0, 0, 0);
 }
@@ -792,10 +728,8 @@ void UIMenuWnd::Paint() {
       separator = 0;
     }
     int unique = 1;
-    if (index > 0) {
-      if (this->m_items[index - 1] == this->m_items[index]) {
-        unique = 0;
-      }
+    if (index > 0 && this->m_items[index - 1] == this->m_items[index]) {
+      unique = 0;
     }
     if (index == this->m_selected) {
       if (!separator) {
@@ -832,8 +766,9 @@ void UIMinimapZoomWnd::Paint() {
   this->DrawTextAt(20, 128, text.c_str(), 0, 0, 12, 0xFFFFFF, 0, 0);
 }
 
-// INLINED
-static __forceinline UIBitmapButton* AddNumberedButtonInline(UIFrameWnd* frame, int id, int x, int y, const char* name, const char* tooltip, bool prefix) {
+// OFFSET: 0x008CF870
+// FUNCTION: fn_12079
+__forceinline UIBitmapButton* UIFrameWnd::AddNumberedButton(int id, int x, int y, const char* name, const char* tooltip, bool prefix) {
   if (!name) {
     return nullptr;
   }
@@ -844,14 +779,15 @@ static __forceinline UIBitmapButton* AddNumberedButtonInline(UIFrameWnd* frame, 
     path += "유저인터페이스\\";
   }
   path += name;
-  button->SetBitmap((path + "_1" + ".bmp").c_str(), 0, 0);
-  button->SetBitmap((path + "_2" + ".bmp").c_str(), 1, 0);
-  button->SetBitmap((path + "_3" + ".bmp").c_str(), 2, 0);
+  button->SetBitmap((path + "_1" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  button->SetBitmap((path + "_2" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  button->SetBitmap((path + "_3" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
   button->SetSize(button->BitmapWidth(), button->BitmapHeight());
   button->Move(x, y);
   button->SetId(id);
   button->SetTooltip(tooltip);
-  frame->AddChild(button);
+  this->AddChild(button);
+
   return button;
 }
 
@@ -861,15 +797,19 @@ void UIMinimapZoomWnd::OnCreate(int, int) {
   const int xs[5] = {1, this->geometry.width - 55, this->geometry.width - 41, this->geometry.width - 27, this->geometry.width - 13};
   const int ys[5] = {128, 128, 128, 128, 128};
   const int ids[5] = {ID_TOGGLE_MINIMAP_MARKERS, ID_PLUS, ID_MINUS, ID_BUTTON1, ID_OPEN_WORLD_MAP};
-  const char* tooltips[5] = {LookupMessage(MSI_MINIMAP_TIP_POS_ON), LookupMessage(MSI_MINIMAP_TIP_ZOOM_IN), LookupMessage(MSI_MINIMAP_TIP_ZOOM_OUT), LookupMessage(MSI_MINIMAP_TIP_MAP_VIEW), LookupMessage(MSI_MINIMAP_TIP_WORLD_VIEW)};
+  const char* tooltips[5] = {
+    LookupMessage(MSI_MINIMAP_TIP_POS_ON), LookupMessage(MSI_MINIMAP_TIP_ZOOM_IN), LookupMessage(MSI_MINIMAP_TIP_ZOOM_OUT),
+    LookupMessage(MSI_MINIMAP_TIP_MAP_VIEW), LookupMessage(MSI_MINIMAP_TIP_WORLD_VIEW)
+  };
   const char* names[5] = {"object", "plus", "minus", "mini", "viewon"};
   const std::string prefix("minimap\\i_");
 
   this->m_buttons.clear();
-  for (int i = 0; i < 5; ++i) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int i = 0; i < buttonCount; ++i) {
     const char* tooltip = tooltips[i];
     const std::string name = prefix + names[i];
-    UIBitmapButton* button = AddNumberedButtonInline(this, ids[i], xs[i], ys[i], name.c_str(), tooltip, true);
+    UIBitmapButton* button = this->AddNumberedButton(ids[i], xs[i], ys[i], name.c_str(), tooltip, true);
     this->m_buttons.push_back(button);
   }
 
@@ -887,7 +827,9 @@ void UIMinimapZoomWnd::OnCreate(int, int) {
 
 // OFFSET: 0x008FF130
 // FUNCTION: fn_12357
-int UIMinimapZoomWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIMinimapZoomWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
 #if defined(RODECOMP_PORT)
   if (CaravanSkipMinimapButtonCommand(*this, message, argument1, argument2, argument3, argument4)) {
     return 0;
@@ -900,7 +842,7 @@ int UIMinimapZoomWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argum
   switch (argument1) {
   case ID_BUTTON1:
     if (!g_session.IsNavigationAllowed()) {
-      g_windowMgr.Confirm(LookupMessage(MSI_MINIMAP_MSG_16), 0, true, false, 0, "메시지", 280, 120, 0);
+      g_windowMgr.Confirm(LookupMessage(MSI_MINIMAP_MSG_16), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
     } else if (!g_windowMgr.CloseWindow(WID_MINIMAPWND)) {
       g_windowMgr.EnsureWindow(WID_MINIMAPWND);
     }
@@ -966,7 +908,7 @@ int UIMinimapZoomWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argum
     if (extension != std::string::npos) {
       mapName = mapName.substr(0, extension);
     }
-    g_navigationManager.StartNavigation(mapName.c_str(), 0, 5, true, town.x, town.y, 1002);
+    g_navigationManager.StartNavigation(mapName.c_str(), NAVIGATION_TARGET_CELL, 5, true, town.x, town.y, 1002);
     return 0;
   }
   }
@@ -978,9 +920,9 @@ int UIMinimapZoomWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argum
 // FUNCTION: fn_12437
 void UIMinimapZoomWnd::AddTownButton(int index, TownInfo town) {
   UIBitmapButton* button = new UIBitmapButton();
-  button->SetBitmap(town.image.c_str(), 0, 0);
-  button->SetBitmap(town.image.c_str(), 1, 0);
-  button->SetBitmap(town.image.c_str(), 2, 0);
+  button->SetBitmap(town.image.c_str(), BUTTON_STATE_NORMAL, 0);
+  button->SetBitmap(town.image.c_str(), BUTTON_STATE_HOVER, 0);
+  button->SetBitmap(town.image.c_str(), BUTTON_STATE_PRESSED, 0);
   button->SetSize(button->BitmapWidth(), button->BitmapHeight());
   button->Move(0, 0);
   button->Enable(0);
@@ -1055,7 +997,7 @@ void UIMonsterDisplayWnd::Paint() {
         texture = g_renderer->atlas.Insert(image, palette, record);
       }
     } else {
-      texture = static_cast<CTexture*>(const_cast<void*>(image->surface));
+      texture = image->surface;
     }
 
     int width = image->width;
@@ -1124,7 +1066,9 @@ void UINpcTextEditDialogWnd::Paint() {
 
 // OFFSET: 0x008FFC90
 // FUNCTION: fn_12365
-int UINpcEditDialogWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UINpcEditDialogWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (g_windowMgr.rodexComposeWnd) {
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_RODEX_CHOOSEWND_FAILED)), 0x64FFFF, 0, 0, 0);
     return 0;
@@ -1152,8 +1096,63 @@ int UINpcEditDialogWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
 
 // OFFSET: 0x008FFD70
 // FUNCTION: fn_12366
-int UINpcTextEditDialogWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
-  if (message != UM_COMMAND) {
+int UINpcTextEditDialogWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
+  switch (message) {
+  case UM_COMMAND: {
+    this->RecordResponse(static_cast<int>(argument1), argument2, argument3, argument4);
+    if (Replay::Instance().state == REPLAY_STATE_PLAYING) {
+      this->edit->SetText("임시");
+    }
+
+    if (argument1 == ID_OK && this->edit->Length()) {
+      std::string text(this->edit->Text());
+      const std::size_t newline = text.find('\n');
+      if (newline != std::string::npos) {
+        text = text.substr(0, newline);
+        this->edit->SetText(text.c_str());
+      }
+
+      if (!g_forbiddenWords.Allows(this->edit->Text())) {
+        this->edit->TextColor(255, 0, 0, 0xFFFFFFFF);
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BAD_SENTANGE)), 0xFF, 0, 0, 0);
+        return 0;
+      }
+
+      CMode* mode = g_modeMgr.currentMode;
+      CTagMgr* parser = g_navigationLinkParser;
+      if (parser->HasLink(std::string(this->edit->Text()))) {
+        this->edit->SetText("");
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_MSG_IS_ILLEGAL_MSG)), 0xFF, 0, 0, 0);
+        break;
+      }
+      if (!this->edit->LinkedText().empty() && this->m_tagCtrl && !this->m_tagCtrl->linkedText.empty()) {
+        this->edit->SetText("");
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_MSG_IS_ILLEGAL_MSG)), 0xFF, 0, 0, 0);
+        break;
+      }
+
+      if (!this->edit->LinkedText().empty()) {
+        mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<std::intptr_t>(this->edit->Text()), reinterpret_cast<std::intptr_t>(this->edit->LinkedText().c_str()), 0);
+      } else if (this->m_tagCtrl && this->m_tagCtrl->linkedText != "") {
+        CTagMgr* linkParser = g_navigationLinkParser;
+        if (linkParser->HasUnownedItemLink(std::string(this->m_tagCtrl->linkedText.c_str())) == true) {
+          this->edit->SetText("");
+          break;
+        }
+        mode->SendMsg(
+          MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<std::intptr_t>(this->edit->Text()), reinterpret_cast<std::intptr_t>(this->m_tagCtrl->linkedText.c_str()), 0
+        );
+      } else {
+        mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<std::intptr_t>(this->edit->Text()), 0, 0);
+      }
+
+      g_windowMgr.CloseWindow(WID_NPCTEXTEDITDIALOGWND);
+    }
+    break;
+  }
+  default:
     if (g_windowMgr.rodexComposeWnd) {
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_RODEX_CHOOSEWND_FAILED)), 0x64FFFF, 0, 0, 0);
       return 0;
@@ -1165,51 +1164,6 @@ int UINpcTextEditDialogWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
 
     this->npcId = static_cast<int>(argument1);
     return 0;
-  }
-
-  this->RecordResponse(static_cast<int>(argument1), argument2, argument3, argument4);
-  if (Replay::Instance().state == REPLAY_STATE_PLAYING) {
-    this->edit->SetText("임시");
-  }
-
-  if (argument1 != ID_OK || !this->edit->Length()) {
-    return 0;
-  }
-
-  std::string text(this->edit->Text());
-  const std::size_t newline = text.find('\n');
-  if (newline != std::string::npos) {
-    text = text.substr(0, newline);
-    this->edit->SetText(text.c_str());
-  }
-
-  if (!g_forbiddenWords.Allows(this->edit->Text())) {
-    this->edit->TextColor(255, 0, 0, 0xFFFFFFFF);
-    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BAD_SENTANGE)), 0xFF, 0, 0, 0);
-  } else {
-    CMode* mode = g_modeMgr.currentMode;
-    NavigationLinkParser* parser = g_navigationLinkParser;
-    const bool hasLink = parser->HasLink(std::string(this->edit->Text()));
-    if (hasLink || (!this->edit->LinkedText().empty() && this->m_tagCtrl && !this->m_tagCtrl->linkedText.empty())) {
-      this->edit->SetText("");
-      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_MSG_IS_ILLEGAL_MSG)), 0xFF, 0, 0, 0);
-      return 0;
-    }
-
-    if (!this->edit->LinkedText().empty()) {
-      mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<std::intptr_t>(this->edit->Text()), reinterpret_cast<std::intptr_t>(this->edit->LinkedText().c_str()), 0);
-    } else if (this->m_tagCtrl && !this->m_tagCtrl->linkedText.empty()) {
-      NavigationLinkParser* linkParser = g_navigationLinkParser;
-      if (linkParser->HasUnownedItemLink(std::string(this->m_tagCtrl->linkedText.c_str())) == true) {
-        this->edit->SetText("");
-        return 0;
-      }
-      mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<std::intptr_t>(this->edit->Text()), reinterpret_cast<std::intptr_t>(this->m_tagCtrl->linkedText.c_str()), 0);
-    } else {
-      mode->SendMsg(MM_SEND_TEXT_TO_NPC, this->npcId, reinterpret_cast<std::intptr_t>(this->edit->Text()), 0, 0);
-    }
-
-    g_windowMgr.CloseWindow(WID_NPCTEXTEDITDIALOGWND);
   }
   return 0;
 }
@@ -1249,7 +1203,9 @@ void UIPasswordWnd::Paint() {
 
 // OFFSET: 0x009002D0
 // FUNCTION: fn_12367
-int UIPartyInvitationToWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIPartyInvitationToWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_COMMAND) {
     return UIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -1277,7 +1233,35 @@ int UIPartyInvitationToWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
 // OFFSET: 0x00900490
 // FUNCTION: fn_12368
 int UIPartySettingWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  constexpr int expShareButtonCount = sizeof(this->m_expShareButtons) / sizeof(this->m_expShareButtons[0]);
   switch (message) {
+  case UM_REFRESH:
+    if (this->m_mode == PARTY_SETTING_LAYOUT_PARTY_COUNT) {
+      g_windowMgr.CloseWindow(WID_PARTYSETTINGWND_PARTYCOUNT);
+      break;
+    }
+
+    this->Invalidate();
+    this->m_expShare = g_session.partyExpShare;
+    this->m_itemShare = g_session.partyItemCollect;
+    this->m_itemDistribute = g_session.partyItemDistribute;
+    for (int i = 0; i < expShareButtonCount; ++i) {
+      this->m_expShareButtons[i]->SendMsg(this, UM_SETSTATE, this->m_expShare == i, 0, 0, 0);
+      if (this->m_itemShareButtons[i]) {
+        this->m_itemShareButtons[i]->SendMsg(this, UM_SETSTATE, this->m_itemShare == i, 0, 0, 0);
+      }
+    }
+    if (this->m_itemDistributeButton) {
+      this->m_itemDistributeButton->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+    }
+    break;
+  case UM_SETINFO:
+    this->m_placement = reinterpret_cast<PartySettingWndInfo*>(a);
+    if (!this->m_placement->IsValid()) {
+      this->m_placement->Reset();
+    }
+    this->Move(this->m_placement->x, this->m_placement->y);
+    break;
   case UM_COMMAND:
     switch (a) {
     case ID_OK: {
@@ -1287,14 +1271,19 @@ int UIPartySettingWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
       CGameMode* mode = g_modeMgr.GetGameMode();
       if (g_session.PartyCount() == 0) {
         if (this->m_mode == PARTY_SETTING_LAYOUT_CREATE) {
-          std::string name = "";
+          std::string name("");
           name = this->m_nameEdit->Text();
           if (name.find("#") != std::string::npos) {
-            g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_NOT_USING_SPECIALLETTERS_ON_PARTYNAME)), 0xFF, 0, 0, 0);
-          } else if (name.find(s_partyItemLinkOpen) != std::string::npos || name.find(s_partyItemLinkClose) != std::string::npos) {
+            g_windowMgr.SendNotice(
+              UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_NOT_USING_SPECIALLETTERS_ON_PARTYNAME)), 0xFF, 0, 0, 0
+            );
+            break;
+          }
+          if (name.find(s_partyItemLinkOpen) != std::string::npos || name.find(s_partyItemLinkClose) != std::string::npos) {
             g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_NOT_USING_TAG_TO_NAME)), 0xFF, 0, 0, 0);
-            return 0;
-          } else if (std::strlen(name.c_str()) != 0) {
+            break;
+          }
+          if (std::strlen(name.c_str()) != 0) {
             mode->SendMsg(MM_WHISPER_FILTER, reinterpret_cast<std::intptr_t>(name.c_str()), 0, 0, 0);
             g_windowMgr.CloseWindow(WID_PARTYSETTINGWND_PARTYCOUNT);
             g_windowMgr.CloseWindow(WID_PARTYSETTINGWND_HEIGHT_220);
@@ -1305,74 +1294,50 @@ int UIPartySettingWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
         } else {
           mode->SendMsg(MM_CONFORM_MAKEGROUP, 0, this->m_itemShare, this->m_itemDistribute, 0);
         }
-      } else if (g_session.partyLeader != 0) {
-        if (this->m_expShare != g_session.partyExpShare || this->m_itemShare != g_session.partyItemCollect ||
-            this->m_itemDistribute != g_session.partyItemDistribute) {
-          mode->SendMsg(MM_GROUPINFO_CHANGE_V2, this->m_expShare, this->m_itemShare, this->m_itemDistribute, 0);
-        }
+        break;
       }
-      return 0;
+
+      if (g_session.partyLeader != 0 && (this->m_expShare != g_session.partyExpShare || this->m_itemShare != g_session.partyItemCollect ||
+                                         this->m_itemDistribute != g_session.partyItemDistribute)) {
+        mode->SendMsg(MM_GROUPINFO_CHANGE_V2, this->m_expShare, this->m_itemShare, this->m_itemDistribute, 0);
+      }
+      break;
     }
     case ID_CANCEL:
     case ID_CLOSE:
       g_windowMgr.CloseWindow(WID_PARTYSETTINGWND_PARTYCOUNT);
       g_windowMgr.CloseWindow(WID_PARTYSETTINGWND_HEIGHT_220);
-      return 0;
+      break;
     case ID_RADIOBTN:
-      if (g_session.PartyCount() == 0 || g_session.partyLeader != 0) {
-        if (sender == this->m_expShareButtons[0] || sender == this->m_expShareButtons[1]) {
-          for (int i = 0; i < 2; ++i) {
-            if (sender == this->m_expShareButtons[i]) {
-              this->m_expShare = i;
-              this->m_expShareButtons[i]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
-            } else {
-              this->m_expShareButtons[i]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
-            }
-          }
-        }
-        if (sender == this->m_itemShareButtons[0] || sender == this->m_itemShareButtons[1]) {
-          for (int i = 0; i < 2; ++i) {
-            if (sender == this->m_itemShareButtons[i]) {
-              this->m_itemShare = i;
-              this->m_itemShareButtons[i]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
-            } else {
-              this->m_itemShareButtons[i]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
-            }
-          }
-        }
-      } else {
+      if (g_session.PartyCount() != 0 && g_session.partyLeader == 0) {
         g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-        const char* message = LookupMessage(MSI_ONLY_PARTYMASTER);
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF64, 10, 0, 0);
+        const char* notice = LookupMessage(MSI_ONLY_PARTYMASTER);
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(notice), 0xFFFF64, CHAT_MESSAGE_PARTY_STATUS_CHANGE, 0, 0);
+        break;
       }
-      return 0;
-    default:
-      return 0;
-    }
-  case UM_SETINFO:
-    this->m_placement = reinterpret_cast<PartySettingWndInfo*>(a);
-    if (!this->m_placement->IsValid()) {
-      this->m_placement->Reset();
-    }
-    this->Move(this->m_placement->x, this->m_placement->y);
-    break;
-  case UM_REFRESH:
-    if (this->m_mode == PARTY_SETTING_LAYOUT_PARTY_COUNT) {
-      g_windowMgr.CloseWindow(WID_PARTYSETTINGWND_PARTYCOUNT);
-    } else {
-      this->Invalidate();
-      this->m_expShare = g_session.partyExpShare;
-      this->m_itemShare = g_session.partyItemCollect;
-      this->m_itemDistribute = g_session.partyItemDistribute;
-      for (int i = 0; i < 2; ++i) {
-        this->m_expShareButtons[i]->SendMsg(this, UM_SETSTATE, this->m_expShare == i, 0, 0, 0);
-        if (this->m_itemShareButtons[i]) {
-          this->m_itemShareButtons[i]->SendMsg(this, UM_SETSTATE, this->m_itemShare == i, 0, 0, 0);
+
+      if (sender == this->m_expShareButtons[0] || sender == this->m_expShareButtons[1]) {
+        for (int i = 0; i < expShareButtonCount; ++i) {
+          if (sender == this->m_expShareButtons[i]) {
+            this->m_expShare = i;
+            this->m_expShareButtons[i]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+          } else {
+            this->m_expShareButtons[i]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
+          }
         }
       }
-      if (this->m_itemDistributeButton) {
-        this->m_itemDistributeButton->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+      if (sender == this->m_itemShareButtons[0] || sender == this->m_itemShareButtons[1]) {
+        constexpr int itemShareButtonCount = sizeof(this->m_itemShareButtons) / sizeof(this->m_itemShareButtons[0]);
+        for (int i = 0; i < itemShareButtonCount; ++i) {
+          if (sender == this->m_itemShareButtons[i]) {
+            this->m_itemShare = i;
+            this->m_itemShareButtons[i]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+          } else {
+            this->m_itemShareButtons[i]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
+          }
+        }
       }
+      break;
     }
     break;
   default:
@@ -1417,14 +1382,14 @@ void UIProhibitListWnd::Paint() {
   const int count = static_cast<int>(g_session.m_prohibitionLog.size());
   for (int index = 0; index < count; ++index) {
     const ProhibitionLogEntry& entry = g_session.m_prohibitionLog[index];
-    if (std::strcmp(entry.ownerName, g_session.m_serverName.c_str()) != 0 || entry.aid != this->m_aid) {
+    if (std::strcmp(entry.serverName, g_session.m_serverName.c_str()) != 0 || entry.aid != this->m_aid) {
       continue;
     }
 
     if (y == 0) {
       std::sprintf(text, "AID : %d        CharacterName : %s", entry.aid, entry.name);
       this->DrawTextAt(10, 25, text, 0, 0, 12, 0, 0, 0);
-      std::sprintf(text, "ServerName : %s", g_session.m_prohibitionLog[index].ownerName);
+      std::sprintf(text, "ServerName : %s", g_session.m_prohibitionLog[index].serverName);
       this->DrawTextAt(10, 41, text, 0, 0, 12, 0, 0, 0);
     }
 
@@ -1711,7 +1676,8 @@ void UIStatusWnd::Paint() {
     {g_session.m_standardStats[4], g_session.dexterityBonus},
     {g_session.m_standardStats[5], g_session.luckBonus},
   };
-  for (int i = 0; i < 6; ++i) {
+  constexpr int statCount = sizeof(stats) / sizeof(stats[0]);
+  for (int i = 0; i < statCount; ++i) {
     const int y = i * 16 + 23;
     const int value = stats[i][0];
     this->DrawTextAt(36, y, FormatOwnedString("%d", value).c_str(), 0, 1, 14, 0, 0, 0);
@@ -1731,7 +1697,8 @@ void UIStatusWnd::Paint() {
     }
   }
 
-  const int required[6] = {g_session.m_statusPointCost[0], g_session.m_statusPointCost[1], g_session.m_statusPointCost[2], g_session.m_statusPointCost[3], g_session.m_statusPointCost[4], g_session.m_statusPointCost[5]};
+  const int required[6] = {g_session.m_statusPointCost[0], g_session.m_statusPointCost[1], g_session.m_statusPointCost[2],
+                           g_session.m_statusPointCost[3], g_session.m_statusPointCost[4], g_session.m_statusPointCost[5]};
   const int* cost = required;
   for (int y = 23; y < 119; y += 16, ++cost) {
     this->DrawRightAlignedText(101, y, FormatOwnedString("%d", *cost).c_str(), 0, 1, 14, 0, 0);
@@ -1916,7 +1883,7 @@ void UIPetTamingDeceiveWnd::Paint() {
   if (this->m_frame != frame || this->m_delay > this->m_maxDelay) {
     ++this->m_tick;
   }
-  if (frame >= static_cast<int>(action->FrameCount(this->m_state))) {
+  if (frame >= action->FrameCount(this->m_state)) {
     this->m_tick = 0;
     if (this->m_frame != -1) {
       ++this->m_delay;
@@ -1929,6 +1896,91 @@ void UIPetTamingDeceiveWnd::Paint() {
 void UISelectCartWnd::OnLBtnDown(int x, int y) {
   if (y < 17) {
     this->UIFrameWnd::OnLBtnDown(x, y);
+  }
+}
+
+// OFFSET: 0x008D9E30
+// FUNCTION: fn_52061
+void UISelectCartWnd::CartPosition(int index, int type, int* x, int* y) {
+  *x = (index % 5) * 70;
+  *y = (index / 5) * 82 + 28;
+  switch (type) {
+  case CART_TYPE_HANDCART:
+  case CART_TYPE_HANDCART_1:
+    *y -= 13;
+    break;
+  case CART_TYPE_HANDCART_3:
+    *x += 18;
+    *y -= 10;
+    break;
+  case CART_TYPE_HANDCART_4:
+    *x += 15;
+    *y -= 5;
+    break;
+  case CART_TYPE_HANDCART_5:
+  case CART_TYPE_HANDCART_6:
+  case CART_TYPE_HANDCART_7:
+  case CART_TYPE_HANDCART_8:
+    *x += 13;
+    break;
+  case CART_TYPE_GIFT_BOX:
+    *y = (index / 5) * 82 + 15;
+    break;
+  case CART_TYPE_PORING_CARGO:
+    *x += 16;
+    *y -= 13;
+    break;
+  case CART_TYPE_PORING:
+    *y = (index / 5) * 82 + 5;
+    break;
+  case CART_TYPE_MAGIC:
+    *x += 4;
+    *y -= 10;
+    break;
+  }
+}
+
+// OFFSET: 0x008F6810
+// FUNCTION: fn_52063
+void UISelectCartWnd::ResizeForCount(int count) {
+  if (count != 0) {
+    this->Resize(this->geometry.width, ((count - 1) / 5 + 1) * 98);
+  }
+}
+
+// OFFSET: 0x008D9CE0
+// FUNCTION: fn_52065
+const char* UIEquipWnd::CartTooltip() {
+  return g_session.cartType > 0 ? LookupMessage(MSI_OPENCARTWINDOW) : "";
+}
+
+// OFFSET: 0x008D9FD0
+// FUNCTION: fn_52068
+bool UIEquipWnd::IsCartHidden() const {
+  return g_session.cartType <= 0;
+}
+
+// OFFSET: 0x008DA360
+// FUNCTION: fn_52072
+void UIItemCollectionWnd::HideCloseButton() {
+  this->m_closeButton->Enable(0);
+}
+
+// OFFSET: 0x008D3A50
+// FUNCTION: fn_52074
+void UICombinedCardItemCollection_ComparisonWnd::MoveBesideItem() {
+  UIWindow* window = g_windowMgr.LookupWindow(WID_COMBINEDCARDITEMCOLLECTIONWND);
+  if (window) {
+    this->UIFrameWnd::Move(window->geometry.x - window->geometry.width, window->geometry.y);
+  }
+}
+
+// OFFSET: 0x008D3A80
+// FUNCTION: fn_52076
+void UIItemCollection_ComparisonWnd::MoveBesideItem() {
+  UIWindow* window = g_windowMgr.LookupWindow(WID_ITEMCOLLECTIONWND);
+  if (window) {
+    UIFrameWnd::Move(window->geometry.x - window->geometry.width, window->geometry.y);
   }
 }
 
@@ -1979,6 +2031,55 @@ void UISelectCartWnd::AddCart(int index, int type) {
   button->frameIndex = 0;
   button->SetId(type + 9000);
   this->AddChild(button);
+}
+
+// OFFSET: 0x008CE770
+// FUNCTION: fn_52373
+void UISelectCartWnd::CollectCartTypes(int level) {
+  this->cartTypes.clear();
+  const int levels[] = {0, 40, 65, 80, 90, 100, 110, 120, 130};
+  constexpr int levelCount = sizeof(levels) / sizeof(levels[0]);
+  for (int i = 0; i < levelCount; ++i) {
+    if (level <= levels[i]) {
+      break;
+    }
+    this->cartTypes.push_back(i + CART_TYPE_HANDCART);
+  }
+  if (level > 100) {
+    this->cartTypes.push_back(CART_TYPE_MAGIC);
+  }
+}
+
+// OFFSET: 0x008CE860
+// FUNCTION: fn_49239
+void UISelectCartWnd::RefreshCartTypes() {
+  this->CollectCartTypes(g_session.m_level);
+
+  int index = 0;
+  for (std::vector<int>::iterator cart = this->cartTypes.begin(); cart != this->cartTypes.end(); ++cart, ++index) {
+    this->AddCart(index, *cart);
+  }
+
+  const int count = static_cast<int>(this->cartTypes.size());
+  this->ResizeForCount(count);
+}
+
+// OFFSET: 0x008CE990
+// FUNCTION: fn_49240
+void UISelectCartWnd::SetCartTypes(const char* types, int count, int identity) {
+  this->DeleteChildren();
+  this->AddCloseButton("", 0);
+  this->cartTypes.clear();
+  this->identity = identity;
+  for (int i = 0; i < count; ++i) {
+    const int type = types[i];
+    this->cartTypes.push_back(type);
+  }
+  int index = 0;
+  for (std::vector<int>::iterator cart = this->cartTypes.begin(); cart != this->cartTypes.end(); ++cart, ++index) {
+    this->AddCart(index, *cart);
+  }
+  this->ResizeForCount(count);
 }
 
 // OFFSET: 0x008F3860
@@ -2038,7 +2139,7 @@ void UICombinedCardItemCollectionWnd::OnLBtnUp(int x, int y) {
 
 // OFFSET: 0x008D7F90
 // FUNCTION: fn_45762
-__forceinline int UIEquipWnd::DamageSkinSlotAt(int x, int y) const {
+inline int UIEquipWnd::DamageSkinSlotAt(int x, int y) const {
   for (int index = 0; index < 4; ++index) {
     const int left = 6 + index * 68;
     if (left <= x && x <= left + 64 && y >= 58 && y <= 150) {
@@ -2058,8 +2159,8 @@ void UIEquipWnd::OnLBtnUp(int x, int y) {
   }
 
   const int slot = this->DamageSkinSlotAt(x, y);
-  if (slot >= 0 && this->m_hoverSlot != slot) {
-    this->m_hoverSlot = slot;
+  if (slot >= 0 && this->m_selectedSlot != slot) {
+    this->m_selectedSlot = slot;
   }
 }
 
@@ -2114,14 +2215,14 @@ void UIItemCollectionWnd::OnMouseHover(int x, int y) {
   int cardId;
   std::memcpy(&cardId, &this->m_item.cards[index], sizeof(cardId));
   card.identified = 1;
-  card.itemType = 6;
+  card.itemType = TYPE_CARD;
   card.refiningLevel = 0;
   card.SetItemId(cardId);
 
   CMode* tooltip = g_modeMgr.currentMode;
   std::uint32_t color = 0xFFFFFFFF;
   if (index >= this->m_item.SlotCount()) {
-    color = ItemCardColor(&this->m_item);
+    color = this->m_item.CardColor();
   }
 
   tooltip->ShowTooltip(card.DisplayName(0).c_str(), slotX, slotY, color, 0, 1);
@@ -2139,15 +2240,18 @@ void UIStatusWnd::OnMouseHover(int x, int y) {
     int y;
   };
   const Point stats[16] = {
-    {6, 25}, {6, 41}, {6, 57}, {6, 73}, {6, 89}, {6, 105}, {108, 24}, {108, 40}, {108, 56}, {108, 72}, {108, 88}, {108, 104}, {194, 24}, {194, 40}, {194, 56}, {194, 72},
+    {6, 25},   {6, 41},   {6, 57},   {6, 73},    {6, 89},   {6, 105},  {108, 24}, {108, 40},
+    {108, 56}, {108, 72}, {108, 88}, {108, 104}, {194, 24}, {194, 40}, {194, 56}, {194, 72},
   };
   const char* statTexts[16] = {
-    LookupMessage(MSI_DESC_STR2), LookupMessage(MSI_DESC_AGI2), LookupMessage(MSI_DESC_VIT2), LookupMessage(MSI_DESC_INT2), LookupMessage(MSI_DESC_DEX2), LookupMessage(MSI_DESC_LUK2),
-    LookupMessage(MSI_DESC_ATK2), LookupMessage(MSI_DESC_MATK2), LookupMessage(MSI_DESC_HIT2), LookupMessage(MSI_DESC_CRI2), LookupMessage(MSI_DESC_POINT2), LookupMessage(MSI_DESC_GUILD2),
-    LookupMessage(MSI_DESC_DEF2), LookupMessage(MSI_DESC_MDEF2), LookupMessage(MSI_DESC_FLEE2), LookupMessage(MSI_DESC_ASPD2),
+    LookupMessage(MSI_DESC_STR2), LookupMessage(MSI_DESC_AGI2),  LookupMessage(MSI_DESC_VIT2),   LookupMessage(MSI_DESC_INT2),
+    LookupMessage(MSI_DESC_DEX2), LookupMessage(MSI_DESC_LUK2),  LookupMessage(MSI_DESC_ATK2),   LookupMessage(MSI_DESC_MATK2),
+    LookupMessage(MSI_DESC_HIT2), LookupMessage(MSI_DESC_CRI2),  LookupMessage(MSI_DESC_POINT2), LookupMessage(MSI_DESC_GUILD2),
+    LookupMessage(MSI_DESC_DEF2), LookupMessage(MSI_DESC_MDEF2), LookupMessage(MSI_DESC_FLEE2),  LookupMessage(MSI_DESC_ASPD2),
   };
 
-  for (int index = 0; index < 16; ++index) {
+  constexpr int statCount = sizeof(stats) / sizeof(stats[0]);
+  for (int index = 0; index < statCount; ++index) {
     const Point& point = stats[index];
     if (point.x <= x && x <= point.x + 80 && point.y <= y && y <= point.y + 12) {
       int tipX = point.x - this->m_offsetX;
@@ -2166,11 +2270,23 @@ void UIStatusWnd::OnMouseHover(int x, int y) {
     {6, 146}, {6, 162}, {6, 178}, {6, 194}, {6, 210}, {6, 226}, {108, 145}, {108, 161}, {108, 177}, {108, 193}, {108, 209}, {194, 145}, {194, 161},
   };
   const char* traitTexts[13] = {
-    LookupMessage(MSI_DESC_POW), LookupMessage(MSI_DESC_STA), LookupMessage(MSI_DESC_WIS), LookupMessage(MSI_DESC_SPL), LookupMessage(MSI_DESC_CON), LookupMessage(MSI_DESC_CRT), LookupMessage(MSI_DESC_ADV_STATUS_POWER_ATK),
-    LookupMessage(MSI_DESC_ADV_STATUS_SPELL_MATK), LookupMessage(MSI_DESC_ADV_STATUS_CREATIVE_HEALPULS), LookupMessage(MSI_DESC_ADV_STATUS_CREATIVE_CRIDAMAGE_RATE), LookupMessage(MSI_DESC_ADV_POINT), LookupMessage(MSI_DESC_ADV_STATUS_STAMINA_RESIST), LookupMessage(MSI_DESC_ADV_STATUS_WISDOM_MRESIST),
+    LookupMessage(MSI_DESC_POW),
+    LookupMessage(MSI_DESC_STA),
+    LookupMessage(MSI_DESC_WIS),
+    LookupMessage(MSI_DESC_SPL),
+    LookupMessage(MSI_DESC_CON),
+    LookupMessage(MSI_DESC_CRT),
+    LookupMessage(MSI_DESC_ADV_STATUS_POWER_ATK),
+    LookupMessage(MSI_DESC_ADV_STATUS_SPELL_MATK),
+    LookupMessage(MSI_DESC_ADV_STATUS_CREATIVE_HEALPULS),
+    LookupMessage(MSI_DESC_ADV_STATUS_CREATIVE_CRIDAMAGE_RATE),
+    LookupMessage(MSI_DESC_ADV_POINT),
+    LookupMessage(MSI_DESC_ADV_STATUS_STAMINA_RESIST),
+    LookupMessage(MSI_DESC_ADV_STATUS_WISDOM_MRESIST),
   };
 
-  for (int index = 0; index < 13; ++index) {
+  constexpr int traitCount = sizeof(traits) / sizeof(traits[0]);
+  for (int index = 0; index < traitCount; ++index) {
     const Point& point = traits[index];
     if (point.x <= x && x <= point.x + 80 && point.y <= y && y <= point.y + 12) {
       int tipX = point.x - 16;
@@ -2231,7 +2347,8 @@ int UIMenuWnd::IsSeparator(int index) {
   return 0;
 }
 
-// INLINED
+// OFFSET: 0x008D9A40
+// FUNCTION: fn_49646
 int UIMenuWnd::CountSeparators(int index) {
   const int count = static_cast<int>(this->m_items.size());
   if (count == 0) {
@@ -2247,6 +2364,42 @@ int UIMenuWnd::CountSeparators(int index) {
     }
   }
   return separators;
+}
+
+// OFFSET: 0x008D9AF0
+// FUNCTION: fn_51062
+const char* UIEquipWnd::OptionOffTooltip() {
+  const char* tooltip = nullptr;
+  if (HasFalcon(g_session.m_jobFlags)) {
+    tooltip = LookupMessage(MSI_BIRDOFF);
+  } else if (IsRidingPeco(g_session.m_jobFlags)) {
+    switch (g_session.GetDisplayJob()) {
+    case JT_ROYAL_CHICKEN:
+    case JT_ROYAL_CHICKEN_H:
+    case JT_ROYAL_CHICKEN_B:
+    case JT_IMPERIAL_GUARD_CHICKEN:
+      tooltip = LookupMessage(MSI_ROYAL_CHIKENOFF);
+      break;
+    default:
+      tooltip = LookupMessage(MSI_CHIKENOFF);
+      break;
+    }
+  } else if (IsRidingMadogear(g_session.m_jobFlags)) {
+    tooltip = LookupMessage(MSI_MADOOFF);
+  } else if (
+    IsRidingGreenDragon(g_session.m_jobFlags) || IsRidingBrownDragon(g_session.m_jobFlags) || IsRidingGrayDragon(g_session.m_jobFlags) ||
+    IsRidingBlueDragon(g_session.m_jobFlags) || IsRidingRedDragon(g_session.m_jobFlags)
+  ) {
+    tooltip = LookupMessage(MSI_DRAGONOFF);
+  }
+  if (g_session.cartType > 0) {
+    if (tooltip) {
+      tooltip = LookupMessage(MSI_TOOLTIP_OF_OPTIONOFF_BTN);
+    } else {
+      tooltip = LookupMessage(MSI_CARTOFF);
+    }
+  }
+  return tooltip;
 }
 
 // OFFSET: 0x008D9D00
@@ -2267,7 +2420,7 @@ ITEM_INFO UIItemParamChangeDisplayWnd::FindEquippedItem(int location) {
 
 // OFFSET: 0x008CEA60
 // FUNCTION: fn_12070
-void UIMenuWnd::AddItem(const char* text, const std::uint32_t& color) {
+void UIMenuWnd::AddItem(const char* text, const unsigned long& color) {
   this->m_items.push_back(text);
   this->m_colors.push_back(color);
 }
@@ -2277,15 +2430,15 @@ void UIMenuWnd::AddItem(const char* text, const std::uint32_t& color) {
 int UIMenuWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
   switch (message) {
   case UM_ADDBOUNDARY: {
-    const std::uint32_t color = 0;
+    const unsigned long color = 0;
     this->AddItem(g_menuSeparator, color);
     this->Invalidate();
     return 0;
   }
   case UM_ADDITEM: {
-    std::uint32_t color = static_cast<std::uint32_t>(b);
+    unsigned long color = static_cast<unsigned long>(b);
     this->AddItem(reinterpret_cast<const char*>(a), color);
-    color = static_cast<std::uint32_t>(b);
+    color = static_cast<unsigned long>(b);
     this->AddItem(reinterpret_cast<const char*>(a), color);
     this->Invalidate();
     return 0;
@@ -2313,6 +2466,14 @@ int UIMenuWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intp
   }
 }
 
+// OFFSET: 0x008CEEA0
+// FUNCTION: fn_52469
+void UIStatusWnd::SetState(std::uint32_t state) {
+  this->geometry.state = state;
+  this->SendMsg(nullptr, UM_REFRESHBUTTON, 0, 0, 0, 0);
+  this->Invalidate();
+}
+
 // OFFSET: 0x008CEED0
 // FUNCTION: fn_12073
 void UITipboxWnd::ShowTip(int id) {
@@ -2335,7 +2496,8 @@ void UITipboxWnd::UpdatePageText() {
     std::strlen(IntToString((g_itemTagOwner->paragraphIndex < 0 ? 0 : g_itemTagOwner->paragraphIndex) + 1, 0).c_str()), 0, 12, 1
   );
   const int totalWidth = this->ColoredTextWidth(
-    (separator + IntToString(static_cast<int>(g_itemTagOwner->m_currentEntry.paragraphs.size()), 0)).c_str(), std::strlen((separator + IntToString(static_cast<int>(g_itemTagOwner->m_currentEntry.paragraphs.size()), 0)).c_str()), 0, 12, 0
+    (separator + IntToString(static_cast<int>(g_itemTagOwner->m_currentEntry.paragraphs.size()), 0)).c_str(),
+    std::strlen((separator + IntToString(static_cast<int>(g_itemTagOwner->m_currentEntry.paragraphs.size()), 0)).c_str()), 0, 12, 0
   );
 
   this->m_pageText->Move((36 - totalWidth - pageWidth) / 2 + 426, 320);
@@ -2477,7 +2639,8 @@ void UIExchangeWnd::LayoutButtons() {
   y[1] = this->isLocalTrader != 0 && this->localConfirmed != 0 && this->localAccepted == 0 ? 0 : 120;
   y[2] = 0;
 
-  for (int index = 0; index < 3; ++index) {
+  constexpr int buttonCount = sizeof(this->m_buttons) / sizeof(this->m_buttons[0]);
+  for (int index = 0; index < buttonCount; ++index) {
     this->m_buttons[index]->Move(x[index], this->geometry.height - 23 + y[index]);
   }
   this->Invalidate();
@@ -2489,6 +2652,12 @@ void UIEquipWnd::NotifyEquipmentChanged() {
   if (this->swapWindow) {
     this->swapWindow->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
   }
+}
+
+// OFFSET: 0x008DA410
+// FUNCTION: fn_52470
+bool UITipboxWnd::IsSearchResultsVisible() const {
+  return this->searchResults->geometry.visible == 1;
 }
 
 // OFFSET: 0x008DA420
@@ -2544,11 +2713,7 @@ void UINpcTextEditDialogWnd::InsertSkillTag(int tagId) {
     }
   }
 
-  if (this->m_tagCtrl->tags.size() >= 3) {
-    return;
-  }
-
-  if (this->edit->Length() + this->edit->tagTextLength > this->edit->maximum) {
+  if (this->m_tagCtrl->tags.size() >= 3 || this->edit->Length() + this->edit->tagTextLength > this->edit->maximum) {
     return;
   }
 
@@ -2647,11 +2812,7 @@ void UIPetTamingDeceiveWnd::OnProcess() {
     return;
   }
 
-  if (this->m_frame != this->m_tick / this->m_delay || this->m_delay > this->m_maxDelay) {
-    return;
-  }
-
-  if (timeGetTime() - this->m_finishTime < 2000) {
+  if (this->m_frame != this->m_tick / this->m_delay || this->m_delay > this->m_maxDelay || timeGetTime() - this->m_finishTime < 2000) {
     return;
   }
 
@@ -2842,27 +3003,28 @@ void UIComboBoxWnd::Resize(int width, int height) {
 
 // OFFSET: 0x008F9520
 // FUNCTION: fn_12336
-int UICombinedCardItemCollection_ComparisonWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UICombinedCardItemCollection_ComparisonWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_SETINFO) {
     return this->UIItemCollectionWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
 
-  UIWindow* window = g_windowMgr.LookupWindow(WID_COMBINEDCARDITEMCOLLECTIONWND);
-  if (window) {
-    this->UIFrameWnd::Move(window->geometry.x - window->geometry.width, window->geometry.y);
-  }
+  this->MoveBesideItem();
   return 0;
 }
 
 // OFFSET: 0x008F9460
 // FUNCTION: fn_12335
-int UICombinedCardItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UICombinedCardItemCollectionWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_SETINFO:
     this->m_cardPlacement = reinterpret_cast<CombinedCardItemCollectionWndInfo*>(argument1);
     if (!this->m_cardPlacement->IsValid()) {
       this->m_cardPlacement->Reset();
-      this->Move((g_renderer->viewport.width - 640) / 2 + this->m_cardPlacement->x, this->m_cardPlacement->y * g_renderer->viewport.height / 480);
+      this->Move(UIWindowMgr::CenterOnViewportX(this->m_cardPlacement->x), ScaleByScreenHeight(this->m_cardPlacement->y));
       return 0;
     }
     this->Move(this->m_cardPlacement->x, this->m_cardPlacement->y);
@@ -2884,7 +3046,7 @@ int UIItemCompositionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
     this->Move(this->m_compositionPlacement->x, this->m_compositionPlacement->y);
     break;
   case UM_SET_CARD_ITEM_INDEX:
-    this->m_compositionState = static_cast<int>(a);
+    this->m_cardIndex = static_cast<int>(a);
     if (a != 0) {
       ITEM_INFO item = g_session.LookupClientItemByIdentity(static_cast<std::uint32_t>(a));
       if (item.itemIndex > 0) {
@@ -2903,7 +3065,7 @@ int UIItemCompositionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
         int found;
         ITEM_INFO item = this->GetItem(this->m_selected, &found);
         if (found != 0) {
-          g_modeMgr.currentMode->SendMsg(MM_REQ_ITEMCOMPOSITION, item.itemIndex, this->m_compositionState, 0, 0);
+          g_modeMgr.currentMode->SendMsg(MM_REQ_ITEMCOMPOSITION, item.itemIndex, this->m_cardIndex, 0, 0);
         } else {
           g_modeMgr.currentMode->SendMsg(MM_REQ_ITEMCOMPOSITION, -1, -1, 0, 0);
         }
@@ -2919,29 +3081,29 @@ int UIItemCompositionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
   }
   case UM_REPLAY_FRAMED_DATA: {
     const unsigned char* records = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, records, sizeof(header));
     unsigned int position = sizeof(header);
-    if (REPLAY_CHUNK_ITEM_COMPOSITION_BEGIN != header.type) {
+    if (REPLAY_CHUNK_ITEM_COMPOSITION_BEGIN != header.id) {
       break;
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned int>(b) > position) {
       std::memcpy(&header, records + position, sizeof(header));
       position += sizeof(header);
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_ITEM_COMPOSITION_END:
         scanning = false;
         break;
       case REPLAY_CHUNK_ITEM_COMPOSITION_ITEMS: {
-          std::vector<unsigned char> packet(header.length, 0);
-          std::memcpy(packet.data(), records + position, header.length);
-          position += header.length;
+          std::vector<unsigned char> packet(header.bytes, 0);
+          std::memcpy(packet.data(), records + position, header.bytes);
+          position += header.bytes;
           g_modeMgr.GetGameMode()->ReceiveCardCompositionItemList(packet.data());
         break;
       }
       default:
-        position += header.length;
+        position += header.bytes;
         break;
       }
     }
@@ -3021,29 +3183,29 @@ int UIItemIdentifyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
   }
   case UM_REPLAY_FRAMED_DATA: {
     const unsigned char* records = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, records, sizeof(header));
     unsigned int position = sizeof(header);
-    if (REPLAY_CHUNK_ITEM_IDENTIFY_BEGIN != header.type) {
+    if (REPLAY_CHUNK_ITEM_IDENTIFY_BEGIN != header.id) {
       break;
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned int>(b) > position) {
       std::memcpy(&header, records + position, sizeof(header));
       position += sizeof(header);
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_ITEM_IDENTIFY_END:
         scanning = false;
         break;
       case REPLAY_CHUNK_ITEM_IDENTIFY_ITEMS: {
-        std::vector<unsigned char> packet(header.length, 0);
-        std::memcpy(packet.data(), records + position, header.length);
-        position += header.length;
+        std::vector<unsigned char> packet(header.bytes, 0);
+        std::memcpy(packet.data(), records + position, header.bytes);
+        position += header.bytes;
         g_modeMgr.GetGameMode()->ReceiveItemIdentificationList(packet.data());
         break;
       }
       default:
-        position += header.length;
+        position += header.bytes;
         break;
       }
     }
@@ -3058,21 +3220,22 @@ int UIItemIdentifyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
 
 // OFFSET: 0x008FD5F0
 // FUNCTION: fn_12347
-int UIItemCollection_ComparisonWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIItemCollection_ComparisonWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_SETINFO) {
     return this->UIItemCollectionWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
 
-  UIWindow* window = g_windowMgr.LookupWindow(WID_ITEMCOLLECTIONWND);
-  if (window) {
-    UIFrameWnd::Move(window->geometry.x - window->geometry.width, window->geometry.y);
-  }
+  this->MoveBesideItem();
   return 0;
 }
 
 // OFFSET: 0x008F9570
 // FUNCTION: fn_12337
-int UIComboBoxIDWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIComboBoxIDWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (this->m_owner && message == UM_COMBOBOX_SELECTED) {
     return this->m_owner->SendMsg(this, UM_COMBOBOX_SELECTED, argument1, argument2, argument3, argument4);
   }
@@ -3090,7 +3253,9 @@ int UIComboBoxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
 
 // OFFSET: 0x008F97D0
 // FUNCTION: fn_12340
-int UIDisconnectedServerMsgWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIDisconnectedServerMsgWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_COMMAND) {
     return UIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -3114,11 +3279,11 @@ namespace {
 #pragma pack(pop)
 }
 
-bool IsEquipViewHidden();
-
 // OFFSET: 0x008F9880
 // FUNCTION: fn_12342
 int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  constexpr int damageSkinRadioCount = sizeof(this->damageSkinRadios) / sizeof(this->damageSkinRadios[0]);
+  int index;
   switch (message) {
   case UM_TAB:
     this->m_page = a;
@@ -3131,24 +3296,26 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
 
     if (this->m_viewOther == 0) {
       if (this->m_page == EQUIPMENT_PAGE_DAMAGE_SKIN) {
-        static_cast<UIButton*>(this->damageSkinButtons[0])->Enable(1);
-        static_cast<UIButton*>(this->damageSkinButtons[1])->Enable(1);
+        this->damageSkinButtons[0]->Enable(1);
+        this->damageSkinButtons[1]->Enable(1);
         if (g_session.damageSkinCount > 4) {
           this->m_scrollBar->Show(WINDOW_VISIBLE);
         }
-        for (int index = 2; index < 6; ++index) {
-          this->damageSkinButtons[index]->Show(WINDOW_VISIBLE);
+        for (index = 0; index < damageSkinRadioCount; ++index) {
+          UIRadioBtn* radio = this->damageSkinRadios[index];
+          radio->Show(WINDOW_VISIBLE);
         }
         this->allowViewCheck->Show(WINDOW_HIDDEN);
         this->unequipButton->Enable(0);
         this->m_viewButton->Enable(0);
         this->m_otherButton->Enable(0);
       } else {
-        static_cast<UIButton*>(this->damageSkinButtons[0])->Enable(0);
-        static_cast<UIButton*>(this->damageSkinButtons[1])->Enable(0);
+        this->damageSkinButtons[0]->Enable(0);
+        this->damageSkinButtons[1]->Enable(0);
         this->m_scrollBar->Show(WINDOW_HIDDEN);
-        for (int index = 2; index < 6; ++index) {
-          this->damageSkinButtons[index]->Show(WINDOW_HIDDEN);
+        for (index = 0; index < damageSkinRadioCount; ++index) {
+          UIRadioBtn* radio = this->damageSkinRadios[index];
+          radio->Show(WINDOW_HIDDEN);
         }
         this->unequipButton->Enable(1);
         this->allowViewCheck->Show(WINDOW_VISIBLE);
@@ -3163,12 +3330,20 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
       }
     }
 
-    if (this->m_page >= EQUIPMENT_PAGE_TITLE && this->m_page <= EQUIPMENT_PAGE_DAMAGE_SKIN) {
+    if (this->m_page == EQUIPMENT_PAGE_TITLE) {
       if (this->swapWindow && this->swapWindow->geometry.state != 0) {
         this->SendMsg(nullptr, UM_COMMAND, ID_SWAP_EQUIPMENT, 0, 0, 0);
       }
       if (this->swapButton) {
-        this->swapButton->SetState(0);
+        this->swapButton->SetState(BUTTON_STATE_NORMAL);
+        this->swapButton->Enable(0);
+      }
+    } else if (this->m_page == EQUIPMENT_PAGE_DAMAGE_SKIN) {
+      if (this->swapWindow && this->swapWindow->geometry.state != 0) {
+        this->SendMsg(nullptr, UM_COMMAND, ID_SWAP_EQUIPMENT, 0, 0, 0);
+      }
+      if (this->swapButton) {
+        this->swapButton->SetState(BUTTON_STATE_NORMAL);
         this->swapButton->Enable(0);
       }
     } else if (this->swapButton) {
@@ -3253,9 +3428,10 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
     const int height = this->contentOffset + 167;
     const int viewButtonY = height - this->contentOffset - 40;
     const int width = this->geometry.width;
-    const int otherX = width / 2 - 14;
-    this->m_viewButton->Move(width / 2 - 18, IsEquipViewHidden() * 230 + viewButtonY);
-    this->m_otherButton->Move(otherX, height - this->contentOffset + (g_session.replayPacketMode > 0 ? -60 : 170));
+    this->m_viewButton->Move(width / 2 - 18, this->IsEquipViewHidden() * 230 + viewButtonY);
+    const int& otherX = this->geometry.width / 2 - 14;
+    const int bottom = height - this->contentOffset;
+    this->m_otherButton->Move(otherX, g_session.cartType > 0 ? bottom - 60 : bottom + 170);
     this->Invalidate();
     break;
   }
@@ -3280,17 +3456,21 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
 
       bool enabled = false;
       std::string notice("");
-      if (g_session.replayPacketMode > 0) {
+      if (g_session.cartType > 0) {
         enabled = true;
       }
       if (IsRidingPeco(g_session.m_jobFlags)) {
-        notice = LookupMessage(g_session.GetDisplayJob() == JT_ROYAL_CHICKEN || g_session.GetDisplayJob() == JT_ROYAL_CHICKEN_H || g_session.GetDisplayJob() == JT_ROYAL_CHICKEN_B
-                                 ? MSI_ROYAL_CHIKENOFF
-                                 : MSI_CHIKENOFF);
+        notice = LookupMessage(
+          g_session.GetDisplayJob() == JT_ROYAL_CHICKEN || g_session.GetDisplayJob() == JT_ROYAL_CHICKEN_H || g_session.GetDisplayJob() == JT_ROYAL_CHICKEN_B
+            ? MSI_ROYAL_CHIKENOFF
+            : MSI_CHIKENOFF
+        );
       } else if (IsRidingMadogear(g_session.m_jobFlags)) {
         notice = LookupMessage(MSI_MADOOFF);
-      } else if (IsRidingGreenDragon(g_session.m_jobFlags) || IsRidingBrownDragon(g_session.m_jobFlags) || IsRidingGrayDragon(g_session.m_jobFlags) || IsRidingBlueDragon(g_session.m_jobFlags) ||
-                 IsRidingRedDragon(g_session.m_jobFlags)) {
+      } else if (
+        IsRidingGreenDragon(g_session.m_jobFlags) || IsRidingBrownDragon(g_session.m_jobFlags) || IsRidingGrayDragon(g_session.m_jobFlags) ||
+        IsRidingBlueDragon(g_session.m_jobFlags) || IsRidingRedDragon(g_session.m_jobFlags)
+      ) {
         notice = LookupMessage(MSI_DRAGONOFF);
       } else {
         notice.clear();
@@ -3309,7 +3489,7 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
         menu->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(notice.c_str()), 0, 0, 0);
         menu->SendMsg(nullptr, UM_SET_CALLER_WID, WID_EQUIPWND, 0, 0, 0);
         menu->SendMsg(nullptr, UM_ADJUSTSIZE, 0, 0, 0, 0);
-        static_cast<UIMenuWnd*>(menu)->m_menuFlags = 1;
+        static_cast<UIMenuWnd*>(menu)->m_ignoreRelease = 1;
         int x = g_mouse.x + 1;
         int y = g_mouse.y + 1;
         if (x < 1) {
@@ -3332,17 +3512,17 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
       const int half = this->geometry.width / 2;
       const int bottom = this->geometry.height - this->contentOffset;
       const int otherX = half - 14;
-      this->m_viewButton->Move(half - 18, IsEquipViewHidden() * 230 + bottom - 40);
-      this->m_otherButton->Move(otherX, bottom + (g_session.replayPacketMode > 0 ? -60 : 170));
+      this->m_viewButton->Move(half - 18, this->IsEquipViewHidden() * 230 + bottom - 40);
+      this->m_otherButton->Move(otherX, bottom + (g_session.cartType > 0 ? -60 : 170));
       this->Invalidate();
       break;
     }
     case ID_MINI: {
       const int height = this->geometry.height;
       if (height == 17) {
-        this->Resize(this->geometry.width, this->m_show);
+        this->Resize(this->geometry.width, this->m_restoreHeight);
       } else {
-        this->m_show = height;
+        this->m_restoreHeight = height;
         this->Resize(this->geometry.width, 17);
       }
       g_windowMgr.StoreSnapRectangle(this);
@@ -3357,19 +3537,21 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
       g_windowMgr.CloseWindow(this->m_viewOther != 1 ? WID_EQUIPWND : WID_EQUIPWND_VIEWOTHER_1);
       break;
     case ID_RADIOBTN:
-      for (int index = 0; index < 4; ++index) {
-        this->damageSkinButtons[index + 2]->Invalidate();
-        if (sender == this->damageSkinButtons[index + 2]) {
+      for (index = 0; index < damageSkinRadioCount; ++index) {
+        this->damageSkinRadios[index]->Invalidate();
+        if (sender == this->damageSkinRadios[index]) {
           this->damageSkinMode = index;
-          this->damageSkinButtons[index + 2]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+          this->damageSkinRadios[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
         } else {
-          this->damageSkinButtons[index + 2]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
+          this->damageSkinRadios[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
         }
       }
       break;
     case ID_EQUIP_OPTION_OPEN:
-      if ((g_replayAnimationScaling == 0 || Replay::Instance().header.options.Get(ReplayRecordOption::Item) != 0) && !g_windowMgr.LookupWindow(WID_MERGEITEMWND) &&
-          !g_windowMgr.CloseWindow(WID_MERCHANTITEMWND) && g_session.replayPacketMode > 0) {
+      if (
+        (g_replayAnimationScaling == 0 || Replay::Instance().header.options.Get(ReplayRecordOption::Item) != 0) &&
+        !g_windowMgr.LookupWindow(WID_MERGEITEMWND) && !g_windowMgr.CloseWindow(WID_MERCHANTITEMWND) && g_session.cartType > 0
+      ) {
         g_windowMgr.EnsureWindow(WID_MERCHANTITEMWND);
       }
       break;
@@ -3402,19 +3584,19 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
       break;
     }
     case ID_APPLY: {
-      if (this->m_hoverSlot >= 0) {
-        g_session.m_damageSkinIndex = this->m_hoverSlot;
+      if (this->m_selectedSlot >= 0) {
+        g_session.m_damageSkinIndex = this->m_selectedSlot;
       }
       g_session.m_damageSkinMode = this->damageSkinMode;
       const char* resourceName = nullptr;
       const char* damageSpriteName = nullptr;
       const char* damageSkinAuxiliaryName = nullptr;
-      g_session.m_hotkeyScript->Call("GetDamageResourceName", "d>sss", this->m_hoverSlot, &resourceName, &damageSpriteName, &damageSkinAuxiliaryName);
+      g_session.m_hotkeyScript->Call("GetDamageResourceName", "d>sss", this->m_selectedSlot, &resourceName, &damageSpriteName, &damageSkinAuxiliaryName);
       g_session.m_damageResourceName = resourceName;
       g_session.damageSpriteName = damageSpriteName;
       g_session.damageSkinAuxiliaryName = damageSkinAuxiliaryName;
       int millionUnit = 0;
-      g_session.m_hotkeyScript->Call("GetDamageMillionUnit", "d>d", this->m_hoverSlot, &millionUnit);
+      g_session.m_hotkeyScript->Call("GetDamageMillionUnit", "d>d", this->m_selectedSlot, &millionUnit);
       g_session.m_damageMillionUnit = millionUnit;
       break;
     }
@@ -3429,16 +3611,19 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
       TakeoffEquipAllPacket packet;
       if (this->m_page == EQUIPMENT_PAGE_COSTUME) {
         packet.location = 0x3F7C00;
+        packet.packetType = ID_CZ_REQ_TAKEOFF_EQUIP_ALL2;
+        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+        UIBitmapButton* button = this->unequipButton;
+        button->SetDisabled(1);
+        button->Invalidate();
       } else if (this->m_page == EQUIPMENT_PAGE_NORMAL) {
         packet.location = 0x83FF;
-      } else {
-        break;
+        packet.packetType = ID_CZ_REQ_TAKEOFF_EQUIP_ALL2;
+        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+        UIBitmapButton* button = this->unequipButton;
+        button->SetDisabled(1);
+        button->Invalidate();
       }
-      packet.packetType = ID_CZ_REQ_TAKEOFF_EQUIP_ALL2;
-      GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
-      UIBitmapButton* button = this->unequipButton;
-      button->SetDisabled(1);
-      button->Invalidate();
       break;
     }
     case ID_EQUIPMENT_PROPERTIES:
@@ -3494,10 +3679,13 @@ int UIEquipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
 // OFFSET: 0x008DEC50
 // FUNCTION: fn_12171
 void UIEquipWnd::OnCreate(int width, int height) {
-  const int top = this->m_viewOther != 0 ? 0 : 20;
-  this->contentOffset = top;
-  if (height != top + this->geometry.height) {
-    this->Resize(this->geometry.width, top + this->geometry.height);
+  if (this->m_viewOther == 0) {
+    this->contentOffset = 20;
+  } else {
+    this->contentOffset = 0;
+  }
+  if (height != this->geometry.height + this->contentOffset) {
+    this->Resize(this->geometry.width, this->geometry.height + this->contentOffset);
   }
 
   if (this->m_viewOther == 0) {
@@ -3528,42 +3716,15 @@ void UIEquipWnd::OnCreate(int width, int height) {
     const int x = this->geometry.width / 2 - 18;
     const int bottom = this->geometry.height - this->contentOffset;
     this->m_viewButton = new UIBitmapButton();
-    this->m_viewButton->SetBitmap((prefix + "btn_off" + ".bmp").c_str(), 0, 0);
-    this->m_viewButton->SetBitmap((prefix + "btn_off" + ".bmp").c_str(), 1, 0);
-    this->m_viewButton->SetBitmap((prefix + "btn_off" + ".bmp").c_str(), 2, 0);
+    this->m_viewButton->SetBitmap((prefix + "btn_off" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_viewButton->SetBitmap((prefix + "btn_off" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_viewButton->SetBitmap((prefix + "btn_off" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_viewButton->SetSize(this->m_viewButton->BitmapWidth(), this->m_viewButton->BitmapHeight());
-    this->m_viewButton->Move(x, IsEquipViewHidden() * 230 + bottom - 40);
+    this->m_viewButton->Move(x, this->IsEquipViewHidden() * 230 + bottom - 40);
     this->m_viewButton->SetId(ID_EQUIP_OPTION_OFF);
 
     UIBitmapButton* const viewButton = this->m_viewButton;
-    const char* tooltip = nullptr;
-    if (HasFalcon(g_session.m_jobFlags)) {
-      tooltip = LookupMessage(MSI_BIRDOFF);
-    } else if (IsRidingPeco(g_session.m_jobFlags)) {
-      switch (g_session.GetDisplayJob()) {
-      case JT_ROYAL_CHICKEN:
-      case JT_ROYAL_CHICKEN_H:
-      case JT_ROYAL_CHICKEN_B:
-      case JT_IMPERIAL_GUARD_CHICKEN:
-        tooltip = LookupMessage(MSI_ROYAL_CHIKENOFF);
-        break;
-      default:
-        tooltip = LookupMessage(MSI_CHIKENOFF);
-        break;
-      }
-    } else if (IsRidingMadogear(g_session.m_jobFlags)) {
-      tooltip = LookupMessage(MSI_MADOOFF);
-    } else if (IsRidingGreenDragon(g_session.m_jobFlags) || IsRidingBrownDragon(g_session.m_jobFlags) || IsRidingGrayDragon(g_session.m_jobFlags) || IsRidingBlueDragon(g_session.m_jobFlags) || IsRidingRedDragon(g_session.m_jobFlags)) {
-      tooltip = LookupMessage(MSI_DRAGONOFF);
-    }
-    if (g_session.replayPacketMode > 0) {
-      if (tooltip) {
-        tooltip = LookupMessage(MSI_TOOLTIP_OF_OPTIONOFF_BTN);
-      } else {
-        tooltip = LookupMessage(MSI_CARTOFF);
-      }
-    }
-    viewButton->SetTooltip(tooltip);
+    viewButton->SetTooltip(this->OptionOffTooltip());
     this->AddChild(this->m_viewButton);
   }
 
@@ -3572,17 +3733,17 @@ void UIEquipWnd::OnCreate(int width, int height) {
     const int x = this->geometry.width / 2 - 14;
     const int bottom = this->geometry.height - this->contentOffset;
     this->m_otherButton = new UIBitmapButton();
-    this->m_otherButton->SetBitmap((prefix + "btn_items_off" + ".bmp").c_str(), 0, 0);
-    this->m_otherButton->SetBitmap((prefix + "btn_items_on" + ".bmp").c_str(), 1, 0);
-    this->m_otherButton->SetBitmap((prefix + "btn_items_on" + ".bmp").c_str(), 2, 0);
+    this->m_otherButton->SetBitmap((prefix + "btn_items_off" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_otherButton->SetBitmap((prefix + "btn_items_on" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_otherButton->SetBitmap((prefix + "btn_items_on" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_otherButton->SetSize(this->m_otherButton->BitmapWidth(), this->m_otherButton->BitmapHeight());
-    this->m_otherButton->Move(x, bottom + (g_session.replayPacketMode > 0 ? -60 : 170));
+    this->m_otherButton->Move(x, g_session.cartType > 0 ? bottom - 60 : bottom + 170);
     this->m_otherButton->SetId(ID_EQUIP_OPTION_OPEN);
-    this->m_otherButton->SetTooltip(g_session.replayPacketMode > 0 ? LookupMessage(MSI_OPENCARTWINDOW) : "");
+    this->m_otherButton->SetTooltip(this->CartTooltip());
     this->AddChild(this->m_otherButton);
   }
 
-  this->m_show = this->geometry.height;
+  this->m_restoreHeight = this->geometry.height;
   this->m_highlight[0] = -1;
   this->m_highlight[1] = -1;
   this->m_highlight[2] = -1;
@@ -3609,9 +3770,9 @@ void UIEquipWnd::OnCreate(int width, int height) {
 
   if (this->m_viewOther == 0 && this->swapButton == nullptr) {
     this->swapButton = new UIBitmapButton();
-    this->swapButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_change_a.bmp", 0, 0);
-    this->swapButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_change_b.bmp", 1, 0);
-    this->swapButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_change_b.bmp", 2, 0);
+    this->swapButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_change_a.bmp", BUTTON_STATE_NORMAL, 0);
+    this->swapButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_change_b.bmp", BUTTON_STATE_HOVER, 0);
+    this->swapButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_change_b.bmp", BUTTON_STATE_PRESSED, 0);
     this->swapButton->SetSize(this->swapButton->BitmapWidth(), this->swapButton->BitmapHeight());
     this->swapButton->Move(193, 167);
     this->swapButton->SetId(ID_SWAP_EQUIPMENT);
@@ -3620,10 +3781,10 @@ void UIEquipWnd::OnCreate(int width, int height) {
   }
 
   this->unequipButton = new UIBitmapButton();
-  this->unequipButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_off_a.bmp", 0, 0);
-  this->unequipButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_off_b.bmp", 1, 0);
-  this->unequipButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_off_b.bmp", 2, 0);
-  this->unequipButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_off_c.bmp", 3, 0);
+  this->unequipButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_off_a.bmp", BUTTON_STATE_NORMAL, 0);
+  this->unequipButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_off_b.bmp", BUTTON_STATE_HOVER, 0);
+  this->unequipButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_off_b.bmp", BUTTON_STATE_PRESSED, 0);
+  this->unequipButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_off_c.bmp", BUTTON_STATE_DISABLED, 0);
   this->unequipButton->SetSize(this->unequipButton->BitmapWidth(), this->unequipButton->BitmapHeight());
   this->unequipButton->Move(235, 167);
   this->unequipButton->SetId(ID_TAKEOFF_ALL);
@@ -3634,26 +3795,26 @@ void UIEquipWnd::OnCreate(int width, int height) {
   if (this->m_viewOther == 0) {
     this->m_tabs->AddTab(LookupMessage(MSI_DAMAGE_EQUIPMENT), LookupMessage(MSI_DAMAGE_EQUIPMENT_TOOLTIP));
 
-    UIWindow*& apply = this->damageSkinButtons[0];
+    UIBitmapButton*& apply = this->damageSkinButtons[0];
     apply = new UIBitmapButton();
-    static_cast<UIBitmapButton*>(apply)->SetBitmap("유저인터페이스\\btn_apply.bmp", 0, 0);
-    static_cast<UIBitmapButton*>(apply)->SetBitmap("유저인터페이스\\btn_apply_a.bmp", 1, 0);
-    static_cast<UIBitmapButton*>(apply)->SetBitmap("유저인터페이스\\btn_apply_b.bmp", 2, 0);
-    apply->SetSize(static_cast<UIBitmapButton*>(apply)->BitmapWidth(), static_cast<UIBitmapButton*>(apply)->BitmapHeight());
+    apply->SetBitmap("유저인터페이스\\btn_apply.bmp", BUTTON_STATE_NORMAL, 0);
+    apply->SetBitmap("유저인터페이스\\btn_apply_a.bmp", BUTTON_STATE_HOVER, 0);
+    apply->SetBitmap("유저인터페이스\\btn_apply_b.bmp", BUTTON_STATE_PRESSED, 0);
+    apply->SetSize(apply->BitmapWidth(), apply->BitmapHeight());
     apply->Move(160, 167);
     apply->SetId(ID_APPLY);
-    static_cast<UIBitmapButton*>(apply)->Enable(0);
+    apply->Enable(0);
     this->AddChild(apply);
 
-    UIWindow*& close = this->damageSkinButtons[1];
+    UIBitmapButton*& close = this->damageSkinButtons[1];
     close = new UIBitmapButton();
-    static_cast<UIBitmapButton*>(close)->SetBitmap("유저인터페이스\\btn_close.bmp", 0, 0);
-    static_cast<UIBitmapButton*>(close)->SetBitmap("유저인터페이스\\btn_close_a.bmp", 1, 0);
-    static_cast<UIBitmapButton*>(close)->SetBitmap("유저인터페이스\\btn_close_b.bmp", 2, 0);
-    close->SetSize(static_cast<UIBitmapButton*>(close)->BitmapWidth(), static_cast<UIBitmapButton*>(close)->BitmapHeight());
+    close->SetBitmap("유저인터페이스\\btn_close.bmp", BUTTON_STATE_NORMAL, 0);
+    close->SetBitmap("유저인터페이스\\btn_close_a.bmp", BUTTON_STATE_HOVER, 0);
+    close->SetBitmap("유저인터페이스\\btn_close_b.bmp", BUTTON_STATE_PRESSED, 0);
+    close->SetSize(close->BitmapWidth(), close->BitmapHeight());
     close->Move(220, 167);
     close->SetId(ID_CLOSE);
-    static_cast<UIBitmapButton*>(close)->Enable(0);
+    close->Enable(0);
     this->AddChild(close);
 
     const int count = g_session.damageSkinCount;
@@ -3670,43 +3831,45 @@ void UIEquipWnd::OnCreate(int width, int height) {
     }
 
     this->m_scrollBar = new UIScrollBar();
-    this->m_scrollBar->Configure(1, 153, 0, width);
+    this->m_scrollBar->Configure(1, 153, SCROLLBAR_HORIZONTAL, width);
     this->m_scrollBar->Show(WINDOW_HIDDEN);
     this->m_scrollBar->SetRange(std::max(0, count - 4), 4, count);
     this->AddChild(this->m_scrollBar);
 
-    const char* labels[4] = {LookupMessage(MSI_DAMAGE_DIR_DEFAULT), LookupMessage(MSI_DAMAGE_DIR_RIGHT), LookupMessage(MSI_DAMAGE_DIR_CENTER), LookupMessage(MSI_DAMAGE_DIR_LEFT)};
-    for (int index = 0; index < 4; ++index) {
-      UIWindow*& radio = this->damageSkinButtons[index + 2];
-      radio = new UIRadioBtn();
-      radio->SetSize(60, 12);
+    const char* labels[4] = {
+      LookupMessage(MSI_DAMAGE_DIR_DEFAULT), LookupMessage(MSI_DAMAGE_DIR_RIGHT), LookupMessage(MSI_DAMAGE_DIR_CENTER), LookupMessage(MSI_DAMAGE_DIR_LEFT)
+    };
+    constexpr int damageSkinRadioCount = sizeof(this->damageSkinRadios) / sizeof(this->damageSkinRadios[0]);
+    for (int index = 0; index < damageSkinRadioCount; ++index) {
+      this->damageSkinRadios[index] = new UIRadioBtn();
+      this->damageSkinRadios[index]->SetSize(60, 12);
       if (index == 0) {
-        radio->Move(8, this->m_contentTop + 20);
+        this->damageSkinRadios[index]->Move(8, this->m_contentTop + 20);
       } else {
-        radio->Move(index * 60 + 28, this->m_contentTop + 20);
+        this->damageSkinRadios[index]->Move(index * 60 + 28, this->m_contentTop + 20);
       }
       if (index == this->damageSkinMode) {
-        radio->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
+        this->damageSkinRadios[index]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
       } else {
-        radio->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
+        this->damageSkinRadios[index]->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
       }
-      static_cast<UIRadioBtn*>(radio)->SetText(labels[index]);
-      static_cast<UIRadioBtn*>(radio)->SetBitmaps("유저인터페이스\\tipbox\\checkBox_check.bmp", "유저인터페이스\\tipbox\\checkBox.bmp");
-      radio->Show(WINDOW_HIDDEN);
-      this->AddChild(radio);
+      this->damageSkinRadios[index]->SetText(labels[index]);
+      this->damageSkinRadios[index]->SetBitmaps("유저인터페이스\\tipbox\\checkBox_check.bmp", "유저인터페이스\\tipbox\\checkBox.bmp");
+      this->damageSkinRadios[index]->Show(WINDOW_HIDDEN);
+      this->AddChild(this->damageSkinRadios[index]);
     }
+  }
 
-    if (this->m_viewOther == 0) {
-      this->abilityButton = new UIBitmapButton();
-      this->abilityButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_ability_a.bmp", 0, 0);
-      this->abilityButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_ability_b.bmp", 1, 0);
-      this->abilityButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_ability_b.bmp", 2, 0);
-      this->abilityButton->SetSize(this->abilityButton->BitmapWidth(), this->abilityButton->BitmapHeight());
-      this->abilityButton->Move(g_equipAbilityButtonPosition[0], g_equipAbilityButtonPosition[1]);
-      this->abilityButton->SetId(ID_EQUIPMENT_PROPERTIES);
-      this->abilityButton->SetTooltip(LookupMessage(MSI_EQUIPMENT_PROPERTIES));
-      this->AddChild(this->abilityButton);
-    }
+  if (this->m_viewOther == 0) {
+    this->abilityButton = new UIBitmapButton();
+    this->abilityButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_ability_a.bmp", BUTTON_STATE_NORMAL, 0);
+    this->abilityButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_ability_b.bmp", BUTTON_STATE_HOVER, 0);
+    this->abilityButton->SetBitmap("유저인터페이스\\basic_interface\\btn_e_ability_b.bmp", BUTTON_STATE_PRESSED, 0);
+    this->abilityButton->SetSize(this->abilityButton->BitmapWidth(), this->abilityButton->BitmapHeight());
+    this->abilityButton->Move(g_equipAbilityButtonPosition[0], g_equipAbilityButtonPosition[1]);
+    this->abilityButton->SetId(ID_EQUIPMENT_PROPERTIES);
+    this->abilityButton->SetTooltip(LookupMessage(MSI_EQUIPMENT_PROPERTIES));
+    this->AddChild(this->abilityButton);
   }
 
   if (g_session.m_swapEquipmentMode == 1) {
@@ -3754,20 +3917,20 @@ int UIBabyAcceptWnd2::SendMsg(UIWindow* sender, int message, std::intptr_t a, st
   }
   case UM_REPLAY_FRAMED_DATA: {
     const auto* packet = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, packet, sizeof(header));
     unsigned offset = 6;
-    if (REPLAY_CHUNK_BABY_ACCEPT2_BEGIN == header.type) {
+    if (REPLAY_CHUNK_BABY_ACCEPT2_BEGIN == header.id) {
       bool scanning = true;
       while (scanning && static_cast<unsigned>(b) > offset) {
         std::memcpy(&header, packet + offset, sizeof(header));
         offset += 6;
-        switch (header.type) {
+        switch (header.id) {
         case REPLAY_CHUNK_BABY_ACCEPT2_END:
           scanning = false;
           break;
         default:
-          offset += header.length;
+          offset += header.bytes;
           break;
         }
       }
@@ -3809,30 +3972,30 @@ int UIBabyAcceptWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std
   }
   case UM_REPLAY_FRAMED_DATA: {
     const auto* packet = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, packet, sizeof(header));
     unsigned offset = 6;
-    if (REPLAY_CHUNK_BABY_ACCEPT_BEGIN != header.type) {
+    if (REPLAY_CHUNK_BABY_ACCEPT_BEGIN != header.id) {
       break;
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned>(b) > offset) {
       std::memcpy(&header, packet + offset, sizeof(header));
       offset += 6;
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_BABY_ACCEPT_END:
         scanning = false;
         break;
       case REPLAY_CHUNK_BABY_ACCEPT_TEXT: {
         char name[260];
         std::memset(name, 0, sizeof(name));
-        std::memcpy(name, packet + offset, header.length);
-        offset += header.length;
+        std::memcpy(name, packet + offset, header.bytes);
+        offset += header.bytes;
         this->SendMsg(nullptr, UM_SET_BABY_MSG, 0, reinterpret_cast<std::intptr_t>(name), 0, 0);
         break;
       }
       default:
-        offset += header.length;
+        offset += header.bytes;
         break;
       }
     }
@@ -4023,7 +4186,6 @@ int UIBookWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intp
   return 0;
 }
 
-
 // OFFSET: 0x008F8860
 // FUNCTION: fn_12332
 int UIChooseSellBuyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
@@ -4061,17 +4223,17 @@ int UIChooseSellBuyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, 
   }
   case UM_REPLAY_FRAMED_DATA: {
     const auto* bytes = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, bytes, sizeof(header));
     unsigned offset = 6;
 
-    if (REPLAY_CHUNK_CHOOSE_SELL_BUY_BEGIN == header.type) {
+    if (REPLAY_CHUNK_CHOOSE_SELL_BUY_BEGIN == header.id) {
       bool scanning = true;
       while (scanning && static_cast<unsigned>(b) > offset) {
         std::memcpy(&header, bytes + offset, sizeof(header));
         offset += 6;
 
-        if (header.type == REPLAY_CHUNK_CHOOSE_SELL_BUY_END) {
+        if (header.id == REPLAY_CHUNK_CHOOSE_SELL_BUY_END) {
           g_modeMgr.GetGameMode()->isOnQuest = 1;
           this->SendMsg(nullptr, UM_SETNAID, 0, 0, 0, 0);
           g_windowMgr.CloseWindow(WID_ITEMSHOPWND);
@@ -4079,7 +4241,7 @@ int UIChooseSellBuyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, 
           g_windowMgr.CloseWindow(WID_ITEMSELLWND);
           scanning = false;
         } else {
-          offset += header.length;
+          offset += header.bytes;
         }
       }
     }
@@ -4119,7 +4281,8 @@ void UIBookWnd::OnCreate(int width, int height) {
   const int ids[4] = {ID_BOOKMARK, ID_PREVIEW, ID_NEXTVIEW, ID_CLOSE};
   const char* tooltips[4] = {LookupMessage(MSI_BOOK_KEEP), LookupMessage(MSI_BOOK_PREV), LookupMessage(MSI_BOOK_NEXT), LookupMessage(MSI_BOOK_CLOSE)};
 
-  for (int index = 0; index < 4; ++index) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int index = 0; index < buttonCount; ++index) {
     this->m_buttons[index] = new UISpriteButton();
     this->m_buttons[index]->SetSprite((prefix + names[index] + ".spr").c_str());
     this->m_buttons[index]->SetActName((prefix + names[index] + ".act").c_str());
@@ -4151,9 +4314,9 @@ void UIItemCollectionWnd::OnCreate(int width, int height) {
 
   std::string path = "유저인터페이스\\";
   this->m_viewButton = new UIBitmapButton();
-  this->m_viewButton->SetBitmap((path + "btn_view" + ".bmp").c_str(), 0, 0);
-  this->m_viewButton->SetBitmap((path + "btn_view_a" + ".bmp").c_str(), 1, 0);
-  this->m_viewButton->SetBitmap((path + "btn_view_b" + ".bmp").c_str(), 2, 0);
+  this->m_viewButton->SetBitmap((path + "btn_view" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  this->m_viewButton->SetBitmap((path + "btn_view_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  this->m_viewButton->SetBitmap((path + "btn_view_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
   this->m_viewButton->SetSize(this->m_viewButton->BitmapWidth(), this->m_viewButton->BitmapHeight());
   this->m_viewButton->Move(6, 6);
   this->m_viewButton->SetId(ID_CARDITEM);
@@ -4163,7 +4326,8 @@ void UIItemCollectionWnd::OnCreate(int width, int height) {
   const char* names[2] = {"책읽기", "책읽기"};
   const int ids[2] = {ID_BOOKITEM, ID_AUTOBOOKITEM};
   const char* tooltips[2] = {LookupMessage(MSI_BOOK_READ), LookupMessage(MSI_BOOK_AUTOREAD)};
-  for (int index = 0; index < 2; ++index) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int index = 0; index < buttonCount; ++index) {
     this->m_readButtons[index] = new UISpriteButton();
     this->m_readButtons[index]->SetSprite((prefix + names[index] + ".spr").c_str());
     this->m_readButtons[index]->SetActName((prefix + names[index] + ".act").c_str());
@@ -4176,8 +4340,10 @@ void UIItemCollectionWnd::OnCreate(int width, int height) {
 
   this->m_resizer = new UIResizer();
   this->m_resizer->SetSize(16, 16);
-  this->m_resizer->SetDirection(7);
-  this->m_resizer->SetBitmapName(this->m_kind != WID_ITEMCOLLECTION_COMPARISONWND ? "유저인터페이스\\btn_resize.bmp" : "유저인터페이스\\basic_interface\\btn_comparison_resize.bmp");
+  this->m_resizer->SetDirection(RESIZE_BOTTOM_RIGHT);
+  this->m_resizer->SetBitmapName(
+    this->m_kind != WID_ITEMCOLLECTION_COMPARISONWND ? "유저인터페이스\\btn_resize.bmp" : "유저인터페이스\\basic_interface\\btn_comparison_resize.bmp"
+  );
   this->m_resizer->SetColors(0xFFFF00FF, 0xFFFF00FF);
   this->m_resizer->Move(width - 17, height - 17);
   this->AddChild(this->m_resizer);
@@ -4195,10 +4361,10 @@ void UIItemCollectionWnd::OnCreate(int width, int height) {
   }
 
   this->m_helpButton = new UIBitmapButton();
-  this->m_helpButton->SetBitmap("유저인터페이스\\basic_interface\\btn_help_normal.bmp", 0, 0);
-  this->m_helpButton->SetBitmap("유저인터페이스\\basic_interface\\btn_help_over.bmp", 1, 0);
-  this->m_helpButton->SetBitmap("유저인터페이스\\basic_interface\\btn_help_pressed.bmp", 2, 0);
-  this->m_helpButton->SetBitmap("유저인터페이스\\basic_interface\\btn_help_disabled.bmp", 3, 0);
+  this->m_helpButton->SetBitmap("유저인터페이스\\basic_interface\\btn_help_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_helpButton->SetBitmap("유저인터페이스\\basic_interface\\btn_help_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_helpButton->SetBitmap("유저인터페이스\\basic_interface\\btn_help_pressed.bmp", BUTTON_STATE_PRESSED, 0);
+  this->m_helpButton->SetBitmap("유저인터페이스\\basic_interface\\btn_help_disabled.bmp", BUTTON_STATE_DISABLED, 0);
   this->m_helpButton->SetSize(this->m_helpButton->BitmapWidth(), this->m_helpButton->BitmapHeight());
   this->m_helpButton->Move(10, 10);
   this->m_helpButton->SetId(ID_HELP);
@@ -4256,7 +4422,7 @@ void UIItemIdentifyWnd::OnCreate(int, int) {
   this->m_scrollable = 0;
   auto* scrollBar = new UIScrollBar();
   this->m_scrollBar = scrollBar;
-  scrollBar->Configure(this->geometry.width - 15, 34, 1, this->geometry.height - 55);
+  scrollBar->Configure(this->geometry.width - 15, 34, SCROLLBAR_VERTICAL, this->geometry.height - 55);
   this->AddChild(this->m_scrollBar);
   this->UpdateScroll();
 
@@ -4264,11 +4430,12 @@ void UIItemIdentifyWnd::OnCreate(int, int) {
   const char* okNames[1][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}};
   int okPositions[1][2] = {{this->geometry.width - 92, this->geometry.height - 24}};
   int okIds[1] = {184};
-  for (int i = 0; i < 1; ++i) {
+  constexpr int okButtonCount = sizeof(okNames) / sizeof(okNames[0]);
+  for (int i = 0; i < okButtonCount; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((okPrefix + okNames[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((okPrefix + okNames[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((okPrefix + okNames[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((okPrefix + okNames[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((okPrefix + okNames[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((okPrefix + okNames[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(okPositions[i][0], okPositions[i][1]);
     button->SetId(okIds[i]);
@@ -4280,11 +4447,12 @@ void UIItemIdentifyWnd::OnCreate(int, int) {
   const char* cancelNames[1][3] = {{"btn_cancel", "btn_cancel_a", "btn_cancel_b"}};
   int cancelPositions[1][2] = {{this->geometry.width - 46, this->geometry.height - 24}};
   int cancelIds[1] = {185};
-  for (int i = 0; i < 1; ++i) {
+  constexpr int cancelButtonCount = sizeof(cancelNames) / sizeof(cancelNames[0]);
+  for (int i = 0; i < cancelButtonCount; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((cancelPrefix + cancelNames[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((cancelPrefix + cancelNames[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((cancelPrefix + cancelNames[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((cancelPrefix + cancelNames[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((cancelPrefix + cancelNames[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((cancelPrefix + cancelNames[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(cancelPositions[i][0], cancelPositions[i][1]);
     button->SetId(cancelIds[i]);
@@ -4297,7 +4465,7 @@ void UIItemIdentifyWnd::OnCreate(int, int) {
 void UIItemCompositionWnd::OnCreate(int width, int height) {
   this->UIItemIdentifyWnd::OnCreate(width, height);
   this->m_title = LookupMessage(MSI_ITEM_COMPOUNDING);
-  this->m_compositionState = 0;
+  this->m_cardIndex = 0;
 }
 
 // OFFSET: 0x008DE490
@@ -4329,9 +4497,9 @@ void UISkillDescribeWnd::OnCreate(int width, int height) {
   this->AddChild(this->m_text);
 
   this->m_delayButton = new UIBitmapButton();
-  this->m_delayButton->SetBitmap("유저인터페이스\\skilldelayinfo\\btn_sd_normal.bmp", 0, 0);
-  this->m_delayButton->SetBitmap("유저인터페이스\\skilldelayinfo\\btn_sd_over.bmp", 1, 0);
-  this->m_delayButton->SetBitmap("유저인터페이스\\skilldelayinfo\\btn_sd_pressed.bmp", 2, 0);
+  this->m_delayButton->SetBitmap("유저인터페이스\\skilldelayinfo\\btn_sd_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_delayButton->SetBitmap("유저인터페이스\\skilldelayinfo\\btn_sd_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_delayButton->SetBitmap("유저인터페이스\\skilldelayinfo\\btn_sd_pressed.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_delayButton->SetSize(this->m_delayButton->BitmapWidth(), this->m_delayButton->BitmapHeight());
   this->m_delayButton->Move(this->geometry.width - this->m_delayButton->BitmapWidth() - 4, 18);
   this->m_delayButton->SetId(ID_HELP);
@@ -4351,11 +4519,12 @@ void UIStatusWnd::OnCreate(int, int) {
   {
     const int ids[12] = {ID_STR, ID_AGI, ID_VIT, ID_INT, ID_DEX, ID_LUK};
     const std::string arrow = "유저인터페이스\\basic_interface\\arw_right.bmp";
-    for (int i = 0; i < 6; ++i) {
+    constexpr int statButtonCount = sizeof(this->m_statButtons) / sizeof(this->m_statButtons[0]);
+    for (int i = 0; i < statButtonCount; ++i) {
       this->m_statButtons[i] = new UIBitmapButton();
-      this->m_statButtons[i]->SetBitmap(arrow.c_str(), 0, 0);
-      this->m_statButtons[i]->SetBitmap(arrow.c_str(), 1, 0);
-      this->m_statButtons[i]->SetBitmap(arrow.c_str(), 2, 0);
+      this->m_statButtons[i]->SetBitmap(arrow.c_str(), BUTTON_STATE_NORMAL, 0);
+      this->m_statButtons[i]->SetBitmap(arrow.c_str(), BUTTON_STATE_HOVER, 0);
+      this->m_statButtons[i]->SetBitmap(arrow.c_str(), BUTTON_STATE_PRESSED, 0);
       this->m_statButtons[i]->SetSize(this->m_statButtons[0]->BitmapWidth(), this->m_statButtons[0]->BitmapHeight());
       this->m_statButtons[i]->Move(78, 24 + i * 16);
       this->m_statButtons[i]->SetId(ids[i]);
@@ -4366,11 +4535,12 @@ void UIStatusWnd::OnCreate(int, int) {
   {
     const int ids[12] = {ID_POW, ID_STA, ID_WIS, ID_SPL, ID_CON, ID_CRT};
     const std::string arrow = "유저인터페이스\\basic_interface\\arw_right.bmp";
-    for (int i = 0; i < 6; ++i) {
+    constexpr int extendedButtonCount = sizeof(this->m_extendedButtons) / sizeof(this->m_extendedButtons[0]);
+    for (int i = 0; i < extendedButtonCount; ++i) {
       this->m_extendedButtons[i] = new UIBitmapButton();
-      this->m_extendedButtons[i]->SetBitmap(arrow.c_str(), 0, 0);
-      this->m_extendedButtons[i]->SetBitmap(arrow.c_str(), 1, 0);
-      this->m_extendedButtons[i]->SetBitmap(arrow.c_str(), 2, 0);
+      this->m_extendedButtons[i]->SetBitmap(arrow.c_str(), BUTTON_STATE_NORMAL, 0);
+      this->m_extendedButtons[i]->SetBitmap(arrow.c_str(), BUTTON_STATE_HOVER, 0);
+      this->m_extendedButtons[i]->SetBitmap(arrow.c_str(), BUTTON_STATE_PRESSED, 0);
       this->m_extendedButtons[i]->SetSize(this->m_extendedButtons[0]->BitmapWidth(), this->m_extendedButtons[0]->BitmapHeight());
       this->m_extendedButtons[i]->Move(78, 145 + i * 16);
       this->m_extendedButtons[i]->SetId(ids[i]);
@@ -4379,12 +4549,12 @@ void UIStatusWnd::OnCreate(int, int) {
   }
 
   this->m_expandButton = new UIBmpTextButton();
-  this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_normal.bmp", 0, 0);
-  this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_normal.bmp", 1, 0);
-  this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_press.bmp", 2, 0);
-  this->m_expandButton->AddTextStyle(0, 12, 0, 0, 1, 16, 3);
-  this->m_expandButton->AddTextStyle(1, 12, 0, 0, 1, 16, 3);
-  this->m_expandButton->AddTextStyle(2, 12, 0, 0, 1, 16, 3);
+  this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_normal.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->m_expandButton->AddTextStyle(BUTTON_STATE_NORMAL, 12, 0, 0, 1, 16, 3);
+  this->m_expandButton->AddTextStyle(BUTTON_STATE_HOVER, 12, 0, 0, 1, 16, 3);
+  this->m_expandButton->AddTextStyle(BUTTON_STATE_PRESSED, 12, 0, 0, 1, 16, 3);
   this->m_expandButton->SetSize(this->m_expandButton->BitmapWidth(), this->m_expandButton->BitmapHeight());
   this->m_expandButton->SetText(LookupMessage(MSI_ADVANCED_STATUS));
   this->m_expandButton->Move(2, 121);
@@ -4411,9 +4581,9 @@ void UISkillNameChangeWnd::OnCreate(int, int) {
     const int x = this->geometry.width - 55;
     const int y = this->geometry.height - 32;
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(x, y);
     button->SetId(ID_OK);
@@ -4446,11 +4616,12 @@ void UIToolTipWnd::OnCreate(int width, int height) {
   int ids[2] = {ID_OK, ID_CANCEL};
   int positions[2][2] = {{this->geometry.width - 91, this->geometry.height - 24}, {this->geometry.width - 46, this->geometry.height - 24}};
 
-  for (int i = 0; i < 2; ++i) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int i = 0; i < buttonCount; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
@@ -4472,9 +4643,9 @@ void UIProhibitListWnd::OnCreate(int, int) {
 
   const std::string prefix("유저인터페이스\\basic_interface\\");
   auto* button = new UIBitmapButton();
-  button->SetBitmap((prefix + "txtbox_btn_a" + ".bmp").c_str(), 0, 0);
-  button->SetBitmap((prefix + "txtbox_btn_b" + ".bmp").c_str(), 1, 0);
-  button->SetBitmap((prefix + "txtbox_btn_c" + ".bmp").c_str(), 2, 0);
+  button->SetBitmap((prefix + "txtbox_btn_a" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  button->SetBitmap((prefix + "txtbox_btn_b" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  button->SetBitmap((prefix + "txtbox_btn_c" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
   button->SetSize(button->BitmapWidth(), button->BitmapHeight());
   button->Move(270 - button->BitmapWidth(), 44);
   button->SetTooltip(tooltip);
@@ -4560,7 +4731,7 @@ void UInCashWnd::DrawItems() {
     this->DrawWrappedItemName(x - width / 2 + 90, y + 4, width, &*it, 0, 0, 12);
     int length = std::sprintf(text, LookupMessage(MSI_NC_COST));
     this->DrawTextAt(x + 112, y + 64, text, length, 0, 12, 0, 0, 0);
-    length = std::sprintf(text, " %s C", FormatGroupedInteger(static_cast<int>(it->price), number, 64));
+    length = std::sprintf(text, " %s C", FormatGroupedInteger(it->price, number, 64));
     this->DrawRightAlignedText(x + 152, y + 84, text, length, 0, 12, 0, 0);
 
     ++row;
@@ -4591,7 +4762,7 @@ void UInCashWnd::DrawItems() {
     this->DrawWrappedItemName(535 - width / 2, y + 4, width, &*it, 0, 0, 12);
     int length = std::sprintf(text, LookupMessage(MSI_NC_COST));
     this->DrawTextAt(565, y + 24, text, length, 0, 12, 0, 0, 0);
-    length = std::sprintf(text, " %s C", FormatGroupedInteger(static_cast<int>(it->price), number, 64));
+    length = std::sprintf(text, " %s C", FormatGroupedInteger(it->price, number, 64));
     this->DrawTextAt(550, y + 42, text, length, 0, 12, 0, 0, 0);
     length = std::sprintf(text, LookupMessage(MSI_NC_NUM));
     this->DrawTextAt(565, y + 66, text, length, 0, 12, 0, 0, 0);
@@ -4627,11 +4798,7 @@ void UIMenuWnd::OnCreate(int, int) {
 // OFFSET: 0x008CED30
 // FUNCTION: fn_12072
 void UIFrameWnd::FitLastTextLine(int width, unsigned lineCount, int family, int height, FrameTextLines& lines) {
-  if (lines.begin() == lines.end()) {
-    return;
-  }
-
-  if (static_cast<unsigned>(lines.end() - lines.begin()) < lineCount - 1) {
+  if (lines.begin() == lines.end() || static_cast<unsigned>(lines.end() - lines.begin()) < lineCount - 1) {
     return;
   }
 
@@ -4642,11 +4809,11 @@ void UIFrameWnd::FitLastTextLine(int width, unsigned lineCount, int family, int 
 
   int total = 0;
   for (auto it = last.begin(); it != last.end(); ++it) {
-    int segment = this->TextWidth(it->second.c_str(), it->second.size(), 0, 12, 0, 0);
+    int segment = this->TextWidth(it->text.c_str(), it->text.size(), 0, 12, 0, 0);
     total += segment;
     if (total >= width) {
-      const std::string fitted = this->FitDisplayText(width - total + segment, it->second.c_str(), family, height, 0);
-      it->second = fitted;
+      const std::string fitted = this->FitDisplayText(width - total + segment, it->text.c_str(), family, height, 0);
+      it->text = fitted;
       ++it;
       if (last.end() != it) {
         last.erase(it, last.end());
@@ -4659,12 +4826,13 @@ void UIFrameWnd::FitLastTextLine(int width, unsigned lineCount, int family, int 
 // OFFSET: 0x0090AD60
 // FUNCTION: fn_12417
 void UIFrameWnd::DrawTextLines(int x, int y, int family, int lineHeight, const FrameTextLines& lines) {
+  constexpr int lineFontHeight = 12;
   int lineY = y - (static_cast<int>(lines.end() - lines.begin()) - 1) * (lineHeight / 2);
   for (const auto& line : lines) {
     int left = x;
     for (const auto& segment : line) {
-      this->DrawShadowedText(left, lineY, segment.second.c_str(), segment.second.size(), segment.first, 0xE0E0E0, family, 12, 0);
-      left += this->TextWidth(segment.second.c_str(), segment.second.size(), 0, 12, 0, 0);
+      this->DrawShadowedText(left, lineY, segment.text.c_str(), segment.text.size(), segment.color, 0xE0E0E0, family, lineFontHeight, 0);
+      left += this->TextWidth(segment.text.c_str(), segment.text.size(), 0, lineFontHeight, 0, 0);
     }
     lineY += lineHeight;
   }
@@ -4674,48 +4842,48 @@ void UIFrameWnd::DrawTextLines(int x, int y, int family, int lineHeight, const F
 // FUNCTION: fn_12132
 void UIFrameWnd::SplitHighlightText(
   const char* text, const char* highlight, const int& highlightColor, const int& color, const std::vector<const char*>& breaks,
-  std::vector<std::pair<int, std::string>>& segments
+  std::vector<FrameTextSegment>& segments
 ) {
-  struct HighlightRefs {
-    const int& highlightColor;
-    const int& color;
-    std::vector<std::pair<int, std::string>>& segments;
-  };
-  HighlightRefs refs{highlightColor, color, segments};
   if (!highlight) {
-    refs.segments.emplace_back(refs.color, text);
+    segments.emplace_back(color, text);
     return;
   }
 
   std::vector<const char*> points = breaks;
   points.erase(std::unique(points.begin(), points.end()), points.end());
   auto it = std::find(points.begin(), points.end(), highlight);
-  if (it == points.end()) {
-    refs.segments.emplace_back(refs.color, static_cast<const char*>(text));
-  } else if (it + 1 == points.end()) {
-    refs.segments.emplace_back(refs.highlightColor, static_cast<const char*>(text));
-  } else {
-    std::string full(text);
-    const int start = *it - text;
-    std::string word = full.substr(start, *(it + 1) - *it);
-    if (g_inlineCharset) {
-      std::string::size_type marker = 0;
-      while ((marker = full.find('|', marker)) != std::string::npos) {
-        if (marker + 2 < full.size()) {
-          full.erase(marker, 3);
-        }
+  if (points.end() == it) {
+    segments.emplace_back(color, text);
+    return;
+  }
+
+  auto next = it + 1;
+  if (next == points.end()) {
+    segments.emplace_back(highlightColor, text);
+    return;
+  }
+
+  std::string full(text);
+  const int start = *it - text;
+  const int wordSize = *next - *it;
+  std::string word = full.substr(start, wordSize);
+  if (g_inlineCharset) {
+    std::string::size_type marker = 0;
+    while ((marker = full.find('|', marker)) != std::string::npos) {
+      if (marker + 2 < full.size()) {
+        full.erase(marker, 3);
       }
     }
+  }
 
-    std::string::size_type pos = full.find(word);
-    if (pos != std::string::npos) {
-      if (pos != 0) {
-        refs.segments.emplace_back(refs.color, full.substr(0, pos));
-      }
-      refs.segments.emplace_back(refs.highlightColor, full.substr(pos, word.size()));
-      if (word.size() + pos < full.size()) {
-        refs.segments.emplace_back(refs.color, full.substr(word.size() + pos));
-      }
+  std::string::size_type pos = full.find(word);
+  if (pos != std::string::npos) {
+    if (pos != 0) {
+      segments.push_back({color, full.substr(0, pos)});
+    }
+    segments.push_back({highlightColor, full.substr(pos, word.size())});
+    if (word.size() + pos < full.size()) {
+      segments.push_back({color, full.substr(word.size() + pos)});
     }
   }
 }
@@ -4779,12 +4947,6 @@ int UIWindow::DrawItemNameSegments(
   return x;
 }
 
-// OFFSET: 0x0090AED0
-// FUNCTION: fn_12418
-int ScaleByScreenHeight(int value) {
-  return g_renderer->viewport.height * value / 480;
-}
-
 // OFFSET: 0x009076C0
 // FUNCTION: fn_12389
 int UIWhisperWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
@@ -4831,7 +4993,7 @@ int UIWhisperWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::i
         } else if (this->m_edit->itemTags != nullptr) {
           g_windowMgr.SetChatInputText(this->m_edit->itemTags->linkedText.c_str());
         } else {
-          g_windowMgr.chatInputText.assign(text, std::strlen(text));
+          g_windowMgr.SetChatInputText(text);
         }
 
         modeMgr.currentMode->SendMsg(MM_WHISPERMSG, reinterpret_cast<std::intptr_t>(this->m_target.c_str()), 0, 0, 0);
@@ -4864,29 +5026,29 @@ int UIWhisperWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::i
     }
     break;
   case UM_MENU_SELECTED:
-    if (this->m_log[a].value == 11) {
+    if (this->m_menuItems[a].value == 11) {
       this->WriteChatToFile();
     }
     break;
   case UM_MAKEMENU: {
-    this->m_log.erase(this->m_log.begin(), this->m_log.end());
+    this->m_menuItems.erase(this->m_menuItems.begin(), this->m_menuItems.end());
     if (g_windowMgr.menuWnd != nullptr) {
       g_windowMgr.CloseWindow(WID_MENUWND);
     }
 
-    this->m_log.push_back(MiniPartyInfoEntry(std::string(LookupMessage(MSI_WRITE_CHAT_TO_FILE)).c_str(), 11));
+    this->m_menuItems.push_back(MiniPartyInfoEntry(std::string(LookupMessage(MSI_WRITE_CHAT_TO_FILE)).c_str(), 11));
     if (!g_windowMgr.IsFriend(this->m_target.c_str()) && g_serviceMode != ServerInstantEvent) {
-      this->m_log.push_back(MiniPartyInfoEntry(std::string(LookupMessage(MSI_ADD_TO_FRIEND_CHAR_LIST)).c_str(), 21));
+      this->m_menuItems.push_back(MiniPartyInfoEntry(std::string(LookupMessage(MSI_ADD_TO_FRIEND_CHAR_LIST)).c_str(), 21));
     }
 
     modeMgr.currentMode->SendMsg(MM_INITWHISPERMENU, reinterpret_cast<std::intptr_t>(this->m_target.c_str()), 0, 0, 0);
-    if (this->m_log.empty()) {
+    if (this->m_menuItems.empty()) {
       break;
     }
 
     UIWindow* menu = g_windowMgr.EnsureWindow(WID_MENUWND);
-    for (unsigned index = 0; index < this->m_log.size(); ++index) {
-      menu->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(this->m_log[index].text.c_str()), 0, 0, 0);
+    for (unsigned index = 0; index < this->m_menuItems.size(); ++index) {
+      menu->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(this->m_menuItems[index].text.c_str()), 0, 0, 0);
     }
     menu->SendMsg(nullptr, UM_ADJUSTSIZE, 0, 0, 0, 0);
     int x = g_mouse.x + 1;
@@ -4999,7 +5161,8 @@ void UIWhisperWnd::WriteChatToFile() {
 // OFFSET: 0x0090C350
 // FUNCTION: fn_12443
 int UISecondPasswordInputWnd::FindKeypadDigit(unsigned int target) {
-  for (int i = 0; i < 10; ++i) {
+  constexpr int digitCount = sizeof(this->m_digits) / sizeof(this->m_digits[0]);
+  for (int i = 0; i < digitCount; ++i) {
     if (this->m_digits[i] == target) {
       return i;
     }
@@ -5010,29 +5173,18 @@ int UISecondPasswordInputWnd::FindKeypadDigit(unsigned int target) {
 // OFFSET: 0x0090C380
 // FUNCTION: fn_12444
 void UISecondPasswordInputWnd::DisableButtons() {
-  for (int i = 0; i < 11; ++i) {
+  constexpr int keypadButtonCount = sizeof(this->keypadButtons) / sizeof(this->keypadButtons[0]);
+  for (int i = 0; i < keypadButtonCount; ++i) {
     UIButton* button = this->keypadButtons[i];
     button->SetDisabled(1);
     button->Invalidate();
   }
-  for (int i = 0; i < 5; ++i) {
+  constexpr int actionButtonCount = sizeof(this->actionButtons) / sizeof(this->actionButtons[0]);
+  for (int i = 0; i < actionButtonCount; ++i) {
     UIButton* button = this->actionButtons[i];
     button->SetDisabled(1);
     button->Invalidate();
   }
-}
-
-// OFFSET: 0x0090C8C0
-// FUNCTION: fn_12450
-__declspec(noinline) std::vector<unsigned char> MakeFramedMessage(std::uint16_t type, const std::vector<unsigned char>& body) {
-  std::vector<unsigned char> message(body.size() + sizeof(FramedMessageHeader), 0);
-  FramedMessageHeader* header = reinterpret_cast<FramedMessageHeader*>(message.data());
-  header->type = type;
-  header->length = static_cast<std::uint32_t>(body.size());
-  if (body.size() != 0) {
-    std::memcpy(message.data() + sizeof(FramedMessageHeader), body.data(), body.size());
-  }
-  return message;
 }
 
 // OFFSET: 0x00901370
@@ -5112,7 +5264,7 @@ int UInCash_CallWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std
 // FUNCTION: fn_12393
 void UIEquipWnd::UpdateCharacterView(int reset) {
   CMode* mode = g_modeMgr.currentMode;
-  if (!reset && g_session.replayPacketMode > 0) {
+  if (!reset && g_session.cartType > 0) {
     mode->SendMsg(MM_REQ_CARTOFF, UNINSTALLATION_CART, 0, 0, 0);
     return;
   }
@@ -5129,6 +5281,14 @@ void UIEquipWnd::UpdateCharacterView(int reset) {
     view = 1;
   }
   mode->SendMsg(MM_REQ_CARTOFF, view, 0, 0, 0);
+}
+
+// OFFSET: 0x009099A0
+// FUNCTION: fn_52371
+void UIComboBoxIDWnd::SetOwner(UIWindow* owner) {
+  if (owner) {
+    this->m_owner = owner;
+  }
 }
 
 // OFFSET: 0x009099C0
@@ -5167,15 +5327,6 @@ int CTipOfTheDay::Size() {
   return static_cast<int>(this->m_tipList.size());
 }
 
-// OFFSET: 0x00909D20
-// FUNCTION: fn_12401
-void UITipboxWnd::TrimAt(std::string& text, const char* marker) {
-  const std::size_t position = text.find(marker);
-  if (position != std::string::npos) {
-    text = text.substr(0, position);
-  }
-}
-
 // OFFSET: 0x00909DF0
 // FUNCTION: fn_12402
 void UIChooseWnd::StoreInfo() {
@@ -5206,7 +5357,7 @@ void UIEquipWnd::StoreInfo() {
     this->m_placement->height = this->geometry.height;
     this->m_placement->x = this->geometry.x;
     this->m_placement->y = this->geometry.y;
-    this->m_placement->contentHeight = this->m_show;
+    this->m_placement->contentHeight = this->m_restoreHeight;
   }
 }
 
@@ -5363,9 +5514,9 @@ int UISayDialogWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std:
     const std::string prefix("유저인터페이스\\");
     UIBitmapButton* button = new UIBitmapButton();
     const char* name = reinterpret_cast<const char*>(b);
-    button->SetBitmap((prefix + name + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + name + "_a.bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + name + "_b.bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + name + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + name + "_a.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + name + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(this->ButtonX(button), this->geometry.height - 24);
     button->SetId(static_cast<int>(a));
@@ -5390,34 +5541,34 @@ int UISayDialogWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std:
     break;
   case UM_REPLAY_FRAMED_DATA: {
     const unsigned char* records = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, records, sizeof(header));
     unsigned int position = sizeof(header);
-    if (REPLAY_CHUNK_SAY_DIALOG_BEGIN != header.type) {
+    if (REPLAY_CHUNK_SAY_DIALOG_BEGIN != header.id) {
       break;
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned int>(b) > position) {
       std::memcpy(&header, records + position, sizeof(header));
       position += sizeof(header);
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_SAY_DIALOG_END:
         scanning = false;
         break;
       case REPLAY_CHUNK_SAY_DIALOG_TEXT: {
         char text[260];
         std::memset(text, 0, sizeof(text));
-        std::memcpy(text, records + position, header.length);
-        position += header.length;
+        std::memcpy(text, records + position, header.bytes);
+        position += header.bytes;
         this->SendMsg(nullptr, UM_SETSAYDIALOG, reinterpret_cast<std::intptr_t>(text), 0, 0, 0);
         break;
       }
       case REPLAY_CHUNK_SAY_DIALOG_RESPONSE_PENDING:
-        std::memcpy(&this->m_responsePending, records + position, header.length);
-        position += header.length;
+        std::memcpy(&this->m_responsePending, records + position, header.bytes);
+        position += header.bytes;
         break;
       default:
-        position += header.length;
+        position += header.bytes;
         break;
       }
     }
@@ -5433,10 +5584,15 @@ int UISayDialogWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std:
   return 0;
 }
 
+// OFFSET: 0x008C6AE0
+// FUNCTION: fn_11919
+std::int64_t MaxInt64(const std::int64_t& first, const int& second) {
+  return std::max(first, static_cast<std::int64_t>(second));
+}
+
 // OFFSET: 0x008FAF50
 // FUNCTION: fn_12344
 int UIExchangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
-  std::int64_t limited;
   switch (message) {
   case UM_SET_EXCHANGE_CHAR_NAME:
     this->partnerName = reinterpret_cast<const char*>(a);
@@ -5467,13 +5623,14 @@ int UIExchangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
         char text[24];
         std::sprintf(text, "%s ", this->zenyEdit->Text());
         if (!g_session.IsNumberWithCommas(text)) {
-          g_windowMgr.Confirm(LookupMessage(MSI_CAN_INPUT_NUMBER_ONLY), 0, true, false, 0, "메시지", 280, 120, 0);
+          g_windowMgr.Confirm(LookupMessage(MSI_CAN_INPUT_NUMBER_ONLY), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
           break;
         }
 
-        const std::int64_t value = _atoi64(text);
-        limited = value > 0x7FFFFFFF ? 0x7FFFFFFF : value;
-        int amount = static_cast<int>(MaxInt64(limited, 0));
+        std::int64_t zeny = _atoi64(text);
+        zeny = std::min<std::int64_t>(zeny, 0x7FFFFFFF);
+        zeny = MaxInt64(zeny, 0);
+        int amount = static_cast<int>(zeny);
         if (amount < 0) {
           amount = 0;
         }
@@ -5546,10 +5703,10 @@ int UIExchangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
   }
   case UM_REPLAY_FRAMED_DATA: {
     const unsigned char* records = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header{};
+    ReplayTaggedRecordHeader header{};
     std::memcpy(&header, records, sizeof(header));
     unsigned int position = sizeof(header);
-    if (REPLAY_CHUNK_EXCHANGE_BEGIN != header.type) {
+    if (REPLAY_CHUNK_EXCHANGE_BEGIN != header.id) {
       break;
     }
     int number = 0;
@@ -5558,54 +5715,54 @@ int UIExchangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
     while (scanning && static_cast<unsigned int>(b) > position) {
       std::memcpy(&header, records + position, sizeof(header));
       position += sizeof(header);
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_EXCHANGE_PARTNER_ID:
-        std::memcpy(&number, records + position, header.length);
-        position += header.length;
+        std::memcpy(&number, records + position, header.bytes);
+        position += header.bytes;
         break;
       case REPLAY_CHUNK_EXCHANGE_PARTNER_LEVEL:
-        std::memcpy(&level, records + position, header.length);
-        position += header.length;
+        std::memcpy(&level, records + position, header.bytes);
+        position += header.bytes;
         break;
       case REPLAY_CHUNK_EXCHANGE_PARTNER_NAME: {
         char name[260];
         std::memset(name, 0, sizeof(name));
-        std::memcpy(name, records + position, header.length);
-        position += header.length;
+        std::memcpy(name, records + position, header.bytes);
+        position += header.bytes;
         this->SendMsg(nullptr, UM_SET_EXCHANGE_CHAR_NAME, reinterpret_cast<std::intptr_t>(name), number, level, 0);
         break;
       }
       case REPLAY_CHUNK_EXCHANGE_IS_LOCAL_TRADER:
-        std::memcpy(&this->isLocalTrader, records + position, header.length);
-        position += header.length;
+        std::memcpy(&this->isLocalTrader, records + position, header.bytes);
+        position += header.bytes;
         if (this->isLocalTrader != 0) {
           this->SendMsg(nullptr, UM_MYDRAGCLOSED, 0, 0, 0, 0);
         }
         break;
       case REPLAY_CHUNK_EXCHANGE_LOCAL_CONFIRMED:
-        std::memcpy(&this->localConfirmed, records + position, header.length);
-        position += header.length;
+        std::memcpy(&this->localConfirmed, records + position, header.bytes);
+        position += header.bytes;
         if (this->localConfirmed != 0) {
           this->SendMsg(nullptr, UM_OTHERDRAGCLOSED, 0, 0, 0, 0);
         }
         break;
       case REPLAY_CHUNK_EXCHANGE_REMOTE_CONFIRMED:
-        std::memcpy(&this->remoteConfirmed, records + position, header.length);
-        position += header.length;
+        std::memcpy(&this->remoteConfirmed, records + position, header.bytes);
+        position += header.bytes;
         if (this->remoteConfirmed != 0) {
           this->SendMsg(nullptr, UM_COMMAND, ID_OK, 0, 0, 0);
         }
         break;
       case REPLAY_CHUNK_EXCHANGE_LOCAL_ACCEPTED:
-        std::memcpy(&this->localAccepted, records + position, header.length);
-        position += header.length;
+        std::memcpy(&this->localAccepted, records + position, header.bytes);
+        position += header.bytes;
         if (this->localAccepted != 0) {
           this->SendMsg(nullptr, UM_COMMAND, ID_EXCHANGE, 0, 0, 0);
         }
         break;
       case REPLAY_CHUNK_EXCHANGE_REMOTE_ACCEPTED:
-        std::memcpy(&this->remoteAccepted, records + position, header.length);
-        position += header.length;
+        std::memcpy(&this->remoteAccepted, records + position, header.bytes);
+        position += header.bytes;
         if (this->remoteAccepted != 0) {
           this->SendMsg(nullptr, UM_COMMAND, ID_CANCEL, 0, 0, 0);
         }
@@ -5615,7 +5772,7 @@ int UIExchangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::
         scanning = false;
         break;
       default:
-        position += header.length;
+        position += header.bytes;
         break;
       }
     }
@@ -5637,14 +5794,11 @@ int UIGraffiStrboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
   case UM_COMMAND:
     switch (a) {
     case ID_OK: {
-      struct {
-        int area[4];
-        const char* text;
-      } request;
-      request.area[0] = this->area[0];
-      request.area[1] = this->area[1];
-      request.area[2] = this->area[2];
-      request.area[3] = this->area[3];
+      TalkboxTrapRequest request;
+      request.target.skillId = this->target.skillId;
+      request.target.cellX = this->target.cellX;
+      request.target.cellY = this->target.cellY;
+      request.target.skillLevel = this->target.skillLevel;
       request.text = this->edit->Text();
       g_modeMgr.GetGameMode()->SendMsg(MM_USE_SKILL_TOGROUND_WITH_TALKBOX, reinterpret_cast<std::intptr_t>(&request), 0, 0, 0);
     }
@@ -5655,11 +5809,11 @@ int UIGraffiStrboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
     }
     return 0;
   case UM_SET_SKILL_INFO: {
-    const int* area = reinterpret_cast<const int*>(a);
-    this->area[0] = area[0];
-    this->area[1] = area[1];
-    this->area[2] = area[2];
-    this->area[3] = area[3];
+    const auto* target = reinterpret_cast<const TalkboxTrapTarget*>(a);
+    this->target.skillId = target->skillId;
+    this->target.cellX = target->cellX;
+    this->target.cellY = target->cellY;
+    this->target.skillLevel = target->skillLevel;
     return 0;
   }
   }
@@ -5679,7 +5833,7 @@ void UIPetTamingDeceiveWnd::OnCreate(int, int) {
 
 // OFFSET: 0x0090AE30
 // FUNCTION: fn_45763
-__forceinline void UITipboxWnd::UpdateBlinkingAnimations() {
+inline void UITipboxWnd::UpdateBlinkingAnimations() {
   for (unsigned int i = 0; i < this->m_animations.size(); ++i) {
     if (this->m_animations[i].blink != 0 && this->m_frameTime - this->m_animations[i].blinkStart >= 500) {
       this->m_animations[i].visible = true;
@@ -5693,7 +5847,7 @@ __forceinline void UITipboxWnd::UpdateBlinkingAnimations() {
 
 // OFFSET: 0x008DB040
 // FUNCTION: fn_45764
-__forceinline void UITipboxWnd::UpdateMovingAnimations() {
+inline void UITipboxWnd::UpdateMovingAnimations() {
   for (unsigned int i = 0; i < this->m_animations.size(); ++i) {
     if (this->m_animations[i].fromX != this->m_animations[i].toX || this->m_animations[i].fromY != this->m_animations[i].toY) {
       const std::uint32_t frameTime = this->m_frameTime;
@@ -5819,7 +5973,9 @@ void UISayDialogWnd::OnCreate(int width, int height) {
 
 // OFFSET: 0x008FF810
 // FUNCTION: fn_12359
-int UIMonsterDisplayWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIMonsterDisplayWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_COMMAND: {
     if (argument1 == ID_CLOSE) {
@@ -5869,11 +6025,12 @@ void UIExchangeWnd::OnCreate(int, int) {
   y[1] = this->isLocalTrader != 0 && this->localConfirmed != 0 && this->localAccepted == 0 ? 0 : 120;
   y[2] = 0;
 
-  for (int index = 0; index < 3; ++index) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int index = 0; index < buttonCount; ++index) {
     this->m_buttons[index] = new UIBitmapButton();
-    this->m_buttons[index]->SetBitmap((path + names[index] + ".bmp").c_str(), 0, 0);
-    this->m_buttons[index]->SetBitmap((path + names[index] + "_a.bmp").c_str(), 1, 0);
-    this->m_buttons[index]->SetBitmap((path + names[index] + "_b.bmp").c_str(), 2, 0);
+    this->m_buttons[index]->SetBitmap((path + names[index] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_buttons[index]->SetBitmap((path + names[index] + "_a.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_buttons[index]->SetBitmap((path + names[index] + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_buttons[index]->SetSize(this->m_buttons[index]->BitmapWidth(), this->m_buttons[index]->BitmapHeight());
     this->m_buttons[index]->Move(x[index], this->geometry.height - 23 + y[index]);
     this->m_buttons[index]->SetId(ids[index]);
@@ -5910,13 +6067,10 @@ void UIComboBoxIDWnd::OnCreate(int width, int height) {
 
 // OFFSET: 0x008D9F20
 // FUNCTION: fn_12139
-bool IsEquipViewHidden() {
-  if (g_session.replayPacketMode > 0) {
-    return false;
-  }
-
-  if (HasFalcon(g_session.m_jobFlags) || IsRidingPeco(g_session.m_jobFlags) || IsRidingGreenDragon(g_session.m_jobFlags) || IsRidingBrownDragon(g_session.m_jobFlags) ||
-      IsRidingGrayDragon(g_session.m_jobFlags) || IsRidingBlueDragon(g_session.m_jobFlags) || IsRidingRedDragon(g_session.m_jobFlags) || IsRidingMadogear(g_session.m_jobFlags)) {
+bool UIEquipWnd::IsEquipViewHidden() const {
+  if (g_session.cartType > 0 || HasFalcon(g_session.m_jobFlags) || IsRidingPeco(g_session.m_jobFlags) || IsRidingGreenDragon(g_session.m_jobFlags) ||
+    IsRidingBrownDragon(g_session.m_jobFlags) || IsRidingGrayDragon(g_session.m_jobFlags) || IsRidingBlueDragon(g_session.m_jobFlags) ||
+    IsRidingRedDragon(g_session.m_jobFlags) || IsRidingMadogear(g_session.m_jobFlags)) {
     return false;
   }
 
@@ -5967,11 +6121,12 @@ void UIChatRoomMakeWnd::OnCreate(int width, int height) {
     const char* names[2][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}};
     int ids[2] = {ID_OK, ID_CANCEL};
     int positions[2][2] = {{189, 96}, {234, 96}};
-    for (int index = 0; index < 2; ++index) {
+    constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+    for (int index = 0; index < buttonCount; ++index) {
       UIBitmapButton* button = new UIBitmapButton();
-      button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
-      button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
-      button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), 2, 0);
+      button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
       button->SetSize(button->BitmapWidth(), button->BitmapHeight());
       button->Move(positions[index][0], positions[index][1]);
       button->SetId(ids[index]);
@@ -5985,11 +6140,12 @@ void UIChatRoomMakeWnd::OnCreate(int width, int height) {
     const char* names[2][3] = {{"txtbox_btn_a", "txtbox_btn_b", "txtbox_btn_c"}, {"txtbox_btn_a", "txtbox_btn_b", "txtbox_btn_c"}};
     int ids[2] = {ID_NUMCOMBO, ID_CLASSCOMBO};
     int positions[2][2] = {{119, 46}, {256, 46}};
-    for (int index = 0; index < 2; ++index) {
+    constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+    for (int index = 0; index < buttonCount; ++index) {
       UIBitmapButton* button = new UIBitmapButton();
-      button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
-      button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
-      button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), 2, 0);
+      button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
       button->SetSize(button->BitmapWidth(), button->BitmapHeight());
       button->Move(positions[index][0], positions[index][1]);
       button->SetId(ids[index]);
@@ -6049,6 +6205,7 @@ void UIChatRoomMakeWnd::OnCreate(int width, int height) {
 // OFFSET: 0x008F80B0
 // FUNCTION: fn_12330
 int UIChatRoomMakeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  constexpr int publicButtonCount = sizeof(this->m_publicButtons) / sizeof(this->m_publicButtons[0]);
   switch (message) {
   case UM_COMMAND:
     switch (a) {
@@ -6059,27 +6216,27 @@ int UIChatRoomMakeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
       }
 
       if (this->m_titleEdit->Length() == 0) {
-        g_windowMgr.Confirm(LookupMessage(MSI_ENTER_ROOM_TITLE), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_ENTER_ROOM_TITLE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       if (g_forbiddenWords.Contains(this->m_titleEdit->Text())) {
-        g_windowMgr.Confirm(LookupMessage(MSI_BAD_SENTANGE), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_BAD_SENTANGE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       if (g_serviceType == ServiceAmerica && !g_session.ValidateCharacterName(this->m_titleEdit->Text())) {
-        g_windowMgr.Confirm(LookupMessage(MSI_ENGLISHONLY), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_ENGLISHONLY), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       if (this->m_passwordEdit->Length() < 4 && this->m_public == 1) {
         const char* message = LookupMessage(this->m_passwordEdit->Length() != 0 ? 16 : 15);
-        g_windowMgr.Confirm(message, 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(message, MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
-      ChatRoomSetting setting;
-      setting.limit = this->m_limit;
+      ChatRoomTitleInfo setting;
+      setting.memberLimit = this->m_limit;
       setting.memberCount = 0;
-      setting.isPublic = this->m_public != 1;
-      setting.roomId = -1;
+      setting.type = this->m_public != 1;
+      setting.id = -1;
       setting.title = this->m_titleEdit->Text();
       setting.password = this->m_passwordEdit->Text();
       g_modeMgr.currentMode->SendMsg(MM_CREATE_CHATROOM, reinterpret_cast<std::intptr_t>(&setting), 0, 0, 0);
@@ -6091,7 +6248,7 @@ int UIChatRoomMakeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
       g_windowMgr.CloseWindow(WID_CHATROOMMAKEWND);
       break;
     case ID_RADIOBTN:
-      for (int i = 0; i < 2; ++i) {
+      for (int i = 0; i < publicButtonCount; ++i) {
         this->m_publicButtons[i]->Invalidate();
         if (sender == this->m_publicButtons[i]) {
           this->m_public = i;
@@ -6163,27 +6320,27 @@ int UIChatRoomChangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
     switch (a) {
     case ID_OK: {
       if (this->m_titleEdit->Length() == 0) {
-        g_windowMgr.Confirm(LookupMessage(MSI_ENTER_ROOM_TITLE), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_ENTER_ROOM_TITLE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         return 0;
       }
       if (g_forbiddenWords.Contains(this->m_titleEdit->Text())) {
-        g_windowMgr.Confirm(LookupMessage(MSI_BAD_SENTANGE), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_BAD_SENTANGE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         return 0;
       }
       if (g_serviceType == ServiceAmerica && !g_session.ValidateCharacterName(this->m_titleEdit->Text())) {
-        g_windowMgr.Confirm(LookupMessage(MSI_ENGLISHONLY), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_ENGLISHONLY), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         return 0;
       }
       if (this->m_passwordEdit->Length() < 4 && this->m_public == 1) {
         const char* message = LookupMessage(this->m_passwordEdit->Length() != 0 ? 16 : 15);
-        g_windowMgr.Confirm(message, 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(message, MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         return 0;
       }
-      ChatRoomSetting setting;
-      setting.limit = this->m_limit;
+      ChatRoomTitleInfo setting;
+      setting.memberLimit = this->m_limit;
       setting.memberCount = 0;
-      setting.isPublic = this->m_public != 1;
-      setting.roomId = -1;
+      setting.type = this->m_public != 1;
+      setting.id = -1;
       setting.title = this->m_titleEdit->Text();
       setting.password = this->m_passwordEdit->Text();
       g_modeMgr.currentMode->SendMsg(MM_CHANGE_CHATROOM, reinterpret_cast<std::intptr_t>(&setting), 0, 0, 0);
@@ -6233,16 +6390,17 @@ int UIChatRoomChangeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a,
     }
     break;
   case UM_SETINFO: {
-    const ChatRoomSetting* setting = reinterpret_cast<const ChatRoomSetting*>(a);
-    this->m_limit = setting->limit;
+    const ChatRoomTitleInfo* setting = reinterpret_cast<const ChatRoomTitleInfo*>(a);
+    this->m_limit = setting->memberLimit;
     this->m_limitText->SetText(this->m_limitLabels[this->m_limitLabels.size() - 1].c_str(), 0);
     this->m_limitText->Invalidate();
     this->m_passwordEdit->SetText(setting->password.c_str());
     this->m_titleEdit->SetText(setting->title.c_str());
     g_windowMgr.SetFocus(this->m_titleEdit);
     this->m_titleEdit->SelectAll();
-    this->m_public = setting->isPublic == 0;
-    for (int i = 0; i < 2; ++i) {
+    this->m_public = setting->type == 0;
+    constexpr int publicButtonCount = sizeof(this->m_publicButtons) / sizeof(this->m_publicButtons[0]);
+    for (int i = 0; i < publicButtonCount; ++i) {
       this->m_publicButtons[i]->Invalidate();
       if (i == this->m_public) {
         this->m_publicButtons[i]->SendMsg(this, UM_SETSTATE, 1, 0, 0, 0);
@@ -6437,7 +6595,7 @@ void UIItemCollectionWnd::SetHeight(int height) {
   if (moveInfoId != 0) {
     this->Resize(geometryRef.width, height + this->m_moveInfo->geometry.height + 3);
     UIItemMoveInfo* moveInfo = this->m_moveInfo;
-    moveInfo->m_moveIndex = std::atoi(this->ItemIdText().c_str());
+    moveInfo->m_itemId = std::atoi(this->ItemIdText().c_str());
   } else {
     this->Resize(geometryRef.width, height);
   }
@@ -6462,17 +6620,6 @@ void UIItemCollectionWnd::SetHeight(int height) {
   }
   this->m_viewer->SendMsg(nullptr, UM_SCROLLVERT, 0, 0, 0, 0);
 }
-
-class UIAutoMessageWnd : public UIFrameWnd {
-public:
-  UIAutoMessageWnd();
-  ~UIAutoMessageWnd() override;
-  void OnCreate(int width, int height) override;
-  void Paint() override;
-  int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
-
-  /* 00B4 */ UIEditCtrl* m_edit;
-};
 
 // OFFSET: 0x008ECE20
 // FUNCTION: fn_12210
@@ -6556,7 +6703,27 @@ void UInCashWnd::OnCreate(int width, int height) {
     {"NC_PrevPage", "NC_PrevPage", "NC_PrevPage"}, {"NC_NextPage", "NC_NextPage", "NC_NextPage"}, {"NC_LastPage", "NC_LastPage", "NC_LastPage"},
     {"btn_buy", "btn_buy_a", "btn_buy_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}, {"btn_close", "btn_close_a", "btn_close_b"},
     {"btn_find", "btn_find_a", "btn_find_b"}, {"btn_refresh", "btn_refresh_a", "btn_refresh_b"}};
-  const int ids[NCASH_BUTTON_COUNT] = {ID_CASHSHOP_TAB_NEW, ID_CASHSHOP_TAB_POPULAR, ID_CASHSHOP_TAB_LIMITED, ID_CASHSHOP_TAB_RENTAL_EQUIP, ID_CASHSHOP_TAB_PERMANENT_EQUIP, ID_CASHSHOP_TAB_BUFF, ID_CASHSHOP_TAB_RECOVERY, ID_CASHSHOP_TAB_ETC, ID_CASHSHOP_TAB_BARGAIN, ID_CASHSHOP_TAB_SEARCH, ID_FIRST_PAGE, ID_PREV_PAGE, ID_NEXT_PAGE, ID_LAST_PAGE, ID_BUY, ID_RESET_CART, ID_CLOSE, ID_FIND, ID_REFRESH};
+  const int ids[NCASH_BUTTON_COUNT] = {
+    ID_CASHSHOP_TAB_NEW,
+    ID_CASHSHOP_TAB_POPULAR,
+    ID_CASHSHOP_TAB_LIMITED,
+    ID_CASHSHOP_TAB_RENTAL_EQUIP,
+    ID_CASHSHOP_TAB_PERMANENT_EQUIP,
+    ID_CASHSHOP_TAB_BUFF,
+    ID_CASHSHOP_TAB_RECOVERY,
+    ID_CASHSHOP_TAB_ETC,
+    ID_CASHSHOP_TAB_BARGAIN,
+    ID_CASHSHOP_TAB_SEARCH,
+    ID_FIRST_PAGE,
+    ID_PREV_PAGE,
+    ID_NEXT_PAGE,
+    ID_LAST_PAGE,
+    ID_BUY,
+    ID_RESET_CART,
+    ID_CLOSE,
+    ID_FIND,
+    ID_REFRESH
+  };
   int positions[NCASH_BUTTON_COUNT][2] = {
     {4, this->m_listHeight + 42}, {4, this->m_listHeight + 87}, {4, this->m_listHeight + 132}, {4, this->m_listHeight + 177},
     {4, this->m_listHeight + 222}, {4, this->m_listHeight + 267}, {4, this->m_listHeight + 312}, {4, this->m_listHeight + 357},
@@ -6572,17 +6739,17 @@ void UInCashWnd::OnCreate(int width, int height) {
     UIBitmapButton* button = new UIBitmapButton();
     this->m_buttons[index] = button;
     if (index < NCASH_BUTTON_RESET_CART) {
-      button->SetBitmap((interfacePrefix + names[index][0] + ".bmp").c_str(), 0, 0);
+      button->SetBitmap((interfacePrefix + names[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
       UIBitmapButton* hoverButton = this->m_buttons[index];
       const char* hoverName = names[index][1];
-      hoverButton->SetBitmap((interfacePrefix + hoverName + ".bmp").c_str(), 1, 0);
-      this->m_buttons[index]->SetBitmap((interfacePrefix + names[index][2] + ".bmp").c_str(), 2, 0);
-      this->m_buttons[index]->SetBitmap((interfacePrefix + hoverName + ".bmp").c_str(), 3, 0);
+      hoverButton->SetBitmap((interfacePrefix + hoverName + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      this->m_buttons[index]->SetBitmap((interfacePrefix + names[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+      this->m_buttons[index]->SetBitmap((interfacePrefix + hoverName + ".bmp").c_str(), BUTTON_STATE_DISABLED, 0);
     } else {
-      button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
-      this->m_buttons[index]->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
-      this->m_buttons[index]->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), 2, 0);
-      this->m_buttons[index]->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 3, 0);
+      button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      this->m_buttons[index]->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      this->m_buttons[index]->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+      this->m_buttons[index]->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), BUTTON_STATE_DISABLED, 0);
     }
     this->m_buttons[index]->SetSize(this->m_buttons[index]->BitmapWidth(), this->m_buttons[index]->BitmapHeight());
     this->m_buttons[index]->Move(positions[index][0], positions[index][1]);
@@ -6649,12 +6816,74 @@ void UInCashWnd::OnCreate(int width, int height) {
   this->AddChild(this->m_pointEdit);
 
   this->m_otherScroll = new UIScrollBar();
-  this->m_otherScroll->Configure(this->geometry.width - 15, 17, 1, this->m_listHeight + 431);
+  this->m_otherScroll->Configure(this->geometry.width - 15, 17, SCROLLBAR_VERTICAL, this->m_listHeight + 431);
   this->m_otherScroll->SetRange(4, 4, 8);
   this->m_firstOther = 0;
   this->m_otherScroll->SetPosition(0);
   this->AddChild(this->m_otherScroll);
   this->m_otherScroll->Show(WINDOW_HIDDEN);
+}
+
+// INLINED
+void UInCashWnd::RefreshPages() {
+  this->m_pageCount = (g_session.GetInventoryCategorySize(this->m_tab) + 7) / 8;
+  if (this->m_pageCount < 1) {
+    this->m_pageCount = 1;
+  }
+  this->m_page = 1;
+  this->SendMsg(this, UM_REFRESH, 0, 0, 0, 0);
+}
+
+// INLINED
+void UInCashWnd::ScrollVert(std::intptr_t argument1) {
+  if (g_session.GetNumPurchaseItems() < 4) {
+    return;
+  }
+  if (argument1 < 0) {
+    --this->m_firstOther;
+  } else if (argument1 > 0) {
+    ++this->m_firstOther;
+  }
+  if (this->m_firstOther < 0) {
+    this->m_firstOther = 0;
+  }
+  if (this->m_firstOther > g_session.GetNumPurchaseItems() - 3) {
+    this->m_firstOther = g_session.GetNumPurchaseItems() - 3;
+  }
+  this->m_otherScroll->SetPosition(this->m_firstOther);
+  this->m_otherScroll->Invalidate();
+}
+
+// INLINED
+void UInCashWnd::ResetCart() {
+  this->m_totalPrice = 0;
+  g_session.ClearPurchaseItems();
+  this->m_otherItems.erase(this->m_otherItems.begin(), this->m_otherItems.end());
+  this->m_firstOther = 0;
+  this->m_otherScroll->SetPosition(0);
+  this->m_otherScroll->Invalidate();
+  this->m_otherScroll->Show(WINDOW_HIDDEN);
+  this->Invalidate();
+}
+
+// INLINED
+void UInCashWnd::ScrollPageUp() {
+  --this->m_firstOther;
+  if (this->m_firstOther < 0) {
+    this->m_firstOther = 0;
+  }
+  this->m_otherScroll->SetPosition(this->m_firstOther);
+  this->m_otherScroll->Invalidate();
+}
+
+// INLINED
+void UInCashWnd::ScrollPageDown() {
+  ++this->m_firstOther;
+  if (this->m_firstOther > std::min(g_session.GetNumPurchaseItems() - 3, 4)) {
+    this->m_firstOther = std::min(g_session.GetNumPurchaseItems() - 3, 4);
+  }
+  this->m_otherScroll->SetPosition(this->m_firstOther);
+  this->m_otherScroll->Invalidate();
 }
 
 // OFFSET: 0x00908260
@@ -6670,8 +6899,8 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
     break;
 
   case UM_UPDATE_CASHSHOP_BALANCE:
-    this->m_pointBalance = argument1;
-    this->m_cashBalance = argument2;
+    this->m_cashBalance = argument1;
+    this->m_pointBalance = argument2;
     this->m_pointEdit->SetText("0");
     this->SendMsg(this, UM_COMMAND, ID_RESET_CART, 0, 0, 0);
     break;
@@ -6704,56 +6933,26 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
     } else {
       this->m_otherScroll->Move(-100, -100);
     }
-    this->m_pointBalance = argument1;
-    this->m_cashBalance = argument2;
+    this->m_cashBalance = argument1;
+    this->m_pointBalance = argument2;
     this->SendMsg(this, UM_REFRESH_PAGES, 0, 0, 0, 0);
     break;
   }
 
   case UM_REFRESH_PAGES:
-    this->m_pageCount = (g_session.GetInventoryCategorySize(this->m_tab) + 7) / 8;
-    if (this->m_pageCount < 1) {
-      this->m_pageCount = 1;
-    }
-    this->m_page = 1;
-    this->SendMsg(this, UM_REFRESH, 0, 0, 0, 0);
+    this->RefreshPages();
     break;
 
   case UM_SCROLLVERT:
-    if (g_session.GetNumPurchaseItems() < 4) {
-      break;
-    }
-    if (argument1 < 0) {
-      --this->m_firstOther;
-    } else if (argument1 > 0) {
-      ++this->m_firstOther;
-    }
-    if (this->m_firstOther < 0) {
-      this->m_firstOther = 0;
-    }
-    if (this->m_firstOther > g_session.GetNumPurchaseItems() - 3) {
-      this->m_firstOther = g_session.GetNumPurchaseItems() - 3;
-    }
-    this->m_otherScroll->SetPosition(this->m_firstOther);
-    this->m_otherScroll->Invalidate();
+    this->ScrollVert(argument1);
     break;
 
   case UM_SCROLLVERTPAGEUP:
-    --this->m_firstOther;
-    if (this->m_firstOther < 0) {
-      this->m_firstOther = 0;
-    }
-    this->m_otherScroll->SetPosition(this->m_firstOther);
-    this->m_otherScroll->Invalidate();
+    this->ScrollPageUp();
     break;
 
   case UM_SCROLLVERTPAGEDOWN:
-    ++this->m_firstOther;
-    if (this->m_firstOther > std::min(g_session.GetNumPurchaseItems() - 3, 4)) {
-      this->m_firstOther = std::min(g_session.GetNumPurchaseItems() - 3, 4);
-    }
-    this->m_otherScroll->SetPosition(this->m_firstOther);
-    this->m_otherScroll->Invalidate();
+    this->ScrollPageDown();
     break;
 
   case UM_REFRESH: {
@@ -6761,8 +6960,14 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
     const int count = g_session.GetInventoryCategorySize(this->m_tab);
     for (int index = 0; index < count; ++index) {
       ITEM_INFO item = g_session.GetInventoryCategoryItemInfoBySequence(this->m_tab, index);
-      if (item.itemIndex > 0 && (this->m_tab != NCASH_BUTTON_TAB_BARGAIN || item.bindOnEquip != 0xFFFF)) {
-        this->items.push_back(item);
+      if (item.itemIndex > 0) {
+        if (this->m_tab == NCASH_BUTTON_TAB_BARGAIN) {
+          if (0xFFFF != item.bindOnEquip) {
+            this->items.push_back(item);
+          }
+        } else {
+          this->items.push_back(item);
+        }
       }
     }
     this->Invalidate();
@@ -6772,23 +6977,16 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
   case UM_COMMAND:
     switch (argument1) {
     case ID_RESET_CART:
-      this->m_totalPrice = 0;
-      g_session.ClearPurchaseItems();
-      this->m_otherItems.erase(this->m_otherItems.begin(), this->m_otherItems.end());
-      this->m_firstOther = 0;
-      this->m_otherScroll->SetPosition(0);
-      this->m_otherScroll->Invalidate();
-      this->m_otherScroll->Show(WINDOW_HIDDEN);
-      this->Invalidate();
+      this->ResetCart();
       break;
 
     case ID_BUY: {
       if (this->m_totalPrice > 0) {
-        if (std::atoi(this->m_pointEdit->Text()) > this->m_cashBalance) {
+        if (std::atoi(this->m_pointEdit->Text()) > this->m_pointBalance) {
           g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BUY_CASH_FAIL_MONEY)), 0xFF, 0, 0, 0);
           break;
         }
-        if (this->m_totalPrice > std::atoi(this->m_pointEdit->Text()) + this->m_pointBalance) {
+        if (this->m_totalPrice > std::atoi(this->m_pointEdit->Text()) + this->m_cashBalance) {
           g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BUY_CASH_FAIL_MONEY)), 0xFF, 0, 0, 0);
           break;
         }
@@ -6799,7 +6997,8 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
         union {
           NCashBuyHeader header;
           NCashBuyItem entry;
-        } packet = {};
+        } packet;
+        packet.header = {};
         packet.header.packetType = ID_CZ_SE_PC_BUY_CASHITEM_LIST;
         packet.header.points = std::atoi(this->m_pointEdit->Text());
         std::array<char, 0x800> text;
@@ -6808,7 +7007,7 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
         } else {
           FormatMessageBuffer(text.data(), LookupMessage(MSI_BUY_RECONFIRM1_2019), this->m_totalPrice);
         }
-        if (g_windowMgr.Confirm(text.data(), 2, true, true, 0, "메시지", 280, 120, 0) != ID_YES) {
+        if (g_windowMgr.Confirm(text.data(), MESSAGE_BOX_YES_NO, true, true, 0, "메시지", 280, 120, 0) != ID_YES) {
           break;
         }
 
@@ -6817,6 +7016,7 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
         if (length > 2048) {
           break;
         }
+        const int sendLength = length;
         packet.header.packetLength = static_cast<std::uint16_t>(length);
         packet.header.count = static_cast<std::uint16_t>(count);
         char buffer[0x800];
@@ -6831,7 +7031,7 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
         if (count == 0) {
           break;
         }
-        GetRagConnection().Send(static_cast<short>(length), buffer);
+        GetRagConnection().Send(static_cast<short>(sendLength), buffer);
         break;
       }
       break;
@@ -6847,24 +7047,26 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
 
     case ID_FIND: {
       std::string query(this->m_searchEdit->Text());
-      if (query.size() != 0) {
-        g_session.ClearInventoryCategoryItems(10);
-        for (int list = 0; list < 9; ++list) {
-          const int count = g_session.GetInventoryCategorySize(list);
-          for (int index = 0; index < count; ++index) {
-            ITEM_INFO item = g_session.GetInventoryCategoryItemInfoBySequence(list, index);
-            std::string name(item.displayName);
-            if (name.find(query) != std::string::npos && !g_session.HasInventorySearchItem(std::atoi(item.itemId.c_str()))) {
-              g_session.inventoryCategories[10].push_back(item);
-            }
+      if (query.size() == 0) {
+        break;
+      }
+
+      g_session.ClearInventoryCategoryItems(10);
+      for (int list = 0; list < 9; ++list) {
+        const int count = g_session.GetInventoryCategorySize(list);
+        for (int index = 0; index < count; ++index) {
+          ITEM_INFO item = g_session.GetInventoryCategoryItemInfoBySequence(list, index);
+          std::string name(item.displayName);
+          if (name.find(query) != std::string::npos && !g_session.HasInventorySearchItem(std::atoi(item.itemId.c_str()))) {
+            g_session.inventoryCategories[10].push_back(item);
           }
         }
-        if (g_session.GetInventoryCategorySize(10) == 0) {
-          g_windowMgr.Confirm(LookupMessage(MSI_NOTHING_SEARCH_ITEM), 0, true, false, 0, "메시지", 280, 120, 0);
-        }
-        this->m_searchEdit->SetText("");
-        this->SendMsg(this, UM_COMMAND, ID_CASHSHOP_TAB_SEARCH, 0, 0, 0);
       }
+      if (g_session.GetInventoryCategorySize(10) == 0) {
+        g_windowMgr.Confirm(LookupMessage(MSI_NOTHING_SEARCH_ITEM), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+      }
+      this->m_searchEdit->SetText("");
+      this->SendMsg(this, UM_COMMAND, ID_CASHSHOP_TAB_SEARCH, 0, 0, 0);
       break;
     }
 
@@ -6891,9 +7093,9 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
       break;
 
     case ID_REFRESH:
-      if (this->items.begin() != this->items.end()) {
-        for (auto it = this->items.begin(); it != this->items.end(); ++it) {
-          NCashRentalPacket packet;
+      if (this->items.end() != this->items.begin()) {
+        NCashRentalPacket packet;
+        for (auto it = this->items.begin(); this->items.end() != it; ++it) {
           packet.packetType = ID_CZ_REQ_COUNT_BARGAIN_SALE_ITEM;
           packet.accountId = g_session.m_aid;
           packet.itemId = std::atoi(it->itemId.c_str());
@@ -6919,7 +7121,7 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
           button->SetDisabled(0);
           button->Invalidate();
         }
-        this->m_buttons[this->m_tab]->SetState(0);
+        this->m_buttons[this->m_tab]->SetState(BUTTON_STATE_NORMAL);
       }
       this->m_tab = argument1 - ID_CASHSHOP_TAB_NEW;
       {
@@ -6951,11 +7153,59 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
 
   case UM_DROP: {
     CGameMode* mode = g_modeMgr.GetGameMode();
-    switch (mode->drag.source) {
+    ModeDragState& drag = mode->drag;
+
+    switch (drag.source) {
+    case DRAG_ITEM_STORAGE: {
+      if (g_session.GetNumPurchaseItems() >= 8) {
+        mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
+        return 0;
+      }
+      if (this->m_tab == NCASH_BUTTON_TAB_BARGAIN) {
+        const int owned = g_session.GetPurchaseItemNumByItemId(drag.name.c_str());
+        for (auto entry = this->items.begin(); this->items.end() != entry; ++entry) {
+          if (std::atoi(entry->itemId.c_str()) == std::atoi(drag.name.c_str())) {
+            if (entry->quantity <= 0) {
+              g_windowMgr.Confirm(LookupMessage(MSI_BARGAINSALE_CASHSHOP_REFRESH_MSG), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+              mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
+              return 0;
+            }
+            if (drag.quantity + owned > entry->quantity) {
+              ModeDragState saved = drag;
+              g_windowMgr.Confirm(
+                FormatOwnedString(LookupMessage(MSI_BARGAINSALE_CASHSHOP_CHECK_COUNT_MSG), entry->quantity).c_str(), MESSAGE_BOX_OK, true, false, 0, "메시지",
+                280, 120, 0
+              );
+              drag = saved;
+              drag.quantity = entry->quantity - owned;
+              break;
+            }
+          }
+        }
+      }
+      ITEM_INFO item;
+      item.Assign(drag);
+      item.bindOnEquip = static_cast<std::uint16_t>(this->m_dragTab);
+      g_session.MergePurchaseItemByName(item);
+      this->m_totalPrice += item.realPrice * item.quantity;
+      if (g_session.GetNumPurchaseItems() >= 4 && g_session.GetNumPurchaseItems() < 8) {
+        if (g_session.GetNumPurchaseItems() == 4) {
+          this->m_firstOther = 1;
+          this->m_otherScroll->Show(WINDOW_VISIBLE);
+          this->m_otherScroll->SetRange(4, 4, 5);
+        } else {
+          this->m_firstOther = g_session.GetNumPurchaseItems() - 3;
+          this->m_otherScroll->SetRange(4, 4, g_session.GetNumPurchaseItems() + 1);
+        }
+        this->m_otherScroll->SetPosition(this->m_firstOther);
+        this->m_otherScroll->Invalidate();
+      }
+      break;
+    }
     case DRAG_ITEM_PURCHASE_CART: {
       ITEM_INFO item;
-      item.Assign(mode->drag);
-      g_session.RemoveItem1720ByName(item);
+      item.Assign(drag);
+      g_session.RemovePurchaseItemByName(item);
       this->m_totalPrice -= item.realPrice * item.quantity;
       if (g_session.GetNumPurchaseItems() == 3) {
         this->m_firstOther = 0;
@@ -6969,52 +7219,6 @@ int UInCashWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, 
           this->m_firstOther = g_session.GetNumPurchaseItems() - 3;
           this->m_otherScroll->SetPosition(this->m_firstOther);
         }
-        this->m_otherScroll->Invalidate();
-      }
-      break;
-    }
-    case DRAG_ITEM_STORAGE: {
-      if (g_session.GetNumPurchaseItems() >= 8) {
-        mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
-        return 0;
-      }
-      if (this->m_tab == NCASH_BUTTON_TAB_BARGAIN) {
-        const int owned = g_session.GetPurchaseItemNumByItemId(mode->drag.name.c_str());
-        for (auto entry = this->items.begin(); entry != this->items.end(); ++entry) {
-          if (std::atoi(entry->itemId.c_str()) == std::atoi(mode->drag.name.c_str())) {
-            if (entry->quantity <= 0) {
-              g_windowMgr.Confirm(LookupMessage(MSI_BARGAINSALE_CASHSHOP_REFRESH_MSG), 0, true, false, 0, "메시지", 280, 120, 0);
-              mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
-              return 0;
-            }
-            ModeDragState& drag = mode->drag;
-            if (drag.quantity + owned > entry->quantity) {
-              ModeDragState saved = drag;
-              g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_BARGAINSALE_CASHSHOP_CHECK_COUNT_MSG), entry->quantity).c_str(), 0, true, false, 0, "메시지", 280, 120, 0);
-              drag = saved;
-              drag.quantity = entry->quantity - owned;
-              break;
-            }
-          }
-        }
-      }
-      ITEM_INFO item;
-      item.Assign(mode->drag);
-      item.bindOnEquip = static_cast<std::uint16_t>(this->m_selectedIndex);
-      g_session.MergeItem1720ByName(item);
-      this->m_totalPrice += item.realPrice * item.quantity;
-      if (g_session.GetNumPurchaseItems() >= 4 && g_session.GetNumPurchaseItems() < 8) {
-        int total;
-        if (g_session.GetNumPurchaseItems() == 4) {
-          this->m_firstOther = 1;
-          this->m_otherScroll->Show(WINDOW_VISIBLE);
-          total = 5;
-        } else {
-          this->m_firstOther = g_session.GetNumPurchaseItems() - 3;
-          total = g_session.GetNumPurchaseItems() + 1;
-        }
-        this->m_otherScroll->SetRange(4, 4, total);
-        this->m_otherScroll->SetPosition(this->m_firstOther);
         this->m_otherScroll->Invalidate();
       }
       break;
@@ -7067,7 +7271,7 @@ int UISayDialogWnd::ButtonX(UIBitmapButton* button) {
 
 // OFFSET: 0x008D76B0
 // FUNCTION: fn_12122
-__declspec(noinline) int UIItemCollectionWnd::CardSlotAt(int x, int y, int* slotX, int* slotY) {
+int UIItemCollectionWnd::CardSlotAt(int x, int y, int* slotX, int* slotY) {
   x -= 3;
   *slotX = x / 25 * 25 + 4;
   *slotY = this->geometry.height - 50;
@@ -7139,7 +7343,7 @@ ITEM_INFO UIEquipWnd::GetSlotItem(int slot) {
 
 // OFFSET: 0x008D8580
 // FUNCTION: fn_12127
-__declspec(noinline) ITEM_INFO UIEquipWnd::ItemIconAt(int x, int y) {
+ITEM_INFO UIEquipWnd::ItemIconAt(int x, int y) {
   int slot = -1;
   const int top = this->m_contentTop;
   if (y < top + 17 || y > top + 145) {
@@ -7289,36 +7493,47 @@ ITEM_INFO UIExchangeWnd::ItemAt(int x, int y) {
     return ITEM_INFO(0);
   }
 
-  int row = (y - 17) / this->m_rowHeight;
-  std::list<ITEM_INFO>::iterator it;
+  const int rowHeight = this->m_rowHeight;
+  const int row = (y - 17) / rowHeight;
   if (x < 280) {
-    it = this->m_myItems.begin();
-    if (row != 0) {
-      for (int index = 0; index < row; ++index) {
-        if (it == this->m_myItems.end()) {
-          return ITEM_INFO(0);
-        }
-        ++it;
+    auto it = this->m_myItems.begin();
+    const auto atEnd = [&] { return it == this->m_myItems.end(); };
+    if (row == 0) {
+      if (atEnd()) {
+        return ITEM_INFO(0);
       }
+      return *it;
     }
-    if (it == this->m_myItems.end()) {
+    for (int index = 0; index < row; ++index) {
+      if (atEnd()) {
+        return ITEM_INFO(0);
+      }
+      ++it;
+    }
+    if (atEnd()) {
       return ITEM_INFO(0);
     }
+    return *it;
   } else {
-    it = this->m_otherItems.begin();
-    if (row != 0) {
-      for (int index = 0; index < row; ++index) {
-        if (it == this->m_otherItems.end()) {
-          return ITEM_INFO(0);
-        }
-        ++it;
+    auto it = this->m_otherItems.begin();
+    const auto atEnd = [&] { return it == this->m_otherItems.end(); };
+    if (row == 0) {
+      if (atEnd()) {
+        return ITEM_INFO(0);
       }
+      return *it;
     }
-    if (it == this->m_otherItems.end()) {
+    for (int index = 0; index < row; ++index) {
+      if (atEnd()) {
+        return ITEM_INFO(0);
+      }
+      ++it;
+    }
+    if (atEnd()) {
       return ITEM_INFO(0);
     }
+    return *it;
   }
-  return *it;
 }
 
 // OFFSET: 0x008F4300
@@ -7363,7 +7578,7 @@ void UIExchangeWnd::OnRBtnDown(int x, int y) {
 
 // OFFSET: 0x008D87F0
 // FUNCTION: fn_12129
-__declspec(noinline) ITEM_INFO UIItemIdentifyWnd::GetItem(int index, int* found) {
+ITEM_INFO UIItemIdentifyWnd::GetItem(int index, int* found) {
   int position = 0;
   *found = 1;
   for (auto it = this->m_items.begin(); it != this->m_items.end(); ++it, ++position) {
@@ -7404,6 +7619,20 @@ ITEM_INFO UIItemIdentifyWnd::GetSelectedItem(int* found) {
   return this->GetItem(this->m_selected, found);
 }
 
+// OFFSET: 0x008D7420
+// FUNCTION: fn_52336
+bool UIItemIdentifyWnd::GetItemIndices(std::uint16_t* indices) {
+  if (indices == nullptr) {
+    return false;
+  }
+
+  std::list<ITEM_INFO>::iterator end = this->m_items.end();
+  for (std::list<ITEM_INFO>::iterator item = this->m_items.begin(); item != end; ++item) {
+    *indices++ = static_cast<std::uint16_t>(item->itemIndex);
+  }
+  return true;
+}
+
 // OFFSET: 0x0090A0E0
 // FUNCTION: fn_12413
 void UIWhisperWnd::StoreInfo() {
@@ -7416,21 +7645,18 @@ void UIWhisperWnd::StoreInfo() {
   g_windowMgr.UnregisterNamedWindow(this->m_target);
 }
 
-
 // OFFSET: 0x008D88F0
 // FUNCTION: fn_12130
 ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
-  if (static_cast<unsigned>(x - 64) > 556 || y < 50 || y > this->m_listHeight + 440) {
+  if (x < 64 || x > 620 || y < 50 || y > this->m_listHeight + 440) {
     return ITEM_INFO(0);
   }
 
-  int top = this->m_listTop;
   int index;
   if (x < 252) {
-    const int rowHeight = this->m_rowHeight;
     index = 0;
     for (int row = 0; row < 4; ++row) {
-      if (y >= top && y <= top + rowHeight) {
+      if (y >= this->m_listTop + row * this->m_rowHeight && y <= this->m_listTop + (row + 1) * this->m_rowHeight) {
         index = row + (this->m_page - 1) * 8;
         int count = g_session.GetInventoryCategorySize(this->m_tab);
         if (this->m_tab == NCASH_BUTTON_TAB_BARGAIN) {
@@ -7442,7 +7668,6 @@ ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
         }
         return ITEM_INFO(0);
       }
-      top += rowHeight;
     }
     std::list<ITEM_INFO>::iterator it = this->items.begin();
     for (int step = 0; step < index; ++step) {
@@ -7450,11 +7675,10 @@ ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
     }
     return it != this->items.end() ? *it : ITEM_INFO(0);
   } else {
-    const int rowHeight = this->m_rowHeight;
     if (x < 444) {
       index = 0;
       for (int row = 0; row < 4; ++row) {
-        if (y >= top && y <= top + rowHeight) {
+        if (y >= this->m_listTop + row * this->m_rowHeight && y <= this->m_listTop + (row + 1) * this->m_rowHeight) {
           index = this->m_page * 8 - 4 + row;
           int count = g_session.GetInventoryCategorySize(this->m_tab);
           if (this->m_tab == NCASH_BUTTON_TAB_BARGAIN) {
@@ -7466,7 +7690,6 @@ ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
           this->m_selected = row + 4;
           break;
         }
-        top += rowHeight;
       }
       std::list<ITEM_INFO>::iterator it = this->items.begin();
       for (int step = 0; step < index; ++step) {
@@ -7476,15 +7699,14 @@ ITEM_INFO UInCashWnd::ItemAt(int x, int y) {
     } else {
       index = 0;
       for (int row = 0; row < 4; ++row) {
-        if (y >= top && y <= top + rowHeight) {
+        if (y >= this->m_listTop + row * this->m_rowHeight && y <= this->m_listTop + (row + 1) * this->m_rowHeight) {
           index = this->m_firstOther + row;
           this->m_selected = index;
-          if (g_session.GetNumPurchaseItems() <= index) {
+          if (g_session.GetNumPurchaseItems() <= this->m_selected) {
             return ITEM_INFO(0);
           }
           break;
         }
-        top += rowHeight;
       }
       index = this->m_selected;
       std::list<ITEM_INFO>::iterator it = this->m_otherItems.begin();
@@ -7511,7 +7733,7 @@ void UInCashWnd::OnLBtnDown(int x, int y) {
       this->m_selected = ~this->m_selected;
       mode->BeginDragItem(DRAG_ITEM_PURCHASE_CART, item, 1, -1);
     } else {
-      this->m_selectedIndex = item.bindOnEquip;
+      this->m_dragTab = item.bindOnEquip;
       mode->BeginDragItem(DRAG_ITEM_STORAGE, item, 1, -1);
     }
   }
@@ -7624,6 +7846,10 @@ UINotifyLevelUpWnd::UINotifyLevelUpWnd()
 // FUNCTION: fn_48434
 UINotifyLevelUpWnd::~UINotifyLevelUpWnd() = default;
 
+// OFFSET: 0x00A8A110
+// FUNCTION: fn_51352
+UINotifyJobLevelUpWnd::~UINotifyJobLevelUpWnd() = default;
+
 // OFFSET: 0x008C87D0
 // FUNCTION: fn_11960
 UINotifyQuestWnd::UINotifyQuestWnd()
@@ -7642,7 +7868,7 @@ UINpcEditDialogWnd::UINpcEditDialogWnd()
 
 // OFFSET: 0x008CB480
 // FUNCTION: fn_47518
-__declspec(noinline) UINpcEditDialogWnd::~UINpcEditDialogWnd() = default;
+UINpcEditDialogWnd::~UINpcEditDialogWnd() = default;
 
 // OFFSET: 0x008C8890
 // FUNCTION: fn_11962
@@ -7729,7 +7955,25 @@ UInCash_CallWnd::~UInCash_CallWnd() = default;
 // OFFSET: 0x008C8F00
 // FUNCTION: fn_11973
 UISelectCartWnd::UISelectCartWnd()
-    : UIFrameWnd(0), selectionContext(0), cartTypes() {
+    : UIFrameWnd(0), identity(0), cartTypes() {
+}
+
+// OFFSET: 0x0090A1C0
+// FUNCTION: fn_49126
+void UIStorePasswordInputWnd::SetInputStage(int stage, int inputY, int digitCount, int maskX, bool clearCurrent, bool clearNew, bool clearConfirm) {
+  this->passwordStage = stage;
+  this->activeInputY = inputY;
+  this->inputDigitCount = digitCount;
+  this->maskTextX = maskX;
+  if (clearCurrent) {
+    std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
+  }
+  if (clearNew) {
+    std::memset(this->newPassword, 0, sizeof(this->newPassword));
+  }
+  if (clearConfirm) {
+    std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+  }
 }
 
 // OFFSET: 0x008C9280
@@ -7748,21 +7992,20 @@ UIStorePasswordInputWnd::UIStorePasswordInputWnd()
   this->newPasswordY = 80;
   this->confirmPasswordY = 119;
   if (g_session.m_passwordInputAlternate) {
-    this->passwordStage = PASSWORD_INPUT_NEW;
-    this->activeInputY = 80;
-    this->inputDigitCount = 0;
-    this->maskTextX = 0;
-    std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-    std::memset(this->newPassword, 0, sizeof(this->newPassword));
-    std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+    this->SetInputStage(PASSWORD_INPUT_NEW, 80, 0, 0, true, true, true);
   }
 }
+
+// OFFSET: 0x008CBBC0
+// FUNCTION: fn_11999
+UIStorePasswordInputWnd::~UIStorePasswordInputWnd() = default;
 
 // OFFSET: 0x008C8D40
 // FUNCTION: fn_11972
 UISecondPasswordInputWnd::UISecondPasswordInputWnd()
     : UIStorePasswordInputWnd(), passwordLength(4), inputMode(0), unknown_0120(0), instructionText(nullptr) {
-  for (int i = 0; i < 11; ++i) {
+  constexpr int keypadButtonCount = sizeof(this->keypadButtons) / sizeof(this->keypadButtons[0]);
+  for (int i = 0; i < keypadButtonCount; ++i) {
     this->keypadButtons[i] = nullptr;
   }
   this->actionButtons[0] = nullptr;
@@ -7775,6 +8018,10 @@ UISecondPasswordInputWnd::UISecondPasswordInputWnd()
 UISkillDescribeWnd::UISkillDescribeWnd()
     : UIFrameWnd(0), m_text(nullptr) {
 }
+
+// OFFSET: 0x008CB970
+// FUNCTION: fn_51201
+UISkillDescribeWnd::~UISkillDescribeWnd() = default;
 
 // OFFSET: 0x008C9430
 // FUNCTION: fn_11981
@@ -7826,6 +8073,12 @@ UICombinedCardItemCollectionWnd::UICombinedCardItemCollectionWnd()
     : UIItemCollectionWnd(), m_cardPlacement(nullptr) {
 }
 
+// OFFSET: 0x008CA7B0
+// FUNCTION: fn_51103
+UICombinedCardItemCollectionWnd::~UICombinedCardItemCollectionWnd() {
+  g_windowMgr.CloseWindow(WID_COMBINEDCARDITEMCOLLECTION_COMPARISONWND);
+}
+
 // OFFSET: 0x008C75D0
 // FUNCTION: fn_11934
 UICombinedCardItemCollection_ComparisonWnd::UICombinedCardItemCollection_ComparisonWnd()
@@ -7854,12 +8107,12 @@ UICardItemIllustWnd::UICardItemIllustWnd()
 
 // OFFSET: 0x008CA530
 // FUNCTION: fn_46441
-__declspec(noinline) UICardItemIllustWnd::~UICardItemIllustWnd() = default;
+UICardItemIllustWnd::~UICardItemIllustWnd() = default;
 
 // OFFSET: 0x008C8390
 // FUNCTION: fn_11953
 UIMenuWnd::UIMenuWnd()
-    : UIFrameWnd(0), m_menuId(10041), m_selected(-1), m_itemHeight(14), m_targetWindowId(0), m_menuFlags(0) {
+    : UIFrameWnd(0), m_menuId(10041), m_selected(-1), m_itemHeight(14), m_targetWindowId(0), m_ignoreRelease(0) {
 }
 
 // OFFSET: 0x008CB120
@@ -7874,7 +8127,7 @@ UIMonsterDisplayWnd::UIMonsterDisplayWnd()
 
 // OFFSET: 0x008CB280
 // FUNCTION: fn_46447
-__declspec(noinline) UIMonsterDisplayWnd::~UIMonsterDisplayWnd() = default;
+UIMonsterDisplayWnd::~UIMonsterDisplayWnd() = default;
 
 // OFFSET: 0x008C8900
 // FUNCTION: fn_11963
@@ -7884,13 +8137,13 @@ UIPartyInvitationToWnd::UIPartyInvitationToWnd()
 
 // OFFSET: 0x008CB550
 // FUNCTION: fn_46448
-__declspec(noinline) UIPartyInvitationToWnd::~UIPartyInvitationToWnd() {
+UIPartyInvitationToWnd::~UIPartyInvitationToWnd() {
 }
 
 // OFFSET: 0x008E60A0
 // FUNCTION: fn_12191
 void UIPartySettingWnd::OnCreate(int width, int height) {
-  this->m_expShare = g_session.partyExpShare == 2 ? 0 : g_session.partyExpShare;
+  this->m_expShare = g_session.partyExpShare == EXP_CHANGE_IMPOSSIBLE ? 0 : g_session.partyExpShare;
   this->m_itemShare = g_session.partyItemCollect;
   this->m_itemDistribute = PARTY_ITEM_SHARE_INDIVIDUAL;
   g_session.partyItemDistribute = PARTY_ITEM_SHARE_INDIVIDUAL;
@@ -7965,11 +8218,12 @@ void UIPartySettingWnd::OnCreate(int width, int height) {
     int ids[2] = {ID_OK, ID_CANCEL};
     int positions[2][2] = {{this->geometry.width - 92, this->geometry.height - 24}, {this->geometry.width - 46, this->geometry.height - 24}};
 
-    for (int i = 0; i < 2; ++i) {
+    constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+    for (int i = 0; i < buttonCount; ++i) {
       auto* button = new UIBitmapButton();
-      button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-      button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-      button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+      button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
       button->SetSize(button->BitmapWidth(), button->BitmapHeight());
       button->Move(positions[i][0], positions[i][1]);
       button->SetId(ids[i]);
@@ -8085,29 +8339,29 @@ int UIJoinGuildAcceptWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
   }
   case UM_REPLAY_FRAMED_DATA: {
     const auto* bytes = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, bytes, sizeof(header));
     unsigned offset = 6;
-    if (REPLAY_CHUNK_JOIN_GUILD_ACCEPT_BEGIN != header.type) {
+    if (REPLAY_CHUNK_JOIN_GUILD_ACCEPT_BEGIN != header.id) {
       break;
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned>(b) > offset) {
       std::memcpy(&header, bytes + offset, sizeof(header));
       offset += 6;
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_JOIN_GUILD_ACCEPT_END:
         scanning = false;
         break;
       case REPLAY_CHUNK_JOIN_GUILD_ACCEPT_TEXT: {
         char name[260] = {};
-        std::memcpy(name, bytes + offset, header.length);
-        offset += header.length;
+        std::memcpy(name, bytes + offset, header.bytes);
+        offset += header.bytes;
         this->SendMsg(nullptr, UM_SET_JOIN_GUILD_MSG, 0, reinterpret_cast<std::intptr_t>(name), 0, 0);
         break;
       }
       default:
-        offset += header.length;
+        offset += header.bytes;
         break;
       }
     }
@@ -8157,6 +8411,15 @@ UISayDialogWnd::UISayDialogWnd()
   this->m_placement = nullptr;
 }
 
+// OFFSET: 0x008CB820
+// FUNCTION: fn_51105
+UISayDialogWnd::~UISayDialogWnd() {
+  CGameMode* mode = g_modeMgr.GetGameMode();
+  if (mode) {
+    mode->isOnQuest = 0;
+  }
+}
+
 // OFFSET: 0x008E3CD0
 // FUNCTION: fn_12184
 void UINoticeConfirmWnd::OnCreate(int width, int height) {
@@ -8165,11 +8428,12 @@ void UINoticeConfirmWnd::OnCreate(int width, int height) {
   int ids[2] = {ID_OK, ID_CANCEL};
   int positions[2][2] = {{189, 96}, {234, 96}};
 
-  for (int i = 0; i < 2; ++i) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int i = 0; i < buttonCount; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
@@ -8198,9 +8462,9 @@ void UINotifyLevelUpWnd::OnCreate(int, int) {
 
   for (int i = 0; i < 1; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i] + "_off.bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i] + "_off.bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i] + "_on.bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i] + "_off.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i] + "_off.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i] + "_on.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(0, positions[i]);
     button->SetId(ids[i]);
@@ -8218,9 +8482,9 @@ void UINotifyQuestWnd::OnCreate(int, int) {
 
   for (int i = 0; i < 1; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i] + "_off.bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i] + "_off.bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i] + "_on.bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i] + "_off.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i] + "_off.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i] + "_on.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(0, positions[i]);
     button->SetId(ids[i]);
@@ -8246,9 +8510,9 @@ void UINpcEditDialogWnd::OnCreate(int, int) {
     const int x = this->geometry.width - 55;
     const int y = this->geometry.height - 32;
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(x, y);
     button->SetId(ID_OK);
@@ -8280,9 +8544,9 @@ void UINpcTextEditDialogWnd::OnCreate(int, int) {
     const int x = this->geometry.width - 55;
     const int y = this->geometry.height - 32;
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(x, y);
     button->SetId(ID_OK);
@@ -8299,11 +8563,12 @@ void UIQuitWnd::OnCreate(int, int) {
   int ids[3] = {ID_RESTART, ID_EXIT, ID_CANCEL};
   int positions[3][3] = {{29, 30}, {29, 61}, {29, 96}};
 
-  for (int i = 0; i < 3; ++i) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int i = 0; i < buttonCount; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
@@ -8319,14 +8584,19 @@ void UIRestartWnd::OnCreate(int, int) {
   const std::string prefix("유저인터페이스\\");
   int ids[4] = {ID_RESTART, ID_TO_CHARACTER_SELECT, ID_QUIT, ID_CANCEL};
   const char* names[4][4] = {
-      {"esc_04a", "esc_04b", "esc_04c", nullptr}, {"esc_01a", "esc_01b", "esc_01c", nullptr}, {"esc_03a", "esc_03b", "esc_03c", nullptr}, {"esc_02a", "esc_02b", "esc_02c", nullptr}};
+    {"esc_04a", "esc_04b", "esc_04c", nullptr},
+    {"esc_01a", "esc_01b", "esc_01c", nullptr},
+    {"esc_03a", "esc_03b", "esc_03c", nullptr},
+    {"esc_02a", "esc_02b", "esc_02c", nullptr}
+  };
   int positions[4][4] = {{29, 22, 0, 0}, {29, 45, 0, 0}, {29, 68, 0, 0}, {29, 96, 0, 0}};
 
-  for (int i = 0; i < 4; ++i) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int i = 0; i < buttonCount; ++i) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[i][0], positions[i][1]);
     button->SetId(ids[i]);
@@ -8340,9 +8610,9 @@ void UIRestartWnd::OnCreate(int, int) {
 // FUNCTION: fn_12206
 void UIWaitWnd::OnCreate(int width, int height) {
   this->m_button = new UIBitmapButton();
-  this->m_button->SetBitmap("유저인터페이스\\btn_cancel.bmp", 0, 0);
-  this->m_button->SetBitmap("유저인터페이스\\btn_cancel_a.bmp", 1, 0);
-  this->m_button->SetBitmap("유저인터페이스\\btn_cancel_b.bmp", 2, 0);
+  this->m_button->SetBitmap("유저인터페이스\\btn_cancel.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_button->SetBitmap("유저인터페이스\\btn_cancel_a.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_button->SetBitmap("유저인터페이스\\btn_cancel_b.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_button->SetSize(this->m_button->BitmapWidth(), this->m_button->BitmapHeight());
   this->m_button->Move((width - this->m_button->BitmapWidth()) / 2, 50);
   this->m_button->SetId(ID_CANCEL);
@@ -8385,11 +8655,12 @@ void UIPartyInvitationToWnd::OnCreate(int, int) {
     const char* names[2][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}};
     int ids[2] = {ID_OK, ID_CANCEL};
 
-    for (int i = 0; i < 2; ++i) {
+    constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+    for (int i = 0; i < buttonCount; ++i) {
       auto* button = new UIBitmapButton();
-      button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-      button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-      button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+      button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
       button->SetSize(button->BitmapWidth(), button->BitmapHeight());
       button->Move(positions[i][0], positions[i][1]);
       button->SetId(ids[i]);
@@ -8446,9 +8717,9 @@ int UIItemParamChangeDisplayWnd::SendMsg(UIWindow* sender, int message, std::int
   }
   case UM_PARAM: {
     this->SumEquippedStats();
-    this->m_label = reinterpret_cast<const char*>(a);
+    this->m_itemId = reinterpret_cast<const char*>(a);
     this->itemIndex = static_cast<int>(b);
-    const ITEM_DESC& description = FindItemDescription(std::atoi(this->m_label.c_str()));
+    const ITEM_DESC& description = FindItemDescription(std::atoi(this->m_itemId.c_str()));
     if (description.descriptionValues.size() == 2) {
       this->itemParam = description.descriptionValues[0];
       this->itemSecondParam = description.descriptionValues[1];
@@ -8456,7 +8727,7 @@ int UIItemParamChangeDisplayWnd::SendMsg(UIWindow* sender, int message, std::int
     this->equippedParam = 0;
     this->equippedSecondParam = 0;
     {
-      ITEM_INFO equipped = this->FindEquippedItem(FindItemDescription(std::atoi(this->m_label.c_str())).descriptionFlags);
+      ITEM_INFO equipped = this->FindEquippedItem(FindItemDescription(std::atoi(this->m_itemId.c_str())).descriptionFlags);
       if (equipped.itemIndex > 0) {
         const ITEM_DESC& equippedDescription = FindItemDescription(std::atoi(equipped.itemId.c_str()));
         if (equippedDescription.descriptionValues.size() == 2) {
@@ -8475,7 +8746,7 @@ int UIItemParamChangeDisplayWnd::SendMsg(UIWindow* sender, int message, std::int
     this->equippedParam = 0;
     this->equippedSecondParam = 0;
     {
-      ITEM_INFO equipped = this->FindEquippedItem(FindItemDescription(std::atoi(this->m_label.c_str())).descriptionFlags);
+      ITEM_INFO equipped = this->FindEquippedItem(FindItemDescription(std::atoi(this->m_itemId.c_str())).descriptionFlags);
       if (equipped.itemIndex > 0) {
         const ITEM_DESC& equippedDescription = FindItemDescription(std::atoi(equipped.itemId.c_str()));
         if (equippedDescription.descriptionValues.size() == 2) {
@@ -8522,30 +8793,30 @@ int UIJoinFriendAcceptWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
   }
   case UM_REPLAY_FRAMED_DATA: {
     const auto* packet = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, packet, sizeof(header));
     unsigned offset = 6;
-    if (REPLAY_CHUNK_JOIN_FRIEND_ACCEPT_BEGIN != header.type) {
+    if (REPLAY_CHUNK_JOIN_FRIEND_ACCEPT_BEGIN != header.id) {
       break;
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned>(b) > offset) {
       std::memcpy(&header, packet + offset, sizeof(header));
       offset += 6;
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_JOIN_FRIEND_ACCEPT_END:
         scanning = false;
         break;
       case REPLAY_CHUNK_JOIN_FRIEND_ACCEPT_TEXT: {
         char name[260];
         std::memset(name, 0, sizeof(name));
-        std::memcpy(name, packet + offset, header.length);
-        offset += header.length;
+        std::memcpy(name, packet + offset, header.bytes);
+        offset += header.bytes;
         this->SendMsg(nullptr, UM_SET_JOIN_FRIEND_MSG, 0, 0, reinterpret_cast<std::intptr_t>(name), 0);
         break;
       }
       default:
-        offset += header.length;
+        offset += header.bytes;
         break;
       }
     }
@@ -8608,9 +8879,10 @@ int UINotifyItemObtainWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
       this->m_message = text;
       this->m_itemId = "";
     } else {
-      this->m_itemId = reinterpret_cast<const char*>(c);
+      const char* itemId = reinterpret_cast<const char*>(c);
+      this->m_itemId = itemId;
       ITEM_INFO item;
-      item.itemId = reinterpret_cast<const char*>(c);
+      item.itemId = itemId;
       item.identified = this->m_identified;
       item.refiningLevel = 0;
       std::sprintf(text, LookupMessage(MSI_GET_ITEM), item.DisplayName(0).c_str(), amount);
@@ -8802,27 +9074,27 @@ int UIStarPlaceAcceptWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
   }
   case UM_REPLAY_FRAMED_DATA: {
     const auto* packet = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, packet, sizeof(header));
     unsigned offset = 6;
-    if (REPLAY_CHUNK_STAR_PLACE_ACCEPT_BEGIN != header.type) {
+    if (REPLAY_CHUNK_STAR_PLACE_ACCEPT_BEGIN != header.id) {
       break;
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned>(b) > offset) {
       std::memcpy(&header, packet + offset, sizeof(header));
       offset += 6;
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_STAR_PLACE_ACCEPT_END:
         scanning = false;
         break;
       case REPLAY_CHUNK_STAR_PLACE_ACCEPT_PLACE:
-        std::memcpy(&this->m_place, packet + offset, header.length);
-        offset += header.length;
+        std::memcpy(&this->m_place, packet + offset, header.bytes);
+        offset += header.bytes;
         this->SendMsg(nullptr, UM_SET_BABY_MSG, this->m_place, 0, 0, 0);
         break;
       default:
-        offset += header.length;
+        offset += header.bytes;
         break;
       }
     }
@@ -8895,9 +9167,9 @@ void UIPasswordWnd::OnCreate(int, int) {
     const int x = this->geometry.width - 55;
     const int y = this->geometry.height - 32;
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(x, y);
     button->SetId(ID_OK);
@@ -8923,7 +9195,7 @@ UIStatusWnd::UIStatusWnd()
 UIStatusWnd::~UIStatusWnd() = default;
 
 // INLINED
-static __forceinline void WriteShowTipsAtStartup(const int& enabled) {
+static inline void WriteShowTipsAtStartup(const int& enabled) {
   HKEY key;
   DWORD disposition = 0;
   if (RegCreateKeyExA(HKEY_LOCAL_MACHINE, g_subKey, 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &key, &disposition) == ERROR_SUCCESS) {
@@ -8934,7 +9206,7 @@ static __forceinline void WriteShowTipsAtStartup(const int& enabled) {
 
 // OFFSET: 0x0090B370
 // FUNCTION: fn_45759
-__forceinline void UITipOfTheDayWnd::SaveStartupPreference() const {
+inline void UITipOfTheDayWnd::SaveStartupPreference() const {
   WriteShowTipsAtStartup(this->m_showTipsAtStartup);
 }
 
@@ -8992,21 +9264,6 @@ int UITipOfTheDayWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, st
   }
 }
 
-// INLINED
-static __forceinline void RequestStatusPointUp(UIStatusWnd* window, CMode* mode, int index) {
-  if (g_session.m_statusPointCost[index] <= g_session.m_statusPoint) {
-    mode->SendMsg(MM_STATUS_CHANGE, 13 + index, 1, 0, 0);
-    window->SendMsg(window, UM_REFRESHBUTTON, 0, 0, 0, 0);
-  }
-}
-
-// INLINED
-static __forceinline void RequestTraitPointUp(CMode* mode, int index) {
-  if (g_session.GetTraitStat(231) > 0 && g_session.m_traitPoints[index] > 0) {
-    mode->SendMsg(MM_ADVANCED_STATUS_CHANGE, 219 + index, 1, 0, 0);
-  }
-}
-
 // OFFSET: 0x00905830
 // FUNCTION: fn_12383
 int UIStatusWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
@@ -9034,57 +9291,87 @@ int UIStatusWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
       g_windowMgr.CloseWindow(WID_STATUSWND);
       break;
     case ID_STR:
-      RequestStatusPointUp(this, mode, 0);
+      if (g_session.m_statusPointCost[0] <= g_session.m_statusPoint) {
+        mode->SendMsg(MM_STATUS_CHANGE, 13 + 0, 1, 0, 0);
+        this->SendMsg(this, UM_REFRESHBUTTON, 0, 0, 0, 0);
+      }
       break;
     case ID_AGI:
-      RequestStatusPointUp(this, mode, 1);
+      if (g_session.m_statusPointCost[1] <= g_session.m_statusPoint) {
+        mode->SendMsg(MM_STATUS_CHANGE, 13 + 1, 1, 0, 0);
+        this->SendMsg(this, UM_REFRESHBUTTON, 0, 0, 0, 0);
+      }
       break;
     case ID_VIT:
-      RequestStatusPointUp(this, mode, 2);
+      if (g_session.m_statusPointCost[2] <= g_session.m_statusPoint) {
+        mode->SendMsg(MM_STATUS_CHANGE, 13 + 2, 1, 0, 0);
+        this->SendMsg(this, UM_REFRESHBUTTON, 0, 0, 0, 0);
+      }
       break;
     case ID_INT:
-      RequestStatusPointUp(this, mode, 3);
+      if (g_session.m_statusPointCost[3] <= g_session.m_statusPoint) {
+        mode->SendMsg(MM_STATUS_CHANGE, 13 + 3, 1, 0, 0);
+        this->SendMsg(this, UM_REFRESHBUTTON, 0, 0, 0, 0);
+      }
       break;
     case ID_LUK:
-      RequestStatusPointUp(this, mode, 5);
+      if (g_session.m_statusPointCost[5] <= g_session.m_statusPoint) {
+        mode->SendMsg(MM_STATUS_CHANGE, 13 + 5, 1, 0, 0);
+        this->SendMsg(this, UM_REFRESHBUTTON, 0, 0, 0, 0);
+      }
       break;
     case ID_DEX:
-      RequestStatusPointUp(this, mode, 4);
+      if (g_session.m_statusPointCost[4] <= g_session.m_statusPoint) {
+        mode->SendMsg(MM_STATUS_CHANGE, 13 + 4, 1, 0, 0);
+        this->SendMsg(this, UM_REFRESHBUTTON, 0, 0, 0, 0);
+      }
       break;
     case ID_TOGGLE_STATUS_EXPAND: {
       if (this->m_extended == 1) {
         this->m_extended = 0;
         this->Resize(280, 141);
-        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_normal.bmp", 0, 0);
-        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_normal.bmp", 1, 0);
-        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_press.bmp", 2, 0);
+        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_normal.bmp", BUTTON_STATE_NORMAL, 0);
+        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_normal.bmp", BUTTON_STATE_HOVER, 0);
+        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_on_press.bmp", BUTTON_STATE_PRESSED, 0);
       } else {
         this->m_extended = 1;
         this->Resize(280, 241);
-        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_off_normal.bmp", 0, 0);
-        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_off_normal.bmp", 1, 0);
-        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_off_press.bmp", 2, 0);
+        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_off_normal.bmp", BUTTON_STATE_NORMAL, 0);
+        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_off_normal.bmp", BUTTON_STATE_HOVER, 0);
+        this->m_expandButton->SetBitmap("유저인터페이스\\statuswnd\\expand_off_press.bmp", BUTTON_STATE_PRESSED, 0);
       }
       this->m_expandedHeight = this->geometry.height;
       break;
     }
     case ID_POW:
-      RequestTraitPointUp(mode, 0);
+      if (g_session.GetTraitStat(231) > 0 && g_session.m_traitPoints[0] > 0) {
+        mode->SendMsg(MM_ADVANCED_STATUS_CHANGE, 219 + 0, 1, 0, 0);
+      }
       break;
     case ID_STA:
-      RequestTraitPointUp(mode, 1);
+      if (g_session.GetTraitStat(231) > 0 && g_session.m_traitPoints[1] > 0) {
+        mode->SendMsg(MM_ADVANCED_STATUS_CHANGE, 219 + 1, 1, 0, 0);
+      }
       break;
     case ID_WIS:
-      RequestTraitPointUp(mode, 2);
+      if (g_session.GetTraitStat(231) > 0 && g_session.m_traitPoints[2] > 0) {
+        mode->SendMsg(MM_ADVANCED_STATUS_CHANGE, 219 + 2, 1, 0, 0);
+      }
       break;
     case ID_SPL:
-      RequestTraitPointUp(mode, 3);
+      if (g_session.GetTraitStat(231) > 0 && g_session.m_traitPoints[3] > 0) {
+        mode->SendMsg(MM_ADVANCED_STATUS_CHANGE, 219 + 3, 1, 0, 0);
+      }
       break;
     case ID_CON:
-      RequestTraitPointUp(mode, 4);
+      if (g_session.GetTraitStat(231) > 0 && g_session.m_traitPoints[4] > 0) {
+        mode->SendMsg(MM_ADVANCED_STATUS_CHANGE, 219 + 4, 1, 0, 0);
+      }
       break;
     case ID_CRT:
-      RequestTraitPointUp(mode, 5);
+      if (g_session.GetTraitStat(231) > 0 && g_session.m_traitPoints[5] > 0) {
+        mode->SendMsg(MM_ADVANCED_STATUS_CHANGE, 219 + 5, 1, 0, 0);
+      }
       break;
     default:
       return 0;
@@ -9095,7 +9382,7 @@ int UIStatusWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
     if (!this->m_info->IsValid()) {
       this->m_info->Reset();
     }
-    this->SendMsg(nullptr, UM_RESIZE, 7, this->m_info->width, this->m_info->expandedHeight, 0);
+    this->SendMsg(nullptr, UM_RESIZE, RESIZE_BOTTOM_RIGHT, this->m_info->width, this->m_info->expandedHeight, 0);
     if (this->m_info->height != this->m_info->expandedHeight) {
       this->SendMsg(nullptr, UM_COMMAND, ID_MINI, 0, 0, 0);
     }
@@ -9108,17 +9395,19 @@ int UIStatusWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
     if (this->geometry.state == 0) {
       const int* statCosts = g_session.m_statusPointCost;
       int costs[6] = {statCosts[0], statCosts[1], statCosts[2], statCosts[3], statCosts[4], statCosts[5]};
-      for (int i = 0; i < 6; ++i) {
+      constexpr int statButtonCount = sizeof(this->m_statButtons) / sizeof(this->m_statButtons[0]);
+      for (int i = 0; i < statButtonCount; ++i) {
         if (costs[i] != 0 && g_session.m_statusPoint >= costs[i]) {
           this->m_statButtons[i]->Move(78, i * 16 + 24);
         } else {
           this->m_statButtons[i]->Move(-100, -100);
         }
       }
+      constexpr int extendedButtonCount = sizeof(this->m_extendedButtons) / sizeof(this->m_extendedButtons[0]);
       if (g_session.GetTraitStat(231) >= 1) {
         const std::int64_t* points = g_session.m_traitPoints;
         std::int64_t traitCosts[6] = {points[0], points[1], points[2], points[3], points[4], points[5]};
-        for (int i = 0; i < 6; ++i) {
+        for (int i = 0; i < extendedButtonCount; ++i) {
           if (0 != traitCosts[i]) {
             this->m_extendedButtons[i]->Move(78, i * 16 + 145);
           } else {
@@ -9126,7 +9415,7 @@ int UIStatusWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
           }
         }
       } else {
-        for (int i = 0; i < 6; ++i) {
+        for (int i = 0; i < extendedButtonCount; ++i) {
           this->m_extendedButtons[i]->Move(-100, -100);
         }
       }
@@ -9165,56 +9454,29 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
           g_windowMgr.CloseWindow(WID_STOREPASSWORDINPUTWND);
           break;
         }
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->passwordStage = PASSWORD_INPUT_CURRENT;
-        this->activeInputY = this->currentPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        this->SetInputStage(PASSWORD_INPUT_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
         this->Paint();
         break;
 
       case PASSWORD_INPUT_CHANGE_CURRENT:
         if (std::strlen(this->currentPassword) < 9 && std::strlen(this->currentPassword) > 3) {
-          this->passwordStage = PASSWORD_INPUT_NEW;
-          this->activeInputY = this->newPasswordY;
-          this->inputDigitCount = 0;
-          this->maskTextX = 0;
-          std::memset(this->newPassword, 0, sizeof(this->newPassword));
-          std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+          this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, false, true, true);
           this->FillRegion(111, 79, 98, 14, 0xFFFFFF);
           break;
         }
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->passwordStage = PASSWORD_INPUT_CHANGE_CURRENT;
-        this->activeInputY = this->currentPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        this->SetInputStage(PASSWORD_INPUT_CHANGE_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
         this->Paint();
         break;
 
       case PASSWORD_INPUT_NEW:
         if (std::strlen(this->newPassword) < 9 && std::strlen(this->newPassword) > 3) {
-          this->activeInputY = this->confirmPasswordY;
-          this->passwordStage = PASSWORD_INPUT_CONFIRM;
-          this->inputDigitCount = 0;
-          this->maskTextX = 0;
-          std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+          this->SetInputStage(PASSWORD_INPUT_CONFIRM, this->confirmPasswordY, 0, 0, false, false, true);
           this->FillRegion(111, 118, 98, 14, 0xFFFFFF);
         } else {
-          g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
-          this->activeInputY = this->newPasswordY;
-          this->passwordStage = PASSWORD_INPUT_NEW;
-          this->inputDigitCount = 0;
-          this->maskTextX = 0;
-          std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-          std::memset(this->newPassword, 0, sizeof(this->newPassword));
-          std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+          g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+          this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, true, true, true);
           this->FillRegion(111, 79, 98, 14, 0xFFFFFF);
         }
         break;
@@ -9233,26 +9495,15 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
             mode->SendMsg(MM_STORE_PASSWORD, password, g_session.m_storePasswordMode, newPassword, 0);
             g_windowMgr.CloseWindow(WID_STOREPASSWORDINPUTWND);
           } else {
-            g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_MISMATCH), 0, true, false, 0, "메시지", 280, 120, 0);
-            this->passwordStage = PASSWORD_INPUT_NEW;
-            this->activeInputY = this->newPasswordY;
-            this->inputDigitCount = 0;
-            this->maskTextX = 0;
-            std::memset(this->newPassword, 0, sizeof(this->newPassword));
-            std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+            g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_MISMATCH), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+            this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, false, true, true);
             this->FillRegion(111, 79, 98, 14, 0xFFFFFF);
             this->FillRegion(110, 117, 100, 16, 0xFAE6C8);
           }
           break;
         }
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->passwordStage = PASSWORD_INPUT_CONFIRM;
-        this->activeInputY = this->confirmPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        this->SetInputStage(PASSWORD_INPUT_CONFIRM, this->confirmPasswordY, 0, 0, true, true, true);
         this->FillRegion(111, 118, 98, 14, 0xFFFFFF);
         break;
       }
@@ -9261,19 +9512,13 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
     case ID_CHANGE_STORE_PASSWORD:
       g_session.m_storePasswordMode = STORE_PASSWORD_MODE_CHANGE;
       this->isChangingPassword = 1;
-      this->passwordStage = PASSWORD_INPUT_CHANGE_CURRENT;
-      this->activeInputY = this->currentPasswordY;
-      this->inputDigitCount = 0;
-      this->maskTextX = 0;
-      std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-      std::memset(this->newPassword, 0, sizeof(this->newPassword));
-      std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+      this->SetInputStage(PASSWORD_INPUT_CHANGE_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
       this->Paint();
       break;
 
     case ID_STORE_PASSWORD_NUM1:
       if (++this->inputDigitCount > 8) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -9297,7 +9542,7 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     case ID_STORE_PASSWORD_NUM0:
       if (++this->inputDigitCount > 8) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -9318,7 +9563,7 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM2:
       if (++this->inputDigitCount > 8) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -9339,7 +9584,7 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM3:
       if (++this->inputDigitCount > 8) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -9360,7 +9605,7 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM4:
       if (++this->inputDigitCount > 8) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -9381,7 +9626,7 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM5:
       if (++this->inputDigitCount > 8) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -9402,7 +9647,7 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM6:
       if (++this->inputDigitCount > 8) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -9423,7 +9668,7 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM7:
       if (++this->inputDigitCount > 8) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -9444,7 +9689,7 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM8:
       if (++this->inputDigitCount > 8) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -9465,7 +9710,7 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM9:
       if (++this->inputDigitCount > 8) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_8), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -9486,29 +9731,11 @@ int UIStorePasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM_RESET:
       if (this->passwordStage == PASSWORD_INPUT_CURRENT) {
-        this->passwordStage = PASSWORD_INPUT_CURRENT;
-        this->activeInputY = this->currentPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        this->SetInputStage(PASSWORD_INPUT_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
       } else if (g_session.m_passwordInputAlternate) {
-        this->passwordStage = PASSWORD_INPUT_NEW;
-        this->activeInputY = this->newPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, true, true, true);
       } else {
-        this->passwordStage = PASSWORD_INPUT_CHANGE_CURRENT;
-        this->activeInputY = this->currentPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        this->SetInputStage(PASSWORD_INPUT_CHANGE_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
       }
       this->Paint();
       break;
@@ -9553,29 +9780,7 @@ void UICardItemIllustWnd::Paint() {
 // FUNCTION: fn_12198
 void UISelectCartWnd::OnCreate(int, int) {
   this->AddCloseButton("", 0);
-
-  const int level = g_session.m_level;
-  this->cartTypes.clear();
-  const int levels[] = {0, 40, 65, 80, 90, 100, 110, 120, 130};
-  for (int i = 0; i < 9; ++i) {
-    if (level <= levels[i]) {
-      break;
-    }
-    this->cartTypes.push_back(i + CART_TYPE_HANDCART);
-  }
-  if (level > 100) {
-    this->cartTypes.push_back(CART_TYPE_MAGIC);
-  }
-
-  int index = 0;
-  for (std::vector<int>::iterator cart = this->cartTypes.begin(); cart != this->cartTypes.end(); ++cart, ++index) {
-    this->AddCart(index, *cart);
-  }
-
-  const int count = static_cast<int>(this->cartTypes.size());
-  if (count != 0) {
-    this->Resize(this->geometry.width, ((count - 1) / 5 + 1) * 98);
-  }
+  this->RefreshCartTypes();
 }
 
 // OFFSET: 0x00904810
@@ -9583,33 +9788,15 @@ void UISelectCartWnd::OnCreate(int, int) {
 int UISelectCartWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
   switch (message) {
   case UM_SETINFO: {
-    this->DeleteChildren();
-    this->AddCloseButton("", 0);
-    this->cartTypes.clear();
-    this->selectionContext = static_cast<int>(c);
-    const char* types = reinterpret_cast<const char*>(a);
-    for (int i = 0; i < b; ++i) {
-      const int type = types[i];
-      this->cartTypes.push_back(type);
-    }
-    int index = 0;
-    for (std::vector<int>::iterator cart = this->cartTypes.begin(); cart != this->cartTypes.end(); ++cart, ++index) {
-      this->AddCart(index, *cart);
-    }
-    if (b != 0) {
-      this->Resize(this->geometry.width, ((static_cast<int>(b) - 1) / 5 + 1) * 98);
-    }
+    this->SetCartTypes(reinterpret_cast<const char*>(a), static_cast<int>(b), static_cast<int>(c));
     break;
   }
   case UM_COMMAND:
-    if (a != ID_CLOSE) {
-      const int type = static_cast<int>(a) - 9000;
-      if (std::find(this->cartTypes.begin(), this->cartTypes.end(), type) == this->cartTypes.end()) {
-        return 0;
-      }
-      g_modeMgr.GetGameMode()->SendMsg(MM_SELECT_CART, type, this->selectionContext, 0, 0);
+    if (a == ID_CLOSE) {
+      g_windowMgr.CloseWindow(WID_SELECTCARTWND);
+    } else {
+      this->SelectCart(static_cast<int>(a));
     }
-    g_windowMgr.CloseWindow(WID_SELECTCARTWND);
     break;
   }
   return 0;
@@ -9621,7 +9808,6 @@ template <class Record> inline void AppendReplayRecord(std::vector<unsigned char
   records.insert(records.end(), record.begin(), record.end());
 }
 }
-
 
 // OFFSET: 0x008D3AB0
 // FUNCTION: fn_12104
@@ -9641,25 +9827,20 @@ std::vector<unsigned char> UIChooseSellBuyWnd::GetReplayData() {
   return records;
 }
 
-// INLINED
-template <class Window> static __forceinline void AppendAcceptanceReplayRecords(std::vector<unsigned char>& records, Window* window, std::uint16_t id, int message) {
-  AppendReplayRecord(records, MakeReplayTaggedRecord(id, nullptr, 0));
-
-  char text[260];
-  std::memset(text, 0, sizeof(text));
-  window->viewer->CopyText(text, 0);
-  std::string decoration("()");
-  decoration.append(LookupMessage(message));
-  AppendReplayRecord(records, BuildReplayTaggedRecord(id + 2, text + 1, window->viewer->TextLength() - decoration.size()));
-
-  AppendReplayRecord(records, MakeReplayTaggedRecord(id + 1, nullptr, 0));
-}
-
 // OFFSET: 0x008D4A40
 // FUNCTION: fn_12109
 std::vector<unsigned char> UIExchangeAcceptWnd::GetReplayData() {
   std::vector<unsigned char> records;
-  AppendAcceptanceReplayRecords(records, this, REPLAY_CHUNK_EXCHANGE_ACCEPT_BEGIN, MSI_SUGGEST_DEAL);
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_EXCHANGE_ACCEPT_BEGIN, nullptr, 0));
+
+  char text[260];
+  std::memset(text, 0, sizeof(text));
+  this->viewer->CopyText(text, 0);
+  std::string decoration("()");
+  decoration.append(LookupMessage(MSI_SUGGEST_DEAL));
+  AppendReplayRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_EXCHANGE_ACCEPT_BEGIN + 2, text + 1, this->viewer->TextLength() - decoration.size()));
+
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_EXCHANGE_ACCEPT_BEGIN + 1, nullptr, 0));
   return records;
 }
 
@@ -9667,7 +9848,16 @@ std::vector<unsigned char> UIExchangeAcceptWnd::GetReplayData() {
 // FUNCTION: fn_12105
 std::vector<unsigned char> UIBabyAcceptWnd::GetReplayData() {
   std::vector<unsigned char> records;
-  AppendAcceptanceReplayRecords(records, this, REPLAY_CHUNK_BABY_ACCEPT_BEGIN, MSI_SUGGEST_BABY);
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_BABY_ACCEPT_BEGIN, nullptr, 0));
+
+  char text[260];
+  std::memset(text, 0, sizeof(text));
+  this->viewer->CopyText(text, 0);
+  std::string decoration("()");
+  decoration.append(LookupMessage(MSI_SUGGEST_BABY));
+  AppendReplayRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_BABY_ACCEPT_BEGIN + 2, text + 1, this->viewer->TextLength() - decoration.size()));
+
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_BABY_ACCEPT_BEGIN + 1, nullptr, 0));
   return records;
 }
 
@@ -9675,7 +9865,16 @@ std::vector<unsigned char> UIBabyAcceptWnd::GetReplayData() {
 // FUNCTION: fn_12113
 std::vector<unsigned char> UIJoinFriendAcceptWnd::GetReplayData() {
   std::vector<unsigned char> records;
-  AppendAcceptanceReplayRecords(records, this, REPLAY_CHUNK_JOIN_FRIEND_ACCEPT_BEGIN, MSI_SUGGEST_JOIN_FRIEND);
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_JOIN_FRIEND_ACCEPT_BEGIN, nullptr, 0));
+
+  char text[260];
+  std::memset(text, 0, sizeof(text));
+  this->viewer->CopyText(text, 0);
+  std::string decoration("()");
+  decoration.append(LookupMessage(MSI_SUGGEST_JOIN_FRIEND));
+  AppendReplayRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_JOIN_FRIEND_ACCEPT_BEGIN + 2, text + 1, this->viewer->TextLength() - decoration.size()));
+
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_JOIN_FRIEND_ACCEPT_BEGIN + 1, nullptr, 0));
   return records;
 }
 
@@ -9683,7 +9882,16 @@ std::vector<unsigned char> UIJoinFriendAcceptWnd::GetReplayData() {
 // FUNCTION: fn_12114
 std::vector<unsigned char> UIJoinGuildAcceptWnd::GetReplayData() {
   std::vector<unsigned char> records;
-  AppendAcceptanceReplayRecords(records, this, REPLAY_CHUNK_JOIN_GUILD_ACCEPT_BEGIN, MSI_SUGGEST_JOIN_GUILD);
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_JOIN_GUILD_ACCEPT_BEGIN, nullptr, 0));
+
+  char text[260];
+  std::memset(text, 0, sizeof(text));
+  this->viewer->CopyText(text, 0);
+  std::string decoration("()");
+  decoration.append(LookupMessage(MSI_SUGGEST_JOIN_GUILD));
+  AppendReplayRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_JOIN_GUILD_ACCEPT_BEGIN + 2, text + 1, this->viewer->TextLength() - decoration.size()));
+
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_JOIN_GUILD_ACCEPT_BEGIN + 1, nullptr, 0));
   return records;
 }
 
@@ -9691,7 +9899,16 @@ std::vector<unsigned char> UIJoinGuildAcceptWnd::GetReplayData() {
 // FUNCTION: fn_12115
 std::vector<unsigned char> UIJoinPartyAcceptWnd::GetReplayData() {
   std::vector<unsigned char> records;
-  AppendAcceptanceReplayRecords(records, this, REPLAY_CHUNK_JOIN_PARTY_ACCEPT_BEGIN, MSI_SUGGEST_JOIN_PARTY);
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_JOIN_PARTY_ACCEPT_BEGIN, nullptr, 0));
+
+  char text[260];
+  std::memset(text, 0, sizeof(text));
+  this->viewer->CopyText(text, 0);
+  std::string decoration("()");
+  decoration.append(LookupMessage(MSI_SUGGEST_JOIN_PARTY));
+  AppendReplayRecord(records, BuildReplayTaggedRecord(REPLAY_CHUNK_JOIN_PARTY_ACCEPT_BEGIN + 2, text + 1, this->viewer->TextLength() - decoration.size()));
+
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_JOIN_PARTY_ACCEPT_BEGIN + 1, nullptr, 0));
   return records;
 }
 
@@ -9721,31 +9938,33 @@ std::vector<unsigned char> UIChooseWnd::GetReplayData() {
   return records;
 }
 
-// INLINED
-static __forceinline void AppendItemListReplayRecords(std::vector<unsigned char>& records, const std::list<ITEM_INFO>& items, std::uint16_t id, std::int16_t packetId) {
-  AppendReplayRecord(records, MakeReplayTaggedRecord(id, nullptr, 0));
+struct ReplayItemListHeader {
+  /* 0000 */ std::int16_t packetId;
+  /* 0002 */ std::int16_t length;
+};
 
-  std::vector<unsigned char> packet(items.size() * 2 + 4, 0);
-  std::int16_t* fields = reinterpret_cast<std::int16_t*>(packet.data());
-  fields[0] = packetId;
-  fields[1] = static_cast<std::int16_t>(packet.size());
-  std::int16_t* index = reinterpret_cast<std::int16_t*>(packet.data() + 4);
-  if (index) {
-    const std::list<ITEM_INFO>::const_iterator end = items.end();
-    for (std::list<ITEM_INFO>::const_iterator item = items.begin(); item != end; ++item) {
-      *index++ = static_cast<std::int16_t>(item->itemIndex);
-    }
-  }
-  AppendReplayRecord(records, MakeFramedMessage(id + 3, packet));
-
-  AppendReplayRecord(records, MakeReplayTaggedRecord(id + 1, nullptr, 0));
-}
+static_assert(sizeof(ReplayItemListHeader) == 4);
 
 // OFFSET: 0x008D59B0
 // FUNCTION: fn_12112
 std::vector<unsigned char> UIItemIdentifyWnd::GetReplayData() {
   std::vector<unsigned char> records;
-  AppendItemListReplayRecords(records, this->m_items, REPLAY_CHUNK_ITEM_IDENTIFY_BEGIN, 0x177);
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_ITEM_IDENTIFY_BEGIN, nullptr, 0));
+
+  std::vector<unsigned char> packet(this->m_items.size() * sizeof(std::int16_t) + sizeof(ReplayItemListHeader), 0);
+  ReplayItemListHeader* header = reinterpret_cast<ReplayItemListHeader*>(packet.data());
+  header->packetId = 0x177;
+  header->length = static_cast<std::int16_t>(packet.size());
+  std::int16_t* index = reinterpret_cast<std::int16_t*>(packet.data() + sizeof(ReplayItemListHeader));
+  if (index) {
+    const std::list<ITEM_INFO>::const_iterator end = this->m_items.end();
+    for (std::list<ITEM_INFO>::const_iterator item = this->m_items.begin(); item != end; ++item) {
+      *index++ = static_cast<std::int16_t>(item->itemIndex);
+    }
+  }
+  AppendReplayRecord(records, MakeFramedMessage(REPLAY_CHUNK_ITEM_IDENTIFY_BEGIN + 3, packet));
+
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_ITEM_IDENTIFY_BEGIN + 1, nullptr, 0));
   return records;
 }
 
@@ -9753,7 +9972,22 @@ std::vector<unsigned char> UIItemIdentifyWnd::GetReplayData() {
 // FUNCTION: fn_12111
 std::vector<unsigned char> UIItemCompositionWnd::GetReplayData() {
   std::vector<unsigned char> records;
-  AppendItemListReplayRecords(records, this->m_items, REPLAY_CHUNK_ITEM_COMPOSITION_BEGIN, 0x17B);
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_ITEM_COMPOSITION_BEGIN, nullptr, 0));
+
+  std::vector<unsigned char> packet(this->m_items.size() * sizeof(std::int16_t) + sizeof(ReplayItemListHeader), 0);
+  ReplayItemListHeader* header = reinterpret_cast<ReplayItemListHeader*>(packet.data());
+  header->packetId = 0x17B;
+  header->length = static_cast<std::int16_t>(packet.size());
+  std::int16_t* index = reinterpret_cast<std::int16_t*>(packet.data() + sizeof(ReplayItemListHeader));
+  if (index) {
+    const std::list<ITEM_INFO>::const_iterator end = this->m_items.end();
+    for (std::list<ITEM_INFO>::const_iterator item = this->m_items.begin(); item != end; ++item) {
+      *index++ = static_cast<std::int16_t>(item->itemIndex);
+    }
+  }
+  AppendReplayRecord(records, MakeFramedMessage(REPLAY_CHUNK_ITEM_COMPOSITION_BEGIN + 3, packet));
+
+  AppendReplayRecord(records, MakeReplayTaggedRecord(REPLAY_CHUNK_ITEM_COMPOSITION_BEGIN + 1, nullptr, 0));
   return records;
 }
 
@@ -9773,20 +10007,12 @@ std::vector<unsigned char> UIMakingArrowListWnd::GetReplayData() {
   return records;
 }
 
-// OFFSET: 0x008EF5D0
-// FUNCTION: fn_12234
-void UINotifyItemObtainWnd::Paint() {
-  this->DrawBorder(0, 0, 0, 0);
-  if (this->m_itemId.size() != 0) {
-    this->DrawItemIconFromId(13, 5, this->m_itemId.c_str(), this->m_identified);
-  }
-
-  const int kind = this->m_kind;
-  ITEM_INFO* item = &this->m_item;
-  const int width = this->geometry.width - 49;
+// OFFSET: 0x008D1220
+// FUNCTION: fn_49242
+int UINotifyItemObtainWnd::DrawObtainedItemName(int x, int y, int width, ITEM_INFO* item, std::uint32_t color, int unused, int lineHeight) {
   char text[256];
-  char* highlight = nullptr;
   char* cursor = text;
+  char* highlight = nullptr;
   std::vector<const char*> breaks;
   int remaining = sizeof(text);
   int highlightColor;
@@ -9799,7 +10025,19 @@ void UINotifyItemObtainWnd::Paint() {
     breaks.push_back(cursor);
   }
 
-  this->DrawItemNameSegments(kind == ITEM_OBTAIN_NOTICE_ITEM ? 41 : 13, 10, width, breaks, text, highlight, highlightColor, 0, 0, 12);
+  return this->DrawItemNameSegments(x, y, width, breaks, text, highlight, highlightColor, color, unused, lineHeight);
+}
+
+// OFFSET: 0x008EF5D0
+// FUNCTION: fn_12234
+void UINotifyItemObtainWnd::Paint() {
+  this->DrawBorder(0, 0, 0, 0);
+  if (this->m_itemId.size() != 0) {
+    this->DrawItemIconFromId(13, 5, this->m_itemId.c_str(), this->m_identified);
+  }
+
+  const int kind = this->m_kind;
+  this->DrawObtainedItemName(kind == ITEM_OBTAIN_NOTICE_ITEM ? 41 : 13, 10, this->geometry.width - 49, &this->m_item, 0, 0, 12);
 }
 
 // OFFSET: 0x008EB010
@@ -9809,7 +10047,7 @@ void UIWhisperWnd::OnCreate(int, int) {
 
   this->m_resizer = new UIResizer();
   this->m_resizer->SetSize(16, 16);
-  this->m_resizer->SetDirection(7);
+  this->m_resizer->SetDirection(RESIZE_BOTTOM_RIGHT);
   this->m_resizer->SetBitmapName("유저인터페이스\\btn_resize.bmp");
   this->m_resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
   this->m_resizer->SetColors(0xFFFF00FF, 0xFFFF00FF);
@@ -9839,6 +10077,17 @@ void UIWhisperWnd::OnCreate(int, int) {
   this->AddChild(this->m_chatHistory);
 
   this->m_closeButton = this->AddCloseButton("/q", 0);
+}
+
+// OFFSET: 0x008F69C0
+// FUNCTION: fn_51063
+void UISelectCartWnd::SelectCart(int id) {
+  const int type = id - 9000;
+  if (std::find(this->cartTypes.begin(), this->cartTypes.end(), type) == this->cartTypes.end()) {
+    return;
+  }
+  g_modeMgr.GetGameMode()->SendMsg(MM_SELECT_CART, type, this->identity, 0, 0);
+  g_windowMgr.CloseWindow(WID_SELECTCARTWND);
 }
 
 // OFFSET: 0x008F6A30
@@ -9963,9 +10212,9 @@ void UInCashWnd::Paint() {
   int length = std::sprintf(text, "%d / %d", this->m_page, this->m_pageCount);
   this->DrawRightAlignedText(270, this->geometry.height - 55, text, length, 0, 12, 0, 0);
 
-  length = std::sprintf(text, LookupMessage(MSI_NC_FREECASH), FormatGroupedInteger(this->m_cashBalance, number, sizeof(number)));
+  length = std::sprintf(text, LookupMessage(MSI_NC_FREECASH), FormatGroupedInteger(this->m_pointBalance, number, sizeof(number)));
   this->DrawShadowedText(74, this->geometry.height - 36, text, length, 0, 0xFFFFFF, 0, 12, 0);
-  length = std::sprintf(text, LookupMessage(MSI_NC_CASH), FormatGroupedInteger(this->m_pointBalance, number, sizeof(number)));
+  length = std::sprintf(text, LookupMessage(MSI_NC_CASH), FormatGroupedInteger(this->m_cashBalance, number, sizeof(number)));
   this->DrawShadowedText(74, this->geometry.height - 17, text, length, 0, 0xFFFFFF, 0, 12, 0);
 
   this->DrawTextAt(260, this->geometry.height - 36, LookupMessage(MSI_USE_FREE_POINT), 0, 0, 12, 0, 0, 0);
@@ -9996,15 +10245,15 @@ void UIExchangeWnd::OnProcess() {
   char text[24];
   std::sprintf(text, "%s ", this->zenyEdit->Text());
   if (!g_session.IsNumberWithCommas(text)) {
-    g_windowMgr.Confirm(LookupMessage(MSI_CAN_INPUT_NUMBER_ONLY), 0, true, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_CAN_INPUT_NUMBER_ONLY), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
     this->zenyEdit->SetText(this->m_moneyText.c_str());
     g_windowMgr.SetFocus(this->zenyEdit);
     return;
   }
 
-  std::int64_t money = std::max<std::int64_t>(_atoi64(text), 0);
+  std::int64_t money = MaxInt64(_atoi64(text), 0);
   if (money > 1000000000) {
-    if (g_windowMgr.Confirm(LookupMessage(MSI_OVERPRICE_MAX), 2, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+    if (g_windowMgr.Confirm(LookupMessage(MSI_OVERPRICE_MAX), MESSAGE_BOX_YES_NO, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
       FormatGroupedInteger(1000000000LL, text, sizeof(text));
       this->zenyEdit->SetText(text);
       money = 1000000000;
@@ -10041,7 +10290,7 @@ void UIItemCollectionWnd::ShowComparisonCardInfo(int index) {
 
   ITEM_INFO card;
   card.identified = 1;
-  card.itemType = 6;
+  card.itemType = TYPE_CARD;
   card.refiningLevel = 0;
   card.SetItemId(this->m_item.cards[index]);
   UIWindow* window = g_windowMgr.EnsureWindow(WID_COMBINEDCARDITEMCOLLECTION_COMPARISONWND);
@@ -10086,7 +10335,10 @@ void UIItemCollectionWnd::Paint() {
     if (this->m_item.identified == 1 && this->m_optionCount > 0) {
       for (std::map<int, std::list<std::string>>::iterator card = this->m_cardTexts.begin(); card != this->m_cardTexts.end(); card++) {
         const int boxHeight = static_cast<int>(card->second.size()) * 15 + 14;
-        this->DrawSkinBox(this->m_kind != WID_ITEMCOLLECTION_COMPARISONWND ? "유저인터페이스\\sysbox_" : "유저인터페이스\\basic_interface\\sysbox_comparison_", 0, bottom + offset, this->geometry.width, boxHeight, true);
+        this->DrawSkinBox(
+          this->m_kind != WID_ITEMCOLLECTION_COMPARISONWND ? "유저인터페이스\\sysbox_" : "유저인터페이스\\basic_interface\\sysbox_comparison_", 0,
+          bottom + offset, this->geometry.width, boxHeight, true
+        );
         offset += 8;
         for (std::list<std::string>::iterator line = card->second.begin();;) {
           if (*line == LookupMessage(MSI_NEW_RANDOM_OPTION)) {
@@ -10111,13 +10363,14 @@ void UIItemCollectionWnd::Paint() {
       const int y = top + 2;
       int slot = 0;
       for (int x = 4; x < 104; x += 25, ++slot) {
-        const int card = static_cast<int>(this->m_item.cards[slot]);
+        const int card = this->m_item.cards[slot];
         if (card > 0) {
           this->DrawItemIconFromId(x, y, FormatOwnedString("%d", card).c_str(), 0);
         } else {
           CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\empty_card_slot.bmp")));
           if (this->m_kind == WID_ITEMCOLLECTION_COMPARISONWND) {
-            const char* name = slot >= this->m_item.SlotCount() ? "유저인터페이스\\basic_interface\\comparison_disable_card_slot.bmp" : "유저인터페이스\\basic_interface\\comparison_empty_card_slot.bmp";
+            const char* name = slot >= this->m_item.SlotCount() ? "유저인터페이스\\basic_interface\\comparison_disable_card_slot.bmp"
+                                                                : "유저인터페이스\\basic_interface\\comparison_empty_card_slot.bmp";
             bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(name)));
           } else if (slot >= this->m_item.SlotCount()) {
             bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\disable_card_slot.bmp")));
@@ -10152,9 +10405,9 @@ void UIAutoMessageWnd::OnCreate(int, int) {
     const int x = this->geometry.width - 55;
     const int y = this->geometry.height - 32;
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(x, y);
     button->SetId(ID_OK);
@@ -10172,9 +10425,9 @@ void UInCash_CallWnd::OnCreate(int, int) {
   const std::string prefix("유저인터페이스\\basic_interface\\");
   for (int index = 0; index < 1; ++index) {
     auto* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[index] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[index] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[index] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[index] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[index] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[index] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(0, positions[index]);
     button->SetId(ids[index]);
@@ -10223,6 +10476,10 @@ UIItemCompositionWnd::UIItemCompositionWnd()
     : UIItemIdentifyWnd(), m_compositionPlacement(nullptr) {
 }
 
+// OFFSET: 0x008CAD70
+// FUNCTION: fn_51202
+UIItemCompositionWnd::~UIItemCompositionWnd() = default;
+
 // OFFSET: 0x008C90E0
 // FUNCTION: fn_11976
 UISpellListWnd::UISpellListWnd() : UIItemIdentifyWnd() {
@@ -10231,10 +10488,14 @@ UISpellListWnd::UISpellListWnd() : UIItemIdentifyWnd() {
 
 // OFFSET: 0x00900B10
 // FUNCTION: fn_12370
-int UIPetEggListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIPetEggListWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_ADDITEM: {
-    const ITEM_INFO item = g_session.LookupClientItemByIdentity(static_cast<std::uint32_t>(argument2));
+    const char* itemName = reinterpret_cast<const char*>(argument1);
+    const std::uint32_t identity = static_cast<std::uint32_t>(argument2);
+    const ITEM_INFO item = g_session.LookupClientItemByIdentity(identity);
     this->m_items.push_back(item);
     this->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
     return 0;
@@ -10252,7 +10513,7 @@ int UIPetEggListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
     } else if (message == UM_SCROLLVERTPAGEDOWN) {
       this->m_scroll = previous + this->m_rows - 1;
     } else {
-      this->m_scroll = previous + static_cast<int>(argument1);
+      this->m_scroll += static_cast<int>(argument1);
     }
     if (previous != this->m_scroll) {
       this->UpdateScroll();
@@ -10290,6 +10551,10 @@ int UIPetEggListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
 UIMakingArrowListWnd::UIMakingArrowListWnd()
     : UIItemIdentifyWnd() {
 }
+
+// OFFSET: 0x008CB090
+// FUNCTION: fn_51203
+UIMakingArrowListWnd::~UIMakingArrowListWnd() = default;
 
 // OFFSET: 0x008D4320
 // FUNCTION: fn_12107
@@ -10376,6 +10641,10 @@ void UILoadingWnd::OnCreate(int, int) {
 UIPetEggListWnd::UIPetEggListWnd()
     : UIItemIdentifyWnd() {
 }
+
+// OFFSET: 0x008CB650
+// FUNCTION: fn_51204
+UIPetEggListWnd::~UIPetEggListWnd() = default;
 
 // OFFSET: 0x008D1E80
 // FUNCTION: fn_12096
@@ -10474,7 +10743,7 @@ void UIItemCollectionWnd::OnRBtnDown(int x, int y) {
 
   ITEM_INFO card;
   card.identified = 1;
-  card.itemType = 6;
+  card.itemType = TYPE_CARD;
   card.refiningLevel = 0;
   card.SetItemId(this->m_item.cards[index]);
   UIWindow* window = g_windowMgr.EnsureWindow(WID_COMBINEDCARDITEMCOLLECTIONWND);
@@ -10502,7 +10771,7 @@ void UIItemCollection_ComparisonWnd::OnRBtnDown(int x, int y) {
 
   ITEM_INFO card;
   card.identified = 1;
-  card.itemType = 6;
+  card.itemType = TYPE_CARD;
   card.refiningLevel = 0;
   card.SetItemId(this->m_item.cards[index]);
   UIWindow* window = g_windowMgr.EnsureWindow(WID_COMBINEDCARDITEMCOLLECTIONWND);
@@ -10547,7 +10816,7 @@ void UIEquipWnd::OnLBtnDown(int x, int y) {
       } else if (g_windowMgr.GetHoverWindow()->geometry.id == ID_WHISPER_EDIT) {
         static_cast<UIChatEditCtrl*>(g_windowMgr.GetHoverWindow())->InsertItemLink(item);
       } else if (g_windowMgr.GetHoverWindow()->geometry.id == ID_CHAT_EDIT) {
-        static_cast<UIChatEditCtrl*>(ChatWindow()->m_chatEdit)->InsertItemLink(item);
+        ChatWindow()->m_chatEdit->InsertItemLink(item);
       } else if (g_windowMgr.GetHoverWindow()->geometry.id == ID_RODEX_COMPOSE_EDIT) {
         g_windowMgr.rodexComposeWnd->InsertItemTag(item);
       } else if (g_windowMgr.GetHoverWindow()->geometry.id == ID_CHATROOM_EDIT) {
@@ -10565,11 +10834,11 @@ UInCashWnd::UInCashWnd() : UIItemBaseWnd() {
   this->m_selected = 0;
   this->m_pageCount = 0;
   this->m_page = 0;
-  this->m_selectedIndex = 0;
+  this->m_dragTab = 0;
   this->m_totalPrice = 0;
   this->m_firstOther = 0;
-  this->m_pointBalance = 0;
   this->m_cashBalance = 0;
+  this->m_pointBalance = 0;
   this->m_rowHeight = 106;
   this->m_listTop = 56;
   this->m_listHeight = 32;
@@ -10589,12 +10858,11 @@ void UInCashWnd::OnLBtnDblClk(int x, int y) {
 
   g_modeMgr.GetGameMode();
   this->m_selected = ~this->m_selected;
-  g_session.RemoveItem1720ByName(item);
+  g_session.RemovePurchaseItemByName(item);
   this->m_totalPrice -= item.realPrice * item.quantity;
   this->m_otherItems.erase(this->m_otherItems.begin(), this->m_otherItems.end());
 
-  const CSession& lists = g_session;
-  const int count = lists.GetNumPurchaseItems();
+  const int count = g_session.GetNumPurchaseItems();
   for (int index = 0; index < count; ++index) {
     ITEM_INFO other = g_session.GetPurchaseItemInfoBySequence(index);
     if (other.itemIndex > 0) {
@@ -10602,16 +10870,16 @@ void UInCashWnd::OnLBtnDblClk(int x, int y) {
     }
   }
 
-  if (lists.GetNumPurchaseItems() == 3) {
+  if (g_session.GetNumPurchaseItems() == 3) {
     this->m_firstOther = 0;
     this->m_otherScroll->SetPosition(0);
     this->m_otherScroll->SetRange(4, 4, 4);
     this->m_otherScroll->Invalidate();
     this->m_otherScroll->Show(WINDOW_HIDDEN);
-  } else if (lists.GetNumPurchaseItems() > 3 && lists.GetNumPurchaseItems() < 7) {
-    this->m_otherScroll->SetRange(4, 4, lists.GetNumPurchaseItems() + 1);
-    if (this->m_firstOther > lists.GetNumPurchaseItems() - 3) {
-      const int lastIndex = lists.GetNumPurchaseItems() - 3;
+  } else if (g_session.GetNumPurchaseItems() > 3 && g_session.GetNumPurchaseItems() < 7) {
+    this->m_otherScroll->SetRange(4, 4, g_session.GetNumPurchaseItems() + 1);
+    if (this->m_firstOther > g_session.GetNumPurchaseItems() - 3) {
+      const int lastIndex = g_session.GetNumPurchaseItems() - 3;
       this->m_firstOther = lastIndex;
       this->m_otherScroll->SetPosition(lastIndex);
     }
@@ -10693,36 +10961,36 @@ int UIMakingArrowListWnd::SendMsg(UIWindow*, int message, std::intptr_t a, std::
   }
   case UM_REPLAY_FRAMED_DATA: {
     const unsigned char* records = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, records, sizeof(header));
     unsigned int position = sizeof(header);
-    if (REPLAY_CHUNK_MAKING_ARROW_LIST_BEGIN != header.type) {
+    if (REPLAY_CHUNK_MAKING_ARROW_LIST_BEGIN != header.id) {
       break;
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned int>(b) > position) {
       std::memcpy(&header, records + position, sizeof(header));
       position += sizeof(header);
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_MAKING_ARROW_LIST_END:
         scanning = false;
         break;
       case REPLAY_CHUNK_MAKING_ARROW_LIST_LIST_TYPE: {
         int value = 0;
-        std::memcpy(&value, records + position, header.length);
-        position += header.length;
+        std::memcpy(&value, records + position, header.bytes);
+        position += header.bytes;
         this->SendMsg(nullptr, UM_SETINFO, static_cast<std::int16_t>(value), 0, 0, 0);
         break;
       }
       case REPLAY_CHUNK_MAKING_ARROW_LIST_ITEM: {
         int value = 0;
-        std::memcpy(&value, records + position, header.length);
-        position += header.length;
+        std::memcpy(&value, records + position, header.bytes);
+        position += header.bytes;
         this->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(&value), 0, 0, 0);
         break;
       }
       default:
-        position += header.length;
+        position += header.bytes;
         break;
       }
     }
@@ -10734,7 +11002,7 @@ int UIMakingArrowListWnd::SendMsg(UIWindow*, int message, std::intptr_t a, std::
 
 // OFFSET: 0x008F6050
 // FUNCTION: fn_45761
-__forceinline void UITipboxWnd::AdvanceDots() {
+inline void UITipboxWnd::AdvanceDots() {
   if (this->m_frameTime - this->m_buildTime >= 300) {
     this->m_buildTime = timeGetTime();
     for (std::size_t index = 0; index < this->m_dots.size(); ++index) {
@@ -10749,6 +11017,14 @@ __forceinline void UITipboxWnd::AdvanceDots() {
       }
     }
   }
+}
+
+// OFFSET: 0x008CEBD0
+// FUNCTION: fn_51064
+void UITipboxWnd::ProcessAnimations() {
+  this->AdvanceDots();
+  this->UpdateAnimations();
+  this->m_frameTime = timeGetTime();
 }
 
 // OFFSET: 0x008F50E0
@@ -10769,9 +11045,7 @@ void UITipboxWnd::OnProcess() {
   if (g_itemTagOwner->HasImages() == true) {
     this->Invalidate();
   }
-  this->AdvanceDots();
-  this->UpdateAnimations();
-  this->m_frameTime = timeGetTime();
+  this->ProcessAnimations();
 }
 
 // OFFSET: 0x008F8A40
@@ -10820,30 +11094,30 @@ int UIChooseWarpWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std
     break;
   case UM_REPLAY_FRAMED_DATA: {
     const unsigned char* records = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, records, sizeof(header));
     unsigned int position = sizeof(header);
-    if (REPLAY_CHUNK_CHOOSE_WARP_BEGIN != header.type) {
+    if (REPLAY_CHUNK_CHOOSE_WARP_BEGIN != header.id) {
       break;
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned int>(b) > position) {
       std::memcpy(&header, records + position, sizeof(header));
       position += sizeof(header);
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_CHOOSE_WARP_END:
         this->SendMsg(nullptr, UM_SETCHOOSE, reinterpret_cast<std::intptr_t>("cancel"), 0, 0, 0);
         scanning = false;
         break;
       case REPLAY_CHUNK_CHOOSE_WARP_CHOICE: {
         char text[260] = {};
-        std::memcpy(text, records + position, header.length);
-        position += header.length;
+        std::memcpy(text, records + position, header.bytes);
+        position += header.bytes;
         this->SendMsg(nullptr, UM_SETCHOOSE, reinterpret_cast<std::intptr_t>(text), 0, 0, 0);
         break;
       }
       default:
-        position += header.length;
+        position += header.bytes;
         break;
       }
     }
@@ -10864,7 +11138,7 @@ void UITipboxWnd::Paint() {
 
   this->DrawBitmap(0, 17, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\tipbox\\TipboxBG.bmp"))), false);
 
-  if (this->searchResults->geometry.visible == 1) {
+  if (this->IsSearchResultsVisible()) {
     const char* path = g_itemTagOwner->HasSearchResults() == true ? "유저인터페이스\\tipbox\\img_loading.bmp"
                                                                : "유저인터페이스\\tipbox\\img_NoSearchResults.bmp";
     auto* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
@@ -10922,11 +11196,12 @@ void UITipOfTheDayWnd::OnCreate(int width, int height) {
   int positions[3][2] = {{144, this->geometry.height - 24}, {189, this->geometry.height - 24}, {234, this->geometry.height - 24}};
   const char* tooltips[3] = {"", "", "/tip"};
 
-  for (int index = 0; index < 3; ++index) {
+  constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+  for (int index = 0; index < buttonCount; ++index) {
     UIBitmapButton* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(positions[index][0], positions[index][1]);
     button->SetId(ids[index]);
@@ -11016,9 +11291,9 @@ void UITipboxWnd::OnCreate(int width, int) {
   this->AddChild(this->m_pageTotalText);
 
   UIBitmapButton* searchButton = new UIBitmapButton();
-  searchButton->SetBitmap("유저인터페이스\\tipbox\\btn_searchbar_normal.bmp", 0, 0);
-  searchButton->SetBitmap("유저인터페이스\\tipbox\\btn_searchbar_over.bmp", 1, 0);
-  searchButton->SetBitmap("유저인터페이스\\tipbox\\btn_searchbar_press.bmp", 2, 0);
+  searchButton->SetBitmap("유저인터페이스\\tipbox\\btn_searchbar_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  searchButton->SetBitmap("유저인터페이스\\tipbox\\btn_searchbar_over.bmp", BUTTON_STATE_HOVER, 0);
+  searchButton->SetBitmap("유저인터페이스\\tipbox\\btn_searchbar_press.bmp", BUTTON_STATE_PRESSED, 0);
   searchButton->SetSize(searchButton->BitmapWidth(), searchButton->BitmapHeight());
   searchButton->Move(448, 21);
   searchButton->SetId(ID_FIND);
@@ -11033,9 +11308,9 @@ void UITipboxWnd::OnCreate(int width, int) {
   this->AddChild(checkBox);
 
   UIBmpTextButton* closeButton = new UIBmpTextButton();
-  closeButton->SetBitmap("유저인터페이스\\tipbox\\btn_close_normal.bmp", 0, 0);
-  closeButton->SetBitmap("유저인터페이스\\tipbox\\btn_close_over.bmp", 1, 0);
-  closeButton->SetBitmap("유저인터페이스\\tipbox\\btn_close_press.bmp", 2, 0);
+  closeButton->SetBitmap("유저인터페이스\\tipbox\\btn_close_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  closeButton->SetBitmap("유저인터페이스\\tipbox\\btn_close_over.bmp", BUTTON_STATE_HOVER, 0);
+  closeButton->SetBitmap("유저인터페이스\\tipbox\\btn_close_press.bmp", BUTTON_STATE_PRESSED, 0);
   closeButton->SetSize(closeButton->BitmapWidth(), closeButton->BitmapHeight());
   closeButton->SetText(LookupMessage(MSI_BOOK_CLOSE));
   closeButton->Move(415, 341);
@@ -11054,20 +11329,20 @@ void UITipboxWnd::OnCreate(int width, int) {
   this->AddChild(this->searchEdit);
 
   this->previousButton = new UIBitmapButton();
-  this->previousButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowL_on.bmp", 0, 0);
-  this->previousButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowL_on.bmp", 1, 0);
-  this->previousButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowL_on.bmp", 2, 0);
-  this->previousButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowL_off.bmp", 3, 0);
+  this->previousButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowL_on.bmp", BUTTON_STATE_NORMAL, 0);
+  this->previousButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowL_on.bmp", BUTTON_STATE_HOVER, 0);
+  this->previousButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowL_on.bmp", BUTTON_STATE_PRESSED, 0);
+  this->previousButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowL_off.bmp", BUTTON_STATE_DISABLED, 0);
   this->previousButton->SetSize(this->previousButton->BitmapWidth(), this->previousButton->BitmapHeight());
   this->previousButton->Move(415, 319);
   this->previousButton->SetId(ID_PREV);
   this->AddChild(this->previousButton);
 
   this->nextButton = new UIBitmapButton();
-  this->nextButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowR_on.bmp", 0, 0);
-  this->nextButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowR_on.bmp", 1, 0);
-  this->nextButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowR_on.bmp", 2, 0);
-  this->nextButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowR_off.bmp", 3, 0);
+  this->nextButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowR_on.bmp", BUTTON_STATE_NORMAL, 0);
+  this->nextButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowR_on.bmp", BUTTON_STATE_HOVER, 0);
+  this->nextButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowR_on.bmp", BUTTON_STATE_PRESSED, 0);
+  this->nextButton->SetBitmap("유저인터페이스\\tipbox\\bt_arrowR_off.bmp", BUTTON_STATE_DISABLED, 0);
   this->nextButton->SetSize(this->nextButton->BitmapWidth(), this->nextButton->BitmapHeight());
   this->nextButton->Move(462, 319);
   this->nextButton->SetId(ID_NEXT);
@@ -11083,10 +11358,10 @@ void UITipboxWnd::OnCreate(int width, int) {
   this->searchResults->Show(WINDOW_HIDDEN);
 
   this->tagButton = new UIBitmapButton();
-  this->tagButton->SetBitmap("유저인터페이스\\tipbox\\bt_tagcatch_normal.bmp", 0, 0);
-  this->tagButton->SetBitmap("유저인터페이스\\tipbox\\bt_tagcatch_mouseon.bmp", 1, 0);
-  this->tagButton->SetBitmap("유저인터페이스\\tipbox\\bt_tagcatch_pressed.bmp", 2, 0);
-  this->tagButton->SetBitmap("유저인터페이스\\tipbox\\bt_tagcatch_disabled.bmp", 3, 0);
+  this->tagButton->SetBitmap("유저인터페이스\\tipbox\\bt_tagcatch_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->tagButton->SetBitmap("유저인터페이스\\tipbox\\bt_tagcatch_mouseon.bmp", BUTTON_STATE_HOVER, 0);
+  this->tagButton->SetBitmap("유저인터페이스\\tipbox\\bt_tagcatch_pressed.bmp", BUTTON_STATE_PRESSED, 0);
+  this->tagButton->SetBitmap("유저인터페이스\\tipbox\\bt_tagcatch_disabled.bmp", BUTTON_STATE_DISABLED, 0);
   this->tagButton->SetSize(this->tagButton->BitmapWidth(), this->tagButton->BitmapHeight());
   this->tagButton->Move(450, 47);
   this->tagButton->SetId(ID_CATCH_TIP_TAG);
@@ -11120,16 +11395,18 @@ void UIStorePasswordInputWnd::Paint() {
 
   std::string prefix("유저인터페이스\\");
   {
-    const char* names[3][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}, {"btn_change", "btn_change_a", "btn_change_b"}};
+    const char* names[3][3] = {
+      {"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}, {"btn_change", "btn_change_a", "btn_change_b"}
+    };
     int ids[3] = {ID_OK, ID_CANCEL, ID_CHANGE_STORE_PASSWORD};
     int positions[3][2] = {{this->geometry.width - 91, 146}, {this->geometry.width - 46, 146}, {this->geometry.width - 210, 146}};
     const int count = g_session.m_passwordInputAlternate ? 2 : 3;
 
     for (int i = 0; i < count; ++i) {
       auto* button = new UIBitmapButton();
-      button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-      button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-      button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+      button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
       button->SetSize(button->BitmapWidth(), button->BitmapHeight());
       button->Move(positions[i][0], positions[i][1]);
       button->SetId(ids[i]);
@@ -11145,25 +11422,29 @@ void UIStorePasswordInputWnd::Paint() {
       {"btn_num7", "btn_num7_a", "btn_num7_b"}, {"btn_num8", "btn_num8_a", "btn_num8_b"}, {"btn_num9", "btn_num9_a", "btn_num9_b"},
       {"btn_num0", "btn_num0_a", "btn_num0_b"}, {"btn_numR", "btn_numR_a", "btn_numR_b"}
     };
-    int ids[11] = {ID_STORE_PASSWORD_NUM1, ID_STORE_PASSWORD_NUM2, ID_STORE_PASSWORD_NUM3, ID_STORE_PASSWORD_NUM4, ID_STORE_PASSWORD_NUM5, ID_STORE_PASSWORD_NUM6, ID_STORE_PASSWORD_NUM7, ID_STORE_PASSWORD_NUM8, ID_STORE_PASSWORD_NUM9, ID_STORE_PASSWORD_NUM0, ID_STORE_PASSWORD_NUM_RESET};
+    int ids[11] = {ID_STORE_PASSWORD_NUM1, ID_STORE_PASSWORD_NUM2, ID_STORE_PASSWORD_NUM3,     ID_STORE_PASSWORD_NUM4,
+                   ID_STORE_PASSWORD_NUM5, ID_STORE_PASSWORD_NUM6, ID_STORE_PASSWORD_NUM7,     ID_STORE_PASSWORD_NUM8,
+                   ID_STORE_PASSWORD_NUM9, ID_STORE_PASSWORD_NUM0, ID_STORE_PASSWORD_NUM_RESET};
     int positions[11][2] = {{10, 25}, {40, 25}, {70, 25}, {10, 55}, {40, 55}, {70, 55}, {10, 85}, {40, 85}, {70, 85}, {10, 115}, {40, 115}};
     int used[10];
-    for (int i = 0; i < 10; ++i) {
+    constexpr int digitCount = sizeof(used) / sizeof(used[0]);
+    for (int i = 0; i < digitCount; ++i) {
       used[i] = 0;
     }
     int placed = 0;
 
-    for (int i = 0; i < 11; ++i) {
+    constexpr int buttonCount = sizeof(names) / sizeof(names[0]);
+    for (int i = 0; i < buttonCount; ++i) {
       auto* button = new UIBitmapButton();
-      button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), 0, 0);
-      button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), 1, 0);
-      button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), 2, 0);
+      button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
       button->SetSize(button->BitmapWidth(), button->BitmapHeight());
-      if (i == 10) {
-        button->Move(positions[10][0], positions[10][1]);
+      if (i == digitCount) {
+        button->Move(positions[digitCount][0], positions[digitCount][1]);
       } else {
-        int slot = rand() % 10;
-        while (placed != 10) {
+        int slot = rand() % digitCount;
+        while (placed != digitCount) {
           if (used[slot] == 0) {
             used[slot] = 1;
             const auto& position = positions[slot];
@@ -11171,7 +11452,7 @@ void UIStorePasswordInputWnd::Paint() {
             ++placed;
             break;
           }
-          slot = rand() % 10;
+          slot = rand() % digitCount;
         }
       }
       button->SetId(ids[i]);
@@ -11217,40 +11498,42 @@ void UIStorePasswordInputWnd::Paint() {
 void UISecondPasswordInputWnd::ShuffleKeypad()
 {
   unsigned char digits[10];
-  for (int index = 0; index < 10; ++index)
+  constexpr int digitCount = sizeof(digits) / sizeof(digits[0]);
+  for (int index = 0; index < digitCount; ++index)
     digits[index] = static_cast<unsigned char>(index);
   std::mt19937 engine(std::random_device{}());
-  std::shuffle(digits, digits + 10, engine);
+  std::shuffle(digits, digits + digitCount, engine);
   const int positions[11][2] = {
     {219, 78}, {279, 78}, {339, 78}, {219, 138}, {279, 138}, {339, 138},
     {219, 198}, {279, 198}, {339, 198}, {219, 258}, {279, 258}
   };
-  for (int index = 0; index < 10; ++index)
+  for (int index = 0; index < digitCount; ++index)
     keypadButtons[index]->Move(positions[digits[index]][0], positions[digits[index]][1]);
   Invalidate();
 }
 
 namespace {
 #pragma pack(push, 1)
-struct SecondPasswordPacket {
+struct SecondPasswordHeader {
   /* 0000 */ std::int16_t packetType;
   /* 0002 */ std::int32_t accountId;
+};
+
+struct SecondPasswordPacket {
+  /* 0000 */ SecondPasswordHeader header;
   /* 0006 */ char password[4];
 };
 
 struct SecondPasswordChangePacket {
-  /* 0000 */ std::int16_t packetType;
-  /* 0002 */ std::int32_t accountId;
+  /* 0000 */ SecondPasswordHeader header;
   /* 0006 */ char password[4];
   /* 000A */ char newPassword[4];
 };
 #pragma pack(pop)
-}
 
-class UISecondPasswordEditWnd : public UISecondPasswordInputWnd {
-public:
-  int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
-};
+static_assert(sizeof(SecondPasswordPacket) == 10);
+static_assert(sizeof(SecondPasswordChangePacket) == 14);
+}
 
 // OFFSET: 0x00903230
 // FUNCTION: fn_12377
@@ -11261,24 +11544,18 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
       if (std::strlen(this->currentPassword) == static_cast<std::size_t>(this->passwordLength)) {
         std::atoi(this->currentPassword);
         SecondPasswordPacket packet;
-        packet.packetType = ID_CH_NOT_AVAILABLE_SECOND_PASSWD;
-        packet.accountId = g_session.m_passwordWndAccountId;
+        packet.header.packetType = ID_CH_NOT_AVAILABLE_SECOND_PASSWD;
+        packet.header.accountId = g_session.m_passwordWndAccountId;
         std::memcpy(packet.password, this->currentPassword, sizeof(packet.password));
-        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.header.packetType), &packet);
         this->DisableButtons();
         break;
       }
-      g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
-      this->passwordStage = PASSWORD_INPUT_CURRENT;
-      this->activeInputY = this->currentPasswordY;
-      this->inputDigitCount = 0;
-      this->maskTextX = 0;
-      std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-      std::memset(this->newPassword, 0, sizeof(this->newPassword));
-      std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+      g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+      this->SetInputStage(PASSWORD_INPUT_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
       break;
     case ID_CANCEL:
-      if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_TO_QUIT), 2, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+      if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_TO_QUIT), MESSAGE_BOX_YES_NO, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
         g_modeMgr.currentMode->SendMsg(MM_QUIT, 0, 0, 0, 0);
         g_windowMgr.Schedule(this);
       }
@@ -11289,23 +11566,17 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
       switch (this->passwordStage) {
       case PASSWORD_INPUT_CURRENT:
         if (std::strlen(this->currentPassword) == static_cast<std::size_t>(this->passwordLength)) {
-        std::atoi(this->currentPassword);
-        SecondPasswordPacket packet;
-        packet.packetType = ID_CH_SECOND_PASSWD_ACK;
-        packet.accountId = g_session.m_passwordWndAccountId;
-        std::memcpy(packet.password, this->currentPassword, sizeof(packet.password));
-        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
-        this->DisableButtons();
+          std::atoi(this->currentPassword);
+          SecondPasswordPacket packet;
+          packet.header.packetType = ID_CH_SECOND_PASSWD_ACK;
+          packet.header.accountId = g_session.m_passwordWndAccountId;
+          std::memcpy(packet.password, this->currentPassword, sizeof(packet.password));
+          GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.header.packetType), &packet);
+          this->DisableButtons();
           break;
         }
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->passwordStage = PASSWORD_INPUT_CURRENT;
-        this->activeInputY = this->currentPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        this->SetInputStage(PASSWORD_INPUT_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
         this->actionButtons[0]->Enable(0);
         this->actionButtons[3]->Enable(1);
         this->Invalidate();
@@ -11313,45 +11584,25 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
 
       case PASSWORD_INPUT_CHANGE_CURRENT:
         if (std::strlen(this->currentPassword) == static_cast<std::size_t>(this->passwordLength)) {
-          this->passwordStage = PASSWORD_INPUT_NEW;
-          this->activeInputY = this->newPasswordY;
-          this->inputDigitCount = 0;
-          this->maskTextX = 0;
-          std::memset(this->newPassword, 0, sizeof(this->newPassword));
-          std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+          this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, false, true, true);
           this->FillRegion(415, 128, 98, 14, 0xFFFFFF);
           break;
         }
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->activeInputY = this->currentPasswordY;
-        this->passwordStage = PASSWORD_INPUT_CHANGE_CURRENT;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        this->SetInputStage(PASSWORD_INPUT_CHANGE_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
         this->Invalidate();
         break;
 
       case PASSWORD_INPUT_NEW:
         if (std::strlen(this->newPassword) == static_cast<std::size_t>(this->passwordLength)) {
-          this->passwordStage = PASSWORD_INPUT_CONFIRM;
-          this->activeInputY = this->confirmPasswordY;
-          this->inputDigitCount = 0;
-          this->maskTextX = 0;
-          std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+          this->SetInputStage(PASSWORD_INPUT_CONFIRM, this->confirmPasswordY, 0, 0, false, false, true);
           this->FillRegion(415, 167, 98, 14, 0xFFFFFF);
           this->actionButtons[0]->Enable(1);
           this->actionButtons[3]->Enable(0);
           break;
         }
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->passwordStage = PASSWORD_INPUT_NEW;
-        this->activeInputY = this->newPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, false, true, true);
         this->FillRegion(415, 128, 98, 14, 0xFFFFFF);
         this->Invalidate();
         break;
@@ -11362,20 +11613,15 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
             std::atoi(this->currentPassword);
             std::atoi(this->confirmPassword);
             SecondPasswordChangePacket packet;
-            packet.packetType = ID_CH_EDIT_SECOND_PASSWD;
-            packet.accountId = g_session.m_passwordWndAccountId;
+            packet.header.packetType = ID_CH_EDIT_SECOND_PASSWD;
+            packet.header.accountId = g_session.m_passwordWndAccountId;
             std::memcpy(packet.password, this->currentPassword, sizeof(packet.password));
             std::memcpy(packet.newPassword, this->confirmPassword, sizeof(packet.newPassword));
-            GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+            GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.header.packetType), &packet);
             this->DisableButtons();
           } else {
-            g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_MISMATCH), 0, true, false, 0, "메시지", 280, 120, 0);
-            this->passwordStage = PASSWORD_INPUT_NEW;
-            this->activeInputY = this->newPasswordY;
-            this->inputDigitCount = 0;
-            this->maskTextX = 0;
-            std::memset(this->newPassword, 0, sizeof(this->newPassword));
-            std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+            g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_MISMATCH), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+            this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, false, true, true);
             this->FillRegion(415, 128, 98, 14, 0xFFFFFF);
             this->FillRegion(414, 166, 100, 16, 0xFAE6C8);
             this->actionButtons[0]->Enable(0);
@@ -11383,12 +11629,8 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
           }
           break;
         }
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->passwordStage = PASSWORD_INPUT_CONFIRM;
-        this->activeInputY = this->confirmPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        this->SetInputStage(PASSWORD_INPUT_CONFIRM, this->confirmPasswordY, 0, 0, false, false, true);
         this->FillRegion(415, 167, 98, 14, 0xFFFFFF);
         this->Invalidate();
         break;
@@ -11398,13 +11640,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
     case ID_CHANGE_STORE_PASSWORD:
       g_session.m_storePasswordMode = STORE_PASSWORD_MODE_CHANGE;
       this->isChangingPassword = 1;
-      this->passwordStage = PASSWORD_INPUT_CHANGE_CURRENT;
-      this->activeInputY = this->currentPasswordY;
-      this->inputDigitCount = 0;
-      this->maskTextX = 0;
-      std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-      std::memset(this->newPassword, 0, sizeof(this->newPassword));
-      std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+      this->SetInputStage(PASSWORD_INPUT_CHANGE_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
       this->actionButtons[0]->Enable(0);
       this->actionButtons[3]->Enable(1);
       {
@@ -11422,7 +11658,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
 
     case ID_STORE_PASSWORD_NUM1:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11448,7 +11684,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
 
     case ID_STORE_PASSWORD_NUM0:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11468,7 +11704,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
       break;
     case ID_STORE_PASSWORD_NUM2:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11488,7 +11724,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
       break;
     case ID_STORE_PASSWORD_NUM3:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11508,7 +11744,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
       break;
     case ID_STORE_PASSWORD_NUM4:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11528,7 +11764,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
       break;
     case ID_STORE_PASSWORD_NUM5:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11548,7 +11784,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
       break;
     case ID_STORE_PASSWORD_NUM6:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11568,7 +11804,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
       break;
     case ID_STORE_PASSWORD_NUM7:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11588,7 +11824,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
       break;
     case ID_STORE_PASSWORD_NUM8:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11608,7 +11844,7 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
       break;
     case ID_STORE_PASSWORD_NUM9:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11629,33 +11865,15 @@ int UISecondPasswordInputWnd::SendMsg(UIWindow* sender, int message, std::intptr
 
     case ID_STORE_PASSWORD_NUM_RESET:
       if (this->passwordStage == PASSWORD_INPUT_CURRENT) {
-        this->passwordStage = PASSWORD_INPUT_CURRENT;
-        this->activeInputY = this->currentPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        this->SetInputStage(PASSWORD_INPUT_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
         this->actionButtons[0]->Enable(1);
         this->actionButtons[3]->Enable(0);
       } else if (g_session.m_passwordInputAlternate) {
-        this->passwordStage = PASSWORD_INPUT_NEW;
-        this->activeInputY = this->newPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, true, true, true);
         this->actionButtons[0]->Enable(1);
         this->actionButtons[3]->Enable(0);
       } else {
-        this->passwordStage = PASSWORD_INPUT_CHANGE_CURRENT;
-        this->activeInputY = this->currentPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        this->SetInputStage(PASSWORD_INPUT_CHANGE_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
         this->actionButtons[0]->Enable(0);
         this->actionButtons[3]->Enable(1);
       }
@@ -11677,24 +11895,18 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       if (std::strlen(this->currentPassword) == static_cast<std::size_t>(this->passwordLength)) {
         std::atoi(this->currentPassword);
         SecondPasswordPacket packet;
-        packet.packetType = ID_CH_NOT_AVAILABLE_SECOND_PASSWD;
-        packet.accountId = g_session.m_passwordWndAccountId;
+        packet.header.packetType = ID_CH_NOT_AVAILABLE_SECOND_PASSWD;
+        packet.header.accountId = g_session.m_passwordWndAccountId;
         std::memcpy(packet.password, this->currentPassword, sizeof(packet.password));
-        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.header.packetType), &packet);
         this->DisableButtons();
         break;
       }
-      g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
-      this->passwordStage = PASSWORD_INPUT_CURRENT;
-      this->activeInputY = this->currentPasswordY;
-      this->inputDigitCount = 0;
-      this->maskTextX = 0;
-      std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-      std::memset(this->newPassword, 0, sizeof(this->newPassword));
-      std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+      g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+      this->SetInputStage(PASSWORD_INPUT_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
       break;
     case ID_CANCEL:
-      if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_TO_QUIT), 2, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+      if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_TO_QUIT), MESSAGE_BOX_YES_NO, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
         g_modeMgr.currentMode->SendMsg(MM_QUIT, 0, 0, 0, 0);
         g_windowMgr.Schedule(this);
       }
@@ -11705,56 +11917,36 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       switch (this->passwordStage) {
       case PASSWORD_INPUT_CURRENT:
         if (std::strlen(this->currentPassword) == static_cast<std::size_t>(this->passwordLength)) {
-        std::atoi(this->currentPassword);
-        SecondPasswordPacket packet;
-        packet.packetType = ID_CH_DELETE_SECOND_PASSWD;
-        packet.accountId = g_session.m_passwordWndAccountId;
-        std::memcpy(packet.password, this->currentPassword, sizeof(packet.password));
-        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
-        this->DisableButtons();
+          std::atoi(this->currentPassword);
+          SecondPasswordPacket packet;
+          packet.header.packetType = ID_CH_DELETE_SECOND_PASSWD;
+          packet.header.accountId = g_session.m_passwordWndAccountId;
+          std::memcpy(packet.password, this->currentPassword, sizeof(packet.password));
+          GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.header.packetType), &packet);
+          this->DisableButtons();
           break;
         }
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->passwordStage = PASSWORD_INPUT_CURRENT;
-        this->activeInputY = this->currentPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        this->SetInputStage(PASSWORD_INPUT_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
         this->actionButtons[0]->Enable(0);
         this->actionButtons[3]->Enable(1);
         break;
 
       case PASSWORD_INPUT_CHANGE_CURRENT:
-        this->passwordStage = PASSWORD_INPUT_NEW;
-        this->activeInputY = this->newPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, false, true, true);
         this->FillRegion(415, 128, 98, 14, 0xFFFFFF);
         break;
 
       case PASSWORD_INPUT_NEW:
         if (std::strlen(this->newPassword) == static_cast<std::size_t>(this->passwordLength)) {
-          this->passwordStage = PASSWORD_INPUT_CONFIRM;
-          this->activeInputY = this->confirmPasswordY;
-          this->inputDigitCount = 0;
-          this->maskTextX = 0;
-          std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+          this->SetInputStage(PASSWORD_INPUT_CONFIRM, this->confirmPasswordY, 0, 0, false, false, true);
           this->FillRegion(415, 167, 98, 14, 0xFFFFFF);
           this->actionButtons[0]->Enable(1);
           this->actionButtons[3]->Enable(0);
           break;
         }
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
-        this->passwordStage = PASSWORD_INPUT_NEW;
-        this->activeInputY = this->newPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, false, true, true);
         this->FillRegion(415, 128, 98, 14, 0xFFFFFF);
         break;
 
@@ -11764,31 +11956,22 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
             std::atoi(this->currentPassword);
             std::atoi(this->confirmPassword);
             SecondPasswordPacket packet;
-            packet.packetType = ID_CH_MAKE_SECOND_PASSWD;
-            packet.accountId = g_session.m_passwordWndAccountId;
+            packet.header.packetType = ID_CH_MAKE_SECOND_PASSWD;
+            packet.header.accountId = g_session.m_passwordWndAccountId;
             std::memcpy(packet.password, this->confirmPassword, sizeof(packet.password));
-            GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+            GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.header.packetType), &packet);
             this->DisableButtons();
           } else {
-            g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_MISMATCH), 0, true, false, 0, "메시지", 280, 120, 0);
-            this->passwordStage = PASSWORD_INPUT_NEW;
-            this->activeInputY = this->newPasswordY;
-            this->inputDigitCount = 0;
-            this->maskTextX = 0;
-            std::memset(this->newPassword, 0, sizeof(this->newPassword));
-            std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+            g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_MISMATCH), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+            this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, false, true, true);
             this->FillRegion(415, 128, 98, 14, 0xFFFFFF);
             this->FillRegion(414, 166, 100, 16, 0xFAE6C8);
             this->actionButtons[0]->Enable(0);
             this->actionButtons[3]->Enable(1);
           }
         } else {
-          g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
-          this->passwordStage = PASSWORD_INPUT_CONFIRM;
-          this->activeInputY = this->confirmPasswordY;
-          this->inputDigitCount = 0;
-          this->maskTextX = 0;
-          std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+          g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+          this->SetInputStage(PASSWORD_INPUT_CONFIRM, this->confirmPasswordY, 0, 0, false, false, true);
           this->FillRegion(415, 167, 98, 14, 0xFFFFFF);
         }
         break;
@@ -11798,13 +11981,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
     case ID_CHANGE_STORE_PASSWORD:
       g_session.m_storePasswordMode = STORE_PASSWORD_MODE_CHANGE;
       this->isChangingPassword = 1;
-      this->passwordStage = PASSWORD_INPUT_CHANGE_CURRENT;
-      this->activeInputY = this->currentPasswordY;
-      this->inputDigitCount = 0;
-      this->maskTextX = 0;
-      std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-      std::memset(this->newPassword, 0, sizeof(this->newPassword));
-      std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+      this->SetInputStage(PASSWORD_INPUT_CHANGE_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
       this->actionButtons[0]->Enable(0);
       this->actionButtons[3]->Enable(1);
       {
@@ -11822,7 +11999,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM1:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11848,7 +12025,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM0:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11868,7 +12045,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     case ID_STORE_PASSWORD_NUM2:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11888,7 +12065,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     case ID_STORE_PASSWORD_NUM3:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11908,7 +12085,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     case ID_STORE_PASSWORD_NUM4:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11928,7 +12105,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     case ID_STORE_PASSWORD_NUM5:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11948,7 +12125,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     case ID_STORE_PASSWORD_NUM6:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11968,7 +12145,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     case ID_STORE_PASSWORD_NUM7:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -11988,7 +12165,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     case ID_STORE_PASSWORD_NUM8:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -12008,7 +12185,7 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       break;
     case ID_STORE_PASSWORD_NUM9:
       if (++this->inputDigitCount > this->passwordLength) {
-        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_STORE_PASSWORD_4_6), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
       switch (this->passwordStage) {
@@ -12029,33 +12206,15 @@ int UISecondPasswordEditWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
     case ID_STORE_PASSWORD_NUM_RESET:
       if (this->passwordStage == PASSWORD_INPUT_CURRENT) {
-        this->passwordStage = PASSWORD_INPUT_CURRENT;
-        this->activeInputY = this->currentPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        this->SetInputStage(PASSWORD_INPUT_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
         this->actionButtons[0]->Enable(1);
         this->actionButtons[3]->Enable(0);
       } else if (g_session.m_passwordInputAlternate) {
-        this->passwordStage = PASSWORD_INPUT_NEW;
-        this->activeInputY = this->newPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        this->SetInputStage(PASSWORD_INPUT_NEW, this->newPasswordY, 0, 0, true, true, true);
         this->actionButtons[0]->Enable(1);
         this->actionButtons[3]->Enable(0);
       } else {
-        this->passwordStage = PASSWORD_INPUT_CHANGE_CURRENT;
-        this->activeInputY = this->currentPasswordY;
-        this->inputDigitCount = 0;
-        this->maskTextX = 0;
-        std::memset(this->currentPassword, 0, sizeof(this->currentPassword));
-        std::memset(this->newPassword, 0, sizeof(this->newPassword));
-        std::memset(this->confirmPassword, 0, sizeof(this->confirmPassword));
+        this->SetInputStage(PASSWORD_INPUT_CHANGE_CURRENT, this->currentPasswordY, 0, 0, true, true, true);
         this->actionButtons[0]->Enable(0);
         this->actionButtons[3]->Enable(1);
       }
@@ -12089,19 +12248,19 @@ void UIEquipWnd::RefreshLook()
     headPalette = g_session.m_equipViewLook[7];
     costumeJob = g_session.m_equipViewLook[9];
   }
+  lowerHeadgear = 0;
   upperHeadgear = 0;
   middleHeadgear = 0;
-  lowerHeadgear = 0;
   robeId = 0;
-  ITEM_INFO middle = GetSlotItem(8);
-  if (middle.itemIndex > 0)
-    middleHeadgear = middle.sprite;
-  ITEM_INFO lower = GetSlotItem(9);
-  if (lower.itemIndex > 0 && middle.itemIndex != lower.itemIndex)
-    lowerHeadgear = lower.sprite;
-  ITEM_INFO upper = GetSlotItem(0);
-  if (upper.itemIndex > 0 && middle.itemIndex != upper.itemIndex && lower.itemIndex != upper.itemIndex)
+  ITEM_INFO upper = GetSlotItem(8);
+  if (upper.itemIndex > 0)
     upperHeadgear = upper.sprite;
+  ITEM_INFO middle = GetSlotItem(9);
+  if (middle.itemIndex > 0 && upper.itemIndex != middle.itemIndex)
+    middleHeadgear = middle.sprite;
+  ITEM_INFO lower = GetSlotItem(0);
+  if (lower.itemIndex > 0 && upper.itemIndex != lower.itemIndex && middle.itemIndex != lower.itemIndex)
+    lowerHeadgear = lower.sprite;
   ITEM_INFO robe(0);
   robe = GetSlotItem(2);
   if (robe.itemIndex > 0)
@@ -12147,7 +12306,9 @@ void UIBookWnd::OnProcess() {
       this->m_autoLine = line + 1;
     }
     g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(this->StripColorCodes(this->m_lines[this->m_autoLine].c_str())), 0xE1E4FF, 0, 0, 0);
+    g_windowMgr.SendNotice(
+      UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(this->StripColorCodes(this->m_lines[this->m_autoLine].c_str())), 0xE1E4FF, 0, 0, 0
+    );
     UITransBalloonText* balloon = this->m_balloon;
     if (balloon == nullptr) {
       balloon = new UITransBalloonText();
@@ -12196,16 +12357,6 @@ void UITipboxWnd::PaintAnimations() {
   }
 }
 
-// INLINED
-static __forceinline void AppendItemNameText(char*& cursor, int& remaining, const char* text) {
-  const int error = strncpy_s(cursor, remaining, text, _TRUNCATE);
-  if (error == 0 || error == STRUNCATE) {
-    const std::size_t bytes = strnlen_s(cursor, remaining);
-    cursor += bytes;
-    remaining -= bytes;
-  }
-}
-
 // OFFSET: 0x008DA690
 // FUNCTION: fn_12148
 int UIFrameWnd::BuildItemName(
@@ -12219,8 +12370,8 @@ int UIFrameWnd::BuildItemName(
   int& capacity = *remaining;
 
   if (item->identified) {
-    const std::uint32_t* cards = item->cards;
-    if (item->itemType == 4 && item->IsApprenticeItem() == true && cards[3] == 1) {
+    const int* cards = item->cards;
+    if (item->itemType == TYPE_ARMOR && item->IsApprenticeItem() == true && cards[3] == 1) {
       *cursor += item->Apprentice(*cursor, capacity, 1);
       breaks->push_back(*cursor);
     }
@@ -12243,7 +12394,12 @@ int UIFrameWnd::BuildItemName(
           *creatorColor = 0xE04040;
         } else {
           g_windowMgr.RegisterWindow(this);
-          AppendItemNameText(*cursor, *remaining, LookupMessage(MSI_NAMELESS_USER));
+          const int error = strncpy_s(*cursor, *remaining, LookupMessage(MSI_NAMELESS_USER), _TRUNCATE);
+          if (error == 0 || error == STRUNCATE) {
+            const std::size_t bytes = strnlen_s(*cursor, *remaining);
+            *cursor += bytes;
+            *remaining -= bytes;
+          }
           *creatorColor = 0x4040E0;
         }
         breaks->push_back(*cursor);
@@ -12263,7 +12419,12 @@ int UIFrameWnd::BuildItemName(
           *creatorColor = 0xE04040;
         } else {
           g_windowMgr.RegisterWindow(this);
-          AppendItemNameText(*cursor, *remaining, LookupMessage(MSI_NAMELESS_USER));
+          const int error = strncpy_s(*cursor, *remaining, LookupMessage(MSI_NAMELESS_USER), _TRUNCATE);
+          if (error == 0 || error == STRUNCATE) {
+            const std::size_t bytes = strnlen_s(*cursor, *remaining);
+            *cursor += bytes;
+            *remaining -= bytes;
+          }
           *creatorColor = 0x4040E0;
         }
         breaks->push_back(*cursor);
@@ -12305,7 +12466,12 @@ int UIFrameWnd::BuildItemName(
             *creatorColor = 0xE04040;
           } else {
             g_windowMgr.RegisterWindow(this);
-            AppendItemNameText(*cursor, *remaining, LookupMessage(MSI_NAMELESS_USER));
+            const int error = strncpy_s(*cursor, *remaining, LookupMessage(MSI_NAMELESS_USER), _TRUNCATE);
+            if (error == 0 || error == STRUNCATE) {
+              const std::size_t bytes = strnlen_s(*cursor, *remaining);
+              *cursor += bytes;
+              *remaining -= bytes;
+            }
             *creatorColor = 0x4040E0;
           }
           breaks->push_back(*cursor);
@@ -12327,7 +12493,12 @@ int UIFrameWnd::BuildItemName(
             *creatorColor = 0xE04040;
           } else {
             g_windowMgr.RegisterWindow(this);
-            AppendItemNameText(*cursor, *remaining, LookupMessage(MSI_NAMELESS_USER));
+            const int error = strncpy_s(*cursor, *remaining, LookupMessage(MSI_NAMELESS_USER), _TRUNCATE);
+            if (error == 0 || error == STRUNCATE) {
+              const std::size_t bytes = strnlen_s(*cursor, *remaining);
+              *cursor += bytes;
+              *remaining -= bytes;
+            }
             *creatorColor = 0x4040E0;
           }
           breaks->push_back(*cursor);
@@ -12345,7 +12516,12 @@ int UIFrameWnd::BuildItemName(
             *creatorColor = 0xE04040;
           } else {
             g_windowMgr.RegisterWindow(this);
-            AppendItemNameText(*cursor, *remaining, LookupMessage(MSI_NAMELESS_USER));
+            const int error = strncpy_s(*cursor, *remaining, LookupMessage(MSI_NAMELESS_USER), _TRUNCATE);
+            if (error == 0 || error == STRUNCATE) {
+              const std::size_t bytes = strnlen_s(*cursor, *remaining);
+              *cursor += bytes;
+              *remaining -= bytes;
+            }
           }
           breaks->push_back(*cursor);
           if (splitCreator) {
@@ -12490,27 +12666,27 @@ int UIChooseWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
     return 0;
   case UM_REPLAY_FRAMED_DATA: {
     const unsigned char* records = reinterpret_cast<const unsigned char*>(a);
-    FramedMessageHeader header;
+    ReplayTaggedRecordHeader header;
     std::memcpy(&header, records, sizeof(header));
     unsigned int position = sizeof(header);
-    if (REPLAY_CHUNK_CHOOSE_BEGIN == header.type) {
+    if (REPLAY_CHUNK_CHOOSE_BEGIN == header.id) {
       bool done = false;
       while (!done && static_cast<unsigned int>(b) > position) {
         std::memcpy(&header, records + position, sizeof(header));
         position += sizeof(header);
-        switch (header.type) {
+        switch (header.id) {
         case REPLAY_CHUNK_CHOOSE_END:
           done = true;
           break;
         case REPLAY_CHUNK_CHOOSE_LINE: {
           char text[260] = {};
-          std::memcpy(text, records + position, header.length);
-          position += header.length;
+          std::memcpy(text, records + position, header.bytes);
+          position += header.bytes;
           this->SendMsg(nullptr, UM_SETCHOOSE, reinterpret_cast<std::intptr_t>(text), 0, 0, 0);
           break;
         }
         default:
-          position += header.length;
+          position += header.bytes;
           break;
         }
       }
@@ -12612,7 +12788,8 @@ void UITipboxWnd::RefreshTip() {
   std::vector<std::string> lines;
   WrapPlainText(title.c_str(), lines, 30);
 
-  for (int index = 0; index < 2; ++index) {
+  constexpr int titleTextCount = sizeof(this->m_titleTexts) / sizeof(this->m_titleTexts[0]);
+  for (int index = 0; index < titleTextCount; ++index) {
     this->m_titleTexts[index]->SetText("", 0);
     this->m_titleTexts[index]->Show(WINDOW_HIDDEN);
   }
@@ -12638,7 +12815,7 @@ void UITipboxWnd::RefreshTip() {
 
 // OFFSET: 0x0090A240
 // FUNCTION: fn_45715
-__forceinline void UITipboxWnd::SetPageButtonEnabled(PageButton pageButton, int enabled) {
+inline void UITipboxWnd::SetPageButtonEnabled(PageButton pageButton, int enabled) {
   switch (pageButton) {
   case PageButton::Previous: {
     if (enabled == 1) {
@@ -12673,7 +12850,7 @@ __forceinline void UITipboxWnd::SetPageButtonEnabled(PageButton pageButton, int 
 
 // OFFSET: 0x0090B3E0
 // FUNCTION: fn_45760
-__forceinline void UITipboxWnd::SaveStartupPreference() const {
+inline void UITipboxWnd::SaveStartupPreference() const {
   WriteShowTipsAtStartup(this->showAtStartup);
 }
 
@@ -12705,7 +12882,7 @@ int UITipboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
     this->previousButton->Enable(1);
     this->nextButton->Enable(1);
     CTipBoxMgr* tips = g_itemTagOwner;
-    tips->SelectTip(this->searchResults->lines[this->searchResults->selected].id);
+    tips->SelectTip(this->searchResults->lines.try_emplace(this->searchResults->selected).first->second.id);
     if (g_itemTagOwner->IsLastTip() == true) {
       this->SetPageButtonEnabled(PageButton::Next, 0);
     } else {
@@ -12755,7 +12932,8 @@ int UITipboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
       this->searchResults->Show(WINDOW_VISIBLE);
       this->searchResults->Clear();
       this->tipViewer->Clear();
-      for (int index = 0; index < 2; ++index) {
+      constexpr int titleTextCount = sizeof(this->m_titleTexts) / sizeof(this->m_titleTexts[0]);
+      for (int index = 0; index < titleTextCount; ++index) {
         this->m_titleTexts[index]->SetText("", 0);
       }
       this->m_pageText->SetText("", 0);
@@ -12787,16 +12965,16 @@ int UITipboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::in
 // OFFSET: 0x008D7FF0
 // FUNCTION: fn_45767
 void UIFrameWnd::WrapTextSegments(
-  int width, int maxLines, const std::vector<std::pair<int, std::string>>& segments, FrameTextLines& lines
+  int width, int maxLines, const std::vector<FrameTextSegment>& segments, FrameTextLines& lines
 ) {
   int lineWidth = 0;
   int lineCount = 1;
   auto line = lines.begin();
   for (const auto& segment : segments) {
-    const char* begin = segment.second.c_str();
+    const char* begin = segment.text.c_str();
     const char* lineStart = begin;
     const char* next = begin;
-    const char* end = segment.second.c_str() + segment.second.size();
+    const char* end = segment.text.c_str() + segment.text.size();
     std::size_t offset = 0;
     int length;
     int measured;
@@ -12805,9 +12983,9 @@ void UIFrameWnd::WrapTextSegments(
       length = static_cast<int>(next - lineStart);
       measured = this->TextWidth(begin, length, 0, 12, 0, 0);
       if (measured + lineWidth > width) {
-        std::pair<int, std::string> piece;
-        piece.second = segment.second.substr(offset, length);
-        piece.first = segment.first;
+        FrameTextSegment piece;
+        piece.text = segment.text.substr(offset, length);
+        piece.color = segment.color;
         line->push_back(piece);
         ++line;
         ++lineCount;
@@ -12822,9 +13000,9 @@ void UIFrameWnd::WrapTextSegments(
       break;
     }
     if (next >= end) {
-      std::pair<int, std::string> piece;
-      piece.second = segment.second.substr(offset, length);
-      piece.first = segment.first;
+      FrameTextSegment piece;
+      piece.text = segment.text.substr(offset, length);
+      piece.color = segment.color;
       line->push_back(piece);
     }
   }
@@ -12851,7 +13029,7 @@ void UIFrameWnd::DrawItemNameText(
     return;
   }
 
-  std::vector<std::pair<int, std::string>> segments;
+  std::vector<FrameTextSegment> segments;
   this->SplitHighlightText(text, highlight, static_cast<int>(highlightColor), static_cast<int>(color), *breaks, segments);
 
   FrameTextLines lines(2);
@@ -12902,7 +13080,7 @@ int UIProhibitListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
   }
   case UM_SETINFO:
     this->m_aid = static_cast<std::uint32_t>(a);
-  
+
     break;
   case UM_COMBOBOX_SELECTED: {
     CGameMode* mode = g_modeMgr.GetGameMode();
@@ -12913,7 +13091,7 @@ int UIProhibitListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
       }
       UICntWnd* counter = new UICntWnd();
       counter->SetSize(182, 46);
-      counter->Move((g_renderer->viewport.width - 640) / 2 + 200, ScaleByScreenHeight(200));
+      counter->Move(UIWindowMgr::CenterOnViewportX(200), ScaleByScreenHeight(200));
       g_windowMgr.AddRendered(counter);
       counter->SendMsg(nullptr, UM_SET_TARGET, MM_REQ_GIVE_MANNER_POINT_MINUS, 0, 0, 0);
       counter->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_GIVE_MINUS_MANNER_POINT)), 0, 0, 0);
@@ -12931,7 +13109,7 @@ int UIProhibitListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
       }
       UICntWnd* counter = new UICntWnd();
       counter->SetSize(182, 46);
-      counter->Move((g_renderer->viewport.width - 640) / 2 + 200, ScaleByScreenHeight(200));
+      counter->Move(UIWindowMgr::CenterOnViewportX(200), ScaleByScreenHeight(200));
       g_windowMgr.AddRendered(counter);
       counter->SendMsg(nullptr, UM_SET_TARGET, MM_REQ_GIVE_MANNER_POINT_PLUS, 0, 0, 0);
       counter->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_GIVE_PLUS_MANNER_POINT)), 0, 0, 0);
@@ -13010,7 +13188,13 @@ void UIExchangeWnd::Paint() {
     this->DrawItemAndQuantity(16, y + 21, *it, 0, 0);
     this->DrawFittedItemName(48, y + 29, &*it, 0, 0, 12, 1);
     if (0 < it->grade) {
-      this->DrawBitmap(16, y + 33, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", it->grade).c_str()))), true);
+      this->DrawBitmap(
+        16, y + 33,
+        static_cast<CBitmapRes*>(
+          ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", it->grade).c_str()))
+        ),
+        true
+      );
     }
     if (row == 9) {
       break;
@@ -13030,7 +13214,13 @@ void UIExchangeWnd::Paint() {
     this->DrawItemAndQuantity(295, y + 21, *it, 0, 0);
     this->DrawFittedItemName(327, y + 29, &*it, 0, 0, 12, 1);
     if (0 < it->grade) {
-      this->DrawBitmap(295, y + 33, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", it->grade).c_str()))), true);
+      this->DrawBitmap(
+        295, y + 33,
+        static_cast<CBitmapRes*>(
+          ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", it->grade).c_str()))
+        ),
+        true
+      );
     }
     if (otherRow == 9) {
       break;
@@ -13054,16 +13244,7 @@ void UIExchangeWnd::Paint() {
 }
 
 // INLINED
-inline NEO_PACKAGEITEM::CPaidPackageItemMgr* PaidPackageItemMgr() {
-  if (!NEO_PACKAGEITEM::CPaidPackageItemMgr::s_instance) {
-    NEO_PACKAGEITEM::CPaidPackageItemMgr::s_instance = new (std::nothrow) NEO_PACKAGEITEM::CPaidPackageItemMgr;
-  }
-
-  return NEO_PACKAGEITEM::CPaidPackageItemMgr::s_instance;
-}
-
-// INLINED
-__forceinline bool UIItemCollectionWnd::MatchesItemCards(const ITEM_INFO& item) const {
+inline bool UIItemCollectionWnd::MatchesItemCards(const ITEM_INFO& item) const {
   return item.itemId == this->m_item.itemId && item.refiningLevel == this->m_item.refiningLevel &&
          item.cards[0] == this->m_item.cards[0] && item.cards[1] == this->m_item.cards[1] &&
          item.cards[2] == this->m_item.cards[2] && item.cards[3] == this->m_item.cards[3];
@@ -13072,13 +13253,10 @@ __forceinline bool UIItemCollectionWnd::MatchesItemCards(const ITEM_INFO& item) 
 // OFFSET: 0x008DA380
 // FUNCTION: fn_45765
 bool UIItemCollectionWnd::MatchesDisplayedItem(const ITEM_INFO& item) const {
-  if (item.itemId != this->m_item.itemId || item.refiningLevel != this->m_item.refiningLevel) {
-    return false;
-  }
-  if (item.cards[0] != this->m_item.cards[0] || item.cards[1] != this->m_item.cards[1]) {
-    return false;
-  }
-  if (item.cards[2] != this->m_item.cards[2] || item.cards[3] != this->m_item.cards[3]) {
+  if (
+    item.itemId != this->m_item.itemId || item.refiningLevel != this->m_item.refiningLevel || item.cards[0] != this->m_item.cards[0] ||
+    item.cards[1] != this->m_item.cards[1] || item.cards[2] != this->m_item.cards[2] || item.cards[3] != this->m_item.cards[3]
+  ) {
     return false;
   }
   return true;
@@ -13086,13 +13264,15 @@ bool UIItemCollectionWnd::MatchesDisplayedItem(const ITEM_INFO& item) const {
 
 // OFFSET: 0x008FB960
 // FUNCTION: fn_12346
-int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIItemCollectionWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_SETINFO: {
     this->m_placement = reinterpret_cast<ItemCollectionWndInfo*>(argument1);
     if (!this->m_placement->IsValid()) {
       this->m_placement->Reset();
-      this->Move((g_renderer->viewport.width - 640) / 2 + this->m_placement->x, this->m_placement->y * g_renderer->viewport.height / 480);
+      this->Move(UIWindowMgr::CenterOnViewportX(this->m_placement->x), ScaleByScreenHeight(this->m_placement->y));
       return 0;
     }
     this->Move(this->m_placement->x, this->m_placement->y);
@@ -13155,7 +13335,7 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
     this->m_petLevel = -1;
     g_session.IsPetEgg(std::atoi(item->itemId.c_str()));
     this->m_item = *item;
-    this->m_helpButton->Enable(PaidPackageItemMgr()->IsPaidItem(std::atoi(this->m_item.itemId.c_str())));
+    this->m_helpButton->Enable(NEO_PACKAGEITEM::CPaidPackageItemMgr::GetInstance()->IsPaidItem(std::atoi(this->m_item.itemId.c_str())));
     CUIProbabilityTable* table = static_cast<CUIProbabilityTable*>(g_windowMgr.LookupWindow(WID_PROBABILITYTABLE));
     if (table && table->m_itemId != this->m_item.GetItemId()) {
       g_windowMgr.CloseWindow(WID_PROBABILITYTABLE);
@@ -13163,20 +13343,24 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
     this->m_cardTexts.clear();
     this->m_extraHeight = 0;
     if (this->m_item.identified == 1) {
-      for (int index = 0; index < this->m_item.optionCount; ++index) {
-        if (0 == this->m_item.options[index].id) {
-          continue;
-        }
-        if (g_itemOptionPlaceholderId == this->m_item.options[index].id) {
-          std::list<std::string> lines = {LookupMessage(MSI_NEW_RANDOM_OPTION)};
-          this->m_cardTexts.insert(std::make_pair(index, lines));
-        } else {
-          const char* name = nullptr;
-          if (g_session.m_hotkeyScript->Call("GetVarOptionName", "d>s", static_cast<int>(this->m_item.options[index].id), &name) && name) {
-            std::list<std::string> lines;
-            std::string text = FormatOwnedString(name, static_cast<int>(this->m_item.options[index].value), this->m_item.options[index].parameter);
-            this->WrapText(text, 254, lines);
+      {
+        const char* name;
+        for (int index = 0; index < this->m_item.optionCount; ++index) {
+          const auto id = this->m_item.options[index].id;
+          if (0 == id) {
+            continue;
+          }
+          if (g_itemOptionPlaceholderId == id) {
+            std::list<std::string> lines = {LookupMessage(MSI_NEW_RANDOM_OPTION)};
             this->m_cardTexts.insert(std::make_pair(index, lines));
+          } else {
+            name = nullptr;
+            if (g_session.m_hotkeyScript->Call("GetVarOptionName", "d>s", static_cast<int>(this->m_item.options[index].id), &name) && name) {
+              std::list<std::string> lines;
+              std::string text = FormatOwnedString(name, static_cast<int>(this->m_item.options[index].value), this->m_item.options[index].parameter);
+              this->WrapText(text, 254, lines);
+              this->m_cardTexts.insert(std::make_pair(index, lines));
+            }
           }
         }
       }
@@ -13209,9 +13393,10 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
     this->m_viewButton->Move(6, viewY);
     CGameMode* mode = g_modeMgr.GetGameMode();
     if (mode->HasInventoryItem(std::atoi(this->m_item.itemId.c_str()))) {
-      const int y = IsBookItem(std::atoi(this->m_item.itemId.c_str())) * 100 - 94;
-      for (int index = 0; index < 2; ++index) {
-        this->m_readButtons[index]->Move(this->m_readButtons[index]->FrameWidth(0, 0) * index + 6, y);
+      const int offset = IsBookItem(std::atoi(this->m_item.itemId.c_str())) * 100;
+      constexpr int readButtonCount = sizeof(this->m_readButtons) / sizeof(this->m_readButtons[0]);
+      for (int index = 0; index < readButtonCount; ++index) {
+        this->m_readButtons[index]->Move(this->m_readButtons[index]->FrameWidth(0, 0) * index + 6, offset - 94);
       }
       if (IsBookItem(std::atoi(this->m_item.itemId.c_str()))) {
         this->m_readButtons[1]->animate = 1;
@@ -13239,25 +13424,27 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
         }
       }
       if (this->m_item.durationInHours) {
-        StringFormat(text, sizeof(text), static_cast<std::size_t>(-1), LookupMessage(MSI_PACKAGEITEM_TIME), this->m_item.expireTime / 24, this->m_item.expireTime % 24);
+        StringFormat(
+          text, sizeof(text), static_cast<std::size_t>(-1), LookupMessage(MSI_PACKAGEITEM_TIME), this->m_item.expireTime / 24, this->m_item.expireTime % 24
+        );
       }
       this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(text), color, 0, 0);
     }
     for (unsigned index = 0; index < descriptions.size(); ++index) {
       if (g_inlineCharset) {
-        std::sprintf(text, "%s%s", g_serverLanguage->Prefix(true), descriptions[index]);
+        std::sprintf(text, "%s%s", g_serverLanguage->Prefix(true), *(descriptions.begin() + index));
         this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(text), 26, 0, 0);
       } else {
         if (g_serviceType == ServiceIndonesia) {
-          this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(descriptions[index]), 24, 0, 0);
+          this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(*(descriptions.begin() + index)), 24, 0, 0);
         } else {
-          this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(descriptions[index]), 26, 0, 0);
+          this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(*(descriptions.begin() + index)), 26, 0, 0);
         }
       }
     }
     if (g_session.IsPetEgg(std::atoi(item->itemId.c_str())) == 1) {
       std::string state;
-      const std::uint32_t* cards = item->cards;
+      const int* cards = item->cards;
       switch (cards[2]) {
       case PET_RELATIONSHIP_VERY_AWKWARD:
         state = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_WRITE_PET_RELATION_SHIP), LookupMessage(MSI_VERY_AWKWARD)));
@@ -13293,7 +13480,9 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
     this->Invalidate();
     g_windowMgr.Promote(this);
     if (argument2 != 0 && g_windowMgr.itemParamChangeDisplayWnd) {
-      g_windowMgr.itemParamChangeDisplayWnd->SendMsg(nullptr, UM_PARAM, reinterpret_cast<std::intptr_t>(this->m_item.itemId.c_str()), this->m_item.identified, 0, 0);
+      g_windowMgr.itemParamChangeDisplayWnd->SendMsg(
+        nullptr, UM_PARAM, reinterpret_cast<std::intptr_t>(this->m_item.itemId.c_str()), this->m_item.identified, 0, 0
+      );
     }
     if (this->m_kind == WID_ITEMCOLLECTIONWND) {
       ITEM_INFO* equipped = g_session.GetEquippedItem(&this->m_item);
@@ -13307,19 +13496,19 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
       }
     }
     const int lineCount = static_cast<int>(this->m_viewer->lines.size());
-    const ItemMoveInfo& moveInfo = FindItemMoveInfo(std::atoi(this->m_item.itemId.c_str()));
+    const int moveInfoId = FindItemMoveInfo(std::atoi(this->m_item.itemId.c_str())).itemId;
     const int moveHeight = this->m_moveInfo->geometry.height + 3;
     if (lineCount > 4) {
-      if (moveInfo.itemId != ITEMID_NONE && this->geometry.height != 120) {
+      if (moveInfoId != ITEMID_NONE && this->geometry.height != 120) {
         this->SetHeight((lineCount * 9 - 36) * 2 - moveHeight + this->geometry.height);
       } else {
         this->SetHeight(this->geometry.height + (lineCount - 4) * 18);
       }
-    } else if (moveInfo.itemId != ITEMID_NONE) {
+    } else if (moveInfoId != ITEMID_NONE) {
       if (this->geometry.height == 120) {
         this->Resize(this->geometry.width, moveHeight + 120);
         UIItemMoveInfo* moveInfoWnd = this->m_moveInfo;
-        moveInfoWnd->m_moveIndex = std::atoi(this->m_item.itemId.c_str());
+        moveInfoWnd->m_itemId = std::atoi(this->m_item.itemId.c_str());
         this->m_resizer->Move(this->m_resizer->geometry.x, this->m_resizer->geometry.y + moveHeight);
       } else {
         this->SetHeight(this->geometry.height + (lineCount * 9 - 36) * 2);
@@ -13404,20 +13593,22 @@ int UIItemCollectionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t ar
       lines.push_back(text);
     }
     for (unsigned index = 0; index < descriptions.size(); ++index) {
-      lines.push_back(std::string(descriptions[index]));
+      lines.push_back(descriptions[index]);
     }
-    const int viewY = IsItemCard(std::atoi(this->m_item.itemId.c_str())) * 100 - 94;
+    const int viewOffset = IsItemCard(std::atoi(this->m_item.itemId.c_str())) * 100;
+    const int viewY = viewOffset - 94;
     this->m_viewButton->Move(6, viewY);
     CGameMode* mode = g_modeMgr.GetGameMode();
     if (mode->HasInventoryItem(std::atoi(this->m_item.itemId.c_str()))) {
-      const int y = IsBookItem(std::atoi(this->m_item.itemId.c_str())) * 100 - 94;
-      for (int index = 0; index < 2; ++index) {
-        this->m_readButtons[index]->Move(this->m_readButtons[index]->FrameWidth(0, 0) * index + 6, y);
+      const int offset = IsBookItem(std::atoi(this->m_item.itemId.c_str())) * 100;
+      constexpr int readButtonCount = sizeof(this->m_readButtons) / sizeof(this->m_readButtons[0]);
+      for (int index = 0; index < readButtonCount; ++index) {
+        this->m_readButtons[index]->Move(this->m_readButtons[index]->FrameWidth(0, 0) * index + 6, offset - 94);
       }
     }
     this->m_viewer->Clear();
     for (unsigned index = 0; index < lines.size(); ++index) {
-      this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(lines[index].c_str()), 26, 0, 0);
+      this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>((lines.begin() + index)->c_str()), 26, 0, 0);
     }
     this->Invalidate();
     g_windowMgr.Promote(this);

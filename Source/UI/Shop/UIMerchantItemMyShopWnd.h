@@ -4,9 +4,6 @@
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Items/UIItemBaseWnd.h"
 
-#include <cstddef>
-#include <cstdint>
-
 class UIBasicButton;
 class UICheckBox;
 class UIStaticText;
@@ -14,6 +11,7 @@ class UIStaticText;
 class UIMerchantItemMyShopWnd : public UIItemBaseWnd {
 public:
   UIMerchantItemMyShopWnd(int value);
+  ~UIMerchantItemMyShopWnd() override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
@@ -39,7 +37,7 @@ public:
   /* 0110 */ std::uint32_t startTick;
   /* 0114 */ std::uint32_t duration;
   /* 0118 */ UIBasicButton* actionButton;
-  /* 011C */ int footerHeight;
+  /* 011C */ unsigned int footerHeight;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

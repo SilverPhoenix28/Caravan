@@ -6,9 +6,8 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
 
-#include <cstring>
+#include "UI/Window/WindowManagerWindows.h"
 
 // OFFSET: 0x00B4A9E0
 // FUNCTION: fn_18945
@@ -16,9 +15,9 @@ CMapChainEffect::CMapChainEffect()
     : CEffect(EF_MAPCHAIN), particles(), chainModeA(2), chainModeB(2), chainModeC(2), chainModeD(2), chainModeE(2) {
 }
 
-// OFFSET: 0x00B4AAC0
+// OFFSET: 0x00B4AAB0
 // FUNCTION: fn_45980
-__declspec(noinline) CMapChainEffect::~CMapChainEffect() {
+CMapChainEffect::~CMapChainEffect() {
 }
 
 // OFFSET: 0x00B4AB90
@@ -88,7 +87,7 @@ void CMapChainEffect::UpdateParticleGeometry(CParticle* particle) {
   }
 
   const int segment = particle->columnIndex;
-  const int index = static_cast<int>(static_cast<float>(static_cast<int>(particle->angleParameter / 20.0f) * segment) + particle->angle) % 360;
+  const int index = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * segment + particle->angle) % 360;
   MapChainPoint points[4];
 
   const int tilt = particle->phaseParameter;
@@ -153,11 +152,9 @@ void CMapChainEffect::Open() {
 
 // OFFSET: 0x00B4B020
 // FUNCTION: fn_46233
-__forceinline void CMapChainEffect::ResetParticle(CParticle* particle) {
-  particle->flags = 5;
-  particle->position.x = this->position[0];
-  particle->position.y = this->position[1];
-  particle->position.z = this->position[2];
+void CMapChainEffect::ResetParticle(CParticle* particle) {
+  particle->flags = RSF_ALPHA | RSF_CUSTOM_BLEND;
+  particle->position = this->positionVector;
   particle->speedParameter = this->areaSize;
   particle->scale = this->scaleParameter;
   particle->alpha = this->baseAlpha;
@@ -211,30 +208,33 @@ void CMapChainEffect::OnProcess() {
       particle->transform = rotation;
 
       const int segment = particle->columnIndex;
-      const int index = static_cast<int>(static_cast<float>(static_cast<int>(particle->angleParameter / 20.0f) * segment) + particle->angle) % 360;
+      const int index = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * segment + particle->angle) % 360;
 
       MapChainPoint points[4];
 
       const int tilt = particle->phaseParameter;
-      const float centerZ = (particle->scale * g_cosTable[tilt]) * g_cosTable[index];
-      const float centerX = (g_sinTable[tilt] * particle->scale) * g_cosTable[index];
+      const float cosTilt = g_cosTable[tilt];
       const float centerY = particle->scale * g_sinTable[index];
+      const float centerX = g_sinTable[tilt] * particle->scale * g_cosTable[index];
+      const float centerZ = cosTilt * particle->scale * g_cosTable[index];
+      const float sideX = cosTilt * particle->speedParameter;
       const float sideZ = -g_sinTable[tilt] * particle->speedParameter;
-      const float sideX = particle->speedParameter * g_cosTable[tilt];
+      const vector3d offset = {0.0f, particle->animationParameter, 0.0f};
 
-      const float animation = particle->animationParameter;
       auto& vertices = particle->vertices;
-      points[1].x = (centerX - sideX) + 0.0f;
+      points[1].x = centerX - sideX + offset.x;
       vertices[1].x = points[1].x;
-      points[1].y = (centerY - 0.0f) + animation;
+      points[1].y = centerY - 0.0f + offset.y;
       vertices[1].y = points[1].y;
-      points[1].z = (centerZ - sideZ) + 0.0f;
+      points[1].z = centerZ - sideZ + offset.z;
       vertices[1].z = points[1].z;
-      points[0].x = (sideX + centerX) + 0.0f;
+
+      const vector3d edge = {centerX + sideX + offset.x, centerY + 0.0f + offset.y, centerZ + sideZ + offset.z};
+      points[0].x = edge.x;
+      points[0].y = edge.y;
+      points[0].z = edge.z;
       vertices[3].x = points[0].x;
-      points[0].y = (centerY + 0.0f) + animation;
       vertices[3].y = points[0].y;
-      points[0].z = (sideZ + centerZ) + 0.0f;
       vertices[3].z = points[0].z;
 
       if (segment != 0) {
@@ -281,12 +281,12 @@ void CMapChainEffect::UpdateParticle(CParticle* particle) {
   }
 
   matrix rotation;
-  std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+  rotation.Identity();
   rotation.MakeYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / -180.0f * 3.141592f);
   particle->transform = rotation;
 
   const int segment = particle->columnIndex;
-  const int index = static_cast<int>(static_cast<float>(static_cast<int>(particle->angleParameter / 20.0f) * segment) + particle->angle) % 360;
+  const int index = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * segment + particle->angle) % 360;
 
   {
     MapChainPoint points[4];
@@ -337,7 +337,7 @@ void CMapChainEffect::UpdateParticle(CParticle* particle) {
 
 // OFFSET: 0x00B4B800
 // FUNCTION: fn_45982
-void __stdcall CMapChainEffect::RenderParticle(CParticle* particle) {
+void CMapChainEffect::RenderParticle(CParticle* particle) {
   if (!particle || particle->columnIndex <= 0) {
     return;
   }
@@ -361,6 +361,6 @@ void __stdcall CMapChainEffect::RenderParticle(CParticle* particle) {
 // FUNCTION: fn_18953
 void CMapChainEffect::Render() {
   for (std::vector<CParticle*>::iterator it = this->particles.begin(); it != this->particles.end(); ++it) {
-    CMapChainEffect::RenderParticle(*it);
+    this->RenderParticle(*it);
   }
 }

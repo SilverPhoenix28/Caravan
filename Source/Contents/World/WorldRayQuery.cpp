@@ -1,18 +1,11 @@
 #include "Contents/World/WorldRayQuery.h"
 #include "Contents/World/WorldSpatialTree.h"
-#include "Utility/Math/Vector3d.h"
 
 #include <cmath>
 
 // OFFSET: 0x00AC6450
 // FUNCTION: fn_17650
 WorldRayQuery::WorldRayQuery() {
-  this->origin.x = 0.0f;
-  this->origin.y = 0.0f;
-  this->origin.z = 0.0f;
-  this->direction.x = 0.0f;
-  this->direction.y = 0.0f;
-  this->direction.z = 0.0f;
 }
 
 // OFFSET: 0x00AC7C50
@@ -47,21 +40,13 @@ int WorldRayQuery::Intersects(const float* bounds) const {
       }
     }
 
-    if (entry > exit) {
-      return 0;
-    }
-
-    if (exit < 0.0f) {
+    if (entry > exit || exit < 0.0f) {
       return 0;
     }
   } else {
     const float scaled = extent.x * 0.7f;
 
-    if (-offset.x - scaled > 0.0f) {
-      return 0;
-    }
-
-    if (scaled - offset.x < 0.0f) {
+    if (-offset.x - scaled > 0.0f || scaled - offset.x < 0.0f) {
       return 0;
     }
   }
@@ -89,21 +74,13 @@ int WorldRayQuery::Intersects(const float* bounds) const {
       }
     }
 
-    if (entry > exit) {
-      return 0;
-    }
-
-    if (exit < 0.0f) {
+    if (entry > exit || exit < 0.0f) {
       return 0;
     }
   } else {
     const float scaled = extent.y * 0.7f;
 
-    if (-offset.y - scaled > 0.0f) {
-      return 0;
-    }
-
-    if (scaled - offset.y < 0.0f) {
+    if (-offset.y - scaled > 0.0f || scaled - offset.y < 0.0f) {
       return 0;
     }
   }
@@ -131,21 +108,13 @@ int WorldRayQuery::Intersects(const float* bounds) const {
       }
     }
 
-    if (entry > exit) {
-      return 0;
-    }
-
-    if (exit < 0.0f) {
+    if (entry > exit || exit < 0.0f) {
       return 0;
     }
   } else {
     const float scaled = extent.z * 0.7f;
 
-    if (-offset.z - scaled > 0.0f) {
-      return 0;
-    }
-
-    if (scaled - offset.z < 0.0f) {
+    if (-offset.z - scaled > 0.0f || scaled - offset.z < 0.0f) {
       return 0;
     }
   }
@@ -159,6 +128,34 @@ int WorldRayQuery::Intersects(const float* bounds) const {
   }
 
   return 1;
+}
+
+// OFFSET: 0x00AC76D0
+// FUNCTION: fn_51378
+void WorldRayQuery::Collect(const WorldRay& ray, WorldSpatialTree* root) {
+  this->origin = ray.origin;
+  this->direction = ray.direction;
+  this->limit = ray.limit;
+
+  if (root) {
+    constexpr int childCount = 4;
+    constexpr int firstChildDepth = 1;
+    for (int index = 0; index < childCount; ++index) {
+      if (root->children[index] && this->Intersects(&root->children[index]->minimum.x)) {
+        this->CollectNode(root->children[index], firstChildDepth);
+      }
+    }
+  }
+}
+
+// OFFSET: 0x00AC7C30
+// FUNCTION: fn_51379
+int WorldRayQuery::IntersectsNode(const WorldSpatialTree* node) const {
+  if (!node) {
+    return 0;
+  }
+
+  return this->Intersects(&node->minimum.x);
 }
 
 // OFFSET: 0x00AC7750
@@ -176,7 +173,7 @@ void WorldRayQuery::Collect(const float* ray, WorldSpatialTree* root) {
 
   if (root) {
     for (int index = 0; index < 4; ++index) {
-      if (root->children[index] && this->Intersects(root->children[index]->minimum)) {
+      if (root->children[index] && this->Intersects(&root->children[index]->minimum.x)) {
         this->CollectNode(root->children[index], 1);
       }
     }
@@ -190,7 +187,7 @@ void WorldRayQuery::CollectNode(WorldSpatialTree* node, int depth) {
     if (!child) {
       return 0;
     }
-    return this->Intersects(child->minimum);
+    return this->Intersects(&child->minimum.x);
   };
   if (!node) {
     return;
@@ -209,4 +206,10 @@ void WorldRayQuery::CollectNode(WorldSpatialTree* node, int depth) {
       this->CollectNode(node->children[index], depth + 1);
     }
   }
+}
+
+// OFFSET: 0x00AC8070
+// FUNCTION: fn_51944
+void WorldRayQuery::ClearNodes() {
+  this->nodes.erase(this->nodes.begin(), this->nodes.end());
 }

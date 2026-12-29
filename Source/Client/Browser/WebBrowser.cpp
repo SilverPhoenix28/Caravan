@@ -7,10 +7,6 @@
 #include "Client/Input/Mouse.h"
 #include "Contents/Configuration/ServiceOptions.h"
 
-#include <new>
-#include <ocidl.h>
-#include <utility>
-
 // OFFSET: 0x00AB1DE0
 // FUNCTION: fn_17409
 CWebBrowser::CWebBrowser()
@@ -107,14 +103,40 @@ bool CWebBrowser::MatchesWindow(HWND window) const {
   return this->host == window || this->host == GetParent(window);
 }
 
+static int AuxiliaryHeightOf(CWebBrowser* browser);
+
 // OFFSET: 0x00AB26D0
 // FUNCTION: fn_17415
 int CWebBrowser::AddressBarHeight() {
-  if (this->rebar && this->auxiliaryVisible) {
+  return AuxiliaryHeightOf(this);
+}
+
+// INLINED
+static int AuxiliaryHeightOf(CWebBrowser* browser) {
+  if (browser->rebar && browser->auxiliaryVisible != 0) {
     RECT rectangle;
-    GetClientRect(this->rebar, &rectangle);
+    GetClientRect(browser->rebar, &rectangle);
     return rectangle.bottom - rectangle.top + 4;
   }
 
   return 0;
 }
+
+// OFFSET: 0x00AB3060
+// FUNCTION: fn_17421
+void CWebBrowser::Resize(int requestedWidth, int requestedHeight) {
+  if (!this->browser) {
+    return;
+  }
+
+  this->width = this->screenWidth != requestedWidth ? requestedWidth : requestedWidth - 1;
+  const int height = this->screenHeight != requestedHeight ? requestedHeight : requestedHeight - 1;
+  this->height = height - AuxiliaryHeightOf(this);
+  this->browser->put_Width(this->width);
+  this->browser->put_Height(this->height);
+
+  if (this->rebar) {
+    SetWindowPos(this->rebar, nullptr, 0, 0, requestedWidth, requestedHeight, SWP_NOMOVE);
+  }
+}
+

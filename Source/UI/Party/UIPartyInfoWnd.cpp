@@ -2,8 +2,6 @@
 #include "UI/Buttons/ButtonState.h"
 #include "Client/Session/Session.h"
 #include "Contents/Tables/MessageTable.h"
-#include "File/ShortcutFilename.h"
-#include "Render/DeviceContext/DeviceContext.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
@@ -12,13 +10,6 @@
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-
-// OFFSET: 0x007BAE20
-// FUNCTION: fn_09277
-UIPartyInfoWnd::UIPartyInfoWnd()
-    : UIBitmapButton(), tanker(0), dealer(0), healer(0), assist(0) {
-  this->m_drawLabel = 0;
-}
 
 // OFFSET: 0x007BB370
 // FUNCTION: fn_45804
@@ -45,29 +36,6 @@ const char* PartyRoleBitmap(PartyRole role, unsigned char selected) {
 // FUNCTION: fn_09293
 CAdvenPartyInfo* UIPartyInfoWnd::Info() {
   return &this->info;
-}
-
-// OFFSET: 0x007BBF00
-// FUNCTION: fn_09294
-const char* UIPartyInfoWnd::TypeName(int value) {
-  switch (value) {
-  case ADVEN_PARTY_ALL:
-    return LookupMessage(MSI_ALL_AREA);
-  case ADVEN_PARTY_QUEST:
-    return LookupMessage(MSI_ADVEN_QUEST);
-  case ADVEN_PARTY_FIELD:
-    return LookupMessage(MSI_ADVEN_FIELD);
-  case ADVEN_PARTY_DUNGEON:
-    return LookupMessage(MSI_ADVEN_DUNJUN);
-  case ADVEN_PARTY_MEMORIAL_DUNGEON:
-    return LookupMessage(MSI_ADVEN_MD);
-  case ADVEN_PARTY_EDEN_GROUP:
-    return LookupMessage(MSI_ADVEN_EDEN_GROUP);
-  case ADVEN_PARTY_OTHER:
-    return LookupMessage(MSI_ADVEN_ETC);
-  default:
-    return "";
-  }
 }
 
 // OFFSET: 0x007C1E20
@@ -167,5 +135,8 @@ void UIPartyInfoWnd::OnRBtnUp(int, int) {
 
   std::string code("");
   code = g_session.ShortcutFilename(this->info.characterId);
-  g_windowMgr.SendNotice(UIM_MAKE_WHISPER_WINDOW, reinterpret_cast<std::intptr_t>(name.c_str()), reinterpret_cast<std::intptr_t>(relationship), reinterpret_cast<std::intptr_t>(code.c_str()), 0, 0);
+  g_windowMgr.SendNotice(
+    UIM_MAKE_WHISPER_WINDOW, reinterpret_cast<std::intptr_t>(name.c_str()), reinterpret_cast<std::intptr_t>(relationship),
+    reinterpret_cast<std::intptr_t>(code.c_str()), 0, 0
+  );
 }

@@ -4,17 +4,10 @@
 #include "Archive/PakFile.h"
 #include "Archive/PakName.h"
 
-#include <bit>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
+#include <array>
 #include <functional>
-#include <memory>
 #include <span>
-#include <string_view>
 #include <random>
-#include <unordered_map>
-#include <vector>
 
 class AES;
 
@@ -37,9 +30,12 @@ struct PakUniformRandom {
   }
 
   PakUniformRandom(int minimum, int maximum, unsigned int seed);
-};
 
-void FillRandomBytes(char* first, char* last, PakUniformRandom& random);
+  // INLINED
+  int operator()() {
+    return this->m_distribution(this->m_engine);
+  }
+};
 
 namespace myGPack {
 
@@ -76,7 +72,7 @@ namespace myGPack {
 }
 
 template <class T> struct PakObfuscated {
-  /* 0000 */ std::uint8_t m_mask[5];
+  /* 0000 */ std::array<std::uint8_t, 5> m_mask;
   /* 0005 */ std::uint8_t m_data[sizeof(T)];
 
   PakObfuscated() = default;
@@ -103,10 +99,10 @@ template <class T> struct PakObfuscated {
   // FUNCTION: fn_46759
   PakObfuscated& operator=(const T& value) {
     PakUniformRandom random(1, 0xfe, std::random_device{}());
-    FillRandomBytes(reinterpret_cast<char*>(this->m_mask), reinterpret_cast<char*>(this->m_mask) + sizeof(this->m_mask), random);
+    std::generate(this->m_mask.begin(), this->m_mask.end(), std::ref(random));
 
     const std::uint8_t* bytes = reinterpret_cast<const std::uint8_t*>(&value);
-    const std::uint8_t* mask = this->m_mask;
+    const std::uint8_t* mask = this->m_mask.data();
     for (std::size_t i = 0; i < sizeof(T); ++i) {
       this->m_data[i] = MaskedByte(bytes, mask, i);
     }
@@ -116,9 +112,9 @@ template <class T> struct PakObfuscated {
 
   // INLINED
   T Unmask() const {
-    std::uint8_t bytes[sizeof(T)];
-    for (std::size_t i = 0; i < sizeof(T); ++i) {
-      bytes[i] = MaskedByte(this->m_data, this->m_mask, i);
+    std::array<std::uint8_t, sizeof(T)> bytes;
+    for (std::size_t i = 0; i < bytes.size(); ++i) {
+      bytes[i] = MaskedByte(this->m_data, this->m_mask.data(), i);
     }
 
     return std::bit_cast<T>(bytes);
@@ -150,10 +146,9 @@ struct PakAuxiliary {
 
   bool Apply(std::span<const std::uint8_t> data, std::span<const std::uint8_t> auxiliary);
   bool Extract(
-    std::string_view name, const std::uint8_t* data, std::uint32_t size, std::span<const std::uint8_t> scratch, void* output, std::uint32_t outputSize,
-    bool verify
+    std::string_view name, std::span<const std::uint8_t> data, std::span<const std::uint8_t> scratch, std::span<std::uint8_t> output, bool verify
   );
-  bool DecodeHeader(std::span<const std::uint8_t> name, std::uint8_t* data, std::uint32_t size, PakAuxiliaryHeader* header);
+  bool DecodeHeader(std::span<const std::uint8_t> name, std::span<const std::uint8_t> data, PakAuxiliaryHeader* header);
   void Initialize();
 
   /* 0000 */ PakArchiveKeyMap m_archiveKeys;
@@ -180,15 +175,19 @@ public:
   virtual ~CGPak();
 
   bool Open(CPakFile* file);
-  __declspec(noinline) void Reset();
+  void Reset();
   bool Find(const myGPack::PakName& name, myGPack::PakEntry* entry) const;
   bool Extract(const myGPack::PakEntry* entry, void* buffer);
   void ReadAuxiliary(std::vector<std::uint8_t>& output, std::int64_t* identifier = nullptr);
   bool ApplyAuxiliary(std::span<const std::uint8_t> data);
-  void ApplyAuxiliary(const void* data, std::uint32_t size, std::span<const std::uint8_t> auxiliary);
+  void ApplyAuxiliary(std::span<const std::uint8_t> data, std::span<const std::uint8_t> auxiliary);
 
 protected:
   void Clear();
+  void ModifyString(char* dest, const char* src);
+  void ModifyString(char* dest, const char* src, std::int32_t size);
+  char SwapNibbles(char c);
+  bool IsNeverEncrypt(const char* fileName);
   bool ReadTableV1();
   bool ReadTableV2();
   bool ReadTableV3();

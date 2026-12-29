@@ -1,14 +1,11 @@
 #include "UI/Text/UITagTextViewer.h"
 #include "UI/Window/UIEnums.h"
 
-#include <algorithm>
-
-#include "Contents/Map/MapSkyMgr.h"
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UITextButton.h"
 #include "UI/Dialogs/UISayDialogWnd.h"
 #include "UI/Lists/UIScrollBar.h"
-#include "UI/Text/CreateLineInfo.h"
+#include "UI/Window/WindowManagerWindows.h"
 
 namespace {
   // INLINED
@@ -24,6 +21,10 @@ UITagTextViewer::UITagTextViewer()
     : UIScroll(), m_backgroundColor(0xFFFFFF), m_textWidth(0), m_lineSpacing(6), m_margin(3), m_topMargin(4), m_font(0, 12, false, false), m_outlined(false),
       m_outlineColor(0xFFFFFF), m_horizontalAlign(TEXT_ALIGN_LEFT), m_verticalAlign(TEXT_ALIGN_TOP), m_cursorY(0), m_offsetY(m_topMargin) {
 }
+
+// OFFSET: 0x0083E530
+// FUNCTION: fn_51316
+UITagTextViewer::~UITagTextViewer() = default;
 
 // OFFSET: 0x0083E4C0
 // FUNCTION: fn_47635
@@ -71,7 +72,7 @@ int TagTextViewer::UIScroll::ContentHeight() {
 // FUNCTION: fn_10524
 void TagTextViewer::UIScroll::OnCreate(int width, int height) {
   this->m_scrollBar = new UIScrollBar();
-  this->m_scrollBar->Configure(width - 13, 0, 1, height);
+  this->m_scrollBar->Configure(width - 13, 0, SCROLLBAR_VERTICAL, height);
   this->AddChild(this->m_scrollBar);
   this->m_scrollBar->Show(WINDOW_HIDDEN);
   this->UpdateScroll();
@@ -103,6 +104,29 @@ void TagTextViewer::UIScroll::OnWheel(int delta) {
   } else {
     this->SendMsg(this->m_scrollBar, UM_SCROLLVERTPAGEUP, 0, 0, 0, 0);
   }
+}
+
+// OFFSET: 0x0083EF90
+// FUNCTION: fn_50996
+bool UITagTextViewer::FitHeight(int minimum) {
+  int height = this->m_font.fontHeight + 8;
+  if (!this->m_positions.empty()) {
+    for (std::map<UIWindow*, TagTextViewer::Position>::const_iterator it = this->m_positions.begin(); it != this->m_positions.end(); it++) {
+      if (it->second.y > static_cast<float>(height)) {
+        height = static_cast<int>(it->second.y);
+      }
+    }
+    height += this->m_font.fontHeight + 5;
+  }
+
+  height = std::max(height, minimum);
+  if (this->geometry.height == height) {
+    return false;
+  }
+
+  this->Resize(this->geometry.width, height);
+  this->UpdateScroll();
+  return true;
 }
 
 // OFFSET: 0x0083F030
@@ -287,11 +311,11 @@ void UITagTextViewer::AddText(const std::string& text) {
 
   int offset = std::max(this->m_topMargin, 0);
   if (this->geometry.height > this->m_topMargin + this->m_cursorY) {
-    if (this->m_verticalAlign == 5) {
+    if (this->m_verticalAlign == TEXT_ALIGN_BOTTOM) {
       const int bottom = this->geometry.height - this->m_topMargin;
       offset = bottom - this->m_cursorY;
-    } else if (this->m_verticalAlign == 4) {
-      offset = static_cast<int>(static_cast<unsigned int>(static_cast<float>(this->geometry.height - this->m_cursorY) * g_depthAverageHalf));
+    } else if (this->m_verticalAlign == TEXT_ALIGN_MIDDLE) {
+      offset = static_cast<unsigned int>(static_cast<float>(this->geometry.height - this->m_cursorY) * 0.5f);
     }
   }
 
@@ -334,13 +358,13 @@ void UITagTextViewer::Layout() {
   );
   const std::vector<LineWindows> lines = info.m_lines;
 
-  const int& textHeight = info.m_height;
+  const unsigned int& textHeight = info.m_height;
   int offset = std::max(this->m_topMargin, 0);
-  if (static_cast<unsigned int>(this->geometry.height) > static_cast<unsigned int>(textHeight + this->m_topMargin)) {
-    if (this->m_verticalAlign == 5) {
+  if (static_cast<unsigned int>(this->geometry.height) > textHeight + this->m_topMargin) {
+    if (this->m_verticalAlign == TEXT_ALIGN_BOTTOM) {
       offset = this->geometry.height - textHeight - this->m_topMargin;
-    } else if (this->m_verticalAlign == 4) {
-      offset = static_cast<unsigned int>(static_cast<float>(static_cast<unsigned int>(this->geometry.height - textHeight)) * g_depthAverageHalf);
+    } else if (this->m_verticalAlign == TEXT_ALIGN_MIDDLE) {
+      offset = static_cast<unsigned int>(static_cast<float>(this->geometry.height - textHeight) * 0.5f);
     }
   }
   for (auto lineIt = lines.begin(); lineIt != lines.end(); ++lineIt) {

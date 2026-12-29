@@ -5,27 +5,22 @@
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "UI/Buttons/UIBitmapButton.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Edit/UIEditCtrl.h"
-#include "UI/Window/InputFocus.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "UI/Navigation/NavigationLink.h"
 #include "Client/Session/Session.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Tables/ForbiddenWords.h"
-#include "Contents/Jobs/JobInheritance.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
-#include <cstdio>
-#include <cstring>
-#include <string>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
@@ -52,9 +47,9 @@ void UIChangeNameWnd::OnCreate(int, int) {
   {
     const std::string prefix("유저인터페이스\\");
     this->m_okButton = new UIBitmapButton();
-    this->m_okButton->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), 0, 0);
-    this->m_okButton->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    this->m_okButton->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), 2, 0);
+    this->m_okButton->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_okButton->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_okButton->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_okButton->SetSize(this->m_okButton->BitmapWidth(), this->m_okButton->BitmapHeight());
     this->m_okButton->Move(this->geometry.width - 93, this->geometry.height - 24);
     this->m_okButton->SetId(ID_OK);
@@ -63,9 +58,9 @@ void UIChangeNameWnd::OnCreate(int, int) {
   {
     const std::string prefix("유저인터페이스\\");
     this->m_cancelButton = new UIBitmapButton();
-    this->m_cancelButton->SetBitmap((prefix + "btn_cancel" + ".bmp").c_str(), 0, 0);
-    this->m_cancelButton->SetBitmap((prefix + "btn_cancel_a" + ".bmp").c_str(), 1, 0);
-    this->m_cancelButton->SetBitmap((prefix + "btn_cancel_b" + ".bmp").c_str(), 2, 0);
+    this->m_cancelButton->SetBitmap((prefix + "btn_cancel" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_cancelButton->SetBitmap((prefix + "btn_cancel_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_cancelButton->SetBitmap((prefix + "btn_cancel_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_cancelButton->SetSize(this->m_cancelButton->BitmapWidth(), this->m_cancelButton->BitmapHeight());
     this->m_cancelButton->Move(this->geometry.width - 46, this->geometry.height - 24);
     this->m_cancelButton->SetId(ID_CANCEL);
@@ -101,20 +96,20 @@ int UIChangeNameWnd::SendMsg(UIWindow*, int message, std::intptr_t a, std::intpt
     switch (a) {
     case ID_OK: {
       if (GetNavigationLinkParser()->HasLink(this->m_edit->Text()) == true) {
-        g_windowMgr.Confirm(LookupMessage(MSI_NOT_USING_TAG_TO_NAME), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_NOT_USING_TAG_TO_NAME), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         this->m_edit->SetText("");
         return 0;
       }
 
       std::string name(this->m_edit->Text());
       if (name.find('\n', 0) != std::string::npos) {
-        g_windowMgr.Confirm(LookupMessage(MSI_ENTER_ONE_LINE_WITHOUT_LINE_BREAKS), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_ENTER_ONE_LINE_WITHOUT_LINE_BREAKS), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         this->m_edit->SetText("");
         break;
       }
 
       if (g_serviceType == ServiceAmerica && !g_session.ValidateCharacterName(this->m_edit->Text())) {
-        g_windowMgr.Confirm(LookupMessage(MSI_CHARACTERNAME_ERROR), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_CHARACTERNAME_ERROR), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         this->m_edit->SetText("");
         break;
       }
@@ -128,13 +123,13 @@ int UIChangeNameWnd::SendMsg(UIWindow*, int message, std::intptr_t a, std::intpt
         const int blank = g_session.IsBlankString(this->m_edit->Text());
         if (allowed && !blank) {
           if (this->m_edit->Length() >= 24) {
-            g_windowMgr.Confirm(LookupMessage(MSI_NAMELENGTH_TOO_LONG), 0, true, false, 0, "메시지", 280, 120, 0);
+            g_windowMgr.Confirm(LookupMessage(MSI_NAMELENGTH_TOO_LONG), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
             this->m_edit->SetText("");
             break;
           }
 
           if (!this->IsNameWithinLimit(this->m_edit->Text(), 24)) {
-            g_windowMgr.Confirm(LookupMessage(MSI_NAMELENGTH_TOO_LONG), 0, true, false, 0, "메시지", 280, 120, 0);
+            g_windowMgr.Confirm(LookupMessage(MSI_NAMELENGTH_TOO_LONG), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
             this->m_edit->SetText("");
             break;
           }
@@ -166,7 +161,7 @@ int UIChangeNameWnd::SendMsg(UIWindow*, int message, std::intptr_t a, std::intpt
 
           char text[300];
           std::sprintf(text, LookupMessage(MSI_CONFIRM_TO_CHANGE_NAME), this->m_info.name);
-          if (g_windowMgr.Confirm(text, 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+          if (g_windowMgr.Confirm(text, MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
             CharacterRenamePacket packet;
             packet.id = ID_CH_REQ_CHANGE_CHARACTERNAME;
             packet.gid = this->m_character->gid;
@@ -178,14 +173,14 @@ int UIChangeNameWnd::SendMsg(UIWindow*, int message, std::intptr_t a, std::intpt
           }
         } else {
           if (!allowed) {
-            g_windowMgr.Confirm(LookupMessage(MSI_BAD_NAME), 0, true, false, 0, "메시지", 280, 120, 0);
+            g_windowMgr.Confirm(LookupMessage(MSI_BAD_NAME), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
           }
           if (blank) {
-            g_windowMgr.Confirm(LookupMessage(MSI_NO_SPACE_IN_NAME), 0, true, false, 0, "메시지", 280, 120, 0);
+            g_windowMgr.Confirm(LookupMessage(MSI_NO_SPACE_IN_NAME), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
           }
         }
       } else {
-        g_windowMgr.Confirm(LookupMessage(MSI_ENTER_NAME_MORE_THAN_4_CHAR), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_ENTER_NAME_MORE_THAN_4_CHAR), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
       }
       break;
     }
@@ -202,3 +197,7 @@ int UIChangeNameWnd::SendMsg(UIWindow*, int message, std::intptr_t a, std::intpt
 
   return 0;
 }
+
+// OFFSET: 0x00913FB0
+// FUNCTION: fn_51279
+UIChangeNameWnd::~UIChangeNameWnd() = default;

@@ -1,22 +1,6 @@
 #pragma once
 
 #include "Contents/Tables/MessageTable.h"
-#include <string>
-#include <unordered_map>
-#include "Client/Input/InputCharset.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "File/CommonObject.h"
-#include "File/File.h"
-#include "Network/TextEncoding.h"
-#include "Utility/Text/Base64.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Text/StringUtil.h"
-#include "Utility/Text/TextTokens.h"
-#include <cstdio>
-#include <cstring>
-#include <intrin.h>
-#include <vector>
 
 // OFFSET: 0x00B000C0
 // FUNCTION: fn_18366
@@ -81,13 +65,6 @@ constexpr void std::vector<std::basic_string<char,std::char_traits<char>,std::al
     _Mylast = nullptr;
     _Myend = nullptr;
   }
-}
-
-template <>
-// OFFSET: 0x00588710
-// FUNCTION: fn_02728
-constexpr std::vector<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::allocator<std::basic_string<char,std::char_traits<char>,std::allocator<char> > > >::~vector() noexcept {
-  _Tidy();
 }
 
 // OFFSET: 0x00B01C40

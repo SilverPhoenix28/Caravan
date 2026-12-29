@@ -3,18 +3,7 @@
 
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstring>
-
-namespace {
-// INLINED
-__forceinline void RenderCommonFloorParticle(CParticle* particle) {
-  if (particle) {
-    particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
-  }
-}
-}
+#include "Render/Primitives/RenderQueues.h"
 
 // OFFSET: 0x006FD760
 // FUNCTION: fn_06933
@@ -23,7 +12,7 @@ CCommonFloorEffect::CCommonFloorEffect() : CEffect(EF_RA_UNLIMIT) {
 
 // OFFSET: 0x006FD7E0
 // FUNCTION: fn_46137
-__declspec(noinline) CCommonFloorEffect::~CCommonFloorEffect() {
+CCommonFloorEffect::~CCommonFloorEffect() {
 }
 
 // OFFSET: 0x006FD8C0
@@ -78,36 +67,17 @@ void CCommonFloorEffect::Close() {
 // OFFSET: 0x006FDB70
 // FUNCTION: fn_06938
 void CCommonFloorEffect::Open() {
-  for (int i = 0; i < 2; ++i) {
-    const int angle = i * 180;
-    CParticle* particle = CreateParticle(&this->positionVector, 5);
-    if (particle) {
-      particle->SetTexture("effect\\ra_unlimit.tga");
-      particle->effectId = this->id;
-      particle->columnIndex = i;
-      particle->rowIndex = 0;
-      particle->groupIndex = 1;
-      particle->alpha = 90;
-      particle->angle = static_cast<float>(angle);
-      particle->phaseParameter = angle;
-      particle->speedParameter = 6.0f;
-      particle->scale = 15.0f;
-      particle->InitParticleQuad(particle->vertices);
-      this->particles.push_back(particle);
-    }
-  }
+  this->SpawnParticles();
 }
 
 // OFFSET: 0x006FDC50
 // FUNCTION: fn_46139
 void CCommonFloorEffect::ResetParticle(CParticle* particle) {
-  particle->flags = 5;
-  particle->position.x = this->position[0];
-  particle->position.y = this->position[1];
-  particle->position.z = this->position[2];
+  particle->flags = RSF_ALPHA | RSF_CUSTOM_BLEND;
+  particle->position = this->positionVector;
   particle->scale = this->scaleParameter;
   particle->angle = static_cast<float>(this->baseAngle);
-  particle->phaseParameter = static_cast<int>(static_cast<float>(particle->rowIndex) * this->rotationParameter);
+  particle->phaseParameter = static_cast<int>(particle->rowIndex * this->rotationParameter);
   particle->alpha = this->baseAlpha;
   particle->sourceBlend = 5;
   particle->destinationBlend = 7;
@@ -120,18 +90,7 @@ void CCommonFloorEffect::ResetParticle(CParticle* particle) {
 void CCommonFloorEffect::ResetParticles() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    particle->flags = 5;
-    particle->position.x = this->position[0];
-    particle->position.y = this->position[1];
-    particle->position.z = this->position[2];
-    particle->scale = this->scaleParameter;
-    particle->angle = static_cast<float>(this->baseAngle);
-    particle->phaseParameter = static_cast<int>(static_cast<float>(particle->rowIndex) * this->rotationParameter);
-    particle->alpha = this->baseAlpha;
-    particle->sourceBlend = 5;
-    particle->destinationBlend = 7;
-    particle->InitParticleQuad(particle->vertices);
-    particle->elapsedFrames = 0;
+    this->ResetParticle(particle);
   }
 }
 // OFFSET: 0x006FDD90
@@ -145,10 +104,7 @@ bool CCommonFloorEffect::IsAlive() {
 void CCommonFloorEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& position = particle->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    particle->position = this->positionVector;
     this->UpdateParticle(particle);
     ++particle->elapsedFrames;
   }
@@ -156,7 +112,7 @@ void CCommonFloorEffect::OnProcess() {
 
 // OFFSET: 0x006FDF20
 // FUNCTION: fn_46140
-__forceinline void CCommonFloorEffect::UpdateParticle(CParticle* particle) {
+void CCommonFloorEffect::UpdateParticle(CParticle* particle) {
   if (particle) {
     int angle = static_cast<int>(particle->speedParameter + particle->angle);
     if (angle >= 360) {
@@ -169,12 +125,12 @@ __forceinline void CCommonFloorEffect::UpdateParticle(CParticle* particle) {
     particle->angle = degrees;
 
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.MakeZRotation(degrees / 180.0f * 3.141592f);
     rotation.AppendXRotation(1.570796f);
 
     matrix scale;
-    std::memcpy(scale.values, g_identityMatrix, sizeof(scale.values));
+    scale.Identity();
     scale.SetScale(particle->scale, particle->scale, 1.0f);
 
     matrix result;
@@ -185,14 +141,16 @@ __forceinline void CCommonFloorEffect::UpdateParticle(CParticle* particle) {
 
 // OFFSET: 0x006FE0C0
 // FUNCTION: fn_46283
-__declspec(noinline) void CCommonFloorEffect::RenderParticle(CParticle* particle) {
-  RenderCommonFloorParticle(particle);
+void CCommonFloorEffect::RenderParticle(CParticle* particle) {
+  if (particle) {
+    particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
+  }
 }
 
 // OFFSET: 0x006FE060
 // FUNCTION: fn_06942
 void CCommonFloorEffect::Render() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
-    RenderCommonFloorParticle(*it);
+    this->RenderParticle(*it);
   }
 }

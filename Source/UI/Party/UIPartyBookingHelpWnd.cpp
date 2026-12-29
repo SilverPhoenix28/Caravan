@@ -1,18 +1,13 @@
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Party/UIPartyBookingHelpWnd.h"
 #include "Client/Session/Session.h"
 
 #include "Client/Input/InputCharset.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Script/LuaScript.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Text/UITextViewer.h"
-#include "UI/Window/UIWindowMgr.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdio>
-#include <string>
 
 // OFFSET: 0x00924810
 // FUNCTION: fn_12645
@@ -45,7 +40,9 @@ void UIPartyBookingHelpWnd::Paint() {
 
 // OFFSET: 0x00938810
 // FUNCTION: fn_12751
-int UIPartyBookingHelpWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIPartyBookingHelpWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_COMMAND) {
     return UIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -60,3 +57,7 @@ int UIPartyBookingHelpWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
 UIPartyBookingHelpWnd::UIPartyBookingHelpWnd()
     : UIFrameWnd(0) {
 }
+
+// OFFSET: 0x009143C0
+// FUNCTION: fn_51292
+UIPartyBookingHelpWnd::~UIPartyBookingHelpWnd() = default;

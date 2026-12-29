@@ -2,9 +2,7 @@
 
 #include "Archive/GPak.h"
 
-extern template void std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<unsigned short const ,PakObfuscated<PakArchiveKeyRecord> > > > > > >::_Tidy() noexcept;
-
-#include <memory>
+extern template std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<unsigned short const ,PakObfuscated<PakArchiveKeyRecord> > > > > > >::~_Hash_vec();
 
 #include "Archive/GPakEx.h"
 
@@ -13,10 +11,15 @@ using PakAuxiliaryCipherGostDecryption =
 using PakAuxiliaryCipherIdea =
   GPakEx::CipherModeFinal<GPakEx::IDEA, GPakEx::DECRYPTION, GPakEx::BlockCipherFinal<GPakEx::DECRYPTION, GPakEx::IDEA::Base>, GPakEx::CBC_Decryption>;
 
+// OFFSET: 0x006563E0
+// FUNCTION: fn_05073
+template void std::generate<std::_Array_iterator<std::uint8_t, 5>, std::reference_wrapper<PakUniformRandom>>(
+    std::_Array_iterator<std::uint8_t, 5>, std::_Array_iterator<std::uint8_t, 5>, std::reference_wrapper<PakUniformRandom>);
+
 template <>
 // OFFSET: 0x006564D0
 // FUNCTION: fn_45535
-__declspec(noinline) std::shared_ptr<PakAuxiliaryCipherGostDecryption> std::make_shared<PakAuxiliaryCipherGostDecryption>() {
+std::shared_ptr<PakAuxiliaryCipherGostDecryption> std::make_shared<PakAuxiliaryCipherGostDecryption>() {
   const auto _Rx = new std::_Ref_count_obj2<PakAuxiliaryCipherGostDecryption>();
   std::shared_ptr<PakAuxiliaryCipherGostDecryption> _Ret;
   _Ret._Set_ptr_rep_and_enable_shared(std::addressof(_Rx->_Storage._Value), _Rx);
@@ -25,7 +28,7 @@ __declspec(noinline) std::shared_ptr<PakAuxiliaryCipherGostDecryption> std::make
 template <>
 // OFFSET: 0x00656710
 // FUNCTION: fn_45538
-__declspec(noinline) std::shared_ptr<PakAuxiliaryCipherIdea> std::make_shared<PakAuxiliaryCipherIdea>() {
+std::shared_ptr<PakAuxiliaryCipherIdea> std::make_shared<PakAuxiliaryCipherIdea>() {
   const auto _Rx = new std::_Ref_count_obj2<PakAuxiliaryCipherIdea>();
   std::shared_ptr<PakAuxiliaryCipherIdea> _Ret;
   _Ret._Set_ptr_rep_and_enable_shared(std::addressof(_Rx->_Storage._Value), _Rx);

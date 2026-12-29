@@ -1,6 +1,5 @@
 #include "Client/Session/Session.h"
 #include "Contents/Jobs/JobId.h"
-#include "Contents/Jobs/JobNames.h"
 
 // OFFSET: 0x00E2F770
 // FUNCTION: fn_45609
@@ -32,6 +31,86 @@ int CSession::GetJobMountType(int job) {
   default:
     return 0;
   }
+}
+
+// OFFSET: 0x00E31360
+// FUNCTION: fn_48996
+int CSession::GetChickenJob(int job) {
+  switch (job) {
+  case JT_KNIGHT:
+    return JT_CHICKEN;
+  case JT_CRUSADER:
+    return JT_CHICKEN2;
+  case JT_KNIGHT_H:
+    return JT_CHICKEN_H;
+  case JT_RUNE_KNIGHT:
+    return JT_RUNE_CHICKEN;
+  case JT_RUNE_KNIGHT_H:
+    return JT_RUNE_CHICKEN_H;
+  case JT_RUNE_KNIGHT_B:
+    return JT_RUNE_CHICKEN_B;
+  case JT_DRAGON_KNIGHT:
+    return JT_DRAGON_KNIGHT_CHICKEN;
+  case JT_ROYAL_GUARD:
+    return JT_ROYAL_CHICKEN;
+  case JT_ROYAL_GUARD_H:
+    return JT_ROYAL_CHICKEN_H;
+  case JT_ROYAL_GUARD_B:
+    return JT_ROYAL_CHICKEN_B;
+  case JT_IMPERIAL_GUARD:
+    return JT_IMPERIAL_GUARD_CHICKEN;
+  case JT_RANGER:
+    return JT_WOLF_RANGER;
+  case JT_RANGER_H:
+    return JT_WOLF_RANGER_H;
+  case JT_RANGER_B:
+    return JT_WOLF_RANGER_B;
+  case JT_WINDHAWK:
+    return JT_WOLF_WINDHAWK;
+  case JT_CRUSADER_H:
+    return JT_CHICKEN2_H;
+  case JT_KNIGHT_B:
+    return JT_CHICKEN_B;
+  case JT_CRUSADER_B:
+    return JT_CHICKEN2_B;
+  }
+
+  return job;
+}
+
+// OFFSET: 0x00E31580
+// FUNCTION: fn_51987
+int CSession::GetHighJobOf2nd(int job) {
+  switch (job) {
+  case JT_RUNE_KNIGHT_2ND:
+    return JT_RUNE_KNIGHT_H;
+  case JT_MECHANIC_2ND:
+    return JT_MECHANIC_H;
+  case JT_GUILLOTINE_CROSS_2ND:
+    return JT_GUILLOTINE_CROSS_H;
+  case JT_WARLOCK_2ND:
+    return JT_WARLOCK_H;
+  case JT_ARCHBISHOP_2ND:
+    return JT_ARCHBISHOP_H;
+  case JT_RANGER_2ND:
+    return JT_RANGER_H;
+  case JT_ROYAL_GUARD_2ND:
+    return JT_ROYAL_GUARD_H;
+  case JT_GENETIC_2ND:
+    return JT_GENETIC_H;
+  case JT_SHADOW_CHASER_2ND:
+    return JT_SHADOW_CHASER_H;
+  case JT_SORCERER_2ND:
+    return JT_SORCERER_H;
+  case JT_SURA_2ND:
+    return JT_SURA_H;
+  case JT_MINSTREL_2ND:
+    return JT_MINSTREL_H;
+  case JT_WANDERER_2ND:
+    return JT_WANDERER_H;
+  }
+
+  return job;
 }
 
 // OFFSET: 0x00E2EE70
@@ -94,62 +173,7 @@ int CSession::GetSpriteJob(int job, int costumeJob, bool spriteIndex) {
   if (mount == 1) {
     costumeJob = g_session.GetRidingJob(costumeJob);
   } else if (mount == 2) {
-    switch (costumeJob) {
-    case JT_KNIGHT:
-      costumeJob = JT_CHICKEN;
-      break;
-    case JT_CRUSADER:
-      costumeJob = JT_CHICKEN2;
-      break;
-    case JT_KNIGHT_H:
-      costumeJob = JT_CHICKEN_H;
-      break;
-    case JT_RUNE_KNIGHT:
-      costumeJob = JT_RUNE_CHICKEN;
-      break;
-    case JT_RUNE_KNIGHT_H:
-      costumeJob = JT_RUNE_CHICKEN_H;
-      break;
-    case JT_RUNE_KNIGHT_B:
-      costumeJob = JT_RUNE_CHICKEN_B;
-      break;
-    case JT_DRAGON_KNIGHT:
-      costumeJob = JT_DRAGON_KNIGHT_CHICKEN;
-      break;
-    case JT_ROYAL_GUARD:
-      costumeJob = JT_ROYAL_CHICKEN;
-      break;
-    case JT_ROYAL_GUARD_H:
-      costumeJob = JT_ROYAL_CHICKEN_H;
-      break;
-    case JT_ROYAL_GUARD_B:
-      costumeJob = JT_ROYAL_CHICKEN_B;
-      break;
-    case JT_IMPERIAL_GUARD:
-      costumeJob = JT_IMPERIAL_GUARD_CHICKEN;
-      break;
-    case JT_RANGER:
-      costumeJob = JT_WOLF_RANGER;
-      break;
-    case JT_RANGER_H:
-      costumeJob = JT_WOLF_RANGER_H;
-      break;
-    case JT_RANGER_B:
-      costumeJob = JT_WOLF_RANGER_B;
-      break;
-    case JT_WINDHAWK:
-      costumeJob = JT_WOLF_WINDHAWK;
-      break;
-    case JT_CRUSADER_H:
-      costumeJob = JT_CHICKEN2_H;
-      break;
-    case JT_KNIGHT_B:
-      costumeJob = JT_CHICKEN_B;
-      break;
-    case JT_CRUSADER_B:
-      costumeJob = JT_CHICKEN2_B;
-      break;
-    }
+    costumeJob = g_session.GetChickenJob(costumeJob);
   } else {
     if (job == JT_MADOGEAR || job == JT_MADOGEAR_H || job == JT_MADOGEAR_B || job == JT_MEISTER_MADOGEAR) {
       switch (costumeJob) {

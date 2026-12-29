@@ -2,7 +2,6 @@
 #define RAGNAROK_SOURCE_UI_LOGIN_UIMAKECHARWND_H
 
 #include "Client/Mode/CLoginMode.h"
-#include "UI/Window/UIFrameWnd.h"
 #include "UI/Login/UINewSelectCharWnd.h"
 
 class UIBitmapButton;
@@ -12,6 +11,7 @@ class UIScrollBar;
 class UIMakeCharWnd : public UIFrameWnd {
 public:
   UIMakeCharWnd();
+  ~UIMakeCharWnd() override;
 
   void OnCreate(int width, int height) override;
   void OnDestroy() override;

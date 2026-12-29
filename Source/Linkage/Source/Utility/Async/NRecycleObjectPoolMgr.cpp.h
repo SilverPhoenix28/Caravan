@@ -1,7 +1,5 @@
 #pragma once
 
-#include <string>
-#include <list>
 #include <unordered_map>
 
 class NRecycleObjectPoolInter;
@@ -20,7 +18,10 @@ std::list<std::pair<const std::string, NRecycleObjectPoolInter*>>::~list() noexc
   this->_Tidy();
 }
 
-#include "Utility/Async/NRecycleObjectPoolMgr.h"
+template bool stdext::hash_compare<std::string, std::less<std::string>>::operator()(const std::string&, const std::string&) const;
+template bool std::less<std::string>::operator()(const std::string&, const std::string&) const;
+template std::strong_ordering std::operator<=>(const std::string&, const std::string&) noexcept;
+template int std::string::compare(const std::string&) const noexcept;
 
 template <>
 // OFFSET: 0x00736FE0

@@ -2,13 +2,10 @@
 #define RAGNAROK_SOURCE_UI_ITEMS_UIREFININGWND_H
 
 #include "Contents/Items/ItemInfo.h"
+
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Window/UIFrameWnd.h"
-
-#include <cstdint>
-#include <string>
-#include <vector>
 
 enum RefiningState : int {
   REFINING_STATE_WAIT = 0,
@@ -49,7 +46,7 @@ public:
 
   /* 0120 */ int cost;
   /* 0124 */ unsigned char success;
-  /* 0125 */ unsigned char remainingCount;
+  /* 0125 */ unsigned char successRate;
 };
 
 class UIRefining_BtnRefining : public UIBitmapButton {
@@ -87,9 +84,10 @@ public:
   // OFFSET: 0x007F4B90
   // FUNCTION: fn_46539
   UIRefining_Notice() : UIStaticText(), expireTick(0), autoShown(0), highlight(0) {}
+  ~UIRefining_Notice() override;
   void OnProcess() override;
   void Paint() override;
-  __declspec(noinline) void SetNotice(const char* value, int duration, unsigned char highlight);
+  void SetNotice(const char* value, int duration, unsigned char highlight);
   void SetNoticeInline(const char* value, int duration, unsigned char highlight);
 
   /* 00D8 */ RefiningNoticeText saved;
@@ -101,7 +99,7 @@ public:
 class UIRefiningWnd : public UIFrameWnd {
 public:
   UIRefiningWnd();
-  __declspec(noinline) ~UIRefiningWnd() override;
+  ~UIRefiningWnd() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
@@ -115,7 +113,8 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   int SlotAt(int x, int y);
   void Reset();
-  std::uint32_t SelectedMaterialValue();
+  int SelectedMaterialValue();
+  int SelectedMaterialSuccessRate();
   void ApplyResult();
   void SetState(int state, int result);
   void ApplyItem(int id, int count, const RefiningMaterial* materials, int catalystCount);

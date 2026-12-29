@@ -3,11 +3,10 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <string>
-
 class UIStaticText_LF : public UIWindow {
 public:
   UIStaticText_LF();
+  ~UIStaticText_LF() override;
 
   // INLINED
   UIStaticText_LF(unsigned char cached)

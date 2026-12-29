@@ -2,18 +2,19 @@
 
 #include <map>
 
-#include "UI/Window/UIEnums.h"
+struct RouletteSlot;
+struct ITEM_INFO;
+
+template <>
+// OFFSET: 0x0080A5C0
+// FUNCTION: fn_49488
+inline std::multimap<RouletteSlot, ITEM_INFO>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+
 #include "Contents/Events/RouletteMgr.h"
 #include "Render/Renderer.h"
-#include "Render/Primitives/TextureQuad.h"
-#include "Render/Textures/TextureCache.h"
-#include "UI/Events/UIRoulletteWnd.h"
-#include "UI/Window/UIWindowMgr.h"
-#include <cstring>
-#include <new>
-#include <utility>
-#include <windows.h>
-#include <timeapi.h>
 
 template <>
 // OFFSET: 0x0080B720

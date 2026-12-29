@@ -1,45 +1,25 @@
-#include "UI/Window/WindowId.h"
 #include "UI/Buttons/ButtonState.h"
 #include "Client/Mode/ModeMessage.h"
-#include "Render/Text/FontCache.h"
 #include "UI/Window/UIEnums.h"
-#include "Render/Text/TextContext.h"
 #include "UI/Events/UICheckAttendanceWnd.h"
 
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Events/CheckAttendanceMgr.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Render/Renderer.h"
 #include "Render/Projection/ScreenRectangle.h"
-#include "Render/Primitives/TextureQuad.h"
-#include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
-#include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Script/LuaScript.h"
 #include "UI/Buttons/UIBmpRadioBtn.h"
 #include "UI/Buttons/UIBmpTextButton.h"
-#include "UI/Shop/ItemDrawing.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <windows.h>
 #include <shellapi.h>
-#include <timeapi.h>
-#include <algorithm>
-#include <cstring>
-#include <ctime>
-#include <list>
-#include <string>
 
 struct CheckAttendanceRequestPacket {
   /* 0000 */ std::int16_t id;
@@ -61,7 +41,7 @@ UICheckAttendanceWnd::UICheckAttendanceWnd()
 
 // OFFSET: 0x007DC9B0
 // FUNCTION: fn_45754
-__declspec(noinline) UICheckAttendanceWnd::~UICheckAttendanceWnd() {
+UICheckAttendanceWnd::~UICheckAttendanceWnd() {
 }
 
 // OFFSET: 0x007DCBD0
@@ -118,7 +98,7 @@ UICheckAttendanceWnd_Banner::UICheckAttendanceWnd_Banner()
 
 // OFFSET: 0x007DCA00
 // FUNCTION: fn_45755
-__declspec(noinline) UICheckAttendanceWnd_Banner::~UICheckAttendanceWnd_Banner() {
+UICheckAttendanceWnd_Banner::~UICheckAttendanceWnd_Banner() {
 }
 
 namespace {
@@ -133,7 +113,7 @@ inline void SetButtonText(UIBmpTextButton* button, std::string value) {
 // FUNCTION: fn_09639
 void UICheckAttendanceWnd::OnCreate(int, int) {
   tm end;
-  end.tm_mday = g_checkAttendanceMgr->m_config1;
+  end.tm_mday = g_checkAttendanceMgr->m_endDate;
   end.tm_hour = 15;
   end.tm_min = 0;
   end.tm_sec = 0;
@@ -146,14 +126,14 @@ void UICheckAttendanceWnd::OnCreate(int, int) {
   this->m_daysLeft = remaining > 0 ? _localtime32(&remaining)->tm_yday : 0;
 
   this->m_notice = new UIBmpTextButton();
-  this->m_notice->SetBitmap("유저인터페이스\\check_attendance\\bt_ok_normal.bmp", 0, 0);
-  this->m_notice->SetBitmap("유저인터페이스\\check_attendance\\bt_ok_normal.bmp", 1, 0);
-  this->m_notice->SetBitmap("유저인터페이스\\check_attendance\\bt_ok_press.bmp", 2, 0);
+  this->m_notice->SetBitmap("유저인터페이스\\check_attendance\\bt_ok_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_notice->SetBitmap("유저인터페이스\\check_attendance\\bt_ok_normal.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_notice->SetBitmap("유저인터페이스\\check_attendance\\bt_ok_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_notice->SetSize(this->m_notice->BitmapWidth(), this->m_notice->BitmapHeight());
   SetButtonText(this->m_notice, LookupMessage(MSI_CLOSE));
-  this->m_notice->AddTextStyle(0, 14, 0x313131, 1, 1, -1000, -1000);
-  this->m_notice->AddTextStyle(1, 14, 0x313131, 1, 1, -1000, -1000);
-  this->m_notice->AddTextStyle(2, 14, 0x313131, 1, 1, -1000, -1000);
+  this->m_notice->AddTextStyle(BUTTON_STATE_NORMAL, 14, 0x313131, 1, 1, -1000, -1000);
+  this->m_notice->AddTextStyle(BUTTON_STATE_HOVER, 14, 0x313131, 1, 1, -1000, -1000);
+  this->m_notice->AddTextStyle(BUTTON_STATE_PRESSED, 14, 0x313131, 1, 1, -1000, -1000);
   this->m_notice->Move(170, 376);
   this->m_notice->SetId(ID_CLOSE);
   this->AddChild(this->m_notice);
@@ -181,11 +161,13 @@ void UICheckAttendanceWnd::Paint() {
     this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\check_attendance\\attendance_bg.bmp"))), false);
   }
 
-  this->DrawCenteredText(0, 41, FormatOwnedString(LookupMessage(MSI_CHECK_ATTENDANCE_REWARD), g_session.m_serverName.c_str()).c_str(), this->geometry.width, 0, 13, 0x203F66, 1);
+  this->DrawCenteredText(
+    0, 41, FormatOwnedString(LookupMessage(MSI_CHECK_ATTENDANCE_REWARD), g_session.m_serverName.c_str()).c_str(), this->geometry.width, 0, 13, 0x203F66, 1
+  );
 
-  const int start = g_checkAttendanceMgr->m_config0;
+  const int start = g_checkAttendanceMgr->m_startDate;
   const int startMonth = start % 10000 / 100;
-  const int end = g_checkAttendanceMgr->m_config1;
+  const int end = g_checkAttendanceMgr->m_endDate;
   const int startDay = start % 100;
   const int endMonth = end % 10000 / 100;
   const int endDay = end % 100;
@@ -385,9 +367,9 @@ void UICheckAttendanceWnd_Banner::CreateButtons() {
     int index = 0;
     for (auto it = this->m_entries.begin(); it != this->m_entries.end(); ++it) {
       UIBmpRadioBtn* button = new UIBmpRadioBtn();
-      button->SetBitmap("유저인터페이스\\check_attendance\\btn_ad_off.bmp", 0);
-      button->SetBitmap("유저인터페이스\\check_attendance\\btn_ad_off.bmp", 1);
-      button->SetBitmap("유저인터페이스\\check_attendance\\btn_ad_on.bmp", 2);
+      button->SetBitmap("유저인터페이스\\check_attendance\\btn_ad_off.bmp", BUTTON_STATE_NORMAL);
+      button->SetBitmap("유저인터페이스\\check_attendance\\btn_ad_off.bmp", BUTTON_STATE_HOVER);
+      button->SetBitmap("유저인터페이스\\check_attendance\\btn_ad_on.bmp", BUTTON_STATE_PRESSED);
       button->Move(this->geometry.width + (index - static_cast<int>(this->m_entries.size())) * 12 - 12, 41);
       button->SendMsg(this, UM_SETSTATE, index == static_cast<int>(this->m_current), 0, 0, 0);
       this->AddChild(button);
@@ -400,7 +382,9 @@ void UICheckAttendanceWnd_Banner::CreateButtons() {
 
 // OFFSET: 0x007DE250
 // FUNCTION: fn_09651
-int UICheckAttendanceWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UICheckAttendanceWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_SETINFO:
     if (g_session.m_hotkeyScript->Call("set_checkAttendance_banner", "") == true) {

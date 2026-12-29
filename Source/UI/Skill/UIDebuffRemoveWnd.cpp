@@ -1,11 +1,7 @@
 #include "UI/Skill/UIDebuffRemoveWnd.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Render/Text/FontCache.h"
-#include "Render/Text/TextContext.h"
 #include "UI/Window/UIEnums.h"
-
-#include <cstdint>
 
 namespace {
 #pragma pack(push, 1)
@@ -58,3 +54,7 @@ int UIDebuffRemoveWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
 UIDebuffRemoveWnd::UIDebuffRemoveWnd()
     : UIFrameWnd(0), m_button(nullptr) {
 }
+
+// OFFSET: 0x009476B0
+// FUNCTION: fn_51299
+UIDebuffRemoveWnd::~UIDebuffRemoveWnd() = default;

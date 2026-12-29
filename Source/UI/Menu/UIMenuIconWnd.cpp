@@ -1,38 +1,27 @@
-#include "Render/Renderer.h"
 #include "Client/Mode/ModeMessage.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Menu/UIMenuIconWnd.h"
 
 #include "Client/Application/ApplicationWindow.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
 #include "Client/Session/Session.h"
-#include "Contents/EntryQueue/EntryQueueMgr.h"
-#include "Contents/Guild/GuildMgr.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Network/Packets/UiOpenPacket.h"
 #include "Script/LuaScript.h"
-#include "UI/Navigation/UINavigationWnd.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
 
-#include <windows.h>
 #include <shellapi.h>
 
-#include <algorithm>
-#include <cstdint>
-#include <cstring>
-#include <string>
 #include "Contents/Guild/GuildInfo.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include "UI/Navigation/UINavigationV4Wnd.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #pragma pack(push, 1)
 struct MenuIconBankingCheckPacket {
   /* 0000 */ std::int16_t id;
@@ -44,7 +33,6 @@ struct MenuIconOpenUiPacket {
   /* 0002 */ unsigned char type;
 };
 #pragma pack(pop)
-
 
 // OFFSET: 0x0084A1E0
 // FUNCTION: fn_10606
@@ -118,7 +106,32 @@ void UIMenuIconWnd::Move(int x, int y) {
 // OFFSET: 0x0084A9A0
 // FUNCTION: fn_10616
 void UIMenuIconWnd::OnCreate(int width, int height) {
-  const int ids[24] = {ID_STATUS, ID_EQUIP, ID_ITEMS, ID_SKILL, ID_SELECT_PARTY_LISTING, ID_FRIEND, MENUICON_GUILD, MENUICON_BATTLE, ID_QUEST, ID_MAP, MENUICON_NAVIGATION, ID_OPTION, MENUICON_BANK, MENUICON_REC, MENUICON_MAIL, MENUICON_ACHIEVEMENT, MENUICON_TIP, MENUICON_SHOP, ID_OPEN_HOTKEY, MENUICON_ATTENDANCE, ID_TOGGLE_PARTY_BOARD, MENUICON_REPUTE, MENUICON_ADVENTURE_GUIDE, MENUICON_PROBABILITY};
+  const int ids[24] = {
+    ID_STATUS,
+    ID_EQUIP,
+    ID_ITEMS,
+    ID_SKILL,
+    ID_SELECT_PARTY_LISTING,
+    ID_FRIEND,
+    MENUICON_GUILD,
+    MENUICON_BATTLE,
+    ID_QUEST,
+    ID_MAP,
+    MENUICON_NAVIGATION,
+    ID_OPTION,
+    MENUICON_BANK,
+    MENUICON_REC,
+    MENUICON_MAIL,
+    MENUICON_ACHIEVEMENT,
+    MENUICON_TIP,
+    MENUICON_SHOP,
+    ID_OPEN_HOTKEY,
+    MENUICON_ATTENDANCE,
+    ID_TOGGLE_PARTY_BOARD,
+    MENUICON_REPUTE,
+    MENUICON_ADVENTURE_GUIDE,
+    MENUICON_PROBABILITY
+  };
   std::string names[24] = {
     "status", "equip", "item", "skill", "booking", "party", "guild", "battle", "quest", "map", "navigation", "option",
     "bank", "rec", "mail", "achievement", "tip", "shop", "keyboard", "attendance", "adventurerAgency", "repute", "adventureguide", "probability",
@@ -139,9 +152,9 @@ void UIMenuIconWnd::OnCreate(int width, int height) {
     }
 
     UIMenuIcon* icon = new UIMenuIcon();
-    icon->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s.bmp", names[index].c_str()).c_str(), 0, 0);
-    icon->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s.bmp", names[index].c_str()).c_str(), 1, 0);
-    icon->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s_press.bmp", names[index].c_str()).c_str(), 2, 0);
+    icon->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s.bmp", names[index].c_str()).c_str(), BUTTON_STATE_NORMAL, 0);
+    icon->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s.bmp", names[index].c_str()).c_str(), BUTTON_STATE_HOVER, 0);
+    icon->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s_press.bmp", names[index].c_str()).c_str(), BUTTON_STATE_PRESSED, 0);
     icon->SetSize(icon->BitmapWidth(), icon->BitmapHeight());
     icon->Move(position % 5 * 42 + 9, position / 5 * 43 + 23);
     icon->SetId(ids[index]);
@@ -156,9 +169,9 @@ void UIMenuIconWnd::OnCreate(int width, int height) {
     case MENUICON_ACHIEVEMENT:
     case MENUICON_MAIL: {
       UIMenuIcon* badge = new UIMenuIcon();
-      badge->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s_new.bmp", names[index].c_str()).c_str(), 0, 0);
-      badge->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s_new.bmp", names[index].c_str()).c_str(), 1, 0);
-      badge->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s_new_press.bmp", names[index].c_str()).c_str(), 2, 0);
+      badge->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s_new.bmp", names[index].c_str()).c_str(), BUTTON_STATE_NORMAL, 0);
+      badge->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s_new.bmp", names[index].c_str()).c_str(), BUTTON_STATE_HOVER, 0);
+      badge->SetBitmap(FormatOwnedString("유저인터페이스\\menu_icon\\bt_%s_new_press.bmp", names[index].c_str()).c_str(), BUTTON_STATE_PRESSED, 0);
       badge->SetSize(badge->BitmapWidth(), badge->BitmapHeight());
       badge->Move(position % 5 * 42 + 9, position / 5 * 43 + 17);
       badge->SetId(ids[index]);
@@ -173,27 +186,27 @@ void UIMenuIconWnd::OnCreate(int width, int height) {
   }
 
   this->openButton = new UIBitmapButton();
-  this->openButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_normal.bmp", 0, 0);
-  this->openButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_over.bmp", 1, 0);
-  this->openButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_press.bmp", 2, 0);
+  this->openButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->openButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->openButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->openButton->SetSize(this->openButton->BitmapWidth(), this->openButton->BitmapHeight());
   this->openButton->Move(0, 4);
   this->openButton->SetId(MENUICON_OPEN);
   this->openButton->Enable(0);
   this->AddChild(this->openButton);
   this->notificationOpenButton = new UIBitmapButton();
-  this->notificationOpenButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_new_normal.bmp", 0, 0);
-  this->notificationOpenButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_new_over.bmp", 1, 0);
-  this->notificationOpenButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_new_press.bmp", 2, 0);
+  this->notificationOpenButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_new_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->notificationOpenButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_new_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->notificationOpenButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_new_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->notificationOpenButton->SetSize(this->notificationOpenButton->BitmapWidth(), this->notificationOpenButton->BitmapHeight());
   this->notificationOpenButton->Move(0, 0);
   this->notificationOpenButton->SetId(MENUICON_OPEN);
   this->notificationOpenButton->Enable(0);
   this->AddChild(this->notificationOpenButton);
   this->closeButton = new UIBitmapButton();
-  this->closeButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_close_normal.bmp", 0, 0);
-  this->closeButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_close_over.bmp", 1, 0);
-  this->closeButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_close_press.bmp", 2, 0);
+  this->closeButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_close_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->closeButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_close_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->closeButton->SetBitmap("유저인터페이스\\menu_icon\\bt_menu_close_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->closeButton->SetSize(this->closeButton->BitmapWidth(), this->closeButton->BitmapHeight());
   this->closeButton->Move(0, 4);
   this->closeButton->SetId(ID_CLOSE);
@@ -426,7 +439,7 @@ int UIMenuIconWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
         break;
       case MENUICON_REC:
         if (Replay::Instance().state != REPLAY_STATE_IDLE) {
-          g_windowMgr.Confirm("REC End please", 0, true, false, 0, "메시지", 280, 120, 0);
+          g_windowMgr.Confirm("REC End please", MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         } else {
           this->ToggleWindow(WID_REPLAYRECCONTROLWND);
         }
@@ -451,7 +464,9 @@ int UIMenuIconWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
           break;
         }
         if (g_windowMgr.LookupWindow(WID_GRADEENCHANTWND)) {
-          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CANNOT_OPEN_RODEX_DURING_GRADE_ENCHANT)), 255, 0, 0, 0);
+          g_windowMgr.SendNotice(
+            UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CANNOT_OPEN_RODEX_DURING_GRADE_ENCHANT)), 255, 0, 0, 0
+          );
           break;
         }
         if (g_windowMgr.LookupWindow(WID_ENCHANTUI)) {
@@ -489,7 +504,7 @@ int UIMenuIconWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
         this->ToggleWindow(WID_ADVENTUREGUIDE);
         break;
       case MENUICON_PROBABILITY:
-        if (g_windowMgr.Confirm(LookupMessage(MSI_ETC_PROBABILITY_WEB_CONNECT), 2, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+        if (g_windowMgr.Confirm(LookupMessage(MSI_ETC_PROBABILITY_WEB_CONNECT), MESSAGE_BOX_YES_NO, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
           ShellExecuteA(hWnd, "open", LookupMessage(MSI_ETC_PROBABILITY_URL), nullptr, nullptr, SW_SHOWNORMAL);
         }
         break;
@@ -507,3 +522,7 @@ int UIMenuIconWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
 
   return UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
 }
+
+// OFFSET: 0x0084A560
+// FUNCTION: fn_51286
+UIMenuIconWnd::~UIMenuIconWnd() = default;

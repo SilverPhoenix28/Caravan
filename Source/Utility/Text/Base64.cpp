@@ -1,14 +1,12 @@
 #include "Utility/Text/Base64.h"
 
-#include <algorithm>
-
 namespace {
   // STRING: st_01143
   const char standardAlphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   // STRING: st_01144
   const char urlAlphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   // GLOBAL: gl_24501
-  const char* const alphabets[] = {standardAlphabet, urlAlphabet};
+  const char* alphabets[] = {standardAlphabet, urlAlphabet};
 
   // OFFSET: 0x0061AD10
   // FUNCTION: fn_04416
@@ -76,15 +74,36 @@ std::string DecodeBase64(std::string encoded, bool removeLinebreaks) {
   return ret;
 }
 
-// OFFSET: 0x00619CF0
-// FUNCTION: fn_04412
-__declspec(noinline) std::string Base64Decode(const std::string& encoded, bool removeLinebreaks) {
-  return DecodeBase64(encoded, removeLinebreaks);
-}
-
 // INLINED
 template <typename String> static std::string Encode(String bytes, bool urlSafe) {
   return EncodeBase64(reinterpret_cast<const unsigned char*>(bytes.data()), static_cast<unsigned int>(bytes.length()), urlSafe);
+}
+
+// INLINED
+template <typename String, unsigned int lineLength> static std::string EncodeWithLinebreaks(String bytes) {
+  return InsertLinebreaks(EncodeBase64(bytes, false), lineLength);
+}
+
+// INLINED
+template <typename String> static std::string EncodePem(String bytes) {
+  return EncodeWithLinebreaks<String, 64>(bytes);
+}
+
+// INLINED
+template <typename String> static std::string EncodeMime(String bytes) {
+  return EncodeWithLinebreaks<String, 76>(bytes);
+}
+
+// OFFSET: 0x0061A950
+// FUNCTION: fn_51565
+std::string EncodeBase64Mime(const std::string& input) {
+  return EncodeMime(input);
+}
+
+// OFFSET: 0x0061AA30
+// FUNCTION: fn_51571
+std::string EncodeBase64Pem(const std::string& input) {
+  return EncodePem(input);
 }
 
 // OFFSET: 0x00619D70

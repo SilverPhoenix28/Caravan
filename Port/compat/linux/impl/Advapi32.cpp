@@ -311,6 +311,17 @@ NTSTATUS BCryptDecrypt(BCRYPT_KEY_HANDLE key, PUCHAR input, ULONG inputSize, voi
   return status;
 }
 
+// AES::Encrypt, AES::DeriveKey and RC4 (Utility/AES.cpp) are in the binary but
+// nothing calls them: the client only decrypts. They fail cleanly instead of
+// carrying untested ciphers; the RC4 and SHA-256 providers are kStatusNotFound.
+NTSTATUS BCryptEncrypt(BCRYPT_KEY_HANDLE, PUCHAR, ULONG, void*, PUCHAR, ULONG, PUCHAR, ULONG, ULONG*, ULONG) {
+  return kStatusNotSupported;
+}
+
+NTSTATUS BCryptDeriveKeyPBKDF2(BCRYPT_ALG_HANDLE, PUCHAR, ULONG, PUCHAR, ULONG, ULONGLONG, PUCHAR, ULONG, ULONG) {
+  return kStatusNotSupported;
+}
+
 NTSTATUS BCryptDestroyKey(BCRYPT_KEY_HANDLE key) {
   auto* object = static_cast<BcryptKey*>(key);
   if (object == nullptr || object->magic != kKeyMagic) {

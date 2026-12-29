@@ -1,34 +1,7 @@
-#include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Render/Renderer.h"
 #include "Render/Primitives/UIRPData.h"
 #include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
-
-// INLINED
-static void SetTextureRegion(RenderPrimitive* primitive, float left, float top, float right, float bottom, float u0, float v0, float u1, float v1,
-                            std::uint32_t color) {
-  primitive->quad[0].x = left;
-  primitive->quad[0].y = top;
-  primitive->quad[0].u = u0;
-  primitive->quad[0].v = v0;
-  primitive->quad[1].x = right;
-  primitive->quad[1].y = top;
-  primitive->quad[1].u = u1;
-  primitive->quad[1].v = v0;
-  primitive->quad[2].x = left;
-  primitive->quad[2].y = bottom;
-  primitive->quad[2].u = u0;
-  primitive->quad[2].v = v1;
-  primitive->quad[3].x = right;
-  primitive->quad[3].y = bottom;
-  primitive->quad[3].u = u1;
-  primitive->quad[3].v = v1;
-  for (RenderVertex& vertex : primitive->quad) {
-    vertex.z = 0.000001f;
-    vertex.rhw = 0.999999f;
-    vertex.diffuse = color;
-  }
-}
 
 // OFFSET: 0x00812ED0
 // FUNCTION: fn_45595
@@ -108,6 +81,33 @@ void UIRPData::DrawStretched(int x, int y, CTexture* texture, std::uint32_t colo
   for (int i = 0; i < 4; ++i) {
     primitive->quad[i].z = 0.000001f;
     primitive->quad[i].rhw = 0.999999f;
+  }
+
+  this->m_primitives.push_back(primitive);
+}
+
+// OFFSET: 0x00813390
+// FUNCTION: fn_52225
+void UIRPData::DrawSolid(int x, int y, int width, int height, std::uint32_t color) {
+  RenderPrimitive* primitive = g_renderer->AcquirePrimitive();
+  primitive->texture = nullptr;
+  const int right = x + width;
+  const int bottom = y + height;
+  primitive->quad[0].x = static_cast<float>(x);
+  primitive->quad[0].y = static_cast<float>(y);
+  primitive->quad[1].x = static_cast<float>(right);
+  primitive->quad[1].y = static_cast<float>(y);
+  primitive->quad[2].x = static_cast<float>(x);
+  primitive->quad[2].y = static_cast<float>(bottom);
+  primitive->quad[3].x = static_cast<float>(right);
+  primitive->quad[3].y = static_cast<float>(bottom);
+  constexpr int quadVertexCount = static_cast<int>(sizeof(primitive->quad) / sizeof(primitive->quad[0]));
+  for (int i = 0; i < quadVertexCount; ++i) {
+    primitive->quad[i].u = 0.0f;
+    primitive->quad[i].v = 0.0f;
+    primitive->quad[i].z = 0.000001f;
+    primitive->quad[i].rhw = 0.999999f;
+    primitive->quad[i].diffuse = color;
   }
 
   this->m_primitives.push_back(primitive);

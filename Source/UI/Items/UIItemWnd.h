@@ -4,9 +4,6 @@
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Items/UIItemBaseWnd.h"
 
-#include <cstddef>
-#include <cstdint>
-
 class UIBitmapButton;
 class UIButton;
 class UICheckBox;
@@ -15,7 +12,7 @@ class UITabControl;
 class UIItemWnd : public UIItemBaseWnd {
 public:
   UIItemWnd();
-  __declspec(noinline) ~UIItemWnd() override;
+  ~UIItemWnd() override;
   // INLINED
   bool NeedsFrameRefresh() override {
     return true;
@@ -49,7 +46,7 @@ public:
   /* 0110 */ int expandedHeight;
   /* 0114 */ UICheckBox* lockDropBox;
   /* 0118 */ UITabControl* tabs;
-  /* 011C */ UICheckBox* optionBox;
+  /* 011C */ UICheckBox* compareBox;
   /* 0120 */ UIBitmapButton* countButton;
   /* 0124 */ UIBitmapButton* dealLockButton;
   /* 0128 */ UIWindow* filterWindow;

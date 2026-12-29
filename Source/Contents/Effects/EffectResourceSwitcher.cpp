@@ -3,33 +3,35 @@
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Actors/RenderObject.h"
 #include "Contents/Camera/Camera.h"
-#include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectLists.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
-#include "Contents/Effects/Particles/Particle.h"
 #include "Contents/World/World.h"
-#include "File/File.h"
 #include "Network/TextEncoding.h"
 #include "Render/Primitives/RenderQueues.h"
-#include "Resource/World/TerrainResource.h"
 #include "Resource/Json/JsonCppLoader.h"
 #include "Contents/Effects/Core/EffectTypes.h"
-
-#include <algorithm>
-#include <cctype>
-#include <map>
-#include <new>
-#include <string>
-#include <vector>
 
 // GLOBAL: gl_24485
 template <>
 CEZ2STREffectMgr* Singleton<CEZ2STREffectMgr>::s_instance = nullptr;
 
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x00700790
+// FUNCTION: fn_49485
+inline std::map<std::string, EZ2STREffectRecord>::_Mybase::~_Tree() noexcept {
+  this->_Get_scary()->_Erase_head(this->_Getal());
+}
+#endif
+
 // OFFSET: 0x005A1B70
 // FUNCTION: fn_03077
 EffectResourceSwitcher::EffectResourceSwitcher() : CEffect(EF_NONE), active(0), effect(nullptr), spawnPosition{0.0f, 0.0f, 0.0f} {
+}
+
+// OFFSET: 0x005A1D20
+// FUNCTION: fn_51206
+CEZ2STREffectMgr::~CEZ2STREffectMgr() {
 }
 
 // OFFSET: 0x005A2090
@@ -41,12 +43,12 @@ void EffectResourceSwitcher::RetireEffects() {
   }
 
   if (!this->sourceName.empty()) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Retire(actor->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(this->sourceName));
   }
 
   if (!this->targetName.empty()) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Retire(actor->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(this->targetName));
   }
 }
@@ -117,7 +119,7 @@ void EffectResourceSwitcher::SetNames(const std::string& source, const std::stri
     return;
   }
 
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   this->effect = static_cast<CEZ2STREffectEx*>(
       effects->Spawn(actor->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId(this->sourceName), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0));
   this->spawnPosition = actor->placement.position;
@@ -154,15 +156,7 @@ void EffectResourceSwitcher::OnProcess() {
     return;
   }
 
-  CEZ2STREffectEx* previous = this->effect;
-  this->sourceName = this->targetName;
-  this->targetName = "";
-  EffectLists* effectMgr = g_effectMgr;
-  this->effect = static_cast<CEZ2STREffectEx*>(effectMgr->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(this->sourceName), this->spawnPosition, 0, -1, 0, 0));
-  this->active = 0;
-  if (previous) {
-    previous->EndLoop(0);
-  }
+  this->Switch();
 }
 
 // OFFSET: 0x005A2430
@@ -242,15 +236,30 @@ void CEffect::AdvanceFrame(float) {
 
 // OFFSET: 0x005A2520
 // FUNCTION: fn_03113
-void EffectResourceSwitcher::SetDelay(int argument) {
+void EffectResourceSwitcher::SetDelay(int delay) {
   if (this->effect) {
-    this->effect->SetDelay(argument);
+    this->effect->SetDelay(delay);
   }
 }
 
 // OFFSET: 0x005A2540
 // FUNCTION: fn_03114
-void CEffect::SetResource(std::intptr_t) {
+void CEffect::SetResource(const char*) {
+}
+
+// OFFSET: 0x005A2550
+// FUNCTION: fn_51868
+void EffectResourceSwitcher::Switch() {
+  CEZ2STREffectEx* previous = this->effect;
+  this->sourceName = this->targetName;
+  this->targetName = "";
+  CEffectMgr* effectMgr = g_effectMgr;
+  this->effect =
+    static_cast<CEZ2STREffectEx*>(effectMgr->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(this->sourceName), this->spawnPosition, 0, -1, 0, 0));
+  this->active = 0;
+  if (previous) {
+    previous->EndLoop(0);
+  }
 }
 
 // OFFSET: 0x006FFA20
@@ -258,7 +267,7 @@ void CEffect::SetResource(std::intptr_t) {
 void CEZ2STREffectEx::Open() {
   CEZ2STREffectMgr* manager = CEZ2STREffectMgr::s_instance;
   if (!manager) {
-    manager = new (std::nothrow) CEZ2STREffectMgr;
+    manager = []() { return new (std::nothrow) CEZ2STREffectMgr; }();
     CEZ2STREffectMgr::s_instance = manager;
   }
 
@@ -276,7 +285,7 @@ void CEZ2STREffectEx::Open() {
   particle->m_actorId = this->actor;
   particle->Load(info->name);
 
-  CEZ2STRParticle* emitter = static_cast<CEZ2STRParticle*>(particle);
+  CEZ2STRParticle* emitter = particle;
   const vector3d offset = {info->offsetX, info->offsetY, 0.0f};
   emitter->offset = offset;
   if (info->flags & 1) {
@@ -366,6 +375,23 @@ static void MatrixMult(vector3d& result, const vector3d& v, const float* m) {
   result.z += m[11];
 }
 
+// OFFSET: 0x006FF5C0
+// FUNCTION: fn_51943
+void CEZ2STREffectEx::UpdateParticle(CEZ2STRParticle* particle) {
+  if (particle) {
+    const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
+    const float* inverse = g_modeMgr.GetGameMode()->camera->frame.inverse.values;
+    vector3d position = this->positionVector;
+    vector3d viewPosition;
+    TransformToView(viewPosition, position, view);
+    viewPosition.x += particle->offsetX;
+    viewPosition.y -= particle->offsetY;
+    MatrixMult(position, viewPosition, inverse);
+    particle->position = position;
+    particle->Process(0.0f, 0.0f, 0.0f);
+  }
+}
+
 // OFFSET: 0x006FFC60
 // FUNCTION: fn_06970
 void CEZ2STREffectEx::OnProcess() {
@@ -384,18 +410,7 @@ void CEZ2STREffectEx::OnProcess() {
     this->positionVector = position;
   }
 
-  if (CEZ2STRParticle* emitter = this->emitter) {
-    const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
-    const float* inverse = g_modeMgr.GetGameMode()->camera->frame.inverse.values;
-    vector3d position = this->positionVector;
-    vector3d viewPosition;
-    TransformToView(viewPosition, position, view);
-    viewPosition.x += emitter->offsetX;
-    viewPosition.y -= emitter->offsetY;
-    MatrixMult(position, viewPosition, inverse);
-    emitter->position = position;
-    static_cast<CEZ2STRParticle*>(emitter)->Process(0.0f, 0.0f, 0.0f);
-  }
+  this->UpdateParticle(this->emitter);
 
   if (this->emitter->m_repeatFrame == 1 && this->emitter->m_frame == 1) {
     this->frame = this->frameStep;
@@ -412,44 +427,36 @@ void CEZ2STREffectEx::Render() {
   }
 
   if (this->alternateRender) {
-    static_cast<CEZ2STRParticle*>(this->emitter)->DrawGround(g_modeMgr.GetGameMode()->camera->frame.view);
+    this->emitter->DrawGround(g_modeMgr.GetGameMode()->camera->frame.view);
   } else {
-    static_cast<CEZ2STRParticle*>(this->emitter)->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
+    this->emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
 }
 
 // OFFSET: 0x006FFEF0
 // FUNCTION: fn_06972
-void CEZ2STREffectEx::SetAlpha(float argument) {
+void CEZ2STREffectEx::SetAlpha(float alpha) {
   if (this->emitter) {
-    this->emitter->m_alpha = argument;
+    this->emitter->m_alpha = alpha;
   }
 }
 
 // OFFSET: 0x006FFF10
 // FUNCTION: fn_06973
-void CEZ2STREffectEx::SetFlipX(bool argument) {
+void CEZ2STREffectEx::SetFlipX(bool flipX) {
   if (this->emitter) {
-    this->emitter->m_flipX = argument;
+    this->emitter->m_flipX = flipX;
   }
 }
 
 // OFFSET: 0x006FFF30
 // FUNCTION: fn_06974
-void CEZ2STREffectEx::SetFlipY(bool argument) {
+void CEZ2STREffectEx::SetFlipY(bool flipY) {
   if (this->emitter) {
-    this->emitter->m_flipY = argument;
+    this->emitter->m_flipY = flipY;
   }
 }
 
-// OFFSET: 0x006FFF50
-// FUNCTION: fn_06975
-__declspec(noinline) void CEZ2STREffectEx::EndLoop(unsigned char fadeOut) {
-  if (this->emitter) {
-    this->emitter->m_loop = 0;
-    this->emitter->m_hold = fadeOut;
-  }
-}
 
 // OFFSET: 0x006FFF80
 // FUNCTION: fn_06976
@@ -459,52 +466,52 @@ void CEZ2STREffectEx::EnableGroundRender() {
 
 // OFFSET: 0x006FFF90
 // FUNCTION: fn_06977
-void CEZ2STREffectEx::SetLifeTime(int argument) {
+void CEZ2STREffectEx::SetLifeTime(int lifeTime) {
   if (this->emitter) {
-    this->emitter->m_lifeTime = argument;
+    this->emitter->m_lifeTime = lifeTime;
   }
 }
 
 // OFFSET: 0x006FFFB0
 // FUNCTION: fn_06978
-void CEZ2STREffectEx::SetAngle(float argument) {
+void CEZ2STREffectEx::SetAngle(float angle) {
   if (this->emitter) {
-    this->emitter->m_angle = argument;
+    this->emitter->m_angle = angle;
   }
 }
 
 // OFFSET: 0x006FFFD0
 // FUNCTION: fn_06979
-void CEZ2STREffectEx::SetPitch(float argument) {
+void CEZ2STREffectEx::SetPitch(float pitch) {
   if (this->emitter) {
-    this->emitter->m_pitch = argument;
+    this->emitter->m_pitch = pitch;
   }
 }
 
 // OFFSET: 0x006FFFF0
 // FUNCTION: fn_06980
-void CEZ2STREffectEx::SetYaw(float argument) {
+void CEZ2STREffectEx::SetYaw(float yaw) {
   if (this->emitter) {
-    this->emitter->m_yaw = argument;
+    this->emitter->m_yaw = yaw;
   }
 }
 
 // OFFSET: 0x00700010
 // FUNCTION: fn_06981
-void CEZ2STREffectEx::SetScale(float argument) {
+void CEZ2STREffectEx::SetScale(float scale) {
   if (this->emitter) {
-    this->emitter->m_scale = argument;
+    this->emitter->m_scale = scale;
   }
 }
 
 // OFFSET: 0x00700030
 // FUNCTION: fn_06982
-void CEZ2STREffectEx::SetDelay(int argument) {
+void CEZ2STREffectEx::SetDelay(int delay) {
   if (this->emitter) {
-    this->emitter->m_delay = argument;
+    this->emitter->m_delay = delay;
   }
 
-  this->frameStep = argument / 16;
+  this->frameStep = delay / 16;
   this->SetEventFrame(EFFECT_EVENT_SOUND, this->frameStep + 1);
 }
 
@@ -539,18 +546,6 @@ void CEZ2STREffectMgr::InfoInserter::operator()(const std::pair<const std::strin
   this->manager->effects.insert(std::pair<const std::string, EZ2STREffectInfo>(key, info));
 }
 
-// OFFSET: 0x00700A10
-// FUNCTION: fn_06988
-EZ2STREffectInfo* CEZ2STREffectMgr::FindById(int id) {
-  auto it = this->effects.cbegin();
-  const auto end = this->effects.cend();
-  while (it != end && id != it->second.id + 10000) {
-    ++it;
-  }
-
-  return it != end ? const_cast<EZ2STREffectInfo*>(&it->second) : nullptr;
-}
-
 // OFFSET: 0x00700A90
 // FUNCTION: fn_06989
 int CEZ2STREffectMgr::EffectId(const std::string& name) {
@@ -574,6 +569,28 @@ std::vector<unsigned int> CEZ2STREffectMgr::EffectIds() {
     ids.push_back(it->second.id + 10000);
   }
   return ids;
+}
+
+// OFFSET: 0x00700C60
+// FUNCTION: fn_51558
+std::string CEZ2STREffectMgr::EffectName(int id) {
+  auto it = this->effects.cbegin();
+  const auto end = this->effects.cend();
+  while (it != end && id != it->second.id + 10000) {
+    ++it;
+  }
+
+  return it != end ? it->first : "";
+}
+
+// OFFSET: 0x00700E10
+// FUNCTION: fn_51559
+int CEZ2STREffectMgr::LastEffectId() const {
+  if (this->effects.empty()) {
+    return EF_HAT_EFFECT_BASE;
+  }
+
+  return static_cast<int>(this->effects.size()) + 9999;
 }
 
 // OFFSET: 0x00700E30
@@ -605,3 +622,20 @@ bool CEZ2STREffectMgr::Load() {
   return true;
 }
 
+namespace {
+  // INLINED
+  jsoncons::json_type NormalizeValueType(const jsoncons::json& value) {
+    const jsoncons::json_type type = value.type();
+    if (type == jsoncons::json_type::uint64_value) {
+      return jsoncons::json_type::int64_value;
+    }
+
+    return type;
+  }
+}
+
+// OFFSET: 0x004F3820
+// FUNCTION: fn_00484
+jsoncons::json_type JsonCppLoader::GetValueType(const jsoncons::json& value) {
+  return NormalizeValueType(value);
+}

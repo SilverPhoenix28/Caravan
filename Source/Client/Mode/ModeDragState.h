@@ -1,11 +1,7 @@
 #ifndef RAGNAROK_SOURCE_CLIENT_MODE_MODEDRAGSTATE_H
 #define RAGNAROK_SOURCE_CLIENT_MODE_MODEDRAGSTATE_H
 
-#include <cstdint>
-#include <string>
-
 #include "Contents/Items/ItemInfo.h"
-#include "UI/Window/WindowManagerWindows.h"
 class ResourceMgr;
 class UIWindow;
 struct ITEM_INFO;
@@ -50,7 +46,7 @@ struct ModeDragState {
   /* 0308 */ int source;
   /* 030C */ std::uint32_t id;
   /* 0310 */ std::uint32_t itemValue;
-  /* 0314 */ std::uint32_t price;
+  /* 0314 */ int price;
   /* 0318 */ int quantity;
   /* 031C */ int slot;
   /* 0320 */ std::uint32_t type;

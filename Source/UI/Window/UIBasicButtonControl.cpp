@@ -1,7 +1,7 @@
 #include "UI/Window/UIControl.h"
 #include "UI/Buttons/ButtonState.h"
-
-#include <string>
+#include "UI/Window/UIWindowMgr.h"
+#include "Client/Mode/ModeMgr.h"
 
 // OFFSET: 0x009E1730
 // FUNCTION: fn_14395
@@ -21,7 +21,7 @@ CUIBasicButton::CUIBasicButton()
 // FUNCTION: fn_14403
 void CUIBasicButton::Create(int width, int height) {
   this->defaultWidth = width;
-  this->SetAlign(6, 6);
+  this->SetAlign(TA_CENTER, TA_CENTER);
   this->Resize(width, height);
   this->OnCreate(width, height);
   this->OnInit();
@@ -30,28 +30,29 @@ void CUIBasicButton::Create(int width, int height) {
 // OFFSET: 0x009E1E20
 // FUNCTION: fn_14404
 void CUIBasicButton::DrawLabel() {
+  constexpr int labelFontHeight = 12;
   if (this->displayText.size() == 0) {
     return;
   }
 
   if (this->disabled) {
-    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, 12, 0xE2E2E2, 0, 0);
-    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, 12, 0x6F6F6F, 0, 0);
+    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, labelFontHeight, 0xE2E2E2, 0, 0);
+    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, labelFontHeight, 0x6F6F6F, 0, 0);
     return;
   }
 
   switch (this->state) {
   case BUTTON_STATE_NORMAL:
-    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, 12, 0xD7D7D7, 0, 0);
-    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, 12, 0, 0, 0);
+    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, labelFontHeight, 0xD7D7D7, 0, 0);
+    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, labelFontHeight, 0, 0, 0);
     break;
   case BUTTON_STATE_HOVER:
-    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, 12, 0xFFFFFF, 0, 0);
-    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, 12, 0, 0, 0);
+    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, labelFontHeight, 0xFFFFFF, 0, 0);
+    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, labelFontHeight, 0, 0, 0);
     break;
   case BUTTON_STATE_PRESSED:
-    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, 12, 0xC7A796, 0, 0);
-    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, 12, 0, 0, 0);
+    this->DrawTextAt(this->textX + 1, this->textY + 1, this->displayText.c_str(), 0, 0, labelFontHeight, 0xC7A796, 0, 0);
+    this->DrawTextAt(this->textX, this->textY, this->displayText.c_str(), 0, 0, labelFontHeight, 0, 0, 0);
     break;
   }
 }
@@ -138,4 +139,83 @@ void CUIBasicButton::SetAutoWidth(bool enabled) {
     this->SetFitText(true);
   }
   this->SetText(this->text);
+}
+
+// OFFSET: 0x009EE8F0
+// FUNCTION: fn_14626
+void CUIButton::SetState(int value) {
+  if (this->state != value) {
+    this->state = value;
+    if (!this->disabled) {
+      this->Invalidate();
+    }
+  }
+}
+
+// OFFSET: 0x009EE920
+// FUNCTION: fn_14627
+void CUIButton::OnLBtnDblClk(int x, int y) {
+  this->OnLBtnDown(x, y);
+}
+
+// OFFSET: 0x009EE930
+// FUNCTION: fn_14628
+void CUIButton::OnLBtnDown(int, int) {
+  this->SetState(1);
+  if (!this->disabled) {
+    g_windowMgr.SetCapture(this);
+  }
+}
+
+// OFFSET: 0x009EE970
+// FUNCTION: fn_14629
+void CUIButton::OnLBtnUp(int, int) {
+  this->SetState(2);
+  if (this == g_windowMgr.Capture()) {
+    if (!this->disabled && this->onClick) {
+      this->onClick();
+    }
+    g_windowMgr.ReleaseCapture();
+  }
+}
+
+// OFFSET: 0x009EE9D0
+// FUNCTION: fn_14630
+void CUIButton::OnMouseEnter() {
+  this->SetState(2);
+}
+
+// OFFSET: 0x009EEA00
+// FUNCTION: fn_14631
+void CUIButton::OnMouseHover(int, int) {
+  if (this->onHover) {
+    this->onHover();
+  }
+
+  if (this->tooltip.empty()) {
+    return;
+  }
+
+  int screenX = 0;
+  int screenY = -20;
+
+  this->ToScreen(screenX, screenY);
+
+  g_modeMgr.currentMode->ShowTooltip(this->tooltip.c_str(), screenX, screenY, 0xFFFFFFFFu, 0, 1);
+}
+
+// OFFSET: 0x009EEA70
+// FUNCTION: fn_14632
+void CUIButton::OnMouseLeave() {
+  this->SetState(0);
+}
+
+// OFFSET: 0x009EEAA0
+// FUNCTION: fn_14633
+void CUIButton::ResetCursor(int, int) {
+  if (this->disabled) {
+    g_modeMgr.currentMode->SetCursorAction(CURSOR_ACTION_DEFAULT);
+  } else {
+    g_modeMgr.currentMode->SetCursorAction(CURSOR_ACTION_BUTTON);
+  }
 }

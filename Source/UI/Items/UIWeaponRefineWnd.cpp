@@ -1,5 +1,4 @@
 #include "UI/Items/UIWeaponRefineWnd.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Mode/ModeMessage.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/ReplayChunkTag.h"
@@ -7,20 +6,11 @@
 #include "Client/Input/InputCharset.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Replay/Replay.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ItemDescription.h"
 #include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Lists/UIListBox.h"
-#include "UI/Window/WindowManagerWindows.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdint>
-#include <cstring>
-#include <vector>
 
 // INLINED
 static void AppendReplayRecord(std::vector<unsigned char>& records, const std::vector<unsigned char>& record) {
@@ -49,27 +39,10 @@ void UIWeaponRefineWnd::Paint() {
   this->DrawButtonBar(2, 0, 1);
 }
 
-#pragma pack(push, 1)
-struct UIWeaponRefineRecordHeader {
-  /* 0000 */ std::int16_t id;
-  /* 0002 */ std::uint32_t bytes;
-
-  // INLINED
-  UIWeaponRefineRecordHeader() : id(0), bytes(0) {
-  }
-
-  // INLINED
-  ~UIWeaponRefineRecordHeader() {
-    this->id = 0;
-    this->bytes = 0;
-  }
-};
-#pragma pack(pop)
-
 // OFFSET: 0x009A4CA0
 // FUNCTION: fn_13619
 int UIWeaponRefineWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
-  int itemId = static_cast<int>(a);
+  int itemId = a;
   ITEM_INFO item;
 
   switch (message) {
@@ -93,14 +66,14 @@ int UIWeaponRefineWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
     return 0;
 
   case UM_COMMAND: {
-    const int response = static_cast<int>(a);
+    const int response = a;
     this->RecordResponse(response, b, c, this->m_list->selected);
 
     switch (response) {
     case ID_OK: {
       if (g_replayAnimationScaling) {
         UIListBox* replayList = this->m_list;
-        replayList->selected = static_cast<int>(d);
+        replayList->selected = d;
         replayList->Invalidate();
       }
 
@@ -130,17 +103,17 @@ int UIWeaponRefineWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, s
 
   case UM_REPLAY_FRAMED_DATA: {
     const auto* bytes = reinterpret_cast<const unsigned char*>(a);
-    UIWeaponRefineRecordHeader header;
-    header = *reinterpret_cast<const UIWeaponRefineRecordHeader*>(bytes);
-    unsigned offset = 6;
+    ReplayTaggedRecordHeader header;
+    header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(bytes);
+    unsigned offset = sizeof(ReplayTaggedRecordHeader);
 
     if (REPLAY_CHUNK_WEAPON_REFINE_BEGIN != header.id) {
       break;
     }
     bool scanning = true;
     while (scanning && static_cast<unsigned>(b) > offset) {
-      header = *reinterpret_cast<const UIWeaponRefineRecordHeader*>(bytes + offset);
-      offset += 6;
+      header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(bytes + offset);
+      offset += sizeof(ReplayTaggedRecordHeader);
 
       switch (header.id) {
       case REPLAY_CHUNK_WEAPON_REFINE_END:

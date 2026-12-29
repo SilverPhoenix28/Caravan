@@ -6,11 +6,6 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <algorithm>
-#include <cstdlib>
 
 namespace {
 struct CornerVector : vector3d {
@@ -30,7 +25,7 @@ struct CornerVector : vector3d {
 };
 
 // INLINED
-__forceinline int ClampedRandom(int range) {
+int ClampedRandom(int range) {
   const int value = rand() % range;
   return value >= 0 ? value : 0;
 }
@@ -43,12 +38,12 @@ CPokJukEffect::CPokJukEffect() : CEffect(EF_POKJUK) {
 
 // OFFSET: 0x00B6F320
 // FUNCTION: fn_46075
-__declspec(noinline) CPokJukEffect::~CPokJukEffect() {
+CPokJukEffect::~CPokJukEffect() {
 }
 
 // OFFSET: 0x00B6F6C0
 // FUNCTION: fn_46076
-__forceinline void CPokJukEffect::SetRandomColor(CParticle* particle) {
+void CPokJukEffect::SetRandomColor(CParticle* particle) {
   switch (ClampedRandom(5)) {
   case 0:
     particle->SetColor(70, 70, 255);
@@ -128,22 +123,6 @@ bool CPokJukEffect::IsAlive() {
   return this->ActorExists();
 }
 
-// OFFSET: 0x00B6F7D0
-// FUNCTION: fn_19124
-void CPokJukEffect::OnProcess() {
-  for (std::vector<CParticle*>::iterator it = this->particles.begin(); it != this->particles.end(); ++it) {
-    CParticle* particle = *it;
-    vector3d& position = particle->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
-
-    this->UpdateParticle(particle);
-
-    ++particle->elapsedFrames;
-  }
-}
-
 // INLINED
 static void Copy(EffectPoint& target, const EffectPoint& source) {
   target.x = source.x;
@@ -158,77 +137,128 @@ static void Shift(EffectPoint& point, float x, float y, float z) {
   point.z += z;
 }
 
+// INLINED
+template <int Site>
+static inline void ShiftPokJukTrails(CPokJukEffect* self, int index, int age) {
+  if (age % 3 == 0) {
+    Copy(self->trails[index][3], self->trails[index][2]);
+    Copy(self->trails[index][2], self->trails[index][1]);
+    Copy(self->trails[index][1], self->trails[index][0]);
+  }
+}
+
+// INLINED
+template <int Site>
+static inline void UpdatePokJukBeat(CPokJukEffect* self, int index, int age) {
+  const int delay = self->delays[index];
+
+  if (delay + 160 <= age && age <= delay + 180) {
+    const char beat = static_cast<char>(age % 20);
+
+    if (beat == 15 || beat == 19) {
+      self->beats[index] = 1;
+    } else if (beat == 17) {
+      self->beats[index] = 2;
+    } else {
+      self->beats[index] = 0;
+    }
+  } else {
+    self->beats[index] = 0;
+  }
+}
+
+// INLINED
+template <int Site>
+static inline void AdvancePokJukState(CPokJukEffect* self, CParticle* particle, int index, int age) {
+  if (self->states[index] == 0) {
+    self->trails[index][0].y -= 0.25f;
+
+    if (age > 154) {
+      self->states[index] = 1;
+      particle->alpha = 250;
+    }
+  } else if (self->states[index] == 1) {
+    const int heading = particle->angleParameter;
+    const float speed = particle->scale;
+    const int phase = particle->phaseParameter;
+    const float flat = speed * g_cosTable[heading];
+    self->trails[index][0].y += speed * g_sinTable[heading];
+    const float offsetX = flat * g_cosTable[phase];
+    const float sine = g_sinTable[phase];
+    Shift(self->trails[index][0], offsetX, 0.02f, sine * flat);
+    particle->scale = speed * 0.98f;
+
+    const int alpha = particle->alpha;
+    particle->alpha = ClampedRandom(2) == 0 ? (alpha - 2 < 0 ? 0 : alpha - 2) : (alpha - 1 < 0 ? 0 : alpha - 1);
+  }
+}
+
+// INLINED
+template <int Site>
+static inline void ResetPokJukParticle(CPokJukEffect* self, CParticle* particle, int index, int age) {
+  if (age > 2000) {
+    particle->elapsedFrames = 0;
+    particle->phaseParameter = ClampedRandom(360);
+    particle->scale = static_cast<float>(ClampedRandom(100)) * 0.004f + 0.4f;
+    self->trails[index][0].x = -15.0f;
+    self->trails[index][0].y = 0.0f;
+    self->trails[index][0].z = 0.0f;
+    self->states[index] = 0;
+  }
+}
+
+// OFFSET: 0x00B6F7D0
+// FUNCTION: fn_19124
+void CPokJukEffect::OnProcess() {
+  for (std::vector<CParticle*>::iterator it = this->particles.begin(); it != this->particles.end(); ++it) {
+    CParticle* particle = *it;
+    particle->position = this->positionVector;
+
+    if (particle != nullptr) {
+      const int index = particle->rowIndex * 160 + particle->columnIndex;
+      const int age = particle->elapsedFrames;
+
+      if (age > 0) {
+        ShiftPokJukTrails<0>(this, index, age);
+
+        UpdatePokJukBeat<0>(this, index, age);
+
+        particle->angle = static_cast<float>((static_cast<int>(particle->angle) + 5) % 360);
+
+        AdvancePokJukState<0>(this, particle, index, age);
+
+        ResetPokJukParticle<0>(this, particle, index, age);
+      }
+    }
+
+    ++particle->elapsedFrames;
+  }
+}
+
 // OFFSET: 0x00B6FB60
 // FUNCTION: fn_46077
-__forceinline void CPokJukEffect::UpdateParticle(CParticle* particle) {
+void CPokJukEffect::UpdateParticle(CParticle* particle) {
   if (particle != nullptr) {
     const int index = particle->rowIndex * 160 + particle->columnIndex;
     const int age = particle->elapsedFrames;
 
     if (age > 0) {
-      if (age % 3 == 0) {
-        Copy(this->trails[index][3], this->trails[index][2]);
-        Copy(this->trails[index][2], this->trails[index][1]);
-        Copy(this->trails[index][1], this->trails[index][0]);
-      }
+      ShiftPokJukTrails<1>(this, index, age);
 
-      const int delay = this->delays[index];
+      UpdatePokJukBeat<1>(this, index, age);
 
-      if (delay + 160 <= age && age <= delay + 180) {
-        const char beat = static_cast<char>(age % 20);
+      particle->angle = static_cast<float>((static_cast<int>(particle->angle) + 5) % 360);
 
-        if (beat == 15 || beat == 19) {
-          this->beats[index] = 1;
-        } else if (beat == 17) {
-          this->beats[index] = 2;
-        } else {
-          this->beats[index] = 0;
-        }
-      } else {
-        this->beats[index] = 0;
-      }
+      AdvancePokJukState<1>(this, particle, index, age);
 
-      float& spinAngle = particle->angle;
-      spinAngle = static_cast<float>((static_cast<int>(spinAngle) + 5) % 360);
-
-      if (this->states[index] == 0) {
-        this->trails[index][0].y -= 0.25f;
-
-        if (age > 154) {
-          this->states[index] = 1;
-          particle->alpha = 250;
-        }
-      } else if (this->states[index] == 1) {
-        const int heading = particle->angleParameter;
-        const float speed = particle->scale;
-        const int phase = particle->phaseParameter;
-        const float flat = speed * g_cosTable[heading];
-        this->trails[index][0].y += speed * g_sinTable[heading];
-        const float offsetX = flat * g_cosTable[phase];
-        const float sine = g_sinTable[phase];
-        Shift(this->trails[index][0], offsetX, 0.02f, sine * flat);
-        particle->scale = speed * 0.98f;
-
-        const int alpha = particle->alpha;
-        particle->alpha = ClampedRandom(2) == 0 ? (alpha - 2 < 0 ? 0 : alpha - 2) : (alpha - 1 < 0 ? 0 : alpha - 1);
-      }
-
-      if (age > 2000) {
-        particle->elapsedFrames = 0;
-        particle->phaseParameter = ClampedRandom(360);
-        particle->scale = static_cast<float>(ClampedRandom(100)) * 0.004f + 0.4f;
-        this->trails[index][0].x = -15.0f;
-        this->trails[index][0].y = 0.0f;
-        this->trails[index][0].z = 0.0f;
-        this->states[index] = 0;
-      }
+      ResetPokJukParticle<1>(this, particle, index, age);
     }
   }
 }
 
 // OFFSET: 0x00B70200
 // FUNCTION: fn_46078
-__forceinline void CPokJukEffect::RenderParticle(CParticle* particle) {
+void CPokJukEffect::RenderParticle(CParticle* particle) {
   if (particle && particle->alpha > 0) {
     const int index = particle->rowIndex * 160 + particle->columnIndex;
     float shrink = 0.0f;
@@ -239,7 +269,7 @@ __forceinline void CPokJukEffect::RenderParticle(CParticle* particle) {
       const float radius = particle->speedParameter - shrink;
       vector3d* corner = corners;
       for (int offset = 0; offset < 360; offset += 90) {
-        int angle = static_cast<int>(static_cast<float>(offset) + rotation);
+        int angle = static_cast<int>(offset + rotation);
         angle = angle % 360;
         *corner = CornerVector(radius * g_cosTable[angle], 0.0f, radius * g_sinTable[angle]);
         ++corner;
@@ -296,7 +326,7 @@ __forceinline void CPokJukEffect::RenderParticle(CParticle* particle) {
       particle->sourceBlend = 5;
       particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
       particle->alpha = alpha;
-      shrink += layer == 0 ? g_depthAverageHalf : 0.25f;
+      shrink += layer == 0 ? 0.5f : 0.25f;
     }
   }
 }

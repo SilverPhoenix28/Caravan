@@ -4,13 +4,14 @@
 #include "Contents/Items/ItemInfo.h"
 #include "UI/Buttons/UITextButton.h"
 
-#include <cstddef>
-
 class UIItemTagButton : public UITextButton {
   friend class UIItemTagCtrl;
   friend class UIWindow;
 
 public:
+  // INLINED
+  ~UIItemTagButton() override {
+  }
   UIItemTagButton();
 
   void Paint() override;

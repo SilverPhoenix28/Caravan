@@ -1,22 +1,11 @@
 #pragma once
 
-#include <utility>
 #include <vector>
 template <>
 template <>
 constexpr auto std::vector<std::pair<int,int>,std::allocator<std::pair<int,int>> >::_Emplace_reallocate<std::pair<int,int> &>(const pointer _Whereptr, std::pair<int,int> & _Val0) -> pointer;
 
-#include <map>
-
 #include "Contents/Pet/PetEvolutionMgr.h"
-#include "Client/Session/Session.h"
-#include "Script/NLuaState.h"
-#include "Utility/Text/FormatString.h"
-#include <new>
-#include <string>
-#include <utility>
-#include <vector>
-#include <windows.h>
 
 template <>
 // OFFSET: 0x00673850
@@ -121,16 +110,6 @@ inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::vec
   }
 }
 
-#include "Contents/Pet/PetEvolutionMgr.h"
-#include "Client/Session/Session.h"
-#include "Script/NLuaState.h"
-#include "Utility/Text/FormatString.h"
-#include <new>
-#include <string>
-#include <utility>
-#include <vector>
-#include <windows.h>
-
 template <>
 template <>
 // OFFSET: 0x00671EB0
@@ -174,7 +153,6 @@ constexpr auto std::vector<PetEvolutionRecipe,std::allocator<PetEvolutionRecipe>
   return _Newvec + _Whereoff;
 }
 
-template __forceinline void std::vector<std::pair<int,int>,std::allocator<std::pair<int,int> > >::_Change_array(std::pair<int,int> * const,unsigned int,unsigned int);
 template <>
 template <>
 // OFFSET: 0x00671CF0
@@ -193,7 +171,7 @@ constexpr auto std::vector<std::pair<int,int>,std::allocator<std::pair<int,int>>
 
   const size_type _Newsize = _Oldsize + 1;
   const size_type _Newcapacity = _Calculate_growth(_Newsize);
-  const pointer _Newvec = _Al.allocate(_Newcapacity);
+  const pointer _Newvec = _Alty_traits::allocate(_Al, _Newcapacity);
   const pointer _Constructed_last = _Newvec + _Whereoff + 1;
   pointer _Constructed_first = _Constructed_last;
 
@@ -214,6 +192,22 @@ constexpr auto std::vector<std::pair<int,int>,std::allocator<std::pair<int,int>>
   _RERAISE;
   _CATCH_END
 
-  _Change_array(_Newvec, _Newsize, _Newcapacity);
+  {
+    auto& _Data = _Mypair._Myval2;
+    pointer& _First = _Data._Myfirst;
+    pointer& _Last = _Data._Mylast;
+    pointer& _End = _Data._Myend;
+
+    _Data._Orphan_all();
+    if (_First) {
+      _Destroy(_First, _Last);
+      _Getal().deallocate(_First, static_cast<size_type>(_End - _First));
+    }
+
+    _First = _Newvec;
+    _Last = _Newvec + _Newsize;
+    _End = _Newvec + _Newcapacity;
+  }
   return _Newvec + _Whereoff;
 }
+template std::basic_string<char>::~basic_string();

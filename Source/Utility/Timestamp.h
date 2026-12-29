@@ -1,12 +1,13 @@
 #ifndef RAGNAROK_SOURCE_UTILITY_TIMESTAMP_H
 #define RAGNAROK_SOURCE_UTILITY_TIMESTAMP_H
 
-#include <ctime>
 #include <windows.h>
 #include <sqltypes.h>
 
 class Timestamp {
 public:
+  Timestamp(int year, int month, int day, int hour, int minute, int second, int daylight);
+  Timestamp();
   Timestamp(__time32_t value);
   ~Timestamp();
   void Set(__time32_t value);
@@ -19,6 +20,9 @@ public:
   int Month() const;
   int Second() const;
   int Year() const;
+  void Add(int days, int hours, int minutes);
+  void SetNow();
+  void GetDate(short* year, short* month, short* day, short* hour) const;
   __time32_t SetDate(short year, short month, short day, short hour);
 
   /* 0000 */ __time32_t seconds;

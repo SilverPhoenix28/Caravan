@@ -1,6 +1,5 @@
 #include "Client/Mode/ModeMessage.h"
 #include "Client/Mode/GameModeEnums.h"
-#include "UI/Window/WindowId.h"
 #include "UI/CashShop/UICashShopWnd.h"
 #include "UI/Window/UIEnums.h"
 #include "Utility/Cipher/EncryptedName.h"
@@ -8,51 +7,30 @@
 #include "Utility/Cipher/Obfuscate.h"
 
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeDragState.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Application/Registry.h"
 #include "Client/Session/Session.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "Script/LuaScript.h"
-#include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UIBmpRadioBtn.h"
 #include "UI/Buttons/UIBmpTextButton.h"
-#include "UI/Edit/UIEditCtrl.h"
 #include "UI/Edit/UIEditCtrl_Currency.h"
-#include "UI/Lists/UIScrollBar.h"
 #include "UI/Lists/UIScrollBarVariants.h"
 #include "UI/Buttons/UIStaticBitmap.h"
-#include "UI/Login/UINewSelectCharWnd.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include "UI/Login/UIPasswordWnd.h"
 #include "UI/Edit/ItemDropCountMode.h"
-#include <algorithm>
-#include <array>
-#include <cstdarg>
-#include <cstddef>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <ctime>
-#include <string>
-#include <utility>
-#include <windows.h>
+#include <sstream>
 #include <shellapi.h>
-#include <timeapi.h>
 
 #pragma pack(push, 1)
 struct CashItemPurchase {
@@ -63,7 +41,7 @@ struct CashItemPurchase {
 
 struct PACKET_CZ_SE_PC_BUY_CASHITEM_LIST {
   /* 0000 */ std::int16_t packetType;
-  /* 0002 */ std::uint16_t packetLength;
+  /* 0002 */ std::int16_t packetLength;
   /* 0004 */ std::uint16_t count;
   /* 0006 */ int kafraPoints;
 };
@@ -89,6 +67,10 @@ UICashShopWnd_Banner::UICashShopWnd_Banner()
     : UIWindow(0), m_index(0), m_lastTick(timeGetTime()) {
 }
 
+// OFFSET: 0x007CDED0
+// FUNCTION: fn_51326
+UICashShopWnd_Banner::~UICashShopWnd_Banner() = default;
+
 // OFFSET: 0x007CD800
 // FUNCTION: fn_09513
 UICashShopWnd_Cart::UICashShopWnd_Cart()
@@ -102,13 +84,27 @@ UICashShopWnd_CartItem::UICashShopWnd_CartItem() : UIWindow(0) {
 
 // OFFSET: 0x007CDE30
 // FUNCTION: fn_09521
-__declspec(noinline) UICashShopWnd::~UICashShopWnd() {
+UICashShopWnd::~UICashShopWnd() {
 }
+
+// OFFSET: 0x007CDFB0
+// FUNCTION: fn_49348
+// OFFSET: 0x007CE3F0
+// FUNCTION: fn_09527
+UICashShopWnd_CartItem::~UICashShopWnd_CartItem() = default;
 
 // OFFSET: 0x007CE110
 // FUNCTION: fn_09523
 EncryptedName<85, 0x3B915119EFD523EFULL>& CashShopReplaceCartItemText::operator()() const {
   OBFUSCATE_STRING_BODY("구입 리스트에는 한 종류의 아이템만 담을 수 있습니다. [%s] 상품으로 교체하시겠습니까?", 0x3B915119EFD523EFULL);
+}
+
+// OFFSET: 0x007CE530
+// FUNCTION: fn_52161
+void UICashShopWnd_Cart::ClearItems() {
+  this->m_cartItems.clear();
+  this->SendMsg(this, UM_SCROLLVERT, 0, 0, 0, 0);
+  this->Invalidate();
 }
 
 // OFFSET: 0x007CE570
@@ -223,12 +219,11 @@ void UICashShopWnd::OnCreate(int, int) {
     }
     if (tab != CASHSHOP_TAB_BARGAIN && tab != CASHSHOP_TAB_SEARCH) {
       button = new UIBmpRadioBtn();
-      button->SetBitmap(FormatOwnedString("유저인터페이스\\cashshop\\img_shop_tap%d_off.bmp", tab).c_str(), 0);
-      button->SetBitmap(FormatOwnedString("유저인터페이스\\cashshop\\img_shop_tap%d_off.bmp", tab).c_str(), 1);
-      button->SetBitmap(FormatOwnedString("유저인터페이스\\cashshop\\img_shop_tap%d_on.bmp", tab).c_str(), 2);
-      button->SetBitmap(FormatOwnedString("유저인터페이스\\cashshop\\img_shop_tap%d_disable.bmp", tab).c_str(), 3);
-      const auto place = [&tabX](UIWindow* window) { window->Move(tabX, 72); };
-      place(button);
+      button->SetBitmap(FormatOwnedString("유저인터페이스\\cashshop\\img_shop_tap%d_off.bmp", tab).c_str(), BUTTON_STATE_NORMAL);
+      button->SetBitmap(FormatOwnedString("유저인터페이스\\cashshop\\img_shop_tap%d_off.bmp", tab).c_str(), BUTTON_STATE_HOVER);
+      button->SetBitmap(FormatOwnedString("유저인터페이스\\cashshop\\img_shop_tap%d_on.bmp", tab).c_str(), BUTTON_STATE_PRESSED);
+      button->SetBitmap(FormatOwnedString("유저인터페이스\\cashshop\\img_shop_tap%d_disable.bmp", tab).c_str(), BUTTON_STATE_DISABLED);
+      button->Move(tabX, 72);
       button->m_tooltip = LookupMessage(tooltips[tab]);
       button->SendMsg(this, UM_SETSTATE, tab == this->m_selectedTab, 0, 0, 0);
       tabX += 58;
@@ -239,45 +234,45 @@ void UICashShopWnd::OnCreate(int, int) {
   }
 
   UIBitmapButton* previous = new UIBitmapButton();
-  previous->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL_off.bmp", 0, 0);
-  previous->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL_off.bmp", 1, 0);
-  previous->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL_on.bmp", 2, 0);
+  previous->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL_off.bmp", BUTTON_STATE_NORMAL, 0);
+  previous->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL_off.bmp", BUTTON_STATE_HOVER, 0);
+  previous->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL_on.bmp", BUTTON_STATE_PRESSED, 0);
   previous->SetSize(previous->BitmapWidth(), previous->BitmapHeight());
   previous->Move(236, 493);
   previous->SetId(ID_PREV_PAGE);
   this->AddChild(previous);
 
   UIBitmapButton* next = new UIBitmapButton();
-  next->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR_off.bmp", 0, 0);
-  next->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR_off.bmp", 1, 0);
-  next->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR_on.bmp", 2, 0);
+  next->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR_off.bmp", BUTTON_STATE_NORMAL, 0);
+  next->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR_off.bmp", BUTTON_STATE_HOVER, 0);
+  next->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR_on.bmp", BUTTON_STATE_PRESSED, 0);
   next->SetSize(next->BitmapWidth(), next->BitmapHeight());
   next->Move(290, 493);
   next->SetId(ID_NEXT_PAGE);
   this->AddChild(next);
 
   UIBitmapButton* first = new UIBitmapButton();
-  first->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL2_off.bmp", 0, 0);
-  first->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL2_off.bmp", 1, 0);
-  first->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL2_on.bmp", 2, 0);
+  first->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL2_off.bmp", BUTTON_STATE_NORMAL, 0);
+  first->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL2_off.bmp", BUTTON_STATE_HOVER, 0);
+  first->SetBitmap("유저인터페이스\\cashshop\\bt_arrowL2_on.bmp", BUTTON_STATE_PRESSED, 0);
   first->SetSize(first->BitmapWidth(), first->BitmapHeight());
   first->Move(217, 493);
   first->SetId(ID_FIRST_PAGE);
   this->AddChild(first);
 
   UIBitmapButton* last = new UIBitmapButton();
-  last->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR2_off.bmp", 0, 0);
-  last->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR2_off.bmp", 1, 0);
-  last->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR2_on.bmp", 2, 0);
+  last->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR2_off.bmp", BUTTON_STATE_NORMAL, 0);
+  last->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR2_off.bmp", BUTTON_STATE_HOVER, 0);
+  last->SetBitmap("유저인터페이스\\cashshop\\bt_arrowR2_on.bmp", BUTTON_STATE_PRESSED, 0);
   last->SetSize(last->BitmapWidth(), last->BitmapHeight());
   last->Move(304, 493);
   last->SetId(ID_LAST_PAGE);
   this->AddChild(last);
 
   UIBmpTextButton* charge = new UIBmpTextButton();
-  charge->SetBitmap("유저인터페이스\\cashshop\\btn_charge_normal.bmp", 0, 0);
-  charge->SetBitmap("유저인터페이스\\cashshop\\btn_charge_press.bmp", 1, 0);
-  charge->SetBitmap("유저인터페이스\\cashshop\\btn_charge_press.bmp", 2, 0);
+  charge->SetBitmap("유저인터페이스\\cashshop\\btn_charge_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  charge->SetBitmap("유저인터페이스\\cashshop\\btn_charge_press.bmp", BUTTON_STATE_HOVER, 0);
+  charge->SetBitmap("유저인터페이스\\cashshop\\btn_charge_press.bmp", BUTTON_STATE_PRESSED, 0);
   charge->SetSize(charge->BitmapWidth(), charge->BitmapHeight());
   charge->SetText(LookupMessage(MSI_CASHSHOP_CASH_CHARGE));
   charge->Move(654, 46);
@@ -285,9 +280,9 @@ void UICashShopWnd::OnCreate(int, int) {
   this->AddChild(charge);
 
   this->m_refreshButton = new UIBmpTextButton();
-  this->m_refreshButton->SetBitmap("유저인터페이스\\cashshop\\btn_refresh_normal.bmp", 0, 0);
-  this->m_refreshButton->SetBitmap("유저인터페이스\\cashshop\\btn_refresh_press.bmp", 1, 0);
-  this->m_refreshButton->SetBitmap("유저인터페이스\\cashshop\\btn_refresh_press.bmp", 2, 0);
+  this->m_refreshButton->SetBitmap("유저인터페이스\\cashshop\\btn_refresh_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_refreshButton->SetBitmap("유저인터페이스\\cashshop\\btn_refresh_press.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_refreshButton->SetBitmap("유저인터페이스\\cashshop\\btn_refresh_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_refreshButton->SetSize(this->m_refreshButton->BitmapWidth(), this->m_refreshButton->BitmapHeight());
   this->m_refreshButton->SetText(LookupMessage(MSI_CASHSHOP_REFRESH));
   this->m_refreshButton->Move(452, 516);
@@ -303,18 +298,18 @@ void UICashShopWnd::OnCreate(int, int) {
   this->AddChild(this->m_searchEdit);
 
   UIBitmapButton* search = new UIBitmapButton();
-  search->SetBitmap("유저인터페이스\\cashshop\\btn_searchbar_normal.bmp", 0, 0);
-  search->SetBitmap("유저인터페이스\\cashshop\\btn_searchbar_over.bmp", 1, 0);
-  search->SetBitmap("유저인터페이스\\cashshop\\btn_searchbar_press.bmp", 2, 0);
+  search->SetBitmap("유저인터페이스\\cashshop\\btn_searchbar_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  search->SetBitmap("유저인터페이스\\cashshop\\btn_searchbar_over.bmp", BUTTON_STATE_HOVER, 0);
+  search->SetBitmap("유저인터페이스\\cashshop\\btn_searchbar_press.bmp", BUTTON_STATE_PRESSED, 0);
   search->SetSize(search->BitmapWidth(), search->BitmapHeight());
   search->Move(392, 516);
   search->SetId(ID_SEARCH);
   this->AddChild(search);
 
   UIBmpTextButton* buy = new UIBmpTextButton();
-  buy->SetBitmap("유저인터페이스\\cashshop\\btn_buy_normal.bmp", 0, 0);
-  buy->SetBitmap("유저인터페이스\\cashshop\\btn_buy_press.bmp", 1, 0);
-  buy->SetBitmap("유저인터페이스\\cashshop\\btn_buy_press.bmp", 2, 0);
+  buy->SetBitmap("유저인터페이스\\cashshop\\btn_buy_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  buy->SetBitmap("유저인터페이스\\cashshop\\btn_buy_press.bmp", BUTTON_STATE_HOVER, 0);
+  buy->SetBitmap("유저인터페이스\\cashshop\\btn_buy_press.bmp", BUTTON_STATE_PRESSED, 0);
   buy->SetSize(buy->BitmapWidth(), buy->BitmapHeight());
   buy->SetText(LookupMessage(MSI_CASHSHOP_ITEM_BUY));
   buy->Move(552, 508);
@@ -357,7 +352,7 @@ void UICashShopWnd::OnCreate(int, int) {
 // FUNCTION: fn_09536
 void UICashShopWnd_Cart::OnCreate(int, int) {
   this->m_scrollBar = new UIScrollBar_Custom();
-  this->m_scrollBar->Configure(this->geometry.width - 7, 0, this->geometry.height, 1, 7, 7);
+  this->m_scrollBar->Configure(this->geometry.width - 7, 0, this->geometry.height, SCROLLBAR_VERTICAL, 7, 7);
   this->m_scrollBar->SetArrowBitmaps("유저인터페이스\\cashshop\\shop_scroll_up.bmp", "유저인터페이스\\cashshop\\shop_scroll_down.bmp");
   this->m_scrollBar->SetThumbBitmaps(
     "유저인터페이스\\cashshop\\shop_bar_up.bmp", "유저인터페이스\\cashshop\\shop_bar_mid.bmp", "유저인터페이스\\cashshop\\shop_bar_down.bmp"
@@ -378,27 +373,27 @@ void UICashShopWnd_Cart::OnCreate(int, int) {
 // FUNCTION: fn_09537
 void UICashShopWnd_CartItem::OnCreate(int, int) {
   UIBitmapButton* close = new UIBitmapButton();
-  close->SetBitmap("유저인터페이스\\cashshop\\btn_close.bmp", 0, 0);
-  close->SetBitmap("유저인터페이스\\cashshop\\btn_close.bmp", 1, 0);
-  close->SetBitmap("유저인터페이스\\cashshop\\btn_close.bmp", 2, 0);
+  close->SetBitmap("유저인터페이스\\cashshop\\btn_close.bmp", BUTTON_STATE_NORMAL, 0);
+  close->SetBitmap("유저인터페이스\\cashshop\\btn_close.bmp", BUTTON_STATE_HOVER, 0);
+  close->SetBitmap("유저인터페이스\\cashshop\\btn_close.bmp", BUTTON_STATE_PRESSED, 0);
   close->SetSize(close->BitmapWidth(), close->BitmapHeight());
   close->Move(161, 2);
   close->SetId(ID_DELETE);
   this->AddChild(close);
 
   UIBitmapButton* plus = new UIBitmapButton();
-  plus->SetBitmap("유저인터페이스\\cashshop\\btn_plus_normal.bmp", 0, 0);
-  plus->SetBitmap("유저인터페이스\\cashshop\\btn_plus_over.bmp", 1, 0);
-  plus->SetBitmap("유저인터페이스\\cashshop\\btn_plus_press.bmp", 2, 0);
+  plus->SetBitmap("유저인터페이스\\cashshop\\btn_plus_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  plus->SetBitmap("유저인터페이스\\cashshop\\btn_plus_over.bmp", BUTTON_STATE_HOVER, 0);
+  plus->SetBitmap("유저인터페이스\\cashshop\\btn_plus_press.bmp", BUTTON_STATE_PRESSED, 0);
   plus->SetSize(plus->BitmapWidth(), plus->BitmapHeight());
   plus->Move(82, 29);
   plus->SetId(ID_UP);
   this->AddChild(plus);
 
   UIBitmapButton* minus = new UIBitmapButton();
-  minus->SetBitmap("유저인터페이스\\cashshop\\btn_minus_normal.bmp", 0, 0);
-  minus->SetBitmap("유저인터페이스\\cashshop\\btn_minus_over.bmp", 1, 0);
-  minus->SetBitmap("유저인터페이스\\cashshop\\btn_minus_press.bmp", 2, 0);
+  minus->SetBitmap("유저인터페이스\\cashshop\\btn_minus_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  minus->SetBitmap("유저인터페이스\\cashshop\\btn_minus_over.bmp", BUTTON_STATE_HOVER, 0);
+  minus->SetBitmap("유저인터페이스\\cashshop\\btn_minus_press.bmp", BUTTON_STATE_PRESSED, 0);
   minus->SetSize(minus->BitmapWidth(), minus->BitmapHeight());
   minus->Move(82, 38);
   minus->SetId(ID_DOWN);
@@ -409,10 +404,10 @@ void UICashShopWnd_CartItem::OnCreate(int, int) {
 // FUNCTION: fn_09538
 void UICashShopWnd_Item::OnCreate(int, int) {
   this->m_addButton = new UIBmpTextButton();
-  this->m_addButton->SetBitmap("유저인터페이스\\cashshop\\btn_add_normal.bmp", 0, 0);
-  this->m_addButton->SetBitmap("유저인터페이스\\cashshop\\btn_add_press.bmp", 1, 0);
-  this->m_addButton->SetBitmap("유저인터페이스\\cashshop\\btn_add_press.bmp", 2, 0);
-  this->m_addButton->SetBitmap("유저인터페이스\\cashshop\\btn_add_disable.bmp", 3, 0);
+  this->m_addButton->SetBitmap("유저인터페이스\\cashshop\\btn_add_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_addButton->SetBitmap("유저인터페이스\\cashshop\\btn_add_press.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_addButton->SetBitmap("유저인터페이스\\cashshop\\btn_add_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->m_addButton->SetBitmap("유저인터페이스\\cashshop\\btn_add_disable.bmp", BUTTON_STATE_DISABLED, 0);
   this->m_addButton->SetSize(this->m_addButton->BitmapWidth(), this->m_addButton->BitmapHeight());
   this->m_addButton->SetText(LookupMessage(MSI_BUY));
   this->m_addButton->Move(83, 85);
@@ -572,11 +567,15 @@ void UICashShopWnd_Item::Paint() {
     _time32(&now);
     const tm startTime = *_localtime32(&this->m_item.startTime);
     const tm endTime = *_localtime32(&this->m_item.endTime);
-    std::string startText = FormatOwnedString(LookupMessage(MSI_ACCOUNT_LIMITED_SALE_ITEM_START_DATE), startTime.tm_mon + 1, startTime.tm_mday, startTime.tm_hour, startTime.tm_min);
-    std::string endText =
-      FormatOwnedString(LookupMessage(MSI_ACCOUNT_LIMITED_SALE_ITEM_NEXT_NEWDATE), endTime.tm_year + 1900, endTime.tm_mon + 1, endTime.tm_mday, endTime.tm_hour, endTime.tm_min);
+    std::string startText =
+      FormatOwnedString(LookupMessage(MSI_ACCOUNT_LIMITED_SALE_ITEM_START_DATE), startTime.tm_mon + 1, startTime.tm_mday, startTime.tm_hour, startTime.tm_min);
+    std::string endText = FormatOwnedString(
+      LookupMessage(MSI_ACCOUNT_LIMITED_SALE_ITEM_NEXT_NEWDATE), endTime.tm_year + 1900, endTime.tm_mon + 1, endTime.tm_mday, endTime.tm_hour, endTime.tm_min
+    );
 
-    this->DrawTextAt(static_cast<int>(this->geometry.width / 2 - this->TextWidth(startText.c_str(), 0, 0, 12, 0, 0) * 0.5), 160, startText.c_str(), 0, 0, 11, 0, 0, 0);
+    this->DrawTextAt(
+      static_cast<int>(this->geometry.width / 2 - this->TextWidth(startText.c_str(), 0, 0, 12, 0, 0) * 0.5), 160, startText.c_str(), 0, 0, 11, 0, 0, 0
+    );
     this->DrawTextAt(158 - this->TextWidth(endText.c_str(), 0, 0, 12, 0, 0), 173, endText.c_str(), 0, 0, 11, 0, 0, 0);
   } else {
     this->DrawBitmap(
@@ -634,7 +633,7 @@ void UICashShopWnd_Banner::OnLBtnUp(int, int) {
 // OFFSET: 0x007D1160
 // FUNCTION: fn_09548
 void UICashShopWnd_CartItem::OnMouseHover(int x, int y) {
-  if (static_cast<unsigned int>(x - 48) <= 112 && static_cast<unsigned int>(y - 12) <= 11) {
+  if (x >= 48 && x <= 160 && y >= 12 && y <= 23) {
     int screenX = 0;
     int screenY = -10;
     this->ToScreen(screenX, screenY);
@@ -698,7 +697,7 @@ void UICashShopWnd_Banner::OnProcess() {
 // OFFSET: 0x007D1540
 // FUNCTION: fn_09553
 void UICashShopWnd_CartItem::OnRBtnUp(int x, int) {
-  if (static_cast<unsigned int>(x - 4) <= 37) {
+  if (x >= 4 && x <= 41) {
     UIWindow* window = g_windowMgr.EnsureWindow(WID_ITEMCOLLECTIONWND);
     if (window != nullptr) {
       window->SendMsg(nullptr, UM_ITEMEXPLANATION, reinterpret_cast<std::intptr_t>(&this->m_item), 0, 0, 0);
@@ -709,7 +708,7 @@ void UICashShopWnd_CartItem::OnRBtnUp(int x, int) {
 // OFFSET: 0x007D1590
 // FUNCTION: fn_09554
 void UICashShopWnd_Item::OnRBtnUp(int x, int y) {
-  if (static_cast<unsigned int>(x - 5) <= 75 && static_cast<unsigned int>(y - 23) <= 100) {
+  if (x >= 5 && x <= 80 && y >= 23 && y <= 123) {
     UIWindow* window = g_windowMgr.EnsureWindow(WID_ITEMCOLLECTIONWND);
     if (window != nullptr) {
       window->SendMsg(nullptr, UM_ITEMEXPLANATION, reinterpret_cast<std::intptr_t>(&this->m_item), 0, 0, 0);
@@ -741,9 +740,9 @@ void UICashShopWnd_Banner::CreateButtons() {
   int index = 0;
   for (std::vector<std::pair<std::string, std::string>>::iterator entry = this->m_entries.begin(); entry != this->m_entries.end(); ++entry) {
     UIBmpRadioBtn* button = new UIBmpRadioBtn();
-    button->SetBitmap("유저인터페이스\\cashshop\\btn_ad_off.bmp", 0);
-    button->SetBitmap("유저인터페이스\\cashshop\\btn_ad_off.bmp", 1);
-    button->SetBitmap("유저인터페이스\\cashshop\\btn_ad_on.bmp", 2);
+    button->SetBitmap("유저인터페이스\\cashshop\\btn_ad_off.bmp", BUTTON_STATE_NORMAL);
+    button->SetBitmap("유저인터페이스\\cashshop\\btn_ad_off.bmp", BUTTON_STATE_HOVER);
+    button->SetBitmap("유저인터페이스\\cashshop\\btn_ad_on.bmp", BUTTON_STATE_PRESSED);
     button->Move(this->geometry.width + (index - static_cast<int>(this->m_entries.size())) * 12 - 12, 41);
     button->SendMsg(this, UM_SETSTATE, index == this->m_index, 0, 0, 0);
     this->AddChild(button);
@@ -769,7 +768,7 @@ static void SendBuyCashItemList(const std::vector<ITEM_INFO>& cartItems, int cou
     return;
   }
 
-  const PACKET_CZ_SE_PC_BUY_CASHITEM_LIST header{ID_CZ_SE_PC_BUY_CASHITEM_LIST, static_cast<std::uint16_t>(length), static_cast<std::uint16_t>(count), points};
+  const PACKET_CZ_SE_PC_BUY_CASHITEM_LIST header{ID_CZ_SE_PC_BUY_CASHITEM_LIST, static_cast<std::int16_t>(length), static_cast<std::uint16_t>(count), points};
   memcpy_s(buffer, sizeof(buffer), &header, sizeof(header));
 
   const auto makeItem = [&cartItems](int index) {
@@ -784,14 +783,12 @@ static void SendBuyCashItemList(const std::vector<ITEM_INFO>& cartItems, int cou
     std::memcpy(buffer + sizeof(header) + index * sizeof(item), &item, sizeof(item));
   }
 
-  GetRagConnection().Send(static_cast<short>(header.packetLength), buffer);
+  GetRagConnection().Send(header.packetLength, buffer);
 }
 
 // OFFSET: 0x007D17A0
 // FUNCTION: fn_09558
 int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
-  CSession& itemLists = g_session;
-  const CSession& lists = g_session;
   switch (message) {
   case UM_SETINFO:
     if (g_session.m_launchPassCommandLine) {
@@ -830,7 +827,7 @@ int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
 
   case UM_REFRESHITEM:
     this->m_items.clear();
-    for (int index = 0; index < lists.GetInventoryCategorySize(this->m_selectedTab); ++index) {
+    for (int index = 0; index < g_session.GetInventoryCategorySize(this->m_selectedTab); ++index) {
       ITEM_INFO item = g_session.GetInventoryCategoryItemInfoBySequence(this->m_selectedTab, index);
       if (item.itemIndex > 0) {
         this->m_items.push_back(item);
@@ -890,8 +887,8 @@ int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
         });
 
         if (product != this->m_items.end()) {
-          if (static_cast<int>(product->purchaseCount) <= 0) {
-            g_windowMgr.Confirm(LookupMessage(MSI_ACCOUNT_LIMITED_SALE_ITEM_DONT_MOVE_CART), 0, true, false, 0, "메시지", 280, 120, 0);
+          if (product->purchaseCount <= 0) {
+            g_windowMgr.Confirm(LookupMessage(MSI_ACCOUNT_LIMITED_SALE_ITEM_DONT_MOVE_CART), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
             mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
             break;
           }
@@ -901,7 +898,7 @@ int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
             return atoi(drag->name.c_str()) == atoi(item.itemId.c_str());
           });
 
-          if (entry != cartItems.end() && static_cast<int>(product->purchaseCount) < drag->quantity + entry->quantity) {
+          if (entry != cartItems.end() && product->purchaseCount < drag->quantity + entry->quantity) {
             drag->quantity = product->purchaseCount - entry->quantity;
           }
         }
@@ -973,13 +970,13 @@ int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
     case ID_SEARCH: {
       std::string query(this->m_searchEdit->Text());
       if (query.size() != 0 && query.compare(LookupMessage(MSI_ITEM_SEARCH)) != 0) {
-        itemLists.ClearInventoryCategoryItems(10);
+        g_session.ClearInventoryCategoryItems(10);
         for (int list = 0; list < 11; ++list) {
           if (list == 10 || list == 8 || list == 9) {
             continue;
           }
 
-          for (int index = 0; index < lists.GetInventoryCategorySize(list); ++index) {
+          for (int index = 0; index < g_session.GetInventoryCategorySize(list); ++index) {
             ITEM_INFO item = g_session.GetInventoryCategoryItemInfoBySequence(list, index);
             std::string name(item.displayName);
             if (name.find(query) != std::string::npos && !g_session.HasInventorySearchItem(atoi(item.itemId.c_str()))) {
@@ -988,9 +985,9 @@ int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
           }
         }
 
-        if (lists.GetInventoryCategorySize(CASHSHOP_TAB_SEARCH) > 0) {
+        if (g_session.GetInventoryCategorySize(CASHSHOP_TAB_SEARCH) > 0) {
           this->m_items.clear();
-          for (int index = 0; index < lists.GetInventoryCategorySize(CASHSHOP_TAB_SEARCH); ++index) {
+          for (int index = 0; index < g_session.GetInventoryCategorySize(CASHSHOP_TAB_SEARCH); ++index) {
             this->m_items.push_back(g_session.GetInventoryCategoryItemInfoBySequence(CASHSHOP_TAB_SEARCH, index));
           }
 
@@ -1006,7 +1003,7 @@ int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
           break;
         }
 
-        g_windowMgr.Confirm(LookupMessage(MSI_NOTHING_SEARCH_ITEM), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_NOTHING_SEARCH_ITEM), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
       }
       break;
     }
@@ -1038,9 +1035,9 @@ int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
 
       if (g_session.m_launchPassCommandLine) {
         const ITEM_INFO& item = cartItems.front();
-        const int itemCount = lists.GetNumInventoryItems() + g_session.CountDistinctEquippedItems() + g_session.CountDistinctCostumeItems() + item.quantity;
+        const int itemCount = g_session.GetNumInventoryItems() + g_session.CountDistinctEquippedItems() + g_session.CountDistinctCostumeItems() + item.quantity;
         if (g_session.m_weight > g_session.m_maxWeight * 0.7f || itemCount > g_session.extraInventorySlots + 100) {
-          g_windowMgr.Confirm(LookupMessage(MSI_PICKUP_FAILED_ITEMCREATE), 0, true, false, 0, "메시지", 280, 120, 0);
+          g_windowMgr.Confirm(LookupMessage(MSI_PICKUP_FAILED_ITEMCREATE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
           break;
         }
 
@@ -1051,7 +1048,7 @@ int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
       const int points = atoi(this->m_pointsEdit->Text());
       const int price = this->m_totalPrice;
       if (price < points) {
-        g_windowMgr.Confirm(LookupMessage(MSI_BUY_CASH_FAIL2), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_BUY_CASH_FAIL2), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
 
@@ -1066,11 +1063,11 @@ int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
       }
 
       if (this->m_totalPrice > available) {
-        g_windowMgr.Confirm(LookupMessage(MSI_BUY_CASH_FAIL_MONEY), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_BUY_CASH_FAIL_MONEY), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
 
-      if (g_windowMgr.Confirm(text.data(), 2, true, true, 0, "메시지", 280, 120, 0) != ID_YES) {
+      if (g_windowMgr.Confirm(text.data(), MESSAGE_BOX_YES_NO, true, true, 0, "메시지", 280, 120, 0) != ID_YES) {
         break;
       }
 
@@ -1107,7 +1104,9 @@ int UICashShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument
 
 // OFFSET: 0x007D2C00
 // FUNCTION: fn_09559
-int UICashShopWnd_Banner::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UICashShopWnd_Banner::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message == UM_COMMAND && argument1 == ID_RADIOBTN) {
     for (unsigned int index = 0; index < this->m_buttons.size(); ++index) {
       if (sender == this->m_buttons[index]) {
@@ -1127,7 +1126,9 @@ int UICashShopWnd_Banner::SendMsg(UIWindow* sender, int message, std::intptr_t a
 
 // OFFSET: 0x007D2CB0
 // FUNCTION: fn_09560
-int UICashShopWnd_Cart::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UICashShopWnd_Cart::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_ADDITEM: {
     if (argument1 == 0) {
@@ -1136,7 +1137,7 @@ int UICashShopWnd_Cart::SendMsg(UIWindow* sender, int message, std::intptr_t arg
 
     const ITEM_INFO* item = reinterpret_cast<const ITEM_INFO*>(argument1);
     if (argument2 == 0) {
-      g_windowMgr.Confirm(LookupMessage(MSI_ACCOUNT_LIMITED_SALE_ITEM_DONT_MOVE_CART), 0, true, false, 0, "메시지", 280, 120, 0);
+      g_windowMgr.Confirm(LookupMessage(MSI_ACCOUNT_LIMITED_SALE_ITEM_DONT_MOVE_CART), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
       return -1;
     }
 
@@ -1147,8 +1148,10 @@ int UICashShopWnd_Cart::SendMsg(UIWindow* sender, int message, std::intptr_t arg
 
     if (this->m_cartItems.end() == it) {
       if (g_session.m_launchPassCommandLine && !this->m_cartItems.empty()) {
-        const int result =
-          g_windowMgr.Confirm(FormatOwnedString(CashShopReplaceCartItemText()().Text(), item->displayName.c_str()).c_str(), 2, true, false, 0, "메시지", 280, 120, 0);
+        const int result = g_windowMgr.Confirm(
+          FormatOwnedString(CashShopReplaceCartItemText()().Text(), item->displayName.c_str()).c_str(), MESSAGE_BOX_YES_NO, true, false, 0, "메시지", 280, 120,
+          0
+        );
         if (result != ID_YES) {
           break;
         }
@@ -1156,14 +1159,17 @@ int UICashShopWnd_Cart::SendMsg(UIWindow* sender, int message, std::intptr_t arg
       }
 
       if (this->m_cartItems.size() >= 8) {
-        g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_CASHSHOP_CANNOT_BUY_OVER), 8).c_str(), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_CASHSHOP_CANNOT_BUY_OVER), 8).c_str(), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         return -1;
       }
 
       ITEM_INFO entry(*item);
       if (entry.purchaseCount != 0) {
         if (argument2 > entry.purchaseCount) {
-          g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_BARGAINSALE_CASHSHOP_CHECK_COUNT_MSG), entry.purchaseCount).c_str(), 0, true, false, 0, "메시지", 280, 120, 0);
+          g_windowMgr.Confirm(
+            FormatOwnedString(LookupMessage(MSI_BARGAINSALE_CASHSHOP_CHECK_COUNT_MSG), entry.purchaseCount).c_str(), MESSAGE_BOX_OK, true, false, 0, "메시지",
+            280, 120, 0
+          );
         }
         argument2 = argument2 > entry.purchaseCount ? entry.purchaseCount : argument2;
       }
@@ -1172,7 +1178,10 @@ int UICashShopWnd_Cart::SendMsg(UIWindow* sender, int message, std::intptr_t arg
       this->SendMsg(this, UM_SCROLLVERT, 1, 0, 0, 0);
     } else {
       if (it->purchaseCount != 0 && it->quantity + argument2 > it->purchaseCount) {
-        g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_BARGAINSALE_CASHSHOP_CHECK_COUNT_MSG), it->purchaseCount).c_str(), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(
+          FormatOwnedString(LookupMessage(MSI_BARGAINSALE_CASHSHOP_CHECK_COUNT_MSG), it->purchaseCount).c_str(), MESSAGE_BOX_OK, true, false, 0, "메시지", 280,
+          120, 0
+        );
         argument2 = it->purchaseCount - it->quantity;
         if (argument2 == 0) {
           return -1;
@@ -1181,7 +1190,7 @@ int UICashShopWnd_Cart::SendMsg(UIWindow* sender, int message, std::intptr_t arg
 
       const int total = it->quantity + argument2;
       if (total > 100) {
-        g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_LIMIT_BUY_ITEM2), 100).c_str(), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_LIMIT_BUY_ITEM2), 100).c_str(), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         it->quantity = 100;
         this->SendMsg(this, UM_SCROLLVERT, 0, 0, 0, 0);
       } else {
@@ -1237,7 +1246,7 @@ int UICashShopWnd_Cart::SendMsg(UIWindow* sender, int message, std::intptr_t arg
     const int maximum = std::max(count - this->m_visibleCount, 0);
 
     if (maximum == 0) {
-      if (static_cast<int>(this->m_scrollIndex) > 0) {
+      if (this->m_scrollIndex > 0) {
         this->m_scrollIndex = 0;
         this->m_scrollBar->SetRange(maximum, this->m_visibleCount, this->m_cartItems.size());
         this->m_scrollBar->SetPosition(this->m_scrollIndex);
@@ -1268,7 +1277,9 @@ int UICashShopWnd_Cart::SendMsg(UIWindow* sender, int message, std::intptr_t arg
 
 // OFFSET: 0x007D3430
 // FUNCTION: fn_09561
-int UICashShopWnd_CartItem::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UICashShopWnd_CartItem::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_COMMAND:
     switch (argument1) {
@@ -1304,7 +1315,9 @@ int UICashShopWnd_CartItem::SendMsg(UIWindow* sender, int message, std::intptr_t
 
 // OFFSET: 0x007D3540
 // FUNCTION: fn_09562
-int UICashShopWnd_Item::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UICashShopWnd_Item::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_COMMAND:
     if (argument1 == 0xE0 && this->parent != nullptr) {
@@ -1330,23 +1343,23 @@ int UICashShopWnd_Item::SendMsg(UIWindow* sender, int message, std::intptr_t arg
           addButton->Invalidate();
         }
         this->m_addButton->SetText(LookupMessage(MSI_ACCOUNT_LIMITED_SALE_ITEM_SOLD_OUT));
-        this->m_addButton->AddTextStyle(0, 12, 0x313131, 1, 1, -1000, -1000);
-        this->m_addButton->AddTextStyle(1, 12, 0x313131, 1, 1, -1000, -1000);
-        this->m_addButton->AddTextStyle(2, 12, 0x313131, 1, 1, -1000, -1000);
+        this->m_addButton->AddTextStyle(BUTTON_STATE_NORMAL, 12, 0x313131, 1, 1, -1000, -1000);
+        this->m_addButton->AddTextStyle(BUTTON_STATE_HOVER, 12, 0x313131, 1, 1, -1000, -1000);
+        this->m_addButton->AddTextStyle(BUTTON_STATE_PRESSED, 12, 0x313131, 1, 1, -1000, -1000);
         this->m_soldOut->Show(WINDOW_VISIBLE);
       } else {
         this->m_addButton->Move(83, 120);
         this->m_addButton->SetText(LookupMessage(MSI_BUY));
-        this->m_addButton->AddTextStyle(0, 12, 0, 0, 1, -1000, -1000);
-        this->m_addButton->AddTextStyle(1, 12, 0, 0, 1, -1000, -1000);
-        this->m_addButton->AddTextStyle(2, 12, 0, 0, 1, -1000, -1000);
+        this->m_addButton->AddTextStyle(BUTTON_STATE_NORMAL, 12, 0, 0, 1, -1000, -1000);
+        this->m_addButton->AddTextStyle(BUTTON_STATE_HOVER, 12, 0, 0, 1, -1000, -1000);
+        this->m_addButton->AddTextStyle(BUTTON_STATE_PRESSED, 12, 0, 0, 1, -1000, -1000);
       }
     } else {
       this->m_addButton->Move(83, 85);
       this->m_addButton->SetText(LookupMessage(MSI_BUY));
-      this->m_addButton->AddTextStyle(0, 12, 0, 0, 1, -1000, -1000);
-      this->m_addButton->AddTextStyle(1, 12, 0, 0, 1, -1000, -1000);
-      this->m_addButton->AddTextStyle(2, 12, 0, 0, 1, -1000, -1000);
+      this->m_addButton->AddTextStyle(BUTTON_STATE_NORMAL, 12, 0, 0, 1, -1000, -1000);
+      this->m_addButton->AddTextStyle(BUTTON_STATE_HOVER, 12, 0, 0, 1, -1000, -1000);
+      this->m_addButton->AddTextStyle(BUTTON_STATE_PRESSED, 12, 0, 0, 1, -1000, -1000);
     }
 
     this->Invalidate();

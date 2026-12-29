@@ -11,215 +11,34 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 #include "Contents/Actors/ActorEnums.h"
 #include "Client/Mode/ModeMessage.h"
 #include "UI/Window/UIEnums.h"
-#include "Contents/Hotkeys/InterfaceHotkey.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/WindowPolicy.h"
-#include "Render/Renderer.h"
-#include "UI/Chat/UISubChatHisWnd.h"
-#include "Client/Browser/WebBrowser.h"
-#include "Client/Input/Mouse.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
+#include "Client/Application/ApplicationWindow.h"
+#include "Client/Application/Launcher.h"
 #include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
 #include "Network/Packets/PacketLengths.h"
-#include "Render/Primitives/TextureQuad.h"
-#include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
-#include "UI/Navigation/UIMemorialDunWnd.h"
 #include "UI/Layout/SnapMgr.h"
 #include "UI/Lists/UIDropDownBox.h"
 #include "UI/Chat/UINewChatWnd.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Lists/UITabControl.h"
-#include "UI/Party/MiniPartyWndAreaMgr.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Navigation/UINavigationWnd.h"
-#include "UI/Navigation/UIRoMapWnd.h"
-#include "UI/Navigation/UINavigationV4Wnd.h"
-#include "Client/Mode/CLoginMode.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/Navigation/NavigationManager.h"
-#include "Contents/World/WorldViewData.h"
 #include "Resource/ResourceMgr.h"
-#include "File/ShortcutFilename.h"
-#include "Contents/Sound/SoundMgr.h"
-#include "Contents/Skills/AutomaticSkills.h"
 #include "UI/GameSettings/UIHotKeyWnd.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/CGameMode.h"
-#include "Contents/Actors/Pc.h"
-#include "Contents/World/World.h"
-#include "Contents/Events/RouletteMgr.h"
-#include "UI/Items/UIItemStoreWnd.h"
-#include "UI/Items/UIItemWnd.h"
-#include "UI/Lists/UIComboBox.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "UI/Events/UIRoulletteWnd.h"
-#include "Render/DeviceContext/DCSurface.h"
-#include "UI/GameSettings/TalkType.h"
 #include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Actors/GameActor.h"
-#include "UI/Text/UIBroadcastBalloon.h"
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <new>
-#include <timeapi.h>
-#include "Render/Textures/Surface.h"
 #include "UI/Window/FrameSkin.h"
 #include "UI/Window/UIRegisterMgr.h"
-#include "Contents/Clan/ClanInfo.h"
 #include "Contents/Guild/GuildMgr.h"
-#include "UI/Text/TextMarkup.h"
-#include "UI/Login/UIWaitDBSaveWnd.h"
-#include "UI/Text/UITextViewer.h"
-#include "UI/Dialogs/UIMessageBox.h"
-#include "Render/Primitives/AlphaRectangle.h"
-#include "UI/Cooldowns/CooldownOwner.h"
-#include "UI/Text/UITransBalloonText.h"
-#include "UI/Text/TextWrapping.h"
-#include "UI/Chat/UIWhisperWnd.h"
-#include "UI/Chat/UIChatRoomWnd.h"
-#include "Contents/Guild/GuildInfo.h"
-#include "Contents/Configuration/GameSettingsMgr.h"
-#include "Contents/Sound/SoundMaker.h"
-#include "UI/GameSettings/GameSettingsUI.h"
-#include "Client/Replay/ReplayRecordOption.h"
-#include "Contents/RuneSystem/RuneSystem.h"
-#include "Contents/Map/MapPropertyMgr.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Contents/Messenger/MessengerWindows.h"
-#include "Contents/Skills/ClientSkills.h"
-#include "Contents/UserData/NormalItemSlots.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "Script/LuaScript.h"
-#include "UI/Acceptance/UIAutoMessageWnd.h"
-#include "UI/Acceptance/UIJoinPartyAcceptWnd.h"
-#include "UI/Buttons/UITextButton.h"
-#include "UI/CashEmotion/UICashEmotionListWnd.h"
-#include "UI/CashShop/UICashShopWnd.h"
-#include "UI/Chat/UIChatRoomMakeWnd.h"
-#include "UI/Chat/UISubChatMiniWnd.h"
-#include "UI/Clan/UIClanWnd.h"
-#include "UI/Dialogs/UIBookWnd.h"
-#include "UI/Navigation/UIChooseWarpWnd.h"
-#include "UI/Dialogs/UIChooseWnd.h"
-#include "UI/Dialogs/UIDisconnectedServerMsgWnd.h"
-#include "UI/Dialogs/UIEditctrlWnd.h"
-#include "UI/Skill/UIGraffiStrboxWnd.h"
-#include "UI/Dialogs/UILoadingWnd.h"
-#include "UI/Dialogs/UIMenuWnd.h"
-#include "UI/Navigation/UIMiniMapWnd.h"
-#include "UI/Navigation/UIMinimapZoomWnd.h"
-#include "UI/Dialogs/UINoticeConfirmWnd.h"
-#include "UI/Dialogs/UINotifyJobLevelUpWnd.h"
-#include "UI/Dialogs/UINotifyLevelUpWnd.h"
-#include "UI/Quest/UINotifyQuestWnd.h"
-#include "UI/Dialogs/UINpcEditDialogWnd.h"
-#include "UI/Login/UIPasswordWnd.h"
-#include "UI/Status/UIPetTamingDeceiveWnd.h"
-#include "UI/Dialogs/UIProhibitListWnd.h"
-#include "UI/Dialogs/UIQuitWnd.h"
-#include "UI/Dialogs/UIRestartWnd.h"
-#include "UI/Dialogs/UISayDialogWnd.h"
-#include "UI/Login/UISecondPasswordEditWnd.h"
-#include "UI/Items/UISelectCartWnd.h"
-#include "UI/Dialogs/UITipOfTheDayWnd.h"
-#include "UI/Dialogs/UITipboxWnd.h"
-#include "UI/Dialogs/UIToolTipWnd.h"
-#include "UI/Dialogs/UIWaitWnd.h"
-#include "UI/Edit/UICandidateWnd.h"
-#include "UI/Emotion/UIEmotionWnd.h"
-#include "UI/EntryQueue/UIEntryQueueWnd.h"
-#include "UI/Guild/UIGuildHelperWnd.h"
-#include "UI/Guild/UIGuildWnd.h"
-#include "UI/Guild/UIGuild_Storage_Log.h"
-#include "UI/Items/UIItemPurchaseWnd.h"
-#include "UI/Items/UIItemSellWnd.h"
-#include "UI/Items/UIItemSellWnd2.h"
-#include "UI/Items/UIItemShopWnd.h"
-#include "UI/Items/UIItemShopWnd2.h"
+#include "UI/Shop/UISerachStoreInfoWnd.h"
+#include "UI/Shortcuts/UIQuickSlotWnd.h"
 #include "UI/Items/UIItemStoreFindWnd.h"
-#include "UI/Items/UIItemStoreSubWnd.h"
 #include "UI/Items/UIMerchantItemLogWnd.h"
 #include "UI/Items/UIParaItemShopWnd.h"
 #include "UI/Items/MergeItemWnd.h"
-#include "UI/Items/UICardItemIllustWnd.h"
 #include "UI/Items/UIEquipWnd.h"
-#include "UI/Items/UIIllustWnd.h"
 #include "UI/Items/UIItemCollectionWnd.h"
-#include "UI/Items/UIItemIdentifyWnd.h"
-#include "UI/Items/UIItemParamChangeDisplayWnd.h"
 #include "UI/Items/UIItemRepairWnd.h"
-#include "UI/Items/UIMakeTargetListWnd.h"
-#include "UI/Items/UIMakeTargetProcessWnd.h"
-#include "UI/Items/UIMakeTargetResultWnd.h"
-#include "UI/Items/UINotifyItemObtainWnd.h"
-#include "UI/Items/UISpellListWnd.h"
-#include "UI/Items/UIWeaponRefineWnd.h"
-#include "UI/Lists/UIComboBoxWnd.h"
-#include "UI/Menu/UIMenuIconWnd.h"
-#include "UI/Party/UIAdvenPartyBoardWnd.h"
-#include "UI/Party/UIApplyForPartyWnd.h"
-#include "UI/Party/UIPartySettingWnd.h"
-#include "UI/Party/UIRegisterPartyWnd.h"
-#include "UI/Party/UIRequestJoinPartyWnd.h"
-#include "UI/Quest/UIQuestDisplay.h"
-#include "UI/Quest/UIRenewQuestWnd.h"
-#include "UI/Rodex/UIRodexComposeWnd.h"
-#include "UI/Rodex/UIRodexInboxWnd.h"
-#include "UI/RuneSystem/UIRuneSystemWindows.h"
-#include "UI/Shop/UIMerchantItemMyShopWnd.h"
-#include "UI/Shop/UIMerchantItemPurchaseMSGWnd.h"
-#include "UI/Shop/UIMerchantItemPurchaseWnd.h"
-#include "UI/Shop/UIMerchantItemShopWnd.h"
-#include "UI/Shop/UIMerchantItemWnd.h"
-#include "UI/Shop/UIMerchantMirrorItemWnd.h"
-#include "UI/Shop/UIMerchantShopMakeWnd.h"
-#include "UI/Shop/UInCash_CallWnd.h"
-#include "UI/Shortcuts/UIShortCutWnd.h"
-#include "UI/Skill/UISkillDescribeWnd.h"
-#include "UI/Skill/UISkillListWnd.h"
-#include "UI/Skill/UISkillNameChangeWnd.h"
-#include "UI/Status/UIStatusWnd.h"
-#include "UI/StylingShop/UIStylingShopWnd.h"
-#include "UI/Achievement/UIAchWnd.h"
-#include "UI/Shop/UIBartermarketWnd.h"
-#include "UI/Macro/UICaptchaPreviewWnd.h"
-#include "UI/Macro/UICaptchaRegisterWnd.h"
-#include "UI/Items/UIChangeMaterialWnd.h"
-#include "UI/Events/UICheckAttendanceWnd.h"
-#include "UI/Items/UIGradeEnchantWnd.h"
-#include "UI/GameSettings/UIHotkeyGuideWnd.h"
-#include "UI/Items/UIItemReformWnd.h"
-#include "UI/Items/UILapineScrollBar.h"
-#include "UI/Items/UILapineUpgradeBoxWnd.h"
-#include "UI/Macro/UIMacroBlackListCheckWnd.h"
-#include "UI/Macro/UIMacroDetectorWnd.h"
-#include "UI/Macro/UIMacroUserInfoWnd.h"
-#include "UI/Items/UIPreviewEquipWnd.h"
-#include "UI/Items/UIRefiningWnd.h"
-#include "UI/Repute/UIReputeWnd.h"
-#include "UI/Text/UIRoundBoxTooltipWnd.h"
-#include "UI/Dialogs/UIAccountLimitedToolWnd.h"
-#include "UI/Buttons/UIBalloonOpenBtn.h"
-#include "UI/Shop/UIBank_NewWnd.h"
-#include "UI/Status/UIBasicInfoWnd.h"
-#include "UI/GameSettings/UIBattleMsgOptionWnd.h"
-#include "UI/Login/UIChangeNameWnd.h"
-#include "UI/Items/UICollectionSystemWnd.h"
 #include "UI/Skill/UIDebuffRemoveWnd.h"
 #include "UI/GameSettings/UIEscOptionWnd.h"
-#include "UI/Window/UIFrameWnd.h"
 #include "UI/Status/UIHomunInfoWnd.h"
 #include "UI/Status/UIJobListWnd.h"
 #include "UI/Login/UILoginOTPWnd.h"
@@ -242,25 +61,8 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 #include "UI/Dialogs/UIRPImageWnd.h"
 #include "UI/Dialogs/UIRPImageWnd2.h"
 #include "UI/Status/UIRebirthWnd.h"
-#include "UI/Replay/UIReplayControlWnd.h"
-#include "UI/Replay/UIReplayRECControlWnd.h"
-#include "UI/Rodex/UIRodexContentsWnd.h"
-#include "UI/Items/UISecondCostumeWnd.h"
-#include "UI/Party/UISeekPartyListWnd.h"
 #include "UI/Party/UISeekPartyMBWnd.h"
-#include "UI/Party/UISeekPartyWnd.h"
-#include "UI/Login/UISelCharForUServerWnd.h"
-#include "UI/Replay/UISelectReplayDataWnd.h"
-#include "UI/Login/UISelectServerWnd.h"
-#include "UI/Navigation/UIShowWarpWnd.h"
-#include "UI/Dialogs/UITalkboxTrapInputWnd.h"
-#include "UI/Dialogs/UITransMenuWnd.h"
-#include "UI/Dialogs/UIVideoWnd.h"
-#include "UI/GameSettings/UIViewCameraInfoWnd.h"
 #include "Resource/Json/JsonCppLoader.h"
-#include "Resource/MSGSTRINGID.h"
-#include <cstdlib>
-#include <map>
 
 template <>
 // OFFSET: 0x00A8A710
@@ -285,10 +87,11 @@ BrowserTree::_Find_lower_bound<HWND>(HWND const&) const;
 template std::pair<std::map<HWND, CWebBrowser*>::iterator, bool> std::map<HWND, CWebBrowser*>::insert<std::pair<HWND, CWebBrowser*>>(std::pair<HWND, CWebBrowser*>&&);
 template __declspec(noinline) std::_Tree_find_result<std::map<int, std::function<CUIFrameWnd*()>>::_Mybase::_Nodeptr>
 std::map<int, std::function<CUIFrameWnd*()>>::_Mybase::_Find_lower_bound<int>(const int&) const;
-template __declspec(noinline) std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<HWND const, CWebBrowser*>>>, std::_Iterator_base0>&
+template std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<HWND const, CWebBrowser*>>>, std::_Iterator_base0>&
 std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<HWND const, CWebBrowser*>>>, std::_Iterator_base0>::operator++() noexcept;
-template __declspec(noinline) void std::map<UIWindow*, SnapRectangle>::_Mybase::clear() noexcept;
-template __forceinline void std::vector<unsigned char>::_Buy_nonzero(const std::size_t);
+template <>
+void std::map<UIWindow*, SnapRectangle>::_Mybase::clear() noexcept;
+template void std::vector<unsigned char>::_Buy_nonzero(const std::size_t);
 template std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const int, SavedWindowRectangle*>>>, std::_Iterator_base0>&
 std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const int, SavedWindowRectangle*>>>, std::_Iterator_base0>::operator++() noexcept;
 
@@ -325,11 +128,10 @@ inline void std::_Tree_val<std::_Tree_simple_types<std::pair<HWND__ * const,CWeb
   }
 }
 
-template __declspec(noinline) void std::fill(std::_List_unchecked_const_iterator<std::_List_val<std::_List_simple_types<UIWindow*>>, std::_Iterator_base0>* const, std::_List_unchecked_const_iterator<std::_List_val<std::_List_simple_types<UIWindow*>>, std::_Iterator_base0>* const, const std::_List_unchecked_const_iterator<std::_List_val<std::_List_simple_types<UIWindow*>>, std::_Iterator_base0>&);
 template <>
 // OFFSET: 0x00AADBE0
 // FUNCTION: fn_17286
-inline __declspec(noinline) void std::_Hash_vec<std::allocator<std::_List_unchecked_const_iterator<std::_List_val<std::_List_simple_types<UIWindow *>>,std::_Iterator_base0>>>::_Assign_grow(const size_type _Cells, const value_type _Val) {
+inline void std::_Hash_vec<std::allocator<std::_List_unchecked_const_iterator<std::_List_val<std::_List_simple_types<UIWindow *>>,std::_Iterator_base0>>>::_Assign_grow(const size_type _Cells, const value_type _Val) {
   const auto _Oldsize = size();
   auto& _Alvec = _Mypair._Get_first();
   if (_Oldsize < _Cells) {
@@ -1665,20 +1467,6 @@ inline auto std::list<UIWindow *,std::allocator<UIWindow *> >::erase(const const
 }
 
 template <>
-// OFFSET: 0x00AB0D00
-// FUNCTION: fn_17324
-inline void std::_Tree<std::_Tmap_traits<UIWindow *,SnapRectangle,std::less<UIWindow *>,std::allocator<std::pair<UIWindow * const,SnapRectangle> >,0> >::clear() noexcept {
-  const auto _Scary = _Get_scary();
-  _Scary->_Orphan_ptr(nullptr);
-  auto _Head = _Scary->_Myhead;
-  _Scary->_Erase_tree(_Getal(), _Head->_Parent);
-  _Head->_Parent = _Head;
-  _Head->_Left = _Head;
-  _Head->_Right = _Head;
-  _Scary->_Mysize = 0;
-}
-
-template <>
 // OFFSET: 0x00AB0D80
 // FUNCTION: fn_17325
 inline void std::_Tree<std::_Tset_traits<UIWindow *,std::less<UIWindow *>,std::allocator<UIWindow *>,0> >::clear() noexcept {
@@ -2040,3 +1828,176 @@ inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,SavedWin
   _Head->_Parent->_Color = _Black;
   return _Newnode;
 }
+
+// OFFSET: 0x00A87FD0
+// FUNCTION: fn_17082
+template <>
+template <>
+inline auto std::_Hash<std::_Uset_traits<UIWindow *,std::_Uhash_compare<UIWindow *,std::hash<UIWindow *>,std::equal_to<UIWindow *> >,std::allocator<UIWindow *>,false> >::emplace<UIWindow * const &>(UIWindow * const & _V0) -> std::pair<iterator, bool> {
+  const auto& _Keyval = _V0;
+  const auto _Hashval = _Traitsobj(_Keyval);
+  auto _Target = _Find_last(_Keyval, _Hashval);
+  if (_Target._Duplicate) {
+    return {_List._Make_iter(_Target._Duplicate), false};
+  }
+
+  _Check_max_size();
+  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::forward<UIWindow * const &>(_V0));
+  if (_Check_rehash_required_1()) {
+    _Rehash_for_1();
+    _Target = _Find_last(std::_Uset_traits<UIWindow *,std::_Uhash_compare<UIWindow *,std::hash<UIWindow *>,std::equal_to<UIWindow *> >,std::allocator<UIWindow *>,false>::_Kfn(_Newnode._Ptr->_Myval), _Hashval);
+  }
+
+  return {_List._Make_iter(_Insert_new_node_before(_Hashval, _Target._Insert_before, _Newnode._Release())), true};
+}
+
+template <>
+// OFFSET: 0x00AAED50
+// FUNCTION: fn_17293
+inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<HWND__ * const,CWebBrowser *> > >::_Extract(_Unchecked_const_iterator _Where) noexcept -> _Nodeptr {
+    _Nodeptr _Erasednode = _Where._Ptr;
+    ++_Where;
+
+    _Nodeptr _Fixnode;
+    _Nodeptr _Fixnodeparent;
+    _Nodeptr _Pnode = _Erasednode;
+
+    if (_Pnode->_Left->_Isnil) {
+        _Fixnode = _Pnode->_Right;
+    } else if (_Pnode->_Right->_Isnil) {
+        _Fixnode = _Pnode->_Left;
+    } else {
+        _Pnode   = _Where._Ptr;
+        _Fixnode = _Pnode->_Right;
+    }
+
+    if (_Pnode == _Erasednode) {
+        _Fixnodeparent = _Erasednode->_Parent;
+        if (!_Fixnode->_Isnil) {
+            _Fixnode->_Parent = _Fixnodeparent;
+        }
+
+        if (_Myhead->_Parent == _Erasednode) {
+            _Myhead->_Parent = _Fixnode;
+        } else if (_Fixnodeparent->_Left == _Erasednode) {
+            _Fixnodeparent->_Left = _Fixnode;
+        } else {
+            _Fixnodeparent->_Right = _Fixnode;
+        }
+
+        if (_Myhead->_Left == _Erasednode) {
+            _Myhead->_Left = _Fixnode->_Isnil ? _Fixnodeparent
+                                              : _Min(_Fixnode);
+        }
+
+        if (_Myhead->_Right == _Erasednode) {
+            _Myhead->_Right = _Fixnode->_Isnil ? _Fixnodeparent
+                                               : _Max(_Fixnode);
+        }
+    } else {
+        _Erasednode->_Left->_Parent = _Pnode;
+        _Pnode->_Left               = _Erasednode->_Left;
+
+        if (_Pnode == _Erasednode->_Right) {
+            _Fixnodeparent = _Pnode;
+        } else {
+            _Fixnodeparent = _Pnode->_Parent;
+            if (!_Fixnode->_Isnil) {
+                _Fixnode->_Parent = _Fixnodeparent;
+            }
+
+            _Fixnodeparent->_Left        = _Fixnode;
+            _Pnode->_Right               = _Erasednode->_Right;
+            _Erasednode->_Right->_Parent = _Pnode;
+        }
+
+        if (_Myhead->_Parent == _Erasednode) {
+            _Myhead->_Parent = _Pnode;
+        } else if (_Erasednode->_Parent->_Left == _Erasednode) {
+            _Erasednode->_Parent->_Left = _Pnode;
+        } else {
+            _Erasednode->_Parent->_Right = _Pnode;
+        }
+
+        _Pnode->_Parent = _Erasednode->_Parent;
+        std::swap(_Pnode->_Color, _Erasednode->_Color);
+    }
+
+    if (_Erasednode->_Color == _Black) {
+        for (; _Fixnode != _Myhead->_Parent && _Fixnode->_Color == _Black; _Fixnodeparent = _Fixnode->_Parent) {
+            if (_Fixnode == _Fixnodeparent->_Left) {
+                _Pnode = _Fixnodeparent->_Right;
+                if (_Pnode->_Color == _Red) {
+                    _Pnode->_Color         = _Black;
+                    _Fixnodeparent->_Color = _Red;
+                    _Lrotate(_Fixnodeparent);
+                    _Pnode = _Fixnodeparent->_Right;
+                }
+
+                if (_Pnode->_Isnil) {
+                    _Fixnode = _Fixnodeparent;
+                } else if (_Pnode->_Left->_Color == _Black
+                           && _Pnode->_Right->_Color == _Black) {
+                    _Pnode->_Color = _Red;
+                    _Fixnode       = _Fixnodeparent;
+                } else {
+                    if (_Pnode->_Right->_Color == _Black) {
+                        _Pnode->_Left->_Color = _Black;
+                        _Pnode->_Color        = _Red;
+                        _Rrotate(_Pnode);
+                        _Pnode = _Fixnodeparent->_Right;
+                    }
+
+                    _Pnode->_Color         = _Fixnodeparent->_Color;
+                    _Fixnodeparent->_Color = _Black;
+                    _Pnode->_Right->_Color = _Black;
+                    _Lrotate(_Fixnodeparent);
+                    break;
+                }
+            } else {
+                _Pnode = _Fixnodeparent->_Left;
+                if (_Pnode->_Color == _Red) {
+                    _Pnode->_Color         = _Black;
+                    _Fixnodeparent->_Color = _Red;
+                    _Rrotate(_Fixnodeparent);
+                    _Pnode = _Fixnodeparent->_Left;
+                }
+
+                if (_Pnode->_Isnil) {
+                    _Fixnode = _Fixnodeparent;
+                } else if (_Pnode->_Right->_Color == _Black
+                           && _Pnode->_Left->_Color == _Black) {
+                    _Pnode->_Color = _Red;
+                    _Fixnode       = _Fixnodeparent;
+                } else {
+                    if (_Pnode->_Left->_Color == _Black) {
+                        _Pnode->_Right->_Color = _Black;
+                        _Pnode->_Color         = _Red;
+                        _Lrotate(_Pnode);
+                        _Pnode = _Fixnodeparent->_Left;
+                    }
+
+                    _Pnode->_Color         = _Fixnodeparent->_Color;
+                    _Fixnodeparent->_Color = _Black;
+                    _Pnode->_Left->_Color  = _Black;
+                    _Rrotate(_Fixnodeparent);
+                    break;
+                }
+            }
+        }
+
+        _Fixnode->_Color = _Black;
+    }
+
+    if (0 < _Mysize) {
+        --_Mysize;
+    }
+
+    return _Erasednode;
+}
+
+#include "UI/Shortcuts/ShortcutDropPredicates.h"
+
+template std::list<ShortcutCooldownRecord>::iterator std::find_if<std::list<ShortcutCooldownRecord>::iterator, CooldownIdMatches>(std::list<ShortcutCooldownRecord>::iterator, std::list<ShortcutCooldownRecord>::iterator, CooldownIdMatches);
+template __declspec(noinline) std::list<ShortcutCooldownRecord>::iterator std::find<std::list<ShortcutCooldownRecord>::iterator, int>(std::list<ShortcutCooldownRecord>::iterator, std::list<ShortcutCooldownRecord>::iterator, const int&);
+extern template std::list<CooldownState>::iterator std::list<CooldownState>::erase(std::list<CooldownState>::const_iterator) noexcept;

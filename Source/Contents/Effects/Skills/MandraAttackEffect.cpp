@@ -2,24 +2,31 @@
 #include "Contents/Actors/ActorEnums.h"
 #include "Contents/Jobs/JobId.h"
 
-#include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/ActionResource.h"
+// OFFSET: 0x00E4A960
+// FUNCTION: fn_49359
+// OFFSET: 0x00E4ACD0
+// FUNCTION: fn_24264
+CMandraAttackEffect::~CMandraAttackEffect() {
+}
 
-#include <windows.h>
-#include <timeapi.h>
-
-// OFFSET: 0x00E4A4D0
-// FUNCTION: fn_24254
-CMandraAttackEffect::CMandraAttackEffect() {
+// OFFSET: 0x00E4BCC0
+// FUNCTION: fn_51400
+void CMandraAttackEffect::Initialize() {
   this->SetSpriteName("몬스터\\mandragora_atk.spr");
   this->SetActionName("몬스터\\mandragora_atk.act");
   this->startFrame = 0.0f;
 }
 
+// OFFSET: 0x00E4A4D0
+// FUNCTION: fn_24254
+CMandraAttackEffect::CMandraAttackEffect() {
+  this->Initialize();
+}
+
 // OFFSET: 0x00E4C310
 // FUNCTION: fn_24285
 bool CMandraAttackEffect::OnProcess() {
-  float frame = static_cast<float>(static_cast<double>(timeGetTime() - this->render.motionStartTime) / 24.0);
+  float frame = this->GetElapsedFrames();
   float startFrame = this->startFrame;
   if (startFrame > frame) {
     this->render.visible = 0;
@@ -28,7 +35,7 @@ bool CMandraAttackEffect::OnProcess() {
 
   this->render.visible = 1;
   if (!this->render.isMotionFinished) {
-    int frameCount = static_cast<int>(this->GetActRes()->FrameCount(this->render.previousAnimation));
+    int frameCount = this->GetActRes()->FrameCount(this->render.previousAnimation);
     float elapsed = (frame - startFrame) / this->render.speed;
     this->render.curMotion = static_cast<int>(elapsed) % frameCount;
     if (elapsed / frameCount >= 1.0f) {
@@ -42,7 +49,9 @@ bool CMandraAttackEffect::OnProcess() {
 
 // OFFSET: 0x00E50F30
 // FUNCTION: fn_24300
-void CMandraAttackEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
+void CMandraAttackEffect::SendMsg(
+  CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
+) {
   if (message != AM_SETPOS) {
     this->CRenderObject::SendMsg(sender, message, b, c, d, e, 0, 0);
     return;
@@ -177,6 +186,6 @@ void CMandraAttackEffect::SendMsg(CGameObject* sender, std::int64_t message, std
   }
 
   if (c != 0) {
-    this->startFrame = *reinterpret_cast<const float*>(static_cast<std::intptr_t>(c));
+    this->startFrame = *reinterpret_cast<const float*>(c);
   }
 }

@@ -1,48 +1,23 @@
 #include "UI/Text/ColoredText.h"
-#include "Contents/Items/ItemDescription.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Contents/Actors/ActorNameCard.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Tables/ForbiddenWords.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Text/TextContext.h"
 #include "Resource/Bitmap/EmblemResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Text/ColoredText.h"
 #include "UI/Text/TextWrapping.h"
-#include "UI/Text/UIBalloonText.h"
 #include "UI/Text/UINameBalloonText.h"
-#include "Utility/Text/FormatString.h"
+#include "UI/Window/UIEnums.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/RuneSystem/UIRuneSystemWnd.h"
 
-#include <algorithm>
-#include <cstdio>
-#include <cstring>
-#include <string>
-#include <utility>
+#include <format>
 
 // GLOBAL: gl_24926
 int g_nameBalloonFontHeight = 12;
 
-namespace {
-  // INLINED
-  SIZE Measure(UIBalloonText& window, const std::string& text, int family, int height) {
-    if (text.empty()) {
-      return {0, 0};
-    }
-
-    TextContext context(*window.geometry.surface);
-    context.SetFont(family, height, 0, 0);
-    SIZE size;
-    context.Measure(text.c_str(), static_cast<int>(text.size()), &size);
-    return size;
-  }
-}
-
 // OFFSET: 0x0084E970
 // FUNCTION: fn_10648
-__declspec(noinline) UIBalloonText::UIBalloonText() : UIWindow(0) {
+UIBalloonText::UIBalloonText() : UIWindow(0) {
   this->m_richText = 0;
   this->balloonFlag = 0;
   this->m_fontHeight = 12;
@@ -141,16 +116,19 @@ void UIBalloonText::FitText() {
 // OFFSET: 0x0085B140
 // FUNCTION: fn_10793
 void UIBalloonText::Paint() {
+  constexpr int horizontalTextPadding = 6;
+  constexpr int topTextPadding = 4;
+  constexpr int lineSpacing = 4;
   this->ClearSurface(0xFFFFFF);
 
-  int y = 4;
+  int y = topTextPadding;
   unsigned int index = 0;
 
   while (index < this->m_lines.size()) {
-    this->DrawTextAt(6, y, this->m_lines[index].c_str(), 0, TEXT_FONT_FAMILY_DEFAULT, this->m_fontHeight, this->m_textColor, 0, 0);
+    this->DrawTextAt(horizontalTextPadding, y, this->m_lines[index].c_str(), 0, TEXT_FONT_FAMILY_DEFAULT, this->m_fontHeight, this->m_textColor, 0, 0);
 
     const int height = this->TextHeight(this->m_lines[index].c_str(), 0, TEXT_FONT_FAMILY_DEFAULT, this->m_fontHeight, 0, 0);
-    y += height + 4;
+    y += height + lineSpacing;
     ++index;
   }
 }
@@ -198,23 +176,22 @@ void UINameBalloonText::Paint() {
       }
     }
   } else if (this->monsterType != MONSTER_BALLOON_NO_ICON) {
-    const char* name;
+    const char* name = nullptr;
     if (this->monsterType == MONSTER_BALLOON_BOSS) {
       name = "유저인터페이스\\montype_boss.bmp";
     } else if (this->monsterType == MONSTER_BALLOON_MVP) {
       name = "유저인터페이스\\montype_mvp.bmp";
-    } else {
-      goto lines;
     }
 
-    CBitmapRes* icon = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(name)));
-    if (icon) {
-      this->DrawBitmap(0, 0, icon, true);
-      x += icon->image.width;
+    if (name) {
+      CBitmapRes* icon = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(name)));
+      if (icon) {
+        this->DrawBitmap(0, 0, icon, true);
+        x += icon->image.width;
+      }
     }
   }
 
-lines:
   for (auto line = this->m_lines.begin(); line != this->m_lines.end(); ++line) {
     this->DrawOutlinedText(
       x, y, line->c_str(), static_cast<unsigned>(line->size()), this->m_textColor, this->m_outlineColor, 0, g_nameBalloonFontHeight,
@@ -321,228 +298,9 @@ void UIVerticalNameBalloonText::SetIcon(const char* name) {
   this->Invalidate();
 }
 
-// OFFSET: 0x0084FED0
-// FUNCTION: fn_10668
-UINameBalloonText::UINameBalloonText() : UIBalloonText(), monsterType(MONSTER_BALLOON_NO_ICON), framed(0) {
-  this->m_textColor = 0xFFFFFF;
-  this->m_outlineColor = 0;
-  this->nameWidth = 0;
-  this->textFlags = 0;
-}
-
 // OFFSET: 0x00CCDFF0
 // FUNCTION: fn_21219
 UIVerticalNameBalloonText::UIVerticalNameBalloonText() : UINameBalloonText() {
-}
-
-// INLINED
-static int LargerHeight(std::size_t imageHeight, std::size_t textHeight) {
-  return static_cast<int>(textHeight < imageHeight ? imageHeight : textHeight);
-}
-
-// OFFSET: 0x00865EB0
-// FUNCTION: fn_10940
-void UINameBalloonText::SetName(const CActorNameCard& info, bool stripHash, unsigned char monsterType) {
-  this->m_lines.clear();
-
-  std::string name = info.name;
-  if (stripHash) {
-    const std::size_t hash = name.find('#');
-    if (hash != std::string::npos) {
-      name.resize(hash);
-    }
-  }
-
-  if (g_serviceFlag05) {
-    if (*(info.displayName.begin()+0) != '\0') {
-      this->m_lines.push_back(&*(info.displayName.begin()+0));
-    }
-
-    if (*(info.clanName.begin()+0) == '\0') {
-      this->nameWidth = 0;
-    } else {
-      char position[260];
-      std::memset(position, 0, sizeof(position));
-      strncpy_s(position, sizeof(position), &*(info.clanName.begin()+0), info.clanName.size());
-      if (g_forbiddenWords.Contains(position) == true) {
-        std::string masked = "";
-        g_forbiddenWords.Mask(position, &masked);
-      }
-      this->m_lines.push_back(position);
-    }
-
-    this->m_lines.push_back(&*(name.begin()+0));
-  } else {
-    if (*(info.displayName.begin()+0) != '\0') {
-      this->m_lines.push_back(&*(info.displayName.begin()+0));
-    }
-
-    if (*(info.title.begin()+0) != '\0') {
-      name = static_cast<const std::string&>(FormatOwnedString("[%s] %s", &*(info.title.begin()+0), &*(name.begin()+0)));
-    }
-
-    if (*(info.partyName.begin()+0) == '\0') {
-      this->m_lines.push_back(&*(name.begin()+0));
-    } else {
-      char party[260];
-      std::memset(party, 0, sizeof(party));
-      strncpy_s(party, sizeof(party), &*(info.partyName.begin()+0), info.partyName.size());
-      if (g_forbiddenWords.Contains(party) == true) {
-        std::string masked = "";
-        g_forbiddenWords.Mask(party, &masked);
-      }
-
-      char line[260];
-      std::memset(line, 0, sizeof(line));
-      if (g_serviceType == ServiceKorea) {
-        sprintf_s(line, sizeof(line), "%s『%s』", &*(name.begin()+0), party);
-      } else {
-        sprintf_s(line, sizeof(line), "%s (%s)", &*(name.begin()+0), party);
-      }
-      this->m_lines.push_back(line);
-    }
-
-    if (info.guildName[0] != '\0') {
-      char guild[260];
-      std::memset(guild, 0, sizeof(guild));
-      strncpy_s(guild, sizeof(guild), info.guildName.c_str(), info.guildName.size());
-      if (g_forbiddenWords.Contains(guild) == true) {
-        std::string masked = "";
-        g_forbiddenWords.Mask(guild, &masked);
-      }
-
-      char position[260];
-      std::memset(position, 0, sizeof(position));
-      strncpy_s(position, sizeof(position), info.clanName.c_str(), info.clanName.size());
-      if (g_forbiddenWords.Contains(position) == true) {
-        std::string masked = "";
-        g_forbiddenWords.Mask(position, &masked);
-      }
-
-      char line[260];
-      std::memset(line, 0, sizeof(line));
-      if (g_serviceType == ServiceKorea) {
-        sprintf_s(line, sizeof(line), "%s『%s』", guild, position);
-      } else {
-        sprintf_s(line, sizeof(line), "%s [%s]", guild, position);
-      }
-      this->m_lines.push_back(line);
-    }
-  }
-
-  int width = 32;
-  for (auto line = this->m_lines.begin(); line != this->m_lines.end(); ++line) {
-    const std::string text = *line;
-    const int lineWidth = this->TextWidth(text.c_str(), 0, 0, g_nameBalloonFontHeight, g_serviceFlag06, 0) + 8;
-    width = std::max(lineWidth, width);
-  }
-
-  this->nameWidth = width;
-  this->monsterType = monsterType;
-  if (monsterType == MONSTER_BALLOON_NO_ICON || info.groupIconId != 0) {
-    this->Resize(width, static_cast<int>(this->m_lines.size()) * (g_nameBalloonFontHeight + 2) + 6);
-  } else {
-    const char* path = nullptr;
-    if (monsterType == MONSTER_BALLOON_BOSS) {
-      path = "유저인터페이스\\montype_boss.bmp";
-    } else if (monsterType == MONSTER_BALLOON_MVP) {
-      path = "유저인터페이스\\montype_mvp.bmp";
-    }
-
-    if (path) {
-      CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
-      if (bitmap) {
-        this->Resize(
-          bitmap->image.width + this->nameWidth, LargerHeight(bitmap->image.height, this->m_lines.size() * (g_nameBalloonFontHeight + 2) + 6)
-        );
-      }
-    }
-  }
-
-  this->Invalidate();
-}
-
-// OFFSET: 0x00866DE0
-// FUNCTION: fn_10941
-void UINameBalloonText::AddNameLine(const char* text) {
-  if (this->m_lines.size() != 0 && this->m_lines.front() == text) {
-    return;
-  }
-
-  this->m_lines.clear();
-  this->m_lines.push_back(text);
-  this->nameWidth = std::max(
-    this->TextWidth(this->m_lines.back().c_str(), this->m_lines.back().size(), 0, g_nameBalloonFontHeight, g_serviceFlag06, 0) + 8, 32
-  );
-  this->Resize(this->nameWidth, g_nameBalloonFontHeight + 8);
-  this->Invalidate();
-}
-
-// OFFSET: 0x00867740
-// FUNCTION: fn_10942
-void UIVerticalNameBalloonText::AddNameLine(const char* text) {
-  if (this->m_lines.size() != 0 && this->m_lines.front() == text) {
-    return;
-  }
-
-  this->m_lines.clear();
-  this->m_lines.push_back(text);
-  const int textHeight = this->VerticalTextHeight(this->m_lines.back().c_str(), 0, 0, g_nameBalloonFontHeight, g_serviceFlag06);
-  this->textHeight = std::max(textHeight + 8, 32);
-  this->Resize(g_nameBalloonFontHeight + 8, this->textHeight);
-  this->Invalidate();
-}
-
-// OFFSET: 0x00867000
-// FUNCTION: fn_45651
-void UIVerticalNameBalloonText::SetNameLines(const CActorNameCard& info, bool stripHash) {
-  this->m_lines.clear();
-
-  std::string name = info.name;
-  if (stripHash) {
-    const std::size_t hash = name.find('#');
-    if (hash != std::string::npos) {
-      name.resize(hash);
-    }
-  }
-
-  if (g_serviceFlag05) {
-    if (info.clanName[0] == '\0') {
-      this->textHeight = 0;
-    } else {
-      this->m_lines.push_back(info.clanName.c_str());
-      this->textHeight = std::max(
-        this->VerticalTextHeight(this->m_lines.back().c_str(), this->m_lines.back().size(), 0, g_nameBalloonFontHeight, g_serviceFlag06) + 8, 32
-      );
-    }
-    this->m_lines.push_back(name.c_str());
-    this->textHeight = std::max(
-      this->VerticalTextHeight(this->m_lines.rbegin()->c_str(), 0, 0, g_nameBalloonFontHeight, g_serviceFlag06) + 8, this->textHeight
-    );
-  } else {
-    if (info.partyName[0] == '\0') {
-      this->m_lines.push_back(name.c_str());
-    } else {
-      char line[256];
-      std::sprintf(line, "%s (%s)", name.c_str(), info.partyName.c_str());
-      this->m_lines.push_back(line);
-    }
-    this->textHeight = std::max(
-      this->VerticalTextHeight(this->m_lines.back().c_str(), this->m_lines.back().size(), 0, g_nameBalloonFontHeight, g_serviceFlag06) + 8, 32
-    );
-
-    if (info.guildName[0] != '\0') {
-      char line[256];
-      std::sprintf(line, "%s [%s]", info.guildName.c_str(), info.clanName.c_str());
-      this->m_lines.push_back(line);
-      this->textHeight = std::max(
-        this->VerticalTextHeight(this->m_lines.rbegin()->c_str(), 0, 0, g_nameBalloonFontHeight, g_serviceFlag06) + 8, this->textHeight
-      );
-    }
-  }
-
-  this->Resize(this->textHeight, static_cast<int>(this->m_lines.size()) * (g_nameBalloonFontHeight + 2) + 6);
-  this->Invalidate();
 }
 
 // FOLDED: fn_21415
@@ -553,3 +311,55 @@ std::string UIBalloonText::GetLine(unsigned int index) {
 
   return "";
 }
+
+// OFFSET: 0x008B5A50
+// FUNCTION: fn_11750
+void UISelectReplayDataWnd::OnCreate(int width, int height) {
+  const int listWidth = width - 12;
+  const int listHeight = height - 170;
+  this->m_list = new UIReplayListBox();
+  this->m_list->Configure(6, 127, listWidth, listHeight, 0);
+  this->m_list->backgroundRed = 240;
+  this->m_list->backgroundGreen = 240;
+  this->m_list->backgroundBlue = 240;
+  this->m_list->SetId(ID_OK);
+  this->AddChild(this->m_list);
+
+  const std::string prefix("유저인터페이스\\");
+  const char* names[4][3] = {
+    {"btn_ok", "btn_ok_a", "btn_ok_b"},
+    {"btn_cancel", "btn_cancel_a", "btn_cancel_b"},
+    {"login_interface\\btn_exit", "login_interface\\btn_exit_a", "login_interface\\btn_exit_b"},
+    {"replay_interface\\btn_selectserver", "replay_interface\\btn_selectserver_a", "replay_interface\\btn_selectserver_b"},
+  };
+  int ids[4] = {ID_OK, ID_CANCEL, ID_EXIT, ID_SELECT_REPLAY};
+  int positions[4][2] = {{189, height - 25}, {-100, -100}, {234, height - 25}, {100, height - 25}};
+
+  for (int index = 0; index < 4; ++index) {
+    auto* button = new UIBitmapButton();
+    button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+    button->SetSize(button->BitmapWidth(), button->BitmapHeight());
+    button->Move(positions[index][0], positions[index][1]);
+    button->SetId(ids[index]);
+    this->AddChild(button);
+    if (ids[index] == 221) {
+      this->m_serverButton = button;
+    }
+  }
+
+  this->m_message0 = ID_OK;
+
+  UIStaticText** text = this->m_texts;
+  for (int y = 35; y < 110; y += 15) {
+    *text = new UIStaticText();
+    (*text)->SetSize(width - 12, 15);
+    (*text)->SetText("", 0);
+    (*text)->Move(12, y);
+    (*text)->SetColor(100, 100, 200);
+    this->AddChild(*text);
+    ++text;
+  }
+}
+

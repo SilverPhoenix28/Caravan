@@ -2,14 +2,8 @@
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_SPHEREWIND2EFFECT_H
 
 #include "Contents/Effects/Core/Effect.h"
-#include "Contents/Effects/Core/EffectPoint.h"
-
-#include <cstddef>
-#include <vector>
 
 class CParticle;
-
-extern float g_pokjukScaleFactor;
 
 class CSphereWind2Effect : public CEffect {
 public:
@@ -22,7 +16,7 @@ public:
   void Close() override;
   bool IsAlive() override;
 
-  /* 00CC */ EffectPoint lastPoints[2];
+  /* 00CC */ vector3d lastPoints[2];
   /* 00E4 */ std::vector<CParticle*> particles;
 
 private:

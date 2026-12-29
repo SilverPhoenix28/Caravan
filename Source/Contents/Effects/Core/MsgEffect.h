@@ -3,23 +3,24 @@
 
 #include "Contents/Effects/Core/EffectActor.h"
 
-#include <cstddef>
-#include <string>
-
 class CGameActor;
 
 extern bool g_msgEffectShowSpecial;
 
-class CMsgEffect : public EffectActor {
+class CMsgEffect : public CAbleToMakeEffect {
 public:
   CMsgEffect();
   static bool UsesMsgEffect(int type);
+  static bool HidesSummon();
 
   ~CMsgEffect() override;
   bool OnProcess() override;
-  void SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) override;
+  void
+  SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) override;
   void Render(std::intptr_t argument) override;
   void FollowOwner();
+  void NotifyOwner();
+  void Initialize();
 
   /* 0158 */ bool m_visible;
   /* 0159 */ unsigned char padding_0159[0x03];
@@ -45,6 +46,7 @@ public:
 class CSummonActorEffect : public CMsgEffect {
 public:
   bool OnProcess() override;
+  void UpdateAlpha();
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

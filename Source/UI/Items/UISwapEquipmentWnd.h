@@ -4,8 +4,6 @@
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-
 struct ITEM_INFO;
 
 enum SwapEquipmentButtonId : int {
@@ -13,17 +11,17 @@ enum SwapEquipmentButtonId : int {
 };
 
 enum SwapEquipmentSlot : int {
-  SWAPEQUIP_SLOT_HEAD_TOP = 0,
-  SWAPEQUIP_SLOT_WEAPON = 2,
-  SWAPEQUIP_SLOT_HEAD_MID = 8,
-  SWAPEQUIP_SLOT_HEAD_LOW = 9,
+  SWAPEQUIP_SLOT_HEAD_LOW = 0,
+  SWAPEQUIP_SLOT_GARMENT = 2,
+  SWAPEQUIP_SLOT_HEAD_TOP = 8,
+  SWAPEQUIP_SLOT_HEAD_MID = 9,
 };
-
 
 class UISwapBitmapButton : public UIBitmapButton {
 public:
   using UIBitmapButton::UIBitmapButton;
   void Paint() override;
+  bool UpdateBitmaps();
 
   /* 0120 */ std::uint32_t m_textColor;
 };
@@ -43,8 +41,14 @@ public:
   void OnRBtnDown(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   ITEM_INFO ItemAtPoint(int x, int y);
-  __declspec(noinline) ITEM_INFO GetSlotItem(int slot);
+  ITEM_INFO GetSlotItem(int slot);
+  int SlotAtPoint(int x, int y);
+  int SlotFlagAtPoint(int x, int y);
   void SetSlotValue(int index, int value);
+  void SetSpriteNames(std::string* actNames, std::string* sprNames, bool* robeOnTop);
+  void DrawCharacter();
+  void GetLayerOrder(int* order);
+  void DrawSlotIcon(int x, int y, const char* id, unsigned char identified);
   void DrawEquipmentSlots();
 
 protected:
@@ -52,10 +56,10 @@ protected:
   /* 00B8 */ UISwapBitmapButton* m_swapButton;
   /* 00BC */ int equipmentPage;
   /* 00C0 */ std::uint32_t previewTick;
-  /* 00C4 */ int topAccessory;
-  /* 00C8 */ int midAccessory;
-  /* 00CC */ int bottomAccessory;
-  /* 00D0 */ int weaponView;
+  /* 00C4 */ int bottomAccessory;
+  /* 00C8 */ int topAccessory;
+  /* 00CC */ int midAccessory;
+  /* 00D0 */ int robe;
   /* 00D4 */ int hoverSlot;
   /* 00D8 */ int hoverSecondarySlot;
   /* 00DC */ int hoverTertiarySlot;

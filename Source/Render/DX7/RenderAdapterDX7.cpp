@@ -1,16 +1,17 @@
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Render/DX7/DirectDrawEnumeration.h"
 #include "Render/Device/RenderAdapter.h"
-#include "Render/DX7/RenderSystemDX7.h"
+
+#include <sstream>
 
 // OFFSET: 0x0056B8C0
 // FUNCTION: fn_02326
-std::vector<RenderAdapter> EnumerateAdaptersDX7() {
+std::vector<RenderAdapterInfo> EnumerateAdaptersDX7() {
   if (DirectDrawEnumeration::DevicesSeen() == 0 && FAILED(DirectDrawEnumeration::Enumerate(AcceptAnyDirectDrawDevice))) {
     return {};
   }
 
-  std::vector<RenderAdapter> result;
+  std::vector<RenderAdapterInfo> result;
 
   const DirectDrawDeviceRecord* devices = DirectDrawEnumeration::Devices();
   const unsigned count = DirectDrawEnumeration::DeviceCount();
@@ -28,6 +29,6 @@ std::vector<RenderAdapter> EnumerateAdaptersDX7() {
 
 // OFFSET: 0x00DD9420
 // FUNCTION: fn_23334
-HRESULT __cdecl AcceptAnyDirectDrawDevice(const DDCAPS*, const D3DDEVICEDESC7*) {
+HRESULT AcceptAnyDirectDrawDevice(const DDCAPS*, const D3DDEVICEDESC7*) {
   return S_OK;
 }

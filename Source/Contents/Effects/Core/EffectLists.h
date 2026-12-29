@@ -3,14 +3,8 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <list>
 #include <map>
-#include <string>
-#include <vector>
-
-#include "Utility/Math/Vector3d.h"
 
 class CGameActor;
 class CRenderObject;
@@ -21,7 +15,7 @@ struct CAllocator {
   virtual CEffect* Create() = 0;
 };
 
-class EffectLists {
+class CEffectMgr {
 public:
   /* 0004 */ bool initialized;
   /* 0008 */ std::map<int, CAllocator*> allocators;
@@ -29,9 +23,11 @@ public:
   /* 0018 */ std::list<CEffect*> retired;
   /* 0020 */ std::map<int, std::vector<CEffect*>> indexed;
 
-  EffectLists();
-  virtual ~EffectLists();
+  CEffectMgr();
+  virtual ~CEffectMgr();
 
+  bool CanSpawn(int actor, int id);
+  bool IsSpecialEffect(int id);
   CEffect* Spawn(int actor, int id, vector3d position, std::uint32_t sourceActor, int frame, unsigned char reuse, int instance);
   // INLINED
   CEffect* Spawn(int actor, int id, float x, float y, float z, std::uint32_t sourceActor, int frame, unsigned char reuse, int instance) {
@@ -42,11 +38,18 @@ public:
   CEffect* At(int id, unsigned index) const;
   bool Has(int actor, int id) const;
   bool HasAllocator(int id) const;
+  CEffect* Create(int id);
+  void IndexEffect(CEffect* effect);
   void Add(int actor, CEffect* effect);
   void Retire(CEffect* effect, unsigned char removeActive);
   void Retire(int actor, int id);
   void Retire(int actor, int instance, int id);
   void RetireActor(int actor);
+  void RetireEffect(int actor, int id);
+  void RetireEffect(CEffect* effect, unsigned char removeActive);
+  void RetireEffect(int actor, int instance, int id);
+  void ResetIndexed();
+  void ClearIndexed();
   void Render();
   void Clear();
   void ClearRetired();
@@ -60,11 +63,11 @@ public:
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
-static_assert(sizeof(EffectLists) == 0x28);
-static_assert(offsetof(EffectLists, allocators) == 0x08);
-static_assert(offsetof(EffectLists, active) == 0x10);
-static_assert(offsetof(EffectLists, retired) == 0x18);
-static_assert(offsetof(EffectLists, indexed) == 0x20);
+static_assert(sizeof(CEffectMgr) == 0x28);
+static_assert(offsetof(CEffectMgr, allocators) == 0x08);
+static_assert(offsetof(CEffectMgr, active) == 0x10);
+static_assert(offsetof(CEffectMgr, retired) == 0x18);
+static_assert(offsetof(CEffectMgr, indexed) == 0x20);
 #endif
 
 bool CreateEffectMgr();
@@ -77,6 +80,6 @@ bool HasEffectScript(std::string path, std::string name);
 void ReadEffectScriptV1(std::string name);
 void ReadEffectScriptV2(std::string name);
 
-extern EffectLists* g_effectMgr;
+extern CEffectMgr* g_effectMgr;
 
 #endif

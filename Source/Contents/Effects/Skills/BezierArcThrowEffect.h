@@ -1,16 +1,20 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_BEZIERARCTHROWEFFECT_H
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_BEZIERARCTHROWEFFECT_H
 
-#include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/Vector3d.h"
 
-#include <cstddef>
-#include <string>
+// INLINED
+template <int Site>
+struct BezierArcTag {
+};
 
 class CBezierArcThrowEffect : public CEffect {
 public:
   explicit CBezierArcThrowEffect(const std::string& name);
+
+  // INLINED
+  template <int Site>
+  CBezierArcThrowEffect(const std::string& name, BezierArcTag<Site>);
 
   ~CBezierArcThrowEffect() override;
 
@@ -24,9 +28,12 @@ public:
   void OnProcess() override;
   void Render() override;
   void Close() override;
+  // OFFSET: 0x007AB330
+  // FUNCTION: fn_09109
   bool IsAlive() override { return this->m_active; }
 
   void SetTarget(const vector3d& target);
+  vector3d InterpolateArc(vector3d start, vector3d middle, vector3d end, float amount);
 };
 
 class CThunderingOrb : public CBezierArcThrowEffect {

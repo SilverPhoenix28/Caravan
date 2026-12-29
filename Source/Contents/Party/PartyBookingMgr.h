@@ -3,20 +3,17 @@
 
 #include "Contents/Party/PartyBookingInfo.h"
 
-#include <cstddef>
-#include <ctime>
 #include <map>
 #include <string>
-#include <utility>
 #include <vector>
 
-struct PartyBookingMapInfo {
+struct SeekPartyMapEntry {
   /* 0000 */ std::string name;
-  /* 0018 */ int id;
+  /* 0018 */ unsigned int color;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
-static_assert(sizeof(PartyBookingMapInfo) == 0x1C);
+static_assert(sizeof(SeekPartyMapEntry) == 0x1C);
 #endif
 
 struct PartyBookingEntry {
@@ -30,7 +27,7 @@ struct PartyBookingEntry {
 
   // OFFSET: 0x00B15B90
   // FUNCTION: fn_18431
-  PartyBookingEntry() = default;
+  PartyBookingEntry() noexcept = default;
   PartyBookingEntry(const PartyBookingEntry& other);
   PartyBookingEntry(PartyBookingEntry&& other) = default;
   PartyBookingEntry& operator=(const PartyBookingEntry& other) = default;
@@ -65,7 +62,7 @@ public:
   /* 0004 */ bool m_alarm;
   /* 0005 */ bool m_filterEnabled;
   /* 0008 */ std::vector<std::string> m_regionNames;
-  /* 0014 */ std::map<int, std::vector<PartyBookingMapInfo>> m_maps;
+  /* 0014 */ std::map<int, std::vector<SeekPartyMapEntry>> m_maps;
   /* 001C */ std::map<int, PartyBookingEntry> m_entries;
   /* 0024 */ std::map<int, PartyBookingEntry> m_pending;
   /* 002C */ bool m_lastPage;
