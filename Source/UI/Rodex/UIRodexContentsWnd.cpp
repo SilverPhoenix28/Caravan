@@ -1,24 +1,14 @@
 #include "Client/Mode/ModeMessage.h"
-#include "UI/Window/WindowId.h"
 #include "Render/Text/FontCache.h"
 #include "UI/Window/UIEnums.h"
-#include "Render/Text/TextContext.h"
 #include "UI/Rodex/UIRodexContentsWnd.h"
-#include "Client/Mode/CMode.h"
 
 #include "Client/Input/InputCharset.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Contents/Rodex/RodexMailStore.h"
 #include "Contents/Skin/SkinMgr.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "Network/Packets/NoticeEnums.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
@@ -26,25 +16,23 @@
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBasicButton.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Edit/UIEditCtrl.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Rodex/UIRodexComposeWnd.h"
-#include "UI/Shop/ItemDrawing.h"
+#include "UI/Rodex/UIRodexInboxWnd.h"
 #include "UI/Navigation/NavigationLink.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Utility/Text/FormatString.h"
 #include "Utility/Text/GroupedInteger.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
-#include "UI/Rodex/UIRodexInboxWnd.h"
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <map>
 
+// OFFSET: 0x004763F0
+// FUNCTION: fn_48958
 // GLOBAL: gl_25979
 static const std::string g_rodexNaviLinkBegin = "<NAVIL>";
+// OFFSET: 0x00476390
+// FUNCTION: fn_48959
 // GLOBAL: gl_25980
 static const std::string g_rodexNaviLinkEnd = "</NAVIL>";
 
@@ -73,10 +61,17 @@ void UIRodexContentsWnd::SetContentsText(const char* text) {
 // FUNCTION: fn_10015
 UIRodexContentsWnd::UIRodexContentsWnd()
     : UIFrameWnd(0), m_contents(nullptr), m_zeny(0), m_itemButton(nullptr), m_zenyButton(nullptr), m_confirmButton(nullptr),
-      m_adminButton(nullptr) {
+      m_replyButton(nullptr) {
   this->m_items.clear();
   this->m_itemIndex = 0;
   this->m_hasLineBreak = false;
+}
+
+// OFFSET: 0x00801E30
+// FUNCTION: fn_49353
+// OFFSET: 0x00801ED0
+// FUNCTION: fn_10016
+UIRodexContentsWnd::~UIRodexContentsWnd() {
 }
 
 // OFFSET: 0x00801F80
@@ -130,10 +125,10 @@ void UIRodexContentsWnd::OnCreate(int, int) {
   this->AddBaseButton();
   this->AddCloseButton("", 0);
 
-  RodexMailStore* store = g_rodexMailStore;
+  CRodexSystemMgr* store = g_rodexMailStore;
   switch (store->inboxType) {
   case MAIL_INBOX_NORMAL: {
-    RodexMailMap& mails = store->m_mails0;
+    RodexMailMap& mails = store->m_normalMails;
     const std::int64_t mailId = store->currentMailId;
     RodexMailMap::iterator mail = mails.find(mailId);
     if (mail != mails.end()) {
@@ -147,7 +142,7 @@ void UIRodexContentsWnd::OnCreate(int, int) {
     break;
   }
   case MAIL_INBOX_ACCOUNT: {
-    RodexMailMap& mails = store->m_mails1;
+    RodexMailMap& mails = store->m_accountMails;
     const std::int64_t mailId = store->currentMailId;
     RodexMailMap::iterator mail = mails.find(mailId);
     if (mail != mails.end()) {
@@ -157,7 +152,7 @@ void UIRodexContentsWnd::OnCreate(int, int) {
     break;
   }
   case MAIL_INBOX_RETURNED: {
-    RodexMailMap& mails = store->m_mails2;
+    RodexMailMap& mails = store->m_returnedMails;
     const std::int64_t mailId = store->currentMailId;
     RodexMailMap::iterator mail = mails.find(mailId);
     if (mail != mails.end()) {
@@ -213,7 +208,10 @@ void UIRodexContentsWnd::Paint() {
     this->DrawItemAndQuantity(x, 309, *item, 0, 0);
     if (0 < item->grade) {
       this->DrawBitmap(
-        x, 321, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", item->grade).c_str()))),
+        x, 321,
+        static_cast<CBitmapRes*>(
+          ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", item->grade).c_str()))
+        ),
         true
       );
     }
@@ -240,16 +238,12 @@ void UIRodexContentsWnd::OnMouseHover(int x, int y) {
     if (item.identified == 1 && item.optionCount != 0) {
       CMode* gameMode = g_modeMgr.currentMode;
       std::uint32_t color = g_session.GetItemNameColor(item);
-      int screenY = tooltipY;
-      int screenX = tooltipX;
-      gameMode->ShowTooltip(FormatOwnedString(LookupMessage(MSI_EA6), item.DisplayName(0).c_str(), item.optionCount).c_str(), screenX, screenY,
+      gameMode->ShowTooltip(FormatOwnedString(LookupMessage(MSI_EA6), item.DisplayName(0).c_str(), item.optionCount).c_str(), tooltipX, tooltipY,
                     color, 0, 1);
     } else {
       CMode* gameMode = g_modeMgr.currentMode;
       std::uint32_t color = g_session.GetItemNameColor(item);
-      int screenY = tooltipY;
-      int screenX = tooltipX;
-      gameMode->ShowTooltip(item.DisplayName(0).c_str(), screenX, screenY, color, 0, 1);
+      gameMode->ShowTooltip(item.DisplayName(0).c_str(), tooltipX, tooltipY, color, 0, 1);
     }
   }
 }
@@ -265,7 +259,9 @@ void UIRodexContentsWnd::OnRBtnDown(int x, int y) {
 
 // OFFSET: 0x008029E0
 // FUNCTION: fn_10025
-int UIRodexContentsWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIRodexContentsWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_COMMAND:
     switch (argument1) {
@@ -311,10 +307,10 @@ int UIRodexContentsWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
     case ID_DELETE: {
       if (g_rodexMailStore->inboxType == MAIL_INBOX_NORMAL) {
         const std::int64_t mailId = g_rodexMailStore->currentMailId;
-        RodexMailMap::iterator mail = g_rodexMailStore->m_mails0.find(mailId);
-        if (mail != g_rodexMailStore->m_mails0.end()) {
+        RodexMailMap::iterator mail = g_rodexMailStore->m_normalMails.find(mailId);
+        if (mail != g_rodexMailStore->m_normalMails.end()) {
           if ((mail->second.type & (MAIL_TYPE_ZENY | MAIL_TYPE_ITEM)) == 0) {
-            if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_DELETE), 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+            if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_DELETE), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
               g_modeMgr.GetGameMode()->SendMsg(MM_DELETE_MAIL, static_cast<int>(g_rodexMailStore->currentMailId), g_rodexMailStore->inboxType, 0, 0);
               if (g_windowMgr.rodexContentsWnd != 0) {
                 g_windowMgr.CloseWindow(WID_RODEXCONTENTSWND);
@@ -326,10 +322,10 @@ int UIRodexContentsWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
         }
       } else if (g_rodexMailStore->inboxType == MAIL_INBOX_ACCOUNT) {
         const std::int64_t mailId = g_rodexMailStore->currentMailId;
-        RodexMailMap::iterator mail = g_rodexMailStore->m_mails1.find(mailId);
-        if (mail != g_rodexMailStore->m_mails1.end()) {
+        RodexMailMap::iterator mail = g_rodexMailStore->m_accountMails.find(mailId);
+        if (mail != g_rodexMailStore->m_accountMails.end()) {
           if ((mail->second.type & (MAIL_TYPE_ZENY | MAIL_TYPE_ITEM)) == 0) {
-            if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_DELETE), 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+            if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_DELETE), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
               g_modeMgr.GetGameMode()->SendMsg(MM_DELETE_MAIL, static_cast<int>(g_rodexMailStore->currentMailId), g_rodexMailStore->inboxType, 0, 0);
               if (g_windowMgr.rodexContentsWnd != 0) {
                 g_windowMgr.CloseWindow(WID_RODEXCONTENTSWND);
@@ -341,10 +337,10 @@ int UIRodexContentsWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
         }
       } else {
         const std::int64_t mailId = g_rodexMailStore->currentMailId;
-        RodexMailMap::iterator mail = g_rodexMailStore->m_mails2.find(mailId);
-        if (mail != g_rodexMailStore->m_mails2.end()) {
+        RodexMailMap::iterator mail = g_rodexMailStore->m_returnedMails.find(mailId);
+        if (mail != g_rodexMailStore->m_returnedMails.end()) {
           if ((mail->second.type & (MAIL_TYPE_ZENY | MAIL_TYPE_ITEM)) == 0) {
-            if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_DELETE), 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+            if (g_windowMgr.Confirm(LookupMessage(MSI_DO_YOU_REALLY_WANT_DELETE), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
               g_modeMgr.GetGameMode()->SendMsg(MM_DELETE_MAIL, static_cast<int>(g_rodexMailStore->currentMailId), g_rodexMailStore->inboxType, 0, 0);
               if (g_windowMgr.rodexContentsWnd != 0) {
                 g_windowMgr.CloseWindow(WID_RODEXCONTENTSWND);
@@ -382,8 +378,8 @@ int UIRodexContentsWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
     this->Invalidate();
     break;
   case UM_SET_DISABLE:
-    if (this->m_hasLineBreak && this->m_adminButton) {
-      UIBasicButton* button = this->m_adminButton;
+    if (this->m_hasLineBreak && this->m_replyButton) {
+      UIBasicButton* button = this->m_replyButton;
       button->SetDisabled(1);
       button->Invalidate();
     }
@@ -397,7 +393,9 @@ int UIRodexContentsWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
 
 // OFFSET: 0x008030A0
 // FUNCTION: fn_10026
-void UIRodexContentsWnd::SetMailContents(std::string title, std::string sender, std::string body, unsigned char hasItem, std::int64_t zeny, unsigned char flags) {
+void UIRodexContentsWnd::SetMailContents(
+  std::string title, std::string sender, std::string body, unsigned char hasItem, std::int64_t zeny, unsigned char flags
+) {
   this->m_title = title;
   this->m_sender = sender;
   std::string text = body;
@@ -435,9 +433,9 @@ void UIRodexContentsWnd::SetMailContents(std::string title, std::string sender, 
 
   if (hasItem > 0) {
     this->m_itemButton = new UIBitmapButton();
-    this->m_itemButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_out.bmp", 0, 0);
-    this->m_itemButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_over.bmp", 1, 0);
-    this->m_itemButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_press.bmp", 2, 0);
+    this->m_itemButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_out.bmp", BUTTON_STATE_NORMAL, 0);
+    this->m_itemButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_over.bmp", BUTTON_STATE_HOVER, 0);
+    this->m_itemButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_press.bmp", BUTTON_STATE_PRESSED, 0);
     this->m_itemButton->SetSize(this->m_itemButton->BitmapWidth(), this->m_itemButton->BitmapHeight());
     this->m_itemButton->Move(252, 312);
     this->m_itemButton->SetId(ID_BUTTON1);
@@ -447,9 +445,9 @@ void UIRodexContentsWnd::SetMailContents(std::string title, std::string sender, 
   if (zeny > 0) {
     this->m_zeny = zeny;
     this->m_zenyButton = new UIBitmapButton();
-    this->m_zenyButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_out.bmp", 0, 0);
-    this->m_zenyButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_over.bmp", 1, 0);
-    this->m_zenyButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_press.bmp", 2, 0);
+    this->m_zenyButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_out.bmp", BUTTON_STATE_NORMAL, 0);
+    this->m_zenyButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_over.bmp", BUTTON_STATE_HOVER, 0);
+    this->m_zenyButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_receive_press.bmp", BUTTON_STATE_PRESSED, 0);
     this->m_zenyButton->SetSize(this->m_zenyButton->BitmapWidth(), this->m_zenyButton->BitmapHeight());
     this->m_zenyButton->Move(252, 345);
     this->m_zenyButton->SetId(ID_BUTTON2);
@@ -457,14 +455,14 @@ void UIRodexContentsWnd::SetMailContents(std::string title, std::string sender, 
   }
 
   if (g_rodexMailStore->inboxType == MAIL_INBOX_NORMAL && (flags & MAIL_TYPE_NPC) == 0) {
-    this->m_adminButton = new UIBasicButton();
-    this->m_adminButton->Configure(70, LookupMessage(MSI_RODEX_BUTTON_ANSWER));
-    this->m_adminButton->Move(224, 376);
-    this->m_adminButton->SetId(ID_SEND_MAIL);
-    UIBasicButton* button = this->m_adminButton;
+    this->m_replyButton = new UIBasicButton();
+    this->m_replyButton->Configure(70, LookupMessage(MSI_RODEX_BUTTON_ANSWER));
+    this->m_replyButton->Move(224, 376);
+    this->m_replyButton->SetId(ID_SEND_MAIL);
+    UIBasicButton* button = this->m_replyButton;
     button->SetDisabled(0);
     button->Invalidate();
-    this->AddChild(this->m_adminButton);
+    this->AddChild(this->m_replyButton);
   }
 
   if (this->m_hasLineBreak == 1) {
@@ -489,3 +487,24 @@ void UIRodexContentsWnd::SetZenyButtonDisabled(unsigned char disabled) {
   button->Invalidate();
   this->Invalidate();
 }
+
+// OFFSET: 0x008054D0
+// FUNCTION: fn_10043
+bool UIRodexInboxWnd::RequestMailAction(int type, std::int64_t mailId) {
+  RodexMailMap* mails = RodexMailsOfType(type);
+  if (mails == nullptr) {
+    return false;
+  }
+
+  RodexMailMap::iterator mail = mails->find(mailId);
+  if (mail == mails->end() || (mail->second.type & (MAIL_TYPE_ZENY | MAIL_TYPE_ITEM)) != 0) {
+    return false;
+  }
+
+  g_modeMgr.GetGameMode()->SendMsg(MM_DELETE_MAIL, static_cast<int>(mailId), type, 0, 0);
+  if (g_windowMgr.rodexContentsWnd != 0) {
+    g_windowMgr.CloseWindow(WID_RODEXCONTENTSWND);
+  }
+  return true;
+}
+

@@ -4,21 +4,8 @@ class CTexture;
 #include <vector>
 template <>
 constexpr void std::vector<CTexture*, std::allocator<CTexture*>>::_Change_array(const pointer _Newvec, const size_type _Newsize, const size_type _Newcapacity);
-#include <vector>
 
 #include "Render/Textures/SpriteAtlas.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Render/RenderSystemBase.h"
-#include "Render/Textures/Texture.h"
-#include "Render/Textures/TextureCache.h"
-#include "Resource/ResourceMgr.h"
-#include <bit>
-#include <cstring>
-#include <utility>
-#include <list>
-#include <windows.h>
-#include <timeapi.h>
 
 template <>
 template <>
@@ -93,6 +80,14 @@ constexpr void std::vector<SpriteAtlasRecord,std::allocator<SpriteAtlasRecord> >
 
   _Change_array(_Newvec, _Newsize, _Newcapacity);
 }
+
+// OFFSET: 0x00570400
+// FUNCTION: fn_02418
+template auto std::vector<SpriteAtlasRecord,std::allocator<SpriteAtlasRecord> >::_Ufill(pointer, const size_type, std::_Value_init_tag) -> pointer;
+
+// OFFSET: 0x00570440
+// FUNCTION: fn_02419
+template void std::vector<SpriteAtlasRecord,std::allocator<SpriteAtlasRecord> >::_Umove_if_noexcept(pointer, pointer, pointer);
 
 template <>
 // OFFSET: 0x00561FF0

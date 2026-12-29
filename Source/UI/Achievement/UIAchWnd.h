@@ -2,20 +2,10 @@
 #define RAGNAROK_SOURCE_UI_ACHIEVEMENT_UIACHWND_H
 
 #include "Contents/Achievement/AchievementMgr.h"
-#include "Contents/Jobs/JobInheritance.h"
-#include "Script/LuaScript.h"
 #include "UI/Buttons/UIButton.h"
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Text/UITextViewer.h"
 #include "UI/Window/UIFrameWnd.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/WindowManagerWindows.h"
-
-#include <cstdint>
-#include <map>
-#include <string>
-#include <utility>
-#include <vector>
 
 class CBitmapRes;
 class UIBitmapButton;
@@ -31,7 +21,8 @@ public:
 
 class UICustomGageBar : public UIWindow {
 public:
-  __declspec(noinline) UICustomGageBar();
+  UICustomGageBar();
+  ~UICustomGageBar() override;
 
   /* 007C */ int value;
   /* 0080 */ int maximum;
@@ -46,6 +37,7 @@ public:
   // INLINED
   void SetMaximum(int newMaximum) { this->maximum = newMaximum; }
 
+  void Create(int width, int height, int newValue, int newMaximum);
   void Paint() override;
   void OnMouseHover(int x, int y) override;
 };
@@ -71,8 +63,8 @@ public:
   void SelectAchievement(int index);
   bool HitTestRow(int x, int y, int* row);
   void SelectAchievementById(int id);
-  __declspec(noinline) void SetAchievements(std::map<int, AchievementInfo>* achievements, int mode);
-  __declspec(noinline) void UpdateScroll();
+  void SetAchievements(std::map<int, AchievementInfo>* achievements, int mode);
+  void UpdateScroll();
 
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
@@ -103,6 +95,8 @@ public:
     this->fontHeight = 12;
     this->scrollPos = 0;
   }
+
+  ~UIAchTab() override;
 
   /* 007C */ int selectedGroup;
   /* 0080 */ int selectedSub;
@@ -137,11 +131,13 @@ public:
   }
 
   void ClearGroups();
+  void Create(int tabWidth, int groupHeight, int subHeight, unsigned char tabState, std::uint32_t selectedGroupColor, std::uint32_t groupColor,
+              std::uint32_t selectedSubColor, std::uint32_t subColor);
   void DrawGroup(int group);
   void NotifySelection(int group, int sub);
   std::string Label(int group, int sub);
-  __declspec(noinline) bool HitTestTab(int x, int y, int* a, int* b);
-  __declspec(noinline) void UpdateScrollBar();
+  bool HitTestTab(int x, int y, int* a, int* b);
+  void UpdateScrollBar();
   void Refresh();
   void SetLabel(const char* text, int group, int sub);
 
@@ -174,6 +170,7 @@ public:
 class UIToolTipBitmapWnd : public UIWindow {
 public:
   UIToolTipBitmapWnd();
+  ~UIToolTipBitmapWnd() override;
 
   /* 007C */ std::string tooltip;
   /* 0094 */ CBitmapRes* bitmap;
@@ -182,6 +179,7 @@ public:
   /* 00B4 */ int iconX;
   /* 00B8 */ int iconY;
 
+  void DrawItem(int itemId, int x, int y);
   void Paint() override;
   void OnMouseHover(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
@@ -203,7 +201,7 @@ public:
   /* 00E0 */ int achievementId;
   /* 00E4 */ AchievementInfo* info;
 
-  __declspec(noinline) void UpdateInfo();
+  void UpdateInfo();
 
   // OFFSET: 0x007B8C00
   // FUNCTION: fn_46518
@@ -221,6 +219,7 @@ public:
 class UIAchUpperWnd : public UIWindow {
 public:
   UIAchUpperWnd();
+  ~UIAchUpperWnd() override;
   void SetCompletionCounts(int completed, int total);
   void SetLevelPoints(int points, int total);
 
@@ -247,13 +246,16 @@ public:
 class UIAchSummaryWnd : public UIWindow {
 public:
   UIAchSummaryWnd();
+  ~UIAchSummaryWnd() override;
 
   /* 007C */ int visibleCount;
   /* 0080 */ std::vector<UICustomGageBar*> gauges;
   /* 008C */ std::vector<std::pair<int, AchievementInfo>> recent;
   /* 0098 */ UITextButton* buttons[2];
 
-  __declspec(noinline) void UpdateInfo();
+  int GaugeValue(int index) const;
+  void UpdateInfo();
+  int GaugeMaximum(int index);
 
   void Show(int visible) override;
   void OnCreate(int width, int height) override;
@@ -280,25 +282,9 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 
   void CreateTab();
+  void SetTabLabel(int messageId, int group, int sub, bool always);
   void SelectAchievement(int id);
-  __declspec(noinline) void SelectTab(int group, int sub);
-};
-
-struct AchTracingCondition {
-  /* 0000 */ std::string text;
-  /* 0018 */ unsigned char completed;
-};
-
-struct AchTracingEntry {
-  /* 0000 */ unsigned char expanded;
-  /* 0001 */ unsigned char pinned;
-  /* 0004 */ int id;
-  /* 0008 */ std::string name;
-  /* 0020 */ std::vector<AchTracingCondition> conditions;
-
-  // OFFSET: 0x007BA340
-  // FUNCTION: fn_48595
-  ~AchTracingEntry() = default;
+  void SelectTab(int group, int sub);
 };
 
 struct AchTracingWndInfo;
@@ -317,7 +303,5 @@ public:
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 };
-
-extern std::vector<AchTracingEntry> g_achievementTracking;
 
 #endif

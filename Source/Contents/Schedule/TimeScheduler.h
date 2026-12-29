@@ -3,8 +3,6 @@
 
 #include "Contents/Schedule/Schedule.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <list>
 
 // VTABLE: vt_01790
@@ -24,6 +22,7 @@ public:
   CSchedule* FindSchedule(int serial);
   CSchedule* FindScheduleByKey(int key);
   bool HasScheduleByKey(int key);
+  void Clear();
   void RemoveAllSchedules();
   CSchedule* CreateSchedule(const std::int64_t& interval, int scheduleType);
   CSchedule* AddSchedule(CSchedule* schedule);

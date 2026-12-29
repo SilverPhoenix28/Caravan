@@ -10,21 +10,10 @@ template <>
 constexpr auto std::vector<ActionAnimation, std::allocator<ActionAnimation>>::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) -> pointer;
 template <>
 constexpr auto std::vector<ActionFrame,std::allocator<ActionFrame> >::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) -> pointer;
-#include <string>
-#include <vector>
-#include "Client/Application/ErrorDialog.h"
-#include "File/File.h"
 #include "Render/DeviceContext/DCSurface.h"
 #include "Resource/Sprites/ActionResource.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceByteReader.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/SpriteResource.h"
-#include "Utility/Math/ScalarConversion.h"
-#include <algorithm>
-#include <cstring>
 
-template __declspec(noinline) void std::vector<std::string>::resize(const std::vector<std::string>::size_type);
+extern template void std::vector<std::string>::resize(const std::vector<std::string>::size_type);
 template std::string std::operator+(std::string&&, std::string&&);
 
 
@@ -190,30 +179,6 @@ constexpr std::vector<ActionFrame,std::allocator<ActionFrame> >::~vector() noexc
   _Tidy();
 }
 
-#include "Client/Application/ErrorDialog.h"
-#include "File/File.h"
-#include "Render/DeviceContext/DCSurface.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceByteReader.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/SpriteResource.h"
-#include "Utility/Math/ScalarConversion.h"
-#include <algorithm>
-#include <cstring>
-
-#include "Client/Application/ErrorDialog.h"
-#include "File/File.h"
-#include "Render/DeviceContext/DCSurface.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceByteReader.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/SpriteResource.h"
-#include "Utility/Math/ScalarConversion.h"
-#include <algorithm>
-#include <cstring>
-
 template <>
 // OFFSET: 0x007463A0
 // FUNCTION: fn_07771
@@ -258,5 +223,9 @@ constexpr std::vector<ActionAnimation>::~vector() noexcept {
   this->_Tidy();
 }
 
-template __declspec(noinline) std::vector<ActionAnimation>::~vector() noexcept;
-
+template <>
+// OFFSET: 0x00746E40
+// FUNCTION: fn_52947
+constexpr void std::vector<ActionFrame, std::allocator<ActionFrame>>::resize(const size_type _Newsize) {
+  _Resize(_Newsize, std::_Value_init_tag{});
+}

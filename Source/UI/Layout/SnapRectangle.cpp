@@ -1,15 +1,11 @@
 #include "UI/Layout/SnapRectangle.h"
 
-#include "Utility/Text/TextTokens.h"
-
-#include <cstdlib>
-#include <cstring>
-#include <utility>
-
 namespace {
+  constexpr int snapTolerance = 10;
+
   // INLINED
   bool SnapLeadingEdge(int edge, int value, int& offset) {
-    if (value < edge - 10 || value > edge + 10) {
+    if (value < edge - snapTolerance || value > edge + snapTolerance) {
       return false;
     }
     offset = edge - value;
@@ -18,7 +14,7 @@ namespace {
 
   // INLINED
   bool SnapTrailingEdge(int edge, int value, int& offset) {
-    if (value > edge + 10 || value < edge - 10) {
+    if (value > edge + snapTolerance || value < edge - snapTolerance) {
       return false;
     }
     offset = edge - value;
@@ -28,7 +24,7 @@ namespace {
 
 // OFFSET: 0x009B50C0
 // FUNCTION: fn_45773
-__forceinline bool SnapRectangle::Overlaps(int firstBegin, int firstEnd, int secondBegin, int secondEnd) const {
+bool SnapRectangle::Overlaps(int firstBegin, int firstEnd, int secondBegin, int secondEnd) const {
   return (secondBegin >= firstBegin && secondBegin <= firstEnd) || (secondEnd >= firstBegin && secondEnd <= firstEnd) ||
          (firstBegin >= secondBegin && firstBegin <= secondEnd) || (firstEnd >= secondBegin && firstEnd <= secondEnd);
 }
@@ -38,16 +34,18 @@ __forceinline bool SnapRectangle::Overlaps(int firstBegin, int firstEnd, int sec
 void SnapRectangle::Set(int x, int y, int width, int height) {
   this->left.position = x;
   this->left.begin = y;
-  this->left.end = y + height;
-  this->right.position = x + width;
+  const int bottom = y + height;
+  this->left.end = bottom;
+  const int right = x + width;
+  this->right.position = right;
   this->right.begin = y;
-  this->right.end = y + height;
+  this->right.end = bottom;
   this->top.position = y;
   this->top.begin = x;
-  this->top.end = x + width;
-  this->bottom.position = y + height;
+  this->top.end = right;
+  this->bottom.position = bottom;
   this->bottom.begin = x;
-  this->bottom.end = x + width;
+  this->bottom.end = right;
 }
 
 // OFFSET: 0x009B5200
@@ -81,10 +79,29 @@ void SnapRectangle::Snap(const SnapRectangle& other, int& dx, int& dy) const {
       }
       const int right = this->right.position;
       const int otherRight = other.right.position;
-      if (otherRight <= right + 10 && otherRight >= right - 10) {
+      if (otherRight <= right + snapTolerance && otherRight >= right - snapTolerance) {
         dx = right - otherRight;
       }
     }
   }
 }
 
+#include <map>
+
+class UIWindow;
+
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x00AB0D00
+// FUNCTION: fn_17324
+void std::_Tree<std::_Tmap_traits<UIWindow*, SnapRectangle, std::less<UIWindow*>, std::allocator<std::pair<UIWindow* const, SnapRectangle>>, false>>::clear() noexcept {
+  const auto _Scary = _Get_scary();
+  _Scary->_Orphan_ptr(nullptr);
+  auto _Head = _Scary->_Myhead;
+  _Scary->_Erase_tree(_Getal(), _Head->_Parent);
+  _Head->_Parent = _Head;
+  _Head->_Left = _Head;
+  _Head->_Right = _Head;
+  _Scary->_Mysize = 0;
+}
+#endif

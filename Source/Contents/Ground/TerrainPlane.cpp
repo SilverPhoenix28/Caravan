@@ -1,16 +1,13 @@
 #include "Resource/World/TerrainResource.h"
 
-#include "Contents/Effects/Primitives/EffectPrim.h"
-#include "Contents/Map/MapSkyMgr.h"
-
 // OFFSET: 0x00749040
 // FUNCTION: fn_07840
 float C3dAttr::PlaneHeight(float x, float z) const {
   const float size = static_cast<float>(this->cellSize);
   const int columns = this->width;
   const int rows = this->height;
-  const int column = static_cast<int>(((static_cast<float>(columns) * size) * g_depthAverageHalf + x) / size);
-  const int row = static_cast<int>(((static_cast<float>(rows) * size) * g_depthAverageHalf + z) / size);
+  const int column = static_cast<int>(((static_cast<float>(columns) * size) * 0.5f + x) / size);
+  const int row = static_cast<int>(((static_cast<float>(rows) * size) * 0.5f + z) / size);
   const TerrainHeightCell* cell = this->CellAt(column, row);
 
   if (!cell) {
@@ -46,7 +43,8 @@ float C3dAttr::PlaneHeight(float x, float z) const {
   const float normalZ = ((third.y - first.y) * second.x + (second.y - third.y) * first.x) + (first.y - second.y) * third.x;
   const float determinant = ((first.z * third.y - third.z * first.y) * second.x + (third.z * second.y - second.z * third.y) * first.x) +
                             (second.z * first.y - first.z * second.y) * third.x;
+  const float distance = determinant * -1.0f;
   const float normalY = ((second.x - third.x) * first.z + (third.x - first.x) * second.z) + (first.x - second.x) * third.z;
 
-  return ((normalX * x + normalZ * z + determinant * g_heightSpeedSign) * g_heightSpeedSign) / normalY;
+  return ((normalX * x + normalZ * z + distance) * -1.0f) / normalY;
 }

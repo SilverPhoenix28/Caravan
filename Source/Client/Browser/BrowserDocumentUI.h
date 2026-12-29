@@ -1,18 +1,14 @@
 #ifndef RAGNAROK_SOURCE_CLIENT_BROWSER_BROWSERDOCUMENTUI_H
 #define RAGNAROK_SOURCE_CLIENT_BROWSER_BROWSERDOCUMENTUI_H
 
-#include <windows.h>
-#include <ole2.h>
 #include <mshtmhst.h>
 
-class BrowserClientSite;
+class COleClientSiteEx;
 
-class BrowserDocumentUI final : public IDocHostUIHandler {
+class CIDocHostUIHandlerEx final : public IDocHostUIHandler {
 public:
-  // INLINED
-  explicit BrowserDocumentUI(BrowserClientSite* site) : unknown_0004(0), m_site(site) {
-  }
-  ~BrowserDocumentUI();
+  explicit CIDocHostUIHandlerEx(COleClientSiteEx* site);
+  ~CIDocHostUIHandlerEx();
 
   HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** output) override;
   ULONG STDMETHODCALLTYPE AddRef() override;
@@ -36,7 +32,7 @@ public:
 
 private:
   /* 0004 */ int unknown_0004;
-  /* 0008 */ BrowserClientSite* m_site;
+  /* 0008 */ COleClientSiteEx* m_site;
 };
 
 #endif

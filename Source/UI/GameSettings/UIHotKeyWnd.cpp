@@ -1,39 +1,24 @@
 #include "Contents/Hotkeys/InterfaceHotkey.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Render/Text/FontCache.h"
-#include "Render/Text/TextContext.h"
 #include "UI/GameSettings/UIHotKeyWnd.h"
 #include "UI/Chat/UINewChatWnd.h"
-#include "UI/Edit/UIEditCtrl.h"
 #include "UI/Edit/UIItemTagCtrl.h"
 #include "Client/Session/Session.h"
 #include "Contents/Hotkeys/UserHotkeyMgr.h"
-#include "Contents/Skills/AutomaticSkills.h"
+#include "Contents/Skills/SkillId.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Script/LuaScript.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Buttons/UICheckBox.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Lists/UITabControl.h"
-#include "UI/Text/ColoredText.h"
-#include "UI/Text/UIBalloonText.h"
 #include "UI/Text/UITransBalloonText.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Shop/UISerachStoreInfoWnd.h"
-#include "UI/Window/WindowBorder.h"
-#include "UI/Window/WindowManagerWindows.h"
-#include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstring>
-#include <string>
 
 // OFFSET: 0x00916170
 // FUNCTION: fn_12582
@@ -51,7 +36,7 @@ void UINewChatWnd::ToggleInput() {
     this->m_inputEdit->SetText("");
 
     if (!g_windowMgr.chatModeChanged) {
-      this->ResizeRows(static_cast<int>(this->geometry.state));
+      this->ResizeRows(this->geometry.state);
     }
 
     g_windowMgr.SetPressedWindowRoot(this->m_inputEdit);
@@ -80,7 +65,9 @@ void UIHotKeyWnd::OnCreate(int, int) {
   this->m_tabs->Move(this->m_horizontalMargin, this->m_verticalMargin + this->m_titleHeight);
   this->AddChild(this->m_tabs);
 
-  const char* tabs[4] = {LookupMessage(MSI_HOTKEYWND_TAB1), LookupMessage(MSI_HOTKEYWND_SKILLBAR2), LookupMessage(MSI_HOTKEYWND_TAB2), LookupMessage(MSI_HOTKEYWND_TAB3)};
+  const char* tabs[4] = {
+    LookupMessage(MSI_HOTKEYWND_TAB1), LookupMessage(MSI_HOTKEYWND_SKILLBAR2), LookupMessage(MSI_HOTKEYWND_TAB2), LookupMessage(MSI_HOTKEYWND_TAB3)
+  };
   for (int index = 0; index < 4; ++index) {
     this->m_tabs->AddTab(tabs[index], "");
   }
@@ -92,9 +79,9 @@ void UIHotKeyWnd::OnCreate(int, int) {
     int x = 0;
     for (int index = 0; index < 4; ++index) {
       UIBitmapButton* button = new UIBitmapButton();
-      button->SetBitmap((path + names[index] + ".bmp").c_str(), 0, 0);
-      button->SetBitmap((path + names[index] + "_a.bmp").c_str(), 1, 0);
-      button->SetBitmap((path + names[index] + "_b.bmp").c_str(), 2, 0);
+      button->SetBitmap((path + names[index] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      button->SetBitmap((path + names[index] + "_a.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      button->SetBitmap((path + names[index] + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
       button->SetSize(button->BitmapWidth(), button->BitmapHeight());
 
       const int id = ids[index];
@@ -122,9 +109,9 @@ void UIHotKeyWnd::OnCreate(int, int) {
   this->AddChild(this->m_optionCheckBox);
 
   this->m_prevButton = new UIBitmapButton();
-  this->m_prevButton->SetBitmap("유저인터페이스\\basic_interface\\arw_left.bmp", 0, 0);
-  this->m_prevButton->SetBitmap("유저인터페이스\\basic_interface\\arw_left.bmp", 1, 0);
-  this->m_prevButton->SetBitmap("유저인터페이스\\basic_interface\\arw_left.bmp", 2, 0);
+  this->m_prevButton->SetBitmap("유저인터페이스\\basic_interface\\arw_left.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_prevButton->SetBitmap("유저인터페이스\\basic_interface\\arw_left.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_prevButton->SetBitmap("유저인터페이스\\basic_interface\\arw_left.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_prevButton->SetSize(this->m_prevButton->BitmapWidth(), this->m_prevButton->BitmapHeight());
   this->m_prevButton->Move(this->geometry.width - 80, 25);
   this->m_prevButton->Enable(0);
@@ -133,9 +120,9 @@ void UIHotKeyWnd::OnCreate(int, int) {
   this->AddChild(this->m_prevButton);
 
   this->m_nextButton = new UIBitmapButton();
-  this->m_nextButton->SetBitmap("유저인터페이스\\basic_interface\\arw_right.bmp", 0, 0);
-  this->m_nextButton->SetBitmap("유저인터페이스\\basic_interface\\arw_right.bmp", 1, 0);
-  this->m_nextButton->SetBitmap("유저인터페이스\\basic_interface\\arw_right.bmp", 2, 0);
+  this->m_nextButton->SetBitmap("유저인터페이스\\basic_interface\\arw_right.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_nextButton->SetBitmap("유저인터페이스\\basic_interface\\arw_right.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_nextButton->SetBitmap("유저인터페이스\\basic_interface\\arw_right.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_nextButton->SetSize(this->m_nextButton->BitmapWidth(), this->m_nextButton->BitmapHeight());
   this->m_nextButton->Move(this->geometry.width - 20, 25);
   this->m_nextButton->Enable(0);
@@ -208,10 +195,9 @@ void UIHotKeyWnd::SaveHotkeys() {
     char message[500];
     std::memset(message, 0, sizeof(message));
     StringFormat(message, sizeof(message), static_cast<std::size_t>(-1), "%s", LookupMessage(MSI_SAVE_HOTKEY_TO_SERVER));
-    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF, 1, 0, 0);
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF, CHAT_MESSAGE_GENERAL, 0, 0);
   }
 }
-
 
 // OFFSET: 0x0091BD80
 // FUNCTION: fn_12609
@@ -344,7 +330,7 @@ void UISerachStoreInfoWnd::OnMouseHover(int x, int y) {
     return;
   }
 
-  if ((x > 160 && x < 330) || (x > 5 && x < 50) || static_cast<unsigned int>(x - 51) <= 108) {
+  if ((x > 160 && x < 330) || (x > 5 && x < 50) || (x >= 51 && x <= 159)) {
     const int column = (x - 40) / 32;
     const int row = (y - 17) / 32;
     int screenX = column * 32 + 40;
@@ -352,7 +338,7 @@ void UISerachStoreInfoWnd::OnMouseHover(int x, int y) {
     this->ToScreen(screenX, screenY);
 
     std::string text;
-    if (static_cast<unsigned int>(x - 51) <= 108) {
+    if (x >= 51 && x <= 159) {
       const auto entry = g_session.storeSearchResults.begin() + (this->m_page - 1) * 10 + this->m_hoverRow;
       if (entry != g_session.storeSearchResults.end()) {
         text.assign(entry->storeName);
@@ -375,12 +361,6 @@ void UISerachStoreInfoWnd::OnMouseHover(int x, int y) {
 
   this->Invalidate();
 }
-
-
-
-
-
-
 
 // OFFSET: 0x0092BEC0
 // FUNCTION: fn_12663
@@ -411,20 +391,29 @@ void UIHotKeyWnd::Paint() {
         }
       }
 
-      const int keyColumnWidth = this->m_keyColumnWidth;
-      const int textWidth = this->TextWidth(info.text.c_str(), 0, 0, 12, 0, 0);
-      const int textX = (keyColumnWidth - textWidth) / 2;
+      const int textX = (this->m_keyColumnWidth - this->TextWidth(info.text.c_str(), 0, 0, 12, 0, 0)) / 2;
       const int column = visibleRow / this->m_rowsPerPage;
       const int rowY = this->m_rowHeight * (visibleRow % this->m_rowsPerPage) + this->m_verticalMargin + this->m_tabHeight + this->m_titleHeight;
-      const int halfWidth = this->geometry.width / 2;
+      int keyX = this->geometry.width / 2;
+      int backgroundX;
+      if (column != 0) {
+        backgroundX = this->geometry.width - this->m_keyColumnWidth - this->m_horizontalMargin;
+      } else {
+        backgroundX = this->geometry.width / 2 - this->m_keyColumnWidth;
+        keyX = this->m_horizontalMargin;
+      }
 
-      const int backgroundX = column ? this->geometry.width - keyColumnWidth - this->m_horizontalMargin
-                                     : halfWidth - keyColumnWidth;
-      const int keyX = column ? halfWidth : this->m_horizontalMargin;
-
-      const std::uint32_t color = this->m_tab != HOTKEY_TAB_SKILL_BAR_1 ? (this->m_tab != HOTKEY_TAB_SKILL_BAR_2 ? 0xDFFFFE : 0xEFD6FF) : 0xFFEFD6;
-
-      this->FillRegion(backgroundX, rowY, this->m_keyColumnWidth, this->m_rowHeight - 1, color);
+      switch (this->m_tab) {
+        case HOTKEY_TAB_SKILL_BAR_1:
+          this->FillRegion(backgroundX, rowY, this->m_keyColumnWidth, this->m_rowHeight - 1, 0xFFEFD6);
+          break;
+        case HOTKEY_TAB_SKILL_BAR_2:
+          this->FillRegion(backgroundX, rowY, this->m_keyColumnWidth, this->m_rowHeight - 1, 0xEFD6FF);
+          break;
+        default:
+          this->FillRegion(backgroundX, rowY, this->m_keyColumnWidth, this->m_rowHeight - 1, 0xDFFFFE);
+          break;
+      }
 
       if (visibleRow == this->m_selectedRow) {
         this->FillRegion(keyX + 1, rowY, this->geometry.width / 2 - this->m_horizontalMargin - 1, 19, 0xE1E1FF);
@@ -518,17 +507,20 @@ void UIHotKeyWnd::ReloadHotkeys() {
 // OFFSET: 0x00916820
 // FUNCTION: fn_45678
 int UIHotKeyWnd::ValidateSpecialHotkeyMode(int mode) {
-  if (this->m_tab == HOTKEY_TAB_INTERFACE && g_session.HotkeyIndex(HOTKEY_TAB_INTERFACE, this->m_selectedRow) + 100 == 131) {
+  if (this->m_tab == HOTKEY_TAB_INTERFACE && g_session.HotkeyIndex(HOTKEY_TAB_INTERFACE, this->m_selectedRow) + 100 == HK_CHATMODE_ONOFF + 100) {
     const int key = g_windowMgr.keyCode;
-    if (key == 0x12 || g_windowMgr.modifierKey == 0x12 || key == 0x11 || g_windowMgr.modifierKey == 0x11 || key == 0x10 || g_windowMgr.modifierKey == 0x10) {
+    if (
+      key == VK_MENU || g_windowMgr.modifierKey == VK_MENU || key == VK_CONTROL || g_windowMgr.modifierKey == VK_CONTROL || key == VK_SHIFT ||
+      g_windowMgr.modifierKey == VK_SHIFT
+    ) {
       return HOTKEY_ASSIGN_INVALID;
     }
 
-    if (key == 0x20 || key == 0x90) {
+    if (key == VK_SPACE || key == VK_NUMLOCK) {
       return g_windowMgr.modifierKey != 0 ? HOTKEY_ASSIGN_CHECK_CONFLICT : HOTKEY_ASSIGN_INCOMPLETE;
     }
 
-    if (mode == HOTKEY_ASSIGN_CHECK_CONFLICT && (key == 0x14 || (g_windowMgr.modifierKey == 0 && !g_windowMgr.IsSharedWindowId(key)))) {
+    if (mode == HOTKEY_ASSIGN_CHECK_CONFLICT && (key == VK_CAPITAL || (g_windowMgr.modifierKey == 0 && !g_windowMgr.IsSharedWindowId(key)))) {
       return HOTKEY_ASSIGN_INVALID;
     }
   }
@@ -559,18 +551,21 @@ bool UIHotKeyWnd::AssignSelectedHotkey(int mode) {
     return false;
   }
 
-  if (this->m_tab == HOTKEY_TAB_INTERFACE && g_session.HotkeyIndex(HOTKEY_TAB_INTERFACE, this->m_selectedRow) + 100 == 131) {
+  if (this->m_tab == HOTKEY_TAB_INTERFACE && g_session.HotkeyIndex(HOTKEY_TAB_INTERFACE, this->m_selectedRow) + 100 == HK_CHATMODE_ONOFF + 100) {
     const int key = g_windowMgr.keyCode;
-    if (key == 0x12 || g_windowMgr.modifierKey == 0x12 || key == 0x11 || g_windowMgr.modifierKey == 0x11 || key == 0x10 || g_windowMgr.modifierKey == 0x10) {
+    if (
+      key == VK_MENU || g_windowMgr.modifierKey == VK_MENU || key == VK_CONTROL || g_windowMgr.modifierKey == VK_CONTROL || key == VK_SHIFT ||
+      g_windowMgr.modifierKey == VK_SHIFT
+    ) {
       mode = HOTKEY_ASSIGN_INVALID;
-    } else if (key == 0x20 || key == 0x90) {
+    } else if (key == VK_SPACE || key == VK_NUMLOCK) {
       if (g_windowMgr.modifierKey == 0) {
         mode = HOTKEY_ASSIGN_INCOMPLETE;
       } else {
         mode = HOTKEY_ASSIGN_CHECK_CONFLICT;
       }
     } else if (mode == HOTKEY_ASSIGN_CHECK_CONFLICT) {
-      if (key == 0x14 || (g_windowMgr.modifierKey == 0 && !g_windowMgr.IsSharedWindowId(key))) {
+      if (key == VK_CAPITAL || (g_windowMgr.modifierKey == 0 && !g_windowMgr.IsSharedWindowId(key))) {
         mode = HOTKEY_ASSIGN_INVALID;
       }
     }
@@ -645,7 +640,7 @@ int UIHotKeyWnd::CheckHotkeyConflict() {
         }
 
         StringFormat(message, sizeof(message), static_cast<std::size_t>(-1), LookupMessage(MSI_HOTKEYWND_NOTICE4), info.description.c_str());
-        if (g_windowMgr.Confirm(message, 2, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+        if (g_windowMgr.Confirm(message, MESSAGE_BOX_YES_NO, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
           info.key1 = 0;
           info.key2 = 0;
           info.text = "";
@@ -676,6 +671,14 @@ int UIHotKeyWnd::CheckHotkeyConflict() {
   return HOTKEY_ASSIGN_ACCEPT;
 }
 
+// OFFSET: 0x00916DA0
+// FUNCTION: fn_52453
+void UIHotKeyWnd::EndRollingCutterOption(int skillId1, int skillId2) {
+  if (skillId1 == GC_ROLLINGCUTTER || skillId2 == GC_ROLLINGCUTTER) {
+    g_session.EndSkillOption();
+  }
+}
+
 // OFFSET: 0x00935270
 // FUNCTION: fn_12745
 int UIHotKeyWnd::SendMsg(
@@ -684,11 +687,11 @@ int UIHotKeyWnd::SendMsg(
   switch (message) {
   case UM_TAB: {
     if (g_windowMgr.LookupWindow(WID_HOTKEYGUIDEWND) == sender) {
-      this->m_tabs->SelectTab(static_cast<int>(argument1));
+      this->m_tabs->SelectTab(argument1);
       break;
     }
 
-    const int tab = g_userHotkeyMgr->TabAt(static_cast<int>(argument1));
+    const int tab = g_userHotkeyMgr->TabAt(argument1);
     if (this->m_tab != tab || tab != HOTKEY_TAB_INTERFACE) {
       this->m_prevButton->Enable(0);
       this->m_nextButton->Enable(0);

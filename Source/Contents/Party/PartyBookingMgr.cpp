@@ -1,19 +1,37 @@
-#include "UI/Window/WindowId.h"
 #include "Contents/Jobs/JobId.h"
 #include "UI/Window/UIEnums.h"
-#include "Contents/Party/PartyBookingMgr.h"
 
 #include "Client/Session/Session.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Script/LuaScript.h"
 #include "UI/Party/UISeekPartyListWnd.h"
-#include "UI/Window/UIWindowMgr.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdio>
-#include <cstring>
-#include <ctime>
+#include "UI/Chat/UINewChatWnd.h"
+
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x00912770
+// FUNCTION: fn_49452
+constexpr std::_Alloc_construct_ptr<std::allocator<std::_Tree_node<std::pair<const int, std::vector<SeekPartyMapEntry>>, void*>>>::~_Alloc_construct_ptr() {
+  if (_Ptr) {
+    _Al.deallocate(_Ptr, 1);
+  }
+}
+
+// OFFSET: 0x00912F90
+// FUNCTION: fn_49453
+template <>
+inline std::_Tree_temp_node<std::allocator<std::_Tree_node<std::pair<const int, std::vector<SeekPartyMapEntry>>, void*>>>::~_Tree_temp_node() {
+  if (this->_Ptr) {
+    std::_Destroy_in_place(this->_Ptr->_Left);
+    std::_Destroy_in_place(this->_Ptr->_Parent);
+    std::_Destroy_in_place(this->_Ptr->_Right);
+    _Alnode_traits::destroy(this->_Al, std::addressof(this->_Ptr->_Myval));
+  }
+}
+#endif
 
 // OFFSET: 0x00910B20
 // FUNCTION: fn_12508
@@ -26,8 +44,7 @@ PartyBookingMgr::PartyBookingMgr() : seekWindowOpen(0) {
   this->m_lastIndex = -1;
   this->m_regionNames.clear();
   this->m_maps.clear();
-  this->m_entries.clear();
-  this->m_pending.clear();
+  this->Clear();
   this->m_filterLevel = -1;
   this->m_filterMap = -1;
   this->m_filterJob = -1;
@@ -44,7 +61,7 @@ bool PartyBookingMgr::FlushPending() {
 
   int count = 0;
   for (auto it = this->m_pending.begin(), end = this->m_pending.end(); it != end; ++it, ++count) {
-    this->m_entries.insert(std::pair<const int, PartyBookingEntry>(it->first, it->second));
+    this->m_entries.insert({it->first, it->second});
 
     if (this->m_pending.size() == 1) {
       this->m_pending.clear();
@@ -112,12 +129,12 @@ std::pair<bool, PartyBookingEntry> PartyBookingMgr::MakeEntry(PARTY_BOOKING_AD_I
     return std::make_pair(false, entry);
   }
 
-  std::vector<PartyBookingMapInfo> maps = found->second;
+  std::vector<SeekPartyMapEntry> maps = found->second;
   if (maps.size() < static_cast<unsigned int>(mapIndex)) {
     return std::make_pair(false, entry);
   }
 
-  PartyBookingMapInfo map = maps.at(mapIndex);
+  SeekPartyMapEntry map = maps.at(mapIndex);
 
   tm* expire = _localtime32(&info.expireTime);
   sprintf(buffer, " %02d : %02d ", expire->tm_hour, expire->tm_min);
@@ -190,7 +207,7 @@ void PartyBookingMgr::OnAdvertisement(PARTY_BOOKING_AD_INFO info) {
     if (this->m_alarm) {
       g_soundMgr->PlayWave("party_alarm.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
       const char* message = LookupMessage(MSI_PARTY_BOOKING_NOTIFY);
-      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF00, 15, 0, 0);
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF00, CHAT_MESSAGE_SEEK_PARTY, 0, 0);
     }
     return;
   }
@@ -199,7 +216,7 @@ void PartyBookingMgr::OnAdvertisement(PARTY_BOOKING_AD_INFO info) {
     if (this->m_lastPage) {
       std::pair<bool, PartyBookingEntry> result = this->MakeEntry(info);
       if (result.first) {
-        this->m_pending.insert(std::pair<const int, PartyBookingEntry>(info.index, result.second));
+        this->m_pending.insert({info.index, result.second});
       }
       window->NotifyNewAd();
     } else {
@@ -217,7 +234,7 @@ void PartyBookingMgr::AddEntries(const PARTY_BOOKING_AD_INFO* infos, int count, 
   for (int i = 0; i < count; ++i) {
     std::pair<bool, PartyBookingEntry> result = this->MakeEntry(infos[i]);
     if (result.first) {
-      this->m_entries.insert(std::pair<const int, PartyBookingEntry>(infos[i].index, result.second));
+      this->m_entries.insert({infos[i].index, result.second});
       this->m_lastIndex = infos[i].index;
       if (!more) {
         more = this->FlushPending();
@@ -228,7 +245,7 @@ void PartyBookingMgr::AddEntries(const PARTY_BOOKING_AD_INFO* infos, int count, 
   if (more == true) {
     PartyBookingEntry last;
     last.isEnd = true;
-    this->m_entries.insert(std::pair<const int, PartyBookingEntry>(this->m_lastIndex + 1, last));
+    this->m_entries.insert({this->m_lastIndex + 1, last});
   }
 }
 
@@ -238,8 +255,7 @@ void PartyBookingMgr::Reset() {
   this->m_lastPage = true;
   this->m_lastIndex = -1;
   this->seekWindowOpen = 0;
-  this->m_entries.clear();
-  this->m_pending.clear();
+  this->Clear();
 }
 
 // OFFSET: 0x00B17CA0
@@ -276,21 +292,21 @@ void PartyBookingMgr::LoadMapList() {
   g_session.m_hotkeyScript->HasTable("map_list");
   for (int current = 2; current < region; ++current) {
     MapInfo info = {};
-    std::vector<PartyBookingMapInfo> maps;
+    std::vector<SeekPartyMapEntry> maps;
     for (int index = 1;; ++index) {
       if (g_session.m_hotkeyScript->Call("queryMapInfo", "dd>ddsddd", current, index, &info.x, &info.y, &info.name, &info.red, &info.green, &info.blue)) {
         if (!info.name) {
           break;
         }
 
-        PartyBookingMapInfo entry;
+        SeekPartyMapEntry entry;
         entry.name = info.name;
-        entry.id = (static_cast<unsigned char>(info.blue) << 16) | (static_cast<unsigned char>(info.green) << 8) | static_cast<unsigned char>(info.red);
-        maps.push_back(PartyBookingMapInfo(entry));
+        entry.color = RGB(info.red, info.green, info.blue);
+        maps.push_back(SeekPartyMapEntry(entry));
       }
     }
 
-    this->m_maps.insert(std::pair<const int, std::vector<PartyBookingMapInfo>>(current, maps));
+    this->m_maps.insert({current, maps});
   }
 }
 

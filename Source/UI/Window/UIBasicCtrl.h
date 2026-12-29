@@ -4,18 +4,14 @@
 #include "Contents/Items/ItemInfo.h"
 #include "UI/Window/UIWindow.h"
 
-#include <cstdint>
-#include <string>
-
-#include "UI/Window/WindowManagerWindows.h"
-
 class UIBasicItemCtrl : public UIWindow {
 public:
   UIBasicItemCtrl();
-  __declspec(noinline) ~UIBasicItemCtrl() override;
+  ~UIBasicItemCtrl() override;
+  void Configure(unsigned char identified);
   void SetItemById(int id, unsigned char identified);
   void SetItemByIdentity(std::uint32_t identity, unsigned char identified);
-  void DragAndDrop(int argument1, int argument2, std::intptr_t argument3) override;
+  void DragAndDrop(int x, int y, std::intptr_t dragState) override;
   void Paint() override;
   void OnLBtnDblClk(int x, int y) override;
   void OnMouseHover(int x, int y) override;
@@ -34,8 +30,9 @@ protected:
 class UIBasicSkillCtrl : public UIWindow {
 public:
   UIBasicSkillCtrl();
-  __declspec(noinline) ~UIBasicSkillCtrl() override;
-  void DragAndDrop(int argument1, int argument2, std::intptr_t argument3) override;
+  ~UIBasicSkillCtrl() override;
+  void Configure();
+  void DragAndDrop(int x, int y, std::intptr_t dragState) override;
   void Paint() override;
   void OnLBtnDblClk(int x, int y) override;
   void OnMouseHover(int x, int y) override;

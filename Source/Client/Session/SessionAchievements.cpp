@@ -1,8 +1,6 @@
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Session/Session.h"
 #include "Contents/Achievement/AchievementMgr.h"
-#include "Contents/Jobs/JobInheritance.h"
 #include "UI/Window/UIWindow.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Contents/Tables/MessageTable.h"
@@ -10,8 +8,7 @@
 
 #include "Resource/MSGSTRINGID.h"
 #include <algorithm>
-#include <string>
-#include <vector>
+#include <sstream>
 
 struct JobTitleLess {
   bool operator()(int left, int right) const;
@@ -28,11 +25,10 @@ bool JobTitleLess::operator()(int left, int right) const {
 }
 
 #if !defined(RODECOMP_PORT)
-template __declspec(noinline) std::pair<int*, int*> std::_Partition_by_median_guess_unchecked<int*, JobTitleLess>(int*, int*, JobTitleLess);
+template std::pair<int*, int*> std::_Partition_by_median_guess_unchecked<int*, JobTitleLess>(int*, int*, JobTitleLess);
 template __declspec(noinline) int* std::_Insertion_sort_unchecked<int*, JobTitleLess>(int* const, int* const, JobTitleLess);
 template __declspec(noinline) void std::_Make_heap_unchecked<int*, JobTitleLess>(int*, int*, JobTitleLess);
-template __declspec(noinline) void std::_Pop_heap_hole_by_index<int*, int, JobTitleLess>(int*, int, const int, int&&, JobTitleLess);
-
+template void std::_Pop_heap_hole_by_index<int*, int, JobTitleLess>(int*, int, const int, int&&, JobTitleLess);
 
 // OFFSET: 0x00E05C10
 // FUNCTION: fn_23726
@@ -85,24 +81,25 @@ int CSession::AddAchievementJobTitle(int id) {
   return value;
 }
 
-// INLINED
-static SessionRecord6144* FindOrRegisterAchievement(std::map<int, SessionRecord6144>& achievements, int id) {
-  auto record = achievements.find(id);
-  if (record != achievements.end()) {
+// OFFSET: 0x00E25A70
+// FUNCTION: fn_51586
+SessionRecord6144* CSession::FindOrRegisterAchievement(int id) {
+  auto record = this->achievements.find(id);
+  if (record != this->achievements.end()) {
     return &record->second;
   }
 
   SessionRecord6144 initial;
-  achievements.insert(std::make_pair(id, initial));
-  achievements[id].registered = 1;
-  return &achievements[id];
+  this->achievements.insert(std::make_pair(id, initial));
+  this->achievements[id].registered = 1;
+  return &this->achievements[id];
 }
 
 // OFFSET: 0x00E06580
 // FUNCTION: fn_23737
 bool CSession::ToggleTrackedAchievement(int id) {
   auto found = std::find_if(this->trackedAchievements.begin(), this->trackedAchievements.end(), [id](SessionRecord6178 record) { return id == record.id; });
-  SessionRecord6144* progress = FindOrRegisterAchievement(this->achievements, id);
+  SessionRecord6144* progress = this->FindOrRegisterAchievement(id);
   if (!progress) {
     return false;
   }
@@ -132,7 +129,7 @@ bool CSession::ToggleTrackedAchievement(int id) {
           objective.text = static_cast<const std::string&>(FormatOwnedString("- %s", info.rewards[i].text.c_str()));
         }
 
-        objective.completed = static_cast<int>(progress->objectives[i]) > 0;
+        objective.completed = progress->objectives[i] > 0;
       } else if (info.progressMode == 1) {
         std::string count = FormatOwnedString("(%d/%d)", progress->objectives[i], info.rewards[i].targetCount);
         if (info.rewards[i].text.size() + count.size() > 40) {
@@ -142,7 +139,7 @@ bool CSession::ToggleTrackedAchievement(int id) {
           objective.text = static_cast<const std::string&>(FormatOwnedString("- %s %s", info.rewards[i].text.c_str(), count.c_str()));
         }
 
-        objective.completed = static_cast<int>(progress->objectives[i]) == info.rewards[i].targetCount;
+        objective.completed = progress->objectives[i] == info.rewards[i].targetCount;
       }
 
       entry.objectives.push_back(objective);
@@ -158,3 +155,31 @@ bool CSession::ToggleTrackedAchievement(int id) {
 
   return true;
 }
+
+// INLINED
+static inline void SplitDate(const __time32_t& time, std::int16_t& year, std::int16_t& month, std::int16_t& day) {
+  const std::tm local = *_localtime32(&time);
+  year = static_cast<std::int16_t>(local.tm_year + 1900);
+  month = static_cast<std::int16_t>(local.tm_mon + 1);
+  day = static_cast<std::int16_t>(local.tm_mday);
+}
+
+// OFFSET: 0x00E06FD0
+// FUNCTION: fn_23738
+void CSession::UpdateAchievementRecord(const AchievementRecordPacket& packet) {
+  auto found = this->achievements.find(packet.id);
+  if (found != this->achievements.end()) {
+    found->second.completed = packet.completed;
+    std::memcpy(found->second.objectives, packet.objectives, sizeof(found->second.objectives));
+    found->second.completedAt = packet.completedAt;
+    found->second.rewarded = packet.rewarded;
+    found->second.SplitDate(packet.completedAt, found->second.year, found->second.month, found->second.day);
+    return;
+  }
+
+  SessionRecord6144 record(packet);
+  __time32_t time = record.completedAt > 0 ? record.completedAt : 0;
+  ::SplitDate(time, record.year, record.month, record.day);
+  this->achievements.insert(std::make_pair(packet.id, record));
+}
+

@@ -4,14 +4,13 @@
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Items/UIItemBaseWnd.h"
 
-#include <cstddef>
-
 class UIBitmapButton;
 class UIStaticText;
 
 class UIMerchantItemWnd : public UIItemBaseWnd {
 public:
   UIMerchantItemWnd();
+  ~UIMerchantItemWnd() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void StoreInfo() override;
   void Paint() override;

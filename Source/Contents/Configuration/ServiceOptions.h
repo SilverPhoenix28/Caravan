@@ -2,10 +2,7 @@
 #define RAGNAROK_SOURCE_CONTENTS_CONFIGURATION_SERVICEOPTIONS_H
 
 #include "Contents/Skills/PlayerSkillBundle.h"
-#include "Utility/Singleton.h"
 
-#include <unordered_map>
-#include <utility>
 #include <windows.h>
 
 enum ServiceOption : int { ConfineCursor = 271 };
@@ -24,6 +21,8 @@ enum TextureQuality : int {
 
 class CGameSettingsMgr;
 
+const char* GetServiceOptionName(int id);
+int FindServiceOptionId(const char* name);
 bool IsServiceOption(int id);
 std::pair<int, bool> FindServiceOption(const char* name);
 int SetOption(const char* name, bool value);

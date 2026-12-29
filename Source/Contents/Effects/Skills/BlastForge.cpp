@@ -3,11 +3,8 @@
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Utility/Math/Vector3d.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 
-#include <windows.h>
 #include <timeapi.h>
 
 // INLINED
@@ -31,7 +28,7 @@ static void MatrixMult(vector3d& result, const vector3d& v, const float* m) {
 }
 
 // INLINED
-static __forceinline bool IsParticleActive(const CEZ2STRParticle* particle) {
+static inline bool IsParticleActive(const CEZ2STRParticle* particle) {
   if (0.0f == particle->life) {
     return true;
   }
@@ -49,12 +46,12 @@ CBlastForge::CBlastForge() : CEffect(EF_NONE), openToggle(0), startTime(timeGetT
 
 // OFFSET: 0x006F7400
 // FUNCTION: fn_46145
-__declspec(noinline) CBlastForge::~CBlastForge() {
+CBlastForge::~CBlastForge() {
 }
 
 // OFFSET: 0x006F74C0
 // FUNCTION: fn_46146
-__forceinline void CBlastForge::CreateLoopParticles() {
+inline void CBlastForge::CreateLoopParticles() {
   this->openToggle = (this->openToggle == 0);
   this->loopParticle = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(&this->positionVector, 5));
   this->loopBottomParticle = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(&this->positionVector, 13));
@@ -118,21 +115,51 @@ bool CBlastForge::IsAlive() {
 // OFFSET: 0x006F7A30
 // FUNCTION: fn_06864
 void CBlastForge::OnProcess() {
-  this->UpdateParticle(this->loopParticle);
-  this->UpdateParticle(this->loopBottomParticle);
+  [this](CEZ2STRParticle* particle) {
+    if (!particle) {
+      return;
+    }
+
+    particle->position = this->positionVector;
+
+    vector3d position = particle->position;
+    const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
+    const float* inverse = g_modeMgr.GetGameMode()->camera->frame.inverse.values;
+    vector3d viewPosition;
+    MatrixMult(viewPosition, position, view);
+    viewPosition.y -= 8.0f;
+    MatrixMult(position, viewPosition, inverse);
+    particle->position = position;
+    particle->Process(0.0f, 0.0f, 0.0f);
+  }(this->loopParticle);
+  [this](CEZ2STRParticle* particle) {
+    if (!particle) {
+      return;
+    }
+
+    particle->position = this->positionVector;
+
+    vector3d position = particle->position;
+    const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
+    const float* inverse = g_modeMgr.GetGameMode()->camera->frame.inverse.values;
+    vector3d viewPosition;
+    MatrixMult(viewPosition, position, view);
+    viewPosition.y -= 8.0f;
+    MatrixMult(position, viewPosition, inverse);
+    particle->position = position;
+    particle->Process(0.0f, 0.0f, 0.0f);
+  }(this->loopBottomParticle);
   this->ProcessBlastParticles();
 }
 
 // OFFSET: 0x006F7D20
 // FUNCTION: fn_46147
-__forceinline void CBlastForge::UpdateParticle(CEZ2STRParticle* particle) {
+void CBlastForge::UpdateParticle(CEZ2STRParticle* particle) {
   if (!particle) {
     return;
   }
 
-  particle->position.x = this->positionVector.x;
-  particle->position.y = this->positionVector.y;
-  particle->position.z = this->positionVector.z;
+  particle->position = this->positionVector;
 
   vector3d position = particle->position;
   const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
@@ -159,7 +186,7 @@ void CBlastForge::Render() {
 
 // OFFSET: 0x006F7F50
 // FUNCTION: fn_46148
-__forceinline void CBlastForge::RenderParticle(CEZ2STRParticle* particle) {
+inline void CBlastForge::RenderParticle(CEZ2STRParticle* particle) {
   if (particle) {
     particle->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
@@ -170,8 +197,40 @@ __forceinline void CBlastForge::RenderParticle(CEZ2STRParticle* particle) {
 void CBlastForge::ProcessBlastParticles() {
   if (this->blastParticle && this->blastBottomParticle) {
     if (IsParticleActive(this->blastParticle) == true) {
-      this->UpdateParticle(this->blastParticle);
-      this->UpdateParticle(this->blastBottomParticle);
+      [this](CEZ2STRParticle* particle) {
+    if (!particle) {
+      return;
+    }
+
+    particle->position = this->positionVector;
+
+    vector3d position = particle->position;
+    const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
+    const float* inverse = g_modeMgr.GetGameMode()->camera->frame.inverse.values;
+    vector3d viewPosition;
+    MatrixMult(viewPosition, position, view);
+    viewPosition.y -= 8.0f;
+    MatrixMult(position, viewPosition, inverse);
+    particle->position = position;
+    particle->Process(0.0f, 0.0f, 0.0f);
+  }(this->blastParticle);
+      [this](CEZ2STRParticle* particle) {
+    if (!particle) {
+      return;
+    }
+
+    particle->position = this->positionVector;
+
+    vector3d position = particle->position;
+    const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
+    const float* inverse = g_modeMgr.GetGameMode()->camera->frame.inverse.values;
+    vector3d viewPosition;
+    MatrixMult(viewPosition, position, view);
+    viewPosition.y -= 8.0f;
+    MatrixMult(position, viewPosition, inverse);
+    particle->position = position;
+    particle->Process(0.0f, 0.0f, 0.0f);
+  }(this->blastBottomParticle);
     } else {
       FreeParticle(this->blastParticle);
       FreeParticle(this->blastBottomParticle);

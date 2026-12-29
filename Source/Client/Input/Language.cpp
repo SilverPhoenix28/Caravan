@@ -1,34 +1,20 @@
 #include "Client/Input/InputCharset.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Application/ApplicationWindow.h"
-#include "Client/Input/Language.h"
-#include "Contents/CashEmotion/CashEmotionMgr.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Network/TextEncoding.h"
 #include "Utility/Lexicon/LexiconBoundary.h"
 #include "Utility/Text/LanguageCharset.h"
 #include "Utility/Text/TextTokens.h"
-#include "UI/Chat/UINewChatWnd.h"
 #include "UI/Lists/UIMemberListBox.h"
-#include "UI/Macro/UICaptchaPreviewWnd.h"
 #include "UI/Text/UIRoundBoxTooltipWnd.h"
-#include "UI/Macro/UIMacroDetectorWnd.h"
-#include "UI/Login/UINewMakeCharWnd.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/WindowManagerWindows.h"
 
-#include <algorithm>
-#include <cstdint>
-#include <cstring>
 #include <fmt/core.h>
-#include <imm.h>
 
 // OFFSET: 0x00ACF2A0
 // FUNCTION: fn_17794
-void CLanguageBase::ResetInput() {
+void CLanguage::ResetInput() {
   HIMC context = ImmGetContext(hWnd);
   if (context) {
     ImmNotifyIME(context, NI_COMPOSITIONSTR, CPS_CANCEL, 0);
@@ -45,7 +31,7 @@ void CLanguageBase::ResetInput() {
 
 // OFFSET: 0x00ACD700
 // FUNCTION: fn_17767
-void CLanguageBase::DeleteSelection() {
+void CLanguage::DeleteSelection() {
   if (this->cursor == this->anchor) {
     return;
   }
@@ -60,14 +46,21 @@ void CLanguageBase::DeleteSelection() {
 
 // OFFSET: 0x00ACD360
 // FUNCTION: fn_17760
-void CLanguageBase::Insert(const char* value) {
+void CLanguage::Insert(const char* value) {
+  this->DeleteSelection();
+  this->AppendInput(value);
+}
+
+// OFFSET: 0x00ACD400
+// FUNCTION: fn_51932
+void CLanguage::InsertText(const char* value) {
   this->DeleteSelection();
   this->AppendInput(value);
 }
 
 // OFFSET: 0x00ACF590
 // FUNCTION: fn_17797
-void CLanguageBase::Select(int anchor, int cursor) {
+void CLanguage::Select(int anchor, int cursor) {
   this->anchor = anchor;
   this->cursor = cursor;
 
@@ -88,7 +81,7 @@ void CLanguageBase::Select(int anchor, int cursor) {
 
 // OFFSET: 0x00ACE3C0
 // FUNCTION: fn_17782
-void CLanguageBase::CopyDisplayText(std::string& output) const {
+void CLanguage::CopyDisplayText(std::string& output) const {
   if (&output != &this->text) {
     output = this->text;
   }
@@ -100,19 +93,19 @@ void CLanguageBase::CopyDisplayText(std::string& output) const {
 
 // OFFSET: 0x00ACE420
 // FUNCTION: fn_17783
-void CLanguageBase::Selection(int& anchor, int& cursor) const {
+void CLanguage::Selection(int& anchor, int& cursor) const {
   anchor = this->anchor;
   cursor = this->cursor;
 }
 
 // OFFSET: 0x00ACDD10
 // FUNCTION: fn_17774
-void __stdcall SubACDD10() {
+void SubACDD10() {
 }
 
 // OFFSET: 0x00ACD5C0
 // FUNCTION: fn_17765
-void CLanguageBase::CopySelection() {
+void CLanguage::CopySelection() {
   const int length = std::abs(this->cursor - this->anchor);
   if (!length || !OpenClipboard(hWnd)) {
     return;
@@ -128,7 +121,7 @@ void CLanguageBase::CopySelection() {
       if (!this->password) {
         std::memcpy(data, this->text.c_str() + begin, end - begin);
       } else {
-        std::memset(data, '*', static_cast<std::uint32_t>(this->text.size()) - static_cast<std::uint32_t>(begin));
+        std::memset(data, '*', this->text.size() - static_cast<std::uint32_t>(begin));
       }
 
       data[std::abs(this->cursor - this->anchor)] = 0;
@@ -141,10 +134,20 @@ void CLanguageBase::CopySelection() {
   CloseClipboard();
 }
 
+// OFFSET: 0x00ACD6A0
+// FUNCTION: fn_52377
+void CLanguage::CutSelection() {
+  this->CopySelection();
+  this->DeleteSelection();
+}
+
 // OFFSET: 0x00ACD540
 // FUNCTION: fn_17764
-void CLanguageBase::Paste() {
-  if (g_windowMgr.macroDetectorEditWnd == g_windowMgr.GetHoverWindow() || g_windowMgr.LookupWindow(WID_NEWMAKECHARWND) || g_windowMgr.LookupWindow(WID_CHANGENAMEWND)) {
+void CLanguage::Paste() {
+  if (
+    g_windowMgr.macroDetectorEditWnd == g_windowMgr.GetHoverWindow() || g_windowMgr.LookupWindow(WID_NEWMAKECHARWND) ||
+    g_windowMgr.LookupWindow(WID_CHANGENAMEWND)
+  ) {
     return;
   }
 
@@ -166,7 +169,7 @@ void CLanguageBase::Paste() {
 
 // OFFSET: 0x00ACD6B0
 // FUNCTION: fn_17766
-void CLanguageBase::MoveBack() {
+void CLanguage::MoveBack() {
   if (this->cursor != 0) {
     if (this->cursor < 0) {
       this->cursor = 0;
@@ -178,7 +181,7 @@ void CLanguageBase::MoveBack() {
 }
 // OFFSET: 0x00ACE440
 // FUNCTION: fn_45441
-void CLanguageBase::SelectionRange(int& begin, int& end) const {
+void CLanguage::SelectionRange(int& begin, int& end) const {
   if (this->anchor < this->cursor) {
     begin = this->anchor;
     end = this->cursor;
@@ -189,14 +192,14 @@ void CLanguageBase::SelectionRange(int& begin, int& end) const {
 }
 // OFFSET: 0x00ACE4B0
 // FUNCTION: fn_17786
-void CLanguageBase::SetPassword(unsigned char value) {
+void CLanguage::SetPassword(unsigned char value) {
   this->password = value;
 }
 // OFFSET: 0x00ACE4C0
 // FUNCTION: fn_17787
-void CLanguageBase::MoveForward() {
+void CLanguage::MoveForward() {
   const unsigned position = static_cast<unsigned>(this->cursor);
-  const unsigned length = static_cast<unsigned>(this->text.size());
+  const unsigned length = this->text.size();
   if (position == length) {
     return;
   }
@@ -208,7 +211,7 @@ void CLanguageBase::MoveForward() {
 }
 // OFFSET: 0x00ACE5E0
 // FUNCTION: fn_17789
-void CLanguageBase::AdvanceCursor(int delta) {
+void CLanguage::AdvanceCursor(int delta) {
   if (static_cast<unsigned>(this->cursor) == this->text.size()) {
     return;
   }
@@ -226,7 +229,7 @@ void CLanguageBase::AdvanceCursor(int delta) {
 
 // OFFSET: 0x00ACE620
 // FUNCTION: fn_17790
-void CLanguageBase::RetreatCursor(int delta) {
+void CLanguage::RetreatCursor(int delta) {
   if (this->cursor == 0) {
     return;
   }
@@ -244,7 +247,7 @@ void CLanguageBase::RetreatCursor(int delta) {
 
 // OFFSET: 0x00ACE660
 // FUNCTION: fn_17791
-void CLanguageBase::Character(unsigned value, LPARAM) {
+void CLanguage::Character(unsigned value, LPARAM) {
   switch (value) {
   case VK_BACK:
     if (!std::abs(this->cursor - this->anchor)) {
@@ -275,7 +278,7 @@ void CLanguageBase::Character(unsigned value, LPARAM) {
 
 // OFFSET: 0x00ACE760
 // FUNCTION: fn_48581
-void CLanguageArabic::Character(unsigned value, LPARAM) {
+void CLanguageARB::Character(unsigned value, LPARAM) {
   switch (value) {
   case VK_BACK:
     if (!std::abs(this->cursor - this->anchor)) {
@@ -305,7 +308,7 @@ void CLanguageArabic::Character(unsigned value, LPARAM) {
 
 // OFFSET: 0x00ACE880
 // FUNCTION: fn_17792
-void CLanguageBase::KeyDown(unsigned key, LPARAM) {
+void CLanguage::KeyDown(unsigned key, LPARAM) {
   if (HIBYTE(GetKeyState(VK_SHIFT))) {
     switch (key) {
     case VK_LEFT:
@@ -324,8 +327,7 @@ void CLanguageBase::KeyDown(unsigned key, LPARAM) {
       this->cursor = 0;
       break;
     case VK_DELETE:
-      this->CopySelection();
-      this->DeleteSelection();
+      this->CutSelection();
       break;
     }
 
@@ -335,8 +337,7 @@ void CLanguageBase::KeyDown(unsigned key, LPARAM) {
   if (HIBYTE(GetKeyState(VK_CONTROL))) {
     switch (key) {
     case 'X':
-      this->CopySelection();
-      this->DeleteSelection();
+      this->CutSelection();
       break;
     case 'C':
       this->CopySelection();
@@ -398,16 +399,93 @@ void CLanguageBase::KeyDown(unsigned key, LPARAM) {
   }
 }
 
+// OFFSET: 0x00ACEBC0
+// FUNCTION: fn_51605
+void CLanguageARB::KeyDown(unsigned key, LPARAM unused) {
+  if (!this->arabicInput) {
+    CLanguage::KeyDown(key, unused);
+    return;
+  }
+
+  if (HIBYTE(GetKeyState(VK_SHIFT))) {
+    switch (key) {
+    case VK_LEFT:
+      this->MoveBack();
+      break;
+    case VK_RIGHT:
+      this->MoveForward();
+      break;
+    case VK_HOME:
+      this->cursor = static_cast<int>(this->text.size());
+      break;
+    case VK_INSERT:
+      this->Paste();
+      break;
+    case VK_END:
+      this->cursor = 0;
+      break;
+    case VK_DELETE:
+      this->CutSelection();
+      break;
+    }
+
+    return;
+  }
+
+  if (HIBYTE(GetKeyState(VK_CONTROL))) {
+    switch (key) {
+    case 'X':
+      this->CutSelection();
+      break;
+    case 'C':
+      this->CopySelection();
+      break;
+    case 'V':
+      this->Paste();
+      break;
+    case 'A':
+      this->anchor = static_cast<int>(this->text.size());
+      this->cursor = 0;
+      if (this->anchor < 0) {
+        this->anchor = 0;
+      }
+      break;
+    }
+
+    return;
+  }
+
+  switch (key) {
+  case VK_DELETE:
+    if (!std::abs(this->cursor - this->anchor)) {
+      this->MoveForward();
+    }
+
+    this->DeleteSelection();
+    break;
+  case VK_LEFT:
+    this->MoveBack();
+    this->anchor = this->cursor;
+    break;
+  case VK_RIGHT:
+    this->MoveForward();
+    this->anchor = this->cursor;
+    break;
+  case VK_HOME:
+    this->cursor = static_cast<int>(this->text.size());
+    this->anchor = this->cursor;
+    break;
+  case VK_END:
+    this->cursor = 0;
+    this->anchor = 0;
+    break;
+  }
+}
+
 // OFFSET: 0x00ACFCE0
 // FUNCTION: fn_17806
 int SubACFCE0() {
   return 0;
-}
-
-// OFFSET: 0x007ECEC0
-// FUNCTION: fn_09804
-UICaptchaPreviewWnd::UICaptchaPreviewWnd() : UIFrameWnd(0), m_image(nullptr), m_imageData(nullptr), m_imageSize(0), m_imageReceived(0) {
-  std::memset(this->m_captchaKey, 0, sizeof(this->m_captchaKey));
 }
 
 // OFFSET: 0x0086C7B0
@@ -431,15 +509,6 @@ UIChatHisBox3::UIChatHisBox3() : UIChatHisBox2(), autoScroll(1), fontHeight(12) 
 UIMemberListBox::UIMemberListBox() : UIChatHisBox2() {
 }
 
-// OFFSET: 0x007ECF50
-// FUNCTION: fn_09805
-UIMacroDetectorWnd::UIMacroDetectorWnd()
-    : UIFrameWnd(0), m_button(nullptr), m_imageData(nullptr), m_imageSize(0), m_imageReceived(0), remainingAttempts(0), totalDuration(0),
-      startTick(0), messageDuration(0), m_lastAnswer(), message(), lastCountdownTick(0), messageTick(3000), m_image(nullptr), m_editCtrl(nullptr) {
-  std::memset(this->m_captchaKey, 0, sizeof(this->m_captchaKey));
-  g_windowMgr.CloseWindow(WID_ESCOPTIONWND);
-  g_windowMgr.CloseWindow(WID_CHOOSEWARPWND);
-}
 // OFFSET: 0x0099A060
 // FUNCTION: fn_13537
 UIRoundBoxTooltipWnd::UIRoundBoxTooltipWnd() : UIFrameWnd(0), viewer(nullptr) {
@@ -447,10 +516,10 @@ UIRoundBoxTooltipWnd::UIRoundBoxTooltipWnd() : UIFrameWnd(0), viewer(nullptr) {
 
 // OFFSET: 0x00ACC7F0
 // FUNCTION: fn_17750
-CLanguageBase::CLanguageBase()
+CLanguage::CLanguage()
     : fakeInput(), candidateList(nullptr), candidateCount(0), pageSize(0), selection(0),
       candidateStorage(), text(), cursor(0), anchor(0), composition(), candidate(),
-      language(static_cast<std::uint16_t>(reinterpret_cast<std::uintptr_t>(GetKeyboardLayout(0)))), underlineStart(0),
+      language(LOWORD(GetKeyboardLayout(0))), underlineStart(0),
       underlineEnd(0), servicePrefix("") {
   this->codePage = g_inlineCharset ? LanguageCodePage(this->language) : g_textCodePage;
   switch (static_cast<std::uint16_t>(GetUserDefaultLangID() & 0x3FF)) {
@@ -483,9 +552,11 @@ CLanguageBase::CLanguageBase()
 
 // OFFSET: 0x00ACCCD0
 // FUNCTION: fn_17751
-CLanguageArabic::CLanguageArabic() : arabicInput(false) {
+CLanguageARB::CLanguageARB() : arabicInput(false) {
 }
 
+// OFFSET: 0x004A4CD0
+// FUNCTION: fn_49181
 // GLOBAL: gl_25168
 LexiconBoundary g_lexiconBoundary;
 
@@ -496,10 +567,10 @@ CLanguageTH::CLanguageTH() : lexiconLoaded(g_lexiconBoundary.InitializeLexicon()
 
 // OFFSET: 0x00ACD140
 // FUNCTION: fn_17755
-CLanguageBase::~CLanguageBase() = default;
+CLanguage::~CLanguage() = default;
 // OFFSET: 0x00ACDD20
 // FUNCTION: fn_17775
-void CLanguageBase::RefreshComposition() {
+void CLanguage::RefreshComposition() {
   HIMC context = ImmGetContext(hWnd);
   if (!context) {
     this->candidate.clear();
@@ -515,3 +586,11 @@ void CLanguageBase::RefreshComposition() {
   *fmt::format_to_n(converted, sizeof(converted) - 1, "{}{}", this->text, this->candidate).out = 0;
   this->SuggestChatCommand(converted);
 }
+
+// OFFSET: 0x00870470
+// FUNCTION: fn_51274
+UIChatHisBox3::~UIChatHisBox3() = default;
+
+// OFFSET: 0x008712C0
+// FUNCTION: fn_51275
+UIMemberListBox::~UIMemberListBox() = default;

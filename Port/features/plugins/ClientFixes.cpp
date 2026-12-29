@@ -52,9 +52,9 @@ void CaravanTetraVortexPillar(CRagEffect& effect, char kind) {
   if (!Get().tetraVortexBlack || kind != 4) {
     return;
   }
-  CEffectPrim* prim = effect.scene.lastPrim;
-  if (prim != nullptr && prim->state.totalTexture == 8) {
-    for (auto& slot : prim->state.slots) {
+  CEffectPrim* prim = effect.lastPrim;
+  if (prim != nullptr && prim->totalTexture == 8) {
+    for (auto& slot : prim->slots) {
       slot.alphaB = 0;
     }
   }

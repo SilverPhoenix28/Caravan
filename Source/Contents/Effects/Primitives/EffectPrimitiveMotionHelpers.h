@@ -1,23 +1,24 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_EFFECTS_PRIMITIVES_EFFECTPRIMITIVEMOTIONHELPERS_H
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_PRIMITIVES_EFFECTPRIMITIVEMOTIONHELPERS_H
 
-#include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/RagEffect.h"
 #include "Contents/Effects/Primitives/EffectPrim.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
-
-#include <cstdlib>
 
 namespace {
   // INLINED
-  inline vector3d operator+(const vector3d& a, const vector3d& b) {
-    return vector3d{a.x + b.x, a.y + b.y, a.z + b.z};
+  inline float Longitude(const CView* view) {
+    return view->camera.yaw;
   }
 
   // INLINED
-  __forceinline int ClampedRandom(int range) {
+  inline float Latitude(const CView* view) {
+    return view->camera.pitch;
+  }
+
+  // INLINED
+  inline int ClampedRandom(int range) {
     const int value = rand() % range;
     return value >= 0 ? value : 0;
   }
@@ -31,36 +32,40 @@ namespace {
   }
 
   // INLINED
-  __forceinline void FaceCamera(EffectPrimitiveSlot* slots) {
+  template <int Site>
+  inline void FaceCamera(EffectPrimitiveSlot* slots) {
     const CView* view = g_modeMgr.GetGameMode()->camera;
-    slots[0].alphaT = static_cast<std::int16_t>(view->camera.yaw);
+    slots[0].alphaT = static_cast<std::int16_t>(Longitude(view));
     slots[0].alphaT = 360 - slots[0].alphaT;
-
-    slots[1].alphaT = static_cast<std::int16_t>(view->camera.pitch);
+    slots[1].alphaT = static_cast<std::int16_t>(Latitude(view));
     slots[1].alphaT = 360 - slots[1].alphaT + 90;
-
     if (slots[1].alphaT >= 360) {
       slots[1].alphaT -= 360;
     }
   }
 
   // INLINED
-  __forceinline void FollowMaster(CEffectPrim& particle) {
-    const CRagEffect* master = particle.state.master;
+  inline void FollowMaster(CEffectPrim& particle) {
+    const CRagEffect* master = particle.master;
     particle.placement.position = master->placement.position;
   }
 
   // INLINED
-  __forceinline int SafeRandom(int range) {
+  inline int SafeRandom(int range) {
     if (range == 0) {
       return 0;
     }
 
-    return ClampedRandom(range);
+    int value = rand() % range;
+    if (value < 0) {
+      value = 0;
+    }
+
+    return value;
   }
 
   // INLINED
-  __forceinline void DriftSlotAngles(EffectPrimitiveSlot& slot, int count, float rise = 1.0f, float fall = 1.0f) {
+  inline void DriftSlotAngles(EffectPrimitiveSlot& slot, int count, float rise = 1.0f, float fall = 1.0f) {
     for (int axis = 0; axis < count * 2; axis += 2) {
       if (slot.height[axis + 1] > slot.height[axis]) {
         slot.height[axis] += rise;
@@ -87,7 +92,7 @@ namespace {
   }
 
   // INLINED
-  __forceinline void RaiseFanHeights(EffectPrimitiveSlot& slot, float step) {
+  inline void RaiseFanHeights(EffectPrimitiveSlot& slot, float step) {
     slot.height[1] += step;
 
     if (slot.height[1] >= 70.0f) {

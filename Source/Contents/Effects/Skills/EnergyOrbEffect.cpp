@@ -5,11 +5,6 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <algorithm>
-#include <cstdlib>
-#include <cstring>
 
 // INLINED
 static void SetIndices(CParticle* particle, int effectId, int row, int column, int group) {
@@ -28,7 +23,7 @@ CEnergyOrbEffect::CEnergyOrbEffect() : CEffect(EF_NONE), count(0), mode(2), part
 // FUNCTION: fn_46241
 // OFFSET: 0x00B50E00
 // FUNCTION: fn_19023
-__forceinline CEnergyOrbEffect::~CEnergyOrbEffect() {
+inline CEnergyOrbEffect::~CEnergyOrbEffect() {
 }
 
 // OFFSET: 0x00B50E80
@@ -79,7 +74,7 @@ void CEnergyOrbEffect::Open() {
 
 // OFFSET: 0x00B51120
 // FUNCTION: fn_46103
-__forceinline void CEnergyOrbEffect::ConfigureParticle(CParticle* particle) {
+inline void CEnergyOrbEffect::ConfigureParticle(CParticle* particle) {
   if (!particle) {
     return;
   }
@@ -127,10 +122,7 @@ bool CEnergyOrbEffect::IsAlive() {
 void CEnergyOrbEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& particlePosition = (*it)->position;
-    particlePosition.x = this->position[0];
-    particlePosition.y = this->position[1];
-    particlePosition.z = this->position[2];
+    (*it)->position = this->positionVector;
     this->UpdateParticle(particle);
     ++particle->elapsedFrames;
   }
@@ -138,7 +130,7 @@ void CEnergyOrbEffect::OnProcess() {
 
 // OFFSET: 0x00B514F0
 // FUNCTION: fn_46104
-__forceinline void CEnergyOrbEffect::UpdateParticle(CParticle* particle) {
+inline void CEnergyOrbEffect::UpdateParticle(CParticle* particle) {
   if (particle) {
     if (particle->elapsedFrames <= 200) {
       ++particle->alpha;
@@ -152,27 +144,27 @@ __forceinline void CEnergyOrbEffect::UpdateParticle(CParticle* particle) {
 
     if (particle->alpha > 0) {
       matrix rotation;
-      std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+      rotation.Identity();
       rotation.MakeXRotation(g_modeMgr.GetGameMode()->camera->camera.pitch / 180.0f * 3.141592f);
       rotation.AppendXRotation(3.141592f);
 
-      const float scale = particle->scale;
-      particle->phaseParameter = static_cast<int>(static_cast<float>(particle->phaseParameter) + particle->animationParameters[0]) % 360;
-      float pulse = scale * 0.1f * g_sinTable[particle->phaseParameter];
+      particle->phaseParameter = static_cast<int>(particle->phaseParameter + particle->animationParameters[0]) % 360;
+      float pulse = particle->scale * 0.1f * g_sinTable[particle->phaseParameter];
       if (this->mode > 1 && particle->columnIndex == 0) {
-        pulse = static_cast<float>(scale * 0.1 + pulse);
+        pulse = static_cast<float>(particle->scale * 0.1 + pulse);
       }
-      const float size = scale + pulse;
       matrix scaling;
-      std::memcpy(scaling.values, g_identityMatrix, sizeof(scaling.values));
-      scaling.SetScale(size, size, size);
+      scaling.Identity();
+      scaling.SetScale(particle->scale + pulse, particle->scale + pulse, particle->scale + pulse);
 
       const float wave = g_sinTable[particle->phaseParameter] * 0.6f;
       const int index = static_cast<int>(particle->angle);
       const float radius = wave + particle->animationParameter;
-      const vector3d offset = {radius * g_cosTable[index], wave * particle->animationParameters[0] + particle->animationParameters[1], radius * g_sinTable[index]};
+      const vector3d offset = {
+        radius * g_cosTable[index], wave * particle->animationParameters[0] + particle->animationParameters[1], radius * g_sinTable[index]
+      };
       matrix translation;
-      std::memcpy(translation.values, g_identityMatrix, sizeof(translation.values));
+      translation.Identity();
       translation.MakeTranslate(offset.x, offset.y, offset.z);
 
       matrix scaled;
@@ -194,7 +186,7 @@ void CEnergyOrbEffect::Render() {
 
 // OFFSET: 0x00B517B0
 // FUNCTION: fn_46105
-__forceinline void CEnergyOrbEffect::RenderParticle(CParticle* particle) {
+inline void CEnergyOrbEffect::RenderParticle(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }

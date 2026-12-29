@@ -1,33 +1,23 @@
 #include "Client/Session/Session.h"
-#include "Contents/Store/MCStoreInfoBackup.h"
 #include "UI/Shop/PriceColor.h"
 #include "UI/Shop/UIMerchantShopMakeWnd.h"
 #include "UI/Buttons/UIBasicButton.h"
 #include "UI/Edit/UIEditCtrl.h"
-#include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/GroupedInteger.h"
-
-#include <cstdlib>
-#include <cstring>
-
-// INLINED
-static __forceinline std::string StoredTitle(const CMCStoreInfoBackup& backup) {
-  return backup.title;
-}
 
 // OFFSET: 0x00970E60
 // FUNCTION: fn_13262
 void UIMerchantShopMakeWnd::Refresh() {
   CMCStoreInfoBackup& backup = g_session.m_storeInfoBackup;
 
-  if (StoredTitle(backup).empty()) {
+  if ([](const CMCStoreInfoBackup& backup) { return backup.title; }(backup).empty()) {
     UIBasicButton* button = this->actionButton;
     button->SetDisabled(0);
     button->Invalidate();
     return;
   }
 
-  this->titleEdit->SetText(StoredTitle(backup).c_str());
+  this->titleEdit->SetText([](const CMCStoreInfoBackup& backup) { return backup.title; }(backup).c_str());
   this->titleEdit->Invalidate();
 
   for (int index = 0; index < this->slotCount; ++index) {
@@ -62,7 +52,7 @@ void UIMerchantShopMakeWnd::Refresh() {
       break;
     }
 
-    const int price = static_cast<int>(item.price);
+    const int price = item.price;
     char value[24] = {};
     _itoa(price, value, 10);
     UIEditCtrl* edit = this->priceEdits[index];
@@ -87,8 +77,8 @@ void UIMerchantShopMakeWnd::Refresh() {
     }
   }
 
-  g_session.RefreshItem1768Window(this->mode != 0, 0);
-  g_session.RefreshItem1750Window(this->mode);
+  g_session.RefreshMerchantShopMakeWindow(this->mode != 0, 0);
+  g_session.RefreshMerchantMirrorItemWindow(this->mode);
   UIBasicButton* button = this->actionButton;
   button->SetDisabled(0);
   button->Invalidate();

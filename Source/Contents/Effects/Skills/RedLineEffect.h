@@ -4,9 +4,6 @@
 #include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectPoint.h"
 
-#include <cstddef>
-#include <vector>
-
 class CParticle;
 
 class CRedLineEffect : public CEffect {
@@ -27,7 +24,6 @@ public:
 
 private:
   void UpdateSegmentVertices(CParticle* particle);
-  void UpdateSegmentVerticesCore(CParticle* particle);
   void UpdateSegment(CParticle* particle);
   void RenderSegment(CParticle* particle);
 };

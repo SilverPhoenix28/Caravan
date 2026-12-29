@@ -2,7 +2,6 @@
 #include "Client/Session/Session.h"
 #include "Contents/Tables/MessageTable.h"
 #include "File/File.h"
-#include "File/ShortcutFilename.h"
 #include "Network/TextEncoding.h"
 #include "Script/LuaInstance.h"
 #include "Resource/MSGSTRINGID.h"
@@ -12,7 +11,8 @@
 #include <io.h>
 
 #if !defined(RODECOMP_PORT)
-template __declspec(noinline) bool std::_Traits_equal<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
+template bool
+std::_Traits_equal<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
 #endif
 
 // OFFSET: 0x005BC230
@@ -26,23 +26,6 @@ void CAccountLinkedUserDataMgr::LoadEmotionHotkeys(Json::Value& data) {
     g_session.m_emotionHotkeys[i] = static_cast<const std::string&>(FromUtf8(values[i].asString(), g_textCodePage));
     g_session.m_savedEmotionHotkeys[i] = static_cast<const std::string&>(FromUtf8(values[i].asString(), g_textCodePage));
   }
-}
-
-// OFFSET: 0x00E24D10
-// FUNCTION: fn_23900
-bool CSession::HasEmotionHotkeyChanges() const {
-  auto saved = this->m_savedEmotionHotkeys.begin();
-  if (saved == this->m_savedEmotionHotkeys.end()) {
-    return true;
-  }
-
-  for (int i = 0; i < 10; ++i) {
-    if (saved[i] != this->m_emotionHotkeys[i]) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 // OFFSET: 0x00E48460

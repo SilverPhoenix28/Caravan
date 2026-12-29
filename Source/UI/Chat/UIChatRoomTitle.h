@@ -3,8 +3,6 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <string>
-
 class UIStaticText;
 
 enum ChatRoomType : int {
@@ -22,6 +20,8 @@ struct ChatRoomTitleInfo {
   /* 0038 */ int memberLimit;
   /* 003C */ int id;
 
+  // OFFSET: 0x008C6DA0
+  // FUNCTION: fn_11922
   ChatRoomTitleInfo() = default;
   // OFFSET: 0x00D03D40
   // FUNCTION: fn_21549
@@ -29,6 +29,9 @@ struct ChatRoomTitleInfo {
   // OFFSET: 0x00D05410
   // FUNCTION: fn_21565
   ChatRoomTitleInfo& operator=(const ChatRoomTitleInfo& other) = default;
+  // OFFSET: 0x00850F80
+  // FUNCTION: fn_10688
+  ~ChatRoomTitleInfo() = default;
 };
 
 class UIChatRoomTitle : public UIWindow {
@@ -37,7 +40,7 @@ class UIChatRoomTitle : public UIWindow {
 
 public:
   UIChatRoomTitle();
-  __declspec(noinline) ~UIChatRoomTitle() override;
+  ~UIChatRoomTitle() override;
   void OnCreate(int width, int height) override;
   void OnLBtnDblClk(int x, int y) override;
   void Paint() override;

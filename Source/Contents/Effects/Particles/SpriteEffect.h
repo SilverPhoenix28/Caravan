@@ -3,9 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-#include <vector>
-
 class CSpriteParticle;
 
 class CSpriteEffect : public CEffect {
@@ -20,6 +17,7 @@ public:
   bool IsAlive() override;
 
   void SetupParticle(CSpriteParticle* particle);
+  void SetScreenOffset(CSpriteParticle* particle, float offsetX, float offsetY);
 
   /* 00CC */ std::vector<CSpriteParticle*> particles;
 };

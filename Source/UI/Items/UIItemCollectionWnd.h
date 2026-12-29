@@ -5,10 +5,7 @@
 #include "UI/Window/UIFrameWnd.h"
 #include "UI/Window/UIResizer.h"
 
-#include <cstdint>
-#include <list>
 #include <map>
-#include <string>
 
 class UIBitmapButton;
 class UIBasicButton;
@@ -24,6 +21,7 @@ public:
   ~UIItemCollectionWnd() override;
   bool MatchesDisplayedItem(const ITEM_INFO& item) const;
   bool MatchesItemCards(const ITEM_INFO& item) const;
+  void HideCloseButton();
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
 
@@ -82,6 +80,7 @@ public:
 class UICombinedCardItemCollectionWnd : public UIItemCollectionWnd {
 public:
   UICombinedCardItemCollectionWnd();
+  ~UICombinedCardItemCollectionWnd() override;
   void OnCreate(int width, int height) override;
   void Move(int x, int y) override;
   void StoreInfo() override;
@@ -95,6 +94,7 @@ class UIItemCollection_ComparisonWnd : public UIItemCollectionWnd {
 public:
   UIItemCollection_ComparisonWnd();
   ~UIItemCollection_ComparisonWnd() override;
+  void MoveBesideItem();
   void OnCreate(int width, int height) override;
   void Move(int x, int y) override;
   void OnLBtnDown(int x, int y) override;
@@ -107,6 +107,7 @@ class UICombinedCardItemCollection_ComparisonWnd : public UIItemCollectionWnd {
 public:
   UICombinedCardItemCollection_ComparisonWnd();
   ~UICombinedCardItemCollection_ComparisonWnd() override;
+  void MoveBesideItem();
   void OnCreate(int width, int height) override;
   void OnLBtnDown(int x, int y) override;
   void OnLBtnUp(int x, int y) override;

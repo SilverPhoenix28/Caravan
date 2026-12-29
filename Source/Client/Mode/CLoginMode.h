@@ -3,10 +3,7 @@
 
 #include "Client/Mode/CMode.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <list>
-#include <string>
 #include <vector>
 
 class UIWindowMgr;
@@ -28,6 +25,18 @@ struct NotifyZoneServer2Packet;
 struct PasswordModePacket;
 struct AcceptEnterPositionPacket;
 struct AcceptLoginPacket;
+struct AcceptEnterNeoUnionPacket;
+struct BlockedCharacterPacket;
+struct CharacterSlotCountsPacket;
+struct IntValuePacket;
+struct LoginErrorCodePacket;
+struct LoginErrorTimePacket;
+struct LoginMessagePacket;
+struct ResultPacket;
+struct SecondPasswordResultPacket;
+struct SecondPasswordStatePacket;
+struct ShortResultPacket;
+struct ShutdownNoticePacket;
 struct ConnectionEndpoint;
 
 enum CharacterRenameResult : int {
@@ -205,7 +214,7 @@ struct CharacterInfo {
   /* 0010 */ std::int64_t jobExp;
   /* 0018 */ std::int32_t jobLevel;
   /* 001C */ std::int32_t bodyState;
-  /* 0020 */ std::int32_t effectState;
+  /* 0020 */ std::int32_t healthState;
   /* 0024 */ std::uint32_t jobFlags;
   /* 0028 */ std::int32_t karma;
   /* 002C */ std::int32_t manner;
@@ -295,12 +304,12 @@ class CLoginMode : public CMode {
 public:
   CLoginMode();
   virtual ~CLoginMode();
-  void SubD97780(int value);
+  void CheckConnectionTimeout(int value);
   void SendKeepalive();
   void SendExecutableDigest();
-  /* 0058 */ int charParams[6];
-  /* 0070 */ int characterParameter7;
-  /* 0074 */ int characterParameter8;
+  void SendPcBangLogin();
+  int ComputeExecutableDigest(unsigned char* digest);
+  /* 0058 */ int charParams[8];
   /* 0078 */ bool makingCharNameFirstByte;
   /* 0079 */ unsigned char makingCharNameTail[0x3F];
   /* 00B8 */ char billingInfo[0x80];
@@ -323,7 +332,7 @@ public:
   /* 6F10 */ std::uint32_t nextKeepaliveTime;
   /* 6F14 */ UIWaitWnd* waitWnd;
   /* 6F18 */ int passwordRetryCount;
-  /* 6F1C */ std::vector<unsigned int> noticeCommands;
+  /* 6F1C */ std::vector<int> noticeCommands;
   /* 6F28 */ int authChallengeId;
   /* 6F2C */ std::vector<LoginStringRecord> padding_6F2C;
   /* 6F38 */ std::vector<LoginStringRecord> accountInfo;
@@ -349,8 +358,8 @@ public:
 
   void SubD8D4F0(int);
   void Hc_Ack_Change_CharName(const char* packet);
-  void SubD90C90(const PasswordModePacket* packet);
-  void SubD911C0(const PasswordModePacket* packet);
+  void ReceiveSecondPasswordLogin2(const PasswordModePacket* packet);
+  void ReceiveSecondPasswordLogin(const PasswordModePacket* packet);
   int GetMaxCharacterSlot();
   void ReceiveCharacterSlots(const CharacterSlotsPacket* packet);
   void ReceiveAcceptEnter(const AcceptEnterPacket* packet);
@@ -371,6 +380,7 @@ public:
   void SubD97EF0(int);
   void SubD97F00(int);
   void OpenAccountRegistration();
+  bool SetSessionFlag(int value);
   void ReceiveLoginErrorDetail(const LoginErrorDetailPacket* packet);
   void ReceiveLoginError(const LoginErrorPacket* packet);
   void ReceiveBillingInfo(const unsigned char* packet);
@@ -384,7 +394,41 @@ public:
   void Zc_Accept_Enter2(const AcceptEnterPositionPacket* packet);
   void ShowLoginError(int code, std::intptr_t argument);
   void ReceiveAcceptLogin(const AcceptLoginPacket* packet, int version);
+  void ReceiveAskGameRoom(const unsigned char* packet);
+  void ReceiveEventResult(const unsigned char* packet);
+  void ReceiveNotifyError(const LoginMessagePacket* packet);
+  void ReceiveShutdownNotify(const ShutdownNoticePacket* packet);
+  void ReceiveAcceptDeleteCharacter();
+  void ReceiveCharacterSlotCounts(const CharacterSlotCountsPacket* packet);
+  void ReceiveAcceptMakeCharacter(const CharacterInfo* info);
+  void ReceiveChangeCharacterSlot(const SecondPasswordStatePacket* packet);
+  void ReceiveChangeCharacterSlot2(const SecondPasswordStatePacket* packet);
+  void ReceiveValidCharacterName(const ShortResultPacket* packet);
+  void ReceiveAvailableSecondPassword(const SecondPasswordResultPacket* packet);
+  void ReceiveBlockedCharacters(const BlockedCharacterPacket* packet);
+  void ReceiveCharacterNotSelected(const AcceptEnterNeoUnionPacket* packet);
+  void ReceiveDeleteSecondPassword(const SecondPasswordResultPacket* packet);
+  void ReceiveEditSecondPassword(const SecondPasswordResultPacket* packet);
+  void ReceiveMakeSecondPassword(const SecondPasswordResultPacket* packet);
+  void ReceiveNotAvailableSecondPassword(const SecondPasswordResultPacket* packet);
+  void ReceiveRefuseDeleteCharacter(const ResultPacket* packet);
+  void ReceiveRefuseEnter(const ResultPacket* packet);
+  void ReceiveRefuseMakeCharacter(const ResultPacket* packet);
+  void ReceiveRefuseSelectCharacter(const ResultPacket* packet);
+  void ReceiveUpdateCharacterInfo(const CharacterInfo* info);
+  void ReceiveTarenRefuseLogin(const ResultPacket* packet);
+  void ReceiveRefuseLogin3(const LoginErrorTimePacket* packet);
+  void ReceiveRefuseLoginEx(const LoginErrorCodePacket* packet);
+  void ReceiveAckEncryption(const unsigned char* packet);
+  void ReceiveExtendInventorySize(const ShortResultPacket* packet);
+  void ReceiveRecoverOverweightPenalty(const IntValuePacket* packet);
+  void ReceiveRefuseZoneEnter(const unsigned char* packet);
   void PollNetworkStatus();
+  void ReportLoginError(int argument, int code);
+  void SetKeycryptErrorInfo(const char* text);
+  int SendKeycryptErrorInfo();
+  void ConnectAccountServer();
+  char* MakeTickText(char* output, int length);
 };
 
 extern int g_charServerAccountIdPending;
@@ -402,6 +446,7 @@ extern int g_isAppActive;
 
 int GetClientType();
 std::string GetMacAddress();
+void SendUdp(const char* host, unsigned short port, const char* data, int size);
 const char* GetUserCountText(unsigned short userCount);
 
 #if defined(_WIN32) && !defined(_WIN64)

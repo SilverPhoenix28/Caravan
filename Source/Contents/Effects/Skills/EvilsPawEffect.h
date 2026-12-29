@@ -2,11 +2,6 @@
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_EVILSPAWEFFECT_H
 
 #include "Contents/Effects/Core/Effect.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <string>
-#include <vector>
 
 class CParticle;
 
@@ -22,7 +17,7 @@ public:
   bool IsAlive() override;
   void ResetParticles() override;
   void AddParticle();
-  __forceinline void InitializeParticle(CParticle* particle);
+  inline void InitializeParticle(CParticle* particle);
   void UpdateParticle(CParticle* particle);
   void RenderParticle(CParticle* particle);
 

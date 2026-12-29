@@ -3,10 +3,9 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <string>
-
 class UIRPImageWnd : public UIWindow {
 public:
+  ~UIRPImageWnd() override;
   UIRPImageWnd(std::string imageName, int imageCount);
   void Paint() override;
 

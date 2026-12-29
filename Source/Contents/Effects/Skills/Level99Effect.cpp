@@ -3,10 +3,6 @@
 
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Contents/Effects/Primitives/EffectPrim.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstring>
 
 // OFFSET: 0x00B6A0A0
 // FUNCTION: fn_19079
@@ -15,7 +11,7 @@ CLevel99Effect::CLevel99Effect() : CEffect(EF_LEVEL99) {
 
 // OFFSET: 0x00B6A150
 // FUNCTION: fn_46121
-__declspec(noinline) CLevel99Effect::~CLevel99Effect() {
+CLevel99Effect::~CLevel99Effect() {
 }
 
 // OFFSET: 0x00B6A250
@@ -42,62 +38,11 @@ void CLevel99Effect::SetParticleTexture(std::string name) {
 }
 
 // INLINED
-static __forceinline void SetIndices(CParticle* particle, int effectId, int column, int row, int group) {
+static inline void SetIndices(CParticle* particle, int effectId, int column, int row, int group) {
   particle->effectId = effectId;
   particle->columnIndex = column;
   particle->rowIndex = row;
   particle->groupIndex = group;
-}
-
-namespace {
-// INLINED
-__forceinline void UpdateRingVerticesInlined(CLevel99Effect* self, CParticle* particle) {
-  if (particle) {
-    const int index = particle->columnIndex;
-    const float radius = g_sinTable[index * 9] * particle->speedParameter;
-    const float baseAngle = particle->angle;
-    const int angle = static_cast<int>(static_cast<int>(particle->angleParameter / g_fireflyGroundOffset) * index + baseAngle) % 360;
-    const int ringTilt = particle->phaseParameter;
-    const float cosine = g_cosTable[angle];
-    const float sine = g_sinTable[angle];
-    const float spread = radius * g_cosTable[ringTilt];
-    const float height = radius * g_sinTable[ringTilt];
-    const float offsetX = spread * cosine;
-    const float offsetZ = spread * sine;
-
-    EffectPoint points[2];
-    const float scale = particle->scale;
-    points[0].x = scale * cosine;
-    points[0].y = 0.0f;
-    points[0].z = scale * sine;
-    points[1].x = points[0].x + offsetX;
-    points[1].y = 0.0f - height;
-    points[1].z = offsetZ + points[0].z;
-
-    particle->vertices[3].y = points[0].y;
-    particle->vertices[1].y = points[1].y;
-    particle->vertices[3].x = points[0].x;
-    particle->vertices[3].z = points[0].z;
-    particle->vertices[1].x = points[1].x;
-    particle->vertices[1].z = points[1].z;
-
-    if (index != 0) {
-      particle->vertices[0].x = self->previousRingPoints[1].x;
-      particle->vertices[0].y = self->previousRingPoints[1].y;
-      particle->vertices[0].z = self->previousRingPoints[1].z;
-      particle->vertices[2].x = self->previousRingPoints[0].x;
-      particle->vertices[2].y = self->previousRingPoints[0].y;
-      particle->vertices[2].z = self->previousRingPoints[0].z;
-    }
-
-    self->previousRingPoints[0].x = points[0].x;
-    self->previousRingPoints[0].y = points[0].y;
-    self->previousRingPoints[0].z = points[0].z;
-    self->previousRingPoints[1].x = points[1].x;
-    self->previousRingPoints[1].y = points[1].y;
-    self->previousRingPoints[1].z = points[1].z;
-  }
-}
 }
 
 // OFFSET: 0x00B6A520
@@ -126,7 +71,7 @@ void CLevel99Effect::AddRings() {
       particle->InitParticleQuad(particle->vertices);
       this->sprites.push_back(particle);
 
-      UpdateRingVerticesInlined(this, particle);
+      this->UpdateRingVertices(particle);
     }
 
     ++row;
@@ -137,7 +82,7 @@ void CLevel99Effect::AddRings() {
 
 // OFFSET: 0x00B6A7E0
 // FUNCTION: fn_46122
-__forceinline void CLevel99Effect::AddSparkles() {
+inline void CLevel99Effect::AddSparkles() {
   for (int index = 0; index < 2; ++index) {
     CParticle* particle = CreateParticle(&this->positionVector, 13);
     if (particle) {
@@ -159,51 +104,50 @@ __forceinline void CLevel99Effect::AddSparkles() {
 // OFFSET: 0x00B6A8C0
 // FUNCTION: fn_46123
 void CLevel99Effect::UpdateRingVertices(CParticle* particle) {
-  if (particle) {
-    const int index = particle->columnIndex;
-    const float radius = g_sinTable[index * 9] * particle->speedParameter;
-    const float baseAngle = particle->angle;
-    const int angle = static_cast<int>(static_cast<int>(particle->angleParameter / g_fireflyGroundOffset) * index + baseAngle) % 360;
-    const int ringTilt = particle->phaseParameter;
-    const float cosine = g_cosTable[angle];
-    const float sine = g_sinTable[angle];
-    const float offsetX = radius * g_cosTable[ringTilt] * cosine;
-    const float height = radius * g_sinTable[ringTilt];
-    const float offsetZ = radius * g_cosTable[ringTilt] * sine;
-
-    EffectPoint points[2];
-    const float scale = particle->scale;
-    points[0].x = scale * cosine;
-    points[0].z = scale * sine;
-    points[1].x = points[0].x + offsetX;
-    points[1].y = 0.0f - height;
-    points[1].z = offsetZ + points[0].z;
-
-    auto& vertices = particle->vertices;
-    vertices[1].x = points[1].x;
-    vertices[1].y = points[1].y;
-    vertices[1].z = points[1].z;
-    vertices[3].x = points[0].x;
-    vertices[3].y = points[0].y;
-    vertices[3].z = points[0].z;
-
-    EffectPoint* previous = this->previousRingPoints;
-    if (index != 0) {
-      vertices[0].x = previous[1].x;
-      vertices[0].y = previous[1].y;
-      vertices[0].z = previous[1].z;
-      vertices[2].x = previous[0].x;
-      vertices[2].y = previous[0].y;
-      vertices[2].z = previous[0].z;
-    }
-
-    previous[0].x = points[0].x;
-    previous[0].y = points[0].y;
-    previous[0].z = points[0].z;
-    previous[1].x = points[1].x;
-    previous[1].y = points[1].y;
-    previous[1].z = points[1].z;
+  if (!particle) {
+    return;
   }
+
+  const int index = particle->columnIndex;
+  const float radius = g_sinTable[index * 9] * particle->speedParameter;
+  const float baseAngle = particle->angle;
+  const int angle = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * index + baseAngle) % 360;
+  const float cosine = g_cosTable[angle];
+  const float sine = g_sinTable[angle];
+  const float spread = radius * g_cosTable[particle->phaseParameter];
+  const float height = radius * g_sinTable[particle->phaseParameter];
+  const float offsetX = spread * cosine;
+  const float offsetZ = spread * sine;
+
+  vector3d points[2];
+  vector3d& inner = points[0];
+  vector3d& outer = points[1];
+  RenderVertex& vertex0 = particle->vertices[0];
+  RenderVertex& vertex1 = particle->vertices[1];
+  RenderVertex& vertex2 = particle->vertices[2];
+  RenderVertex& vertex3 = particle->vertices[3];
+  const vector3d start(cosine * particle->scale, 0.0f, sine * particle->scale);
+  inner = start;
+  outer.x = start.x + offsetX;
+  outer.y = start.y - height;
+  outer.z = start.z + offsetZ;
+  vertex1.x = outer.x;
+  vertex1.y = outer.y;
+  vertex1.z = outer.z;
+  vertex3.x = inner.x;
+  vertex3.y = inner.y;
+  vertex3.z = inner.z;
+  if (index != 0) {
+    vertex0.x = this->previousRingPoints[1].x;
+    vertex0.y = this->previousRingPoints[1].y;
+    vertex0.z = this->previousRingPoints[1].z;
+    vertex2.x = this->previousRingPoints[0].x;
+    vertex2.y = this->previousRingPoints[0].y;
+    vertex2.z = this->previousRingPoints[0].z;
+  }
+
+  this->previousRingPoints[0] = inner;
+  this->previousRingPoints[1] = outer;
 }
 
 // OFFSET: 0x00B6AA60
@@ -233,16 +177,22 @@ bool CLevel99Effect::IsAlive() {
   return this->ActorExists();
 }
 
+// OFFSET: 0x00B6ABC0
+// FUNCTION: fn_52186
+bool CLevel99Effect::IsBaseEffect() const {
+  return this->id == EF_LEVEL99;
+}
+
 // OFFSET: 0x00B6ABD0
 // FUNCTION: fn_46124
-__forceinline void CLevel99Effect::UpdateRing(CParticle* particle) {
+inline void CLevel99Effect::UpdateRing(CParticle* particle) {
   if (particle) {
     float& baseAngle = particle->angle;
-    const float degrees = static_cast<float>(static_cast<int>(static_cast<float>(particle->rowIndex) + baseAngle + 3.0f));
+    const float degrees = static_cast<float>(static_cast<int>(particle->rowIndex + baseAngle + 3.0f));
     baseAngle = degrees;
 
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.MakeYRotation(degrees / 180.0f * 3.141592f);
     particle->transform = rotation;
   }
@@ -254,9 +204,7 @@ void CLevel99Effect::OnProcess() {
   for (auto it = this->sparkles.begin(); it != this->sparkles.end(); ++it) {
     CParticle* particle = *it;
     vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    position = this->positionVector;
 
     this->UpdateSparkle(particle);
     ++particle->elapsedFrames;
@@ -264,10 +212,7 @@ void CLevel99Effect::OnProcess() {
 
   for (auto it = this->sprites.begin(); it != this->sprites.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    (*it)->position = this->positionVector;
 
     this->UpdateRing(particle);
     ++particle->elapsedFrames;
@@ -276,10 +221,10 @@ void CLevel99Effect::OnProcess() {
 
 // OFFSET: 0x00B6AF10
 // FUNCTION: fn_46125
-__forceinline void CLevel99Effect::UpdateSparkle(CParticle* particle) {
+inline void CLevel99Effect::UpdateSparkle(CParticle* particle) {
   if (particle) {
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.MakeZRotation(particle->angle / 180.0f * 3.141592f);
     rotation.AppendXRotation(1.570796f);
 
@@ -290,7 +235,7 @@ __forceinline void CLevel99Effect::UpdateSparkle(CParticle* particle) {
     particle->phaseParameter = phase;
 
     matrix scale;
-    std::memcpy(scale.values, g_identityMatrix, sizeof(scale.values));
+    scale.Identity();
     const float size = (g_sinTable[phase] + 1.0f) * (particle->scale * 0.1f) + particle->scale;
     scale.SetScale(size, size, 1.0f);
 
@@ -302,7 +247,7 @@ __forceinline void CLevel99Effect::UpdateSparkle(CParticle* particle) {
 
 // OFFSET: 0x00B6B060
 // FUNCTION: fn_46126
-__forceinline void CLevel99Effect::RenderRing(CParticle* particle) {
+inline void CLevel99Effect::RenderRing(CParticle* particle) {
   if (particle && particle->columnIndex > 0) {
     const int frame = particle->columnIndex;
     ParticleQuad quad;
@@ -331,7 +276,7 @@ void CLevel99Effect::Render() {
 
 // OFFSET: 0x00B6B1D0
 // FUNCTION: fn_46127
-__forceinline void CLevel99Effect::RenderSparkle(CParticle* particle) {
+inline void CLevel99Effect::RenderSparkle(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }

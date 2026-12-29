@@ -1,41 +1,27 @@
-#include "UI/Window/WindowId.h"
 #include "UI/Events/UIRoulletteWnd.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Input/InputCharset.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
 #include "Contents/Events/RouletteMgr.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/ButtonState.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Buttons/UISpriteButton.h"
-#include "UI/Shop/ItemDrawing.h"
 #include "UI/Text/UIStaticText.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Render/Text/FontCache.h"
-#include "Render/Text/TextContext.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdint>
-#include <cstdio>
 
 // GLOBAL: gl_24881
-int g_effectDetailLevel;
+unsigned int g_effectDetailLevel;
 
 namespace {
 #pragma pack(push, 1)
@@ -317,7 +303,7 @@ void UIRoulletteWnd::OnProcess() {
     this->m_prizeButton->SetState(BUTTON_STATE_PRESSED);
   }
 
-  if (g_modeMgr.currentMode->cursorAction != 2 || g_rouletteMgr->m_spinning == 1) {
+  if (g_modeMgr.currentMode->cursorAction != CURSOR_ACTION_BUTTON || g_rouletteMgr->m_spinning == 1) {
     this->m_startSprite->Move(-100, -100);
     this->m_prizeSprite->Move(-100, -100);
     this->m_stageArrow->Move(-100, -100);
@@ -442,7 +428,7 @@ void UIRoulletteWnd::UpdateButtons() {
 // OFFSET: 0x0080CE40
 // FUNCTION: fn_10094
 int UIRoulletteWnd::CoinType() const {
-  const RouletteMgr* roulette = g_rouletteMgr;
+  const CRoulletteMgr* roulette = g_rouletteMgr;
   int type = 0;
 
   if (roulette->m_resultShown == 1) {

@@ -3,8 +3,6 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-
 enum RequestJoinPartyButtonId : int {
   REQUESTJOIN_BUTTON_ACCEPT = 541,
   REQUESTJOIN_BUTTON_REJECT = 542,
@@ -15,7 +13,6 @@ class UICheckBox;
 class UIStaticText;
 class UIBitmapButton;
 struct PartyJoinRequest;
-
 
 class UIRequestJoinPartyWnd : public UIFrameWnd {
 public:

@@ -1,8 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_MOVEMENT_MOVEMENTROUTEINTERPOLATION_H
 #define RAGNAROK_SOURCE_CONTENTS_MOVEMENT_MOVEMENTROUTEINTERPOLATION_H
 
-#include <cstddef>
-#include <cstdint>
 #include <vector>
 
 struct PathNode {
@@ -41,6 +39,7 @@ struct MovementRouteInterpolation {
   std::uint32_t Segment() const;
   float StartX() const;
   float StartY() const;
+  void Clear();
   void ResetSegment();
   void SetSegment(std::uint32_t segment);
   void SetStartX(float startX);

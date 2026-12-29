@@ -1,16 +1,10 @@
 #include "Contents/Emblems/EmblemDataDownloadAsyncWork.h"
 #include "Contents/Emblems/EmblemDataMgr.h"
-#include "Network/Http/CURLMgr.h"
 #include "Network/Http/CURLPostHander.h"
-#include "Network/TextEncoding.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "Utility/Text/FormatString.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
 
-#include <stdio.h>
-#include <windows.h>
 #include <timeapi.h>
 
 namespace {
@@ -18,19 +12,21 @@ namespace {
 
 }
 
+// OFFSET: 0x004163F0
+// FUNCTION: fn_49153
 // GLOBAL: gl_25609
-const char* g_emblemDataDownloadPoolName = OBFUSCATE_BYTES_TEXT("Emblem_Download", 0x17359BF953C367B3ULL);
+const char* g_emblemDataDownloadPoolName = OBFUSCATE_KEY_TEXT("Emblem_Download", 0x17359BF953C367B3ULL);
 
 // OFFSET: 0x005E9C00
 // FUNCTION: fn_03963
 CEmblemDataDownloadAsyncWork::CEmblemDataDownloadAsyncWork()
     : NAsyncWork(g_emblemDataDownloadPoolName), m_accountId(0), m_guildId(0), m_version(0), m_responseCode(500),
-      m_diagnostic(false, std::string(OBFUSCATE_BYTES_TEXT("unknwon", 0xC52FB5FBB94FF917ULL)), sourceFile, 29) {
+      m_diagnostic(false, std::string(OBFUSCATE_KEY_TEXT("unknwon", 0xC52FB5FBB94FF917ULL)), sourceFile, 29) {
 }
 
 // OFFSET: 0x005E9F00
 // FUNCTION: fn_46404
-__declspec(noinline) CEmblemDataDownloadAsyncWork::~CEmblemDataDownloadAsyncWork() = default;
+CEmblemDataDownloadAsyncWork::~CEmblemDataDownloadAsyncWork() = default;
 
 // OFFSET: 0x005EA350
 // FUNCTION: fn_03966
@@ -40,17 +36,17 @@ void CEmblemDataDownloadAsyncWork::Reset() {
 // OFFSET: 0x005EA0D0
 // FUNCTION: fn_03965
 void CEmblemDataDownloadAsyncWork::Bind(
-  std::string url, std::uint32_t accountId, std::string token, std::string accountName, std::uint32_t guildId, std::uint32_t version
+  std::string url, std::uint32_t accountId, std::string token, std::string worldName, std::uint32_t guildId, std::uint32_t version
 ) {
   this->m_group = timeGetTime();
   this->m_key = 0;
   this->m_url = url;
   this->m_accountId = accountId;
   this->m_token = token;
-  this->m_accountName = accountName;
+  this->m_worldName = worldName;
   this->m_guildId = guildId;
   this->m_version = version;
-  this->m_diagnostic = AsyncDiagnostic(false, std::string(OBFUSCATE_BYTES_TEXT("unknwon", 0x93E7A3A1F587CDC5ULL)), sourceFile, 57);
+  this->m_diagnostic = AsyncDiagnostic(false, std::string(OBFUSCATE_KEY_TEXT("unknwon", 0x93E7A3A1F587CDC5ULL)), sourceFile, 57);
 }
 
 // OFFSET: 0x005EA430
@@ -62,21 +58,21 @@ bool CEmblemDataDownloadAsyncWork::Execute() {
   StringFormat(guild, sizeof(guild), _TRUNCATE, "%lu", this->m_guildId);
   char version[10] = {};
   StringFormat(version, sizeof(version), _TRUNCATE, "%lu", this->m_version);
-  std::string name = CCURLMgr::GetInstance()->ToUtf8(this->m_accountName);
+  std::string name = CCURLMgr::GetInstance()->ToUtf8(this->m_worldName);
 
   CCURLPostHander handler(this->m_url);
-  handler.AddField(OBFUSCATE_BYTES_TEXT("AID", 0x59278F63D79F3DA1ULL), account, 4);
-  handler.AddField(OBFUSCATE_BYTES_TEXT("AuthToken", 0x812BE72BCD5707B7ULL), this->m_token, 4);
-  handler.AddField(OBFUSCATE_BYTES_TEXT("WorldName", 0x3375B1C7DBB5FD55ULL), name, 4);
-  handler.AddField(OBFUSCATE_BYTES_TEXT("GDID", 0x1D6D75EDE7CD311FULL), guild, 4);
-  handler.AddField(OBFUSCATE_BYTES_TEXT("Version", 0xD98F03A52D35636DULL), version, 4);
+  handler.AddField(OBFUSCATE_KEY_TEXT("AID", 0x59278F63D79F3DA1ULL), account, CURLFORM_COPYCONTENTS);
+  handler.AddField(OBFUSCATE_KEY_TEXT("AuthToken", 0x812BE72BCD5707B7ULL), this->m_token, CURLFORM_COPYCONTENTS);
+  handler.AddField(OBFUSCATE_KEY_TEXT("WorldName", 0x3375B1C7DBB5FD55ULL), name, CURLFORM_COPYCONTENTS);
+  handler.AddField(OBFUSCATE_KEY_TEXT("GDID", 0x1D6D75EDE7CD311FULL), guild, CURLFORM_COPYCONTENTS);
+  handler.AddField(OBFUSCATE_KEY_TEXT("Version", 0xD98F03A52D35636DULL), version, CURLFORM_COPYCONTENTS);
 
   if (handler.Perform() == 0) {
     this->m_responseCode = static_cast<int>(handler.ResponseCode());
     this->m_response = handler.Response();
-    this->m_diagnostic = AsyncDiagnostic(true, std::string(OBFUSCATE_BYTES_TEXT("good", 0x0F0F8B6B8F9D19D1ULL)), sourceFile, 96);
+    this->m_diagnostic = AsyncDiagnostic(true, std::string(OBFUSCATE_KEY_TEXT("good", 0x0F0F8B6B8F9D19D1ULL)), sourceFile, 96);
   } else {
-    this->m_diagnostic = AsyncDiagnostic(false, std::string(OBFUSCATE_BYTES_TEXT("fail", 0xD3755DD95F47A909ULL)), sourceFile, 105);
+    this->m_diagnostic = AsyncDiagnostic(false, std::string(OBFUSCATE_KEY_TEXT("fail", 0xD3755DD95F47A909ULL)), sourceFile, 105);
   }
 
   return false;
@@ -88,4 +84,3 @@ void CEmblemDataDownloadAsyncWork::Complete() {
   CEmblemDataMgr* emblems = g_emblemDataMgr;
   emblems->CompleteDownload(this->m_diagnostic, this->m_responseCode, this->m_response, this->m_guildId, this->m_version);
 }
-

@@ -1,4 +1,3 @@
-#include "Render/Renderer.h"
 #include "UI/Dialogs/UIRPImageWnd2.h"
 
 // OFFSET: 0x0094EAF0
@@ -26,3 +25,7 @@ void UIRPImageWnd2::SetImage(std::string imageName, int imageCount) {
 // FUNCTION: fn_12856
 UIRPImageWnd2::UIRPImageWnd2() : UIFrameWnd(1), m_drawImage(0) {
 }
+
+// OFFSET: 0x00947A70
+// FUNCTION: fn_51247
+UIRPImageWnd2::~UIRPImageWnd2() = default;

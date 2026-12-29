@@ -1,13 +1,8 @@
 #include "UI/Party/UIRequestJoinPartyMgr.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIWindow.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
-
-#include <algorithm>
-#include <cstdio>
-#include <new>
 
 // STATIC: 0x01450CEC
 // GLOBAL: gl_24363
@@ -21,7 +16,7 @@ UIRequestJoinPartyMgr::UIRequestJoinPartyMgr() {
 
 // OFFSET: 0x007BB470
 // FUNCTION: fn_09281
-__declspec(noinline) UIRequestJoinPartyMgr::~UIRequestJoinPartyMgr() = default;
+UIRequestJoinPartyMgr::~UIRequestJoinPartyMgr() = default;
 
 // OFFSET: 0x007BBD50
 // FUNCTION: fn_09291
@@ -37,8 +32,7 @@ bool UIRequestJoinPartyMgr::Initialize() {
   }
 
   if (!g_requestJoinPartyMgr->m_enabled) {
-    delete g_requestJoinPartyMgr;
-    g_requestJoinPartyMgr = nullptr;
+    Shutdown();
     return false;
   }
 
@@ -54,9 +48,20 @@ void UIRequestJoinPartyMgr::Shutdown() {
   }
 }
 
+// OFFSET: 0x007BBF90
+// FUNCTION: fn_52365
+bool UIRequestJoinPartyMgr::IsBlocked(std::uint32_t accountId) {
+  for (std::uint32_t blocked : this->m_blocked) {
+    if (accountId == blocked) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // OFFSET: 0x007C00F0
 // FUNCTION: fn_09311
-void UIRequestJoinPartyMgr::Add(std::uint32_t accountId, std::uint32_t characterId, const char* name, std::int16_t job, std::int16_t level) {
+void UIRequestJoinPartyMgr::Add(std::uint32_t accountId, std::uint32_t characterId, const char* name, std::int16_t level, std::int16_t job) {
   if (std::find_if(this->m_blocked.begin(), this->m_blocked.end(), [&](std::uint32_t blocked) { return accountId == blocked; }) != this->m_blocked.end()) {
     return;
   }
@@ -65,8 +70,8 @@ void UIRequestJoinPartyMgr::Add(std::uint32_t accountId, std::uint32_t character
   request.accountId = accountId;
   request.characterId = characterId;
   StringFormat(request.name, sizeof(request.name), _TRUNCATE, "%s", name);
-  request.job = job;
   request.level = level;
+  request.job = job;
 
   if (!g_windowMgr.LookupWindow(WID_REQUESTJOINPARTYWND)) {
     UIWindow* window = g_windowMgr.EnsureWindow(WID_REQUESTJOINPARTYWND);

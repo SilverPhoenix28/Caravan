@@ -203,7 +203,7 @@ if(WIN32)
   # The Windows SDK libraries the original imports from (docs/NOTES.md, survey).
   target_link_libraries(caravan PRIVATE
     user32 gdi32 imm32 advapi32 bcrypt crypt32 ws2_32 winmm shell32 shlwapi
-    ole32 oleaut32 gdiplus iphlpapi version t2embed)
+    ole32 oleaut32 gdiplus iphlpapi netapi32 version t2embed)
   if(MSVC)
     # The client declares the Bink / Miles / Granny APIs __declspec(dllimport);
     # the port defines them locally (Port/stubs, Port/audio, Port/media), so the linker binds the
@@ -278,7 +278,7 @@ if(WIN32)
     "${RODECOMP_PORT_COMPAT_DIR}/windows/WindowImports.cpp")
   target_link_libraries(port_grf_probe PRIVATE
     user32 gdi32 imm32 advapi32 bcrypt crypt32 ws2_32 winmm shell32 shlwapi
-    ole32 oleaut32 gdiplus iphlpapi version t2embed)
+    ole32 oleaut32 gdiplus iphlpapi netapi32 version t2embed)
   if(MSVC)
     target_link_options(port_grf_probe PRIVATE /IGNORE:4217,4286)
   endif()

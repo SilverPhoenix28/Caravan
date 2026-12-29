@@ -7,13 +7,10 @@
 #include "Resource/Audio/WaveResource.h"
 #include "Utility/Math/AffineMatrix.h"
 
-#include <cstdlib>
-#include <cstring>
-#include <new>
 #include <process.h>
 
 extern "C" __declspec(dllimport) unsigned int __stdcall AIL_stream_status(void* stream);
-extern "C" __declspec(dllimport) int __stdcall AIL_3D_room_type(void* provider);
+extern "C" __declspec(dllimport) int __stdcall AIL_3D_room_type(MilesProvider provider);
 extern "C" __declspec(dllimport) void __stdcall AIL_end_sample(void* sample);
 extern "C" __declspec(dllimport) void __stdcall AIL_end_3D_sample(void* sample);
 extern "C" __declspec(dllimport) void __stdcall AIL_close_stream(void* stream);
@@ -21,7 +18,7 @@ extern "C" __declspec(dllimport) void* __stdcall AIL_open_stream(void* driver, c
 extern "C" __declspec(dllimport) void __stdcall AIL_set_stream_volume(void* stream, int volume);
 extern "C" __declspec(dllimport) void __stdcall AIL_set_stream_loop_count(void* stream, int count);
 extern "C" __declspec(dllimport) void __stdcall AIL_start_stream(void* stream);
-extern "C" __declspec(dllimport) void __stdcall AIL_set_3D_room_type(void* provider, int roomType);
+extern "C" __declspec(dllimport) void __stdcall AIL_set_3D_room_type(MilesProvider provider, int roomType);
 extern "C" __declspec(dllimport) unsigned int __stdcall AIL_3D_sample_status(void* sample);
 extern "C" __declspec(dllimport) int __stdcall AIL_set_3D_sample_file(void* sample, const void* data);
 extern "C" __declspec(dllimport) void __stdcall AIL_set_3D_sample_effects_level(void* sample, float level);
@@ -428,15 +425,7 @@ bool CSoundMgr::IsComplete() const {
     return false;
   }
 
-  if (AIL_stream_status(this->secondaryStream) == 2) {
-    return true;
-  }
-
-  if (AIL_stream_status(this->stream) == 2) {
-    return true;
-  }
-
-  return false;
+  return AIL_stream_status(this->secondaryStream) == 2 || AIL_stream_status(this->stream) == 2;
 }
 
 // OFFSET: 0x00639AC0
@@ -703,10 +692,10 @@ void CSoundMgr::SetRoom(int room) {
     return;
   }
 
-  this->roomSupport = AIL_3D_room_type(reinterpret_cast<void*>(this->provider)) != -1;
+  this->roomSupport = AIL_3D_room_type(this->provider) != -1;
 
   if (this->roomSupport) {
-    AIL_set_3D_room_type(reinterpret_cast<void*>(this->provider), room);
+    AIL_set_3D_room_type(this->provider, room);
   }
 }
 

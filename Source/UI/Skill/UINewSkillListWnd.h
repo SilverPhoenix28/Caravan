@@ -2,15 +2,9 @@
 #define RAGNAROK_SOURCE_UI_SKILL_UINEWSKILLLISTWND_H
 
 #include "Contents/Skills/SkillInfo.h"
-#include "UI/Text/ColoredText.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <list>
 #include <optional>
-#include <string>
-#include <utility>
 
 struct SkillListWndInfo;
 class UIBitmapButton;
@@ -29,7 +23,7 @@ struct NewSkillListValue {
 class UINewSkillListWnd : public UIFrameWnd {
 public:
   UINewSkillListWnd();
-  __declspec(noinline) ~UINewSkillListWnd() override;
+  ~UINewSkillListWnd() override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -45,6 +39,7 @@ public:
   CSkillInfo VisibleSkill(int row);
   std::list<CSkillInfo>& SkillList(int tab, bool live);
   bool IsExtraTab(int tab);
+  bool HasLearnedSkill(int id);
   CSkillInfo SkillAt(int index, bool live);
   CSkillInfo FindSkillById(int id, bool live);
   bool CanUseSkill(const CSkillInfo& skill) const;
@@ -56,9 +51,11 @@ public:
   void UpdateScrollBar();
   void LayoutButtons();
   int SkillIndexAt(int x, int y);
+  int LastTab() const;
   int AddedSkillLevel(int id);
   bool HasSkillValue(int id);
   int SkillValueOf(int id);
+  int PlannedSkillLevel(int id);
   void SetSkillValue(int id, int value);
   bool IncreaseSkillLevel(int skillId);
   void DrawCharacter();
@@ -75,7 +72,7 @@ public:
   /* 00F0 */ UIBitmapButton* m_btnSkills[42];
   /* 0198 */ UIBitmapButton* m_btnSkillUps[42];
   /* 0240 */ UIBitmapButton* m_planButtons[2];
-  /* 0248 */ UIResizer* m_btnDetail;
+  /* 0248 */ UIResizer* m_resizer;
   /* 024C */ SkillListWndInfo* m_saved;
   /* 0250 */ int m_selectedSkill;
   /* 0254 */ int m_tab;

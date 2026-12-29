@@ -2,19 +2,13 @@
 #define RAGNAROK_SOURCE_UI_WINDOW_UIWINDOWMGR_H
 
 #include "Contents/UserData/NormalItemSlots.h"
+#include "Render/Renderer.h"
 #include "UI/Layout/SnapRectangle.h"
 #include "UI/Window/WindowId.h"
 
-#include <windows.h>
-#include <cstddef>
-#include <cstdint>
-#include <deque>
-#include <list>
 #include <map>
 #include <set>
-#include <string>
 #include <unordered_set>
-#include <vector>
 
 class UIFrameWnd;
 class CUICollectionSystemWnd;
@@ -227,7 +221,9 @@ struct SavedWindowRectangle {
   /* 000C */ int height;
 };
 
-struct ModalWindowStack : std::deque<UIWindow*> {};
+struct ModalWindowStack : std::deque<UIWindow*> {
+  ~ModalWindowStack();
+};
 
 struct WindowPolicyEntry {
   /* 0000 */ int actions[8];
@@ -250,7 +246,7 @@ enum MouseInputResult : int {
 class UIWindowMgr {
 public:
   int SendNotice(int selector, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d, std::intptr_t e);
-  /* 0004 */ int activeWindowId;
+  /* 0004 */ int modalCloseResponse;
   /* 0008 */ std::map<WindowId, UIWindow*> windows;
   /* 0010 */ int keyCode;
   /* 0014 */ int modifierKey;
@@ -276,71 +272,9 @@ public:
   /* 0060 */ int drawCompass;
   /* 0064 */ int dragAllItems;
   /* 0068 */ int compactCompositionLayout;
-  /* 006C */ int rightToLeftChatEnabled;
-  /* 0070 */ int padding_0070;
-  /* 0074 */ int padding_0074;
-  /* 0078 */ int padding_0078;
-  /* 007C */ int padding_007C;
-  /* 0080 */ int padding_0080;
-  /* 0084 */ int padding_0084;
-  /* 0088 */ int padding_0088;
-  /* 008C */ int padding_008C;
-  /* 0090 */ int padding_0090;
-  /* 0094 */ int padding_0094;
-  /* 0098 */ int padding_0098;
-  /* 009C */ int padding_009C;
-  /* 00A0 */ int padding_00A0;
-  /* 00A4 */ int padding_00A4;
-  /* 00A8 */ int padding_00A8;
-  /* 00AC */ int padding_00AC;
-  /* 00B0 */ int padding_00B0;
-  /* 00B4 */ int padding_00B4;
-  /* 00B8 */ int padding_00B8;
-  /* 00BC */ int padding_00BC;
-  /* 00C0 */ int padding_00C0;
-  /* 00C4 */ int padding_00C4;
-  /* 00C8 */ int padding_00C8;
-  /* 00CC */ int padding_00CC;
-  /* 00D0 */ int padding_00D0;
-  /* 00D4 */ int padding_00D4;
-  /* 00D8 */ int padding_00D8;
-  /* 00DC */ int padding_00DC;
-  /* 00E0 */ int padding_00E0;
-  /* 00E4 */ int padding_00E4;
-  /* 00E8 */ int padding_00E8;
-  /* 00EC */ int padding_00EC;
-  /* 00F0 */ int padding_00F0;
-  /* 00F4 */ int padding_00F4;
-  /* 00F8 */ int padding_00F8;
-  /* 00FC */ int padding_00FC;
-  /* 0100 */ int padding_0100;
-  /* 0104 */ int padding_0104;
-  /* 0108 */ int padding_0108;
-  /* 010C */ int padding_010C;
-  /* 0110 */ int padding_0110;
-  /* 0114 */ int padding_0114;
-  /* 0118 */ int padding_0118;
-  /* 011C */ int padding_011C;
-  /* 0120 */ int padding_0120;
-  /* 0124 */ int padding_0124;
-  /* 0128 */ int padding_0128;
-  /* 012C */ int padding_012C;
-  /* 0130 */ int padding_0130;
-  /* 0134 */ int padding_0134;
-  /* 0138 */ int padding_0138;
-  /* 013C */ int padding_013C;
-  /* 0140 */ int padding_0140;
-  /* 0144 */ int padding_0144;
-  /* 0148 */ int padding_0148;
-  /* 014C */ int padding_014C;
-  /* 0150 */ int padding_0150;
-  /* 0154 */ int padding_0154;
-  /* 0158 */ int padding_0158;
-  /* 015C */ int padding_015C;
-  /* 0160 */ int padding_0160;
-  /* 0164 */ int padding_0164;
-  /* 0168 */ int padding_0168;
-  /* 016C */ int padding_016C;
+  /* 006C */ bool tipOfTheDayEnglish;
+  /* 006D */ char homepageUrl[256];
+  /* 016D */ unsigned char padding_016D[3];
   /* 0170 */ std::set<UIWindow*> persistentWindows;
   /* 0178 */ bool retainedPersistentWindow;
   /* 017C */ std::list<UIWindow*> rendered;
@@ -484,7 +418,7 @@ public:
   /* 03F7 */ unsigned char padding_03F7;
   /* 03F8 */ UIMemorialDunWnd* memorialDunWnd;
   /* 03FC */ UIEquipWnd* otherEquipWnd;
-  /* 0400 */ UIRoMapWnd* modal;
+  /* 0400 */ UIRoMapWnd* roMapWnd;
   /* 0404 */ UIHotKeyWnd* hotkeyWnd;
   /* 0408 */ UIEscOptionWnd* escOptionWnd;
   /* 040C */ UIMerchantShopMakeWnd* buyingShopMakeWnd;
@@ -548,8 +482,8 @@ public:
   /* 0570 */ QuestDisplayInfo questDisplayInfo;
   /* 0574 */ StatusWndInfo statusWndInfo;
   /* 0590 */ EquipWndInfo equipWndInfo;
-  /* 05A8 */ UnusedWndInfoB optionWndInfo;
-  /* 05C0 */ UnusedWndInfoC shortenItemWndInfo;
+  /* 05A8 */ OptionWndInfo optionWndInfo;
+  /* 05C0 */ ShortenItemWndInfo shortenItemWndInfo;
   /* 05D4 */ UnusedWndInfoD unusedWndInfoD;
   /* 05E4 */ SayDialogWndInfo sayDialogWndInfo;
   /* 05F4 */ ChooseWndInfo chooseWndInfo;
@@ -581,21 +515,21 @@ public:
   /* 07F4 */ CombinedCardItemCollectionWndInfo combinedCardItemCollectionWndInfo;
   /* 0804 */ ItemParamChangeDisplayWndInfo itemParamChangeDisplayWndInfo;
   /* 0814 */ PartySettingWndInfo partySettingWndInfo;
-  /* 0824 */ UnusedWndInfoA unusedWndInfoA;
+  /* 0824 */ DetailLevelWndInfo detailLevelWndInfo;
   /* 0834 */ GuildWndInfo guildWndInfo;
   /* 0848 */ WhisperWndInfo m_whisperPlacement;
   /* 0858 */ unsigned char padding_0858[0x14];
-  /* 086C */ WindowPlacement friendOptionWndInfo;
+  /* 086C */ FriendOptionWndInfo friendOptionWndInfo;
   /* 087C */ ItemCompositionWndInfo itemCompositionWndInfo;
   /* 088C */ ItemIdentifyWndInfo itemIdentifyWndInfo;
   /* 089C */ EmotionWndInfo emotionWndInfo;
   /* 08AC */ CashEmotionListWndInfo cashEmotionListWndInfo;
   /* 08BC */ PetInfoWndInfo petInfoWndInfo;
   /* 08CC */ HomunInfoWndInfo homunInfoWndInfo;
-  /* 08DC */ WindowPlacement homunculusSkillWndInfo;
+  /* 08DC */ SkillListWndInfo homunculusSkillWndInfo;
   /* 08EC */ int homunculusSkillWndVisible;
   /* 08F0 */ MerInfoWndInfo merInfoWndInfo;
-  /* 0900 */ WindowPlacement mercenarySkillWndInfo;
+  /* 0900 */ SkillListWndInfo mercenarySkillWndInfo;
   /* 0910 */ int mercenarySkillWndVisible;
   /* 0914 */ SubChatHisWndInfo subChatHisWndInfo[2];
   /* 0934 */ QuickSlotWndInfo quickSlotWndInfo;
@@ -610,9 +544,9 @@ public:
   /* 09C4 */ std::map<HWND, CWebBrowser*> browsers;
   /* 09CC */ CWebBrowser* activeBrowser;
   /* 09D0 */ CWebBrowser* specialBrowser;
-  /* 09D4 */ WindowPlacement entryQueueStandbyWndInfo;
+  /* 09D4 */ GuildHelperWndInfo guildHelperWndInfo;
   /* 09E4 */ std::vector<UIMessageBox*> messageBoxes;
-  /* 09F0 */ WindowPlacement clanInfoManageWndInfo;
+  /* 09F0 */ ClanWndInfo clanInfoManageWndInfo;
   /* 0A00 */ RegisterPartyWndInfo registerPartyWndInfo;
   /* 0A10 */ ApplyForPartyWndInfo applyForPartyWndInfo;
   /* 0A20 */ AdvenPartyBoardWndInfo advenPartyBoardWndInfo;
@@ -621,7 +555,7 @@ public:
   /* 4F154 */ ReplayRECControlWndInfo replayRecControlWndInfo;
   /* 4F164 */ UIReplayRECControlWnd* replayRecordControlWnd;
   /* 4F168 */ UIReplayControlWnd* replayControlWnd;
-  /* 4F16C */ UIMessageBox* replayMessageBoxWnd;
+  /* 4F16C */ UIWindow* replayMessageBoxWnd;
   /* 4F170 */ UISecondCostumeWnd* secondCostumeWnd;
   /* 4F174 */ UINavigationV4Wnd* navigationWnd;
   /* 4F178 */ NavigationWindowInfo navigationWindowInfo;
@@ -635,7 +569,7 @@ public:
   /* 4F1D0 */ UIEditctrlWnd* editCtrlWnd;
   /* 4F1D4 */ UIWindow* keyboardCommandRootWnd;
   /* 4F1D8 */ AchTracingWndInfo achTracingWndInfo;
-  /* 4F1E0 */ int visible_276;
+  /* 4F1E0 */ int roundBoxTooltipVisible;
   /* 4F1E4 */ UIRoundBoxTooltipWnd* roundBoxTooltipWnd;
   /* 4F1E8 */ UICaptchaRegisterWnd* captchaRegisterWnd;
   /* 4F1EC */ UIMacroDetectorWnd* macroDetectorWnd;
@@ -674,16 +608,34 @@ public:
   int WindowPolicy(int action, int id) const;
   void ResetWindows();
   void Shutdown();
+  void PollBrowsers();
+  void DestroyBrowsers();
+  void ClearSavedRectangles();
+  void SaveWindowRectangle(int id);
+  void RecordCloseWindow(int id);
   void ClearMapWindows();
   void SetScreenSize(int width, int height);
   void ArrangeMiniPartyWindows();
-  __declspec(noinline) void AddMiniPartyWindow(UIWindow* window);
+  void AddMiniPartyWindow(UIWindow* window);
   void RearrangeMiniPartyWindows();
   void RebuildMiniPartyWindows();
+  void RetireMiniPartyWindows();
   void RestoreMiniPartyWindows();
-  static int ScaleToViewportWidth(int value);
-  static int CenterOnViewportX(int x);
-  static int CenterOnViewportY(int y);
+  // OFFSET: 0x00AAADF0
+  // FUNCTION: fn_17272
+  static int ScaleToViewportWidth(int value) {
+    return g_renderer->viewport.width * value / 640;
+  }
+  // OFFSET: 0x00AAAE20
+  // FUNCTION: fn_17273
+  static int CenterOnViewportX(int x) {
+    return (g_renderer->viewport.width - 640) / 2 + x;
+  }
+  // OFFSET: 0x00AAAE40
+  // FUNCTION: fn_17274
+  static int CenterOnViewportY(int y) {
+    return (g_renderer->viewport.height - 480) / 2 + y;
+  }
   void ConfirmActiveDialog();
   void SaveVisibleWindowIds();
   void UpdateNavigationList();
@@ -694,6 +646,10 @@ public:
   void ResetUIRectInfo();
   UIWindow* LookupWindow(WindowId id);
   void Promote(UIWindow* window);
+  void SendToBack(UIWindow* window);
+  bool RaiseOverlays();
+  void RaiseCompanion(UIWindow* window);
+  void NotifyAcceptWindow(int id);
   void InvalidateFrames();
   UIWindow* FindRenderedUid(std::uint32_t uid);
   UIWindow* HitTestWindows(int x, int y);
@@ -706,13 +662,19 @@ public:
   UIWindow* EnsureWindow(int id);
   UIWindow* CreateLayoutWindow(int id);
   RECT GetMiniPartyUsableArea();
-  __declspec(noinline) UIWindow* FindSnapExcludedWindow(int cell);
+  UIWindow* FindSnapExcludedWindow(int cell);
+  void BroadcastPageDown();
+  void BroadcastMsg3();
   void Schedule(UIWindow* window);
-  __declspec(noinline) void AddRendered(UIWindow* window);
+  void AddRendered(UIWindow* window);
   void RegisterWindow(UIWindow* window);
   void UnregisterWindow(UIWindow* window);
   void InvalidateRegisteredWindows();
-  void SetChatInputText(const char* text);
+  // OFFSET: 0x008C1ED0
+  // FUNCTION: fn_11818
+  void SetChatInputText(const char* text) {
+    this->chatInputText = text;
+  }
   void Destroy(UIWindow* window);
   void ForgetWindowReferences(UIWindow* removed);
   void DeferDeletion(UIWindow* window);
@@ -723,6 +685,7 @@ public:
   void AddMessageBox(
     const char* text, int type, int defaultAccept, int unused, int timeout, const char* caption, int width, int height, const char* icon, bool track
   );
+  int DoModal(UIWindow* window);
   int RunModal(UIWindow* window);
   int RunEmailAddress();
   void DismissTransient();
@@ -731,10 +694,14 @@ public:
   void ClearPreviousMouseWnd();
   void ClearChatInputText();
   int ProcessMouse();
+  void DeleteDeferredWindows();
   void UpdateFrameWindows();
   CWebBrowser* CreateBrowser(int width, int height);
   CWebBrowser* EnsureSpecialBrowser(int width, int height);
   CWebBrowser* FindBrowser(HWND window);
+  SavedWindowRectangle* FindSavedRectangle(int id);
+  int FirstWindowInHistory();
+  UIWindow* FindNamedWindow(const char* name);
   void RemoveBrowser(HWND window);
   bool CloseWindow(int id);
   void CloseWindowExcept251(int id);
@@ -767,7 +734,7 @@ public:
   void NotifyMemberWindows(const MessengerMember* target);
   int SendMsg(int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4, std::intptr_t argument5);
   bool IsOrderFixed(int id);
-  __declspec(noinline) void RemoveOrder(int id);
+  void RemoveOrder(int id);
   void BringToFront(int id);
   void CloseMiniPartyWindow(int id);
   bool ProcessEnterKey();
@@ -786,21 +753,24 @@ public:
   void HideChatWnd();
   bool DropAt(int x, int y, ModeDragState* drag);
   const char* ChatInputText();
-  void FocusWindow01C8Edit();
+  void FocusChatEdit();
   void SetFocus(UIWindow* value);
   void OnChatWndCreated();
+  void RefreshItemWindows();
   void FocusFirst();
   void FocusLast();
   void FocusNext();
   bool IsLastFocus(UIWindow* value);
+  bool IsBlockedByMacroCheck(const int& id);
   void FocusPrevious();
-  void RefreshFocus(UIWindow* const& excludedRoot);
+  UIWindow* GetPreviousFocus();
   void SetPressedWindowRoot(UIWindow* window);
-  bool IsHoverOnWindow01C8Button();
+  bool IsHoverOnChatEdit();
   void SelectWhisperName(const char* name);
   void AddWhisperName(const char* name);
   int ShowWhisperFrom(const char* name, const char* text, int color, std::uint32_t accountId);
   void RefreshFrameSkins();
+  bool IsDropDownVisible();
   bool IsDropDownChild(const UIWindow* window);
   bool HasMiniPartyMember(std::uint32_t accountId);
   bool IsHoverParentVisible();
@@ -814,7 +784,8 @@ public:
   void DrawCenteredBackground();
   void DrawLoginOverlay();
   void DrawWindows();
-  void RefreshWindow01C8Edits();
+  void DrawOverlays();
+  void ResetHoveredChatEdit();
   void SetBackgroundSurface(CBitmapRes* bitmap);
   void DrawBitmapResource(int x, int y, const CBitmapRes* bitmap);
   void SendFlagEffect(int hotkey);
@@ -828,9 +799,17 @@ public:
   void CycleWindowVisibility(int unused);
   void CycleWindowVisibilityTwice();
   bool ShowWindowById(int id, int visible);
-  bool ShowShortcutWindow(int value);
-  void BroadcastMessage21();
-  bool HasModalWindow();
+  void SendRightPush();
+  // OFFSET: 0x007D5250
+  // FUNCTION: fn_09589
+  bool HasModalWindow() {
+    UIWindow* top = this->modalWindows.empty() ? nullptr : this->modalWindows.back();
+    return top != nullptr;
+  }
+  void SendCancel();
+  void CloseLookedUpWindow(WindowId id);
+  bool IsWindowHotkey();
+  bool IsReplayHotkeyAllowed(int hotkey);
   int TranslateHotkey(int key, int keyData);
   int GetHotkeyBehavior();
   std::vector<unsigned char> SaveReplayWindows();
@@ -839,17 +818,33 @@ public:
   bool ProcessKeyDown(int key, int keyData, int pressed);
   void ShowWaitDBSaveWindow();
   void LoadSkillUseLevelRegistry();
-  __declspec(noinline) void CloseWaitDBSaveWindow();
+  void CloseWaitDBSaveWindow();
+  void ResetWindowStates();
+  void SendEmotion(int index);
   void SendEmotionHotkey(int index);
+  void BroadcastMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4);
+  void ClearBackgroundSurface(int unused);
+  void BroadcastDelete();
+  bool IsFirstFocus(UIWindow* value);
+  bool HasNpcInputWindow();
+  bool OpensWhisperWindow(bool isFriend);
+  bool ProcessDialogCharacter(int character, int unused);
+  void BroadcastToggle(int argument);
+  void BroadcastMouseCheck(int x, int y);
+  bool CancelWindow(WindowId id);
+  bool HasActiveBrowser();
+  bool NotifyHoverParent();
+  bool AddBrowser(HWND window, CWebBrowser* browser);
 };
 
 extern UIWindowMgr g_windowMgr;
-extern volatile int g_renderDiagnosticLine;
-extern const char* volatile g_renderDiagnosticFile;
-extern const int* g_windowCloseValue;
-extern const int* g_savedWindowCloseValue;
 
-void __fastcall RefreshItemWindows(UIWindowMgr* mgr);
+struct RenderDiagnostic {
+  int line;
+  const char* file;
+};
+
+extern RenderDiagnostic g_renderDiagnostic;
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(WindowTextEntry) == 0x1C);
@@ -869,7 +864,7 @@ static_assert(offsetof(UIWindowMgr, modalWindows) == 0x1A4);
 static_assert(offsetof(UIWindowMgr, chatWnd) == 0x1C8);
 static_assert(offsetof(UIWindowMgr, shortCutWnd) == 0x1E8);
 static_assert(offsetof(UIWindowMgr, skillDescribeWnd) == 0x230);
-static_assert(offsetof(UIWindowMgr, modal) == 0x400);
+static_assert(offsetof(UIWindowMgr, roMapWnd) == 0x400);
 static_assert(offsetof(UIWindowMgr, unknown_0484) == 0x484);
 static_assert(offsetof(UIWindowMgr, pendingNoticeLines) == 0x4C4);
 static_assert(offsetof(UIWindowMgr, unknown_04CC) == 0x4CC);

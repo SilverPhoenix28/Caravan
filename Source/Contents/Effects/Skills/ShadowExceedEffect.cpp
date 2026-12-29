@@ -4,32 +4,23 @@
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Contents/Actors/RenderObject.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectActor.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
 #include "Contents/World/World.h"
-#include "Utility/Math/AffineMatrix.h"
 
 #include <algorithm>
-#include <string>
 
 namespace {
 // INLINED
-__forceinline bool IsParticleActive(const CEZ2STRParticle* particle) {
+bool IsParticleActive(const CEZ2STRParticle* particle) {
   if (0.0f == particle->life) {
     return true;
   }
   return particle->life * 60.0f > static_cast<float>(particle->elapsedFrames);
 }
 
-// INLINED
-__forceinline vector3d TransformPoint(const matrix& transform, const vector3d point) {
-  return vector3d{point.x * transform.values[0] + point.y * transform.values[3] + point.z * transform.values[6] + transform.values[9],
-                  point.x * transform.values[1] + point.y * transform.values[4] + point.z * transform.values[7] + transform.values[10],
-                  point.x * transform.values[2] + point.y * transform.values[5] + point.z * transform.values[8] + transform.values[11]};
-}
 }
 
 // OFFSET: 0x00727CF0
@@ -39,7 +30,7 @@ CShadowExceed::CShadowExceed() : CEffect(EF_SHADOW_EXCEED), finishSpawned(0) {
 
 // OFFSET: 0x00727D80
 // FUNCTION: fn_46094
-__declspec(noinline) CShadowExceed::~CShadowExceed() {
+CShadowExceed::~CShadowExceed() {
 }
 
 // OFFSET: 0x00727E60
@@ -52,7 +43,7 @@ void CShadowExceed::Close() {
 
   CRenderObject* actor = FindRenderObject(this->actor);
   if (actor) {
-    while (static_cast<EffectActor*>(actor)->HasId(EF_KAGEMUSYA) == true) {
+    while (static_cast<CAbleToMakeEffect*>(actor)->HasId(EF_KAGEMUSYA) == true) {
       actor->SendMsg(nullptr, AM_DELETE_EFFECT, EF_KAGEMUSYA, 0, 0, 0, 0, 0);
     }
   }
@@ -70,7 +61,7 @@ void CShadowExceed::Open() {
 
   const int animation = actor->render.previousAnimation;
   const int direction = animation % 8;
-  if (static_cast<unsigned int>(direction - 2) <= 3) {
+  if (direction >= 2 && direction <= 5) {
     CEZ2STRParticle* shadow = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(&this->positionVector, 5));
     shadow->Load(std::string("shadow_exceed\\shadow_exceed\\shadow_exceed_b_shadow.str"));
     if (direction == SPRITE_DIR_UP || direction == SPRITE_DIR_UP_RIGHT) {
@@ -130,31 +121,30 @@ void CShadowExceed::OnProcess() {
     this->finishSpawned = 1;
     CRenderObject* actor = FindRenderObject(this->actor);
     if (actor) {
-      while (static_cast<EffectActor*>(actor)->HasId(EF_KAGEMUSYA) == true) {
+      while (static_cast<CAbleToMakeEffect*>(actor)->HasId(EF_KAGEMUSYA) == true) {
         actor->SendMsg(nullptr, AM_DELETE_EFFECT, EF_KAGEMUSYA, 0, 0, 0, 0, 0);
       }
-      static_cast<EffectActor*>(actor)->LaunchEffect(EF_KAGEMUSYA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      static_cast<CAbleToMakeEffect*>(actor)->LaunchEffect(EF_KAGEMUSYA, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
   }
 }
 
 // OFFSET: 0x00729030
 // FUNCTION: fn_46095
-__forceinline void CShadowExceed::UpdateEmitter(CEZ2STRParticle* emitter) {
-  if (!emitter) {
-    return;
+void CShadowExceed::UpdateEmitter(CEZ2STRParticle* emitter) {
+  if (emitter) {
+    const vector3d position = this->positionVector;
+    const matrix& view = g_modeMgr.GetGameMode()->camera->frame.view;
+    vector3d viewPosition;
+    viewPosition.MatrixMult(position, view);
+    const matrix& inverse = g_modeMgr.GetGameMode()->camera->frame.inverse;
+    viewPosition += vector3d(emitter->offsetX, emitter->offsetY, emitter->offsetZ);
+    vector3d& emitterPosition = emitter->position;
+    vector3d worldPosition;
+    worldPosition.MatrixMult(viewPosition, inverse);
+    emitterPosition = worldPosition;
+    emitter->Process(0.0f, 0.0f, 0.0f);
   }
-
-  const vector3d position = this->positionVector;
-  const matrix& view = g_modeMgr.GetGameMode()->camera->frame.view;
-  vector3d viewPos = TransformPoint(view, position);
-  const matrix& inverse = g_modeMgr.GetGameMode()->camera->frame.inverse;
-  viewPos.x += emitter->offsetX;
-  viewPos.y += emitter->offsetY;
-  viewPos.z += emitter->offsetZ;
-  vector3d& emitterPosition = emitter->position;
-  emitterPosition = TransformPoint(inverse, viewPos);
-  emitter->Process(0.0f, 0.0f, 0.0f);
 }
 
 // OFFSET: 0x00729230
@@ -167,7 +157,7 @@ void CShadowExceed::Render() {
 
 // OFFSET: 0x00729310
 // FUNCTION: fn_46096
-__forceinline void CShadowExceed::RenderEmitter(CEZ2STRParticle* emitter) {
+void CShadowExceed::RenderEmitter(CEZ2STRParticle* emitter) {
   if (emitter) {
     emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }

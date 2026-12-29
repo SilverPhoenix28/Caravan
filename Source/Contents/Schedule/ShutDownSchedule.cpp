@@ -3,10 +3,13 @@
 
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Tables/MessageTable.h"
+#include "Contents/Events/ShowRankingScheduler.h"
 #include "UI/Window/UIWindowMgr.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include "Utility/Timestamp.h"
+
+#include <ctime>
+
 // GLOBAL: gl_24854
 double s_shutDownNoticeSeconds[6] = {
   1800.0,
@@ -17,11 +20,24 @@ double s_shutDownNoticeSeconds[6] = {
   60.0,
 };
 
+// OFFSET: 0x00BA8B30
+// FUNCTION: fn_52203
+CShutDownSchedule::CShutDownSchedule(const std::uint64_t& timestamp, const std::int64_t& interval, int scheduleType)
+    : CSchedule(timestamp, interval, scheduleType, ++g_schedulerSerial, 0) {
+  this->noticeIndex = 0;
+}
+
+// OFFSET: 0x00BA8BB0
+// FUNCTION: fn_52713
+CShutDownSchedule::~CShutDownSchedule() {
+  delete this->startTime;
+}
+
 // OFFSET: 0x00BA8CC0
 // FUNCTION: fn_19730
 void CShutDownSchedule::UpdateNotice() {
   while (this->noticeIndex < 6) {
-    const int diff = static_cast<int>(static_cast<double>(this->seconds) - s_shutDownNoticeSeconds[this->noticeIndex]);
+    const int diff = static_cast<int>(this->seconds - s_shutDownNoticeSeconds[this->noticeIndex]);
     if (diff >= 0) {
       this->interval = static_cast<std::int64_t>(diff) * 1000;
       return;
@@ -29,6 +45,22 @@ void CShutDownSchedule::UpdateNotice() {
 
     ++this->noticeIndex;
   }
+}
+
+// OFFSET: 0x00BA8D10
+// FUNCTION: fn_52218
+void CShutDownSchedule::SetStartTime(__time32_t startTime) {
+  this->startTime = new (std::nothrow) Timestamp(startTime);
+  if (this->IsInShutdownHours()) {
+    return;
+  }
+
+  const unsigned short day = this->startTime->Day() + 1;
+  const unsigned short month = this->startTime->Month();
+  const unsigned short year = this->startTime->Year();
+  this->endTime.SetDate(year, month, day, 0);
+  this->seconds = static_cast<int>(_difftime32(this->endTime.seconds, this->startTime->seconds));
+  this->UpdateNotice();
 }
 
 // OFFSET: 0x00BA8DF0

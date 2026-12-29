@@ -3,10 +3,6 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstdlib>
-#include <cstring>
 
 // OFFSET: 0x00701370
 // FUNCTION: fn_46185
@@ -15,7 +11,7 @@ CFortuneKiss::CFortuneKiss() : CEffect(EF_BOTTOM_FORTUNEKISS), angle(0), particl
 
 // OFFSET: 0x00701440
 // FUNCTION: fn_46184
-__declspec(noinline) CFortuneKiss::~CFortuneKiss() {
+CFortuneKiss::~CFortuneKiss() {
 }
 
 // OFFSET: 0x00701520
@@ -30,7 +26,7 @@ void CFortuneKiss::Close() {
 
 // OFFSET: 0x00701650
 // FUNCTION: fn_46256
-__forceinline void CFortuneKiss::InitializeParticle(CParticle* particle) {
+void CFortuneKiss::InitializeParticle(CParticle* particle) {
   if (!particle) {
     return;
   }
@@ -71,7 +67,7 @@ bool CFortuneKiss::IsAlive() {
 
 // OFFSET: 0x00701930
 // FUNCTION: fn_46257
-__forceinline void CFortuneKiss::UpdateParticle(CParticle* particle) {
+void CFortuneKiss::UpdateParticle(CParticle* particle) {
   if (particle) {
     ++this->angle;
     if (this->angle > 360) {
@@ -87,10 +83,10 @@ __forceinline void CFortuneKiss::UpdateParticle(CParticle* particle) {
     width = newWidth;
 
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.AppendXRotation(3.141592f);
     matrix scale;
-    std::memcpy(scale.values, g_identityMatrix, sizeof(scale.values));
+    scale.Identity();
     scale.SetScale(newWidth + 10.0f, 20.0f, 1.0f);
     matrix translate;
     translate.IsIdentity();
@@ -108,10 +104,7 @@ __forceinline void CFortuneKiss::UpdateParticle(CParticle* particle) {
 void CFortuneKiss::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    (*it)->position = this->positionVector;
     this->UpdateParticle(particle);
     ++particle->elapsedFrames;
   }
@@ -119,7 +112,7 @@ void CFortuneKiss::OnProcess() {
 
 // OFFSET: 0x00701B70
 // FUNCTION: fn_46258
-__forceinline void CFortuneKiss::RenderParticle(CParticle* particle) {
+void CFortuneKiss::RenderParticle(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }

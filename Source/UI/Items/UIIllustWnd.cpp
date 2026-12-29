@@ -3,14 +3,12 @@
 #include "Client/Mode/ModeMessage.h"
 #include "UI/Window/UIEnums.h"
 
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Window/UIWindowMgr.h"
 
 // OFFSET: 0x0096C8D0
@@ -160,7 +158,9 @@ int UIIllustWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1,
 
 // OFFSET: 0x0096D010
 // FUNCTION: fn_13191
-int UIMultiIllustWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIMultiIllustWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
     case UM_COMMAND:
       if (argument1 == ID_CLOSE) {
@@ -247,3 +247,11 @@ bool UIIllustWnd::CanHitTest() {
 bool UIMultiIllustWnd::CanHitTest() {
   return this->m_titled != 0 || this->m_closable != 0;
 }
+
+// OFFSET: 0x0096CA10
+// FUNCTION: fn_51265
+UIIllustWnd::~UIIllustWnd() = default;
+
+// OFFSET: 0x0096CA70
+// FUNCTION: fn_51266
+UIMultiIllustWnd::~UIMultiIllustWnd() = default;

@@ -3,11 +3,10 @@
 
 #include "Render/Drawing/SpriteGeometry.h"
 
-#include <cstddef>
 #include <new>
-#include <cstdint>
 
 class CTexture;
+struct IDirect3DDevice7;
 
 struct RenderVertex {
   /* 0000 */ float x;
@@ -27,7 +26,7 @@ struct RenderVertex {
 
 struct RenderTriangleVertex : RenderVertex {
   // INLINED
-  __forceinline RenderTriangleVertex() {
+  RenderTriangleVertex() {
     this->x = 0;
     this->y = 0;
     this->z = 0;
@@ -93,14 +92,13 @@ struct RenderCommand {
   /* 0024 */ std::uint32_t primitiveType;
 
   RenderCommand();
-  // INLINED
-  explicit RenderCommand(int) {
-  }
+  RenderCommand(RenderVertex* vertices, int vertexCount);
   void ApplyDepthAlpha();
   void FreeVertices();
   void AllocateTriangles(std::uint32_t triangleCount);
   void SetPosition(std::uint32_t index, const float* position);
-  void Draw(int unused);
+  void SetPosition(std::uint32_t index, const RenderVertex& vertex);
+  void Draw(IDirect3DDevice7* device);
 };
 
 struct RenderPrimitive : RenderCommand {

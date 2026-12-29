@@ -1,7 +1,5 @@
 #include "UI/Text/UIStaticText_LF.h"
-
-#include <cstdint>
-#include <string>
+#include "UI/Text/UIStaticText.h"
 
 // OFFSET: 0x00947120
 // FUNCTION: fn_45704
@@ -61,3 +59,28 @@ void UIStaticText_LF::SetText(std::string text) {
   this->Resize(this->geometry.width, height);
   this->Invalidate();
 }
+
+// OFFSET: 0x00947C20
+// FUNCTION: fn_51315
+UIStaticText_LF::~UIStaticText_LF() = default;
+
+// OFFSET: 0x00850550
+// FUNCTION: fn_10678
+UIStaticText::UIStaticText() : UIWindow(0) {
+  this->fontHeight = 12;
+  this->fontFamily = 0;
+  this->bold = 0;
+  this->background = 0xFFFF00FFu;
+  static_cast<UIWindow*>(this)->Invalidate();
+
+  this->tooltipEnabled = 0;
+  this->shadow = 0;
+  this->outline = 0;
+  this->red = 0;
+  this->green = 0;
+  this->blue = 0;
+  this->text.clear();
+  this->outlineColor = 0x969696;
+  this->italic = 0;
+}
+

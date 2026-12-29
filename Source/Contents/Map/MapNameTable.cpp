@@ -1,27 +1,15 @@
 #include "Client/Session/Session.h"
 #include "Contents/Map/MapInfoMgr.h"
-#include "File/CommonObject.h"
 #include "File/File.h"
-#include "Render/Renderer.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
-
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <cstdlib>
-#include <string>
-#include <vector>
 
 // OFFSET: 0x00DE8740
 // FUNCTION: fn_23498
 BOOL CSession::LoadMapNameTable() {
   std::vector<char*> tokens;
   CCommonObject& storage = this->m_tableLoader;
-  const bool loaded = storage.LoadTokens(tokens, OBFUSCATE_TEXT("mapNameTable.txt", 0x17FB0F6BFF3BE93FULL), COMMON_OBJECT_TOKENS_HASH);
+  const bool loaded = storage.LoadTokens(tokens, OBFUSCATE_KEY_TEXT("mapNameTable.txt", 0x17FB0F6BFF3BE93FULL), COMMON_OBJECT_TOKENS_HASH);
 
   for (auto token = tokens.begin(); token != tokens.end(); token += 2) {
     CMapInfoMgr* const mapInfoMgr = g_mapInfoMgr;
@@ -50,7 +38,7 @@ BOOL CSession::LoadMapPosTable() {
   std::string name;
   std::vector<std::string> fields;
   std::string token;
-  MapPosEntry bounds = {};
+  MapPosEntry bounds;
   for (; cursor < end; ++cursor) {
     switch (*cursor) {
     case '@':
@@ -78,7 +66,9 @@ BOOL CSession::LoadMapPosTable() {
         const int bottom = std::atoi(fields[3].c_str());
         const int right = std::atoi(fields[2].c_str());
         const int top = std::atoi(fields[1].c_str());
-        const MapPosEntry position = {{std::atoi(fields[0].c_str()), top, right, bottom}, 1};
+        MapPosEntry position;
+        position.rect = {std::atoi(fields[0].c_str()), top, right, bottom};
+        position.valid = 1;
         this->m_mapPosLists[currentId][name] = position;
         this->m_mapPositions[name] = position;
 
@@ -114,8 +104,9 @@ BOOL CSession::LoadMapPosTable() {
   return true;
 }
 
-// INLINED
-static __forceinline void ScaleMapRect(MapPosRect* rect) {
+// OFFSET: 0x00DD7F50
+// FUNCTION: fn_51981
+void CSession::ScaleMapRect(MapPosRect* rect) {
   if (!rect) {
     return;
   }
@@ -133,12 +124,12 @@ static __forceinline void ScaleMapRect(MapPosRect* rect) {
 BOOL CSession::ScaleMapPositions() {
   for (int index = 0; index < this->m_mapPosListCount; ++index) {
     for (std::map<std::string, MapPosEntry>::iterator it = this->m_mapPosLists[index].begin(); it != this->m_mapPosLists[index].end(); ++it) {
-      ScaleMapRect(&it->second.rect);
+      this->ScaleMapRect(&it->second.rect);
     }
   }
 
   for (std::map<int, MapPosEntry>::iterator it = this->m_mapPosBounds.begin(); it != this->m_mapPosBounds.end(); ++it) {
-    ScaleMapRect(&it->second.rect);
+    this->ScaleMapRect(&it->second.rect);
   }
 
   return TRUE;

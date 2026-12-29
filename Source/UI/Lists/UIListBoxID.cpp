@@ -3,6 +3,15 @@
 
 #include "UI/Lists/UIScrollBar.h"
 
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x00672490
+// FUNCTION: fn_49466
+inline std::map<int, IdListLine>::_Mybase::~_Tree() noexcept {
+  this->_Get_scary()->_Erase_head(this->_Getal());
+}
+#endif
+
 // OFFSET: 0x0086CEA0
 // FUNCTION: fn_11038
 UIComboBoxID::UIComboBoxID() {
@@ -11,21 +20,21 @@ UIComboBoxID::UIComboBoxID() {
 
 // OFFSET: 0x00870800
 // FUNCTION: fn_46472
-__declspec(noinline) UIComboBoxID::~UIComboBoxID() = default;
+UIComboBoxID::~UIComboBoxID() = default;
 
 // OFFSET: 0x00871120
 // FUNCTION: fn_11106
 UIListBoxID::~UIListBoxID() {
 }
 
+// OFFSET: 0x00871230
+// FUNCTION: fn_51357
+UIListBoxTitle::~UIListBoxTitle() = default;
+
 // OFFSET: 0x0087B5F0
 // FUNCTION: fn_11244
 void UIComboBoxID::Configure(int x, int y, int width, int height, unsigned char transparent) {
-  this->transparent = transparent;
-  UIWindow::Resize(width, height);
-  this->Move(x, y);
-  this->OnCreate(width, height);
-  this->OnSize(width, height);
+  UIListBoxID::Configure(x, y, width, height, transparent);
 }
 
 // OFFSET: 0x0087B6E0
@@ -36,6 +45,17 @@ void UIListBoxID::Configure(int x, int y, int width, int height, unsigned char t
   this->Move(x, y);
   this->OnCreate(width, height);
   this->OnSize(width, height);
+}
+
+// OFFSET: 0x008806A0
+// FUNCTION: fn_51845
+int UIListBoxID::LineAt(int x, int y) const {
+  if (x < 0 || y < 0 || x >= this->geometry.width || y >= this->geometry.height) {
+    return -1;
+  }
+
+  const int index = this->topLine + y / this->lineHeight;
+  return index >= 0 && static_cast<unsigned>(index) < this->lines.size() ? index : -1;
 }
 
 // OFFSET: 0x00886070

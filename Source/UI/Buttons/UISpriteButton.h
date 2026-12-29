@@ -3,12 +3,10 @@
 
 #include "UI/Buttons/UIButton.h"
 
-#include <string>
-
 class UISpriteButton : public UIButton {
 public:
   UISpriteButton();
-  __declspec(noinline) ~UISpriteButton() override;
+  ~UISpriteButton() override;
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
   void OnLBtnDblClk(int x, int y) override;
@@ -18,7 +16,7 @@ public:
   int FrameHeight(int action, int frame);
   int FrameWidth(int action, int frame);
   void SetActName(const char* name);
-  __declspec(noinline) void SetSprite(const char* name);
+  void SetSprite(const char* name);
   void SetPalette(const char* name);
 
 public:
@@ -41,19 +39,19 @@ class UIHeadsprButton : public UISpriteButton {
 public:
   using UISpriteButton::UISpriteButton;
   UIHeadsprButton();
-  __declspec(noinline) ~UIHeadsprButton() override;
+  ~UIHeadsprButton() override;
   void Paint() override;
 };
 
 class UISpriteButton2 : public UISpriteButton {
 public:
-  __declspec(noinline) UISpriteButton2(UIWindow* target);
+  UISpriteButton2(UIWindow* target);
   ~UISpriteButton2() override;
   void OnLBtnDown(int x, int y) override;
   void OnLBtnDblClk(int x, int y) override;
   void OnMouseMove(int x, int y) override;
   void OnMouseHover(int x, int y) override;
-  void OnWheel(int argument) override;
+  void OnWheel(int delta) override;
   void OnMouseEnter() override;
   void OnMouseLeave() override;
 

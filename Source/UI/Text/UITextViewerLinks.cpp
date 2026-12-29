@@ -1,32 +1,29 @@
-#include "UI/Chat/UINewChatWnd.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Input/InputCharset.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Render/Text/TextContext.h"
 #include "UI/Navigation/NavigationLink.h"
-#include "UI/Text/PixelTextWrapping.h"
 #include "UI/Text/TextMarkup.h"
-#include "UI/Text/TextWrapping.h"
 #include "UI/Lists/UIChatHisBox.h"
 #include "UI/Navigation/UIListBoxNavi.h"
-#include "UI/Lists/UIScrollBar.h"
 #include "UI/Buttons/UITextButton.h"
 #include "UI/Text/UITextViewer.h"
 
-#include <cstdint>
-#include <cstring>
-#include <string>
-#include <vector>
-
+// OFFSET: 0x0047DCF0
+// FUNCTION: fn_48968
 // GLOBAL: gl_24664
 static const std::string g_viewerItemTagBegin = "<ITEM>";
 
+// OFFSET: 0x0047DCC0
+// FUNCTION: fn_48966
 // GLOBAL: gl_24665
 static const std::string g_viewerItemTagEnd = "</ITEM>";
 
+// OFFSET: 0x0047DF10
+// FUNCTION: fn_49132
 // GLOBAL: gl_24666
 static const std::string g_viewerQuestTagBegin = "<QUEST>";
 
+// OFFSET: 0x0047DEE0
+// FUNCTION: fn_49133
 // GLOBAL: gl_24667
 static const std::string g_viewerQuestTagEnd = "</QUEST>";
 
@@ -43,7 +40,7 @@ std::string UINewChatWnd::ConvertChat(const std::string& text) {
 
 // OFFSET: 0x0089C900
 // FUNCTION: fn_11589
-std::pair<int, int> UITextViewer::LinkPosition(unsigned position, unsigned addedLines) {
+std::pair<int, int> UITextViewer::LinkPosition(int position, unsigned addedLines) {
   std::pair<int, int> result;
   result.second = 0;
   result.first = 0;
@@ -53,7 +50,7 @@ std::pair<int, int> UITextViewer::LinkPosition(unsigned position, unsigned added
     const std::string plain = RemoveTextColors(this->lines[index].c_str());
     accumulated += plain.size();
 
-    if (accumulated > static_cast<int>(position)) {
+    if (accumulated > position) {
       result.first = index;
       result.second = this->TextWidth(plain.substr(0, plain.size() - accumulated + position).c_str(), 0, 0, 12, 0, 0) + 2;
       break;
@@ -145,7 +142,7 @@ void UITextViewer::AddNaviLinks(std::string text, unsigned addedLines) {
 
 // OFFSET: 0x00876D50
 // FUNCTION: fn_11207
-void UIChatHisBox::AddLinkRecord(const char* name, std::uint32_t value, const char* detail) {
+void UIChatHisBox::AddLinkRecord(const char* name, unsigned long value, const char* detail) {
   if (this->historyTexts.size() >= static_cast<unsigned int>(this->maxLines)) {
     this->DropOldestRecords();
   }
@@ -193,7 +190,7 @@ void UIListBoxNavi::Clear() {
 // OFFSET: 0x0087A390
 // FUNCTION: fn_11232
 void UIListBoxNavi::ResetLineColors() {
-  for (std::vector<std::uint32_t>::iterator color = this->lineColors.begin(); color != this->lineColors.end(); ++color) {
+  for (std::vector<int>::iterator color = this->lineColors.begin(); color != this->lineColors.end(); ++color) {
     *color = 0;
   }
   this->Invalidate();
@@ -376,28 +373,5 @@ void UITextViewer::AddUrlLinks(std::string text, unsigned addedLines) {
     }
 
     this->SendMsg(nullptr, UM_SCROLLVERT, 0, 0, 0, 0);
-  }
-}
-
-// INLINED
-void UITextViewer::AddLinks(const char* text, unsigned addedLines, int kind) {
-  switch (kind) {
-  case TEXT_LINK_ITEM:
-    this->AddItemLinks(text, addedLines);
-    break;
-  case TEXT_LINK_URL:
-    this->AddUrlLinks(text, addedLines);
-    break;
-  case TEXT_LINK_NAVI:
-    this->AddNaviLinks(text, addedLines);
-    break;
-  case TEXT_LINK_TIP:
-    this->AddTipLinks(text, addedLines);
-    break;
-  case TEXT_LINK_QUEST:
-    this->AddQuestLinks(text, addedLines);
-    break;
-  default:
-    break;
   }
 }

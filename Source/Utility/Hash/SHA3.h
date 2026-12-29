@@ -1,8 +1,6 @@
 #ifndef RAGNAROK_SOURCE_UTILITY_HASH_SHA3_H
 #define RAGNAROK_SOURCE_UTILITY_HASH_SHA3_H
 
-#include <cstddef>
-#include <cstdint>
 #include <string>
 
 struct SHA3 {
@@ -15,6 +13,8 @@ struct SHA3 {
 
   SHA3(int bits);
 
+  std::string operator()(const std::string& text);
+  std::string operator()(const unsigned char* data, unsigned int length);
   void Add(const unsigned char* data, unsigned int length);
   bool GetHash(unsigned char* hash, unsigned int size);
   std::string GetHash();

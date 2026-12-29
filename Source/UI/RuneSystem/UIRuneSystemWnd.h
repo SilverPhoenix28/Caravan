@@ -2,33 +2,10 @@
 #define RAGNAROK_SOURCE_UI_RUNESYSTEM_UIRUNESYSTEMWND_H
 
 #include "Client/Input/InputCharset.h"
-#include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Effects/Core/EffectLists.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Textures/Texture.h"
-#include "Render/Textures/TextureCache.h"
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UIRadioBtn.h"
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Text/UIStaticText.h"
-#include "UI/Window/UIFrameWnd.h"
-#include "UI/Window/UIWindow.h"
-
-#include <algorithm>
-#include <bit>
-#include <cstdlib>
-#include <cstdint>
-#include <format>
-#include <string>
-#include <timeapi.h>
-#include <vector>
 
 enum RuneSystemButtonId : int {
   RUNE_BUTTON_UNEQUIP = 344,
@@ -60,6 +37,7 @@ extern const int g_runeSetSlotY[6];
 class UIRuneSetReWard : public UIBitmapButton {
 public:
   UIRuneSetReWard();
+  ~UIRuneSetReWard() override;
 
   void Paint() override;
   void OnMouseHover(int x, int y) override;
@@ -80,12 +58,13 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 
   /* 007C */ int m_count;
-  /* 0080 */ std::string m_label;
+  /* 0080 */ std::string m_bitmapFormat;
 };
 
 class UIEquipRuneSetWnd : public UIWindow {
 public:
   UIEquipRuneSetWnd();
+  ~UIEquipRuneSetWnd() override;
 
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
@@ -96,8 +75,10 @@ public:
 class UIRuneSystem_tagListWnd : public UIWindow {
 public:
   UIRuneSystem_tagListWnd();
+  ~UIRuneSystem_tagListWnd() override;
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
+  int TagIndexAt(int x) const;
   void OnMouseHover(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 
@@ -119,8 +100,11 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   void DrawScrollBar(bool drawLine);
   void ScrollBy(int delta);
+  void SetScrollPosition(int value);
   void Select(int index);
-  __declspec(noinline) void DrawRuneIcon(int x, int y, const char* name, bool active);
+  void Create(int width, int height);
+  void ResetSelection();
+  void DrawRuneIcon(int x, int y, const char* name, bool active);
 
   /* 00B4 */ int m_itemHeight;
   /* 00B8 */ int m_slotSpacing;
@@ -130,6 +114,7 @@ public:
 class UIRuneList : public UIRuneSetList {
 public:
   UIRuneList();
+  ~UIRuneList() override;
 
   void Paint() override;
   void OnMouseHover(int x, int y) override;
@@ -138,19 +123,16 @@ public:
 class UIDecomlist : public UIRuneSetList {
 public:
   UIDecomlist();
+  ~UIDecomlist() override;
 
   void Paint() override;
   void OnMouseHover(int x, int y) override;
 };
 
 struct RuneSetInfoLine {
-  // INLINED
-  RuneSetInfoLine(std::string value, std::uint32_t lineColor, bool lineBold, int lineX) {
-    this->color = lineColor;
-    this->bold = lineBold;
-    this->text = value;
-    this->x = lineX;
-  }
+  RuneSetInfoLine();
+  RuneSetInfoLine(std::string value, std::uint32_t lineColor, bool lineBold, int lineX);
+  ~RuneSetInfoLine() = default;
 
   /* 0000 */ std::string text;
   /* 0018 */ std::uint32_t color;
@@ -161,17 +143,19 @@ struct RuneSetInfoLine {
 class UIRuneSetinfoList : public UIRuneSetList {
 public:
   UIRuneSetinfoList();
+  ~UIRuneSetinfoList() override;
 
   void Paint() override;
-  __declspec(noinline) void AddLine(std::string text, std::uint32_t color, bool bold);
-  __declspec(noinline) void ClearLines();
+  void AddLine(std::string text, std::uint32_t color, bool bold);
+  void ClearLines();
+  void UpdateScroll();
 
   /* 00C0 */ std::vector<RuneSetInfoLine> m_lines;
 };
 
 class UIGage_Circle : public UIWindow {
 public:
-  __declspec(noinline) UIGage_Circle();
+  UIGage_Circle();
 
   void Paint() override;
 
@@ -186,12 +170,13 @@ public:
 class UIRuneSystem_ActiveWnd : public UIWindow {
 public:
   UIRuneSystem_ActiveWnd();
+  ~UIRuneSystem_ActiveWnd() override;
 
   void Paint() override;
   void OnMouseHover(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
   int HitTestItem(int x, int y);
-  __declspec(noinline) void DrawCount(int x, int y, int count, int total, std::uint32_t color, int fontHeight);
+  void DrawCount(int x, int y, int count, int total, std::uint32_t color, int fontHeight);
 
   /* 007C */ int m_columns;
   /* 0080 */ int m_rows;
@@ -200,12 +185,15 @@ public:
 
 class UIRuneSystem_DecomItemWnd : public UIRuneSystem_ActiveWnd {
 public:
+  UIRuneSystem_DecomItemWnd();
+  ~UIRuneSystem_DecomItemWnd() override;
   void Paint() override;
 };
 
 class UIRuneSystem_Decom_RadioBtn : public UIRadioBtn {
 public:
   UIRuneSystem_Decom_RadioBtn();
+  ~UIRuneSystem_Decom_RadioBtn() override;
 
   void Paint() override;
 
@@ -228,6 +216,7 @@ public:
 class UIRuneSet_Info : public UIWindow {
 public:
   UIRuneSet_Info();
+  ~UIRuneSet_Info() override;
 
   void OnCreate(int width, int height) override;
   void OnProcess() override;
@@ -235,9 +224,11 @@ public:
   void OnLBtnDblClk(int x, int y) override;
   void OnMouseHover(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
-  __declspec(noinline) void UpdateRewards();
-  __declspec(noinline) void Refresh();
-  __declspec(noinline) void RefreshDescription();
+  void UpdateRewards();
+  void Refresh();
+  void RefreshDescription();
+  int SlotAt(int x, int y) const;
+  void SetRuneSet(RuneSetData* runeSet);
 
   /* 007C */ RuneSetData* m_runeSet;
   /* 0080 */ UIRuneSystem_ActiveWnd* m_activeWnd;
@@ -256,11 +247,13 @@ public:
 class UIRune_Info : public UIWindow {
 public:
   UIRune_Info();
+  ~UIRune_Info() override;
 
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
-  __declspec(noinline) void UpdateActivation();
+  void UpdateActivation();
+  void SetRune(RuneData* rune);
 
   /* 007C */ RuneData* m_rune;
   /* 0080 */ UIRuneSystem_ActiveWnd* m_activeWnd;
@@ -270,16 +263,17 @@ public:
 class UIRune_Decom : public UIWindow {
 public:
   UIRune_Decom();
+  ~UIRune_Decom() override;
 
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnMouseHover(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
-  __declspec(noinline) void Reset();
+  void Reset();
   int HitTestItem(int x, int y);
   void SelectDecomType(unsigned int type);
-  __declspec(noinline) void SetItem(int itemId);
+  void SetItem(int itemId);
 
   /* 007C */ std::string m_itemName;
   /* 0094 */ std::string m_itemImagePath;
@@ -293,8 +287,11 @@ public:
 
 class UIRune_ViewInfo : public UIWindow {
 public:
+  UIRune_ViewInfo();
+  ~UIRune_ViewInfo() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
+  void UpdateGauge();
 
   /* 007C */ UIGage_Circle* m_gauge;
 };
@@ -328,6 +325,7 @@ struct RuneDecomResultPacket {
 class UIRuneSystem_DecomResultWnd : public UIFrameWnd {
 public:
   UIRuneSystem_DecomResultWnd();
+  ~UIRuneSystem_DecomResultWnd() override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
 
@@ -339,12 +337,16 @@ public:
 class UIRuneSystemWnd : public UIFrameWnd {
 public:
   UIRuneSystemWnd();
+  ~UIRuneSystemWnd() override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
-  __declspec(noinline) void SelectTab();
+  void SelectTab();
+  void PlayRewardEffect(int index);
+  void SetNextTick(std::int64_t delay);
+  bool AcquireNextTick(std::int64_t delay);
 
   /* 00B4 */ int padding_00B4;
   /* 00B8 */ std::int64_t m_nextTick;

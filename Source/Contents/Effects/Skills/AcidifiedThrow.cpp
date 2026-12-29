@@ -1,23 +1,19 @@
 #include "Contents/Effects/Skills/AcidifiedThrow.h"
+#include "Contents/Effects/Skills/ThrowEffects.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Contents/Actors/RenderObject.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Contents/World/World.h"
-#include "Render/Projection/RenderProjection.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cmath>
 
 namespace {
 // INLINED
-__forceinline bool IsParticleActive(const CEZ2STRParticle* particle) {
+bool IsParticleActive(const CEZ2STRParticle* particle) {
   if (0.0f == particle->life) {
     return true;
   }
@@ -26,59 +22,29 @@ __forceinline bool IsParticleActive(const CEZ2STRParticle* particle) {
 }
 
 // INLINED
-static vector3d TransformToView(const matrix& view, const vector3d& point) {
+static vector3d TransformPoint(const matrix& m, const vector3d& p) {
   vector3d result;
-  result.x = point.x * view.values[0];
-  result.x += point.y * view.values[3];
-  result.x += point.z * view.values[6];
-  result.x += view.values[9];
-  result.y = point.y * view.values[4];
-  result.y += point.x * view.values[1];
-  result.y += point.z * view.values[7];
-  result.y += view.values[10];
-  result.z = point.y * view.values[5];
-  result.z += point.x * view.values[2];
-  result.z += point.z * view.values[8];
-  result.z += view.values[11];
-  return result;
-}
-
-// INLINED
-static vector3d TransformToWorld(const matrix& inverse, const vector3d& point) {
-  vector3d result;
-  result.x = point.y * inverse.values[3];
-  result.x += point.x * inverse.values[0];
-  result.x += point.z * inverse.values[6];
-  result.x += inverse.values[9];
-  result.y = point.x * inverse.values[1];
-  result.y += point.y * inverse.values[4];
-  result.y += point.z * inverse.values[7];
-  result.y += inverse.values[10];
-  result.z = point.x * inverse.values[2];
-  result.z += point.y * inverse.values[5];
-  result.z += point.z * inverse.values[8];
-  result.z += inverse.values[11];
+  result.x = p.x * m.values[0] + p.y * m.values[3] + p.z * m.values[6] + m.values[9];
+  result.y = p.x * m.values[1] + p.y * m.values[4] + p.z * m.values[7] + m.values[10];
+  result.z = p.x * m.values[2] + p.y * m.values[5] + p.z * m.values[8] + m.values[11];
   return result;
 }
 
 // OFFSET: 0x006F3540
 // FUNCTION: fn_06821
 CAcidifiedThrow::CAcidifiedThrow() : CEffect(EF_NONE) {
-  this->impactPosition.x = 0.0f;
-  this->impactPosition.y = 0.0f;
-  this->impactPosition.z = 0.0f;
 }
 
 // OFFSET: 0x006F35C0
 // FUNCTION: fn_46014
-__declspec(noinline) CAcidifiedThrow::~CAcidifiedThrow() {
+CAcidifiedThrow::~CAcidifiedThrow() {
 }
 
 // OFFSET: 0x006F3680
 // FUNCTION: fn_46015
 vector3d CAcidifiedThrow::PointOnCurve(vector3d start, vector3d control, vector3d end, float t) {
   const float oneMinusT = 1.0f - t;
-  const vector3d first = start * static_cast<float>(std::pow(static_cast<double>(oneMinusT), 2.0));
+  const vector3d first = start * static_cast<float>(std::pow(static_cast<double>(1.0f - t), 2.0));
   const vector3d third = end * static_cast<float>(std::pow(static_cast<double>(t), 2.0));
   const vector3d second = control * ((t + t) * oneMinusT);
   return vector3d{second.x + third.x + first.x, second.y + third.y + first.y, second.z + third.z + first.z};
@@ -177,7 +143,7 @@ void CAcidifiedThrow::OnProcess() {
     const vector3d actorPos = actor->placement.position;
     const matrix& view = g_modeMgr.GetGameMode()->camera->frame.view;
 
-    vector3d actorView = TransformToView(view, actorPos);
+    vector3d actorView = TransformPoint(view, actorPos);
     float targetViewX = this->impactPosition.y * view.values[3];
     targetViewX += this->impactPosition.x * view.values[0];
     targetViewX += this->impactPosition.z * view.values[6];
@@ -190,24 +156,22 @@ void CAcidifiedThrow::OnProcess() {
       rotation.MakeYRotation(2.0943947f);
     }
 
-    actorView.y -= g_projectionDepthOffset;
+    actorView.y -= 10.0f;
 
     const matrix& inverse = g_modeMgr.GetGameMode()->camera->frame.inverse;
-    const vector3d world = TransformToWorld(inverse, actorView);
+    const vector3d world = TransformPoint(inverse, actorView);
 
-    this->trajectoryTime -= 0.07f;
+    float& time = this->trajectoryTime;
+    time -= 0.07f;
 
     const vector3d delta{this->impactPosition.x - world.x, this->impactPosition.y - world.y, this->impactPosition.z - world.z};
-    float distSq = delta.x * delta.x;
-    distSq += delta.y * delta.y;
+    float distSq = delta.y * delta.y;
+    distSq += delta.x * delta.x;
     distSq += delta.z * delta.z;
     const float length = SquareRoot(distSq);
     const float inverseDist = 1.0f / SquareRoot(distSq);
     const vector3d offset{delta.x * inverseDist * length, delta.y * inverseDist * length, delta.z * inverseDist * length};
-    const vector3d rotated{
-        offset.x * rotation.values[0] + offset.y * rotation.values[3] + offset.z * rotation.values[6] + rotation.values[9],
-        offset.x * rotation.values[1] + offset.y * rotation.values[4] + offset.z * rotation.values[7] + rotation.values[10],
-        offset.x * rotation.values[2] + offset.y * rotation.values[5] + offset.z * rotation.values[8] + rotation.values[11]};
+    const vector3d rotated = TransformPoint(rotation, offset);
     const vector3d control{this->impactPosition.x + rotated.x, this->impactPosition.y + rotated.y, this->impactPosition.z + rotated.z};
 
     this->projectileEmitter->position = this->PointOnCurve(this->impactPosition, control, world, this->trajectoryTime);
@@ -248,12 +212,12 @@ void CAcidifiedThrow::OnProcess() {
   __int64 activeCount = 0;
   for (__int64 i = 0; i < 3; ++i) {
     if (this->impactEmitters[i]) {
-      if (!IsParticleActive(this->impactEmitters[i])) {
+      if (IsParticleActive(this->impactEmitters[i]) != true) {
         FreeParticle(this->impactEmitters[i]);
         this->impactEmitters[i] = nullptr;
       } else {
         vector3d position = this->impactPosition;
-        position.x -= g_projectionDepthNumerator;
+        position.x -= 1.0f;
         position.y -= 14.0f;
         this->impactEmitters[i]->position = position;
         this->impactEmitters[i]->Process(0.0f, 0.0f, 0.0f);
@@ -280,4 +244,21 @@ void CAcidifiedThrow::Render() {
       this->impactEmitters[i]->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
     }
   }
+}
+
+// OFFSET: 0x00B7D810
+// FUNCTION: fn_19233
+void CThrowItemEffect::InitSpinParticle(CParticle* particle) {
+  this->effectLifetime = 200;
+  this->arcHeight = 1.0f;
+  particle->scale = 2.0f;
+  particle->SetColor(255, 200, 255);
+  particle->angle = 330.0f;
+  particle->speedParameter = 3.0f;
+  particle->alpha = 255;
+  const vector3d offset = {this->positionVector.x, this->positionVector.y - 8.0f, this->positionVector.z};
+  particle->offsetX = offset.x;
+  particle->offsetY = offset.y;
+  particle->offsetZ = offset.z;
+  particle->destinationBlend = 6;
 }

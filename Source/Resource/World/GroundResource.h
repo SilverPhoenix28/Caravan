@@ -4,9 +4,6 @@
 #include "File/File.h"
 #include "Resource/Resource.h"
 
-#include <cstdint>
-#include <vector>
-
 class CTexture;
 
 struct GroundCellRecord {
@@ -32,6 +29,12 @@ struct GroundWaterParameters {
 };
 
 struct GroundWater {
+  // INLINED
+  GroundWater() {}
+  // INLINED
+  GroundWater(const GroundWaterParameters& parameters, int frame, float phase, CTexture* texture)
+    : parameters(parameters), frame(frame), phase(phase), texture(texture) {}
+
   /* 0000 */ GroundWaterParameters parameters;
   /* 0018 */ int frame;
   /* 001C */ float phase;
@@ -69,7 +72,7 @@ public:
   CGndRes* Create() override;
   bool Load(const char* name) override;
   void Unload() override;
-  void Lightmap(int index, unsigned char* output) const;
+  void Lightmap(int index, GroundLightmapInfo* info) const;
 
   /* 0110 */ int loaded;
   /* 0114 */ unsigned char major;

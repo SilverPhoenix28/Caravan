@@ -1,12 +1,10 @@
 #include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Render/DX7/DeviceOwnerDX7.h"
-#include "Render/Primitives/RenderPrimitive.h"
 #include "Render/DX7/SurfaceDX7.h"
 #include "Render/DX7/TextureDX7.h"
 #include "Render/Projection/ScreenGeometry.h"
 
-#include <bit>
-#include <cstring>
+#include <cmath>
 
 // OFFSET: 0x0054A740
 // FUNCTION: fn_45916
@@ -55,18 +53,21 @@ bool DeviceOwnerDX7::CalibrateTextureCoordinates() {
     }
 
     for (j = 0; j < columns * rows; ++j) {
-      if (static_cast<int>(i + j) > 0xFFFF) {
+      const int sampleIndex = static_cast<int>(i + j);
+      if (sampleIndex > 0xFFFF) {
         break;
       }
 
       int x = static_cast<int>(j % columns) * 4;
       int y = static_cast<int>(j / columns) * 4;
-      float tu = static_cast<float>(static_cast<int>(i + j) % 256) * 0.00390625f;
-      float tv = static_cast<float>(static_cast<int>(i + j) / 256) * 0.00390625f;
+      float tu = static_cast<float>(sampleIndex % 256) * 0.00390625f;
+      float tv = static_cast<float>(sampleIndex / 256) * 0.00390625f;
       ScreenPoint xy[2] = {ScreenPoint(static_cast<float>(x), static_cast<float>(y)), ScreenPoint(static_cast<float>(x + 4), static_cast<float>(y + 4))};
+      const float textureWidth = static_cast<float>(texture.TextureWidth());
+      const float textureHeight = static_cast<float>(texture.TextureHeight());
       ScreenPoint uv[2] = {
-        ScreenPoint((tu + 0.0f) / texture.TextureWidth(), (tv + 0.0f) / texture.TextureHeight()),
-        ScreenPoint((tu + g_effectIconRadius) / texture.TextureWidth(), (tv + g_effectIconRadius) / texture.TextureHeight())};
+        ScreenPoint((tu + 0.0f) / textureWidth, (tv + 0.0f) / textureHeight),
+        ScreenPoint((tu + 4.0f) / textureWidth, (tv + 4.0f) / textureHeight)};
       RenderVertex vertices[4] = {
         {xy[0].x, xy[0].y, 0.00001f, 0.99999f, 0xFFFFFFFF, 0xFFFFFFFF, uv[0].x, uv[0].y},
         {xy[0].x, xy[1].y, 0.00001f, 0.99999f, 0xFFFFFFFF, 0xFFFFFFFF, uv[0].x, uv[1].y},
@@ -91,14 +92,14 @@ bool DeviceOwnerDX7::CalibrateTextureCoordinates() {
         break;
       }
 
-      int dark = 0;
       int bright = 0;
-      const int left = static_cast<int>(j % columns) * 4;
-      const int top = static_cast<int>(j / columns) * 4;
+      int dark = 0;
+      const int column = static_cast<int>(j % columns);
+      const int row = static_cast<int>(j / columns);
 
       for (int k = 0; k < 16; ++k) {
-        int x = left + k % 4;
-        int y = top + k / 4;
+        int x = column * 4 + k % 4;
+        int y = row * 4 + k / 4;
         DWORD pixel;
         if (pixelBytes == 2) {
           pixel = *reinterpret_cast<WORD*>(static_cast<BYTE*>(locked.lpSurface) + y * locked.lPitch + x * pixelBytes);
@@ -106,15 +107,10 @@ bool DeviceOwnerDX7::CalibrateTextureCoordinates() {
           pixel = *reinterpret_cast<DWORD*>(static_cast<BYTE*>(locked.lpSurface) + y * locked.lPitch + x * pixelBytes);
         }
 
-        const WORD sample = static_cast<WORD>(pixel);
-        const DWORD green = this->UnpackGreen(sample);
-        const DWORD blue = this->UnpackBlue(sample);
-        const DWORD greenBlue = green + blue;
-        const DWORD red = this->UnpackRed(sample);
-        if (pattern[k]) {
-          bright += greenBlue + red;
+        if (pattern[k] != 0) {
+          bright += this->UnpackRed(pixel) + this->UnpackGreen(pixel) + this->UnpackBlue(pixel);
         } else {
-          dark += greenBlue + red;
+          dark += this->UnpackRed(pixel) + this->UnpackGreen(pixel) + this->UnpackBlue(pixel);
         }
       }
 
@@ -137,3 +133,28 @@ bool DeviceOwnerDX7::CalibrateTextureCoordinates() {
   this->device->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
   return true;
 }
+
+// OFFSET: 0x00548C30
+// FUNCTION: fn_01863
+HRESULT PerspectiveMatrixDX7(D3DMATRIX& matrix, float fov, float aspect, float nearPlane, float farPlane) {
+  if (std::fabs(farPlane - nearPlane) < 0.01f) {
+    return E_INVALIDARG;
+  }
+  if (std::fabs(ClientSin(fov / 2)) < 0.01f) {
+    return E_INVALIDARG;
+  }
+
+  const float width = aspect * (ClientCos(fov / 2) / ClientSin(fov / 2));
+  const float height = 1.0f * (ClientCos(fov / 2) / ClientSin(fov / 2));
+  const float depth = farPlane / (farPlane - nearPlane);
+
+  ZeroMemory(&matrix, sizeof(D3DMATRIX));
+  matrix._11 = width;
+  matrix._22 = height;
+  matrix._33 = depth;
+  matrix._34 = 1.0f;
+  matrix._43 = -depth * nearPlane;
+
+  return S_OK;
+}
+

@@ -3,18 +3,14 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <functional>
-
-extern float g_gageThreshold;
 
 class UIGage : public UIWindow {
 public:
   UIGage();
   ~UIGage() override;
   bool CanHitTest() override;
-  __declspec(noinline) void SetColor(std::uint32_t color);
+  void SetColor(std::uint32_t color);
 
   /* 007C */ std::uint32_t colors[8];
 };
@@ -24,7 +20,7 @@ public:
   UIPcGage();
   ~UIPcGage() override;
   void Paint() override;
-  __declspec(noinline) void SetValues(int current, int maximum);
+  void SetValues(int current, int maximum);
   void SetLimits(int first, int second);
 
   /* 009C */ int displayMode;
@@ -36,6 +32,9 @@ public:
 
 class UIRechargeGage : public UIGage {
 public:
+  // INLINED
+  ~UIRechargeGage() override {
+  }
   UIRechargeGage();
   void Paint() override;
   void SetValues(int current, int maximum);
@@ -46,9 +45,14 @@ public:
 
 class UIPlayerGage : public UIGage {
 public:
+  // OFFSET: 0x008715A0
+  // FUNCTION: fn_11107
+  ~UIPlayerGage() override {
+  }
   UIPlayerGage();
   bool NeedsFrameRefresh() override;
   void Paint() override;
+  void SetWarningColor(std::uint32_t color);
   void SetFirstValues(std::function<std::int64_t()> current, std::function<std::int64_t()> maximum);
   void SetSecondValues(std::function<std::int64_t()> current, std::function<std::int64_t()> maximum);
   void SetThirdValues(std::function<std::int64_t()> current, std::function<std::int64_t()> maximum);
@@ -68,6 +72,7 @@ public:
 class UIMonsterGage : public UIPcGage {
 public:
   UIMonsterGage();
+  ~UIMonsterGage() override;
   void Paint() override;
   void SetMode(int mode);
 

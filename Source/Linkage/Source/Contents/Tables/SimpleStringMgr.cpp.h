@@ -1,11 +1,38 @@
+#include "Contents/Guild/GuildInfo.h"
+#include "UI/Chat/UINewChatWnd.h"
+#include "Contents/Messenger/EquipmentProperties.h"
+
+#include "UI/Window/UIEnums.h"
+#include "Client/Mode/CGameMode.h"
+#include "Contents/CombatTypes.h"
+#include "Client/Mode/ModeMgr.h"
+#include "Client/Session/Session.h"
+#include "Contents/Actors/Pc.h"
+#include "Contents/Effects/Core/RagEffect.h"
+#include "Contents/Skills/ClientSkills.h"
+#include "Contents/World/World.h"
+#include "UI/Items/UIEquipWnd.h"
+#include "Utility/Text/FormatString.h"
+#include "Resource/MSGSTRINGID.h"
+#include "Contents/Effects/Core/EffectTypes.h"
+#include "UI/Items/UIItemStoreWnd.h"
+#include "UI/Items/UIItemParamChangeDisplayWnd.h"
+#include "UI/Items/UIItemWnd.h"
+#include "UI/Shop/UIBartermarketWnd.h"
+#include "UI/Shop/UIMerchantItemWnd.h"
+#include "UI/Shop/UIMerchantMirrorItemWnd.h"
+#include "UI/Shop/UIMerchantShopMakeWnd.h"
+#include "UI/Shortcuts/UIShortCutWnd.h"
+
+extern template std::list<ITEM_INFO>::iterator std::list<ITEM_INFO>::erase(std::list<ITEM_INFO>::const_iterator) noexcept;
+extern template void std::_List_node<MessengerMember, void*>::_Free_non_head(std::allocator<std::_List_node<MessengerMember, void*>>&, std::_List_node<MessengerMember, void*>*) noexcept;
+
+
 #pragma once
 
 #include "Contents/Tables/SimpleStringMgr.h"
-#include "File/CommonObject.h"
-#include "Utility/Text/StringUtil.h"
-#include <cstring>
-#include <new>
-#include <utility>
+
+template __declspec(noinline) bool std::_Traits_equal<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
 
 extern template std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > > > > >::~_Hash_vec();
 template <>
@@ -150,7 +177,7 @@ template <>
 template <>
 // OFFSET: 0x007A8A70
 // FUNCTION: fn_09066
-inline auto std::_Hash<std::_Umap_traits<CSimpleStringMgr::STR_TYPE,std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >,std::_Uhash_compare<CSimpleStringMgr::STR_TYPE,CSimpleStringMgr::StrTypeHash,std::equal_to<CSimpleStringMgr::STR_TYPE> >,std::allocator<std::pair<CSimpleStringMgr::STR_TYPE const ,std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > > > >,false> >::emplace<CSimpleStringMgr::STR_TYPE &, std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >>(CSimpleStringMgr::STR_TYPE & _V0, std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >&& _V1) -> std::pair<iterator, bool> {
+inline auto std::_Hash<std::_Umap_traits<CSimpleStringMgr::STR_TYPE,std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >,std::_Uhash_compare<CSimpleStringMgr::STR_TYPE,CSimpleStringMgr::StrTypeHash,std::equal_to<CSimpleStringMgr::STR_TYPE> >,std::allocator<std::pair<CSimpleStringMgr::STR_TYPE const ,std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > > > >,false> >::emplace<CSimpleStringMgr::STR_TYPE &, std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > > &>(CSimpleStringMgr::STR_TYPE & _V0, std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > > & _V1) -> std::pair<iterator, bool> {
   const auto& _Keyval = _V0;
   const auto _Hashval = _Traitsobj(_Keyval);
   auto _Target = _Find_last(_Keyval, _Hashval);
@@ -159,7 +186,7 @@ inline auto std::_Hash<std::_Umap_traits<CSimpleStringMgr::STR_TYPE,std::unorder
   }
 
   _Check_max_size();
-  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::forward<CSimpleStringMgr::STR_TYPE &>(_V0), std::forward<std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >>(_V1));
+  std::_List_node_emplace_op2<_Alnode> _Newnode(_List._Getal(), std::forward<CSimpleStringMgr::STR_TYPE &>(_V0), std::forward<std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > > &>(_V1));
   if (_Check_rehash_required_1()) {
     _Rehash_for_1();
     _Target = _Find_last(std::_Umap_traits<CSimpleStringMgr::STR_TYPE,std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >,std::_Uhash_compare<CSimpleStringMgr::STR_TYPE,CSimpleStringMgr::StrTypeHash,std::equal_to<CSimpleStringMgr::STR_TYPE> >,std::allocator<std::pair<CSimpleStringMgr::STR_TYPE const ,std::unordered_map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::hash<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::equal_to<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > > > >,false>::_Kfn(_Newnode._Ptr->_Myval), _Hashval);

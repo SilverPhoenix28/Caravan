@@ -3,9 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-#include <vector>
-
 class CEZ2STRParticle;
 
 class CCompetentia : public CEffect {
@@ -18,7 +15,7 @@ public:
   void Render() override;
   void Close() override;
   bool IsAlive() override;
-  void SetLifeTime(int argument) override;
+  void SetLifeTime(int lifeTime) override;
 
   /* 00CC */ std::vector<CEZ2STRParticle*> particles;
 

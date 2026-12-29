@@ -7,28 +7,16 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cmath>
 
 // OFFSET: 0x006FA900
 // FUNCTION: fn_06894
 CCartCannon::CCartCannon() : CEffect(EF_NONE) {
-  this->currentPosition.x = 0.0f;
-  this->currentPosition.y = 0.0f;
-  this->currentPosition.z = 0.0f;
-  this->stepDelta.x = 0.0f;
-  this->stepDelta.y = 0.0f;
-  this->stepDelta.z = 0.0f;
-  this->startPosition.x = 0.0f;
-  this->startPosition.y = 0.0f;
-  this->startPosition.z = 0.0f;
   this->rotationParameter = 0;
 }
 
 // OFFSET: 0x006FA9C0
 // FUNCTION: fn_46164
-__declspec(noinline) CCartCannon::~CCartCannon() {
+CCartCannon::~CCartCannon() {
 }
 
 // OFFSET: 0x006FAA80
@@ -41,9 +29,7 @@ void CCartCannon::Close() {
 // FUNCTION: fn_06897
 void CCartCannon::Open() {
   vector3d& current = this->currentPosition;
-  current.x = this->position[0];
-  current.y = this->position[1];
-  current.z = this->position[2];
+  current = this->positionVector;
 
   CEZ2STRParticle* particle = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(&current, 5));
   if (g_serviceOptions.Get(TT_MIN_EFFECT_ON_OFF)) {
@@ -92,9 +78,7 @@ void CCartCannon::Open() {
   current.z = moved.z;
   this->startPosition.z = moved.z;
 
-  this->position[0] = moved.x;
-  this->position[1] = moved.y;
-  this->position[2] = moved.z;
+  this->positionVector = moved;
 
   CGameMode* mode = g_modeMgr.GetGameMode();
   const float angle = static_cast<float>(atan2(static_cast<double>(target.z - this->currentPosition.z), static_cast<double>(target.x - current.x)));
@@ -134,9 +118,7 @@ void CCartCannon::OnProcess() {
     this->currentPosition.y = step * this->stepDelta.y + this->startPosition.y;
     this->currentPosition.z = step * this->stepDelta.z + this->startPosition.z;
 
-    this->position[0] = this->currentPosition.x;
-    this->position[1] = this->currentPosition.y;
-    this->position[2] = this->currentPosition.z;
+    this->positionVector = this->currentPosition;
 
     particle->position = this->currentPosition;
     particle->Process(0.0f, 0.0f, 0.0f);
@@ -156,9 +138,7 @@ void CCartCannon::UpdateParticle(CEZ2STRParticle* particle) {
   this->currentPosition.x = step * this->stepDelta.x + this->startPosition.x;
   this->currentPosition.y = step * this->stepDelta.y + this->startPosition.y;
   this->currentPosition.z = step * this->stepDelta.z + this->startPosition.z;
-  this->position[0] = this->currentPosition.x;
-  this->position[1] = this->currentPosition.y;
-  this->position[2] = this->currentPosition.z;
+  this->positionVector = this->currentPosition;
 
   particle->position = this->currentPosition;
   particle->Process(0.0f, 0.0f, 0.0f);

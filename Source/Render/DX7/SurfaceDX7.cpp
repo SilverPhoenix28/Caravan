@@ -2,14 +2,12 @@
 #include "Render/DX7/SurfaceDX7.h"
 #include "Resource/Bitmap/IJL15Runtime.h"
 
-#include <algorithm>
-#include <cstring>
-
 namespace {
   // INLINED
   std::uint32_t AlignDimension(int value) {
     const std::uint32_t dimension = value;
-    return dimension + ((0u - dimension) & 3);
+    constexpr std::uint32_t dimensionAlignment = 4;
+    return dimension + ((0u - dimension) & (dimensionAlignment - 1));
   }
 
   // INLINED
@@ -178,9 +176,9 @@ bool CSurfaceDX7::SaveJpeg(std::string filename) {
         const DWORD red = ((pixel & redMask) >> redShift) << redExpansion;
         const DWORD green = ((pixel & greenMask) >> greenShift) << greenExpansion;
         const DWORD blue = ((pixel & blueMask) >> blueShift) << blueExpansion;
-        destination[x * 3 + 2] = static_cast<unsigned char>(red);
         destination[x * 3 + 0] = static_cast<unsigned char>(blue);
         destination[x * 3 + 1] = static_cast<unsigned char>(green);
+        destination[x * 3 + 2] = static_cast<unsigned char>(red);
       }
     } else {
       for (std::uint32_t x = 0; x < this->m_width; ++x) {
@@ -231,6 +229,8 @@ void CSurfaceDX7::Upload(int x, int y, int width, int height, const std::uint32_
     return;
   }
 
+  constexpr std::uint32_t rgbColorMask = 0xFFFFFFu;
+  constexpr std::uint32_t transparentMagentaRgb = 0xFF00FFu;
   const std::uint16_t transparent = this->m_owner->PackColor(255, 0, 255);
 
   if (description.ddpfPixelFormat.dwRGBBitCount == 16) {
@@ -252,7 +252,7 @@ void CSurfaceDX7::Upload(int x, int y, int width, int height, const std::uint32_
     for (int row = 0; row < height; ++row) {
       auto* output = reinterpret_cast<std::uint32_t*>(line);
       for (int column = 0; column < width; ++column) {
-        if ((pixels[column] & 0xFFFFFF) != 0xFF00FF) {
+        if ((pixels[column] & rgbColorMask) != transparentMagentaRgb) {
           output[column] = pixels[column];
         }
       }
@@ -380,7 +380,7 @@ CSurfaceWallpaperDX7::CSurfaceWallpaperDX7(DeviceOwnerDX7& owner, int width, int
 // OFFSET: 0x00543990
 // FUNCTION: fn_01806
 void CSurfaceWallpaperDX7::Upload(int, int, int width, int height, const std::uint32_t* pixels, int, int) {
-  CSurfaceDX7 temporary(*this->m_owner, width, height);
-  temporary.Upload(0, 0, width, height, pixels, 0, 0);
-  this->m_surface->Blt(nullptr, temporary.m_surface, nullptr, DDBLT_WAIT, nullptr);
+  CSurfaceDX7 temporarySurface(*this->m_owner, width, height);
+  temporarySurface.Upload(0, 0, width, height, pixels, 0, 0);
+  this->m_surface->Blt(nullptr, temporarySurface.m_surface, nullptr, DDBLT_WAIT, nullptr);
 }

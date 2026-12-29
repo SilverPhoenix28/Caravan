@@ -1,23 +1,13 @@
 #include "Contents/Monster/ChampionMonsterMgr.h"
-#include "Contents/Actors/ActorEnums.h"
 #include "Contents/Actors/ActorStateFlags.h"
 #include "Contents/Actors/GameActor.h"
-#include "Contents/Effects/Core/EffectActor.h"
 #include "Contents/Effects/Core/EffectLists.h"
 #include "Script/NLuaState.h"
 
 extern "C" {
 #include <lauxlib.h>
-#include <lua.h>
 #include <lualib.h>
 }
-#include <cstdarg>
-#include <cstdio>
-#include <cstring>
-#include <new>
-#include <string>
-#include <utility>
-#include <windows.h>
 
 // GLOBAL: gl_24813
 CChampionMonsterMgr* g_championMonsterMgr;
@@ -30,7 +20,7 @@ CChampionMonsterMgr::CChampionMonsterMgr() {
 
 // OFFSET: 0x00ADDD90
 // FUNCTION: fn_46438
-__declspec(noinline) CChampionMonsterMgr::~CChampionMonsterMgr() = default;
+CChampionMonsterMgr::~CChampionMonsterMgr() = default;
 
 // OFFSET: 0x00ADDE00
 // FUNCTION: fn_46439
@@ -39,7 +29,7 @@ CChampionMonsterMgr::lcData::~lcData() {
 
 // OFFSET: 0x00ADDF50
 // FUNCTION: fn_17951
-__declspec(noinline) void CChampionMonsterMgr::AddItem(int id, float value) {
+void CChampionMonsterMgr::AddItem(int id, float value) {
   lcData data;
   data.m_value = value;
   this->m_items.insert(std::pair<int, lcData>(id, data));
@@ -136,7 +126,7 @@ int CChampionMonsterMgr::ApplyEffects(int id, CGameActor* actor, int aid) {
   if (actor->render.visible && actor->render.enabled && !IsCloaking(actor->GetStateFlags())) {
     for (unsigned int i = 0; i < effects.size(); ++i) {
       if (g_effectMgr->Find(aid, effects[i]) == nullptr) {
-        EffectLists* effectMgr = g_effectMgr;
+        CEffectMgr* effectMgr = g_effectMgr;
         if (effectMgr->Spawn(aid, effects[i], actor->placement.position, 0, -1, 0, 0) == nullptr &&
             !actor->HasId(effects[i])) {
           actor->LaunchEffect(it->second.m_effects[i], actor->placement.position, 0.0f);
@@ -155,7 +145,7 @@ int CChampionMonsterMgr::ApplyEffects(int id, CGameActor* actor, int aid) {
 
 // OFFSET: 0x00ADE6D0
 // FUNCTION: fn_17956
-static __declspec(noinline) std::string FormatChampionMessage(const char* format, ...) {
+static std::string FormatChampionMessage(const char* format, ...) {
   char buffer[2049];
   std::memset(buffer, 0, sizeof(buffer));
   va_list arguments;

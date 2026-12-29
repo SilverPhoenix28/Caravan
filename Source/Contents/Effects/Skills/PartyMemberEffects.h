@@ -1,15 +1,19 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_PARTYMEMBEREFFECTS_H
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_PARTYMEMBEREFFECTS_H
 
-#include <cstdint>
+#include "Contents/Effects/Core/RagEffect.h"
 
-class CGameMode;
+class CRollingCutterRagEffect : public CRagEffect {
+public:
+  CRollingCutterRagEffect();
+  ~CRollingCutterRagEffect() override;
 
-struct PartyMemberEffects {
-  CGameMode* mode;
+  bool OnProcess() override;
+  int GetDuration() override;
+  void LaunchRings(std::int16_t alpha, const char* textureName);
 
-  bool Enabled() const;
-  void EnsurePartyEffect(std::uint32_t accountId);
+  /* 11CA8 */ int duration;
+  /* 11CAC */ int elapsed;
 };
 
 #endif

@@ -3,17 +3,10 @@
 #include "Contents/Movies/BinkMovies.h"
 #include "Contents/World/World.h"
 #include "Render/DeviceContext/DCSurface.h"
-#include "Render/RenderSystemBase.h"
-#include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-
-#include <cstring>
-#include <string>
-#include <windows.h>
-#include <timeapi.h>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
@@ -21,6 +14,8 @@
 // GLOBAL: gl_24639
 int g_textureReduction = 1;
 
+// OFFSET: 0x004074D0
+// FUNCTION: fn_49036
 // GLOBAL: gl_24638
 TextureCache g_texMgr;
 
@@ -33,7 +28,8 @@ bool TextureNameLess::operator()(const char* left, const char* right) const {
   return static_cast<unsigned char>(*left) < static_cast<unsigned char>(*right);
 }
 
-// INLINED
+// OFFSET: 0x00571190
+// FUNCTION: fn_51384
 TextureCache::TextureCache() {
 }
 
@@ -47,29 +43,6 @@ TextureCache::~TextureCache() {
 // FUNCTION: fn_02453
 CTexture* TextureCache::Default() {
   return GetRenderSystemHolder()->BackBufferTexture();
-}
-
-// OFFSET: 0x005715E0
-// FUNCTION: fn_02449
-CTexture* TextureCache::Upload(int width, int height, const std::uint32_t* pixels, int format, int option, bool fullSize, bool dynamic, bool renderTarget) {
-  int outputWidth;
-  int outputHeight;
-
-  if (fullSize == true) {
-    outputWidth = width;
-    outputHeight = height;
-  } else {
-    outputWidth = width / g_textureReduction;
-    outputHeight = height / g_textureReduction;
-  }
-
-  CTexture* texture = GetRenderSystemHolder()->CreateTexture(outputWidth, outputHeight, format, dynamic, renderTarget);
-  if (texture) {
-    texture->Upload(0, 0, width, height, pixels, option, 0);
-    texture->fullSize = fullSize;
-  }
-
-  return texture;
 }
 
 // OFFSET: 0x00571660

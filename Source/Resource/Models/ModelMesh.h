@@ -1,30 +1,19 @@
 #ifndef RAGNAROK_SOURCE_RESOURCE_MODELS_MODELMESH_H
 #define RAGNAROK_SOURCE_RESOURCE_MODELS_MODELMESH_H
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
+#include "Utility/Math/Vector3d.h"
+
 #include <vector>
-
-struct ShadeVector {
-  ShadeVector() : x(0.0f), y(0.0f), z(0.0f) {
-  }
-
-  /* 0000 */ float x;
-  /* 0004 */ float y;
-  /* 0008 */ float z;
-};
-
-static_assert(sizeof(ShadeVector) == 12);
 
 struct ModelFace {
   ModelFace() noexcept;
-  ~ModelFace();
+  // OFFSET: 0x00551F80
+  // FUNCTION: fn_02010
+  ~ModelFace() {}
 
   /* 0000 */ std::uint16_t vertices[3];
   /* 0006 */ std::uint16_t textureVertices[3];
   /* 000C */ std::uint16_t texture;
-  /* 000E */ std::uint16_t padding_000E;
   /* 0010 */ std::uint32_t twoSided;
   /* 0014 */ std::vector<int> smoothing;
 };
@@ -49,13 +38,13 @@ struct ModelMesh {
   ModelMesh& operator=(const ModelMesh&) = delete;
 
   /* 0000 */ int vertexCount;
-  /* 0004 */ std::array<float, 3>* vertices;
+  /* 0004 */ vector3d* vertices;
   /* 0008 */ int faceCount;
   /* 000C */ ModelFace* faces;
   /* 0010 */ int textureVertexCount;
   /* 0014 */ ModelTextureVertex* textureVertices;
-  /* 0018 */ ShadeVector* faceNormals;
-  /* 001C */ ShadeVector* vertexNormals;
+  /* 0018 */ vector3d* faceNormals;
+  /* 001C */ vector3d* vertexNormals;
   /* 0020 */ unsigned char parentMesh[4];
   /* 0024 */ std::vector<int> indices[32];
   /* 01A4 */ unsigned char padding_01A4[48];
@@ -68,7 +57,6 @@ static_assert(sizeof(ModelFace) == 32);
 static_assert(offsetof(ModelFace, vertices) == 0x00);
 static_assert(offsetof(ModelFace, textureVertices) == 0x06);
 static_assert(offsetof(ModelFace, texture) == 0x0C);
-static_assert(offsetof(ModelFace, padding_000E) == 0x0E);
 static_assert(offsetof(ModelFace, twoSided) == 0x10);
 static_assert(offsetof(ModelFace, smoothing) == 0x14);
 static_assert(sizeof(ModelMesh) == 0x1D4);

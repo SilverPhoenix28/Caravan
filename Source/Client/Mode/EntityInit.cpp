@@ -1,17 +1,9 @@
 #include "Client/Mode/CGameMode.h"
-#include "Contents/Actors/ActorEnums.h"
-#include "Contents/Actors/GameActor.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/Guild/GuildMgr.h"
 #include "Network/Packets/ActorEntryPacket.h"
 #include "Network/Packets/NoticeEnums.h"
 #include "Network/Packets/PacketId.h"
-
-#include <cstdint>
-#include <string>
-#include <vector>
-#include <windows.h>
-#include <timeapi.h>
 
 namespace {
 #pragma pack(push, 1)
@@ -106,7 +98,7 @@ std::vector<char> CGameMode::BuildActorEntryPacket(CGameActor* actor, std::uint1
     ActorMoveEntryPacket* entry = reinterpret_cast<ActorMoveEntryPacket*>(packet.data());
     entry->hp = actor->GetGaugeCurrent();
     entry->maxHp = actor->GetGaugeMaximum();
-    entry->isBoss = actor->hpGaugeFlags;
+    entry->isBoss = actor->isBoss;
     entry->moveStartTime = actor->routeStartTick;
 
     int metadata = 0;
@@ -137,8 +129,8 @@ std::vector<char> CGameMode::BuildActorEntryPacket(CGameActor* actor, std::uint1
       subY = static_cast<int>(static_cast<float>(position - cellY) * 16.0f);
     }
 
-    auto& destCellX = actor->movementState[5];
-    const int destinationX = destCellX;
+    auto& destinationCellX = actor->destinationCellX;
+    const int destinationX = destinationCellX;
     const int destinationY = actor->destCellY;
     entry->moveData[0] = static_cast<std::uint8_t>(cellX >> 2);
     entry->moveData[1] = static_cast<std::uint8_t>((cellX << 6) | ((cellY >> 4) & 0x3F));
@@ -152,7 +144,7 @@ std::vector<char> CGameMode::BuildActorEntryPacket(CGameActor* actor, std::uint1
     entry->accountId = actor->render.accountId;
     entry->speed = static_cast<std::uint16_t>(actor->moveSpeed);
     entry->bodyState = static_cast<std::uint16_t>(actor->bodyState);
-    entry->healthState = static_cast<std::uint16_t>(actor->effectState);
+    entry->healthState = static_cast<std::uint16_t>(actor->healthState);
     entry->effectState = actor->GetStateFlags();
     entry->job = static_cast<std::uint16_t>(actor->GetEffectiveJob(-1));
     entry->head = static_cast<std::uint16_t>(actor->headType);
@@ -161,12 +153,12 @@ std::vector<char> CGameMode::BuildActorEntryPacket(CGameActor* actor, std::uint1
       CGuildMgr* guildMgr = g_guildMgr;
       entry->emblemVersion = static_cast<std::uint16_t>(guildMgr->GetEmblemVersion(actor->GetGdid()));
     }
-    entry->isPkModeOn = actor->healthState != 0;
+    entry->isPkModeOn = actor->pkModeOrPetPerformance != 0;
     entry->sex = static_cast<std::uint8_t>(actor->sex);
     entry->xSize = static_cast<std::uint8_t>(actor->xSize);
     entry->ySize = static_cast<std::uint8_t>(actor->ySize);
     entry->level = actor->characterLevel;
-    entry->font = static_cast<std::uint16_t>(actor->render.fontSequenceState);
+    entry->font = actor->render.font;
     entry->bodyPalette = static_cast<std::uint16_t>(actor->render.bodyPalette);
     if (actor->objectType == PC_TYPE) {
       CPc* pc = static_cast<CPc*>(actor);
@@ -179,7 +171,7 @@ std::vector<char> CGameMode::BuildActorEntryPacket(CGameActor* actor, std::uint1
       entry->accessory3 = static_cast<std::uint16_t>(pc->accessory3);
       entry->headPalette = static_cast<std::uint16_t>(pc->headPalette);
       entry->robe = static_cast<std::uint16_t>(pc->robe);
-      entry->characterId = pc->GetPkState();
+      entry->characterId = pc->GetGid();
       entry->body = static_cast<std::uint16_t>(pc->GetBodyCostume());
     }
   } else {
@@ -187,11 +179,11 @@ std::vector<char> CGameMode::BuildActorEntryPacket(CGameActor* actor, std::uint1
     ActorStandEntryPacket* entry = reinterpret_cast<ActorStandEntryPacket*>(packet.data());
     entry->hp = actor->GetGaugeCurrent();
     entry->maxHp = actor->GetGaugeMaximum();
-    entry->isBoss = actor->hpGaugeFlags;
+    entry->isBoss = actor->isBoss;
 
     const int direction = (static_cast<int>(actor->render.angle) + 180) / 45 % 8;
-    auto& destCellX = actor->movementState[5];
-    const int cellX = destCellX;
+    auto& destinationCellX = actor->destinationCellX;
+    const int cellX = destinationCellX;
     const int cellY = actor->destCellY;
     entry->posDir[0] = static_cast<std::uint8_t>(cellX >> 2);
     entry->posDir[1] = static_cast<std::uint8_t>((cellX << 6) | ((cellY >> 4) & 0x3F));
@@ -210,7 +202,7 @@ std::vector<char> CGameMode::BuildActorEntryPacket(CGameActor* actor, std::uint1
     entry->accountId = actor->render.accountId;
     entry->speed = static_cast<std::uint16_t>(actor->moveSpeed);
     entry->bodyState = static_cast<std::uint16_t>(actor->bodyState);
-    entry->healthState = static_cast<std::uint16_t>(actor->effectState);
+    entry->healthState = static_cast<std::uint16_t>(actor->healthState);
     entry->effectState = actor->GetStateFlags();
     entry->job = static_cast<std::uint16_t>(actor->GetEffectiveJob(-1));
     entry->head = static_cast<std::uint16_t>(actor->headType);
@@ -219,12 +211,12 @@ std::vector<char> CGameMode::BuildActorEntryPacket(CGameActor* actor, std::uint1
       CGuildMgr* guildMgr = g_guildMgr;
       entry->emblemVersion = static_cast<std::uint16_t>(guildMgr->GetEmblemVersion(actor->GetGdid()));
     }
-    entry->isPkModeOn = actor->healthState != 0;
+    entry->isPkModeOn = actor->pkModeOrPetPerformance != 0;
     entry->sex = static_cast<std::uint8_t>(actor->sex);
     entry->xSize = static_cast<std::uint8_t>(actor->xSize);
     entry->ySize = static_cast<std::uint8_t>(actor->ySize);
     entry->level = actor->characterLevel;
-    entry->font = static_cast<std::uint16_t>(actor->render.fontSequenceState);
+    entry->font = actor->render.font;
     entry->bodyPalette = static_cast<std::uint16_t>(actor->render.bodyPalette);
     {
       CGuildMgr* guildMgr = g_guildMgr;
@@ -242,7 +234,7 @@ std::vector<char> CGameMode::BuildActorEntryPacket(CGameActor* actor, std::uint1
       entry->accessory3 = static_cast<std::uint16_t>(pc->accessory3);
       entry->headPalette = static_cast<std::uint16_t>(pc->headPalette);
       entry->robe = static_cast<std::uint16_t>(pc->robe);
-      entry->characterId = pc->GetPkState();
+      entry->characterId = pc->GetGid();
       entry->body = static_cast<std::uint16_t>(pc->GetBodyCostume());
     }
   }
@@ -261,19 +253,19 @@ namespace {
     entry.aid = actor->render.accountId;
     entry.speed = static_cast<short>(actor->moveSpeed);
     entry.bodyState = static_cast<short>(actor->bodyState);
-    entry.healthState = static_cast<short>(actor->effectState);
+    entry.healthState = static_cast<short>(actor->healthState);
     entry.effectState = actor->GetStateFlags();
     entry.job = static_cast<short>(actor->GetEffectiveJob(-1));
     entry.head = static_cast<short>(actor->headType);
     entry.guildId = actor->GetGdid();
     CGuildMgr* guildMgr = g_guildMgr;
     entry.guildVersion = static_cast<short>(guildMgr->GetEmblemVersion(actor->GetGdid()));
-    entry.pkMode = actor->healthState != 0;
+    entry.pkMode = actor->pkModeOrPetPerformance != 0;
     entry.sex = static_cast<unsigned char>(actor->sex);
     entry.xSize = static_cast<unsigned char>(actor->xSize);
     entry.ySize = static_cast<unsigned char>(actor->ySize);
     entry.level = actor->characterLevel;
-    entry.font = static_cast<short>(actor->render.fontSequenceState);
+    entry.font = actor->render.font;
     entry.bodyPalette = static_cast<short>(actor->render.bodyPalette);
     guildMgr = g_guildMgr;
     entry.guildVersion = static_cast<short>(guildMgr->GetEmblemVersion(actor->GetGdid()));
@@ -316,24 +308,24 @@ std::vector<char> CGameMode::BuildLegacyActorEntryPacket(CGameActor* actor) {
     packet.resize(sizeof(ActorMoveEntryNamedPacket), 0);
     ActorMoveEntryNamedPacket& entry = *reinterpret_cast<ActorMoveEntryNamedPacket*>(packet.data());
     FillLegacyActorEntry(entry, actor, ID_ZC_NOTIFY_MOVEENTRY8, name);
-    [&]() {
-      entry.moveStartTime = actor->routeStartTick;
-      int metadata = 0;
-      float x = 0.0f;
-      float y = 0.0f;
-      actor->route.Sample(timeGetTime(), &x, &y, &metadata);
-      int cellX, cellY, subX, subY;
-      SplitMovementCoordinate(x, cellX, subX);
-      SplitMovementCoordinate(y, cellY, subY);
-      const int destinationX = actor->movementState[5];
-      const int destinationY = actor->destCellY;
-      entry.moveData[0] = static_cast<unsigned char>(cellX >> 2);
-      entry.moveData[1] = static_cast<unsigned char>((static_cast<unsigned int>(cellX) << 6) | ((cellY >> 4) & 0x3F));
-      entry.moveData[2] = static_cast<unsigned char>((static_cast<unsigned int>(cellY) << 4) | ((destinationX >> 6) & 0x0F));
-      entry.moveData[3] = static_cast<unsigned char>((destinationX << 2) | ((destinationY >> 8) & 3));
-      entry.moveData[4] = static_cast<unsigned char>(destinationY);
-      entry.moveData[5] = static_cast<unsigned char>((static_cast<unsigned int>(subX) << 4) | (subY & 0x0F));
-    }();
+    entry.moveStartTime = actor->routeStartTick;
+    int metadata = 0;
+    float x = 0.0f;
+    float y = 0.0f;
+    auto& route = actor->route;
+    const DWORD now = timeGetTime();
+    route.Sample(now, &x, &y, &metadata);
+    int cellX, cellY, subX, subY;
+    SplitMovementCoordinate(x, cellX, subX);
+    SplitMovementCoordinate(y, cellY, subY);
+    const int destinationX = actor->destinationCellX;
+    const int destinationY = actor->destCellY;
+    entry.moveData[0] = static_cast<unsigned char>(cellX >> 2);
+    entry.moveData[1] = static_cast<unsigned char>((static_cast<unsigned int>(cellX) << 6) | ((cellY >> 4) & 0x3F));
+    entry.moveData[2] = static_cast<unsigned char>((static_cast<unsigned int>(cellY) << 4) | ((destinationX >> 6) & 0x0F));
+    entry.moveData[3] = static_cast<unsigned char>((destinationX << 2) | ((destinationY >> 8) & 3));
+    entry.moveData[4] = static_cast<unsigned char>(destinationY);
+    entry.moveData[5] = static_cast<unsigned char>((static_cast<unsigned int>(subX) << 4) | (subY & 0x0F));
     if (actor->objectType == PC_TYPE) {
       FillLegacyPcAppearance(entry, static_cast<const CPc*>(actor));
     }
@@ -344,7 +336,7 @@ std::vector<char> CGameMode::BuildLegacyActorEntryPacket(CGameActor* actor) {
     ActorStateEntryNamedOldPacket& entry = *reinterpret_cast<ActorStateEntryNamedOldPacket*>(packet.data());
     FillLegacyActorEntry(entry, actor, ID_ZC_NOTIFY_STANDENTRY7, name);
     const int direction = (static_cast<int>(actor->render.angle) + 180) / 45 % 8;
-    const int cellX = actor->movementState[5];
+    const int cellX = actor->destinationCellX;
     const int cellY = actor->destCellY;
     entry.posDir[0] = static_cast<unsigned char>(cellX >> 2);
     entry.posDir[1] = static_cast<unsigned char>((cellX << 6) | ((cellY >> 4) & 0x3F));

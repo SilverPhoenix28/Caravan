@@ -1,13 +1,9 @@
 #ifndef RAGNAROK_SOURCE_SCRIPT_LUASCRIPT_H
 #define RAGNAROK_SOURCE_SCRIPT_LUASCRIPT_H
 
-#include <cstdarg>
-#include <cstddef>
-#include <cstdint>
 #include <list>
 #include <map>
 #include <string>
-#include <string_view>
 #include <vector>
 
 struct lua_State;
@@ -17,6 +13,10 @@ enum LuaTableKeyType : int {
   LUA_TABLE_KEY_STRING = 1,
   LUA_TABLE_KEY_UNKNOWN_2 = 2,
 };
+
+int AddItmeTokafraServiceMapList(lua_State* state);
+int AddItmeToExceptionMiniMapPosList(lua_State* state);
+void RegisterLuaKafraServiceMaps(lua_State* state);
 
 class LuaScript {
 public:
@@ -30,6 +30,10 @@ public:
   int GlobalInteger(const char* name);
   std::string GlobalString(const char* name);
   bool HasTable(const char* name);
+  bool HasTable(int keyType, const void* key);
+  bool GlobalBoolean(const char* name);
+  void ClearStack();
+  lua_State* CreateThread(int* reference);
   std::list<int> TableKeys(std::string_view name);
   int TableInteger(std::string table, int keyType, const void* key);
   std::string TableString(std::string table, int keyType, const void* key);

@@ -1,19 +1,8 @@
 #ifndef RAGNAROK_SOURCE_UI_TEXT_UITRANSBALLOONTEXT_H
 #define RAGNAROK_SOURCE_UI_TEXT_UITRANSBALLOONTEXT_H
 
+#include "UI/Text/BalloonRectangle.h"
 #include "UI/Text/UIBalloonText.h"
-
-#include <cstddef>
-
-struct BalloonRectangle {
-  /* 00A0 */ int x;
-  /* 00A4 */ int y;
-  /* 00A8 */ int width;
-  /* 00AC */ int height;
-  /* 00B0 */ std::uint32_t borderStyle;
-  /* 00B4 */ std::uint32_t color;
-  /* 00B8 */ std::uint32_t flags;
-};
 
 class UITransBalloonText : public UIBalloonText {
   friend class CGameMode;
@@ -38,14 +27,14 @@ public:
     this->m_outlineColor = outline;
   }
   void SetBackground(std::uint32_t color);
-  __declspec(noinline) void AddText(const char* text);
-  void AddLine(const char* text, std::uint32_t color);
-  void SetLine(const char* text, std::uint32_t color);
+  void AddText(const char* text);
+  void AddLine(const char* text, unsigned long color);
+  void SetLine(const char* text, unsigned long color);
   void ChangeText(const char* text, int line);
 
 private:
   /* 00A0 */ BalloonRectangle m_rectangle;
-  /* 00BC */ std::vector<std::uint32_t> m_lineColors;
+  /* 00BC */ std::vector<unsigned long> m_lineColors;
   /* 00C8 */ std::uint32_t m_borderColor;
 };
 
@@ -60,6 +49,7 @@ public:
 class UIAchBalloonText : public UITransBalloonText {
 public:
   UIAchBalloonText();
+  ~UIAchBalloonText() override;
   void Paint() override;
   void SetFontFamily(int mode);
 
@@ -68,14 +58,6 @@ protected:
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
-static_assert(sizeof(BalloonRectangle) == 0x1C);
-static_assert(offsetof(BalloonRectangle, x) + 0xA0 == 0xA0);
-static_assert(offsetof(BalloonRectangle, y) + 0xA0 == 0xA4);
-static_assert(offsetof(BalloonRectangle, width) + 0xA0 == 0xA8);
-static_assert(offsetof(BalloonRectangle, height) + 0xA0 == 0xAC);
-static_assert(offsetof(BalloonRectangle, borderStyle) + 0xA0 == 0xB0);
-static_assert(offsetof(BalloonRectangle, color) + 0xA0 == 0xB4);
-static_assert(offsetof(BalloonRectangle, flags) + 0xA0 == 0xB8);
 static_assert(sizeof(UITransBalloonText) == 0xCC);
 #endif
 

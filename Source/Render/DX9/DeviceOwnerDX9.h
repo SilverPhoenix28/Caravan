@@ -2,8 +2,8 @@
 #define RAGNAROK_SOURCE_RENDER_DX9_DEVICEOWNERDX9_H
 
 #include "Render/DX9/DeviceStateDX9.h"
-#include "Render/DX9/SurfaceDX9.h"
-#include "Render/DX9/TextureDX9.h"
+
+#include <utility>
 
 class DeviceOwnerDX9 {
 public:
@@ -13,11 +13,12 @@ public:
   DeviceOwnerDX9& operator=(const DeviceOwnerDX9&) = delete;
   HRESULT Initialize(HWND window, UINT adapter);
   HRESULT CreateDevice(UINT adapter);
+  HRESULT Reset();
   bool SelectFullscreenMode(DWORD adapter, UINT width, UINT height, D3DFORMAT format);
-  __declspec(noinline) HRESULT AcquireBackBuffer();
+  HRESULT AcquireBackBuffer();
   void SetInitialStates();
 
-  UINT* AdjustTextureDimensions(UINT* output, UINT width, UINT height) const;
+  std::pair<UINT, UINT> AdjustTextureDimensions(UINT width, UINT height) const;
   bool CanAutoGenerateMipmaps(D3DFORMAT format) const;
   HRESULT Close();
   void UpdateMipmapFiltering();
@@ -71,12 +72,6 @@ public:
   /* 0689 */ unsigned char padding_0689[3];
   /* 068C */ HRESULT lastPresent;
 };
-
-// OFFSET: 0x005650F0
-// FUNCTION: fn_02213
-__declspec(noinline) inline ScopedDeviceStateDX9 DeviceOwnerDX9::SaveState() {
-  return ScopedDeviceStateDX9(this->state);
-}
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(DeviceOwnerDX9) == 0x690);

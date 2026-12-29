@@ -3,13 +3,8 @@
 
 #include "Contents/World/WorldSpatialTree.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <functional>
-#include <list>
 #include <map>
-#include <tuple>
-#include <vector>
 
 class BinkMovies;
 class CItem;
@@ -19,7 +14,7 @@ class CGameObject;
 class CPlayer;
 class CRenderObject;
 class CSkill;
-class GroundGeometry;
+class C3dGround15;
 
 using ActorHealth = std::tuple<bool, std::int64_t, std::int64_t>;
 
@@ -49,6 +44,7 @@ public:
   void WorldToCell(float x, float z, int& column, int& row) const;
   void Clear();
   void ClearChildren();
+  void MoveToCellEdge(vector3d& position);
   void OnExitFrame();
   void OnProcess();
   bool RemoveItem(std::uint32_t aid);
@@ -56,7 +52,7 @@ public:
   CGameActor* GetGameActorByAID(std::uint32_t aid) const;
   ActorHealth GetActorHealth(std::uint32_t aid) const;
   CGameActor* GetGameActorByAidIncludeMe(std::uint32_t aid) const;
-  __declspec(noinline) CSkill* GetSkillByAID(std::uint32_t aid) const;
+  CSkill* GetSkillByAID(std::uint32_t aid) const;
   CItem* GetItemByAID(std::uint32_t aid) const;
   CGameActor* GetActorByGID(int gid) const;
   void RemovePcPos(std::uint32_t aid, bool notify);
@@ -86,13 +82,15 @@ public:
   static unsigned long __stdcall LoadDeferredModels(void* parameter);
 #endif
   void FinishModelLoading();
+  void AddModel(C3dActor* model);
+  void WorldCellCenter(const float& x, const float& z, float& centerX, float& centerZ) const;
 
   /* 0004 */ CGameMode* gameMode;
   /* 0008 */ std::list<CGameObject*> objects;
   /* 0010 */ std::list<CGameActor*> actors;
   /* 0018 */ std::list<CItem*> items;
   /* 0020 */ std::list<CSkill*> skills;
-  /* 0028 */ GroundGeometry* ground;
+  /* 0028 */ C3dGround15* ground;
   /* 002C */ CPlayer* player;
   /* 0030 */ C3dAttr* terrain;
   /* 0034 */ std::vector<C3dActor*> models;
@@ -111,7 +109,7 @@ public:
   /* 00F4 */ bool guildMasterNearby;
   /* 00F8 */ int nearbyRange;
   /* 00FC */ bool backgroundFog;
-  /* 00FD */ bool partyRestricted;
+  /* 00FD */ bool isPvpMap;
 };
 
 CRenderObject* FindRenderObject(std::uint32_t aid);
@@ -137,7 +135,7 @@ static_assert(offsetof(CWorld, unindexedActorIds) == 0xEC);
 static_assert(offsetof(CWorld, guildMasterNearby) == 0xF4);
 static_assert(offsetof(CWorld, nearbyRange) == 0xF8);
 static_assert(offsetof(CWorld, backgroundFog) == 0xFC);
-static_assert(offsetof(CWorld, partyRestricted) == 0xFD);
+static_assert(offsetof(CWorld, isPvpMap) == 0xFD);
 static_assert(sizeof(CWorld) == 0x100);
 #endif
 

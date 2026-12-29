@@ -2,17 +2,9 @@
 #define RAGNAROK_SOURCE_CONTENTS_MESSENGER_EQUIPMENTPROPERTIES_H
 
 #include <windows.h>
-#include "Contents/Messenger/EquipmentPropertyStore.h"
 #include "Contents/Messenger/EquipmentPropertiesMgr.h"
 
-#include <cstddef>
-#include <map>
-#include <set>
-#include <list>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <vector>
+extern const COLORREF g_equipmentApplyColor;
 
 namespace EquipmentProperties {
   class CEquipmentProperties;
@@ -123,10 +115,7 @@ namespace EquipmentProperties {
     // INLINED
     CEquipment() : m_info(nullptr), m_pretend(false) {
     }
-    // OFFSET: 0x00689F30
-    // FUNCTION: fn_47494
-    explicit CEquipment(const int& id) : m_id(id), m_info(nullptr), m_pretend(false) {
-    }
+    explicit CEquipment(const int& id);
     virtual ~CEquipment();
     virtual void Load(bool force) = 0;
     virtual void Clear();
@@ -136,6 +125,8 @@ namespace EquipmentProperties {
     int& GetId();
     EquipmentPropertyStore& GetProperties();
     bool IsPretend();
+    void AddPretend(bool pretend);
+    void SetInfo(CEquipmentInfo* info);
     void CallOnStartEquip(lua_State* state);
     void NotifyProperties(const COLORREF& color, bool negative, std::string_view suffix);
     void AddProperty(const std::string& name, const char* op, const int& index, const int& value, const int& key);
@@ -148,14 +139,12 @@ namespace EquipmentProperties {
     /* 0038 */ int m_slotIndex;
     /* 003C */ CEquipment* m_owner;
 
-    // INLINED
-    CEquipmentAttachable(const int& id, int index, CEquipment* owner) : CEquipment(id), m_slotIndex(index), m_owner(owner) {
-    }
+    CEquipmentAttachable(const int& id, const int& index, CEquipment* owner);
     // OFFSET: 0x0068A030
     // FUNCTION: fn_05599
     CEquipmentAttachable(const CEquipmentAttachable&) = default;
     CEquipmentAttachable& operator=(const CEquipmentAttachable&) = default;
-    ~CEquipmentAttachable() override {}
+    ~CEquipmentAttachable() override;
 
     void Load(bool force) override;
     int GetType() override;
@@ -172,7 +161,8 @@ namespace EquipmentProperties {
     /* 0050 */ std::list<CEquipmentProperties*> m_children;
 
     explicit CEquipmentWearable(const ITEM_INFO* item);
-    // INLINED
+    // OFFSET: 0x0068B520
+    // FUNCTION: fn_52925
     ~CEquipmentWearable() override {
       for (CEquipmentProperties* property : this->m_children) {
         delete property;
@@ -184,8 +174,9 @@ namespace EquipmentProperties {
     int GetType() override;
 
     std::vector<CEquipmentAttachable>& GetAttachables();
-    __declspec(noinline) bool IsActive();
-    __declspec(noinline) bool UpdateActive();
+    bool IsActive();
+    bool UpdateActive();
+    bool SetActive(bool active);
   };
 
   class CEquipmentExpansion : public CEquipment {
@@ -193,6 +184,7 @@ namespace EquipmentProperties {
     /* 0038 */ int m_kind;
 
     CEquipmentExpansion(const int& id, const int& kind);
+    ~CEquipmentExpansion() override;
     void Load(bool force) override;
     void Clear() override;
     int GetType() override;
@@ -203,6 +195,7 @@ namespace EquipmentProperties {
   class CEquipmentCombiitem : public CEquipment {
   public:
     explicit CEquipmentCombiitem(const int& id);
+    ~CEquipmentCombiitem() override;
     void Load(bool force) override;
     void Clear() override;
     int GetType() override;
@@ -228,17 +221,6 @@ inline unsigned int HashName(const char* text) {
     hash = ((hash << 5) + hash) + character;
   }
   return hash;
-}
-
-extern EquipmentProperties::CEquipmentPropertiesMgr* g_equipmentPropertiesMgr;
-
-// OFFSET: 0x0068D9F0
-// FUNCTION: fn_05654
-inline EquipmentProperties::CEquipmentPropertiesMgr* EquipmentProperties::CEquipmentPropertiesMgr::GetInstance() {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) CEquipmentPropertiesMgr;
-  }
-  return g_equipmentPropertiesMgr;
 }
 
 #endif

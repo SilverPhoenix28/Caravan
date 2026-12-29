@@ -1,15 +1,12 @@
 #include "Contents/Skills/ClientSkills.h"
 #include "Contents/Actors/GameActor.h"
-#include "Contents/Items/ItemId.h"
-#include "UI/Window/WindowId.h"
+#include "Contents/Actors/Resources/EquipmentResourceMgr.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Application/ErrorDialog.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/RenderObject.h"
 #include "Contents/CashEmotion/CashEmotionMgr.h"
-#include "Contents/ClientState.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Jobs/JobId.h"
@@ -17,22 +14,16 @@
 #include "Contents/Map/MapPropertyMgr.h"
 #include "Contents/Skills/SkillId.h"
 #include "Contents/World/World.h"
-#include "File/File.h"
 #include "Network/TextEncoding.h"
+#include "Resource/ResourceMgr.h"
 #include "Script/LuaScript.h"
-#include "UI/Window/UIWindow.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Utility/Text/Tokenizer.h"
-#include "Contents/Messenger/ClientMessenger.h"
-#include "Contents/Messenger/EquipmentPropertiesMgr.h"
+#include "Contents/Messenger/EquipmentProperties.h"
 #include "UI/Rodex/UIRodexComposeWnd.h"
 #include "UI/Shortcuts/UIShortCutWnd.h"
 #include "UI/Skill/UINewSkillListWnd.h"
-#include "UI/Skill/UISkillListWnd.h"
-#include <algorithm>
-#include <cstdlib>
-#include <cstring>
+#include <istream>
 
 // GLOBAL: gl_24650
 char g_decodedPlayerName[64];
@@ -168,15 +159,49 @@ CSkillInfo CSession::LookupAdditionalSkill(std::uint32_t id) const {
   return CSkillInfo(-1);
 }
 
+// OFFSET: 0x00E087E0
+// FUNCTION: fn_52079
+CRes* CSession::LoadAccessoryAction(int sex, std::string accessoryName) {
+  CUIResourceMgr* const mgr = g_equipmentResourceMgr;
+  const std::string name = mgr->GetNamedAccessoryResourceName(0, sex, accessoryName);
+  return ResourceMgr::Instance().Load(name.c_str());
+}
+
+// OFFSET: 0x00E16620
+// FUNCTION: fn_52081
+CRes* CSession::LoadAccessorySprite(int sex, std::string accessoryName) {
+  CUIResourceMgr* const mgr = g_equipmentResourceMgr;
+  const std::string name = mgr->GetNamedAccessoryResourceName(1, sex, accessoryName);
+  return ResourceMgr::Instance().Load(name.c_str());
+}
+
+// OFFSET: 0x00E1DCA0
+// FUNCTION: fn_23875
+int CSession::IsHomunculusSkill(unsigned id) const {
+  return id >= HOMUN_BEGIN && id < HOMUN_LAST;
+}
+
+// OFFSET: 0x00E1DD20
+// FUNCTION: fn_23878
+int CSession::IsMercenarySkill(unsigned id) const {
+  if (id >= MERCENARY_BEGIN && id < MERCENARY_LAST) {
+    return 1;
+  }
+  if (id >= ELEMENTAL_BEGIN && id <= EM_EL_DEADLY_POISON) {
+    return 1;
+  }
+  return 0;
+}
+
 // OFFSET: 0x00E088A0
 // FUNCTION: fn_23767
 CSkillInfo CSession::LookupSkill(std::uint32_t id) {
   CSkillInfo skill(0);
-  if (id - 8000u <= 60) {
+  if (g_session.IsHomunculusSkill(id)) {
     skill = g_session.LookupHomunSkill(id);
-  } else if (id - 8200u <= 41 || id - 8400u <= 57) {
+  } else if (g_session.IsMercenarySkill(id)) {
     skill = g_session.LookupMercSkill(id);
-  } else if (id - 10000u <= 19) {
+  } else if (id >= GD_APPROVAL && id < GD_LAST) {
     skill = g_session.LookupAdditionalSkill(id);
   } else {
     skill = g_session.m_skillBundle.Lookup(id);
@@ -220,80 +245,100 @@ void CSession::RemoveSkill(std::uint32_t id) {
   }
 }
 
+// OFFSET: 0x00E07880
+// FUNCTION: fn_51069
+void CSession::UpdateExtraSkill(CSkillInfo& value, unsigned char notify) {
+  if (CSkillInfo* extra = this->m_skillBundle.FindExtra(value.id)) {
+    extra->level = value.level;
+    extra->spCost = value.spCost;
+    extra->range = value.range;
+    extra->upgradable = value.upgradable;
+    extra->type = value.type;
+    extra->apCost = value.apCost;
+    if (notify == 1) {
+      this->NotifySkillWindows();
+    }
+  } else if (value.available) {
+    value.treePosition = -1;
+    value.canPlanLevel = 0;
+    this->m_skillBundle.AddExtra(value);
+  }
+
+  if (CSkillInfo::UsesLevel(value.id) && value.level != 0) {
+    const int saved = this->UseLevel(value.id);
+    if (saved <= 0 || saved > value.level) {
+      this->m_skillBundle.SetSkillValue(value.id, value.level);
+    }
+  }
+}
+
+// OFFSET: 0x00E07700
+// FUNCTION: fn_51070
+void CSession::UpdateGroupedSkill(CSkillInfo value, unsigned char notify) {
+  if (CSkillInfo* grouped = this->m_skillBundle.FindGrouped(value.id)) {
+    grouped->level = value.level;
+    grouped->spCost = value.spCost;
+    grouped->range = value.range;
+    grouped->upgradable = value.upgradable;
+    grouped->type = value.type;
+    grouped->learnedLevel = value.learnedLevel;
+    grouped->apCost = value.apCost;
+    if (CSkillInfo::UsesLevel(value.id) && value.level != 0) {
+      const int saved = this->UseLevel(value.id);
+      if (saved <= 0 || saved > value.level) {
+        this->m_skillBundle.SetSkillValue(value.id, value.level);
+      }
+    }
+    if (notify) {
+      this->NotifySkillWindows();
+    }
+  } else if (value.available) {
+    this->UpdateExtraSkill(value, notify);
+  }
+}
+
+// OFFSET: 0x00E090E0
+// FUNCTION: fn_51071
+float CSession::GetDefaultOptionValue(const char* name, float fallback) const {
+  double value = -1.0;
+  this->m_hotkeyScript->Call("l_GetDefaultOptionValue", "s>l", name, &value);
+  if (value == -1.0) {
+    return fallback;
+  }
+
+  return static_cast<float>(value);
+}
+
+// OFFSET: 0x00E092D0
+// FUNCTION: fn_51072
+std::string CSession::GetDefaultOptionValue(const char* name, const char* fallback) const {
+  const char* value = nullptr;
+  this->m_hotkeyScript->Call("l_GetDefaultOptionValue", "s>s", name, &value);
+  if (!value) {
+    return fallback;
+  }
+
+  if (std::strcmp(value, "-1") == 0) {
+    return fallback;
+  }
+
+  return value;
+}
+
+// OFFSET: 0x00E08640
+// FUNCTION: fn_51073
+bool CSession::IsSameShortcut(NormalItemSlot slot, unsigned char enabled, int itemId, int value, int) const {
+  return (itemId == slot.itemId && value == slot.value && enabled == slot.enabled) ||
+         (!CSkillInfo::UsesLevel(slot.itemId) && itemId == slot.itemId && enabled == slot.enabled);
+}
+
 // OFFSET: 0x00E07520
 // FUNCTION: fn_23745
 bool CSession::UpdateSkill(const CSkillInfo& value, unsigned char notify) {
   return this->UpdateSkill(value, notify, 1);
 }
 
-// OFFSET: 0x00E07540
-// FUNCTION: fn_23746
-__declspec(noinline) bool CSession::UpdateSkill(const CSkillInfo& value, unsigned char notify, unsigned char updateType) {
-  {
-    CSkillInfo snapshot(value);
-    const auto update = [](CSkillInfo& target, const CSkillInfo& source, bool copyType, bool copyLearnedLevel) {
-      target.level = source.level;
-      std::memcpy(&target.spCost, &source.spCost, sizeof(target.spCost));
-      std::memcpy(&target.range, &source.range, sizeof(target.range));
-      std::memcpy(&target.upgradable, &source.upgradable, sizeof(target.upgradable));
 
-      if (copyType) {
-        std::memcpy(&target.type, &source.type, sizeof(target.type));
-      }
-
-      if (copyLearnedLevel) {
-        target.learnedLevel = source.learnedLevel;
-      }
-
-      target.apCost = source.apCost;
-    };
-
-    bool known = true;
-    if (CSkillInfo* grouped = this->m_skillBundle.FindGrouped(snapshot.id)) {
-      update(*grouped, snapshot, true, true);
-    } else if (!snapshot.available) {
-      known = false;
-    } else if (CSkillInfo* extra = this->m_skillBundle.FindExtra(snapshot.id)) {
-      update(*extra, snapshot, true, false);
-    } else if (snapshot.available) {
-      snapshot.treePosition = UINT32_MAX;
-      snapshot.canPlanLevel = 0;
-      this->m_skillBundle.AddExtra(snapshot);
-    }
-
-    if (known) {
-      if (CSkillInfo::UsesLevel(static_cast<int>(snapshot.id)) && snapshot.level != 0) {
-        const int saved = this->UseLevel(static_cast<int>(snapshot.id));
-        if (saved <= 0 || saved > snapshot.level) {
-          this->m_skillBundle.SetSkillValue(static_cast<int>(snapshot.id), snapshot.level);
-        }
-      }
-    }
-  }
-
-  if (CSkillInfo* existing = this->m_skillBundle.Find(value.id)) {
-    existing->level = value.level;
-    std::memcpy(&existing->spCost, &value.spCost, sizeof(existing->spCost));
-    std::memcpy(&existing->range, &value.range, sizeof(existing->range));
-    std::memcpy(&existing->upgradable, &value.upgradable, sizeof(existing->upgradable));
-
-    existing->type = updateType == 1 ? value.type : existing->type;
-    existing->learnedLevel = value.learnedLevel;
-    existing->apCost = value.apCost;
-    if (notify == 1) {
-      this->NotifySkillWindows();
-    }
-
-    return false;
-  }
-
-  this->m_skillBundle.Add(value);
-  if (notify != 0) {
-    this->NotifySkillWindows();
-  }
-
-  return true;
-}
 
 // OFFSET: 0x00E07290
 // FUNCTION: fn_23740
@@ -301,9 +346,9 @@ bool CSession::UpdateAdditionalSkill(const CSkillInfo& value, int) {
   for (CSkillInfo& skill : this->m_additionalSkills) {
     if (value.id == skill.id) {
       skill.level = value.level;
-      std::memcpy(&skill.spCost, &value.spCost, sizeof(skill.spCost));
-      std::memcpy(&skill.range, &value.range, sizeof(skill.range));
-      std::memcpy(&skill.upgradable, &value.upgradable, sizeof(skill.upgradable));
+      skill.spCost = value.spCost;
+      skill.range = value.range;
+      skill.upgradable = value.upgradable;
       skill.apCost = value.apCost;
 
       return false;
@@ -399,22 +444,25 @@ bool CSession::EquipAlternateCostumeItem(const ITEM_INFO& item) {
 // OFFSET: 0x00E07930
 // FUNCTION: fn_23747
 void CSession::AddStackedItem(ITEM_INFO item) {
+  bool stacked = false;
   for (int index = 0; index < 5; ++index) {
     if (this->selectionItems[index].quantity != 0 && this->selectionItems[index].itemIndex == item.itemIndex) {
       this->selectionItems[index].quantity += item.quantity;
-      goto refresh;
-    }
-  }
-
-  for (int index = 0; index < 5; ++index) {
-    if (this->selectionItems[index].quantity == 0) {
-      this->selectionItems[index] = item;
+      stacked = true;
       break;
     }
   }
 
-refresh:
-  if (UIWindow* window = static_cast<UIWindow*>(g_windowMgr.rodexComposeWnd)) {
+  if (!stacked) {
+    for (int index = 0; index < 5; ++index) {
+      if (this->selectionItems[index].quantity == 0) {
+        this->selectionItems[index] = item;
+        break;
+      }
+    }
+  }
+
+  if (UIWindow* window = g_windowMgr.rodexComposeWnd) {
     window->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
   }
 }
@@ -432,12 +480,14 @@ void CSession::AddItemToFreeSlot(ITEM_INFO item) {
 
 // OFFSET: 0x00E081E0
 // FUNCTION: fn_23752
-bool CSession::IsListedId(int id, int variant) const {
-  if (variant == 0) {
-    if (id == 19 || id == 4020 || id == 4042 || id == 4068 || id == 4075 || id == 4104 || id == 4263) {
+bool CSession::IsListedId(int job, int sex) const {
+  if (sex == SEX_FEMALE) {
+    if (job == JT_BARD || job == JT_BARD_H || job == JT_BARD_B || job == JT_MINSTREL || job == JT_MINSTREL_H || job == JT_MINSTREL_B || job == JT_TROUBADOUR) {
       return true;
     }
-  } else if (id == 20 || id == 4021 || id == 4043 || id == 4069 || id == 4076 || id == 4105 || id == 4264) {
+  } else if (
+    job == JT_DANCER || job == JT_DANCER_H || job == JT_DANCER_B || job == JT_WANDERER || job == JT_WANDERER_H || job == JT_WANDERER_B || job == JT_TROUVERE
+  ) {
     return true;
   }
 
@@ -451,7 +501,7 @@ void CSession::ClearItemQuantities() {
     this->selectionItems[index].quantity = 0;
   }
 
-  this->achievementResult = 0;
+  this->rodexAttachedWeight = 0;
 }
 
 // OFFSET: 0x00E082D0
@@ -525,7 +575,7 @@ int CSession::CountProhibitionLog(std::uint32_t aid) {
   this->m_prohibitionTarget = accountId;
   for (int index = 0; index < count; ++index) {
     const ProhibitionLogEntry& entry = this->m_prohibitionLog[index];
-    if (std::strcmp(entry.ownerName, this->m_serverName.c_str()) == 0 && entry.accountId == accountId) {
+    if (std::strcmp(entry.serverName, this->m_serverName.c_str()) == 0 && entry.accountId == accountId) {
       ++matches;
     }
   }
@@ -553,7 +603,7 @@ void CSession::DeleteProhibitionLog(std::uint32_t aid, std::uint32_t minutes) {
     message = "채팅 로그 삭제 성공";
   }
 
-  g_windowMgr.Confirm(message, 0, true, false, 0, "메시지", 280, 120, 0);
+  g_windowMgr.Confirm(message, MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
 }
 
 // OFFSET: 0x00E08690
@@ -578,33 +628,6 @@ std::int64_t CSession::FindSummonMaxHp(std::int64_t key) const {
   return -1;
 }
 
-// INLINED
-static __forceinline void SplitDate(const __time32_t& time, std::int16_t& year, std::int16_t& month, std::int16_t& day) {
-  const std::tm local = *_localtime32(&time);
-  year = static_cast<std::int16_t>(local.tm_year + 1900);
-  month = static_cast<std::int16_t>(local.tm_mon + 1);
-  day = static_cast<std::int16_t>(local.tm_mday);
-}
-
-// OFFSET: 0x00E06FD0
-// FUNCTION: fn_23738
-void CSession::UpdateAchievementRecord(const AchievementRecordPacket& packet) {
-  auto found = this->achievements.find(packet.id);
-  if (found != this->achievements.end()) {
-    found->second.completed = packet.completed;
-    std::memcpy(found->second.objectives, packet.objectives, sizeof(found->second.objectives));
-    found->second.completedAt = packet.completedAt;
-    found->second.rewarded = packet.rewarded;
-    found->second.SplitDate(packet.completedAt, found->second.year, found->second.month, found->second.day);
-    return;
-  }
-
-  SessionRecord6144 record(packet);
-  __time32_t time = record.completedAt > 0 ? record.completedAt : 0;
-  ::SplitDate(time, record.year, record.month, record.day);
-  this->achievements.insert(std::make_pair(packet.id, record));
-}
-
 // OFFSET: 0x00E08A00
 // FUNCTION: fn_23769
 int CSession::GetBeginEffectId(int skillId) const {
@@ -626,6 +649,21 @@ const char* CSession::DecodePlayerName() const {
   }
 
   return g_decodedPlayerName;
+}
+
+// OFFSET: 0x00E08E20
+// FUNCTION: fn_51311
+int CSession::CountProhibitionLog(const char* name) const {
+  int matches = 0;
+  const int count = static_cast<int>(this->m_prohibitionLog.size());
+  for (int index = 0; index < count; ++index) {
+    const ProhibitionLogEntry& entry = this->m_prohibitionLog[index];
+    if (std::strcmp(entry.serverName, this->m_serverName.c_str()) == 0 && std::strcmp(entry.name, name) == 0) {
+      ++matches;
+    }
+  }
+
+  return matches;
 }
 
 // OFFSET: 0x00E08EE0
@@ -655,12 +693,6 @@ int CSession::CountSelectionItems() const {
   return count;
 }
 
-// OFFSET: 0x00E09080
-// FUNCTION: fn_23775
-__declspec(noinline) void SessionRecord6144::SplitDate(__time32_t time, std::int16_t& year, std::int16_t& month, std::int16_t& day) const {
-  __time32_t clamped = time > 0 ? time : 0;
-  ::SplitDate(clamped, year, month, day);
-}
 
 // OFFSET: 0x00E091F0
 // FUNCTION: fn_23776
@@ -668,6 +700,21 @@ int CSession::GetDefaultOptionValue(const char* name, int fallback) const {
   int value = -1;
   this->m_hotkeyScript->Call("l_GetDefaultOptionValue", "s>d", name, &value);
   return value == -1 ? fallback : value;
+}
+
+// OFFSET: 0x00E09470
+// FUNCTION: fn_52442
+int CSession::LevelTier(int level) const {
+  if (level > 40) {
+    return 4;
+  }
+  if (level > 20) {
+    return 3;
+  }
+  if (level > 10) {
+    return 2;
+  }
+  return level == 10 ? 2 : 1;
 }
 
 // OFFSET: 0x00E094B0
@@ -720,29 +767,25 @@ CSkillInfo CSession::HomunSkillAt(int index) const {
   return CSkillInfo(-1);
 }
 
-// OFFSET: 0x00E251C0
-// FUNCTION: fn_23902
-__declspec(noinline) void CSession::NotifyHomunSkillWindows() {
-  if (g_windowMgr.homunculusSkillWnd) {
-    g_windowMgr.homunculusSkillWnd->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+// OFFSET: 0x00E12A70
+// FUNCTION: fn_52233
+CSkillInfo* CSession::FindOwnedSkill(std::uint32_t id) {
+  if (g_session.IsHomunculusSkill(id)) {
+    return g_session.FindHomunSkill(id);
   }
 
-  if (g_windowMgr.shortCutWnd) {
-    g_windowMgr.shortCutWnd->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+  if (g_session.IsMercenarySkill(id)) {
+    return g_session.FindMercSkill(id);
   }
+
+  if (id >= GD_APPROVAL && id < GD_LAST) {
+    return g_session.FindAdditionalSkill(id);
+  }
+
+  return g_session.m_skillBundle.FindInSkills(id);
 }
 
-// OFFSET: 0x00E25200
-// FUNCTION: fn_23903
-__declspec(noinline) void CSession::NotifyMercSkillWindows() {
-  if (g_windowMgr.mercenarySkillWnd) {
-    g_windowMgr.mercenarySkillWnd->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
-  }
 
-  if (g_windowMgr.shortCutWnd) {
-    g_windowMgr.shortCutWnd->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
-  }
-}
 
 // OFFSET: 0x00E08260
 // FUNCTION: fn_23753
@@ -752,29 +795,6 @@ void CSession::ResetCostumeItems() {
   }
 
   this->RequestBasicInfoRefresh();
-}
-
-// OFFSET: 0x00E08B40
-// FUNCTION: fn_23770
-float CSession::GetSkillFactor(int job) const {
-  if ((job < JT_NOVICE_B || job > JT_THIEF_B) && job != JT_SUPERNOVICE_B && job != JT_SUPERNOVICE2_B &&
-      static_cast<unsigned>(job - JT_KNIGHT_B) > JT_CHICKEN2_B - JT_KNIGHT_B && static_cast<unsigned>(job - JT_RUNE_KNIGHT_B) > JT_MADOGEAR_B - JT_RUNE_KNIGHT_B &&
-      static_cast<unsigned>(job - JT_PORING_NOVICE_B) > JT_DOG_CHASER_B - JT_PORING_NOVICE_B && (job < JT_SHEEP_PRIEST_B || job > JT_PIG_BLACKSMITH_B) &&
-      job != JT_PORING_SNOVICE2_B && static_cast<unsigned>(job - JT_PIG_MECHANIC_B) > JT_LION_CRUSADER_B - JT_PIG_MECHANIC_B && job != JT_DO_SUMMONER_B &&
-      static_cast<unsigned>(job - JT_NINJA_B) > JT_STAR2_B - JT_NINJA_B && job != JT_STAR_EMPEROR_B && job != JT_SOUL_REAPER_B && job != JT_STAR2_EMPEROR_B &&
-      job != JT_HAETAE_STAR_EMPEROR_B && job != JT_HAETAE_SOUL_REAPER_B && job != JT_DRUID_B && job != JT_KARNOS_B) {
-    return 1.0f;
-  }
-
-  if (g_session.IsDoramJob(job) == true) {
-    return 0.8f;
-  }
-
-  if ((job >= JT_NOVICE_B && job <= JT_THIEF_B) || job == JT_SUPERNOVICE_B || job == JT_SUPERNOVICE2_B) {
-    return 0.75f;
-  }
-
-  return 0.82f;
 }
 
 // OFFSET: 0x00E08480
@@ -807,11 +827,11 @@ void CSession::ClearAdditionalShortcutSkills() {
 // OFFSET: 0x00E089A0
 // FUNCTION: fn_23768
 int CSession::SkillLevel(int id) const {
-  if (id - 8000u <= 60u) {
+  if (g_session.IsHomunculusSkill(id)) {
     return g_session.HomunSkillLevel(id);
   }
 
-  if (id - 8200u <= 41u || id - 8400u <= 57u) {
+  if (g_session.IsMercenarySkill(id)) {
     return g_session.MercSkillLevel(id);
   }
 
@@ -842,7 +862,7 @@ void CSession::AddProhibitionLog(std::uint32_t aid, std::uint32_t minutes) {
 
   ProhibitionLogEntry entry;
   std::strcpy(entry.name, actorName.c_str());
-  std::strcpy(entry.ownerName, this->m_serverName.c_str());
+  std::strcpy(entry.serverName, this->m_serverName.c_str());
   entry.minutes = minutes;
   entry.aid = aid;
   entry.accountId = accountId;
@@ -883,9 +903,9 @@ void CSession::AddProhibitionLog(std::uint32_t aid, std::uint32_t minutes) {
   int length = static_cast<int>(std::strlen(entry.name)) + 1;
   file.Write(&length, 4);
   file.Write(entry.name, length);
-  length = static_cast<int>(std::strlen(entry.ownerName)) + 1;
+  length = static_cast<int>(std::strlen(entry.serverName)) + 1;
   file.Write(&length, 4);
-  file.Write(entry.ownerName, length);
+  file.Write(entry.serverName, length);
   file.Write(&aid, 4);
   file.Write(&accountId, 4);
   file.Write(&entry.minutes, 4);
@@ -927,7 +947,7 @@ void CSession::RestoreSelectionItems() {
   }
 
   if (restored) {
-    RefreshItemWindows(&g_windowMgr);
+    g_windowMgr.RefreshItemWindows();
   }
 }
 
@@ -940,12 +960,12 @@ void CSession::ReturnStackedItem(int index, int count) {
       this->selectionItems[slot].quantity = count;
       g_session.AddInventoryItem(this->selectionItems[slot], 0);
       this->selectionItems[slot].quantity = quantity - count;
-      RefreshItemWindows(&g_windowMgr);
+      g_windowMgr.RefreshItemWindows();
       break;
     }
   }
 
-  if (UIWindow* window = static_cast<UIWindow*>(g_windowMgr.rodexComposeWnd)) {
+  if (UIWindow* window = g_windowMgr.rodexComposeWnd) {
     window->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
   }
 }
@@ -968,10 +988,7 @@ bool CSession::EquipCostumeItem(const ITEM_INFO& item, const char* name) {
   }
 
   this->RequestBasicInfoRefresh();
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->EquipWearable(&item, *name == '\0');
+  EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->EquipWearable(&item, *name == '\0');
   this->InvalidateWindowFrames();
   return true;
 }
@@ -1021,6 +1038,88 @@ ITEM_INFO CSession::GetAlternateCostumeItemAt(int index) const {
   return ITEM_INFO(0);
 }
 
+// OFFSET: 0x00E12B50
+// FUNCTION: fn_52015
+CSkillInfo* CSession::AdditionalSkillPtrAt(int index) {
+  if (this->m_additionalSkills.size() <= index) {
+    return nullptr;
+  }
+
+  auto it = this->m_additionalSkills.begin();
+  std::advance(it, index);
+  return &*it;
+}
+
+// OFFSET: 0x00E12B90
+// FUNCTION: fn_52017
+CSkillInfo* CSession::FindAdditionalSkill(std::uint32_t id) {
+  return this->FindSkillInList(this->m_additionalSkills, id);
+}
+
+// OFFSET: 0x00E12BD0
+// FUNCTION: fn_52019
+CSkillInfo* CSession::HomunSkillPtrAt(int index) {
+  if (this->m_homunSkills.size() <= index) {
+    return nullptr;
+  }
+
+  auto it = this->m_homunSkills.begin();
+  std::advance(it, index);
+  return &*it;
+}
+
+// OFFSET: 0x00E12C20
+// FUNCTION: fn_52023
+CSkillInfo* CSession::FindHomunSkill(std::uint32_t id) {
+  return this->FindSkillInList(this->m_homunSkills, id);
+}
+
+// OFFSET: 0x00E12C60
+// FUNCTION: fn_52026
+CSkillInfo* CSession::MercSkillPtrAt(int index) {
+  if (this->m_mercSkills.size() <= index) {
+    return nullptr;
+  }
+
+  auto it = this->m_mercSkills.begin();
+  std::advance(it, index);
+  return &*it;
+}
+
+// OFFSET: 0x00E12CB0
+// FUNCTION: fn_52028
+CSkillInfo* CSession::FindMercSkill(std::uint32_t id) {
+  return this->FindSkillInList(this->m_mercSkills, id);
+}
+
+// OFFSET: 0x00E12CF0
+// FUNCTION: fn_52030
+CSkillInfo* CSession::SkillInListAt(std::list<CSkillInfo>& skills, int index) {
+  if (skills.size() <= index) {
+    return nullptr;
+  }
+
+  auto it = skills.begin();
+  std::advance(it, index);
+  return &*it;
+}
+
+// OFFSET: 0x00E12D30
+// FUNCTION: fn_52031
+CSkillInfo* CSession::FindSkillInList(std::list<CSkillInfo>& skills, std::uint32_t id) {
+  if (skills.size() == 0) {
+    return nullptr;
+  }
+
+  for (CSkillInfo& skill : skills) {
+    if (skill.id == id) {
+      return &skill;
+    }
+  }
+
+  return nullptr;
+}
+
 // OFFSET: 0x00E13000
 // FUNCTION: fn_23822
 void CSession::FindLatestCompletedAchievements(int* second, int* first) {
@@ -1040,6 +1139,89 @@ void CSession::FindLatestCompletedAchievements(int* second, int* first) {
       }
     }
   }
+}
+
+// OFFSET: 0x00E25150
+// FUNCTION: fn_51074
+void CSession::WriteProhibitionNumber(CFile& file, int value) {
+  char text[256];
+  std::sprintf(text, "%d", value);
+  file.Write(text, static_cast<int>(std::strlen(text)));
+  file.Write(" - ", 3);
+}
+
+// OFFSET: 0x00E25340
+// FUNCTION: fn_51075
+void CSession::SaveProhibitionLog() {
+  int count = static_cast<int>(this->m_prohibitionLog.size());
+  if (count == 0) {
+    return;
+  }
+
+  CFile file;
+  char path[256];
+  GetCurrentDirectoryA(sizeof(path), path);
+  char* data = std::strstr(path, "\\data");
+  if (data) {
+    std::memcpy(path, path, data - path);
+  }
+  std::strcat(path, "\\ProhibitionLog.gd");
+
+  int length;
+  file.Open(path, 0x1001, true, false);
+  file.Write(&count, 4);
+  for (int index = 0; index < count; ++index) {
+    length = static_cast<int>(std::strlen(this->m_prohibitionLog[index].name)) + 1;
+    file.Write(&length, 4);
+    file.Write(this->m_prohibitionLog[index].name, length);
+    length = static_cast<int>(std::strlen(this->m_prohibitionLog[index].serverName)) + 1;
+    file.Write(&length, 4);
+    file.Write(this->m_prohibitionLog[index].serverName, length);
+    file.Write(&this->m_prohibitionLog[index].aid, 4);
+    file.Write(&this->m_prohibitionLog[index].accountId, 4);
+    file.Write(&this->m_prohibitionLog[index].minutes, 4);
+    file.Write(&this->m_prohibitionLog[index].date, 4);
+    file.Write(&this->m_prohibitionLog[index].time, 4);
+  }
+  file.Close();
+
+  GetCurrentDirectoryA(sizeof(path), path);
+  data = std::strstr(path, "\\data");
+  if (data) {
+    std::memcpy(path, path, data - path);
+  }
+  std::strcat(path, "\\ProhibitionLog.txt");
+
+  file.Open(path, 0x1001, true, false);
+  for (int index = 0; index < count; ++index) {
+    length = static_cast<int>(std::strlen(this->m_prohibitionLog[index].name)) + 1;
+    file.Write(this->m_prohibitionLog[index].name, length);
+    file.Write(" - ", 3);
+    length = static_cast<int>(std::strlen(this->m_prohibitionLog[index].serverName)) + 1;
+    file.Write(this->m_prohibitionLog[index].serverName, length);
+    file.Write(" - ", 3);
+    char number[256];
+    std::sprintf(number, "%d", this->m_prohibitionLog[index].aid);
+    file.Write(number, static_cast<int>(std::strlen(number)));
+    file.Write(" - ", 3);
+    std::sprintf(number, "%d", this->m_prohibitionLog.data()[index].accountId);
+    file.Write(number, static_cast<int>(std::strlen(number)));
+    file.Write(" - ", 3);
+
+    char text[256];
+    const std::uint32_t time = this->m_prohibitionLog[index].time;
+    const std::uint32_t date = this->m_prohibitionLog[index].date;
+    const std::uint32_t year = date >> 16;
+    const int month = static_cast<std::uint8_t>(date >> 8);
+    const int day = static_cast<std::uint8_t>(date);
+    const int hour = static_cast<std::uint8_t>(time >> 16);
+    const int minute = static_cast<std::uint8_t>(time >> 8);
+    const int second = static_cast<std::uint8_t>(time);
+    std::sprintf(text, "%d분채금\t%d년 %d월 %d일\t%d시 %d분 %d초", this->m_prohibitionLog[index].minutes, year, month, day, hour, minute, second);
+    file.Write(text, static_cast<int>(std::strlen(text)));
+    file.Write("\r\n", 2);
+  }
+  file.Close();
 }
 
 // OFFSET: 0x00E19580
@@ -1063,7 +1245,7 @@ void CSession::LoadProhibitionLog() {
       file.Read(&length, 4);
       file.Read(entry.name, length);
       file.Read(&length, 4);
-      file.Read(entry.ownerName, length);
+      file.Read(entry.serverName, length);
       file.Read(&entry.aid, 4);
       file.Read(&entry.accountId, 4);
       file.Read(&entry.minutes, 4);

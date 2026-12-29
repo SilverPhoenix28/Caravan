@@ -2,16 +2,8 @@
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_EFFECTRESOURCESWITCHER_H
 
 #include "Contents/Effects/Particles/EZ2STREffectEx.h"
-#include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/Vector3d.h"
 #include "Utility/Singleton.h"
-
-#include <cstddef>
-#include <map>
-#include <string>
-#include <utility>
-#include <vector>
 
 struct EZ2STREffectInfo {
   /* 0000 */ int id = 0;
@@ -41,8 +33,9 @@ struct EZ2STREffectRecord {
 class CEZ2STREffectMgr : public Singleton<CEZ2STREffectMgr> {
 public:
 // INLINED
-  __forceinline CEZ2STREffectMgr() {
+  CEZ2STREffectMgr() {
   }
+  ~CEZ2STREffectMgr() override;
 
   /* 0004 */ std::map<std::string, EZ2STREffectInfo> effects;
 
@@ -52,9 +45,11 @@ public:
     void operator()(const std::pair<const std::string, EZ2STREffectRecord>& entry) const;
   };
 
-  __declspec(noinline) EZ2STREffectInfo* FindById(int id);
+  EZ2STREffectInfo* FindById(int id);
   int EffectId(const std::string& name);
   std::vector<unsigned int> EffectIds();
+  std::string EffectName(int id);
+  int LastEffectId() const;
   bool Load();
 };
 
@@ -69,17 +64,19 @@ public:
 
   EffectResourceSwitcher();
 
-  // INLINED
+  // OFFSET: 0x005A1DF0
+  // FUNCTION: fn_52926
   ~EffectResourceSwitcher() override {
     this->RetireEffects();
   }
 
   void OnProcess() override;
   bool IsAlive() override;
-  void SetDelay(int argument) override;
+  void SetDelay(int delay) override;
 
   void Start();
   void SetNames(const std::string& source, const std::string& target);
+  void Switch();
   void RetireEffects();
 };
 

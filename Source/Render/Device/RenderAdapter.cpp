@@ -1,14 +1,7 @@
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Render/DX9/DeviceOwnerDX9.h"
-#include "Render/DX9/RenderSystemDX9.h"
-#include "Render/Device/RenderAdapter.h"
 #include "Render/DeviceContext/DCSurface.h"
 #include "Render/Device/DeviceSelection.h"
 #include "Render/DX7/RenderSystemDX7.h"
 #include "UI/GameSettings/GameSettingsUI.h"
-
-#include <atlbase.h>
-#include <cstring>
 
 // OFFSET: 0x005699A0
 // FUNCTION: fn_02268
@@ -23,7 +16,7 @@ CSurface* RenderSystemHolder::CreateSurface(std::uint32_t width, std::uint32_t h
 
 // OFFSET: 0x00569FF0
 // FUNCTION: fn_02283
-std::vector<RenderAdapter> EnumerateRenderAdapters(int backend) {
+std::vector<RenderAdapterInfo> EnumerateRenderAdapters(int backend) {
   switch (backend) {
   case RENDER_BACKEND_DX7:
     return EnumerateAdaptersDX7();
@@ -36,7 +29,7 @@ std::vector<RenderAdapter> EnumerateRenderAdapters(int backend) {
 
 // OFFSET: 0x00569DA0
 // FUNCTION: fn_02271
-bool RenderAdapter::Matches(const RenderAdapter& selected) const {
+bool RenderAdapterInfo::Matches(const RenderAdapterInfo& selected) const {
   if (this->backend != selected.backend) {
     return false;
   }
@@ -51,12 +44,10 @@ bool RenderAdapter::Matches(const RenderAdapter& selected) const {
   }
 }
 
-__declspec(noinline) RenderAdapter SelectedRenderAdapter();
-
 // OFFSET: 0x0056A0F0
 // FUNCTION: fn_02284
-RenderAdapter SelectedRenderAdapter() {
-  RenderAdapter selected{};
+RenderAdapterInfo SelectedRenderAdapter() {
+  RenderAdapterInfo selected;
   selected.backend = g_configuredRenderBackend;
 
   if (selected.backend == RENDER_BACKEND_DEFAULT) {
@@ -65,8 +56,8 @@ RenderAdapter SelectedRenderAdapter() {
 
   switch (selected.backend) {
   case RENDER_BACKEND_DX7:
-    std::memcpy(&selected.drawGuid, g_guidDriver, sizeof(GUID));
-    std::memcpy(&selected.renderGuid, g_guidDevice, sizeof(GUID));
+    selected.drawGuid = g_guidDriver;
+    selected.renderGuid = g_guidDevice;
     break;
   case RENDER_BACKEND_DX9:
     selected.deviceGuid = g_configuredDeviceGuid;
@@ -75,56 +66,4 @@ RenderAdapter SelectedRenderAdapter() {
   }
 
   return selected;
-}
-
-__declspec(noinline) std::vector<RenderAdapter> EnumerateAdaptersDX9();
-
-// OFFSET: 0x0056D770
-// FUNCTION: fn_02368
-std::vector<RenderAdapter> EnumerateAdaptersDX9() {
-  CComPtr<IDirect3D9Ex> direct3D;
-  const HRESULT result = Direct3DCreate9Ex(D3D_SDK_VERSION, &direct3D);
-
-  if (FAILED(result)) {
-    return {};
-  }
-
-  const UINT count = direct3D->GetAdapterCount();
-  std::vector<RenderAdapter> adapters;
-  adapters.reserve(count);
-
-  for (UINT ordinal = 0; ordinal < count; ++ordinal) {
-    D3DADAPTER_IDENTIFIER9 identifier;
-
-    if (SUCCEEDED(direct3D->GetAdapterIdentifier(ordinal, 0, &identifier))) {
-      adapters.push_back({2, ordinal, identifier.Description, g_defaultDrawGuidDX7, g_defaultDrawGuidDX7, identifier.DeviceIdentifier, identifier.DeviceName});
-    }
-  }
-
-  return adapters;
-}
-
-// OFFSET: 0x0056E270
-// FUNCTION: fn_02375
-HRESULT CRenderSystemDX9::Initialize(HWND window) {
-  const std::vector<RenderAdapter> adapters = EnumerateAdaptersDX9();
-
-  if (adapters.size() == 0) {
-    MessageBoxA(nullptr, "No compatible devices", "Error", MB_OK);
-    return D3DERR_NOTAVAILABLE;
-  }
-
-  const RenderAdapter selected = SelectedRenderAdapter();
-  UINT ordinal = D3DADAPTER_DEFAULT;
-
-  for (size_t i = 0; i < adapters.size(); ++i) {
-    const RenderAdapter& adapter = adapters[i];
-
-    if (adapter.Matches(selected)) {
-      ordinal = adapter.ordinal;
-      break;
-    }
-  }
-
-  return this->m_device->Initialize(window, ordinal);
 }

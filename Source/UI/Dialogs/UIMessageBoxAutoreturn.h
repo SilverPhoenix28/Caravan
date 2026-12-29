@@ -3,14 +3,13 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <string>
-
 class UITextViewer;
 class UIBarGraph2;
 
 class UIMessageBoxAutoreturn : public UIFrameWnd {
 public:
   UIMessageBoxAutoreturn();
+  ~UIMessageBoxAutoreturn() override;
 
   void OnProcess() override;
   void Paint() override;

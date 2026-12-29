@@ -4,13 +4,8 @@
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
-#include "Contents/Effects/Core/EffectPoint.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Render/Projection/RenderProjection.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstring>
 
 // OFFSET: 0x00B707B0
 // FUNCTION: fn_46054
@@ -19,12 +14,12 @@ CRainbowEffect::CRainbowEffect() : CEffect(EF_RAINBOW) {
 
 // OFFSET: 0x00B70850
 // FUNCTION: fn_46055
-__declspec(noinline) CRainbowEffect::~CRainbowEffect() {
+CRainbowEffect::~CRainbowEffect() {
 }
 
 // OFFSET: 0x00B70930
 // FUNCTION: fn_46056
-__forceinline void CRainbowEffect::CreateBands() {
+void CRainbowEffect::CreateBands() {
   CGameMode* mode = g_modeMgr.GetGameMode();
   const int angle = (360 - static_cast<int>(mode->camera->camera.yaw)) % 360;
   for (int row = 0; row < 7; ++row) {
@@ -57,26 +52,26 @@ void CRainbowEffect::UpdateBandVertices(CParticle* particle) {
   }
 
   const int band = particle->rowIndex;
-  const int step = static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f);
-  const int angle = static_cast<int>(static_cast<float>(step * particle->columnIndex) + particle->angle) % 360;
+  const int step = static_cast<int>(particle->angleParameter / 20.0f);
+  const int angle = static_cast<int>(step * particle->columnIndex + particle->angle) % 360;
 
   EffectPoint points[4];
 
   float ratio = 1.0f - static_cast<float>(band) * 0.05f;
   float flat = particle->scale * g_cosTable[angle] * ratio;
   float rise = particle->scale * g_sinTable[angle] * ratio;
-  float x0[1] = {g_cosTable[particle->phaseParameter] * flat};
-  points[0].y = rise * 2.0f;
-  float z0[1] = {g_sinTable[particle->phaseParameter] * flat};
-  points[0].x = x0[0];
-  points[0].z = z0[0];
+  const vector3d outer = {g_cosTable[particle->phaseParameter] * flat, rise * 2.0f, g_sinTable[particle->phaseParameter] * flat};
+  points[0].x = outer.x;
+  points[0].y = outer.y;
+  points[0].z = outer.z;
 
   ratio = 1.0f - static_cast<float>(band + 1) * 0.05f;
   flat = particle->scale * g_cosTable[angle] * ratio;
   rise = particle->scale * g_sinTable[angle] * ratio;
-  points[1].y = rise * 2.0f;
-  points[1].x = g_cosTable[particle->phaseParameter] * flat;
-  points[1].z = g_sinTable[particle->phaseParameter] * flat;
+  const vector3d inner = {g_cosTable[particle->phaseParameter] * flat, rise * 2.0f, g_sinTable[particle->phaseParameter] * flat};
+  points[1].x = inner.x;
+  points[1].y = inner.y;
+  points[1].z = inner.z;
 
   if (particle->columnIndex != 0) {
     particle->vertices[0].x = points[1].x;
@@ -153,10 +148,7 @@ bool CRainbowEffect::IsAlive() {
 void CRainbowEffect::OnProcess() {
   for (std::vector<CParticle*>::iterator it = this->bands.begin(); it != this->bands.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& position = particle->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    particle->position = this->positionVector;
 
     if (particle != nullptr) {
       int alpha = particle->alpha;
@@ -177,13 +169,13 @@ void CRainbowEffect::OnProcess() {
       particle->alpha = alpha >= 250 ? 250 : alpha;
 
       matrix rotation;
-      std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+      rotation.Identity();
       rotation.MakeYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / -180.0f * 3.141592f);
       particle->transform = rotation;
 
       const int band = particle->rowIndex;
-      const int step = static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f);
-      const int angle = static_cast<int>(static_cast<float>(step * particle->columnIndex) + spinAngle) % 360;
+      const int step = static_cast<int>(particle->angleParameter / 20.0f);
+      const int angle = static_cast<int>(step * particle->columnIndex + spinAngle) % 360;
 
       EffectPoint points[4];
 
@@ -255,7 +247,7 @@ void CRainbowEffect::OnProcess() {
 // INLINED
 static matrix CameraYawRotation() {
   matrix rotation;
-  std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+  rotation.Identity();
   rotation.MakeYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / -180.0f * 3.141592f);
   return rotation;
 }
@@ -284,8 +276,8 @@ void CRainbowEffect::UpdateBand(CParticle* particle) {
   particle->transform = CameraYawRotation();
 
   const int band = particle->rowIndex;
-  const int step = static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f);
-  const int angle = static_cast<int>(static_cast<float>(step * particle->columnIndex) + particle->angle) % 360;
+  const int step = static_cast<int>(particle->angleParameter / 20.0f);
+  const int angle = static_cast<int>(step * particle->columnIndex + particle->angle) % 360;
 
   {
     EffectPoint points[4];
@@ -354,7 +346,7 @@ void CRainbowEffect::UpdateBand(CParticle* particle) {
 
 // OFFSET: 0x00B71570
 // FUNCTION: fn_46059
-__forceinline void CRainbowEffect::RenderBand(CParticle* particle) {
+void CRainbowEffect::RenderBand(CParticle* particle) {
   if (particle && particle->columnIndex > 0) {
     const int segment = particle->columnIndex;
     ParticleQuad quad;

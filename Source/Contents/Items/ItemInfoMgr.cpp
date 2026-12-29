@@ -5,14 +5,9 @@
 
 extern "C" {
 #include <lauxlib.h>
-#include <lua.h>
 #include <lualib.h>
 }
 #include <algorithm>
-#include <cstdarg>
-#include <cstdio>
-#include <cstring>
-#include <new>
 #include <windows.h>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
@@ -26,6 +21,10 @@ CItemInfoMgr* g_itemInfoMgr;
 CItemInfoMgr::CItemInfoMgr() {
   this->m_isValid = true;
 }
+
+// OFFSET: 0x00ADF820
+// FUNCTION: fn_17970
+CItemInfoMgr::lcData::~lcData() = default;
 
 // OFFSET: 0x00ADFDB0
 // FUNCTION: fn_17976
@@ -134,7 +133,7 @@ bool CItemInfoMgr::Load() {
 
 // OFFSET: 0x00AE0270
 // FUNCTION: fn_17983
-static __declspec(noinline) std::string FormatItemInfoMessage(const char* format, ...) {
+static std::string FormatItemInfoMessage(const char* format, ...) {
   char buffer[2049];
   std::memset(buffer, 0, sizeof(buffer));
   va_list arguments;

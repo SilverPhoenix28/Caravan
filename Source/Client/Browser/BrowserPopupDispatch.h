@@ -1,19 +1,14 @@
 #ifndef RAGNAROK_SOURCE_CLIENT_BROWSER_BROWSERPOPUPDISPATCH_H
 #define RAGNAROK_SOURCE_CLIENT_BROWSER_BROWSERPOPUPDISPATCH_H
 
-#include <windows.h>
 #include <ole2.h>
 
-extern float g_effectScaleSeventyPercent;
+class COleClientSiteEx;
 
-class BrowserClientSite;
-
-class BrowserPopupDispatch final : public IDispatch {
+class CIDispatchEx final : public IDispatch {
 public:
-  // INLINED
-  explicit BrowserPopupDispatch(BrowserClientSite* site) : m_dispatchState(0), m_site(site) {
-  }
-  ~BrowserPopupDispatch();
+  explicit CIDispatchEx(COleClientSiteEx* site);
+  ~CIDispatchEx();
 
   HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** output) override;
   ULONG STDMETHODCALLTYPE AddRef() override;
@@ -26,7 +21,7 @@ public:
 
 private:
   /* 0004 */ int m_dispatchState;
-  /* 0008 */ BrowserClientSite* m_site;
+  /* 0008 */ COleClientSiteEx* m_site;
 };
 
 #endif

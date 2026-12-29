@@ -6,52 +6,20 @@ template <>
 inline auto std::_Tree<std::_Tmap_traits<int,RobeAlpha,std::less<int>,std::allocator<std::pair<int const ,RobeAlpha> >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr>;
 
 #include <vector>
-#include <map>
 
 extern template std::_Tree_node<std::pair<int const ,std::pair<int,int> >,void *> * std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::pair<int,int> > > >::_Insert_node(std::_Tree_id<std::_Tree_node<std::pair<int const ,std::pair<int,int> >,void *> *>,std::_Tree_node<std::pair<int const ,std::pair<int,int> >,void *> * const) noexcept;
 template <>
 constexpr auto std::vector<std::map<int,std::pair<int,int>,std::less<int>,std::allocator<std::pair<int const ,std::pair<int,int> > > >,std::allocator<std::map<int,std::pair<int,int>,std::less<int>,std::allocator<std::pair<int const ,std::pair<int,int> > > > > >::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) -> pointer;
 
-#include <cstddef>
-#include <string>
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Client/Application/ApplicationWindow.h"
 #include "Client/Session/Session.h"
 #include "Contents/Achievement/AchievementMgr.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Map/MapInfoMgr.h"
-#include "Contents/Navigation/NavigationManager.h"
-#include "File/CommonObject.h"
-#include "File/File.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Script/LuaScript.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include <algorithm>
-#include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <timeapi.h>
-#include <windows.h>
-#include <map>
-#include "Contents/Configuration/ServiceEnums.h"
-#include <vector>
 
 extern template int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
-extern template bool std::_Traits_equal<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
-template __declspec(noinline) int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
-template __declspec(noinline) std::pair<std::string, std::vector<std::string>>::pair(std::string&, std::vector<std::string>&);
-template __declspec(noinline) std::_Tree_find_result<std::map<int, RobeAlpha>::_Mybase::_Nodeptr> std::map<int, RobeAlpha>::_Mybase::_Find_lower_bound<int>(const int&) const;
+extern template std::pair<std::string, std::vector<std::string>>::pair(std::string&, std::vector<std::string>&);
+template std::_Tree_find_result<std::map<int, RobeAlpha>::_Mybase::_Nodeptr> std::map<int, RobeAlpha>::_Mybase::_Find_lower_bound<int>(const int&) const;
 template __declspec(noinline) std::_Tree_find_result<std::map<int, SessionRecord6144>::_Mybase::_Nodeptr> std::map<int, SessionRecord6144>::_Mybase::_Find_lower_bound<int>(const int&) const;
-template std::vector<CNaviInfo*>::size_type std::vector<CNaviInfo*>::size() const noexcept;
 extern template SessionRecord6178Entry* std::vector<SessionRecord6178Entry>::_Ucopy<SessionRecord6178Entry*>(SessionRecord6178Entry*, SessionRecord6178Entry*, SessionRecord6178Entry*);
-template __declspec(noinline) SessionRecord6178Entry* std::allocator<SessionRecord6178Entry>::allocate(std::size_t);
+extern template SessionRecord6178Entry* std::allocator<SessionRecord6178Entry>::allocate(std::size_t);
 extern template std::vector<AchievementReward>::~vector() noexcept;
 template <>
 // OFFSET: 0x00E02B70
@@ -147,49 +115,6 @@ inline auto std::_Tree<std::_Tmap_traits<int,SessionShop,std::less<int>,std::all
 
 template <>
 template <>
-// OFFSET: 0x00B87970
-// FUNCTION: fn_19357
-constexpr auto std::vector<CNaviInfo *,std::allocator<CNaviInfo *> >::_Emplace_reallocate<CNaviInfo * const &>(const pointer _Whereptr, CNaviInfo * const & _Val) -> pointer {
-  _Alty& _Al = _Getal();
-  auto& _My_data = _Mypair._Myval2;
-  pointer& _Myfirst = _My_data._Myfirst;
-  pointer& _Mylast = _My_data._Mylast;
-
-  const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
-  const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
-  if (_Oldsize == max_size()) {
-    _Xlength();
-  }
-
-  const size_type _Newsize = _Oldsize + 1;
-  const size_type _Newcapacity = _Calculate_growth(_Newsize);
-  const pointer _Newvec = _Al.allocate(_Newcapacity);
-  const pointer _Constructed_last = _Newvec + _Whereoff + 1;
-  pointer _Constructed_first = _Constructed_last;
-
-  _TRY_BEGIN
-  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<CNaviInfo * const &>(_Val));
-  _Constructed_first = _Newvec + _Whereoff;
-
-  if (_Whereptr == _Mylast) {
-    _Umove_if_noexcept(_Myfirst, _Mylast, _Newvec);
-  } else {
-    _Umove(_Myfirst, _Whereptr, _Newvec);
-    _Constructed_first = _Newvec;
-    _Umove(_Whereptr, _Mylast, _Newvec + _Whereoff + 1);
-  }
-  _CATCH_ALL
-  _Destroy(_Constructed_first, _Constructed_last);
-  _Al.deallocate(_Newvec, _Newcapacity);
-  _RERAISE;
-  _CATCH_END
-
-  _Change_array(_Newvec, _Newsize, _Newcapacity);
-  return _Newvec + _Whereoff;
-}
-
-template <>
-template <>
 // OFFSET: 0x00DC05D0
 // FUNCTION: fn_22734
 constexpr void std::vector<std::map<int,std::pair<int,int>,std::less<int>,std::allocator<std::pair<int const ,std::pair<int,int> > > >,std::allocator<std::map<int,std::pair<int,int>,std::less<int>,std::allocator<std::pair<int const ,std::pair<int,int> > > > > >::_Resize_reallocate<std::_Value_init_tag>(const size_type _Newsize, std::_Value_init_tag const& _Val) {
@@ -218,53 +143,6 @@ constexpr void std::vector<std::map<int,std::pair<int,int>,std::less<int>,std::a
 
   _Change_array(_Newvec, _Newsize, _Newcapacity);
 }
-
-template <>
-// OFFSET: 0x00E03380
-// FUNCTION: fn_23671
-constexpr void std::vector<std::map<int,std::pair<int,int>,std::less<int>,std::allocator<std::pair<int const ,std::pair<int,int> > > >,std::allocator<std::map<int,std::pair<int,int>,std::less<int>,std::allocator<std::pair<int const ,std::pair<int,int> > > > > >::_Tidy() noexcept {
-  auto& _My_data = _Mypair._Myval2;
-  pointer& _Myfirst = _My_data._Myfirst;
-  pointer& _Mylast = _My_data._Mylast;
-  pointer& _Myend = _My_data._Myend;
-
-  _My_data._Orphan_all();
-  if (_Myfirst) {
-    _Destroy(_Myfirst, _Mylast);
-    _Getal().deallocate(_Myfirst, static_cast<size_type>(_Myend - _Myfirst));
-    _Myfirst = nullptr;
-    _Mylast = nullptr;
-    _Myend = nullptr;
-  }
-}
-
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Client/Application/ApplicationWindow.h"
-#include "Client/Session/Session.h"
-#include "Contents/Achievement/AchievementMgr.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Map/MapInfoMgr.h"
-#include "Contents/Navigation/NavigationManager.h"
-#include "File/CommonObject.h"
-#include "File/File.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Script/LuaScript.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <timeapi.h>
-#include <windows.h>
 
 template <>
 // OFFSET: 0x00E03520
@@ -305,7 +183,7 @@ template <>
 template <>
 // OFFSET: 0x00DBC6C0
 // FUNCTION: fn_22707
-inline auto std::_Tree<std::_Tmap_traits<int,RobeAlpha,std::less<int>,std::allocator<std::pair<int const ,RobeAlpha> >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
+auto std::_Tree<std::_Tmap_traits<int,RobeAlpha,std::less<int>,std::allocator<std::pair<int const ,RobeAlpha> >,0> >::_Find_lower_bound<int>(const int& _Keyval) const -> std::_Tree_find_result<_Nodeptr> {
   const auto _Scary = _Get_scary();
   std::_Tree_find_result<_Nodeptr> _Result{{_Scary->_Myhead->_Parent, std::_Tree_child::_Right}, _Scary->_Myhead};
   _Nodeptr _Trynode = _Result._Location._Parent;

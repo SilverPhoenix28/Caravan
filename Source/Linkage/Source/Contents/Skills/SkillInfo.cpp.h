@@ -1,46 +1,46 @@
 #pragma once
 
+#include <functional>
 #include <map>
 
-#include "UI/Shortcuts/UIShortCutWnd.h"
-#include "Client/Mode/ModeMgr.h"
-#include "UI/GameSettings/TalkType.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "Client/Session/Session.h"
-#include "Contents/Actors/ActorEnums.h"
-#include "Client/Mode/CGameMode.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/Actors/Pc.h"
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Effects/EffectResourceSwitcher.h"
-#include "Contents/Camera/Camera.h"
-#include "Contents/Effects/Skills/ChargingPierceEffect.h"
-#include "Contents/Effects/Core/EffectActor.h"
-#include "Contents/Effects/Core/EffectLists.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
-#include "Contents/Effects/Particles/EZ2STREffectEx.h"
-#include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Effects/Core/ShowEffect.h"
-#include "Contents/Effects/Skills/MonsterSkillEffects.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/Skills/SkillId.h"
-#include "Contents/Skills/SkillInfo.h"
-#include "Contents/Sound/SoundMgr.h"
-#include "Contents/UserData/NormalItemSlots.h"
-#include "Contents/World/World.h"
-#include "Resource/World/TerrainResource.h"
-#include "Script/LuaScript.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Utility/Text/FormatString.h"
-#include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <bit>
-#include <cstdlib>
-#include <format>
-#include <memory>
-#include <random>
-#include <vector>
+class CSkillAction;
+class CEfstAction;
+class CSkillObjectAction;
 
+template <>
+std::map<int, std::function<CEfstAction*()>>::_Mybase::~_Tree() noexcept;
+
+template <>
+std::map<int, std::function<CSkillObjectAction*()>>::_Mybase::~_Tree() noexcept;
+
+template <>
+std::map<int, std::function<CSkillAction*()>>::_Mybase::~_Tree() noexcept;
+
+#include "Client/Session/Session.h"
+
+template <>
+// OFFSET: 0x005AFD60
+// FUNCTION: fn_49467
+inline std::map<int, std::function<CEfstAction*()>>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+
+template <>
+// OFFSET: 0x005AFDC0
+// FUNCTION: fn_49468
+inline std::map<int, std::function<CSkillObjectAction*()>>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+
+template <>
+// OFFSET: 0x005AFE20
+// FUNCTION: fn_49469
+inline std::map<int, std::function<CSkillAction*()>>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
 template <>
 // OFFSET: 0x0077C680
 // FUNCTION: fn_08433

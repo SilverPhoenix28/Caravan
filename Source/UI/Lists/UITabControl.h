@@ -3,14 +3,12 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <string>
-#include <vector>
-
 class UIEditCtrl;
 
 class UITabControl : public UIWindow {
 public:
   UITabControl();
+  ~UITabControl() override;
   int TabCount();
   int TabOffset(int count) const;
   int TabAt(int x, int y);
@@ -25,15 +23,15 @@ public:
   void ClearTabs();
   void AddTab(const char* label, const char* tooltip);
   void SetFlag(int index, bool value);
-  __declspec(noinline) void HideEdit();
+  void HideEdit();
   void Configure(
-    int layout, int tabHeight, int tabPadding, unsigned char uniformWidths, unsigned char skipTabFill, unsigned char allowTabRename, std::uint32_t activeFillColor,
-    std::uint32_t inactiveFillColor, std::uint32_t activeBorderColor, std::uint32_t inactiveBorderColor, std::uint32_t activeTextColor,
-    std::uint32_t inactiveTextColor
+    int layout, int tabHeight, int tabPadding, unsigned char uniformWidths, unsigned char skipTabFill, unsigned char allowTabRename,
+    std::uint32_t activeFillColor, std::uint32_t inactiveFillColor, std::uint32_t activeBorderColor, std::uint32_t inactiveBorderColor,
+    std::uint32_t activeTextColor, std::uint32_t inactiveTextColor
   );
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   void Paint() override;
-  void DragAndDrop(int argument1, int argument2, std::intptr_t argument3) override;
+  void DragAndDrop(int x, int y, std::intptr_t dragState) override;
   void OnLBtnDown(int x, int y) override;
   void OnLBtnDblClk(int x, int y) override;
   void OnMouseMove(int x, int y) override;
@@ -57,7 +55,7 @@ public:
   /* 00AC */ int dragX;
   /* 00B0 */ int dragY;
   /* 00B4 */ std::vector<std::string> labels;
-  /* 00C0 */ std::vector<std::uint32_t> colors;
+  /* 00C0 */ std::vector<unsigned long> colors;
   /* 00CC */ std::vector<int> widths;
   /* 00D8 */ UIEditCtrl* edit;
   /* 00DC */ std::vector<std::string> tooltips;

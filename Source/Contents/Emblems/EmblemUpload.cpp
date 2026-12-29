@@ -1,17 +1,14 @@
 #include "Contents/Emblems/EmblemDataMgr.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Network/Packets/PacketId.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "Utility/Async/AsyncDiagnostic.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
 #include "Utility/Cipher/Obfuscate.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include <json/reader.h>
-#include <json/value.h>
 
 namespace {
   enum EmblemUploadResult : int {
@@ -59,7 +56,7 @@ void CEmblemDataMgr::CompleteUpload(AsyncDiagnostic diagnostic, std::string resp
   case EMBLEM_UPLOAD_UNKNOWN_2:
   case EMBLEM_UPLOAD_UNKNOWN_3:
   case EMBLEM_UPLOAD_UNKNOWN_4: {
-    g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_UPLOAD_FAILED_BUSY), 0, true, false, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_UPLOAD_FAILED_BUSY), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
     break;
   }
   default:

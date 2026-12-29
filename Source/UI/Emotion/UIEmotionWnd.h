@@ -16,8 +16,7 @@ public:
   /* 0108 */ UIBitmapButton* viewButton;
 
   // INLINED
-  UIEmotionWnd() : UIFrameWnd(0), m_labels(), m_edits(), m_saved(nullptr), viewButton(nullptr) {
-  }
+  UIEmotionWnd() : UIFrameWnd(0), m_labels{nullptr}, m_edits{nullptr}, m_saved(nullptr), viewButton(nullptr) {}
   ~UIEmotionWnd() override;
 
   void StoreInfo() override;

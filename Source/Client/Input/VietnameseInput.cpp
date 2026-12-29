@@ -2,14 +2,6 @@
 
 #include <cstring>
 
-namespace {
-  enum VietnameseComposeState : int {
-    VIETNAMESE_COMPOSE_IDLE = 1001,
-    VIETNAMESE_COMPOSE_BASE_PENDING = 1002,
-    VIETNAMESE_COMPOSE_MODIFYING = 1003,
-  };
-}
-
 // GLOBAL: gl_24898
 unsigned char g_telexToneKeys[6] = "sfrxj";
 
@@ -28,11 +20,6 @@ unsigned short g_vietUpperChars[74] = {
   0xD24F, 0xDE4F, 0xF24F, 0x004F, 0xECD4, 0xCCD4, 0xD2D4, 0xDED4, 0xF2D4, 0x00D4, 0xECD5, 0xCCD5, 0xD2D5, 0xDED5, 0xF2D5, 0x00D5, 0xEC55, 0xCC55, 0xD255,
   0xDE55, 0xF255, 0x0055, 0xECDD, 0xCCDD, 0xD2DD, 0xDEDD, 0xF2DD, 0x00DD, 0xEC59, 0xCC59, 0xD259, 0xDE59, 0xF259, 0x0059, 0x0044, 0x00D0,
 };
-
-// OFFSET: 0x00AFBB20
-// FUNCTION: fn_18307
-TELEXInputMode::TELEXInputMode() {
-}
 
 // OFFSET: 0x00AFBB40
 // FUNCTION: fn_18308
@@ -141,6 +128,31 @@ CVietnameseInput::CVietnameseInput() {
   this->m_mode = nullptr;
 }
 
+// OFFSET: 0x00AFBD30
+// FUNCTION: fn_52236
+void CVietnameseInput::SetState(int state) {
+  if (this->m_state != state) {
+    this->m_state = state;
+  }
+}
+
+// OFFSET: 0x00AFBD50
+// FUNCTION: fn_51160
+int CVietnameseInput::ChangeMode(int type) {
+  if (type == this->m_type) {
+    return 1;
+  }
+
+  this->Release();
+  this->m_type = type;
+  if (type == 0) {
+    this->m_mode = new VNIInputMode;
+  } else if (type == 1) {
+    this->m_mode = new TELEXInputMode;
+  }
+  return this->m_mode != nullptr;
+}
+
 // OFFSET: 0x00AFBE20
 // FUNCTION: fn_18312
 int CVietnameseInput::Release() {
@@ -231,9 +243,7 @@ int CVietnameseInput::Compose(char key, unsigned short* output, int* replaced) {
 // FUNCTION: fn_18314
 int CVietnameseInput::SetMode(int type) {
   this->m_type = type;
-  if (this->m_mode) {
-    delete this->m_mode;
-  }
+  this->Release();
   if (this->m_type == 0) {
     this->m_mode = new VNIInputMode;
   } else if (this->m_type == 1) {
@@ -276,11 +286,6 @@ void CVietnameseInput::Reset(int resetMode) {
   this->m_state = VIETNAMESE_COMPOSE_IDLE;
   this->m_count = 0;
   this->m_vowel = 0;
-}
-
-// OFFSET: 0x00AFC1F0
-// FUNCTION: fn_18317
-VNIInputMode::VNIInputMode() {
 }
 
 // OFFSET: 0x00AFC210

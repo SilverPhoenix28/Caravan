@@ -1,7 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_TABLES_TIPOFTHEDAY_H
 #define RAGNAROK_SOURCE_CONTENTS_TABLES_TIPOFTHEDAY_H
 
-#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -18,7 +17,6 @@ public:
 };
 
 extern CTipOfTheDay g_tipOfTheDay;
-extern bool g_tipOfTheDayEnglish;
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CTipOfTheDay) == 0x10);

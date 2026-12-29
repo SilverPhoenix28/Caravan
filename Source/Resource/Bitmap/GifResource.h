@@ -3,8 +3,6 @@
 
 #include "Resource/Bitmap/BitmapResource.h"
 
-#include <cstdint>
-#include <utility>
 #include <vector>
 #include <windows.h>
 
@@ -24,7 +22,8 @@ public:
 
   CGifRes();
   CGifRes(const char* extension, const char* prefix);
-  ~CGifRes() override;
+  // INLINED
+  ~CGifRes() override = default;
   void OnProcess() override;
   bool IsTransient() override;
   CGifRes* Create() override;

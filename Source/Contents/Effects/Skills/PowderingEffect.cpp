@@ -3,14 +3,8 @@
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
-#include "Contents/Effects/Particles/Particle.h"
 #include "Contents/Effects/Particles/SpriteParticle.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Utility/Math/AffineMatrix.h"
 #include "Contents/Effects/Core/EffectTypes.h"
-
-#include <algorithm>
-#include <cstdlib>
 
 namespace {
 // INLINED
@@ -21,7 +15,7 @@ void SetParticleIndices(CParticle& particle, int group, int column, int row) {
 }
 
 // INLINED
-__forceinline int RandomSpan(int range) {
+inline int RandomSpan(int range) {
   if (range == 0) {
     return 0;
   }
@@ -38,12 +32,12 @@ CPowderingEffect::CPowderingEffect() : CEffect(EF_NONE), particleGridSize(0) {
 
 // OFFSET: 0x00708FB0
 // FUNCTION: fn_46153
-__declspec(noinline) CPowderingEffect::~CPowderingEffect() {
+CPowderingEffect::~CPowderingEffect() {
 }
 
 // OFFSET: 0x007090B0
 // FUNCTION: fn_46154
-__forceinline void CPowderingEffect::CreateSpriteParticles() {
+inline void CPowderingEffect::CreateSpriteParticles() {
   for (int i = 0; i < this->particleGridSize * this->particleGridSize; ++i) {
     CSpriteParticle* particle = static_cast<CSpriteParticle*>(
       CreateSpriteParticle(&this->positionVector, 1)
@@ -66,7 +60,7 @@ __forceinline void CPowderingEffect::CreateSpriteParticles() {
 
 // OFFSET: 0x00709170
 // FUNCTION: fn_46155
-__forceinline void CPowderingEffect::CreateSmokeParticles() {
+inline void CPowderingEffect::CreateSmokeParticles() {
   for (int i = 0; i < this->particleGridSize * this->particleGridSize; ++i) {
     CParticle* particle = CreateParticle(&this->positionVector, 5);
     if (!particle) {
@@ -97,7 +91,7 @@ __forceinline void CPowderingEffect::CreateSmokeParticles() {
 
 // OFFSET: 0x00709B40
 // FUNCTION: fn_46156
-__forceinline void CPowderingEffect::UpdateParticle(CParticle* particle) {
+inline void CPowderingEffect::UpdateParticle(CParticle* particle) {
   if (!particle || particle->animationState == 2) {
     return;
   }
@@ -128,7 +122,7 @@ __forceinline void CPowderingEffect::UpdateParticle(CParticle* particle) {
   vector3d velocity = spriteParticle->velocity;
   velocity.y += static_cast<float>(RandomSpan(10)) * 0.01f;
   spriteParticle->velocity = velocity;
-  particle->position = {velocity.x + this->position[0], velocity.y + this->position[1], velocity.z + this->position[2]};
+  particle->position = {velocity.x + this->positionVector.x, velocity.y + this->positionVector.y, velocity.z + this->positionVector.z};
   ++particle->elapsedFrames;
 }
 
@@ -235,7 +229,7 @@ bool CPowderingEffect::IsAlive() {
 
 // OFFSET: 0x00709C80
 // FUNCTION: fn_46270
-__forceinline void CPowderingEffect::UpdateSmokeParticle(CParticle* particle) {
+inline void CPowderingEffect::UpdateSmokeParticle(CParticle* particle) {
   if (!particle || particle->animationState == 2) {
     return;
   }
@@ -279,7 +273,7 @@ __forceinline void CPowderingEffect::UpdateSmokeParticle(CParticle* particle) {
   result.Compose(scaleMat, rotation);
   particle->transform = result;
 
-  vector3d position = {this->position[0] + 0.0f, this->position[1] - 10.0f, this->position[2] + 0.0f};
+  vector3d position = {this->positionVector.x + 0.0f, this->positionVector.y - 10.0f, this->positionVector.z + 0.0f};
   position += particle->offset;
   particle->position = position;
   ++particle->elapsedFrames;
@@ -299,7 +293,7 @@ void CPowderingEffect::OnProcess() {
 
 // OFFSET: 0x00709F00
 // FUNCTION: fn_46272
-__forceinline void CPowderingEffect::RenderSmokeParticle(CParticle* particle) {
+inline void CPowderingEffect::RenderSmokeParticle(CParticle* particle) {
   if (particle && particle->animationState != 2) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }
@@ -307,7 +301,7 @@ __forceinline void CPowderingEffect::RenderSmokeParticle(CParticle* particle) {
 
 // OFFSET: 0x00709ED0
 // FUNCTION: fn_46271
-__forceinline void CPowderingEffect::RenderSpriteParticle(CSpriteParticle* particle) {
+inline void CPowderingEffect::RenderSpriteParticle(CSpriteParticle* particle) {
   if (particle && particle->animationState != 2) {
     particle->Draw(1);
   }

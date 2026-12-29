@@ -1,19 +1,12 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_MONSTERSKILLEFFECTS_H
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_MONSTERSKILLEFFECTS_H
 
-#include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Particles/Particle.h"
-
-#include <cstddef>
-#include <list>
-#include <map>
-#include <string>
-#include <utility>
-#include <vector>
 
 class CParticle;
 class CEZ2STRParticle;
 class CSpriteParticle;
+class CRenderObject;
 
 struct EffectOffset : vector3d {
   // INLINED
@@ -138,6 +131,7 @@ public:
   void Close() override;
   void AddPlane(vector3d position);
   void ProcessEmitter(CParticle* particle);
+  void RenderEmitter(CParticle* particle);
 
   /* 00CC */ std::vector<CParticle*> emitters;
   /* 00D8 */ unsigned char fadingIn;
@@ -148,12 +142,14 @@ public:
 class CCylinderEffect : public CEffect {
 public:
   CCylinderEffect();
+  ~CCylinderEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
   bool IsAlive() override;
   void Close() override;
-  __forceinline void RenderParticle(CParticle* particle);
+  void SpawnParticles();
+  void RenderParticle(CParticle* particle);
   void UpdateParticle(CParticle* particle);
 
   /* 00CC */ unsigned int startTime;
@@ -211,6 +207,7 @@ public:
 class CFallenAngelEffect : public CEffect {
 public:
   CFallenAngelEffect();
+  ~CFallenAngelEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
@@ -229,6 +226,7 @@ public:
 class CFloralFlareRoad : public CEffect {
 public:
   CFloralFlareRoad();
+  ~CFloralFlareRoad() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
@@ -267,12 +265,16 @@ public:
 class CFootprintStrEffect : public CEffect {
 public:
   CFootprintStrEffect();
+  ~CFootprintStrEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
   bool IsAlive() override;
   bool IsVisible() override;
   void Close() override;
+  vector3d GetFootPosition();
+  CEZ2STRParticle* CreateBottomEmitter(vector3d position);
+  CEZ2STRParticle* CreateTopEmitter(vector3d position);
   void SpawnFootprint();
   bool ProcessEmitter(CEZ2STRParticle* emitter);
 
@@ -300,22 +302,41 @@ enum AbyssParticlePhase : int {
 class CFromTheAbyssEffect : public CEffect {
 public:
   struct AbyssParticle {
+    // INLINED
+    AbyssParticle() : kind(0), emitter(nullptr) {}
+
+    // INLINED
+    template <class Kind, class Emitter>
+    AbyssParticle& operator=(std::pair<Kind, Emitter>&& state) {
+      kind = std::forward<Kind>(state.first);
+      emitter = std::forward<Emitter>(state.second);
+      return *this;
+    }
+
     /* 0000 */ int kind;
     /* 0004 */ CEZ2STRParticle* emitter;
   };
 
   struct AbyssWave {
-    AbyssWave() : scale(0.0f), offset{0.0f, 0.0f, 0.0f} {}
-    AbyssWave(float scale, const ZeroVector3d& offset) : scale(scale), offset(offset) {}
+    // INLINED
+    AbyssWave() : scale(0.0f) {}
+
+    // INLINED
+    AbyssWave(const float& scale, const vector3d& offset) : scale(scale), offset(offset) {}
 
     /* 0000 */ float scale;
     /* 0004 */ vector3d offset;
   };
 
   CFromTheAbyssEffect();
+  ~CFromTheAbyssEffect() override;
   void CreateBall(long long index);
   void KillBall(long long index);
+  void LoopBall(const long long& index, CEZ2STRParticle* previous);
+  void UpdateNewBall(const long long& index, CEZ2STRParticle* emitter);
+  void UpdateDyingBall(const long long& index, CEZ2STRParticle* emitter);
   void UpdateParticle(std::pair<long long, AbyssParticle> particle);
+  void ProcessEmitter(CEZ2STRParticle* emitter);
   void SetLevel(long long level);
   void OnProcess() override;
   void Open() override;
@@ -343,6 +364,7 @@ enum FullScreenEffectQuadrant : int {
 class CFullScreenEffect : public CEffect {
 public:
   CFullScreenEffect();
+  ~CFullScreenEffect() override;
   void Open() override;
   void Render() override;
   bool IsAlive() override;
@@ -357,6 +379,7 @@ public:
 class CPetitioEffect : public CEffect {
 public:
   CPetitioEffect();
+  ~CPetitioEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
@@ -371,10 +394,12 @@ public:
 class CPneumaticusProcellaEffect : public CEffect {
 public:
   CPneumaticusProcellaEffect();
+  ~CPneumaticusProcellaEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
   void Close() override;
+  double Scale() const;
 
   /* 00CC */ CEZ2STRParticle* emitter;
   /* 00D0 */ std::vector<CEZ2STRParticle*> emitters;
@@ -383,14 +408,12 @@ public:
 class CRandomHitEffect : public CEffect {
 public:
   CRandomHitEffect();
+  ~CRandomHitEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
   void Close() override;
-  // INLINED
-  bool IsAlive() override {
-    return this->active;
-  }
+  bool IsAlive() override;
 
   /* 00CC */ bool active;
   /* 00CD */ unsigned char padding_00CD[3];
@@ -400,6 +423,7 @@ public:
 class CRandomOptEffect : public CEffect {
 public:
   CRandomOptEffect();
+  ~CRandomOptEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
@@ -408,6 +432,9 @@ public:
   void SetParticleTexture(std::string name) override;
   void Close() override;
   void Init();
+  void UpdateRingVertices(CParticle* particle);
+  void UpdateParticle(CParticle* particle);
+  void RenderParticle(CParticle* particle);
 
   /* 00CC */ EffectOffset offsets[2];
   /* 00E4 */ std::vector<CParticle*> particles;
@@ -416,11 +443,16 @@ public:
 class CRichsCoinEffect : public CEffect {
 public:
   CRichsCoinEffect();
+  ~CRichsCoinEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
   bool IsAlive() override;
   void Close() override;
+  void OpenLights(int count);
+  void RenderParticle(CParticle* particle);
+  void ProcessCoin(CParticle* coin);
+  void ProcessParticle(CParticle* particle);
 
   /* 00CC */ std::vector<CParticle*> particles;
   /* 00D8 */ std::vector<CParticle*> coins;
@@ -430,12 +462,14 @@ public:
 class CSavageImpactEffect : public CEffect {
 public:
   CSavageImpactEffect();
+  ~CSavageImpactEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
   bool IsAlive() override;
   void Close() override;
   void ProcessEmitter(CEZ2STRParticle* emitter);
+  void RenderEmitter(CEZ2STRParticle* emitter);
 
   /* 00CC */ CEZ2STRParticle* emitter;
   /* 00D0 */ vector3d offset;
@@ -444,6 +478,7 @@ public:
 class CServantWeaponEffect : public CEffect {
 public:
   CServantWeaponEffect();
+  ~CServantWeaponEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
@@ -454,6 +489,13 @@ public:
   void SetSignShot(int column);
   void SetLoop(int column);
   void AddWeapon();
+  void Shoot(int skill);
+  int WeaponCount();
+  bool UpdateEmitter(CEZ2STRParticle*& emitter, int column);
+  void UpdateShot(int column);
+  template <int Site>
+  void ProcessEmitter(CEZ2STRParticle* emitter, unsigned int column);
+  void RenderEmitter(CEZ2STRParticle* emitter);
 
   /* 00CC */ EffectOffset offsets[5];
   /* 0108 */ CEZ2STRParticle* emitters[3][5];
@@ -468,6 +510,7 @@ public:
   void OnProcess() override;
   void Render() override;
   void Close() override;
+  void OrbitEmitter(CEZ2STRParticle* emitter);
   void AddWeapon();
   CEZ2STRParticle* CreateShot(float angle, int skill);
   CEZ2STRParticle* CreateCast(float angle);
@@ -488,16 +531,20 @@ public:
   void Close() override;
   bool IsAlive() override;
 
+  void FollowOwner(CEZ2STRParticle* emitter);
   void SpawnParticles();
   void SpawnCrossRain();
+  void SpawnCrossRainDrop();
+  void SpawnDiamondStorm();
   void SpawnGrenades();
   void SpawnBombardHits();
   void SpawnCrystalRain();
   void SpawnSevereRain();
-  __declspec(noinline) void SpawnTwinklingGalaxy(int index);
+  void SpawnTwinklingGalaxy(int index);
   void SpawnStarCannon();
   void SpawnGalaxyStar();
   void ProcessEmitter(CEZ2STRParticle* emitter);
+  void RenderEmitter(CEZ2STRParticle* emitter);
 
   /* 00CC */ std::list<CEZ2STRParticle*> emitters;
   /* 00D4 */ int elapsedFrames;
@@ -506,6 +553,7 @@ public:
 class CGaleStorm : public CEffect {
 public:
   CGaleStorm();
+  ~CGaleStorm() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
@@ -513,6 +561,7 @@ public:
   void Close() override;
   void SpawnArrow();
   void SpawnStorm();
+  void SpawnEmitters();
   void ProcessEmitter(CEZ2STRParticle* emitter);
   void RenderEmitter(CEZ2STRParticle* emitter);
 
@@ -529,6 +578,7 @@ public:
 class CJupitelThunderHit : public CEffect {
 public:
   CJupitelThunderHit();
+  ~CJupitelThunderHit() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
@@ -538,6 +588,8 @@ public:
   void SpawnSpark();
   void ProcessEmitter(CParticle* particle);
   void ProcessHitEmitter(CParticle* particle);
+  void RenderEmitter(CParticle* particle);
+  void RenderHitEmitter(CParticle* particle);
 
   /* 00CC */ std::vector<CParticle*> emitters;
   /* 00D8 */ std::vector<CParticle*> hitEmitters;
@@ -553,7 +605,13 @@ public:
   void Render() override;
   bool IsAlive() override;
   void Close() override;
+  void CreateMistParticles();
+  void CreateCircleParticle();
+  void CreateCloudParticles();
+  void CreateLightningParticle();
+  void CreateSmokeParticles();
   void ResetMistParticle(CParticle* particle);
+  void ResetCircleParticle(CParticle* particle);
   void ResetCloudParticle(CParticle* particle);
   void ResetLightning(CParticle* particle);
   void ResetSmokeParticle(CParticle* particle);
@@ -562,8 +620,11 @@ public:
   void UpdateCloudParticle(CParticle* particle);
   void UpdateLightningParticle(CParticle* particle);
   void UpdateSmokeParticle(CParticle* particle);
-  // INLINED
-  void UpdateCloudParticleForProcess(CParticle* particle);
+  void RenderCircleParticle(CParticle* particle);
+  void RenderCloudParticle(CParticle* particle);
+  void RenderSmokeParticle(CParticle* particle);
+  void RenderLightningParticle(CParticle* particle);
+  void RenderMistParticle(CParticle* particle);
   // INLINED
   void UpdateLightningParticleForProcess(CParticle* particle);
 
@@ -572,21 +633,24 @@ public:
   /* 00DC */ std::list<CParticle*> smokeEmitters;
   /* 00E4 */ std::list<CParticle*> lightningEmitters;
   /* 00EC */ std::list<CParticle*> mistEmitters;
-  /* 00F4 */ int circleResetTime;
-  /* 00F8 */ int cloudResetTime;
+  /* 00F4 */ std::uint32_t circleResetTime;
+  /* 00F8 */ std::uint32_t cloudResetTime;
 };
 
 // VTABLE: vt_01909
 class CItemDropEffect : public CEffect {
 public:
   CItemDropEffect();
+  ~CItemDropEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
+  void DebugDumpRenderInfo(CRenderObject* object);
   bool IsAlive() override;
   void Close() override;
   void InitEvents() override;
   void OpenEmitters();
+  void UpdatePosition();
 
   /* 00CC */ int padding_00CC;
   /* 00D0 */ int emitterCount;
@@ -607,6 +671,7 @@ public:
   void Close() override;
   void OnProcess() override;
   void RenderEmitter(CEZ2STRParticle* emitter);
+  void ProcessEmitter(CEZ2STRParticle* emitter);
 
   /* 00CC */ std::list<CEZ2STRParticle*> emitters;
   /* 00D4 */ std::list<CEZ2STRParticle*> finishedEmitters;

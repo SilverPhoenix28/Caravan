@@ -1,14 +1,10 @@
 #include "Client/Session/Session.h"
+#include "Client/Session/SessionOptionId.h"
 #include "Contents/Hotkeys/HotkeyInfo.h"
 #include "Contents/Items/ItemId.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Skills/ClientSkills.h"
-#include "Contents/Skills/PlayerSkillBundle.h"
 #include "UI/Shortcuts/UIShortCutWnd.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Window/UIWindow.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
 // OFFSET: 0x00932050
@@ -56,7 +52,7 @@ void UIShortCutWnd::OnMouseHover(int x, int y) {
 
   std::string shortcut = "";
   HotkeyInfo hotkey;
-  const int bank = g_session.GetOption(10);
+  const int bank = g_session.GetOption(SESSION_OPTION_SHORTCUT_BANK);
   if (bank == 0) {
     hotkey = g_session.GetHotkeyInfo(0, index);
   } else if (bank == 1) {
@@ -80,13 +76,13 @@ void UIShortCutWnd::OnMouseHover(int x, int y) {
         text = shortcut;
       } else {
         int level = slots[static_cast<long long>(index)]->value;
-        if (IsIndexedSkill(static_cast<int>(skill.id)) && skill.level < level) {
+        if (IsIndexedSkill(skill.id) && skill.level < level) {
           level = skill.level;
         }
 
         const int sp = skill.UseSpAmount(level);
         const int ap = skill.UseApAmount(level);
-        if (g_session.SkillUsesPercentSp(static_cast<int>(skill.id))) {
+        if (g_session.SkillUsesPercentSp(skill.id)) {
           text = SkillTooltipPercent(shortcut.c_str(), skill.DisplayName(), level, sp, ap);
         } else {
           text = SkillTooltipFlat(shortcut.c_str(), skill.DisplayName(), level, sp, ap);
@@ -101,7 +97,8 @@ void UIShortCutWnd::OnMouseHover(int x, int y) {
       }
     }
   } else {
-    text = shortcut;
+    auto setText = [&text](const std::string& value) { text = value; };
+    setText(shortcut);
   }
 
   g_modeMgr.currentMode->ShowTooltip(text.c_str(), tooltipX, tooltipY, -1, 0, 1);

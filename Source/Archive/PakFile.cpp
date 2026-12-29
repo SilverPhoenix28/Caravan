@@ -1,10 +1,7 @@
-#include "Archive/PakFile.h"
 #include "Archive/GPakUpdate.h"
 #include "Archive/PakCipher.h"
 #include "Archive/PakUsedBlock.h"
 
-#include <algorithm>
-#include <cstring>
 #include <zlib.h>
 
 namespace {
@@ -67,25 +64,13 @@ namespace {
   }
 }
 
-struct PakFileDeleter {
-  CPakFile* Destroy(unsigned int flags);
-};
-
-// OFFSET: 0x005EF660
-// FUNCTION: fn_04009
-CPakFile* PakFileDeleter::Destroy(unsigned int flags) {
-  CPakFile* self = reinterpret_cast<CPakFile*>(this);
-  self->CPakFile::~CPakFile();
-  if (flags & 1) {
-    operator delete(self, sizeof(CPakFile));
-  }
-  return self;
-}
-
 namespace myGPack {
-  // OFFSET: 0x005F7790
-  // FUNCTION: fn_04046
-  CReadPakFile::CReadPakFile() : m_handle(INVALID_HANDLE_VALUE), m_size(0) {
+
+// OFFSET: 0x005EF790
+// FUNCTION: fn_51479
+  void CGPakUpdate::AddSource(CGPakRead* source) {
+    this->m_sources.push_front(source);
+    source->CollectNames(this->m_names);
   }
 
   // OFFSET: 0x005EF850
@@ -617,6 +602,32 @@ namespace myGPack {
     return offset;
   }
 
+  // OFFSET: 0x005F52C0
+  // FUNCTION: fn_51434
+  std::uint64_t CGPakUpdate::GetFreeSize() const {
+    std::uint64_t size = 0;
+    for (const PakFreeBlock& block : this->m_freeBlocks) {
+      size += block.first;
+    }
+
+    return size;
+  }
+
+  // OFFSET: 0x005F5350
+  // FUNCTION: fn_51435
+  void CGPakUpdate::CollectAuxiliary(std::vector<std::uint8_t>& output) {
+    for (auto source = this->m_sources.begin(); source != this->m_sources.end(); ++source) {
+      (*source)->ReadAuxiliary(output);
+      if (output.size() != 0) {
+        break;
+      }
+    }
+
+    if (output.size() == 0) {
+      output = this->m_auxiliary;
+    }
+  }
+
   // OFFSET: 0x005F53D0
   // FUNCTION: fn_04019
   bool CGPakUpdate::Commit(CNotifier* notifier) {
@@ -670,23 +681,13 @@ namespace myGPack {
     }
 
     std::vector<std::uint8_t> auxiliary;
+    this->CollectAuxiliary(auxiliary);
 
-    for (auto source = this->m_sources.begin(); source != this->m_sources.end(); ++source) {
-      (*source)->ReadAuxiliary(auxiliary);
-      if (auxiliary.size() != 0) {
-        break;
-      }
-    }
-
-    if (auxiliary.size() == 0) {
-      auxiliary = this->m_auxiliary;
-    }
-
-    const std::uint32_t auxiliarySize = static_cast<std::uint32_t>(auxiliary.size());
+    const std::uint32_t auxiliarySize = auxiliary.size();
     PakTableHeader header;
     header.auxiliarySize = auxiliarySize;
     header.compressedSize = compressedLength;
-    header.originalSize = static_cast<std::uint32_t>(table.size());
+    header.originalSize = table.size();
 
     const std::uint64_t offset = this->Allocate(auxiliarySize + compressedLength + sizeof(header));
 
@@ -694,7 +695,7 @@ namespace myGPack {
     if (this->m_output.Write(offset, &header, sizeof(header)) && this->m_output.Write(offset + sizeof(header), compressed.data(), compressedLength) &&
         this->m_output.Write(offset + compressedLength + sizeof(header), auxiliary.data(), auxiliarySize) && this->m_output.Write(0, "Event Horizon", 14)) {
       information.tableOffset = offset - kPakHeaderSize;
-      information.entryCount = static_cast<std::uint32_t>(this->m_entries.size());
+      information.entryCount = this->m_entries.size();
       information.version = kPakVersion;
 
       if (this->m_output.Write(kPakHeaderTablePosition, &information, sizeof(information))) {
@@ -714,6 +715,106 @@ namespace myGPack {
 
     this->ReadAuxiliary(this->m_auxiliary);
     return true;
+  }
+
+  // OFFSET: 0x005F5A10
+  // FUNCTION: fn_51437
+  bool CGPakUpdate::Rebuild(const char* filename, CNotifier* notifier) {
+    if (!notifier) {
+      notifier = &this->m_notifier;
+    }
+
+    CWritePakFile output;
+    if (!output.Open(filename)) {
+      return false;
+    }
+
+    char signature[kPakHeaderSize] = "Event Horizon";
+    if (!output.Write(0, signature, sizeof(signature))) {
+      return false;
+    }
+
+    std::uint64_t offset = kPakHeaderSize;
+    std::vector<std::uint8_t> table;
+    table.reserve(this->m_entries.size() * 101);
+
+    std::set<std::string> names;
+    this->CollectNames(names);
+
+    std::uint64_t copied = 0;
+    std::uint64_t total = 0;
+
+    for (const std::string& name : names) {
+      PakEntry entry;
+      PakName key(name.c_str());
+      if (!this->Find(key, &entry)) {
+        return false;
+      }
+
+      total += entry.compressedSize;
+    }
+
+    for (const std::string& name : names) {
+      PakEntry entry;
+      PakName key(name.c_str());
+      if (!this->Find(key, &entry)) {
+        return false;
+      }
+
+      std::vector<std::uint8_t> buffer(entry.compressedSize);
+      if (!this->ReadEntry(&entry, buffer.data())) {
+        return false;
+      }
+
+      PakEntryRecord record;
+      record.alignedSize = entry.compressedSize;
+      record.compressedSize = entry.compressedSize;
+      record.originalSize = entry.originalSize;
+      record.dataOffset = offset - kPakHeaderSize;
+      record.flags = entry.flags;
+
+      const auto* text = reinterpret_cast<const std::uint8_t*>(entry.name.m_name);
+      table.insert(table.end(), text, text + std::strlen(entry.name.m_name) + 1);
+      const auto* bytes = reinterpret_cast<const std::uint8_t*>(&record);
+      table.insert(table.end(), bytes, bytes + sizeof(record));
+
+      if (!output.Write(offset, buffer.data(), entry.compressedSize)) {
+        return false;
+      }
+
+      offset += entry.compressedSize;
+      notifier->Notify(copied += entry.compressedSize, total);
+    }
+
+    uLongf compressedLength = compressBound(static_cast<uLong>(table.size()));
+    std::vector<std::uint8_t> compressed(compressedLength);
+
+    if (compress(compressed.data(), &compressedLength, table.data(), static_cast<uLong>(table.size())) != Z_OK) {
+      return false;
+    }
+
+    std::vector<std::uint8_t> auxiliary;
+    this->CollectAuxiliary(auxiliary);
+
+    const std::uint32_t auxiliarySize = auxiliary.size();
+    PakTableHeader header;
+    header.auxiliarySize = auxiliarySize;
+    header.compressedSize = compressedLength;
+    header.originalSize = table.size();
+
+    PakHeaderTable information;
+    if (output.Write(offset, &header, sizeof(header)) && output.Write(offset + sizeof(header), compressed.data(), compressedLength) &&
+        this->m_output.Write(offset + compressedLength + sizeof(header), auxiliary.data(), auxiliarySize)) {
+      information.tableOffset = offset - kPakHeaderSize;
+      information.entryCount = names.size();
+      information.version = kPakVersion;
+
+      if (output.Write(kPakHeaderTablePosition, &information, sizeof(information))) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   // OFFSET: 0x005F6320
@@ -752,20 +853,34 @@ namespace myGPack {
     return false;
   }
 
+  // OFFSET: 0x005F6580
+  // FUNCTION: fn_51945
+  bool CGPakUpdate::StoreEntry(PakEntry& entry, const std::uint8_t* data) {
+    const std::uint64_t offset = this->Allocate(entry.alignedSize);
+    if (!this->m_output.Write(offset, data, entry.alignedSize)) {
+      return false;
+    }
+
+    entry.dataOffset = offset - kPakHeaderSize;
+
+    auto found = std::lower_bound(this->m_entries.begin(), this->m_entries.end(), entry.name, [](const PakEntry& candidate, const PakName& key) {
+      return candidate.name < key;
+    });
+    if (found != this->m_entries.end() && found->name == entry.name) {
+      *found = entry;
+    } else {
+      this->m_added.push_back(entry);
+    }
+
+    return true;
+  }
+
   // OFFSET: 0x005F7780
   // FUNCTION: fn_04045
   std::uint64_t CReadPakFile::GetSize() const {
     return this->m_size;
   }
 
-  // OFFSET: 0x005F7810
-  // FUNCTION: fn_04047
-  __declspec(noinline) void CReadPakFile::Close() {
-    if (this->m_handle) {
-      CloseHandle(this->m_handle);
-      this->m_handle = nullptr;
-    }
-  }
 
   // OFFSET: 0x005F7830
   // FUNCTION: fn_48553
@@ -782,20 +897,6 @@ namespace myGPack {
     return false;
   }
 
-  // OFFSET: 0x005F7890
-  // FUNCTION: fn_04048
-  __declspec(noinline) bool CWritePakFile::Open(const char* filename) {
-    this->m_handle = CreateFileA(filename, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS, FILE_FLAG_WRITE_THROUGH | FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (this->m_handle != INVALID_HANDLE_VALUE) {
-      LARGE_INTEGER size;
-
-      GetFileSizeEx(this->m_handle, &size);
-      this->m_size = static_cast<std::uint64_t>(size.QuadPart);
-      return true;
-    }
-
-    return false;
-  }
 
   // OFFSET: 0x005F78F0
   // FUNCTION: fn_04049
@@ -819,22 +920,4 @@ namespace myGPack {
     return nullptr;
   }
 
-  // OFFSET: 0x005F79C0
-  // FUNCTION: fn_04050
-  __declspec(noinline) bool CWritePakFile::Write(std::uint64_t offset, const void* bytes, std::uint32_t length) {
-    LARGE_INTEGER position;
-    position.QuadPart = static_cast<std::int64_t>(offset);
-    SetFilePointerEx(this->m_handle, position, nullptr, FILE_BEGIN);
-
-    DWORD written;
-    if (!WriteFile(this->m_handle, bytes, length, &written, nullptr) || written != length) {
-      return false;
-    }
-
-    if (this->m_size < offset + length) {
-      this->m_size = offset + length;
-    }
-
-    return true;
-  }
 }

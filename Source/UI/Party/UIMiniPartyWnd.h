@@ -4,9 +4,6 @@
 #include "Contents/Messenger/MessengerMember.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <string>
-#include <vector>
-
 class UIPcGage;
 class UIMiniPartyWnd;
 
@@ -37,6 +34,7 @@ struct MiniPartyInfoEntry {
 class UIMiniPartyInfoWnd : public UIFrameWnd {
 public:
   UIMiniPartyInfoWnd();
+  ~UIMiniPartyInfoWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnLBtnDown(int x, int y) override;
@@ -53,7 +51,7 @@ public:
 class UIMiniPartyWnd : public UIFrameWnd {
 public:
   UIMiniPartyWnd();
-  __declspec(noinline) ~UIMiniPartyWnd() override;
+  ~UIMiniPartyWnd() override;
   void OnCreate(int width, int height) override;
   void Move(int x, int y) override;
   void Paint() override;
@@ -61,10 +59,6 @@ public:
   void OnLBtnUp(int x, int y) override;
   void SetSizeMode(int mode);
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
-  // INLINED
-  __forceinline MessengerMember GetMemberImpl() {
-    return this->m_member;
-  }
 
   // OFFSET: 0x00740170
   // FUNCTION: fn_07728

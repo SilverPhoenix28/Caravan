@@ -1,10 +1,6 @@
-#include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Party/AdventurerAgencyMgr.h"
-#include "Script/LuaScript.h"
 
 #include <json/value.h>
-#include <new>
 
 // INLINED
 std::uint32_t CAdventurerAgencyMgr::Id(double value) {
@@ -14,12 +10,6 @@ std::uint32_t CAdventurerAgencyMgr::Id(double value) {
 // STATIC: 0x01389848
 // GLOBAL: gl_24352
 CAdventurerAgencyMgr* g_adventurerAgencyMgr;
-
-// OFFSET: 0x005CA660
-// FUNCTION: fn_03647
-CAdvenPartyInfo::CAdvenPartyInfo()
-    : tanker(false), healer(false), dealer(false), assist(false), minimumLevel(0), maximumLevel(999), type(0), accountId(0), characterId(0) {
-}
 
 // OFFSET: 0x005CA710
 // FUNCTION: fn_03648
@@ -45,8 +35,7 @@ bool CAdventurerAgencyMgr::Initialize() {
   }
 
   if (!g_adventurerAgencyMgr->enabled) {
-    delete g_adventurerAgencyMgr;
-    g_adventurerAgencyMgr = nullptr;
+    Shutdown();
     return false;
   }
 

@@ -1,45 +1,27 @@
 #include "Client/Mode/ModeMessage.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Items/UISwapEquipmentWnd.h"
 #include "UI/Window/UIEnums.h"
 #include "Contents/Items/ItemType.h"
 
 #include "Client/Input/InputCharset.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeDragState.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Actors/Pc.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
 #include "Contents/World/World.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBasicButton.h"
-#include "UI/Chat/UINewChatWnd.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Dialogs/UINpcEditDialogWnd.h"
-#include "UI/Edit/UIEditCtrl.h"
 #include "UI/Rodex/UIRodexComposeWnd.h"
-#include "UI/Shop/ItemDrawing.h"
 #include "UI/Login/FuncDrawWNDChar.h"
-#include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include "UI/Items/UIEquipWnd.h"
-#include <windows.h>
-#include <timeapi.h>
-
-#include <cstdint>
-#include <cstring>
-#include <new>
-#include <string>
 
 // OFFSET: 0x0082F560
 // FUNCTION: fn_10387
@@ -105,13 +87,50 @@ static void DrawGradeIcon(UIWindow* window, int x, int y, CBitmapRes* icon) {
   window->DrawBitmap(x, y, icon, true);
 }
 
+// OFFSET: 0x0082FBA0
+// FUNCTION: fn_48911
+void UISwapEquipmentWnd::DrawCharacter() {
+  FuncDrawWNDChar(
+    this,
+    this->geometry.width / 2 + 1,
+    this->geometry.height - 53,
+    g_session.GetCurrentSex(),
+    static_cast<short>(g_session.m_job),
+    g_session.m_job,
+    static_cast<short>(g_session.m_bodyCostume),
+    static_cast<short>(g_session.m_head),
+    static_cast<short>(this->bottomAccessory),
+    static_cast<short>(this->topAccessory),
+    static_cast<short>(this->midAccessory),
+    this->robe,
+    0,
+    0,
+    g_session.m_bodyStyle,
+    g_session.m_headPalette,
+    0,
+    0,
+    this->previewTick
+  ).Draw(false);
+}
+
+// OFFSET: 0x0082FD00
+// FUNCTION: fn_51436
+void UISwapEquipmentWnd::DrawSlotIcon(int x, int y, const char* id, unsigned char identified) {
+  char path[128] = {};
+  g_session.IconPath(id, path, identified);
+  CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
+  if (bitmap) {
+    this->DrawAuxiliary(1, x, y, bitmap, true, false);
+  }
+}
+
 // OFFSET: 0x0082FD90
 // FUNCTION: fn_10391
 void UISwapEquipmentWnd::DrawEquipmentSlots() {
-  this->weaponView = 0;
+  this->robe = 0;
+  this->bottomAccessory = 0;
   this->topAccessory = 0;
   this->midAccessory = 0;
-  this->bottomAccessory = 0;
 
   for (int slot = 0; slot < 10; ++slot) {
     bool fromSwap = true;
@@ -152,46 +171,48 @@ void UISwapEquipmentWnd::DrawEquipmentSlots() {
         this->DrawItemName(nameColumns[slot - 8], 30, 70, &item, 0, 0, 12);
       }
     } else {
-      const EquipSlots slots = g_session.GetEquipSlots(item.wearLocation);
-      int locations[3] = {std::get<0>(slots), std::get<1>(slots), std::get<2>(slots)};
-      for (int i = 0; i < 3; ++i) {
-        const ITEM_INFO occupant = this->GetSlotItem(locations[i]);
-        fromSwap = occupant.itemIndex > 0;
+      {
+        const EquipSlots slots = g_session.GetEquipSlots(item.wearLocation);
+        int locations[3] = {std::get<0>(slots), std::get<1>(slots), std::get<2>(slots)};
+        for (int i = 0; i < 3; ++i) {
+          const ITEM_INFO occupant = this->GetSlotItem(locations[i]);
+          fromSwap = occupant.itemIndex > 0;
+        }
       }
-
-      char path[128];
       if (fromSwap == true) {
         continue;
       }
-
-      this->SetSlotValue(slot, item.sprite);
-      if (slot < 8) {
-        const char* id = item.itemId.c_str();
-        const int iconX = iconColumns[slot / 4];
-        std::memset(path, 0, sizeof(path));
-        g_session.IconPath(id, path, 1);
-        CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
-        const int row = slot & 3;
-        if (bitmap) {
-          this->DrawAuxiliary(1, iconX, row * 26 + 48, bitmap, true, false);
+      {
+        char path[128];
+        this->SetSlotValue(slot, item.sprite);
+        if (slot < 8) {
+          const char* id = item.itemId.c_str();
+          const int iconX = iconColumns[slot / 4];
+          std::memset(path, 0, sizeof(path));
+          g_session.IconPath(id, path, 1);
+          CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
+          const int row = slot & 3;
+          if (bitmap) {
+            this->DrawAuxiliary(1, iconX, row * 26 + 48, bitmap, true, false);
+          }
+          this->DrawItemName(nameColumns[slot / 4], yCoords[row], 70, &item, 0, 0, 12);
+          if (0 < item.grade) {
+            DrawGradeIcon(
+              this, iconX, row * 26 + 60,
+              static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", item.grade).c_str())))
+            );
+          }
+        } else {
+          const char* id = item.itemId.c_str();
+          const int iconX = iconColumns[slot & 3];
+          std::memset(path, 0, sizeof(path));
+          g_session.IconPath(id, path, 1);
+          CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
+          if (bitmap) {
+            this->DrawAuxiliary(1, iconX, 22, bitmap, true, false);
+          }
+          this->DrawItemName(nameColumns[slot - 8], 30, 70, &item, 0, 0, 12);
         }
-        this->DrawItemName(nameColumns[slot / 4], yCoords[row], 70, &item, 0, 0, 12);
-        if (0 < item.grade) {
-          DrawGradeIcon(
-            this, iconX, row * 26 + 60,
-            static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", item.grade).c_str())))
-          );
-        }
-      } else {
-        const char* id = item.itemId.c_str();
-        const int iconX = iconColumns[slot & 3];
-        std::memset(path, 0, sizeof(path));
-        g_session.IconPath(id, path, 1);
-        CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
-        if (bitmap) {
-          this->DrawAuxiliary(1, iconX, 22, bitmap, true, false);
-        }
-        this->DrawItemName(nameColumns[slot - 8], 30, 70, &item, 0, 0, 12);
       }
     }
   }
@@ -208,7 +229,9 @@ void UISwapEquipmentWnd::OnRBtnDown(int x, int y) {
 
 // OFFSET: 0x008316A0
 // FUNCTION: fn_10401
-int UISwapEquipmentWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UISwapEquipmentWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_COMMAND:
     switch (argument1) {
@@ -266,23 +289,52 @@ int UISwapEquipmentWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
 // FUNCTION: fn_10402
 void UISwapEquipmentWnd::SetSlotValue(int index, int value) {
   switch (index) {
+  case SWAPEQUIP_SLOT_HEAD_TOP:
+    this->topAccessory = value;
+    break;
   case SWAPEQUIP_SLOT_HEAD_MID:
     this->midAccessory = value;
     break;
   case SWAPEQUIP_SLOT_HEAD_LOW:
     this->bottomAccessory = value;
     break;
-  case SWAPEQUIP_SLOT_HEAD_TOP:
-    this->topAccessory = value;
-    break;
-  case SWAPEQUIP_SLOT_WEAPON:
-    this->weaponView = value;
+  case SWAPEQUIP_SLOT_GARMENT:
+    this->robe = value;
     break;
   }
 }
 
+// OFFSET: 0x008318D0
+// FUNCTION: fn_51440
+void UISwapEquipmentWnd::SetSpriteNames(std::string* actNames, std::string* sprNames, bool* robeOnTop) {
+  const int job = g_session.m_job;
+  const int sex = g_session.GetCurrentSex();
+  const int robe = this->robe;
+
+  if (g_session.IsDoramJob(g_session.GetDisplayJob()) != true && robe > 0) {
+    int layer = 2;
+    if (g_session.IsTopLayerRobe(-1)) {
+      layer = 7;
+    }
+    *robeOnTop = g_session.IsRobeDrawOnTop(0, 0, false);
+    actNames[layer] = actNames[0] = g_session.GetRobeActName(job, job, sex, robe, 0, g_session.m_bodyCostume);
+    sprNames[layer] = sprNames[0] = g_session.GetRobeSprName(job, job, sex, robe, 0, g_session.m_bodyCostume);
+  }
+
+  actNames[1] = static_cast<const std::string&>(g_session.GetBodyActionResourceName(job, sex, g_session.m_bodyCostume, 0));
+  sprNames[1] = static_cast<const std::string&>(g_session.GetBodySprName(job, sex, g_session.m_bodyCostume, 0));
+  actNames[3] = static_cast<const std::string&>(g_session.GetHeadActName(job, sex, &g_session.m_head));
+  sprNames[3] = static_cast<const std::string&>(g_session.GetHeadSprName(job, sex, &g_session.m_head));
+  actNames[4] = static_cast<const std::string&>(g_session.GetAccessoryActName(job, sex, g_session.m_head, this->midAccessory));
+  sprNames[4] = static_cast<const std::string&>(g_session.GetAccessorySprName(job, sex, g_session.m_head, this->midAccessory));
+  actNames[5] = static_cast<const std::string&>(g_session.GetAccessoryActName(job, sex, g_session.m_head, this->topAccessory));
+  sprNames[5] = static_cast<const std::string&>(g_session.GetAccessorySprName(job, sex, g_session.m_head, this->topAccessory));
+  actNames[6] = static_cast<const std::string&>(g_session.GetAccessoryActName(job, sex, g_session.m_head, this->bottomAccessory));
+  sprNames[6] = static_cast<const std::string&>(g_session.GetAccessorySprName(job, sex, g_session.m_head, this->bottomAccessory));
+}
+
 // INLINED
-static __forceinline int SwapEquipmentSlotAt(int x, int y, int width, int height) {
+static int SlotAtOffset(int x, int y, int width, int height) {
   int slot = -1;
   if (y > height || y < 22 || y > 151) {
     return -1;
@@ -309,21 +361,23 @@ static __forceinline int SwapEquipmentSlotAt(int x, int y, int width, int height
     return slot;
   }
 
-  if (x >= 170) {
-    return slot;
-  }
-
-  if (y >= 28 && y <= 52) {
+  if (x < 170 && y >= 28 && y <= 52) {
     slot = 15;
   }
 
   return slot;
 }
 
+// OFFSET: 0x00830340
+// FUNCTION: fn_51439
+int UISwapEquipmentWnd::SlotAtPoint(int x, int y) {
+  return SlotAtOffset(x, y, this->geometry.width, this->geometry.height);
+}
+
 // OFFSET: 0x00830400
 // FUNCTION: fn_10392
 ITEM_INFO UISwapEquipmentWnd::ItemAtPoint(int x, int y) {
-  const int slot = SwapEquipmentSlotAt(x, y, this->geometry.width, this->geometry.height);
+  const int slot = this->SlotAtPoint(x, y);
   return this->GetSlotItem(slot);
 }
 
@@ -347,9 +401,9 @@ ITEM_INFO UISwapEquipmentWnd::GetSlotItem(int slot) {
 // FUNCTION: fn_10394
 void UISwapEquipmentWnd::OnCreate(int width, int height) {
   this->m_swapButton = new (std::nothrow) UISwapBitmapButton;
-  this->m_swapButton->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_normal.bmp", 0, 0);
-  this->m_swapButton->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_over.bmp", 1, 0);
-  this->m_swapButton->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_press.bmp", 2, 0);
+  this->m_swapButton->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_swapButton->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_swapButton->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_swapButton->SetSize(this->m_swapButton->BitmapWidth(), this->m_swapButton->BitmapHeight());
   this->m_swapButton->SetLabel(LookupMessage(MSI_SWAP_EQUIPITEM_CHANGE));
   this->m_swapButton->m_textColor = 0x172842;
@@ -364,15 +418,59 @@ void UISwapEquipmentWnd::OnCreate(int width, int height) {
   this->AddChild(close);
 }
 
+// OFFSET: 0x00831DD0
+// FUNCTION: fn_52276
+int UISwapEquipmentWnd::SlotFlagAtPoint(int x, int y) {
+  if (x >= 251) {
+    return 1;
+  }
+
+  switch (y / 26) {
+  case -1:
+  case 0:
+    return 1;
+  case 1:
+    return 2;
+  case 2:
+    return 4;
+  default:
+    return 8;
+  }
+}
+
+// OFFSET: 0x00831E30
+// FUNCTION: fn_50883
+bool UISwapBitmapButton::UpdateBitmaps() {
+  if (timeGetTime() - g_session.m_swapEquipmentTick < 10000) {
+    this->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_disable.bmp", BUTTON_STATE_NORMAL, 0);
+    this->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_disable.bmp", BUTTON_STATE_HOVER, 0);
+    this->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_disable.bmp", BUTTON_STATE_PRESSED, 0);
+    return false;
+  }
+
+  this->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->SetBitmap("유저인터페이스\\swap_equipment\\btn_change2_press.bmp", BUTTON_STATE_PRESSED, 0);
+  return true;
+}
+
 // OFFSET: 0x00830970
 // FUNCTION: fn_10395
 void UISwapBitmapButton::Paint() {
   UIBitmapButton::Paint();
   unsigned long elapsed = timeGetTime();
   elapsed -= g_session.m_swapEquipmentTick;
-  this->SetBitmap(elapsed >= 10000 ? "유저인터페이스\\swap_equipment\\btn_change2_normal.bmp" : "유저인터페이스\\swap_equipment\\btn_change2_disable.bmp", 0, 0);
-  this->SetBitmap(elapsed >= 10000 ? "유저인터페이스\\swap_equipment\\btn_change2_over.bmp" : "유저인터페이스\\swap_equipment\\btn_change2_disable.bmp", 1, 0);
-  this->SetBitmap(elapsed >= 10000 ? "유저인터페이스\\swap_equipment\\btn_change2_press.bmp" : "유저인터페이스\\swap_equipment\\btn_change2_disable.bmp", 2, 0);
+  this->SetBitmap(
+    elapsed >= 10000 ? "유저인터페이스\\swap_equipment\\btn_change2_normal.bmp" : "유저인터페이스\\swap_equipment\\btn_change2_disable.bmp",
+    BUTTON_STATE_NORMAL, 0
+  );
+  this->SetBitmap(
+    elapsed >= 10000 ? "유저인터페이스\\swap_equipment\\btn_change2_over.bmp" : "유저인터페이스\\swap_equipment\\btn_change2_disable.bmp", BUTTON_STATE_HOVER, 0
+  );
+  this->SetBitmap(
+    elapsed >= 10000 ? "유저인터페이스\\swap_equipment\\btn_change2_press.bmp" : "유저인터페이스\\swap_equipment\\btn_change2_disable.bmp",
+    BUTTON_STATE_PRESSED, 0
+  );
   this->m_textColor = elapsed < 10000 ? 0x969696 : 0x172842;
   this->DrawCenteredText(this->geometry.width / 2, this->geometry.height / 2 - 5, this->label.c_str(), this->label.size(), 0, 12, this->m_textColor, 0);
 }
@@ -397,28 +495,7 @@ void UISwapEquipmentWnd::Paint() {
   this->DrawCenteredText(140, 4, LookupMessage(MSI_SWAP_EQUIPITEM), std::strlen(LookupMessage(MSI_SWAP_EQUIPITEM)), 0, 12, 0x14234B, 0);
 
   this->DrawEquipmentSlots();
-
-  FuncDrawWNDChar(
-    this,
-    this->geometry.width / 2 + 1,
-    this->geometry.height - 53,
-    g_session.GetCurrentSex(),
-    static_cast<short>(g_session.m_job),
-    g_session.m_job,
-    static_cast<short>(g_session.m_bodyCostume),
-    static_cast<short>(g_session.m_head),
-    static_cast<short>(this->topAccessory),
-    static_cast<short>(this->midAccessory),
-    static_cast<short>(this->bottomAccessory),
-    this->weaponView,
-    0,
-    0,
-    g_session.m_bodyStyle,
-    g_session.m_headPalette,
-    0,
-    0,
-    this->previewTick
-  ).Draw(false);
+  this->DrawCharacter();
 
   ITEM_INFO dragItem = g_session.LookupClientItemByIdentity(g_session.swapArrowIndex);
   if (dragItem.itemIndex > 0) {
@@ -470,7 +547,7 @@ void UISwapEquipmentWnd::OnLBtnDown(int x, int y) {
       } else if (g_windowMgr.GetHoverWindow()->geometry.id == ID_WHISPER_EDIT) {
         static_cast<UIChatEditCtrl*>(g_windowMgr.GetHoverWindow())->InsertItemLink(item);
       } else if (g_windowMgr.GetHoverWindow()->geometry.id == ID_CHAT_EDIT) {
-        static_cast<UIChatEditCtrl*>(ChatWindow()->m_chatEdit)->InsertItemLink(item);
+        ChatWindow()->m_chatEdit->InsertItemLink(item);
       } else if (g_windowMgr.GetHoverWindow()->geometry.id == ID_RODEX_COMPOSE_EDIT) {
         g_windowMgr.rodexComposeWnd->InsertItemTag(item);
       } else if (g_windowMgr.GetHoverWindow()->geometry.id == ID_CHATROOM_EDIT) {

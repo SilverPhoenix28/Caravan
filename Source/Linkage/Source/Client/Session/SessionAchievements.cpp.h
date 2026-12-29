@@ -11,26 +11,13 @@ template <>
 template <>
 constexpr auto std::vector<SessionRecord6178Entry,std::allocator<SessionRecord6178Entry> >::_Ucopy<SessionRecord6178Entry *>(SessionRecord6178Entry * _First, SessionRecord6178Entry * _Last, pointer _Dest) -> pointer;
 
-#include <cstddef>
-#include <string>
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Session/Session.h"
-#include "Contents/Achievement/AchievementMgr.h"
-#include "Contents/Jobs/JobInheritance.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Utility/Text/FormatString.h"
-#include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <vector>
 
 extern template int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
-template __declspec(noinline) int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
+template int std::_Traits_compare<std::char_traits<char>>(const char*, std::size_t, const char*, std::size_t) noexcept;
 template std::string& std::string::assign(const char*, const std::size_t);
 template std::vector<SessionRecord6178Entry>::~vector() noexcept;
-template __declspec(noinline) std::pair<std::_Tree_node<std::pair<const int, SessionRecord6144>, void*>*, bool> std::map<int, SessionRecord6144>::_Mybase::_Emplace<std::pair<int, SessionRecord6144>>(std::pair<int, SessionRecord6144>&&);
+template std::pair<std::_Tree_node<std::pair<const int, SessionRecord6144>, void*>*, bool> std::map<int, SessionRecord6144>::_Mybase::_Emplace<std::pair<int, SessionRecord6144>>(std::pair<int, SessionRecord6144>&&);
 
 template <>
 template <>
@@ -118,19 +105,8 @@ constexpr auto std::vector<SessionRecord6178Entry,std::allocator<SessionRecord61
   return _Newvec + _Whereoff;
 }
 
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Client/Session/Session.h"
-#include "Contents/Achievement/AchievementMgr.h"
-#include "Contents/Jobs/JobInheritance.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Utility/Text/FormatString.h"
-#include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <string>
-#include <vector>
+template int* std::allocator<int>::allocate(const std::size_t);
+template void std::vector<int>::_Change_array(int* const, const std::size_t, const std::size_t);
 
 template <>
 template <>
@@ -216,17 +192,25 @@ template <>
 template <>
 // OFFSET: 0x00E05F20
 // FUNCTION: fn_23731
-inline auto std::_Tree<std::_Tmap_traits<int,SessionRecord6144,std::less<int>,std::allocator<std::pair<int const ,SessionRecord6144> >,0> >::_Emplace<std::pair<int,SessionRecord6144>>(std::pair<int,SessionRecord6144>&& _Val) -> std::pair<_Nodeptr, bool> {
+auto std::_Tree<std::_Tmap_traits<int,SessionRecord6144,std::less<int>,std::allocator<std::pair<int const ,SessionRecord6144> >,0> >::_Emplace<std::pair<int,SessionRecord6144>>(std::pair<int,SessionRecord6144>&& _Val) -> std::pair<_Nodeptr, bool> {
   const auto _Scary = _Get_scary();
   std::_Tree_find_result<_Nodeptr> _Loc;
   _Nodeptr _Inserted;
   const auto& _Keyval = std::_Tmap_traits<int,SessionRecord6144,std::less<int>,std::allocator<std::pair<int const ,SessionRecord6144> >,0>::_Kfn(_Val);
   _Loc = _Find_lower_bound(_Keyval);
+  _Nodeptr _Where;
+  bool _Ok;
   if (_Lower_bound_duplicate(_Loc._Bound, _Keyval)) {
-    return {_Loc._Bound, false};
+    _Where = _Loc._Bound;
+    _Ok = false;
+  } else {
+    _Check_grow_by_1();
+    _Inserted = std::_Tree_temp_node<_Alnode>(_Getal(), _Scary->_Myhead, std::forward<std::pair<int,SessionRecord6144>>(_Val))._Release();
+    _Where = _Scary->_Insert_node(_Loc._Location, _Inserted);
+    _Ok = true;
   }
-
-  _Check_grow_by_1();
-  _Inserted = std::_Tree_temp_node<_Alnode>(_Getal(), _Scary->_Myhead, std::forward<std::pair<int,SessionRecord6144>>(_Val))._Release();
-  return {_Scary->_Insert_node(_Loc._Location, _Inserted), true};
+  return {_Where, _Ok};
 }
+template std::basic_string<char>::~basic_string();
+
+template void std::vector<SessionRecord6178Entry>::_Tidy() noexcept;

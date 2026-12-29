@@ -1,14 +1,5 @@
 #include "Contents/Actors/ActorNameCard.h"
 
-// OFFSET: 0x005BEA30
-// FUNCTION: fn_03484
-__declspec(noinline) CActorNameCard::CActorNameCard() : groupIconId(0), received(0) {
-}
-
-// OFFSET: 0x005BEB40
-// FUNCTION: fn_03485
-__declspec(noinline) CActorNameCard::~CActorNameCard() = default;
-
 // OFFSET: 0x005BEC80
 // FUNCTION: fn_03487
 void CActorNameCard::Reset() {
@@ -46,15 +37,15 @@ void CActorNameCardHolder::Clear() {
 
 // OFFSET: 0x005C03B0
 // FUNCTION: fn_03505
-void CActorNameCardHolder::Set(std::uint32_t id, std::string name, std::string value1, std::string value2, std::string value3, std::string value4,
-                             std::string value5, std::uint32_t value) {
+void CActorNameCardHolder::Set(std::uint32_t id, std::string name, std::string partyName, std::string guildName, std::string clanName, std::string title,
+                             std::string displayName, std::uint32_t groupIconId) {
   CActorNameCard& card = this->cards[id];
   card.SetName(name);
-  card.SetValue1(value1);
-  card.SetValue2(value2);
-  card.SetValue3(value3);
-  card.SetValue4(value4);
-  card.SetValue5(value5, value);
+  card.SetPartyName(partyName);
+  card.SetGuildName(guildName);
+  card.SetClanName(clanName);
+  card.SetTitle(title);
+  card.SetDisplayName(displayName, groupIconId);
   card.received = 1;
 }
 
@@ -67,11 +58,11 @@ void CActorNameCardHolder::SetName(std::uint32_t id, std::string name) {
 // OFFSET: 0x005C0F00
 // FUNCTION: fn_03508
 void CActorNameCardHolder::SetValue3(std::uint32_t id, std::string value) {
-  this->cards[id].SetValue3(value);
+  this->cards[id].SetClanName(value);
 }
 
 // OFFSET: 0x005C0FA0
 // FUNCTION: fn_03509
 void CActorNameCardHolder::SetValue4(std::uint32_t id, std::string value) {
-  this->cards[id].SetValue4(value);
+  this->cards[id].SetTitle(value);
 }

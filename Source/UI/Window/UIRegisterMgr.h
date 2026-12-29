@@ -3,22 +3,22 @@
 
 #include "Utility/Singleton.h"
 
-#include <cstddef>
 #include <functional>
 #include <map>
-#include <utility>
 #include <windows.h>
 
 class CUIFrameWnd;
 
 class CUIRegisterMgr : public Singleton<CUIRegisterMgr> {
 public:
-  __declspec(noinline) CUIRegisterMgr();
+  CUIRegisterMgr();
+  ~CUIRegisterMgr() override;
   bool IsRegistered(int key);
   void Register(int key, std::function<CUIFrameWnd*()> factory);
   CUIFrameWnd* Create(int key);
   void Load();
   bool SaveTemporary();
+  void Save();
 
   /* 0004 */ std::map<int, std::function<CUIFrameWnd*()>> entries;
   /* 000C */ std::map<int, POINT> windowPositions;

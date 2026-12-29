@@ -4,8 +4,6 @@
 #include "UI/Window/UIWindow.h"
 
 #include <map>
-#include <utility>
-#include <windows.h>
 
 class CTexture;
 class UIScrollBar;
@@ -27,7 +25,7 @@ public:
   void DestroyScrollBars();
   void ShowHorizontalScrollBar(int visible, bool redraw);
   void ShowVerticalScrollBar(int visible, bool redraw);
-  __declspec(noinline) void RemoveChild(UIWindow* child, unsigned char destroy);
+  void RemoveChild(UIWindow* child, unsigned char destroy);
   void AddScrollChild(UIWindow* child);
   void MoveScrollChild(UIWindow* child, int x, int y);
 

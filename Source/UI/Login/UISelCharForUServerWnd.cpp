@@ -2,30 +2,19 @@
 #include "UI/Login/UISelCharForUServerWnd.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Mode/CLoginMode.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/Pc.h"
-#include "Contents/Actors/Resources/EquipmentResourceMgr.h"
-#include "Contents/Sprites/SpriteRidingOffset.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Client/Session/Session.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UICheckBox.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Render/Renderer.h"
 #include "UI/Text/UICharInfoBalloonText.h"
-#include "UI/Text/UITextViewer.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <string>
-#include <timeapi.h>
 
 #pragma pack(push, 1)
 struct PACKET_CZ_SELECT_CHARACTERS {
@@ -61,9 +50,9 @@ void UISelCharForUServerWnd::OnCreate(int, int) {
   {
     std::string path = "유저인터페이스\\";
     this->confirmButton = new UIBitmapButton();
-    this->confirmButton->SetBitmap((path + "btn_ok" + ".bmp").c_str(), 0, 0);
-    this->confirmButton->SetBitmap((path + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    this->confirmButton->SetBitmap((path + "btn_ok_b" + ".bmp").c_str(), 2, 0);
+    this->confirmButton->SetBitmap((path + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->confirmButton->SetBitmap((path + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->confirmButton->SetBitmap((path + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->confirmButton->SetSize(this->confirmButton->BitmapWidth(), this->confirmButton->BitmapHeight());
     this->confirmButton->Move(this->geometry.width - 46, this->geometry.height - 24);
     this->confirmButton->SetId(ID_OK);
@@ -75,7 +64,7 @@ void UISelCharForUServerWnd::OnCreate(int, int) {
   for (int index = 0; index < g_session.characterCount; ++index) {
     this->m_checkBoxes[index] = new UICheckBox();
     this->m_checkBoxes[index]->SetSize(10, 10);
-    static_cast<UICheckBox*>(this->m_checkBoxes[index])->SetImages("유저인터페이스\\checkbox_1.bmp", "유저인터페이스\\checkbox_0.bmp", "");
+    this->m_checkBoxes[index]->SetImages("유저인터페이스\\checkbox_1.bmp", "유저인터페이스\\checkbox_0.bmp", "");
     this->m_checkBoxes[index]->Move(-100, -100);
     this->AddChild(this->m_checkBoxes[index]);
   }
@@ -95,20 +84,28 @@ void UISelCharForUServerWnd::OnCreate(int, int) {
       this->m_slots[slotIndex].action = 0;
       this->m_slots[slotIndex].frame = 0;
 
-      this->m_slots[slotIndex].actionNames[0] = static_cast<const std::string&>(g_session.GetBodyActionResourceName(info->job, g_session.GetCurrentSex(), info->bodyCostume, 0));
-      this->m_slots[slotIndex].spriteNames[0] = static_cast<const std::string&>(g_session.GetBodySprName(info->job, g_session.GetCurrentSex(), info->bodyCostume, 0));
+      this->m_slots[slotIndex].actionNames[0] =
+        static_cast<const std::string&>(g_session.GetBodyActionResourceName(info->job, g_session.GetCurrentSex(), info->bodyCostume, 0));
+      this->m_slots[slotIndex].spriteNames[0] =
+        static_cast<const std::string&>(g_session.GetBodySprName(info->job, g_session.GetCurrentSex(), info->bodyCostume, 0));
 
       int head = info->head;
       this->m_slots[slotIndex].actionNames[1] = static_cast<const std::string&>(g_session.GetHeadActName(info->job, g_session.GetCurrentSex(), &head));
       this->m_slots[slotIndex].spriteNames[1] = static_cast<const std::string&>(g_session.GetHeadSprName(info->job, g_session.GetCurrentSex(), &head));
-      this->m_slots[slotIndex].actionNames[2] = static_cast<const std::string&>(g_session.GetAccessoryActName(info->job, g_session.GetCurrentSex(), head, info->accessory3));
-      this->m_slots[slotIndex].spriteNames[2] = static_cast<const std::string&>(g_session.GetAccessorySprName(info->job, g_session.GetCurrentSex(), head, info->accessory3));
+      this->m_slots[slotIndex].actionNames[2] =
+        static_cast<const std::string&>(g_session.GetAccessoryActName(info->job, g_session.GetCurrentSex(), head, info->accessory3));
+      this->m_slots[slotIndex].spriteNames[2] =
+        static_cast<const std::string&>(g_session.GetAccessorySprName(info->job, g_session.GetCurrentSex(), head, info->accessory3));
       info->head = static_cast<std::int16_t>(head);
-      this->m_slots[slotIndex].actionNames[3] = static_cast<const std::string&>(g_session.GetAccessoryActName(info->job, g_session.GetCurrentSex(), head, info->accessory2));
-      this->m_slots[slotIndex].spriteNames[3] = static_cast<const std::string&>(g_session.GetAccessorySprName(info->job, g_session.GetCurrentSex(), head, info->accessory2));
+      this->m_slots[slotIndex].actionNames[3] =
+        static_cast<const std::string&>(g_session.GetAccessoryActName(info->job, g_session.GetCurrentSex(), head, info->accessory2));
+      this->m_slots[slotIndex].spriteNames[3] =
+        static_cast<const std::string&>(g_session.GetAccessorySprName(info->job, g_session.GetCurrentSex(), head, info->accessory2));
       this->accessory2[slotIndex] = info->accessory2;
-      this->m_slots[slotIndex].actionNames[4] = static_cast<const std::string&>(g_session.GetAccessoryActName(info->job, g_session.GetCurrentSex(), head, info->accessory));
-      this->m_slots[slotIndex].spriteNames[4] = static_cast<const std::string&>(g_session.GetAccessorySprName(info->job, g_session.GetCurrentSex(), head, info->accessory));
+      this->m_slots[slotIndex].actionNames[4] =
+        static_cast<const std::string&>(g_session.GetAccessoryActName(info->job, g_session.GetCurrentSex(), head, info->accessory));
+      this->m_slots[slotIndex].spriteNames[4] =
+        static_cast<const std::string&>(g_session.GetAccessorySprName(info->job, g_session.GetCurrentSex(), head, info->accessory));
 
       if (info->bodyCostume <= 0) {
         this->m_slots[slotIndex].bodyPalette = g_session.GetBodyStyle(info->job, info->bodyStyle, info->bodyCostume);
@@ -122,7 +119,8 @@ void UISelCharForUServerWnd::OnCreate(int, int) {
 
       this->m_slots[slotIndex].headPalette = info->headPalette;
       if (this->m_slots[slotIndex].headPalette != 0) {
-        this->m_slots[slotIndex].headPaletteName = static_cast<const std::string&>(g_session.GetHeadPalName(head, info->job, g_session.GetCurrentSex(), this->m_slots[slotIndex].headPalette));
+        this->m_slots[slotIndex].headPaletteName =
+          static_cast<const std::string&>(g_session.GetHeadPalName(head, info->job, g_session.GetCurrentSex(), this->m_slots[slotIndex].headPalette));
       }
 
       this->m_slots[slotIndex].imfName = g_session.GetBodyImfName(info->job, g_session.GetCurrentSex(), info->head, info->bodyCostume);
@@ -132,14 +130,16 @@ void UISelCharForUServerWnd::OnCreate(int, int) {
 
 // OFFSET: 0x0093A7F0
 // FUNCTION: fn_12758
-int UISelCharForUServerWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UISelCharForUServerWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_COMMAND) {
     return UIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
 
   switch (argument1) {
   case ID_OK: {
-    if (g_windowMgr.Confirm(LookupMessage(MSI_CONFIRM_SELECT_CHARACTERS), 2, false, false, 0, "메시지", 280, 120, 0) != ID_YES) {
+    if (g_windowMgr.Confirm(LookupMessage(MSI_CONFIRM_SELECT_CHARACTERS), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) != ID_YES) {
       return 0;
     }
 
@@ -148,9 +148,9 @@ int UISelCharForUServerWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
     for (int index = 0; index < g_session.characterCount; ++index) {
       if (this->m_checkBoxes[index]->geometry.state != CHECKBOX_UNCHECKED) {
         CMode* mode = g_modeMgr.currentMode;
-        const int* character = reinterpret_cast<const int*>(mode->SendMsg(MM_QUERYCHARICTORINFO, index, 0, 0, 0));
+        const CharacterInfo* character = reinterpret_cast<const CharacterInfo*>(mode->SendMsg(MM_QUERYCHARICTORINFO, index, 0, 0, 0));
         if (character) {
-          characterIds[count++] = *character;
+          characterIds[count++] = character->gid;
         }
       }
     }
@@ -166,14 +166,14 @@ int UISelCharForUServerWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
       return 0;
     }
 
-    g_windowMgr.Confirm(LookupMessage(MSI_NO_SELECT_CHARACTERS), 0, true, true, 0, "메시지", 280, 120, 0);
+    g_windowMgr.Confirm(LookupMessage(MSI_NO_SELECT_CHARACTERS), MESSAGE_BOX_OK, true, true, 0, "메시지", 280, 120, 0);
     break;
   }
   case ID_CHECK:
     const int checkedCount = this->m_checkedCount + (sender->geometry.state != CHECKBOX_UNCHECKED ? 1 : -1);
     this->m_checkedCount = checkedCount;
     if (checkedCount > 9) {
-      g_windowMgr.Confirm(LookupMessage(MSI_ERROR_SELECT_CHARACTERS), 0, true, true, 0, "메시지", 280, 120, 0);
+      g_windowMgr.Confirm(LookupMessage(MSI_ERROR_SELECT_CHARACTERS), MESSAGE_BOX_OK, true, true, 0, "메시지", 280, 120, 0);
       static_cast<UICheckBox*>(sender)->SetChecked(CHECKBOX_UNCHECKED);
     }
     break;
@@ -287,3 +287,7 @@ void UISelCharForUServerWnd::UpdateCharInfoBalloon(int x, int y, std::uint32_t c
   g_windowMgr.Schedule(this->characterInfoBalloon);
   this->characterInfoBalloon = nullptr;
 }
+
+// OFFSET: 0x009147C0
+// FUNCTION: fn_51284
+UISelCharForUServerWnd::~UISelCharForUServerWnd() = default;

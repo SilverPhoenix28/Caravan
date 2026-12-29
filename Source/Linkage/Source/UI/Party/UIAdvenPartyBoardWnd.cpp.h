@@ -1,51 +1,8 @@
 #pragma once
 
-#include <string>
-#include "Contents/Tables/MessageTable.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Client/Input/Language.h"
-#include "Client/Input/InputCharset.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeMgr.h"
 #include "Contents/Party/AdventurerAgencyMgr.h"
-#include "Contents/UserData/NormalItemSlots.h"
-#include "Client/Session/Session.h"
-#include "Contents/Tables/ForbiddenWords.h"
-#include "File/ShortcutFilename.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Text/TextContext.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Party/UIAdvenPartyBoardWnd.h"
-#include "UI/Party/UIApplyForPartyWnd.h"
-#include "UI/Buttons/ButtonState.h"
-#include "UI/Buttons/UIBasicButton.h"
-#include "UI/Buttons/UIBmpTextButton.h"
-#include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Lists/UIComboBoxDefWnd.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Party/UIJobSlotButton.h"
-#include "UI/Party/UIPartyInfoWnd.h"
-#include "UI/Party/UIRegisterPartyWnd.h"
-#include "UI/Text/UIStaticText.h"
-#include "Render/Renderer.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Text/FormatString.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "UI/Text/TextWrapping.h"
-#include "UI/Window/WindowManagerWindows.h"
-#include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cctype>
-#include <cstdio>
-#include <cstdlib>
-#include <vector>
 
 extern template std::string std::operator+(std::string&&, const char* const);
-extern template std::string& std::string::operator=(std::string&&) noexcept;
 template std::string std::operator+(std::string&&, const char* const);
 
 
@@ -68,51 +25,6 @@ constexpr void std::vector<CAdvenPartyInfo,std::allocator<CAdvenPartyInfo> >::_T
   }
 }
 
-#include "Contents/Tables/MessageTable.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
-#include "Client/Input/Language.h"
-#include "Client/Input/InputCharset.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Contents/Party/AdventurerAgencyMgr.h"
-#include "Contents/UserData/NormalItemSlots.h"
-#include "Client/Session/Session.h"
-#include "Contents/Tables/ForbiddenWords.h"
-#include "File/ShortcutFilename.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Text/TextContext.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Party/UIAdvenPartyBoardWnd.h"
-#include "UI/Party/UIApplyForPartyWnd.h"
-#include "UI/Buttons/ButtonState.h"
-#include "UI/Buttons/UIBasicButton.h"
-#include "UI/Buttons/UIBmpTextButton.h"
-#include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Lists/UIComboBoxDefWnd.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Party/UIJobSlotButton.h"
-#include "UI/Party/UIPartyInfoWnd.h"
-#include "UI/Party/UIRegisterPartyWnd.h"
-#include "UI/Text/UIStaticText.h"
-#include "Render/Renderer.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Text/FormatString.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "UI/Text/TextWrapping.h"
-#include "UI/Window/WindowManagerWindows.h"
-#include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cctype>
-#include <cstdio>
-#include <cstdlib>
-#include <vector>
-#include <string>
-
 template <>
 // OFFSET: 0x007BAB10
 // FUNCTION: fn_09273
@@ -133,3 +45,4 @@ constexpr std::vector<CAdvenPartyInfo,std::allocator<CAdvenPartyInfo> >::vector(
 
   _Proxy._Release();
 }
+template std::basic_string<char>::~basic_string();

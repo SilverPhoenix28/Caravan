@@ -1,15 +1,10 @@
 #ifndef RAGNAROK_SOURCE_UI_EXCHANGE_UIEXCHANGEUI_H
 #define RAGNAROK_SOURCE_UI_EXCHANGE_UIEXCHANGEUI_H
 
-#include "Contents/Items/ItemInfo.h"
 #include "UI/Edit/UIEditBoxEx.h"
 #include "UI/Window/FrameSkin.h"
 #include "UI/Items/UIGameItem.h"
 #include "UI/Lists/UIListBoxTemplate.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <string>
 
 class CUICheckBox;
 class CUIStaticText;
@@ -17,12 +12,17 @@ class CUIStaticText;
 namespace ExchangeUI {
 class CUIItem : public CUIListItem {
 public:
+  // OFFSET: 0x00A17050
+  // FUNCTION: fn_51343
+  ~CUIItem() override {
+  }
+
   /* 00E8 */ CUIStaticImage* slotBackground;
   /* 00EC */ CUIGameItem* itemIcon;
   /* 00F0 */ CUIStaticText* quantityText;
   /* 00F4 */ CUIStaticText* itemNameText;
 
-  __declspec(noinline) CUIItem();
+  CUIItem();
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnInit() override;
@@ -68,7 +68,8 @@ public:
   /* 011C */ std::string partnerName;
   /* 0134 */ std::string zenyText;
 
-  __declspec(noinline) CUIExchangeUI();
+  CUIExchangeUI();
+  ~CUIExchangeUI() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -90,7 +91,6 @@ public:
   void OnSelectSecondListItem(ExchangeUI::CUIItem* item, const ExchangeUI::CItemData& data);
 };
 
-
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(ExchangeUI::CItemData) == 0x100);
 static_assert(offsetof(ExchangeUI::CItemData, frozen) == 0xFC);
@@ -111,7 +111,7 @@ void CUIListBoxEx<ExchangeUI::CUIItem, ExchangeUI::CItemData>::OnWheel(int value
 template <>
 void CUIListBoxEx<ExchangeUI::CUIItem, ExchangeUI::CItemData>::OnScroll(int position);
 template <>
-void CUIListBoxEx<ExchangeUI::CUIItem, ExchangeUI::CItemData>::AddNewItem();
+void CUIListBoxEx<ExchangeUI::CUIItem, ExchangeUI::CItemData>::RebuildItems();
 template <>
 void CUIListBoxEx<ExchangeUI::CUIItem, ExchangeUI::CItemData>::LoadSkin(bool resolveSkin);
 template <>

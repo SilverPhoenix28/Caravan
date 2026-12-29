@@ -1,11 +1,6 @@
 #pragma once
 
 #include "Contents/Tables/TableMng.h"
-#include <windows.h>
-#include <cstdio>
-#include <cstring>
-#include <utility>
-#include <vector>
 #include "BasicExcel.hpp"
 
 template <>
@@ -46,7 +41,7 @@ constexpr void std::vector<YExcel::Worksheet::CellTable::RowBlock,std::allocator
   }
 }
 
-template __declspec(noinline) void std::_Destroy_range<std::allocator<YExcel::BasicExcelCell>>(YExcel::BasicExcelCell*, YExcel::BasicExcelCell* const, std::allocator<YExcel::BasicExcelCell>&) noexcept;
+extern template void std::_Destroy_range<std::allocator<YExcel::BasicExcelCell>>(YExcel::BasicExcelCell*, YExcel::BasicExcelCell* const, std::allocator<YExcel::BasicExcelCell>&) noexcept;
 
 template <>
 // OFFSET: 0x00CA0EB0
@@ -67,6 +62,8 @@ constexpr void std::vector<YExcel::BasicExcelCell,std::allocator<YExcel::BasicEx
   }
 }
 
+extern template void std::vector<YExcel::BasicExcelCell>::_Tidy() noexcept;
+extern template void std::vector<std::vector<YExcel::BasicExcelCell>>::_Tidy() noexcept;
 // OFFSET: 0x00C88D20
 // FUNCTION: fn_20549
 template <>
@@ -81,3 +78,11 @@ inline std::_Tree_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsi
   _Mybase::operator++();
   return *this;
 }
+
+// OFFSET: 0x00CA4AE0
+// FUNCTION: fn_20939
+template void std::map<unsigned int, EntryQueueInfo*>::_Mybase::clear() noexcept;
+
+// OFFSET: 0x00BA1A20
+// FUNCTION: fn_19656
+template void std::map<unsigned int, EntryQueueInfo*>::_Mybase::_Scary_val::_Erase_tree<std::map<unsigned int, EntryQueueInfo*>::_Mybase::_Alnode>(std::map<unsigned int, EntryQueueInfo*>::_Mybase::_Alnode&, std::map<unsigned int, EntryQueueInfo*>::_Mybase::_Nodeptr) noexcept;

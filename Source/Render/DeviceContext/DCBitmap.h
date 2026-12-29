@@ -9,7 +9,7 @@
 
 class CDCBitmap : public CDC {
 public:
-  __declspec(noinline) CDCBitmap(int width, int height);
+  CDCBitmap(int width, int height);
   ~CDCBitmap() override;
   void Grow(std::uint32_t width, std::uint32_t height) override;
   bool GetDC(HDC* output) override;
@@ -44,6 +44,7 @@ public:
   void FilterPixel1555(int filter, int pixel, unsigned int* red, unsigned int* green, unsigned int* blue);
   void FilterPixel4444(int filter, int pixel, unsigned int* red, unsigned int* green, unsigned int* blue);
   void SetAlpha(unsigned char maxLuminance);
+  std::uint32_t BlendPixel(std::uint32_t target, std::uint32_t source);
   // INLINED
   void SetAlpha(bool alpha) {
     this->m_alpha = alpha;

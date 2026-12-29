@@ -5,12 +5,6 @@
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Items/UIItemPurchaseWnd.h"
 #include "UI/Items/UIItemShopWnd.h"
-#include "UI/Lists/UIScrollBar.h"
-#include "UI/Window/UIFrameWnd.h"
-
-#include <cstdint>
-#include <list>
-#include <utility>
 
 class UIExpandedBarterPurchaseButton;
 class UIResizer;
@@ -18,6 +12,7 @@ class UIResizer;
 class UIExpandedBarterItemPurchaseWnd : public UIFrameWnd {
 public:
   UIExpandedBarterItemPurchaseWnd();
+  ~UIExpandedBarterItemPurchaseWnd() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -26,11 +21,18 @@ public:
   void OnRBtnDown(int x, int y) override;
   void OnWheel(int delta) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
+  void DrawEntryFrames(const BarterMarketEntry& entry, int row);
+  void DrawHoverRegion(int x, int y);
   bool Purchase();
+  int GetInventoryItemCount(int itemId);
+  int GetInventoryItemCount(int itemId, int refine);
   void UpdateScrollBar();
-  __declspec(noinline) std::pair<bool, BarterMarketEntry> GetEntryAt(int x, int y);
-  __declspec(noinline) std::pair<bool, BarterMarketEntry> GetEntryOrChunkAt(int x, int y);
+  void DrawBackground();
+  std::pair<bool, BarterMarketEntry> GetEntryAt(int x, int y);
+  std::pair<bool, BarterMarketEntry> GetEntryOrChunkAt(int x, int y);
   int GetEntryIndexAt(int x, int y);
+  bool IsInEntryArea(int x, int y);
+  bool ExceedsItemLimit(int count, int added);
 
   /* 00B4 */ std::list<BarterMarketEntry> entries;
   /* 00BC */ UIResizer* resizer;
@@ -46,6 +48,7 @@ public:
 class UIExpandedBartermarketWnd : public UIFrameWnd {
 public:
   UIExpandedBartermarketWnd();
+  ~UIExpandedBartermarketWnd() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -54,10 +57,14 @@ public:
   void OnRBtnDown(int x, int y) override;
   void OnWheel(int delta) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
+  void DrawBackground();
+  void DrawEntryFrames(const BarterMarketEntry& entry, int row);
+  void DrawHoverRegion(int x, int y);
   void UpdateScrollBar();
-  __declspec(noinline) std::pair<bool, BarterMarketEntry> GetEntryAt(int x, int y);
-  __declspec(noinline) std::pair<bool, BarterMarketEntry> GetEntryOrChunkAt(int x, int y);
+  std::pair<bool, BarterMarketEntry> GetEntryAt(int x, int y);
+  std::pair<bool, BarterMarketEntry> GetEntryOrChunkAt(int x, int y);
   int GetEntryIndexAt(int x, int y);
+  bool IsInEntryArea(int x, int y);
 
   /* 00B4 */ std::list<BarterMarketEntry> entries;
   /* 00BC */ UIResizer* resizer;
@@ -80,8 +87,12 @@ public:
   void OnRBtnDown(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   bool Purchase();
-  __declspec(noinline) std::pair<bool, BarterMarketItem> GetBarterItemOrPriceAt(int x, int y);
-  __declspec(noinline) std::pair<bool, BarterMarketItem> GetBarterItemAt(int x, int y);
+  bool HasInventoryItems(int itemId, int count);
+  bool IsItemArea(int x, int y) const;
+  bool IsItemOrPriceArea(int x, int y) const;
+  bool ExceedsItemLimit(int owned, int added) const;
+  std::pair<bool, BarterMarketItem> GetBarterItemOrPriceAt(int x, int y);
+  std::pair<bool, BarterMarketItem> GetBarterItemAt(int x, int y);
   int GetInventoryItemCount(int itemId);
 };
 
@@ -96,8 +107,8 @@ public:
   void OnMouseHover(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
-  __declspec(noinline) std::pair<bool, BarterMarketItem> GetBarterItemAt(int x, int y);
-  __declspec(noinline) std::pair<bool, BarterMarketItem> GetBarterItemOrPriceAt(int x, int y);
+  std::pair<bool, BarterMarketItem> GetBarterItemAt(int x, int y);
+  std::pair<bool, BarterMarketItem> GetBarterItemOrPriceAt(int x, int y);
   int GetBarterItemIndexAt(int x, int y);
 };
 
@@ -119,6 +130,5 @@ public:
   void OnMouseHover(int x, int y) override;
   std::string FormatChunkText(int refine, std::string name, int amount);
 };
-
 
 #endif

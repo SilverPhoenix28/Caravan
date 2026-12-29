@@ -3,10 +3,6 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-#include <string>
-#include <vector>
-
 class UIStaticText;
 class UIEditCtrl;
 class UIListBoxID;
@@ -41,7 +37,9 @@ public:
   void SaveStartupPreference() const;
   void AdvanceDots();
   void ShowTip(int id);
-  __declspec(noinline) void TrimAt(std::string& text, const char* marker);
+  bool IsSearchResultsVisible() const;
+  void TrimAt(std::string& text, const char* marker);
+  void ProcessAnimations();
   void UpdateAnimations();
   void UpdateBlinkingAnimations();
   void UpdateMovingAnimations();

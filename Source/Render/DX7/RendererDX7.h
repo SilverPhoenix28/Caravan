@@ -3,9 +3,6 @@
 
 #include "Render/Renderer.h"
 
-#include <list>
-#include <string>
-
 class CTextureDX7;
 class ResourceMgr;
 struct IDirect3DDevice7;
@@ -13,6 +10,7 @@ struct IDirect3DDevice7;
 class CRendererDX7 : public CRenderer {
 public:
   CRendererDX7();
+  ~CRendererDX7() override;
 
   /* 025C */ unsigned samples;
   /* 0260 */ unsigned time;
@@ -59,6 +57,16 @@ public:
   void ApplyFog();
   void DrawTopmostQueue();
   void DrawTopmostCustomBlendQueue();
+  void DrawHighAlphaRefQueue();
+  void DrawNoDepthCustomBlendQueue();
+  void DrawNoDepthAlphaQueue();
+  void DrawAlphaQueue();
+  void DrawDepthSortedAdditiveQueue();
+  void DrawAdditiveQueue();
+  void DrawNoDepthAdditiveQueue();
+  void DrawPostOpaqueQueue();
+  void DrawLightmappedQueue();
+  void DrawCustomBlendQueue();
   void FlushRenderList();
   void BindTexture(CTextureDX7* texture);
   void BindLightmap(CTextureDX7* lightmap);

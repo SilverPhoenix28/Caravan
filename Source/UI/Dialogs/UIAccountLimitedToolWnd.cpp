@@ -2,15 +2,13 @@
 #include "UI/Dialogs/UIAccountLimitedToolWnd.h"
 #include "UI/Window/UIEnums.h"
 
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Edit/UIEditCtrl.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Text/UITextViewer.h"
@@ -18,11 +16,6 @@
 
 #include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <ctime>
-#include <string>
 
 #pragma pack(push, 1)
 struct AccountLimitedSearchPacket {
@@ -129,10 +122,10 @@ void UIAccountLimitedToolWnd::OnCreate(int, int) {
     const std::string prefix = "유저인터페이스\\";
     for (int i = 0; i < 3; ++i) {
       this->m_buttons[i] = new UIBitmapButton();
-      this->m_buttons[i]->SetBitmap((prefix + buttonNames[i][0] + ".bmp").c_str(), 0, 0);
-      this->m_buttons[i]->SetBitmap((prefix + buttonNames[i][1] + ".bmp").c_str(), 1, 0);
-      this->m_buttons[i]->SetBitmap((prefix + buttonNames[i][2] + ".bmp").c_str(), 2, 0);
-      this->m_buttons[i]->SetBitmap((prefix + buttonNames[i][3] + ".bmp").c_str(), 3, 0);
+      this->m_buttons[i]->SetBitmap((prefix + buttonNames[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      this->m_buttons[i]->SetBitmap((prefix + buttonNames[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      this->m_buttons[i]->SetBitmap((prefix + buttonNames[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+      this->m_buttons[i]->SetBitmap((prefix + buttonNames[i][3] + ".bmp").c_str(), BUTTON_STATE_DISABLED, 0);
       this->m_buttons[i]->SetSize(this->m_buttons[i]->BitmapWidth(), this->m_buttons[i]->BitmapHeight());
       this->m_buttons[i]->Move(buttonPositions[i][0], buttonPositions[i][1]);
       this->m_buttons[i]->SetId(buttonIds[i]);
@@ -190,7 +183,9 @@ void UIAccountLimitedToolWnd::Paint() {
 
 // OFFSET: 0x0094F410
 // FUNCTION: fn_12938
-int UIAccountLimitedToolWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIAccountLimitedToolWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_COMMAND:
     switch (argument1) {
@@ -348,9 +343,10 @@ int UIAccountLimitedToolWnd::SendMsg(UIWindow* sender, int message, std::intptr_
       }
       case ACCOUNT_LIMITED_APPLY_SUCCESS: {
         const std::string text = FormatOwnedString(
-          LookupMessage(MSI_ACCOUNT_LIMITED_TOOL_RESULT_NEWFORMAT), this->m_edits[0]->Text(), std::atoi(this->m_edits[1]->Text()), std::atoi(this->m_edits[3]->Text()),
-          std::atoi(this->m_edits[4]->Text()), std::atoi(this->m_edits[5]->Text()), std::atoi(this->m_edits[6]->Text()), std::atoi(this->m_edits[7]->Text()),
-          std::atoi(this->m_edits[8]->Text()), std::atoi(this->m_edits[9]->Text()), std::atoi(this->m_edits[10]->Text()), std::atoi(this->m_edits[11]->Text())
+          LookupMessage(MSI_ACCOUNT_LIMITED_TOOL_RESULT_NEWFORMAT), this->m_edits[0]->Text(), std::atoi(this->m_edits[1]->Text()),
+          std::atoi(this->m_edits[3]->Text()), std::atoi(this->m_edits[4]->Text()), std::atoi(this->m_edits[5]->Text()), std::atoi(this->m_edits[6]->Text()),
+          std::atoi(this->m_edits[7]->Text()), std::atoi(this->m_edits[8]->Text()), std::atoi(this->m_edits[9]->Text()), std::atoi(this->m_edits[10]->Text()),
+          std::atoi(this->m_edits[11]->Text())
         );
         this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(text.c_str()), 60, 0, 0);
         this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BARGAINSALE_TOOLWND_APPLY_SUCCESS_MSG)), 60, 0, 0);
@@ -381,7 +377,9 @@ int UIAccountLimitedToolWnd::SendMsg(UIWindow* sender, int message, std::intptr_
         }
       } else {
         this->m_viewer->SendMsg(
-          nullptr, 29, reinterpret_cast<std::intptr_t>(FormatOwnedString(LookupMessage(MSI_BARGAINSALE_TOOLWND_DELETE_SUCCESS_MSG), this->m_edits[0]->Text()).c_str()), 60, 0, 0
+          nullptr, UM_SETTEXT,
+          reinterpret_cast<std::intptr_t>(FormatOwnedString(LookupMessage(MSI_BARGAINSALE_TOOLWND_DELETE_SUCCESS_MSG), this->m_edits[0]->Text()).c_str()), 60,
+          0, 0
         );
         UITextViewer* viewer = this->m_viewer;
         if (viewer->verticalOverflow != 0) {
@@ -434,3 +432,6 @@ UIAccountLimitedToolWnd::UIAccountLimitedToolWnd()
   SecureZeroMemory(this->m_edits, sizeof(this->m_edits));
   SecureZeroMemory(this->m_buttons, sizeof(this->m_buttons));
 }
+// OFFSET: 0x009475D0
+// FUNCTION: fn_51241
+UIAccountLimitedToolWnd::~UIAccountLimitedToolWnd() = default;

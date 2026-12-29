@@ -4,23 +4,6 @@
 template <>
 constexpr std::string* std::vector<std::string>::_Ufill(std::string* _Dest, const size_type _Count, std::_Value_init_tag);
 
-#include <cstddef>
-#include <string>
-#include "Contents/UserData/AccountLinkedUserDataMgr.h"
-#include "Client/Session/Session.h"
-#include "Contents/Tables/MessageTable.h"
-#include "File/File.h"
-#include "File/ShortcutFilename.h"
-#include "Network/TextEncoding.h"
-#include "Script/LuaInstance.h"
-#include "Resource/MSGSTRINGID.h"
-#include <direct.h>
-#include <format>
-#include <json/value.h>
-#include <io.h>
-#include <vector>
-
-extern template bool std::_Traits_equal<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
 template <>
 template <>
 // OFFSET: 0x005BB050
@@ -73,3 +56,7 @@ template <>
 constexpr std::string* std::vector<std::string>::_Ufill(std::string* _Dest, const size_type _Count, std::_Value_init_tag) {
   return std::_Uninitialized_value_construct_n(_Dest, _Count, _Getal());
 }
+
+#include "Contents/Hotkeys/UserHotkeyMgr.h"
+
+template std::list<CUserHotkeyMgr::Hotkey>::~list() noexcept;

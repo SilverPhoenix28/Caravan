@@ -2,8 +2,6 @@
 #include "Render/DX9/DeviceOwnerDX9.h"
 
 #include <algorithm>
-#include <cstring>
-#include <memory>
 
 namespace {
   // OFFSET: 0x00570970
@@ -69,7 +67,11 @@ int BitsPerPixel(D3DFORMAT format) {
 // OFFSET: 0x00570D70
 // FUNCTION: fn_02441
 __declspec(noinline) std::uint16_t PackColorA1R5G5B5(std::uint32_t color) {
-  return ((color >> 16) & 0x8000) | ((color & 255) >> 3) | ((color >> 6) & 0x3E0) | ((color >> 9) & 0x7C00);
+  constexpr std::uint32_t alphaBit = 0x8000;
+  constexpr std::uint32_t sourceBlueMask = 0xFF;
+  constexpr std::uint32_t greenMask = 0x03E0;
+  constexpr std::uint32_t redMask = 0x7C00;
+  return ((color >> 16) & alphaBit) | ((color & sourceBlueMask) >> 3) | ((color >> 6) & greenMask) | ((color >> 9) & redMask);
 }
 
 // OFFSET: 0x00570720
@@ -77,7 +79,9 @@ __declspec(noinline) std::uint16_t PackColorA1R5G5B5(std::uint32_t color) {
 CSurfaceDX9::CSurfaceDX9(DeviceOwnerDX9& owner, int width, int height) : m_owner(&owner), m_surface(nullptr) {
   this->m_width = AlignDimension(width);
   this->m_height = AlignDimension(height);
-  owner.device->CreateOffscreenPlainSurface(this->m_width, this->m_height, owner.backBufferDescription.Format, D3DPOOL_DEFAULT, std::addressof(this->m_surface), nullptr);
+  owner.device->CreateOffscreenPlainSurface(
+    this->m_width, this->m_height, owner.backBufferDescription.Format, D3DPOOL_DEFAULT, std::addressof(this->m_surface), nullptr
+  );
 }
 
 // OFFSET: 0x005707D0
@@ -98,7 +102,7 @@ CSurfaceDX9::CSurfaceDX9(DeviceOwnerDX9* owner, IDirect3DSurface9* surface) : m_
 
 // OFFSET: 0x00570880
 // FUNCTION: fn_46362
-__declspec(noinline) CSurfaceDX9::~CSurfaceDX9() {
+CSurfaceDX9::~CSurfaceDX9() {
   if (this->m_surface) {
     this->m_surface->Release();
     this->m_surface = nullptr;
@@ -176,6 +180,8 @@ void CSurfaceDX9::ReleaseDC(HDC dc) {
 // OFFSET: 0x00570DC0
 // FUNCTION: fn_02443
 void CSurfaceDX9::Upload(int x, int y, int width, int height, const std::uint32_t* pixels, int, int sourceWidth) {
+  constexpr std::uint32_t rgbMask = 0x00FFFFFFu;
+  constexpr std::uint32_t transparentRgb = 0x00FF00FFu;
   if (!this->m_surface || !width || !height) {
     return;
   }
@@ -199,7 +205,7 @@ void CSurfaceDX9::Upload(int x, int y, int width, int height, const std::uint32_
 
       for (int column = 0; column < width; ++column) {
         const std::uint32_t color = source[column];
-        if ((color & 0xFFFFFF) == 0xFF00FF) {
+        if ((color & rgbMask) == transparentRgb) {
           output[column] = 0;
         } else {
           output[column] = static_cast<std::uint16_t>(ConvertColor(description.Format, color));
@@ -213,7 +219,7 @@ void CSurfaceDX9::Upload(int x, int y, int width, int height, const std::uint32_
 
       for (int column = 0; column < width; ++column) {
         const std::uint32_t color = source[column];
-        if ((color & 0xFFFFFF) == 0xFF00FF) {
+        if ((color & rgbMask) == transparentRgb) {
           output[column] = 0;
         } else {
           output[column] = color;

@@ -3,49 +3,17 @@
 namespace myGPack {
   struct PakEntry;
 }
-#include <vector>
 namespace myGPack {
   struct PakEntry;
 }
 template <>
 constexpr std::vector<myGPack::PakEntry>::~vector() noexcept;
 
-#include <algorithm>
-#include <functional>
-#include <memory>
-#include <random>
-#include <unordered_map>
-
 #include "Archive/GPak.h"
-#include "Archive/GPakEx.h"
-#include "Archive/PakCrypter.h"
 #include "Archive/PakDecryptBodies.h"
-#include "Utility/AES.h"
-#include <set>
-#include <vector>
-#include "Archive/GPakUpdate.h"
-#include "Archive/PakAuxiliary.h"
-#include "Archive/PakCipher.h"
-#include "Security/ThemidaMgr.h"
-#include "Utility/Cipher/AES.h"
-#include "Utility/Hash/SHA3.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "Utility/Compression.h"
-#include "Utility/Hash/XxHash32.h"
-#include "Utility/Random/RandomBytes.h"
-#include "Utility/Hash/XxHash3.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include <atomic>
-#include <cmath>
-#include <cstdlib>
-#include <cstring>
-#include <emmintrin.h>
-#include <intrin.h>
-#include <span>
-#include <xhash>
-#include <zlib.h>
+extern template std::vector<unsigned char>::vector(const std::size_t, const std::allocator<unsigned char>&);
+template void std::vector<unsigned char>::_Buy_nonzero(const std::size_t);
+template void std::vector<unsigned char>::_Change_array(unsigned char* const, const std::size_t, const std::size_t);
 
 using PakDecryptCallable = bool (*)(std::string_view, std::span<const std::uint8_t, 60>, std::span<const std::uint8_t, 16>, std::span<const std::uint8_t>, std::span<std::uint8_t>);
 using PakDecryptImpl = std::_Func_impl_no_alloc<
@@ -73,7 +41,7 @@ using PakHashOf = std::_Hash<PakTraitsOf<Map>>;
 template <>
 // OFFSET: 0x006468C0
 // FUNCTION: fn_04883
-__declspec(noinline) constexpr void std::fill<PakHashOf<PakCrypterMap>::_Unchecked_iterator*, PakHashOf<PakCrypterMap>::_Unchecked_iterator>(
+constexpr void std::fill<PakHashOf<PakCrypterMap>::_Unchecked_iterator*, PakHashOf<PakCrypterMap>::_Unchecked_iterator>(
   PakHashOf<PakCrypterMap>::_Unchecked_iterator* const _First, PakHashOf<PakCrypterMap>::_Unchecked_iterator* const _Last, const PakHashOf<PakCrypterMap>::_Unchecked_iterator& _Val
 ) {
   std::_Adl_verify_range(_First, _Last);
@@ -102,7 +70,7 @@ __declspec(noinline) constexpr void std::fill<PakHashOf<PakCrypterMap>::_Uncheck
 template <>
 // OFFSET: 0x00646930
 // FUNCTION: fn_04884
-__declspec(noinline) constexpr void std::fill<PakHashOf<PakDecryptFunctionMap>::_Unchecked_iterator*, PakHashOf<PakDecryptFunctionMap>::_Unchecked_iterator>(
+constexpr void std::fill<PakHashOf<PakDecryptFunctionMap>::_Unchecked_iterator*, PakHashOf<PakDecryptFunctionMap>::_Unchecked_iterator>(
   PakHashOf<PakDecryptFunctionMap>::_Unchecked_iterator* const _First, PakHashOf<PakDecryptFunctionMap>::_Unchecked_iterator* const _Last, const PakHashOf<PakDecryptFunctionMap>::_Unchecked_iterator& _Val
 ) {
   std::_Adl_verify_range(_First, _Last);
@@ -185,7 +153,7 @@ bool PakHashOf<PakCrypterMap>::_Check_rehash_required_1() const noexcept {
 template <>
 // OFFSET: 0x00654F60
 // FUNCTION: fn_05055
-void PakDecryptImpl::_Delete_this(bool _Dealloc) noexcept {
+inline void PakDecryptImpl::_Delete_this(bool _Dealloc) noexcept {
   this->~_Func_impl_no_alloc();
   if (_Dealloc) {
     _Deallocate<alignof(_Func_impl_no_alloc)>(this, sizeof(_Func_impl_no_alloc));
@@ -194,7 +162,7 @@ void PakDecryptImpl::_Delete_this(bool _Dealloc) noexcept {
 template <>
 // OFFSET: 0x00654FB0
 // FUNCTION: fn_05056
-bool PakDecryptImpl::_Do_call(
+inline bool PakDecryptImpl::_Do_call(
   std::string_view&& _Name, std::span<const std::uint8_t, 60>&& _Key, std::span<const std::uint8_t, 16>&& _Iv, std::span<const std::uint8_t>&& _Src, std::span<std::uint8_t>&& _Dst
 ) {
   return std::_Invoker_ret<bool>::_Call(
@@ -325,7 +293,7 @@ void PakHashOf<PakDecryptFunctionMap>::_Forced_rehash(size_type _Buckets) {
 template <>
 // OFFSET: 0x00655330
 // FUNCTION: fn_05059
-const void* PakDecryptImpl::_Get() const noexcept {
+inline const void* PakDecryptImpl::_Get() const noexcept {
   return std::addressof(_Callee);
 }
 template <>
@@ -366,7 +334,7 @@ void PakHashOf<PakCrypterMap>::_Rehash_for_1() {
 template <>
 // OFFSET: 0x00655460
 // FUNCTION: fn_05064
-const type_info& PakDecryptImpl::_Target_type() const noexcept {
+inline const type_info& PakDecryptImpl::_Target_type() const noexcept {
   return typeid(PakDecryptCallable);
 }
 template <>
@@ -478,7 +446,7 @@ template void PakRanluxBase::_Seed<unsigned int>(unsigned int&, bool, std::true_
 template <>
 // OFFSET: 0x00656370
 // FUNCTION: fn_05072
-__declspec(noinline) constexpr void std::fill<PakHashOf<PakArchiveKeyMap>::_Unchecked_iterator*, PakHashOf<PakArchiveKeyMap>::_Unchecked_iterator>(
+constexpr void std::fill<PakHashOf<PakArchiveKeyMap>::_Unchecked_iterator*, PakHashOf<PakArchiveKeyMap>::_Unchecked_iterator>(
   PakHashOf<PakArchiveKeyMap>::_Unchecked_iterator* const _First, PakHashOf<PakArchiveKeyMap>::_Unchecked_iterator* const _Last, const PakHashOf<PakArchiveKeyMap>::_Unchecked_iterator& _Val
 ) {
   std::_Adl_verify_range(_First, _Last);
@@ -509,7 +477,7 @@ std::shared_ptr<PakAuxiliaryCipherGostDecryption> std::make_shared<PakAuxiliaryC
 template <>
 // OFFSET: 0x00656590
 // FUNCTION: fn_45536
-__declspec(noinline) std::shared_ptr<PakAuxiliaryCipherGostEncryption> std::make_shared<PakAuxiliaryCipherGostEncryption>() {
+std::shared_ptr<PakAuxiliaryCipherGostEncryption> std::make_shared<PakAuxiliaryCipherGostEncryption>() {
   const auto _Rx = new std::_Ref_count_obj2<PakAuxiliaryCipherGostEncryption>();
   std::shared_ptr<PakAuxiliaryCipherGostEncryption> _Ret;
   _Ret._Set_ptr_rep_and_enable_shared(std::addressof(_Rx->_Storage._Value), _Rx);
@@ -518,7 +486,7 @@ __declspec(noinline) std::shared_ptr<PakAuxiliaryCipherGostEncryption> std::make
 template <>
 // OFFSET: 0x00656650
 // FUNCTION: fn_45537
-__declspec(noinline) std::shared_ptr<PakAuxiliaryCipherThreeWay> std::make_shared<PakAuxiliaryCipherThreeWay>() {
+std::shared_ptr<PakAuxiliaryCipherThreeWay> std::make_shared<PakAuxiliaryCipherThreeWay>() {
   const auto _Rx = new std::_Ref_count_obj2<PakAuxiliaryCipherThreeWay>();
   std::shared_ptr<PakAuxiliaryCipherThreeWay> _Ret;
   _Ret._Set_ptr_rep_and_enable_shared(std::addressof(_Rx->_Storage._Value), _Rx);
@@ -538,22 +506,14 @@ std::shared_ptr<AES> std::make_shared<AES>() {
 template <>
 // OFFSET: 0x00657170
 // FUNCTION: fn_05084
-void std::_Hash_vec<PakHashOf<PakCipherAliasMap>::_Aliter>::_Tidy() noexcept {
-  _Destroy_range(_Mypair._Myval2._Myfirst, _Mypair._Myval2._Mylast);
-  _Mypair._Get_first().deallocate(_Mypair._Myval2._Myfirst, size());
-  _Mypair._Myval2._Myfirst = nullptr;
-  _Mypair._Myval2._Mylast = nullptr;
-  _Mypair._Myval2._Myend = nullptr;
+std::_Hash_vec<PakHashOf<PakCipherAliasMap>::_Aliter>::~_Hash_vec() noexcept {
+  _Tidy();
 }
 template <>
 // OFFSET: 0x00657200
 // FUNCTION: fn_05085
-void std::_Hash_vec<PakHashOf<PakArchiveKeyMap>::_Aliter>::_Tidy() noexcept {
-  _Destroy_range(_Mypair._Myval2._Myfirst, _Mypair._Myval2._Mylast);
-  _Mypair._Get_first().deallocate(_Mypair._Myval2._Myfirst, size());
-  _Mypair._Myval2._Myfirst = nullptr;
-  _Mypair._Myval2._Mylast = nullptr;
-  _Mypair._Myval2._Myend = nullptr;
+std::_Hash_vec<PakHashOf<PakArchiveKeyMap>::_Aliter>::~_Hash_vec() noexcept {
+  _Tidy();
 }
 template <>
 // OFFSET: 0x006572F0
@@ -611,7 +571,7 @@ inline unsigned int PakRanluxBase::operator()() {
 template <>
 // OFFSET: 0x00657C30
 // FUNCTION: fn_05095
-unsigned int std::linear_congruential<unsigned int, 40014, 0, 2147483563>::operator()() noexcept {
+inline unsigned int std::linear_congruential<unsigned int, 40014, 0, 2147483563>::operator()() noexcept {
   _Prev = std::_Next_linear_congruential_value<unsigned int, 40014, 0, 2147483563>(_Prev);
   return _Prev;
 }
@@ -772,12 +732,53 @@ unsigned int PakAuxiliaryRandom::_Get_all_bits() {
   return _Ret;
 }
 template <>
+// OFFSET: 0x006556F0
+// FUNCTION: fn_52933
+inline void PakHashOf<PakCrypterMap>::clear() noexcept {
+  const auto _Oldsize = _List._Mypair._Myval2._Mysize;
+  if (_Oldsize == 0) {
+    return;
+  }
+
+  if constexpr (std::_Nothrow_hash<PakTraitsOf<PakCrypterMap>, key_type>) {
+    if (bucket_count() / 8 > _Oldsize) {
+      const auto _Head = _List._Mypair._Myval2._Myhead;
+      _Unchecked_erase(_Head->_Next, _Head);
+      return;
+    }
+  }
+
+  _List.clear();
+  std::fill(_Vec._Mypair._Myval2._Myfirst, _Vec._Mypair._Myval2._Mylast, _Unchecked_end());
+}
+template <>
+// OFFSET: 0x0065A550
+// FUNCTION: fn_52932
+inline void PakHashOf<PakArchiveKeyMap>::clear() noexcept {
+  const auto _Oldsize = _List._Mypair._Myval2._Mysize;
+  if (_Oldsize == 0) {
+    return;
+  }
+
+  if constexpr (std::_Nothrow_hash<PakTraitsOf<PakArchiveKeyMap>, key_type>) {
+    if (bucket_count() / 8 > _Oldsize) {
+      const auto _Head = _List._Mypair._Myval2._Myhead;
+      _Unchecked_erase(_Head->_Next, _Head);
+      return;
+    }
+  }
+
+  _List.clear();
+  std::fill(_Vec._Mypair._Myval2._Myfirst, _Vec._Mypair._Myval2._Mylast, _Unchecked_end());
+}
+template <>
 // OFFSET: 0x00658E90
 // FUNCTION: fn_05113
 inline PakKeyMaterial PakObfuscated<PakKeyMaterial>::Unmask() const {
   std::uint8_t bytes[sizeof(PakKeyMaterial)];
   for (std::size_t i = 0; i < sizeof(PakKeyMaterial); ++i) {
-    bytes[i] = this->m_data[i] ^ this->m_mask[i % 4] ^ this->m_mask[i % 4 + 1];
+    const std::size_t index = i % 4;
+    bytes[i] = this->m_data[i] ^ this->m_mask[index] ^ this->m_mask[index + 1];
   }
 
   return std::bit_cast<PakKeyMaterial>(bytes);
@@ -794,13 +795,6 @@ template <>
 // FUNCTION: fn_18138
 constexpr myGPack::PakEntry* std::vector<myGPack::PakEntry>::_Ufill(pointer _Dest, const size_type _Count, std::_Value_init_tag) {
   return std::_Uninitialized_value_construct_n(_Dest, _Count, _Getal());
-}
-template <>
-// OFFSET: 0x00E55780
-// FUNCTION: fn_24307
-std::set<myGPack::PakFreeBlock>::_Mybase::~_Tree() noexcept {
-  const auto scary = this->_Get_scary();
-  scary->_Erase_head(this->_Getal());
 }
 template <>
 // OFFSET: 0x006451C0
@@ -887,6 +881,38 @@ template <>
 // OFFSET: 0x0064A490
 // FUNCTION: fn_04906
 std::_Hash_vec<PakDecryptFunctionMap::_Mybase::_Aliter>::~_Hash_vec() {
+  this->_Tidy();
+}
+template <>
+// OFFSET: 0x0064A160
+// FUNCTION: fn_52530
+inline GPakEx::FixedSecureBlock<std::uint32_t, 3>::~FixedSecureBlock() {
+  SecureZeroMemory(this->m_data, sizeof(this->m_data));
+}
+template <>
+// OFFSET: 0x0064A180
+// FUNCTION: fn_52518
+inline GPakEx::FixedSecureBlock<std::uint32_t, 4>::~FixedSecureBlock() {
+  SecureZeroMemory(this->m_data, sizeof(this->m_data));
+}
+template <>
+// OFFSET: 0x00656FE0
+// FUNCTION: fn_52541
+inline GPakEx::FixedSecureBlock<std::uint32_t, 8>::~FixedSecureBlock() {
+  SecureZeroMemory(this->m_data, sizeof(this->m_data));
+}
+template <>
+// OFFSET: 0x0064A230
+// FUNCTION: fn_52515
+constexpr std::_Alloc_construct_ptr<PakCrypterMap::_Mybase::_Alnode>::~_Alloc_construct_ptr() {
+  if (_Ptr) {
+    _Al.deallocate(_Ptr, 1);
+  }
+}
+template <>
+// OFFSET: 0x0064A2D0
+// FUNCTION: fn_52801
+inline std::_Func_class<bool, std::string_view, std::span<const std::uint8_t, 60>, std::span<const std::uint8_t, 16>, std::span<const std::uint8_t>, std::span<std::uint8_t>>::~_Func_class() noexcept {
   this->_Tidy();
 }
 template <>
@@ -1171,30 +1197,30 @@ inline std::pair<PakCrypterMap::iterator, bool> PakCrypterMap::_Mybase::emplace<
   return {_List._Make_iter(_Insert_new_node_before(_Hashval, _Target._Insert_before, _Newnode._Release())), true};
 }
 
-template int GPakEx::Crypter_SUB_XOR_AES_A<0x201, 2, 16, 32, GPakEx::IDEA, true, 0x33, 0, 2048>::Id() const;
-template int
+template std::uint16_t GPakEx::Crypter_SUB_XOR_AES_A<0x201, 2, 16, 32, GPakEx::IDEA, true, 0x33, 0, 2048>::Id() const;
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x10A, GPakEx::TEA, GPakEx::OFB_Mode, 24, 32, GPakEx::IDEA, true, 0x31, 1024, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x10B, GPakEx::TEA, GPakEx::CFB_Mode, 16, 32, GPakEx::IDEA, false, 0x34, 0, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x10C, GPakEx::RC6, GPakEx::CFB_Mode, 28, 44, GPakEx::IDEA, false, 0x32, 1024, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x10D, GPakEx::RC5, GPakEx::OFB_Mode, 0, 16, GPakEx::IDEA, true, 0x32, 2048, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x10E, GPakEx::XTEA, GPakEx::OFB_Mode, 44, 24, GPakEx::IDEA, true, 0x31, 1024, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x10F, GPakEx::XTEA, GPakEx::CFB_Mode, 44, 16, GPakEx::IDEA, false, 0x30, 1024, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x110, GPakEx::RC6, GPakEx::CFB_Mode, 0, 32, GPakEx::IDEA, true, 0x30, 0, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x111, GPakEx::XTEA, GPakEx::CFB_Mode, 44, 0, GPakEx::IDEA, false, 0x32, 0, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x112, GPakEx::RC6, GPakEx::OFB_Mode, 32, 16, GPakEx::IDEA, true, 0x32, 0, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x113, GPakEx::RC6, GPakEx::OFB_Mode, 24, 32, GPakEx::IDEA, false, 0x32, 0, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x202, GPakEx::ThreeWay, GPakEx::CBC_Mode, 16, 44, GPakEx::IDEA, false, 0x30, 1024, 1024>::Id() const;
-template int
+template std::uint16_t
   GPakEx::Crypter_SUB_XOR_BlockCipher_A<0x203, GPakEx::ThreeWay, GPakEx::OFB_Mode, 24, 44, GPakEx::IDEA, true, 0x31, 1024, 1024>::Id() const;
 
 template class GPakEx::CipherModeFinal<GPakEx::RC6, GPakEx::DECRYPTION, GPakEx::BlockCipherFinal<GPakEx::ENCRYPTION, GPakEx::RC6::Enc>, GPakEx::CFB_Decryption>;
@@ -1308,9 +1334,9 @@ constexpr void std::_Sort_unchecked<myGPack::PakEntry *, myGPack::PakEntryNameLe
 
 template <>
 template <>
-// OFFSET: 0x00C818E0
-// FUNCTION: fn_20464
-constexpr void std::vector<unsigned int,std::allocator<unsigned int> >::_Resize_reallocate<std::_Value_init_tag>(const size_type _Newsize, std::_Value_init_tag const& _Val) {
+// OFFSET: 0x005455C0
+// FUNCTION: fn_01831
+constexpr void std::vector<unsigned long,std::allocator<unsigned long> >::_Resize_reallocate<std::_Value_init_tag>(const size_type _Newsize, std::_Value_init_tag const& _Val) {
   if (_Newsize > max_size()) {
     _Xlength();
   }
@@ -1336,3 +1362,16 @@ constexpr void std::vector<unsigned int,std::allocator<unsigned int> >::_Resize_
 
   _Change_array(_Newvec, _Newsize, _Newcapacity);
 }
+// OFFSET: 0x0064AE10
+// FUNCTION: fn_04910
+template PakHashOf<PakCrypterMap>::_Range_eraser::~_Range_eraser() noexcept;
+// OFFSET: 0x0064AE30
+// FUNCTION: fn_04911
+template PakHashOf<PakDecryptFunctionMap>::_Range_eraser::~_Range_eraser() noexcept;
+// OFFSET: 0x00657820
+// FUNCTION: fn_05092
+template PakHashOf<PakArchiveKeyMap>::_Range_eraser::~_Range_eraser() noexcept;
+#include "UI/Window/UIWindowMgr.h"
+#include "Client/Replay/Replay.h"
+#include "UI/Window/UIWindow.h"
+#include "UI/Window/ReplayChunkTag.h"

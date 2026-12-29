@@ -3,13 +3,6 @@
 
 #include "UI/Window/FrameSkin.h"
 #include "UI/Lists/UIListBoxTemplate.h"
-#include "UI/Window/UIControl.h"
-#include "Utility/Cipher/XorBytes.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <map>
-#include <vector>
 
 class CUIStaticText;
 
@@ -36,7 +29,8 @@ public:
 
 class CUIDelayItem : public CUIListItem {
 public:
-  __declspec(noinline) CUIDelayItem();
+  CUIDelayItem();
+  ~CUIDelayItem() override;
   CUITime* AddTime();
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -50,13 +44,13 @@ public:
 
 class CUITime : public CUIControl {
 public:
-  __declspec(noinline) CUITime();
+  CUITime();
   ~CUITime() override;
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Paint() override;
 
-  __declspec(noinline) void SetTime(int milliseconds);
+  void SetTime(int milliseconds);
 
   /* 0080 */ CUIStaticText* text;
 };
@@ -67,7 +61,8 @@ class CUITextViewer;
 
 class CUISkillDelayInfo : public CUIFrameWnd {
 public:
-  __declspec(noinline) CUISkillDelayInfo();
+  CUISkillDelayInfo();
+  ~CUISkillDelayInfo() override;
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Paint() override;
@@ -78,6 +73,7 @@ public:
   void OnClose();
   void OnSelectItem(SkillDelayInfo::CUIDelayItem* item, const SkillDelayInfo::CDelayItemData& data);
   void OnUpdateItem(SkillDelayInfo::CUIDelayItem* item, const SkillDelayInfo::CDelayItemData& data);
+  const char* GetSkillNote(int skillId);
   void SetSkill(void* skill);
 
   /* 00D8 */ CUITitleBar* titleBar;
@@ -90,19 +86,6 @@ public:
   /* 0108 */ std::uint32_t borderColor;
   /* 010C */ int skillId;
 };
-
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::Paint();
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::OnWheel(int value);
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::OnScroll(int position);
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::AddNewItem();
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::LoadSkin(bool resolveSkin);
-template <>
-void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::Resize(int width, int height);
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(SkillDelayInfo::CDelayItemData) == 0x0C);

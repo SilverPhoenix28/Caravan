@@ -3,10 +3,6 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-#include <list>
-#include <vector>
-
 class UIListBox;
 
 #pragma pack(push, 1)
@@ -33,7 +29,7 @@ protected:
 public:
   /* 00B4 */ UIListBox* m_list;
   /* 00B8 */ std::vector<int> itemIds;
-  /* 00C4 */ std::vector<unsigned int> indices;
+  /* 00C4 */ std::vector<int> indices;
   /* 00D0 */ std::list<UIItemRepairEntry> entries;
 };
 

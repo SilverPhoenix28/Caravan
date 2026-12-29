@@ -1,7 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CLIENT_STOVE_STOVEMGR_H
 #define RAGNAROK_SOURCE_CLIENT_STOVE_STOVEMGR_H
 
-#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -31,12 +30,13 @@ public:
 
   const char* GetAccessToken();
   void FetchUser();
-  __declspec(noinline) void WaitForCallback();
+  void WaitForCallback();
   void FetchCategoryProducts();
   void FetchAllProducts();
   void FetchStoveTermsAgreement();
   void RunCallback();
   bool Initialize();
+  void Uninitialize();
   void StartPurchase(const std::vector<ITEM_INFO>& items);
 };
 

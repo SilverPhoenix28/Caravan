@@ -12,6 +12,11 @@ struct ImfData {
   /* 000C */ std::vector<int> cx;
   /* 0018 */ std::vector<int> cy;
 
+  ImfData() = default;
+  ImfData(const ImfData&) = default;
+  ImfData(ImfData&&) = default;
+  ImfData& operator=(const ImfData&) = default;
+  ImfData& operator=(ImfData&&) = default;
   ~ImfData();
 };
 
@@ -23,6 +28,7 @@ public:
   bool Load(const char* name) override;
 
   void Reset();
+  int Checksum(int maxLayer) const;
   int LayerCount() const;
   int ActionCount(int layer) const;
   int MotionCount(int layer, int action) const;

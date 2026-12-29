@@ -3,15 +3,10 @@
 
 #include "Contents/Actors/GameActor.h"
 #include "Resource/Models/GrannyModelResource.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstdint>
-#include <vector>
 
 class CTexture;
 struct RenderCommand;
-struct RenderVertex;
+struct GrannyPNT332Vertex;
 
 enum GrannyRenderState : int {
   GRANNY_RENDER_ACTIVE = 0,
@@ -30,25 +25,30 @@ struct GrannyActorLight {
 class C3dGrannyGameActor : public CGameActor {
 public:
   explicit C3dGrannyGameActor(const char* name);
-  void SetAction(unsigned animation, int motion, int repeat) override;
+  ~C3dGrannyGameActor() override;
+  void SetAction(int animation, int motion, int repeat) override;
   void ProcessMotion() override;
   void ProcessMotionWithDist() override;
   int GetAttackMotion() override;
   void Unused6860(int value);
+  void LaunchDragonSmoke(int mesh, const GrannyPNT332Vertex* source, int argument3, int argument4, int argument5);
   void Unused7950(int value);
   void SetSprAct(int job, int value, int unused) override;
   void Render(std::intptr_t argument) override;
   void RenderLit(std::intptr_t argument, const GrannyActorLight& light);
   void RenderShadowed(std::intptr_t argument);
+  void RenderCached(const matrix& view);
+  void RenderShadow(int argument, vector3d lightDirection, bool cached);
   CTexture* UpdateEmblemTexture();
   void MakeCorpse() override;
   bool OnProcess() override;
+  bool UpdateAnimation();
 
   /* 0410 */ CTexture* emblemTexture;
   /* 0414 */ C3dGrannyModelRes* model;
   /* 0418 */ granny_model_instance* instance;
   /* 041C */ RenderCommand* commands[30];
-  /* 0494 */ RenderVertex* vertices[30];
+  /* 0494 */ GrannyPNT332Vertex* vertices[30];
   /* 050C */ granny_system_clock clock;
   /* 051C */ granny_system_clock lastClock;
   /* 052C */ float motionProgress;

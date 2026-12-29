@@ -1,20 +1,12 @@
 #include "Utility/Hash/MD5.h"
 
 #include <cstring>
-#include <cwchar>
 #include <windows.h>
 
 namespace {
-  // INLINED
-  __forceinline unsigned int FoldDigest(const unsigned char* digest) {
-    return MAKELONG(
-      MAKEWORD(digest[7] ^ digest[6] ^ digest[5] ^ digest[4], digest[3] ^ digest[2] ^ digest[1] ^ digest[0]),
-      MAKEWORD(digest[11] ^ digest[10] ^ digest[9] ^ digest[8], digest[15] ^ digest[14] ^ digest[13] ^ digest[12])
-    );
-  }
 
   // INLINED
-  __forceinline void Encode(unsigned char* output, const unsigned int* input, unsigned int length) {
+  inline void Encode(unsigned char* output, const unsigned int* input, unsigned int length) {
     for (unsigned int i = 0; i < length / 4; ++i) {
       const unsigned int value = input[i];
       output[i * 4] = static_cast<unsigned char>(value & 0xFF);
@@ -156,7 +148,7 @@ void MD5::Transform(unsigned int* state, const unsigned int* input) {
 
 // OFFSET: 0x00402360
 // FUNCTION: fn_00126
-__declspec(noinline) void MD5::Update(const unsigned char* input, unsigned int length) {
+void MD5::Update(const unsigned char* input, unsigned int length) {
   const unsigned int previous = m_byteCount[0];
   m_byteCount[0] = previous + length;
   if (m_byteCount[0] < previous) {
@@ -191,7 +183,7 @@ __declspec(noinline) void MD5::Update(const unsigned char* input, unsigned int l
 
 // OFFSET: 0x00402420
 // FUNCTION: fn_00127
-__declspec(noinline) unsigned char* MD5::Finalize() {
+unsigned char* MD5::Finalize() {
   const unsigned int buffered = m_byteCount[0] & 63;
   unsigned char* padding = m_buffer + buffered;
   *padding++ = 0x80;
@@ -219,7 +211,7 @@ __declspec(noinline) unsigned char* MD5::Finalize() {
 
 // OFFSET: 0x00402520
 // FUNCTION: fn_00128
-__declspec(noinline) unsigned char* MD5::DigestBuffer(const unsigned char* input, unsigned int length, unsigned char* digest) {
+unsigned char* MD5::DigestBuffer(const unsigned char* input, unsigned int length, unsigned char* digest) {
   m_byteCount[0] = 0;
   m_byteCount[1] = 0;
   m_state[0] = 0x67452301;
@@ -239,7 +231,10 @@ __declspec(noinline) unsigned char* MD5::DigestBuffer(const unsigned char* input
 unsigned int MD5::HashBuffer(const unsigned char* input, unsigned int length) {
   unsigned char digest[16] = {0};
   DigestBuffer(input, length, digest);
-  return FoldDigest(digest);
+  return MAKELONG(
+      MAKEWORD(digest[4] ^ digest[5] ^ digest[6] ^ digest[7], digest[0] ^ digest[1] ^ digest[2] ^ digest[3]),
+      MAKEWORD(digest[8] ^ digest[9] ^ digest[10] ^ digest[11], digest[12] ^ digest[13] ^ digest[14] ^ digest[15])
+    );
 }
 
 // OFFSET: 0x00402640
@@ -249,12 +244,15 @@ unsigned int MD5::HashString(const char* text) {
   const unsigned int length = static_cast<unsigned int>(std::strlen(text));
 
   DigestBuffer(reinterpret_cast<const unsigned char*>(text), length, digest);
-  return FoldDigest(digest);
+  return MAKELONG(
+      MAKEWORD(digest[4] ^ digest[5] ^ digest[6] ^ digest[7], digest[0] ^ digest[1] ^ digest[2] ^ digest[3]),
+      MAKEWORD(digest[8] ^ digest[9] ^ digest[10] ^ digest[11], digest[12] ^ digest[13] ^ digest[14] ^ digest[15])
+    );
 }
 
 // OFFSET: 0x00402710
 // FUNCTION: fn_00131
-__declspec(noinline) unsigned int MD5::HashString(const wchar_t* text) {
+unsigned int MD5::HashString(const wchar_t* text) {
   char converted[260];
   WideCharToMultiByte(CP_ACP, 0, text, -1, converted, 260, NULL, NULL);
   return HashString(converted);
@@ -262,7 +260,7 @@ __declspec(noinline) unsigned int MD5::HashString(const wchar_t* text) {
 
 // OFFSET: 0x00402770
 // FUNCTION: fn_00132
-__declspec(noinline) unsigned int MD5::HashFile(const wchar_t* filename) {
+unsigned int MD5::HashFile(const wchar_t* filename) {
   if (filename == NULL || *filename == 0) {
     return 0;
   }
@@ -288,7 +286,10 @@ __declspec(noinline) unsigned int MD5::HashFile(const wchar_t* filename) {
       if (view != NULL) {
         unsigned char digest[16] = {0};
         DigestBuffer(view, size.LowPart, digest);
-        result = FoldDigest(digest);
+        result = MAKELONG(
+      MAKEWORD(digest[4] ^ digest[5] ^ digest[6] ^ digest[7], digest[0] ^ digest[1] ^ digest[2] ^ digest[3]),
+      MAKEWORD(digest[8] ^ digest[9] ^ digest[10] ^ digest[11], digest[12] ^ digest[13] ^ digest[14] ^ digest[15])
+    );
         UnmapViewOfFile(view);
       }
       CloseHandle(mapping);
@@ -302,8 +303,8 @@ __declspec(noinline) unsigned int MD5::HashFile(const wchar_t* filename) {
 // FUNCTION: fn_00133
 unsigned int MD5::HashStringLower(const char* text) {
   char lowered[260];
-  strcpy_s(lowered, 260, text);
-  _strlwr_s(lowered, 260);
+  strcpy_s(lowered, text);
+  _strlwr_s(lowered);
   return HashString(lowered);
 }
 
@@ -311,8 +312,8 @@ unsigned int MD5::HashStringLower(const char* text) {
 // FUNCTION: fn_00134
 unsigned int MD5::HashStringLower(const wchar_t* text) {
   wchar_t lowered[260];
-  wcscpy_s(lowered, 260, text);
-  _wcslwr_s(lowered, 260);
+  wcscpy_s(lowered, text);
+  _wcslwr_s(lowered);
   return HashString(lowered);
 }
 

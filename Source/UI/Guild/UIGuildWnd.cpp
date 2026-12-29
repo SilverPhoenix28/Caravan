@@ -1,49 +1,44 @@
 #include "Render/DeviceContext/DCSurface.h"
-#include "Client/Mode/ModeDragState.h"
 #include "Contents/Skin/SkinMgr.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Client/Mode/GameModeEnums.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Guild/UIGuildWnd.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
-#include "Client/Session/Session.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Guild/GuildMgr.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/UserData/NormalItemSlots.h"
-#include "File/ShortcutFilename.h"
-#include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/Bitmap/EmblemResource.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "Script/LuaScript.h"
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UICheckBox.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Edit/UIEditCtrl.h"
 #include "UI/Guild/UIAgitWnd.h"
 #include "UI/Guild/UIGuildHelperWnd.h"
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Text/UIStaticText.h"
-#include "UI/Window/InputFocus.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Utility/Text/FormatString.h"
-#include <windows.h>
-#include <timeapi.h>
-#include <cstdio>
-#include <cstring>
-#include <cwchar>
-#include <cstdlib>
 #include <zlib.h>
-#include "Contents/Guild/GuildInfo.h"
 
 #include "Resource/MSGSTRINGID.h"
+#include "Client/Application/Launcher.h"
+#include "Client/Input/Mouse.h"
+#include "Contents/Actors/PlayerNameDictionary.h"
+#include "Contents/Emblems/EmblemDataMgr.h"
+#include "Contents/Tables/ForbiddenWords.h"
+#include "File/File.h"
+#include "File/FileEnumeration.h"
+#include "Resource/Bitmap/PaletteResource.h"
+#include "Resource/Sprites/ActionResource.h"
+#include "Resource/Sprites/SpriteResource.h"
+#include "UI/Text/UITextViewer.h"
 // GLOBAL: gl_24999
 int g_guildMemberColumnWidths[6] = {98, 65, 53, 39, 39, 76};
 
@@ -65,9 +60,16 @@ int g_guildTotalInfoRowHeight = 19;
 // GLOBAL: gl_24990
 int g_guildTotalInfoColumnWidths[4] = {151, 82, 70, 70};
 
+// OFFSET: 0x00954F40
+// FUNCTION: fn_49386
+// OFFSET: 0x00955B80
+// FUNCTION: fn_13026
+UIGuildMemberManageWnd::~UIGuildMemberManageWnd() = default;
+
+// OFFSET: 0x00480440
+// FUNCTION: fn_49106
 // GLOBAL: gl_24994
 std::string g_guildNamelessTag = "<NAMELESS>";
-
 
 // OFFSET: 0x00957D30
 // FUNCTION: fn_13044
@@ -102,24 +104,7 @@ int UIGuildTotalInfoWnd::Tab() {
 // OFFSET: 0x0095F860
 // FUNCTION: fn_13080
 void UIGuildWnd::Paint() {
-  const int tab = this->Tab();
-  unsigned red, green, blue;
-  g_skinInfo.PaletteChannels(10, 2, red, green, blue);
-  this->FillRegion(0, 17, this->geometry.width, 24, RGB(red, green, blue));
-
-  for (int x = 1, index = 0; x < 397; x += 66, ++index) {
-    int shade;
-    int tone;
-    if (tab == index) {
-      shade = 2;
-      tone = 2;
-    } else {
-      shade = 14;
-      tone = 6;
-    }
-    g_skinInfo.PaletteChannels(shade, tone, red, green, blue);
-    this->FillRegion(x, 18, 64, 23, RGB(red, green, blue));
-  }
+  this->DrawTabs(this->Tab());
 
   this->DrawTitleBar(false, "", 0);
   unsigned borderRed, borderGreen, borderBlue;
@@ -220,11 +205,13 @@ void UIGuildSkillWnd::OnRBtnUp(int, int) {
   this->SendMsg(nullptr, UM_MAKEMENU, 0, 0, 0, 0);
 }
 
+enum { kGuildWheelMaxRows = 3 };
+
 // OFFSET: 0x00960960
 // FUNCTION: fn_13111
 void UIGuildBanishedMemberWnd::OnWheel(int delta) {
   if (this->m_scrollable != 0) {
-    const int step = std::min(this->m_visibleRows - 1, 3);
+    const int step = std::min<int>(this->m_visibleRows - 1, kGuildWheelMaxRows);
     if (delta < 0) {
       this->SendMsg(this->m_scrollBar, UM_SCROLLVERT, step, 0, 0, 0);
     } else {
@@ -237,7 +224,7 @@ void UIGuildBanishedMemberWnd::OnWheel(int delta) {
 // FUNCTION: fn_13112
 void UIGuildMemberManageWnd::OnWheel(int delta) {
   if (this->m_scrollable != 0) {
-    const int step = std::min(this->m_visibleRows - 1, 3);
+    const int step = std::min<int>(this->m_visibleRows - 1, kGuildWheelMaxRows);
     if (delta < 0) {
       this->SendMsg(this->m_scrollBar, UM_SCROLLVERT, step, 0, 0, 0);
     } else {
@@ -250,7 +237,7 @@ void UIGuildMemberManageWnd::OnWheel(int delta) {
 // FUNCTION: fn_13113
 void UIGuildPositionManageWnd::OnWheel(int delta) {
   if (this->m_scrollable != 0) {
-    const int step = std::min(this->m_visibleRows - 1, 3);
+    const int step = std::min<int>(this->m_visibleRows - 1, kGuildWheelMaxRows);
     if (delta < 0) {
       this->SendMsg(this->m_scrollBar, UM_SCROLLVERT, step, 0, 0, 0);
     } else {
@@ -263,7 +250,7 @@ void UIGuildPositionManageWnd::OnWheel(int delta) {
 // FUNCTION: fn_13114
 void UIGuildSkillWnd::OnWheel(int delta) {
   if (this->m_scrollable != 0) {
-    const int step = std::min(this->m_visibleRows - 1, 3);
+    const int step = std::min<int>(this->m_visibleRows - 1, kGuildWheelMaxRows);
     if (delta < 0) {
       this->SendMsg(this->m_scrollBar, UM_SCROLLVERT, step, 0, 0, 0);
     } else {
@@ -276,7 +263,7 @@ void UIGuildSkillWnd::OnWheel(int delta) {
 // FUNCTION: fn_13115
 void UIGuildTotalInfoWnd::OnWheel(int delta) {
   if (this->m_scrollable != 0) {
-    const int step = std::min(this->m_visibleRows - 1, 3);
+    const int step = std::min<int>(this->m_visibleRows - 1, kGuildWheelMaxRows);
     if (delta < 0) {
       this->SendMsg(this->m_scrollBar, UM_SCROLLVERT, step, 0, 0, 0);
     } else {
@@ -287,7 +274,7 @@ void UIGuildTotalInfoWnd::OnWheel(int delta) {
 
 // OFFSET: 0x00954020
 // FUNCTION: fn_13005
-__declspec(noinline) UIGuildWnd::UIGuildWnd()
+UIGuildWnd::UIGuildWnd()
     : UIFrameWnd(0), m_saved(nullptr) {
   for (int index = 0; index < 6; ++index) {
     this->m_tabs[index] = nullptr;
@@ -304,10 +291,20 @@ UIGuildBanishedMemberWnd::UIGuildBanishedMemberWnd()
     : UIGuildWnd() {
 }
 
+// OFFSET: 0x00954D90
+// FUNCTION: fn_51174
+UIGuildBanishedMemberWnd::~UIGuildBanishedMemberWnd() = default;
+
 // OFFSET: 0x009539C0
 // FUNCTION: fn_12997
 UIGuildInfoManageWnd::UIGuildInfoManageWnd()
     : UIGuildWnd(), emblemFiles(), emblemMenuEntries(), m_emblemData(0), m_emblemSize(0), m_guildId(g_guildInfo.m_guildId) {
+}
+
+// OFFSET: 0x00954E40
+// FUNCTION: fn_51106
+UIGuildInfoManageWnd::~UIGuildInfoManageWnd() {
+  this->ReleaseEmblemData();
 }
 
 // OFFSET: 0x00953B00
@@ -323,7 +320,7 @@ UIGuildMemberManageWnd::UIGuildMemberManageWnd()
   this->m_sortColumn = -1;
 
   for (auto it = this->m_sortOrders.begin(); it != this->m_sortOrders.end(); ++it) {
-    it->second = 0;
+    it->second = GuildSortOrder::None;
   }
 }
 
@@ -331,6 +328,10 @@ UIGuildMemberManageWnd::UIGuildMemberManageWnd()
 // FUNCTION: fn_13000
 UIGuildNoticeWnd::UIGuildNoticeWnd() : UIGuildWnd() {
 }
+
+// OFFSET: 0x00954FF0
+// FUNCTION: fn_51175
+UIGuildNoticeWnd::~UIGuildNoticeWnd() = default;
 
 // OFFSET: 0x00953D70
 // FUNCTION: fn_13001
@@ -347,6 +348,10 @@ UIGuildPositionManageWnd::UIGuildPositionManageWnd()
   }
 }
 
+// OFFSET: 0x00955050
+// FUNCTION: fn_51178
+UIGuildPositionManageWnd::~UIGuildPositionManageWnd() = default;
+
 // OFFSET: 0x00953E80
 // FUNCTION: fn_13002
 UIGuildSkillWnd::UIGuildSkillWnd() : UIGuildWnd() {
@@ -357,6 +362,10 @@ UIGuildSkillWnd::UIGuildSkillWnd() : UIGuildWnd() {
   this->m_saved = nullptr;
   this->m_scrollTop = 0;
 }
+
+// OFFSET: 0x009550F0
+// FUNCTION: fn_51177
+UIGuildSkillWnd::~UIGuildSkillWnd() = default;
 
 // OFFSET: 0x00956050
 // FUNCTION: fn_13035
@@ -433,7 +442,7 @@ GuildPositionEntry& UIGuildPositionManageWnd::PositionAt(int index, int* found) 
 
 // OFFSET: 0x00957BB0
 // FUNCTION: fn_13042
-__declspec(noinline) CSkillInfo UIGuildSkillWnd::SkillAt(int index) {
+CSkillInfo UIGuildSkillWnd::SkillAt(int index) {
   int current = 0;
   CSkillInfo result(0);
   for (auto skill = this->m_skills.begin(); skill != this->m_skills.end(); ++skill, ++current) {
@@ -505,14 +514,12 @@ void UIGuildMemberManageWnd::UpdateScroll() {
   this->m_scrollable = range != 0;
   if (range != 0) {
     this->m_scrollBar->SetRange(range, visible, rows);
-    int top = this->m_scrollTop;
+    int& top = this->m_scrollTop;
     if (top < 0) {
-      this->m_scrollTop = 0;
       top = 0;
     }
     const int last = rows - this->m_visibleRows;
     if (top > last) {
-      this->m_scrollTop = last;
       top = last;
     }
     this->m_scrollBar->SetPosition(top);
@@ -538,14 +545,12 @@ void UIGuildPositionManageWnd::UpdateScroll() {
   this->m_scrollable = range != 0;
   if (range != 0) {
     this->m_scrollBar->SetRange(range, visible, rows);
-    int top = this->m_scrollTop;
+    int& top = this->m_scrollTop;
     if (top < 0) {
-      this->m_scrollTop = 0;
       top = 0;
     }
     const int last = rows - this->m_visibleRows;
     if (top > last) {
-      this->m_scrollTop = last;
       top = last;
     }
     this->m_scrollBar->SetPosition(top);
@@ -571,14 +576,12 @@ void UIGuildSkillWnd::UpdateScroll() {
   this->m_scrollable = range != 0;
   if (range != 0) {
     this->m_scrollBar->SetRange(range, visible, rows);
-    int top = this->m_scrollTop;
+    int& top = this->m_scrollTop;
     if (top < 0) {
-      this->m_scrollTop = 0;
       top = 0;
     }
     const int last = rows - this->m_visibleRows;
     if (top > last) {
-      this->m_scrollTop = last;
       top = last;
     }
     this->m_scrollBar->SetPosition(top);
@@ -600,6 +603,15 @@ void UIGuildInfoManageWnd::OnProcess() {
   }
 }
 
+// OFFSET: 0x009656F0
+// FUNCTION: fn_52156
+void RequestGuildInfo() {
+  g_guildInfo.infoRequested = 1;
+  g_modeMgr.currentMode->SendMsg(MM_REQ_GUILD_MENU, GUILD_MENU_INFO, 0, 0, 0);
+  g_guildInfo.membersRequested = 1;
+  g_modeMgr.currentMode->SendMsg(MM_REQ_GUILD_MENU, GUILD_MENU_MEMBERS, 0, 0, 0);
+}
+
 // OFFSET: 0x009656A0
 // FUNCTION: fn_13140
 void UIGuildWnd::StoreInfo() {
@@ -612,9 +624,31 @@ void UIGuildWnd::StoreInfo() {
   }
 }
 
+// OFFSET: 0x009572E0
+// FUNCTION: fn_50879
+void UIGuildWnd::DrawTabs(int tab) {
+  unsigned red, green, blue;
+  g_skinInfo.PaletteChannels(10, 2, red, green, blue);
+  this->FillRegion(0, 17, this->geometry.width, 24, RGB(red, green, blue));
+
+  for (int x = 1, index = 0; x < 397; x += 66, ++index) {
+    int shade;
+    int tone;
+    if (tab == index) {
+      shade = 2;
+      tone = 2;
+    } else {
+      shade = 14;
+      tone = 6;
+    }
+    g_skinInfo.PaletteChannels(shade, tone, red, green, blue);
+    this->FillRegion(x, 18, 64, 23, RGB(red, green, blue));
+  }
+}
+
 // OFFSET: 0x00957EF0
 // FUNCTION: fn_13053
-__declspec(noinline) void UIGuildWnd::CreateTabs() {
+void UIGuildWnd::CreateTabs() {
   if (this->m_tabs[0]) {
     return;
   }
@@ -718,14 +752,12 @@ void UIGuildBanishedMemberWnd::UpdateScroll() {
   this->m_scrollable = range != 0;
   if (range != 0) {
     this->m_scrollBar->SetRange(range, visible, rows);
-    int top = this->m_scrollTop;
+    int& top = this->m_scrollTop;
     if (top < 0) {
-      this->m_scrollTop = 0;
       top = 0;
     }
     const int last = rows - this->m_visibleRows;
     if (top > last) {
-      this->m_scrollTop = last;
       top = last;
     }
     this->m_scrollBar->SetPosition(top);
@@ -735,6 +767,23 @@ void UIGuildBanishedMemberWnd::UpdateScroll() {
   }
 
   this->m_scrollBar->Invalidate();
+}
+
+// OFFSET: 0x009573B0
+// FUNCTION: fn_51458
+GuildInfo::BannedMember UIGuildBanishedMemberWnd::BanishedMemberAt(int index, int* found) {
+  int current = 0;
+  *found = 1;
+  GuildInfo::BannedMember result;
+
+  for (auto member = g_guildInfo.bannedMembers.begin(); member != g_guildInfo.bannedMembers.end(); ++member, ++current) {
+    if (index == current) {
+      return *member;
+    }
+  }
+
+  *found = 0;
+  return result;
 }
 
 // OFFSET: 0x00957760
@@ -822,14 +871,12 @@ void UIGuildTotalInfoWnd::UpdateScroll() {
   this->m_scrollable = range != 0;
   if (range != 0) {
     this->m_scrollBar->SetRange(range, visible, rows);
-    int top = this->m_scrollTop;
+    int& top = this->m_scrollTop;
     if (top < 0) {
-      this->m_scrollTop = 0;
       top = 0;
     }
     const int last = rows - this->m_visibleRows;
     if (top > last) {
-      this->m_scrollTop = last;
       top = last;
     }
     this->m_scrollBar->SetPosition(top);
@@ -839,6 +886,23 @@ void UIGuildTotalInfoWnd::UpdateScroll() {
   }
 
   this->m_scrollBar->Invalidate();
+}
+
+// OFFSET: 0x00957600
+// FUNCTION: fn_51461
+GuildTotalInfoEntry UIGuildTotalInfoWnd::GuildAt(int index, int* found) {
+  int current = 0;
+  *found = 1;
+  GuildTotalInfoEntry result;
+
+  for (auto guild = g_guildInfo.guildList.begin(); guild != g_guildInfo.guildList.end(); ++guild, ++current) {
+    if (index == current) {
+      return *guild;
+    }
+  }
+
+  *found = 0;
+  return result;
 }
 
 // OFFSET: 0x00957970
@@ -921,7 +985,7 @@ void UIGuildTotalInfoWnd::OnCreate(int, int) {
   this->m_visibleRows = 12;
   this->m_scrollable = 0;
   this->m_scrollBar = new UIScrollBar();
-  this->m_scrollBar->Configure(this->geometry.width - 15, 63, 1, this->geometry.height - 87);
+  this->m_scrollBar->Configure(this->geometry.width - 15, 63, SCROLLBAR_VERTICAL, this->geometry.height - 87);
   this->AddChild(this->m_scrollBar);
 
   for (int index = 0; index < 12; ++index) {
@@ -951,7 +1015,7 @@ void UIGuildBanishedMemberWnd::OnCreate(int, int) {
   this->m_visibleRows = 11;
   this->m_scrollable = 0;
   this->m_scrollBar = new UIScrollBar();
-  this->m_scrollBar->Configure(this->geometry.width - 15, 63, 1, this->geometry.height - 87);
+  this->m_scrollBar->Configure(this->geometry.width - 15, 63, SCROLLBAR_VERTICAL, this->geometry.height - 87);
   this->AddChild(this->m_scrollBar);
 
   for (int index = 0; index < 11; ++index) {
@@ -1001,9 +1065,9 @@ void UIGuildInfoManageWnd::OnCreate(int, int) {
   {
     const std::string prefix("유저인터페이스\\");
     this->m_editButton = new UIBitmapButton();
-    this->m_editButton->SetBitmap((prefix + "btn_edit" + ".bmp").c_str(), 0, 0);
-    this->m_editButton->SetBitmap((prefix + "btn_edit_a" + ".bmp").c_str(), 1, 0);
-    this->m_editButton->SetBitmap((prefix + "btn_edit_b" + ".bmp").c_str(), 2, 0);
+    this->m_editButton->SetBitmap((prefix + "btn_edit" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_editButton->SetBitmap((prefix + "btn_edit_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_editButton->SetBitmap((prefix + "btn_edit_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_editButton->SetSize(this->m_editButton->BitmapWidth(), this->m_editButton->BitmapHeight());
     if (g_guildInfo.isMaster) {
       this->m_editButton->Move(RightAligned(this, this->m_editButton, 8), 69);
@@ -1014,9 +1078,9 @@ void UIGuildInfoManageWnd::OnCreate(int, int) {
     this->AddChild(this->m_editButton);
 
     this->m_disbandButton = new UIBitmapButton();
-    this->m_disbandButton->SetBitmap("유저인터페이스\\btn_disBand.bmp", 0, 0);
-    this->m_disbandButton->SetBitmap("유저인터페이스\\btn_disBand_a.bmp", 1, 0);
-    this->m_disbandButton->SetBitmap("유저인터페이스\\btn_disBand_b.bmp", 2, 0);
+    this->m_disbandButton->SetBitmap("유저인터페이스\\btn_disBand.bmp", BUTTON_STATE_NORMAL, 0);
+    this->m_disbandButton->SetBitmap("유저인터페이스\\btn_disBand_a.bmp", BUTTON_STATE_HOVER, 0);
+    this->m_disbandButton->SetBitmap("유저인터페이스\\btn_disBand_b.bmp", BUTTON_STATE_PRESSED, 0);
     this->m_disbandButton->SetSize(this->m_disbandButton->BitmapWidth(), this->m_disbandButton->BitmapHeight());
     if (g_guildInfo.isMaster) {
       this->m_disbandButton->Move(RightAligned(this, this->m_disbandButton, 15), BottomAligned(this, this->m_disbandButton, 5));
@@ -1050,6 +1114,17 @@ void UIGuildInfoManageWnd::HideAgitMenu() {
   if (this->m_agitMenu && this->m_agitMenu->geometry.visible) {
     this->m_agitMenu->Show(WINDOW_HIDDEN);
     this->m_agitMenu->m_agitIndex = -1;
+    this->Invalidate();
+  }
+}
+
+// OFFSET: 0x00965460
+// FUNCTION: fn_51465
+void UIGuildInfoManageWnd::ShowAgitMenu(int x, int y) {
+  if (this->m_agitMenu) {
+    this->m_agitMenu->Move(x, y);
+    this->m_agitMenu->Show(WINDOW_VISIBLE);
+    this->m_agitMenu->m_agitIndex = this->m_agitList->selected;
     this->Invalidate();
   }
 }
@@ -1199,83 +1274,143 @@ bool UIGuildMemberManageWnd::GetMember(int index, GuildInfo::Member& member) {
   return false;
 }
 
+struct GuildMemberNameOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return CompareWideText(left.name.c_str(), right.name.c_str());
+  }
+};
+
+struct GuildMemberNameDescendingOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return !CompareWideText(left.name.c_str(), right.name.c_str());
+  }
+};
+
+struct GuildMemberPositionOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return left.positionId < right.positionId;
+  }
+};
+
+struct GuildMemberPositionDescendingOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return left.positionId > right.positionId;
+  }
+};
+
+struct GuildMemberJobOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return CompareWideText(g_session.GetJobName(left.job, -1), g_session.GetJobName(right.job, -1));
+  }
+};
+
+struct GuildMemberJobDescendingOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return !CompareWideText(g_session.GetJobName(left.job, -1), g_session.GetJobName(right.job, -1));
+  }
+};
+
+struct GuildMemberLevelOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return left.level < right.level;
+  }
+};
+
+struct GuildMemberLevelDescendingOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return left.level > right.level;
+  }
+};
+
+struct GuildMemberExpRatioOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return left.expRatio < right.expRatio;
+  }
+};
+
+struct GuildMemberExpRatioDescendingOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return left.expRatio > right.expRatio;
+  }
+};
+
+struct GuildMemberExpOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return left.exp < right.exp;
+  }
+};
+
+struct GuildMemberExpDescendingOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return left.exp > right.exp;
+  }
+};
+
 // OFFSET: 0x00960660
 // FUNCTION: fn_13110
 void UIGuildMemberManageWnd::SortMembers(int column) {
   if (this->m_sortColumn != column) {
     this->m_sortColumn = column;
-    this->m_sortOrders[this->m_sortColumn] = 1;
-  } else if (this->m_sortOrders[this->m_sortColumn] == 1) {
-    this->m_sortOrders[this->m_sortColumn] = 2;
+    this->m_sortOrders[this->m_sortColumn] = GuildSortOrder::Ascending;
+  } else if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Ascending) {
+    this->m_sortOrders[this->m_sortColumn] = GuildSortOrder::Descending;
   } else {
-    this->m_sortOrders[this->m_sortColumn] = 1;
+    this->m_sortOrders[this->m_sortColumn] = GuildSortOrder::Ascending;
   }
 
   switch (column) {
   case GUILD_MEMBER_COLUMN_NAME:
-    if (this->m_sortOrders[this->m_sortColumn] == 1) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return CompareWideText(left.name.c_str(), right.name.c_str());
-      });
-    } else if (this->m_sortOrders[this->m_sortColumn] == 2) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return !CompareWideText(left.name.c_str(), right.name.c_str());
-      });
+    if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Ascending) {
+      this->m_members.sort(GuildMemberNameOrder());
+    } else if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Descending) {
+      this->m_members.sort(GuildMemberNameDescendingOrder());
     }
     break;
   case GUILD_MEMBER_COLUMN_POSITION:
-    if (this->m_sortOrders[this->m_sortColumn] == 1) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return left.positionId < right.positionId;
-      });
-    } else if (this->m_sortOrders[this->m_sortColumn] == 2) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return left.positionId > right.positionId;
-      });
+    if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Ascending) {
+      this->m_members.sort(GuildMemberPositionOrder());
+    } else if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Descending) {
+      this->m_members.sort(GuildMemberPositionDescendingOrder());
     }
     break;
   case GUILD_MEMBER_COLUMN_JOB:
-    if (this->m_sortOrders[this->m_sortColumn] == 1) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return CompareWideText(g_session.GetJobName(left.job, -1), g_session.GetJobName(right.job, -1));
-      });
-    } else if (this->m_sortOrders[this->m_sortColumn] == 2) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return !CompareWideText(g_session.GetJobName(left.job, -1), g_session.GetJobName(right.job, -1));
-      });
+    if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Ascending) {
+      this->m_members.sort(GuildMemberJobOrder());
+    } else if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Descending) {
+      this->m_members.sort(GuildMemberJobDescendingOrder());
     }
     break;
   case GUILD_MEMBER_COLUMN_LEVEL:
-    if (this->m_sortOrders[this->m_sortColumn] == 1) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return left.level < right.level;
-      });
-    } else if (this->m_sortOrders[this->m_sortColumn] == 2) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return left.level > right.level;
-      });
+    if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Ascending) {
+      this->m_members.sort(GuildMemberLevelOrder());
+    } else if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Descending) {
+      this->m_members.sort(GuildMemberLevelDescendingOrder());
     }
     break;
   case GUILD_MEMBER_COLUMN_EXP_RATIO:
-    if (this->m_sortOrders[this->m_sortColumn] == 1) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return left.expRatio < right.expRatio;
-      });
-    } else if (this->m_sortOrders[this->m_sortColumn] == 2) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return left.expRatio > right.expRatio;
-      });
+    if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Ascending) {
+      this->m_members.sort(GuildMemberExpRatioOrder());
+    } else if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Descending) {
+      this->m_members.sort(GuildMemberExpRatioDescendingOrder());
     }
     break;
   case GUILD_MEMBER_COLUMN_EXP:
-    if (this->m_sortOrders[this->m_sortColumn] == 1) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return left.exp < right.exp;
-      });
-    } else if (this->m_sortOrders[this->m_sortColumn] == 2) {
-      this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-        return left.exp > right.exp;
-      });
+    if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Ascending) {
+      this->m_members.sort(GuildMemberExpOrder());
+    } else if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Descending) {
+      this->m_members.sort(GuildMemberExpDescendingOrder());
     }
     break;
   }
@@ -1405,12 +1540,9 @@ void UIGuildPositionManageWnd::Paint() {
 
   const int cellHeight = g_guildPositionRowHeight - 1;
   int widths[6];
-  widths[0] = g_guildPositionColumnWidths[0];
-  widths[1] = g_guildPositionColumnWidths[1];
-  widths[2] = g_guildPositionColumnWidths[2];
-  widths[3] = g_guildPositionColumnWidths[3];
-  widths[4] = g_guildPositionColumnWidths[4];
-  widths[5] = g_guildPositionColumnWidths[5];
+  for (int i = 0; i < 6; ++i) {
+    widths[i] = g_guildPositionColumnWidths[i];
+  }
   g_skinInfo.PaletteChannels(2, 2, red, green, blue);
   for (int row = 0; row < 12; ++row) {
     int x = 0;
@@ -1493,7 +1625,9 @@ void UIGuildPositionManageWnd::Paint() {
     if (storageCheck) {
       storageCheck->geometry.state = canStorage;
       storageCheck->Invalidate();
-      this->storageChecks[drawn]->Move(g_guildPositionColumnWidths[0] + 12 + g_guildPositionColumnWidths[2] + g_guildPositionColumnWidths[3] + g_guildPositionColumnWidths[1], y);
+      this->storageChecks[drawn]->Move(
+        g_guildPositionColumnWidths[0] + 12 + g_guildPositionColumnWidths[2] + g_guildPositionColumnWidths[3] + g_guildPositionColumnWidths[1], y
+      );
     } else {
       std::sprintf(path, "유저인터페이스\\checkbox_%d.bmp", canStorage != 0);
       this->DrawBitmap(
@@ -1506,7 +1640,9 @@ void UIGuildPositionManageWnd::Paint() {
       std::sprintf(buffer, "%d", position->tax);
       this->taxEdits[drawn]->SetText(buffer);
       this->taxEdits[drawn]->Move(
-        g_guildPositionColumnWidths[0] + 13 + g_guildPositionColumnWidths[3] + g_guildPositionColumnWidths[4] + g_guildPositionColumnWidths[2] + g_guildPositionColumnWidths[1], y - 2
+        g_guildPositionColumnWidths[0] + 13 + g_guildPositionColumnWidths[3] + g_guildPositionColumnWidths[4] + g_guildPositionColumnWidths[2] +
+          g_guildPositionColumnWidths[1],
+        y - 2
       );
       this->DrawTextAt(g_guildPositionColumnWidths[5] / 2 + g_guildPositionColumnWidths[4] + g_guildPositionColumnWidths[3] + g_guildPositionColumnWidths[2] +
           g_guildPositionColumnWidths[1] + g_guildPositionColumnWidths[0] + 13,
@@ -1516,7 +1652,9 @@ void UIGuildPositionManageWnd::Paint() {
       std::sprintf(buffer, "%d %s", position->tax, "%");
       this->taxLabels[drawn]->SetText(buffer, 0);
       this->taxLabels[drawn]->Move(
-        g_guildPositionColumnWidths[0] + 13 + g_guildPositionColumnWidths[3] + g_guildPositionColumnWidths[4] + g_guildPositionColumnWidths[2] + g_guildPositionColumnWidths[1], y - 2
+        g_guildPositionColumnWidths[0] + 13 + g_guildPositionColumnWidths[3] + g_guildPositionColumnWidths[4] + g_guildPositionColumnWidths[2] +
+          g_guildPositionColumnWidths[1],
+        y - 2
       );
     }
 
@@ -1524,6 +1662,16 @@ void UIGuildPositionManageWnd::Paint() {
       return;
     }
     ++drawn;
+  }
+}
+
+// OFFSET: 0x00956820
+// FUNCTION: fn_51454
+void UIGuildInfoManageWnd::ReleaseEmblemData() {
+  if (this->m_emblemData) {
+    delete[] this->m_emblemData;
+    this->m_emblemData = 0;
+    this->m_emblemSize = 0;
   }
 }
 
@@ -1669,10 +1817,9 @@ void UIGuildTotalInfoWnd::Paint() {
 
   const int cellHeight = g_guildTotalInfoRowHeight - 1;
   int widths[4];
-  widths[0] = g_guildTotalInfoColumnWidths[0];
-  widths[1] = g_guildTotalInfoColumnWidths[1];
-  widths[2] = g_guildTotalInfoColumnWidths[2];
-  widths[3] = g_guildTotalInfoColumnWidths[3];
+  for (int i = 0; i < 4; ++i) {
+    widths[i] = g_guildTotalInfoColumnWidths[i];
+  }
   g_skinInfo.PaletteChannels(2, 2, red, green, blue);
   for (int row = 0; row < 12; ++row) {
     int x = 0;
@@ -1772,9 +1919,9 @@ void UIGuildMemberManageWnd::OnCreate(int, int) {
     for (int index = 0; index < 6; ++index) {
       UIBitmapButton** button = &this->m_rowButtons[index];
       *button = new UIBitmapButton();
-      (*button)->SetBitmap((prefix + "txtbox_btn_a" + ".bmp").c_str(), 0, 0);
-      (*button)->SetBitmap((prefix + "txtbox_btn_b" + ".bmp").c_str(), 1, 0);
-      (*button)->SetBitmap((prefix + "txtbox_btn_c" + ".bmp").c_str(), 2, 0);
+      (*button)->SetBitmap((prefix + "txtbox_btn_a" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      (*button)->SetBitmap((prefix + "txtbox_btn_b" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      (*button)->SetBitmap((prefix + "txtbox_btn_c" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
       (*button)->SetSize((*button)->BitmapWidth(), (*button)->BitmapHeight());
       (*button)->Move(142, index * 36 + 82);
       (*button)->SetId(ID_OPEN_MEMBER_POS_COMBO);
@@ -1783,7 +1930,7 @@ void UIGuildMemberManageWnd::OnCreate(int, int) {
   }
 
   this->m_scrollBar = new UIScrollBar();
-  this->m_scrollBar->Configure(this->geometry.width - 16, 43, 1, this->m_rowSpacing + 241);
+  this->m_scrollBar->Configure(this->geometry.width - 16, 43, SCROLLBAR_VERTICAL, this->m_rowSpacing + 241);
   this->AddChild(this->m_scrollBar);
 
   {
@@ -1791,10 +1938,10 @@ void UIGuildMemberManageWnd::OnCreate(int, int) {
     int x = this->geometry.width - 61;
     int y = this->geometry.height - 23;
     this->m_button = new UIBitmapButton();
-    this->m_button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), 0, 0);
-    this->m_button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    this->m_button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), 2, 0);
-    this->m_button->SetBitmap((prefix + "btn_ok_dis" + ".bmp").c_str(), 3, 0);
+    this->m_button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+    this->m_button->SetBitmap((prefix + "btn_ok_dis" + ".bmp").c_str(), BUTTON_STATE_DISABLED, 0);
     this->m_button->SetSize(this->m_button->BitmapWidth(), this->m_button->BitmapHeight());
     if (g_guildInfo.isMaster && !this->membersByCharacterId.empty()) {
       this->m_button->Move(x, y);
@@ -1841,9 +1988,9 @@ void UIAgitMessageBox::InitializeMessageBox(const char* text, int width, int hei
 
   for (int index = 0; index < 2; ++index) {
     UIBitmapButton* button = new UIBitmapButton();
-    button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
-    button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
-    button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), 2, 0);
+    button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(this->geometry.width - (button->BitmapWidth() + 5) * (2 - index), height - 24);
     button->SetId(ids[index]);
@@ -1980,7 +2127,7 @@ bool UIGuildMemberManageWnd::DrawMember(GuildInfo::Member& member, int& index, i
         texture = g_renderer->atlas.Insert(image, palette, record);
       }
     } else {
-      texture = static_cast<CTexture*>(const_cast<void*>(image->surface));
+      texture = image->surface;
     }
 
     this->geometry.surface->DrawSurface(
@@ -2054,9 +2201,9 @@ void UIGuildNoticeWnd::OnCreate(int, int) {
 
   const std::string prefix("유저인터페이스\\");
   this->m_sendButton = new UIBitmapButton();
-  this->m_sendButton->SetBitmap((prefix + "btn_send" + ".bmp").c_str(), 0, 0);
-  this->m_sendButton->SetBitmap((prefix + "btn_send_a" + ".bmp").c_str(), 1, 0);
-  this->m_sendButton->SetBitmap((prefix + "btn_send_b" + ".bmp").c_str(), 2, 0);
+  this->m_sendButton->SetBitmap((prefix + "btn_send" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  this->m_sendButton->SetBitmap((prefix + "btn_send_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  this->m_sendButton->SetBitmap((prefix + "btn_send_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
   this->m_sendButton->SetSize(this->m_sendButton->BitmapWidth(), this->m_sendButton->BitmapHeight());
 
   if (g_guildInfo.isMaster != 0) {
@@ -2080,11 +2227,11 @@ int UIGuildNoticeWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a1, s
       std::string body;
       body.assign(this->m_bodyEdit->Text());
       if (g_forbiddenWords.Contains(this->m_titleEdit->Text()) == true) {
-        g_windowMgr.Confirm(LookupMessage(MSI_BAD_SENTANGE), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_BAD_SENTANGE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         return 0;
       }
       if (g_forbiddenWords.Contains(body.c_str()) == true) {
-        g_windowMgr.Confirm(LookupMessage(MSI_BAD_SENTANGE), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_BAD_SENTANGE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         return 0;
       }
       if (g_guildInfo.isMaster) {
@@ -2297,16 +2444,28 @@ UIGuildTipWnd::UIGuildTipWnd()
     : UIFrameWnd(0) {
 }
 
+// OFFSET: 0x00955170
+// FUNCTION: fn_51171
+UIGuildTipWnd::~UIGuildTipWnd() = default;
+
 // OFFSET: 0x00953FC0
 // FUNCTION: fn_13004
 UIGuildTotalInfoWnd::UIGuildTotalInfoWnd()
     : UIGuildWnd() {
 }
 
+// OFFSET: 0x009551C0
+// FUNCTION: fn_51176
+UIGuildTotalInfoWnd::~UIGuildTotalInfoWnd() = default;
+
 // OFFSET: 0x00954120
 // FUNCTION: fn_13006
 UIListBoxAgitMenu::UIListBoxAgitMenu() : UIListBox() {
 }
+
+// OFFSET: 0x009552C0
+// FUNCTION: fn_51173
+UIListBoxAgitMenu::~UIListBoxAgitMenu() = default;
 
 // OFFSET: 0x0095BF90
 // FUNCTION: fn_13064
@@ -2319,7 +2478,7 @@ void UIGuildSkillWnd::OnCreate(int, int height) {
   g_guildInfo.skillsRequested = 1;
   g_modeMgr.currentMode->SendMsg(MM_REQ_GUILD_MENU, GUILD_MENU_SKILLS, 0, 0, 0);
   this->m_scrollBar = new UIScrollBar();
-  this->m_scrollBar->Configure(this->geometry.width - 15, 41, 1, this->geometry.height - 70);
+  this->m_scrollBar->Configure(this->geometry.width - 15, 41, SCROLLBAR_VERTICAL, this->geometry.height - 70);
   this->AddChild(this->m_scrollBar);
   this->m_columns = 1;
   this->m_visibleRows = (height - 62) / 32;
@@ -2331,9 +2490,9 @@ void UIGuildSkillWnd::OnCreate(int, int height) {
     std::string pressed("유저인터페이스\\basic_interface\\skill_up_c.bmp");
     for (int index = 0; index < 7; ++index) {
       this->m_levelUpButtons[index] = new UIBitmapButton();
-      this->m_levelUpButtons[index]->SetBitmap(normal.c_str(), 0, 0);
-      this->m_levelUpButtons[index]->SetBitmap(hover.c_str(), 1, 0);
-      this->m_levelUpButtons[index]->SetBitmap(pressed.c_str(), 2, 0);
+      this->m_levelUpButtons[index]->SetBitmap(normal.c_str(), BUTTON_STATE_NORMAL, 0);
+      this->m_levelUpButtons[index]->SetBitmap(hover.c_str(), BUTTON_STATE_HOVER, 0);
+      this->m_levelUpButtons[index]->SetBitmap(pressed.c_str(), BUTTON_STATE_PRESSED, 0);
       this->m_levelUpButtons[index]->SetSize(this->m_levelUpButtons[index]->BitmapWidth(), this->m_levelUpButtons[index]->BitmapHeight());
       this->m_levelUpButtons[index]->Move(78, index * 34 + 45);
       this->m_levelUpButtons[index]->SetId(ids[index]);
@@ -2346,9 +2505,9 @@ void UIGuildSkillWnd::OnCreate(int, int height) {
     std::string bitmap("유저인터페이스\\basic_interface\\arw_left.bmp");
     for (int index = 0; index < 7; ++index) {
       this->m_previousButtons[index] = new UIBitmapButton();
-      this->m_previousButtons[index]->SetBitmap(bitmap.c_str(), 0, 0);
-      this->m_previousButtons[index]->SetBitmap(bitmap.c_str(), 1, 0);
-      this->m_previousButtons[index]->SetBitmap(bitmap.c_str(), 2, 0);
+      this->m_previousButtons[index]->SetBitmap(bitmap.c_str(), BUTTON_STATE_NORMAL, 0);
+      this->m_previousButtons[index]->SetBitmap(bitmap.c_str(), BUTTON_STATE_HOVER, 0);
+      this->m_previousButtons[index]->SetBitmap(bitmap.c_str(), BUTTON_STATE_PRESSED, 0);
       this->m_previousButtons[index]->SetSize(this->m_previousButtons[index]->BitmapWidth(), this->m_previousButtons[index]->BitmapHeight());
       this->m_previousButtons[index]->Move(112, index * 34 + 58);
       this->m_previousButtons[index]->SetId(ids[index]);
@@ -2361,9 +2520,9 @@ void UIGuildSkillWnd::OnCreate(int, int height) {
     std::string bitmap("유저인터페이스\\basic_interface\\arw_right.bmp");
     for (int index = 0; index < 7; ++index) {
       this->m_nextButtons[index] = new UIBitmapButton();
-      this->m_nextButtons[index]->SetBitmap(bitmap.c_str(), 0, 0);
-      this->m_nextButtons[index]->SetBitmap(bitmap.c_str(), 1, 0);
-      this->m_nextButtons[index]->SetBitmap(bitmap.c_str(), 2, 0);
+      this->m_nextButtons[index]->SetBitmap(bitmap.c_str(), BUTTON_STATE_NORMAL, 0);
+      this->m_nextButtons[index]->SetBitmap(bitmap.c_str(), BUTTON_STATE_HOVER, 0);
+      this->m_nextButtons[index]->SetBitmap(bitmap.c_str(), BUTTON_STATE_PRESSED, 0);
       this->m_nextButtons[index]->SetSize(this->m_nextButtons[index]->BitmapWidth(), this->m_nextButtons[index]->BitmapHeight());
       this->m_nextButtons[index]->Move(192, index * 34 + 58);
       this->m_nextButtons[index]->SetId(ids[index]);
@@ -2385,9 +2544,9 @@ void UIGuildSkillWnd::OnCreate(int, int height) {
     for (int index = 0; index < 2; ++index) {
       UIBitmapButton** button = &this->m_actionButtons[index];
       *button = new UIBitmapButton();
-      (*button)->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), 0, 0);
-      (*button)->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), 1, 0);
-      (*button)->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), 2, 0);
+      (*button)->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      (*button)->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      (*button)->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
       (*button)->SetSize((*button)->BitmapWidth(), (*button)->BitmapHeight());
       (*button)->Move(positions[index][0], positions[index][1]);
       (*button)->SetId(ids[index]);
@@ -2525,7 +2684,10 @@ int UIGuildPositionManageWnd::SendMsg(UIWindow* sender, int message, std::intptr
         if (found) {
           position.tax = std::atoi(this->taxEdits[row]->Text());
           if (position.tax < 0 || position.tax > 50) {
-            g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString(LookupMessage(MSI_CANNOT_OFFER_GUILD_EXP_MAX_RATE), 50, 0).c_str()), 0xFF, 0, 0, 0);
+            g_windowMgr.SendNotice(
+              UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString(LookupMessage(MSI_CANNOT_OFFER_GUILD_EXP_MAX_RATE), 50, 0).c_str()),
+              0xFF, 0, 0, 0
+            );
             position.tax = position.tax < 0 ? 0 : (position.tax > 50 ? 50 : position.tax);
           }
           this->m_positionMap[position.positionId] = position;
@@ -2560,6 +2722,13 @@ int UIGuildPositionManageWnd::SendMsg(UIWindow* sender, int message, std::intptr
   return 0;
 }
 
+struct GuildMemberOnlineOrder {
+  // INLINED
+  bool operator()(const GuildInfo::Member& left, const GuildInfo::Member& right) const {
+    return left.online > right.online;
+  }
+};
+
 // OFFSET: 0x0095E320
 // FUNCTION: fn_13074
 void UIGuildMemberManageWnd::Paint() {
@@ -2575,9 +2744,7 @@ void UIGuildMemberManageWnd::Paint() {
   }
 
   if (g_session.m_guildMemberListSort) {
-    this->m_members.sort([](const GuildInfo::Member& left, const GuildInfo::Member& right) {
-      return left.online > right.online;
-    });
+    this->m_members.sort(GuildMemberOnlineOrder());
   }
 
   const int spacing = this->m_rowSpacing * 6;
@@ -2618,9 +2785,9 @@ void UIGuildMemberManageWnd::Paint() {
     this->DrawTextAt(textX, 51, header, 0, 0, 12, 0, 0, 0);
     if (column == this->m_sortColumn) {
       const int arrowX = this->TextWidth(header, 0, 0, 12, 0, 0) + textX;
-      if (this->m_sortOrders[this->m_sortColumn] == 1) {
+      if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Ascending) {
         this->DrawBitmap(arrowX, 53, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\guild\\guild_arrow_up.bmp"))), 1);
-      } else if (this->m_sortOrders[this->m_sortColumn] == 2) {
+      } else if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Descending) {
         this->DrawBitmap(arrowX, 53, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\guild\\guild_arrow_down.bmp"))), 1);
       }
     }
@@ -2637,6 +2804,22 @@ void UIGuildMemberManageWnd::Paint() {
   }
 }
 
+// OFFSET: 0x009654B0
+// FUNCTION: fn_49014
+void UIGuildMemberManageWnd::ReverseSortOrder() {
+  if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Ascending) {
+    this->m_sortOrders[this->m_sortColumn] = GuildSortOrder::Descending;
+  } else if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Descending) {
+    this->m_sortOrders[this->m_sortColumn] = GuildSortOrder::Ascending;
+  }
+  this->SortMembers(GUILD_MEMBER_COLUMN_POSITION);
+  g_guildInfo.ClearMembers();
+  for (auto it = this->m_members.begin(); it != this->m_members.end(); ++it) {
+    const GuildInfo::Member member = *it;
+    g_guildInfo.AddMember(member);
+  }
+}
+
 // OFFSET: 0x00962380
 // FUNCTION: fn_13129
 int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a1, std::intptr_t a2, std::intptr_t a3, std::intptr_t a4) {
@@ -2649,9 +2832,9 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
         if (member->positionId != a1 && valid) {
           member->positionId = a1;
           member->positionName = g_guildInfo.m_positions[member->positionId];
-          this->membersByCharacterId[static_cast<int>(member->characterId)].accountId = member->accountId;
-          this->membersByCharacterId[static_cast<int>(member->characterId)].characterId = member->characterId;
-          this->membersByCharacterId[static_cast<int>(member->characterId)].positionId = member->positionId;
+          this->membersByCharacterId[member->characterId].accountId = member->accountId;
+          this->membersByCharacterId[member->characterId].characterId = member->characterId;
+          this->membersByCharacterId[member->characterId].positionId = member->positionId;
         }
         break;
       }
@@ -2733,7 +2916,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
     } else if (message == UM_SCROLLVERTPAGEDOWN) {
       top = this->m_visibleRows - 1 + previous;
     } else {
-      top = previous + a1;
+      top = this->m_scrollTop + a1;
     }
     this->m_scrollTop = top;
     if (previous != top) {
@@ -2750,7 +2933,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
     if (this->m_hoverRow != -1) {
       GuildInfo::Member member;
       if (this->GetMember(this->m_hoverRow, member) == true) {
-        if (member.characterId == static_cast<int>(g_session.m_gid)) {
+        if (member.characterId == g_session.m_gid) {
           if (g_guildInfo.masterCharacterId != 0) {
             if (member.characterId != g_guildInfo.masterCharacterId) {
               this->memberMenuEntries.push_back(MiniPartyInfoEntry(LookupMessage(MSI_LEAVE_GUILD), MENUID_LEAVE_GUILD));
@@ -2760,7 +2943,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
           }
         } else {
           if (g_guildInfo.masterCharacterId != 0) {
-            if (g_guildInfo.masterCharacterId == static_cast<int>(g_session.m_gid)) {
+            if (g_guildInfo.masterCharacterId == g_session.m_gid) {
               this->memberMenuEntries.push_back(MiniPartyInfoEntry(LookupMessage(MSI_EXPEL_GUILD), MENUID_REMOVE_GUILE_MEMBER));
               this->memberMenuEntries.push_back(MiniPartyInfoEntry(LookupMessage(MSI_CHANGE_GUILD_MASTER), MENUID_CHANGE_GUILD_MASTER));
             } else if (g_guildInfo.canExpel != 0 && member.characterId != g_guildInfo.masterCharacterId) {
@@ -2818,7 +3001,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
         struct {
           std::uint32_t guildId;
           int accountId;
-          int characterId;
+          std::uint32_t characterId;
         } request = {static_cast<std::uint32_t>(g_guildInfo.m_guildId), target.accountId, target.characterId};
         g_windowMgr.EnsureWindow(WID_GUILDBANREASONDESCWND)->SendMsg(nullptr, UM_SETINFO, reinterpret_cast<std::intptr_t>(&request), 0, 0, 0);
       }
@@ -2827,7 +3010,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
     case MENUID_LEAVE_GUILD: {
       GuildInfo::Member target;
       if (this->GetMember(this->m_hoverRow, target) && target.accountId == static_cast<int>(g_session.m_aid)) {
-        g_session.m_guildTargetCharacter = static_cast<float>(static_cast<std::uint32_t>(target.characterId));
+        g_session.m_guildTargetCharacter = static_cast<float>(target.characterId);
         g_windowMgr.EnsureWindow(WID_GUILDLEAVEREASONDESCWND);
       }
       break;
@@ -2852,7 +3035,7 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
         const char* relation = nullptr;
         if (g_windowMgr.IsFriend(target.name.c_str()) == true) {
           relation = LookupMessage(MSI_FRIEND);
-        } else if (g_session.IsGuildMemberCharacter(static_cast<std::uint32_t>(target.characterId)) == 1) {
+        } else if (g_session.IsGuildMemberCharacter(target.characterId) == 1) {
           relation = "GuildMember";
         }
         g_windowMgr.SendNotice(UIM_MAKE_WHISPER_WINDOW, reinterpret_cast<std::intptr_t>(target.name.c_str()), reinterpret_cast<std::intptr_t>(relation),
@@ -2871,12 +3054,12 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
       GuildInfo::Member target;
       if (this->GetMember(this->m_hoverRow, target) == true) {
         const std::string text = FormatOwnedString(LookupMessage(MSI_CONFIRM_CHANGING_GUILD_MASTER), target.name.c_str(), target.name.c_str());
-        if (g_windowMgr.Confirm(text.c_str(), 2, false, false, 0, "메시지", 280, 120, 0) != ID_NO) {
+        if (g_windowMgr.Confirm(text.c_str(), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) != ID_NO) {
           target.positionId = 0;
           target.positionName = g_guildInfo.m_positions[target.positionId];
-          this->membersByCharacterId[static_cast<int>(target.characterId)].accountId = target.accountId;
-          this->membersByCharacterId[static_cast<int>(target.characterId)].characterId = target.characterId;
-          this->membersByCharacterId[static_cast<int>(target.characterId)].positionId = target.positionId;
+          this->membersByCharacterId[target.characterId].accountId = target.accountId;
+          this->membersByCharacterId[target.characterId].characterId = target.characterId;
+          this->membersByCharacterId[target.characterId].positionId = target.positionId;
           g_guildInfo.pendingMemberPositions.clear();
           g_guildInfo.pendingMemberPositions = this->membersByCharacterId;
           g_modeMgr.GetGameMode()->SendMsg(MM_REQ_CHANGE_MEMBERPOS, 0, 0, 0, 0);
@@ -2909,21 +3092,21 @@ int UIGuildMemberManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t
       } else {
         const std::string prefix("유저인터페이스\\basic_interface\\");
         this->m_rowButtons[index] = new UIBitmapButton();
-        this->m_rowButtons[index]->SetBitmap((prefix + "txtbox_btn_a" + ".bmp").c_str(), 0, 0);
-        this->m_rowButtons[index]->SetBitmap((prefix + "txtbox_btn_b" + ".bmp").c_str(), 1, 0);
-        this->m_rowButtons[index]->SetBitmap((prefix + "txtbox_btn_c" + ".bmp").c_str(), 2, 0);
+        this->m_rowButtons[index]->SetBitmap((prefix + "txtbox_btn_a" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+        this->m_rowButtons[index]->SetBitmap((prefix + "txtbox_btn_b" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+        this->m_rowButtons[index]->SetBitmap((prefix + "txtbox_btn_c" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
         this->m_rowButtons[index]->SetSize(this->m_rowButtons[index]->BitmapWidth(), this->m_rowButtons[index]->BitmapHeight());
         this->m_rowButtons[index]->Move(142, (this->m_rowSpacing + 36) * index + this->m_rowSpacing + 82);
         this->m_rowButtons[index]->SetId(ID_OPEN_MEMBER_POS_COMBO);
         this->AddChild(this->m_rowButtons[index]);
       }
     }
-    if (this->m_sortOrders[this->m_sortColumn] == 1) {
-      this->m_sortOrders[this->m_sortColumn] = 2;
-    } else if (this->m_sortOrders[this->m_sortColumn] == 2) {
-      this->m_sortOrders[this->m_sortColumn] = 1;
+    if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Ascending) {
+      this->m_sortOrders[this->m_sortColumn] = GuildSortOrder::Descending;
+    } else if (this->m_sortOrders[this->m_sortColumn] == GuildSortOrder::Descending) {
+      this->m_sortOrders[this->m_sortColumn] = GuildSortOrder::Ascending;
     }
-    this->SortMembers(1);
+    this->SortMembers(GUILD_MEMBER_COLUMN_POSITION);
     g_guildInfo.ClearMembers();
     for (auto it = this->m_members.begin(); it != this->m_members.end(); ++it) {
       const GuildInfo::Member member = *it;
@@ -2961,7 +3144,7 @@ void UIGuildPositionManageWnd::OnCreate(int, int) {
   this->m_visibleRows = 11;
   this->m_scrollable = 0;
   this->m_scrollBar = new UIScrollBar();
-  this->m_scrollBar->Configure(this->geometry.width - 15, 41, 1, this->geometry.height - 70);
+  this->m_scrollBar->Configure(this->geometry.width - 15, 41, SCROLLBAR_VERTICAL, this->geometry.height - 70);
   this->AddChild(this->m_scrollBar);
 
   if (g_guildInfo.isMaster) {
@@ -3042,10 +3225,10 @@ void UIGuildPositionManageWnd::OnCreate(int, int) {
     int x = this->geometry.width - 61;
     int y = this->geometry.height - 23;
     this->m_button = new UIBitmapButton();
-    this->m_button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), 0, 0);
-    this->m_button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    this->m_button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), 2, 0);
-    this->m_button->SetBitmap((prefix + "btn_ok_dis" + ".bmp").c_str(), 3, 0);
+    this->m_button->SetBitmap((prefix + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_button->SetBitmap((prefix + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_button->SetBitmap((prefix + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+    this->m_button->SetBitmap((prefix + "btn_ok_dis" + ".bmp").c_str(), BUTTON_STATE_DISABLED, 0);
     this->m_button->SetSize(this->m_button->BitmapWidth(), this->m_button->BitmapHeight());
     if (g_guildInfo.isMaster && !this->m_positionMap.empty()) {
       this->m_button->Move(x, y);
@@ -3063,11 +3246,7 @@ void UIGuildPositionManageWnd::OnCreate(int, int) {
 // OFFSET: 0x00960F90
 // FUNCTION: fn_48378
 void UIGuildInfoManageWnd::CompressEmblem(const char* name) {
-  if (this->m_emblemData) {
-    delete[] this->m_emblemData;
-    this->m_emblemData = 0;
-    this->m_emblemSize = 0;
-  }
+  this->ReleaseEmblemData();
 
   char path[128];
   std::sprintf(path, "..\\emblem\\%s", name);
@@ -3192,7 +3371,7 @@ int UIGuildInfoManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
       this->RefreshEmblemFiles();
       const int count = static_cast<int>(this->emblemFiles.size());
       if (count == 0) {
-        g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_CHANGE), 0, true, false, 0, "Caution", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_CHANGE), MESSAGE_BOX_OK, true, false, 0, "Caution", 280, 120, 0);
         break;
       }
 
@@ -3211,7 +3390,7 @@ int UIGuildInfoManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
       break;
     }
     case ID_DISBAND_GUILD:
-      g_windowMgr.Confirm(LookupMessage(MSI_GUILD_STORAGE_WARNING), 0, false, false, 0, "메시지", 280, 120, 0);
+      g_windowMgr.Confirm(LookupMessage(MSI_GUILD_STORAGE_WARNING), MESSAGE_BOX_OK, false, false, 0, "메시지", 280, 120, 0);
       g_windowMgr.EnsureWindow(WID_CREATEGUILDWND_MODE_1);
       break;
     }
@@ -3237,26 +3416,26 @@ int UIGuildInfoManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
       std::string path = FormatOwnedString("..\\..\\emblem\\%s", name.c_str());
       CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path.c_str())));
       if (!bitmap) {
-        g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_REGIST_FAILED_INCORRECT_SIZE), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_REGIST_FAILED_INCORRECT_SIZE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
 
       if (bitmap->image.width == 24 && bitmap->image.height == 24) {
         CFile file;
         if (file.Open(FormatOwnedString("..\\emblem\\%s", name.c_str()).c_str(), 0, true, false) == true) {
-          if (g_guildMgr->m_timeout < file.GetSize()) {
-            g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_REGIST_FAILED_INCORRECT_SIZE), 0, true, false, 0, "메시지", 280, 120, 0);
+          if (g_guildMgr->m_maxEmblemSize < file.GetSize()) {
+            g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_REGIST_FAILED_INCORRECT_SIZE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
             break;
           }
           std::string uploadPath = FormatOwnedString("emblem\\%s", name.c_str());
           CEmblemDataMgr* emblemManager = g_emblemDataMgr;
           const int guildId = this->m_guildId;
           if (!emblemManager->Upload(guildId, uploadPath)) {
-            g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_UPLOAD_FAILED_BUSY), 0, true, false, 0, "메시지", 280, 120, 0);
+            g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_UPLOAD_FAILED_BUSY), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
           }
         }
       } else {
-        g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_REGIST_FAILED_INCORRECT_SIZE), 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_EMBLEM_REGIST_FAILED_INCORRECT_SIZE), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
     }
@@ -3266,7 +3445,9 @@ int UIGuildInfoManageWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
     this->m_guildId = g_guildInfo.m_guildId;
     if (g_guildInfo.isMaster != 0) {
       this->m_editButton->Move(this->geometry.width - this->m_editButton->geometry.width - 8, 69);
-      this->m_disbandButton->Move(this->geometry.width - this->m_disbandButton->geometry.width - 15, this->geometry.height - this->m_disbandButton->geometry.height - 5);
+      this->m_disbandButton->Move(
+        this->geometry.width - this->m_disbandButton->geometry.width - 15, this->geometry.height - this->m_disbandButton->geometry.height - 5
+      );
     } else {
       this->m_editButton->Move(-200, -200);
       this->m_disbandButton->Move(-200, -200);

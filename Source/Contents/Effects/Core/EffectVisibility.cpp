@@ -1,8 +1,6 @@
-#include "Contents/Effects/Core/EffectActor.h"
 #include "Contents/Actors/GameActor.h"
 #include "UI/GameSettings/TalkType.h"
 #include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Effects/Core/RagEffectState.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Client/Mode/CGameMode.h"
@@ -11,7 +9,7 @@
 #include "Contents/World/World.h"
 
 // INLINED
-static inline bool ActorEffectVisible(const EffectActor* actor, bool restricted) {
+static inline bool ActorEffectVisible(const CRenderObject* actor, bool restricted) {
   if (!actor) {
     return false;
   }
@@ -36,18 +34,18 @@ static inline bool ActorEffectVisible(const EffectActor* actor, bool restricted)
 // OFFSET: 0x00C734B0
 // FUNCTION: fn_20327
 bool CRagEffect::PartyEffectVisible() {
-  if (g_serviceOptions.Get(TT_EFFECT_ON_OFF) == 0 && this->scene.forceRender == 0) {
+  if (g_serviceOptions.Get(TT_EFFECT_ON_OFF) == 0 && this->forceRender == 0) {
     return false;
   }
 
-  if (this->state.type == EF_LINELINK) {
+  if (this->type == EF_LINELINK) {
     CWorld* scene = g_modeMgr.GetGameMode()->scene;
-    const EffectActor* target = static_cast<const EffectActor*>(scene->GetGameActorByAidIncludeMe(static_cast<std::uint32_t>(this->state.deltaPos.y)));
+    const CRenderObject* target = scene->GetGameActorByAidIncludeMe(static_cast<std::uint32_t>(this->deltaPos.y));
 
     if (!ActorEffectVisible(target, false)) {
       return false;
     }
   }
 
-  return ActorEffectVisible(this->state.parent, this->scene.visibilityFlags != 0);
+  return ActorEffectVisible(this->parent, this->visibilityFlags != 0);
 }

@@ -1,10 +1,11 @@
 #include "UI/Buttons/UITagButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Window/UIEnums.h"
 
 #include "UI/Window/UIWindowMgr.h"
 
-#include <windows.h>
-
+// OFFSET: 0x004083F0
+// FUNCTION: fn_49557
 // GLOBAL: gl_24936
 std::string g_emptyString;
 
@@ -15,7 +16,7 @@ UITagButton::UITagButton() : UITextButton(), item(), m_strings() {
 
 // OFFSET: 0x009B5370
 // FUNCTION: fn_45780
-__declspec(noinline) UITagButton::~UITagButton() = default;
+UITagButton::~UITagButton() = default;
 
 // OFFSET: 0x009B54A0
 // FUNCTION: fn_13844
@@ -37,9 +38,9 @@ void UITagButton::OnLBtnUp(int x, int y) {
   }
 
   if (x < 0 || x >= this->geometry.width || y < 0 || y >= this->geometry.height) {
-    this->geometry.state = 0;
+    this->geometry.state = BUTTON_STATE_NORMAL;
   } else {
-    this->geometry.state = 1;
+    this->geometry.state = BUTTON_STATE_HOVER;
 
     if (this->parent) {
       this->parent->SendMsg(this, UM_TEXT_LBTN_UP, this->geometry.id, this->m_value, 0, 0);

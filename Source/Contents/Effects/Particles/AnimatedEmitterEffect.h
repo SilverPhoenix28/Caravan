@@ -3,15 +3,12 @@
 
 #include "Contents/Effects/Particles/EmitterEffect.h"
 
-#include <cstddef>
-#include <string>
-#include <vector>
-
 class CParticle;
 
 class CAnimatedEmitterEffect : public CEmitterEffect {
 public:
   CAnimatedEmitterEffect();
+  ~CAnimatedEmitterEffect() override;
   void Open() override;
   void InitParticle(CParticle* particle) override;
   void UpdateParticle(CParticle* particle) override;

@@ -2,7 +2,6 @@
 #include "Client/Session/Session.h"
 #include "Contents/Skills/SkillId.h"
 #include "Script/LuaScript.h"
-#include "UI/Window/UIBasicCtrl.h"
 
 // OFFSET: 0x009109E0
 // FUNCTION: fn_12506
@@ -30,6 +29,22 @@ bool CSession::SkillUsesPercentSp(int id) const {
   return id == AB_ANCILLA || id == SO_EL_CURE || id == DR_HUNGER;
 }
 
+// OFFSET: 0x00E1E000
+// FUNCTION: fn_52098
+BOOL CSession::IsBlank(char character) const {
+  return character == ' ' || character == '\t';
+}
+
+// OFFSET: 0x00822440
+// FUNCTION: fn_51922
+std::string SkillTooltip(bool percent, const char* hotkey, const char* name, int level, int sp) {
+  if (percent) {
+    return FormatOwnedString("%s %s Use Lv %d (Sp : %d%%)", hotkey, name, level, sp);
+  }
+
+  return FormatOwnedString("%s %s Use Lv %d (Sp : %d)", hotkey, name, level, sp);
+}
+
 // OFFSET: 0x008224C0
 // FUNCTION: fn_10278
 std::string SkillTooltipPercent(const char* hotkey, const char* name, int level, int sp, int ap) {
@@ -50,6 +65,16 @@ std::string SkillTooltipFlat(const char* hotkey, const char* name, int level, in
   return FormatOwnedString("%s %s Use Lv %d (Sp : %d)", hotkey, name, level, sp);
 }
 
+// OFFSET: 0x008225E0
+// FUNCTION: fn_51983
+std::string SkillUseText(bool percent, const char* name, int level, int sp) {
+  if (percent) {
+    return FormatOwnedString("%s Use Lv %d (Sp : %d%%)", name, level, sp);
+  }
+
+  return FormatOwnedString("%s Use Lv %d (Sp : %d)", name, level, sp);
+}
+
 // OFFSET: 0x00822660
 // FUNCTION: fn_10280
 std::string SkillUseTextPercent(const char* name, int level, int sp, int ap) {
@@ -68,12 +93,4 @@ std::string SkillUseTextFlat(const char* name, int level, int sp, int ap) {
   }
 
   return FormatOwnedString("%s Use Lv %d (Sp : %d)", name, level, sp);
-}
-
-// INLINED
-std::string SkillTooltip(const char* hotkey, const char* name, int level, int sp, int ap, bool percent) {
-  if (percent) {
-    return SkillTooltipPercent(hotkey, name, level, sp, ap);
-  }
-  return SkillTooltipFlat(hotkey, name, level, sp, ap);
 }

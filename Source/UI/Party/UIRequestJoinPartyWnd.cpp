@@ -1,12 +1,8 @@
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMessage.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Client/Mode/ModeEvents.h"
 #include "Client/Session/Session.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Text/TextContext.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
@@ -14,14 +10,13 @@
 #include "UI/Buttons/UIBasicButton.h"
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UICheckBox.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Party/UIRequestJoinPartyMgr.h"
 #include "UI/Party/UIRequestJoinPartyWnd.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Text/UITextViewer.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdio>
 
 // INLINED
 static void SetViewerBackground(UITextViewer* viewer, std::uint32_t color) {
@@ -37,7 +32,7 @@ UIRequestJoinPartyWnd::UIRequestJoinPartyWnd()
 
 // OFFSET: 0x007BB540
 // FUNCTION: fn_45795
-__declspec(noinline) UIRequestJoinPartyWnd::~UIRequestJoinPartyWnd() = default;
+UIRequestJoinPartyWnd::~UIRequestJoinPartyWnd() = default;
 
 // OFFSET: 0x007BEFD0
 // FUNCTION: fn_09301
@@ -45,9 +40,9 @@ void UIRequestJoinPartyWnd::OnCreate(int, int) {
   this->icon = new UIBitmapButton();
   this->icon->SetSize(25, 25);
 
-  this->icon->SetBitmap("유저인터페이스\\renewalparty\\icon_jobs_4046.bmp", 0, 0);
-  this->icon->SetBitmap("유저인터페이스\\renewalparty\\icon_jobs_4046.bmp", 1, 0);
-  this->icon->SetBitmap("유저인터페이스\\renewalparty\\icon_jobs_4046.bmp", 2, 0);
+  this->icon->SetBitmap("유저인터페이스\\renewalparty\\icon_jobs_4046.bmp", BUTTON_STATE_NORMAL, 0);
+  this->icon->SetBitmap("유저인터페이스\\renewalparty\\icon_jobs_4046.bmp", BUTTON_STATE_HOVER, 0);
+  this->icon->SetBitmap("유저인터페이스\\renewalparty\\icon_jobs_4046.bmp", BUTTON_STATE_PRESSED, 0);
 
   this->icon->Move(12, 29);
   this->AddChild(this->icon);
@@ -132,15 +127,15 @@ int UIRequestJoinPartyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t 
   case UM_SET_JOIN_PARTY_MSG: {
     const auto& request = *reinterpret_cast<const PartyJoinRequest*>(a);
     this->characterId = request.characterId;
-    this->level = request.job;
-    this->job = request.level;
+    this->level = request.level;
+    this->job = request.job;
     this->accountId = request.accountId;
     char path[500] = {};
     _snprintf_s(path, sizeof(path), _TRUNCATE, "유저인터페이스\\renewalparty\\icon_jobs_%lu.bmp", this->job);
 
-    this->icon->SetBitmap(path, 0, 0);
-    this->icon->SetBitmap(path, 1, 0);
-    this->icon->SetBitmap(path, 2, 0);
+    this->icon->SetBitmap(path, BUTTON_STATE_NORMAL, 0);
+    this->icon->SetBitmap(path, BUTTON_STATE_HOVER, 0);
+    this->icon->SetBitmap(path, BUTTON_STATE_PRESSED, 0);
 
     const std::string jobName = g_session.GetJobName(this->job, -1);
     this->icon->SetTooltip(jobName.c_str());

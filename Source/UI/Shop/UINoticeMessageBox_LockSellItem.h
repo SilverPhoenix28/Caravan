@@ -3,11 +3,10 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-
 class UINoticeMessageBox_LockSellItem : public UIFrameWnd {
 public:
   UINoticeMessageBox_LockSellItem();
+  ~UINoticeMessageBox_LockSellItem() override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
   void Paint() override;

@@ -340,7 +340,7 @@ bool CaravanSuppressConfirm(const char* text);
 
 // CARAVAN_DATA_TWEAKS (features/plugins/DataTweaks.cpp), one hook per setting:
 // EmblemMaxSize: CaravanGuildMgrCreated runs once CGuildMgr::Create made
-// g_guildMgr, and sets its emblem size limit (m_timeout).
+// g_guildMgr, and sets its emblem size limit (m_maxEmblemSize).
 void CaravanGuildMgrCreated(CGuildMgr& guildMgr);
 // ViewIdLimit: runs after InitResourceNameTables read the 3000 headgear view
 // names, and reads the ids above them from ReqAccName.

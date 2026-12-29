@@ -1,8 +1,18 @@
 #include "UI/Cooldowns/CooldownOwner.h"
 
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x00CA5DC0
+// FUNCTION: fn_49409
+inline std::map<unsigned, CooldownState>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+#endif
+
 // OFFSET: 0x00CA5C90
 // FUNCTION: fn_45873
-CooldownOwner::CooldownOwner() {
+CCooltimerMgr::CCooltimerMgr() {
   this->m_initialized = false;
   this->m_normal.clear();
   this->m_reverse.clear();
@@ -12,7 +22,7 @@ CooldownOwner::CooldownOwner() {
 
 // OFFSET: 0x00CA5FB0
 // FUNCTION: fn_45874
-CooldownOwner::~CooldownOwner() {
+CCooltimerMgr::~CCooltimerMgr() {
   this->m_normal.clear();
   this->m_reverse.clear();
   this->m_values.clear();
@@ -20,7 +30,7 @@ CooldownOwner::~CooldownOwner() {
 
 // OFFSET: 0x00CA61A0
 // FUNCTION: fn_20957
-void CooldownOwner::Register(unsigned id, std::uint32_t duration, std::uint32_t start, std::uint32_t elapsed) {
+void CCooltimerMgr::Register(unsigned id, std::uint32_t duration, std::uint32_t start, std::uint32_t elapsed) {
   const auto previous = this->m_values.find(id);
   if (previous != this->m_values.end()) {
     this->m_values.erase(previous);
@@ -30,19 +40,13 @@ void CooldownOwner::Register(unsigned id, std::uint32_t duration, std::uint32_t 
 
 // OFFSET: 0x00CA64B0
 // FUNCTION: fn_20959
-void CooldownOwner::ClearReverseCommands() {
+void CCooltimerMgr::ClearReverseCommands() {
   this->m_reverse.clear();
-}
-
-// INLINED
-void CooldownOwner::Erase(unsigned id) {
-  this->m_values.erase(id);
 }
 
 // STATIC: 0x0171DD1C
 // GLOBAL: gl_24487
-CooldownOwner* g_cooldownOwner = nullptr;
-
+CCooltimerMgr* g_cooldownOwner = nullptr;
 
 // OFFSET: 0x00CA64C0
 // FUNCTION: fn_20960
@@ -51,7 +55,7 @@ bool CreateCooldownOwner() {
     return false;
   }
 
-  g_cooldownOwner = new (std::nothrow) CooldownOwner;
+  g_cooldownOwner = new (std::nothrow) CCooltimerMgr;
   if (!g_cooldownOwner) {
     return false;
   }

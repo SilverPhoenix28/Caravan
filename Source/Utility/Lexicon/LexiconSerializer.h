@@ -12,7 +12,11 @@ struct LexiconNode {
 };
 
 struct LexiconHeader {
-  /* 0000 */ unsigned char padding_0000[0x104];
+  /* 0000 */ unsigned char padding_0000[0x100];
+  /* 0100 */ unsigned char marker;
+  /* 0101 */ unsigned char majorVersion;
+  /* 0102 */ unsigned char minorVersion;
+  /* 0103 */ unsigned char padding_0103;
   /* 0104 */ std::uint32_t wordCount;
   /* 0108 */ std::uint32_t nodeCount;
   /* 010C */ std::uint32_t total;
@@ -32,10 +36,14 @@ struct LexiconSerializer {
   /* 0014 */ LexiconHeader header;
 
   bool Load(const char* path);
+  bool Save(const char* path);
   bool Insert(const unsigned char* word, unsigned int length);
   void Destroy(LexiconNode* node);
   unsigned char UnbranchedLength(const LexiconNode* node) const;
   int SiblingCount(const LexiconNode* node) const;
+  std::uint32_t InsertSubWord(LexiconNode* node, unsigned char length, std::uint32_t start);
+  void Serialize();
+  bool Contains(const char* text) const;
   std::uint32_t Serialize(LexiconNode* node, std::uint32_t offset, bool terminal);
 };
 

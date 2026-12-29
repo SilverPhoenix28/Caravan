@@ -1,23 +1,17 @@
 #include "UI/Macro/UICaptchaPreviewWnd.h"
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UIBmpRadioBtn.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Edit/UIEditCtrl.h"
 #include "UI/Macro/UIMacroDetectorWnd.h"
-#include "UI/Window/InputFocus.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowBorder.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdlib>
-#include <cstring>
-#include <new>
-#include <windows.h>
 #include <timeapi.h>
 #include <zlib.h>
 #if defined(RODECOMP_PORT)
@@ -32,13 +26,53 @@ struct MacroDetectorImageReceivedPacket {
 #pragma pack(pop)
 }
 
+// OFFSET: 0x007ECEC0
+// FUNCTION: fn_09804
+UICaptchaPreviewWnd::UICaptchaPreviewWnd() : UIFrameWnd(0), m_image(nullptr), m_imageData(nullptr), m_imageSize(0), m_imageReceived(0) {
+  std::memset(this->m_captchaKey, 0, sizeof(this->m_captchaKey));
+}
+
+// OFFSET: 0x007ED0A0
+// FUNCTION: fn_49390
+// OFFSET: 0x007ED1B0
+// FUNCTION: fn_09806
+UICaptchaPreviewWnd::~UICaptchaPreviewWnd() {
+  if (this->m_imageData) {
+    delete[] this->m_imageData;
+    this->m_imageData = nullptr;
+  }
+}
+
 // OFFSET: 0x007ED2F0
 // FUNCTION: fn_09808
 void UICaptchaPreviewWnd::AddImageData(const void* data, int size) {
   memcpy_s(this->m_imageData + this->m_imageReceived, 0x400, data, size);
   this->m_imageReceived += size;
 
-  if (this->m_imageSize == this->m_imageReceived && this->m_imageData && this->m_imageReceived) {
+  if (this->m_imageSize == this->m_imageReceived) {
+    this->DecodeImage();
+  }
+}
+
+// OFFSET: 0x007ED400
+// FUNCTION: fn_09809
+void UIMacroDetectorWnd::AddImageData(const void* data, int size) {
+  memcpy_s(this->m_imageData + this->m_imageReceived, 0x400, data, size);
+  this->m_imageReceived += size;
+
+  if (this->m_imageSize == this->m_imageReceived) {
+    this->DecodeImage();
+
+    MacroDetectorImageReceivedPacket packet;
+    packet.id = ID_CZ_COMPLETE_APPLY_MACRO_DETECTOR_CAPTCHA;
+    GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.id), &packet);
+  }
+}
+
+// OFFSET: 0x007ED550
+// FUNCTION: fn_48895
+void UICaptchaPreviewWnd::DecodeImage() {
+  if (this->m_imageData && this->m_imageReceived) {
 #if defined(RODECOMP_PORT)
     uLongf length = CaravanCaptchaBufferSize(39600);
     Bytef* image = new (std::nothrow) Bytef[length];
@@ -55,33 +89,24 @@ void UICaptchaPreviewWnd::AddImageData(const void* data, int size) {
   }
 }
 
-// OFFSET: 0x007ED400
-// FUNCTION: fn_09809
-void UIMacroDetectorWnd::AddImageData(const void* data, int size) {
-  memcpy_s(this->m_imageData + this->m_imageReceived, 0x400, data, size);
-  this->m_imageReceived += size;
-
-  if (this->m_imageSize == this->m_imageReceived) {
-    if (this->m_imageData && this->m_imageReceived) {
+// OFFSET: 0x007ED5D0
+// FUNCTION: fn_48896
+void UIMacroDetectorWnd::DecodeImage() {
+  if (this->m_imageData && this->m_imageReceived) {
 #if defined(RODECOMP_PORT)
-      uLongf length = CaravanCaptchaBufferSize(39600);
-      Bytef* image = new (std::nothrow) Bytef[length];
+    uLongf length = CaravanCaptchaBufferSize(39600);
+    Bytef* image = new (std::nothrow) Bytef[length];
 #else
-      uLongf length = 39600;
-      Bytef* image = new (std::nothrow) Bytef[0x9AB0];
+    uLongf length = 39600;
+    Bytef* image = new (std::nothrow) Bytef[0x9AB0];
 #endif
-      uncompress(image, &length, this->m_imageData, this->m_imageReceived);
-      this->m_image->m_bitmap.DecodeBitmap(image, length, false);
-      if (image) {
-        delete[] image;
-      }
-      this->m_image->Invalidate();
-      this->Invalidate();
+    uncompress(image, &length, this->m_imageData, this->m_imageReceived);
+    this->m_image->m_bitmap.DecodeBitmap(image, length, false);
+    if (image) {
+      delete[] image;
     }
-
-    MacroDetectorImageReceivedPacket packet;
-    packet.id = ID_CZ_COMPLETE_APPLY_MACRO_DETECTOR_CAPTCHA;
-    GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.id), &packet);
+    this->m_image->Invalidate();
+    this->Invalidate();
   }
 }
 
@@ -120,9 +145,9 @@ void UIMacroDetectorWnd::OnCreate(int, int) {
   g_windowMgr.SetFocus(this->m_editCtrl);
 
   this->m_button = new UIBitmapButton();
-  this->m_button->SetBitmap("유저인터페이스\\btn_get.bmp", 0, 0);
-  this->m_button->SetBitmap("유저인터페이스\\btn_get_a.bmp", 1, 0);
-  this->m_button->SetBitmap("유저인터페이스\\btn_get_b.bmp", 2, 0);
+  this->m_button->SetBitmap("유저인터페이스\\btn_get.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_button->SetBitmap("유저인터페이스\\btn_get_a.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_button->SetBitmap("유저인터페이스\\btn_get_b.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_button->SetSize(this->m_button->BitmapWidth(), this->m_button->BitmapHeight());
   this->m_button->Move(253, 261);
   this->m_button->SetId(ID_SEND);

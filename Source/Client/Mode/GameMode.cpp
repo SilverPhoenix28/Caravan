@@ -1,35 +1,24 @@
-#include "Contents/Actors/ActorEnums.h"
-#include "Render/Projection/RenderProjection.h"
+#include "Contents/Actors/EffectActors.h"
 #include "Client/Mode/GameModeResultEnums.h"
-#include "Client/Mode/ModeDragState.h"
-#include "Contents/Ground/TerrainHeight.h"
-#if defined(RODECOMP_PORT)
-#include "features/CaravanHooks.h"
-#endif
 #include "Network/Packets/NoticeEnums.h"
 #include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/ReplayChunkTag.h"
-#include "Network/Packets/ActorNamePacket.h"
 #include "Network/Packets/UiOpenPacket.h"
 #include "Client/Mode/CGameMode.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Client/Mode/GameModeEnums.h"
-#include "Contents/Items/ItemId.h"
 #include "Contents/Items/ItemType.h"
 #include "Contents/Jobs/JobId.h"
 #include "Contents/Skills/SkillId.h"
-#include "Contents/Skills/SkillUnitId.h"
 #include "UI/GameSettings/TalkType.h"
 #include "Client/Mode/CLoginMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
+#include "Client/Replay/ReplayEvent.h"
 #include "Client/Input/InputCharset.h"
 #include "Client/Session/MemorialDungeonState.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/GameActor.h"
+#include "Client/Session/SessionOptionId.h"
 #include "Contents/Actors/Npc.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/Camera/Camera.h"
@@ -39,45 +28,32 @@
 #include "Contents/Effects/Core/EffectLists.h"
 #include "Contents/Effects/Skills/SkillEffects.h"
 #include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Ground/GroundGeometry.h"
 #include "Contents/Jobs/JobInheritance.h"
 #include "Contents/Guild/GuildInfo.h"
 #include "Contents/Guild/GuildMgr.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Actors/MousePointer.h"
-#include "Contents/Actors/RenderObject.h"
-#include "Contents/Items/ItemInfo.h"
 #include "Contents/Items/ItemDescriptionCopy.h"
 #include "Contents/Actors/PlayerNameDictionary.h"
 #include "Contents/Effects/Particles/Particle.h"
 #include "Contents/Skills/ClientSkills.h"
-#include "Contents/Skills/SkillInfo.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Contents/World/World.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
+#include "Network/Packets/ContactNpcPacket.h"
+#include "Network/Packets/InventoryTabPacket.h"
 #include "Network/Packets/PacketId.h"
+#include "Network/Packets/ProgressPacket.h"
 #include "Network/Packets/UseSkillPacket.h"
-#include "Render/Renderer.h"
-#include "Resource/World/TerrainResource.h"
-#include "Script/LuaScript.h"
 #include "UI/Text/UIBroadcastBalloon.h"
-#include "UI/Chat/UINewChatWnd.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "Contents/Actors/GrannyGameActor.h"
 #include "Utility/Text/FormatString.h"
 #include "Utility/Text/TextTokens.h"
 #include "Client/Application/Launcher.h"
 #include "UI/Navigation/NavigationLink.h"
 #include "Contents/Quest/RenewQuestMgr.h"
 #include "Contents/Party/AdventurerAgencyMgr.h"
-#include "Contents/Skills/AutomaticSkills.h"
 #include "UI/Shortcuts/UIShortCutWnd.h"
 #include "Contents/Map/MapInfoMgr.h"
-#include <timeapi.h>
-#include "File/File.h"
 #include "Client/Stove/StoveMgr.h"
 #include "Contents/Events/ShowRankingScheduler.h"
 #include "Render/Primitives/TextureQuad.h"
@@ -88,39 +64,24 @@
 #include "Contents/Messenger/WhisperBlockMgr.h"
 #include "Contents/Tables/ForbiddenWords.h"
 #include "Contents/Items/BarterMarketItemMgr.h"
-#include "Client/Input/Language.h"
-#include "UI/Chat/UIChatRoomMakeWnd.h"
 #include "UI/Gauges/UIPcGage.h"
-#include "Render/Projection/ScreenGeometry.h"
 #include "UI/Shop/UIMerchantShopMakeWnd.h"
 #include "UI/Items/UIRefiningWnd.h"
 #include "UI/Items/UIGradeEnchantWnd.h"
-#include "UI/Items/UISwapEquipmentWnd.h"
-#include "UI/Monster/UIMonsterInfoWnd.h"
 #include "Contents/Clan/ClanInfo.h"
 #include "Contents/Actors/ActorStateFlags.h"
 #include "Contents/Actors/MercenaryAI.h"
 #include "Contents/Items/SelectPackageItemMgr.h"
-#include "Contents/Jobs/JobNames.h"
 #include "Contents/Navigation/NavigationManager.h"
-#include "UI/Guild/UIGuildWnd.h"
-#include "Contents/CashEmotion/CashEmotionMgr.h"
+#include "Contents/CashEmotion/CashEmotionActions.h"
 #include "Contents/Tables/SimpleStringMgr.h"
-#include "File/ShortcutFilename.h"
 #include "UI/Dialogs/UICntWnd.h"
 #include "UI/Dialogs/UINormalMB.h"
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <fmt/core.h>
 #include <mbstring.h>
-#include <new>
 #include "Client/Application/ApplicationWindow.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "Network/TextEncoding.h"
-#include "Resource/MSGSTRINGID.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
 #include "UI/Chat/UIChatRoomWnd.h"
 #include "UI/Dialogs/UIChooseWnd.h"
@@ -128,6 +89,9 @@
 #include "UI/Navigation/UIMiniMapWnd.h"
 #include "UI/Replay/UIReplayControlWnd.h"
 #include "UI/Replay/UIReplayRECControlWnd.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
 
 extern "C" long long _Xtime_get_ticks();
 #pragma pack(push, 1)
@@ -157,7 +121,8 @@ struct GameModeReplayPacket {
 };
 
 struct GameModeReplayValueRecord {
-  /* 0000 */ std::uint32_t header;
+  /* 0000 */ std::uint16_t packetType;
+  /* 0002 */ std::uint16_t recordType;
   /* 0004 */ std::uint16_t length;
   /* 0006 */ int value;
 };
@@ -172,23 +137,6 @@ namespace {
     /* 004C */ int zeny;
   };
 }
-
-class ICashEmotionAction {
-public:
-  virtual ~ICashEmotionAction();
-  virtual bool Execute(int packId, int argument) = 0;
-  bool ExecuteNamed(const char* name);
-};
-
-class CCashEmotionAction_Play : public ICashEmotionAction {
-public:
-  CCashEmotionAction_Play();
-  ~CCashEmotionAction_Play() override;
-  bool Execute(int packId, int emotionId) override;
-protected:
-  /* 0004 */ int m_diceEmotion;
-  /* 0008 */ int m_yutEmotion;
-};
 
 #pragma pack(push, 1)
 struct PACKET_CZ_NPC_EXPANDED_BARTER_MARKET_PURCHASE_sub {
@@ -336,12 +284,6 @@ struct PACKET_CZ_CONFIG {
   /* 0006 */ std::uint32_t enable;
 };
 
-struct PACKET_CZ_CONTACTNPC {
-  /* 0000 */ std::int16_t packetType;
-  /* 0002 */ std::uint32_t npcId;
-  /* 0006 */ std::uint8_t type;
-};
-
 struct PACKET_CZ_CREATE_CHATROOM {
   /* 0000 */ std::int16_t packetType;
   /* 0002 */ std::uint16_t packetLength;
@@ -452,10 +394,11 @@ struct PACKET_CZ_INPUT_EDITDLG {
   /* 0006 */ std::uint32_t value;
 };
 
-struct PACKET_CZ_INVENTORY_TAB {
-  /* 0000 */ std::int16_t packetType;
-  /* 0002 */ std::uint16_t index;
-  /* 0004 */ std::uint8_t favorite;
+struct PACKET_CZ_INPUT_EDITDLGSTR {
+  /* 0000 */ std::uint16_t packetType;
+  /* 0002 */ std::uint16_t length;
+  /* 0004 */ std::uint32_t npcId;
+  /* 0008 */ char text[1];
 };
 
 struct PACKET_CZ_ITEM_CREATE_EX {
@@ -835,8 +778,8 @@ struct PACKET_CZ_REQ_MAKINGARROW {
 
 struct PACKET_CZ_REQ_MAKINGITEM {
   /* 0000 */ std::int16_t packetType;
-  /* 0002 */ std::uint32_t type;
-  /* 0006 */ std::uint16_t itemId;
+  /* 0002 */ std::uint16_t type;
+  /* 0004 */ std::uint32_t itemId;
 };
 
 struct PACKET_CZ_REQ_MOVE_GUILD_AGIT {
@@ -1103,7 +1046,6 @@ static_assert(sizeof(PACKET_CZ_CLOSE_DIALOG) == 6);
 static_assert(sizeof(PACKET_CZ_COMMAND_MER) == 5);
 static_assert(sizeof(PACKET_CZ_COMMAND_PET) == 3);
 static_assert(sizeof(PACKET_CZ_CONFIG) == 10);
-static_assert(sizeof(PACKET_CZ_CONTACTNPC) == 7);
 static_assert(sizeof(PACKET_CZ_CREATE_CHATROOM) == 15);
 static_assert(sizeof(PACKET_CZ_DELETE_FRIENDS) == 10);
 static_assert(sizeof(PACKET_CZ_DISCONNECT_CHARACTER) == 6);
@@ -1111,7 +1053,6 @@ static_assert(sizeof(PACKET_CZ_EQUIPWIN_MICROSCOPE) == 6);
 static_assert(sizeof(PACKET_CZ_GROUPINFO_CHANGE_V2) == 8);
 static_assert(sizeof(PACKET_CZ_GUILD_NOTICE) == 186);
 static_assert(sizeof(PACKET_CZ_INPUT_EDITDLG) == 10);
-static_assert(sizeof(PACKET_CZ_INVENTORY_TAB) == 5);
 static_assert(sizeof(PACKET_CZ_ITEM_CREATE_EX) == 102);
 static_assert(sizeof(PACKET_CZ_ITEM_PICKUP2) == 6);
 static_assert(sizeof(PACKET_CZ_JOIN_BABY) == 14);
@@ -1236,8 +1177,8 @@ struct AssistantBuyingPacket {
   /* 0004 */ std::int32_t limitZeny;
   /* 0008 */ std::int32_t reserved;
   /* 000C */ char title[80];
-  /* 005C */ std::int16_t row;
-  /* 005E */ std::int16_t column;
+  /* 005C */ std::int16_t column;
+  /* 005E */ std::int16_t row;
   /* 0060 */ BuyingStoreEntry entries[195];
 };
 
@@ -1245,8 +1186,8 @@ struct AssistantVendingPacket {
   /* 0000 */ std::uint16_t packetId;
   /* 0002 */ std::int16_t length;
   /* 0004 */ char title[80];
-  /* 0054 */ std::int16_t row;
-  /* 0056 */ std::int16_t column;
+  /* 0054 */ std::int16_t column;
+  /* 0056 */ std::int16_t row;
   /* 0058 */ OpenStoreEntry entries[245];
 };
 #pragma pack(pop)
@@ -1284,16 +1225,6 @@ bool CGameMode::IsOverWeight(bool notify) {
   }
 
   return false;
-}
-
-// OFFSET: 0x00CCFCF0
-// FUNCTION: fn_21247
-__declspec(noinline) void CGameMode::CompleteGuildMemberStatusLookup(std::uint32_t id, const std::string& text) {
-  auto it = this->guildMemberStatusCache.find(id);
-  if (it != this->guildMemberStatusCache.end()) {
-    this->SendMsg(MM_GUILD_MEMBER_STATUS_CHANGE, reinterpret_cast<std::intptr_t>(text.c_str()), it->second, 0, 0);
-    this->guildMemberStatusCache.erase(it);
-  }
 }
 
 // OFFSET: 0x00CD52F0
@@ -1349,6 +1280,13 @@ int CGameMode::TerrainWidth() const {
   return this->scene->terrain->width;
 }
 
+// OFFSET: 0x00CD5510
+// FUNCTION: fn_21282
+void CGameMode::PlayerCell(int* column, int* row) const {
+  const auto* player = static_cast<const CRenderObject*>(this->scene->player);
+  this->WorldCell(player->placement.position.x, player->placement.position.z, *column, *row);
+}
+
 // OFFSET: 0x00CD5550
 // FUNCTION: fn_21283
 std::string CGameMode::LocationText() {
@@ -1366,6 +1304,12 @@ std::string CGameMode::LocationText() {
   std::sprintf(text, "Location: %s ( %d , %d )", name.c_str(), column, row);
   std::string result(text);
   return result;
+}
+
+// OFFSET: 0x00CD5780
+// FUNCTION: fn_49020
+bool CGameMode::HasPetFriendlyNoticeId(std::uint32_t id) {
+  return this->petFriendlyNoticeIds.end() != this->petFriendlyNoticeIds.find(id);
 }
 
 // OFFSET: 0x00CD5800
@@ -1407,14 +1351,6 @@ bool CGameMode::HasResurrectionItem() {
   return item.itemIndex > 0 && item.quantity > 0;
 }
 
-// OFFSET: 0x00CD5CD0
-// FUNCTION: fn_21287
-void CGameMode::SendMousePointerState(int value) {
-  if (this->mousePointer) {
-    this->mousePointer->SendMsg(nullptr, AM_HIDEMOUSE, value, 0, 0, 0, 0, 0);
-  }
-}
-
 // OFFSET: 0x00CECE00
 // FUNCTION: fn_21360
 void CGameMode::ClearGroundAlphaCheck() {
@@ -1430,15 +1366,16 @@ void CGameMode::SetDragIds(int source, int id) {
   }
 }
 
-// OFFSET: 0x00CED190
-// FUNCTION: fn_21363
-__declspec(noinline) void CGameMode::UpdatePetFriendlyNoticeIds(std::uint32_t id, bool add) {
+// INLINED
+template <int Site>
+static inline void UpdateNoticeIds(std::unordered_set<std::uint32_t>& ids, const std::uint32_t& id, bool add) {
   if (add == true) {
-    this->petFriendlyNoticeIds.insert(id);
+    ids.insert(id);
   } else {
-    this->petFriendlyNoticeIds.erase(id);
+    ids.erase(id);
   }
 }
+
 
 // OFFSET: 0x00CF0070
 // FUNCTION: fn_21410
@@ -1468,9 +1405,8 @@ MinimapMarker* CGameMode::FindMinimapMarker(std::uint32_t key) {
 // OFFSET: 0x00CF05E0
 // FUNCTION: fn_21415
 std::string CGameMode::GetMapResource(unsigned int index) {
-  const MapResourceList& resources = this->mapResources;
-  if (resources.first != resources.last && index <= static_cast<unsigned int>(resources.last - resources.first)) {
-    return resources.first[index];
+  if (this->mapResources.first != this->mapResources.last && index <= static_cast<unsigned int>(this->mapResources.last - this->mapResources.first)) {
+    return this->mapResources.first[index];
   }
 
   return "";
@@ -1517,7 +1453,7 @@ std::string CGameMode::GetActiveSkillEffectTimeText(int skillId, int* activeSkil
 
     int remainingSeconds;
     if (g_replayAnimationScaling != 0) {
-      const int remainingMilliseconds = static_cast<int>(expiration) - static_cast<int>(Replay::Instance().elapsed);
+      const int remainingMilliseconds = static_cast<int>(expiration) - Replay::Instance().elapsed;
       if (remainingMilliseconds < 1000) {
         remainingSeconds = 0;
       } else {
@@ -1535,8 +1471,7 @@ std::string CGameMode::GetActiveSkillEffectTimeText(int skillId, int* activeSkil
     }
 
     const int remainder = remainingSeconds - hours * 3600;
-    const auto divide = [&remainder](int divisor) { return std::pair<int, int>(remainder / divisor, remainder % divisor); };
-    const auto [minutes, seconds] = divide(60);
+    const auto [minutes, seconds] = std::div(remainder, 60);
     if (minutes != 0) {
       std::sprintf(buffer, " %d %s", minutes, LookupMessage(MSI_MINUTE));
       output = output + buffer;
@@ -1566,12 +1501,6 @@ bool CGameMode::IsActiveSkillEffectId(std::uint32_t id) {
   }
 
   return false;
-}
-
-// OFFSET: 0x00D07720
-// FUNCTION: fn_21582
-int CGameMode::IsExcludedSkillEffectId(std::uint32_t id) {
-  return id == 0x28 || id == 0x2A;
 }
 
 // OFFSET: 0x00D07740
@@ -1621,80 +1550,47 @@ void CGameMode::RecordChatRoomSettings() {
 
   std::memcpy(record.buffer, this->chatRoom.title.data(), header.firstLength);
   std::memcpy(record.buffer + header.firstLength, this->chatRoom.password.data(), header.secondLength);
-  Replay::Instance().Record(header.length, &record, 0x2A, 0);
+  Replay::Instance().Record(header.length, &record, REPLAY_PACKET_TIME_CURRENT, 0);
 }
 
-#pragma pack(push, 1)
-struct GameModeChunkHeader {
-  // INLINED
-  GameModeChunkHeader() {
-    this->Clear();
-  }
-
-  // INLINED
-  ~GameModeChunkHeader() {
-    this->Clear();
-  }
-
-  // INLINED
-  void Clear() {
-    this->type = 0;
-    this->size = 0;
-  }
-
-  /* 0000 */ std::int16_t type;
-  /* 0002 */ std::uint32_t size;
-};
-#pragma pack(pop)
-
-static_assert(sizeof(GameModeChunkHeader) == 6);
 // INLINED
-__forceinline std::vector<unsigned char> MakeEmptyChunk(std::int16_t type) {
-  std::vector<unsigned char> chunk(sizeof(GameModeChunkHeader), 0);
-  auto* header = reinterpret_cast<GameModeChunkHeader*>(chunk.data());
-  header->type = type;
-  header->size = 0;
+template <int Site>
+inline std::vector<unsigned char> MakeEmptyChunk(std::int16_t type) {
+  std::vector<unsigned char> chunk(sizeof(ReplayTaggedRecordHeader), 0);
+  auto* header = reinterpret_cast<ReplayTaggedRecordHeader*>(chunk.data());
+  header->id = type;
+  header->bytes = 0;
   return chunk;
 }
 
 // INLINED
-template <class Record>
-__forceinline std::vector<unsigned char> MakeRecordChunk(std::int16_t type, Record value) {
-  std::vector<unsigned char> chunk(sizeof(GameModeChunkHeader) + sizeof(Record));
-  auto* header = reinterpret_cast<GameModeChunkHeader*>(chunk.data());
-  header->type = type;
-  header->size = sizeof(Record);
-  *reinterpret_cast<Record*>(chunk.data() + sizeof(GameModeChunkHeader)) = value;
+template <int Site, class Record>
+inline std::vector<unsigned char> MakeFilledRecordChunk(std::int16_t type, const Record& value) {
+  std::vector<unsigned char> chunk(sizeof(ReplayTaggedRecordHeader) + sizeof(Record), 0);
+  auto* header = reinterpret_cast<ReplayTaggedRecordHeader*>(chunk.data());
+  header->id = type;
+  header->bytes = sizeof(Record);
+  *reinterpret_cast<Record*>(chunk.data() + sizeof(ReplayTaggedRecordHeader)) = value;
   return chunk;
 }
 
 // INLINED
-template <class Record>
-__forceinline std::vector<unsigned char> MakeFilledRecordChunk(std::int16_t type, const Record& value) {
-  std::vector<unsigned char> chunk(sizeof(GameModeChunkHeader) + sizeof(Record), 0);
-  auto* header = reinterpret_cast<GameModeChunkHeader*>(chunk.data());
-  header->type = type;
-  header->size = sizeof(Record);
-  *reinterpret_cast<Record*>(chunk.data() + sizeof(GameModeChunkHeader)) = value;
-  return chunk;
-}
-
-// INLINED
-template <class Element>
-__forceinline std::vector<unsigned char> MakeDataChunk(std::int16_t type, const std::vector<Element>& payload) {
-  std::vector<unsigned char> chunk(payload.size() + sizeof(GameModeChunkHeader), 0);
-  auto* header = reinterpret_cast<GameModeChunkHeader*>(chunk.data());
-  header->type = type;
-  header->size = payload.size();
+template <int Site, class Element>
+inline std::vector<unsigned char> MakeDataChunk(std::int16_t type, const std::vector<Element>& payload) {
+  std::vector<unsigned char> chunk(payload.size() + sizeof(ReplayTaggedRecordHeader), 0);
+  auto* header = reinterpret_cast<ReplayTaggedRecordHeader*>(chunk.data());
+  header->id = type;
+  header->bytes = payload.size();
   if (payload.size() != 0) {
     const Element* source = payload.data();
-    std::memcpy(chunk.data() + sizeof(GameModeChunkHeader), source, payload.size());
+    std::memcpy(chunk.data() + sizeof(ReplayTaggedRecordHeader), source, payload.size());
   }
   return chunk;
 }
 
 // INLINED
-__forceinline void AppendChunk(std::vector<unsigned char>& data, const std::vector<unsigned char>& chunk) {
+template <int Site>
+inline void AppendChunk(std::vector<unsigned char>& data, const std::vector<unsigned char>& chunk) {
   data.insert(data.end(), chunk.begin(), chunk.end());
 }
 
@@ -1705,37 +1601,37 @@ unsigned CGameMode::ReadReplayGroundSkills(const std::vector<unsigned char>& dat
     return 0xFFFFFFFFu;
   }
 
-  GameModeChunkHeader header;
+  ReplayTaggedRecordHeader header;
   header.Clear();
-  header = *reinterpret_cast<const GameModeChunkHeader*>(data.data());
+  header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(data.data());
   unsigned offset = 6;
-  if (REPLAY_CHUNK_GROUND_SKILLS_BEGIN != header.type) {
+  if (REPLAY_CHUNK_GROUND_SKILLS_BEGIN != header.id) {
     offset = 0xFFFFFFFFu;
   } else {
     while (data.size() > offset) {
       header.Clear();
-      header = *reinterpret_cast<const GameModeChunkHeader*>(data.data() + offset);
+      header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(data.data() + offset);
       offset += 6;
 
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_GROUND_SKILLS_ENTRY: {
         std::vector<unsigned char> record(0x10, 0);
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->Zc_Skill_Entry(record.data());
         break;
       }
       case REPLAY_CHUNK_GROUND_SKILLS_ENTRY2: {
         std::vector<unsigned char> record(0x61, 0);
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->Zc_Skill_Entry2(record.data());
         break;
       }
       case REPLAY_CHUNK_GROUND_SKILLS_END:
         return offset;
       default:
-        offset += header.size;
+        offset += header.bytes;
         break;
       }
     }
@@ -1788,11 +1684,57 @@ bool CGameMode::ShowRestrictedNotice(int grade) {
 }
 
 int ConfirmGameModeAction96();
+
 // INLINED
-static __forceinline void PushChatNotice(const char* text, int color, int type) {
+template <int Site>
+static inline void PushChatNotice(const char* text, int color, int type) {
   g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), color, type, 0, 0);
 }
-
+// INLINED
+template <int Site>
+static inline char* CopyText(char* destination, const char* source) {
+  return std::strcpy(destination, source);
+}
+// INLINED
+template <int Site>
+static inline void ExtendByte(char* buffer, const char* source) {
+  std::memcpy(buffer, source, 0x16A);
+  const int length = static_cast<int>(std::strlen(buffer));
+  if (length + 1 < 0x16A) {
+    buffer[length + 1] = buffer[length];
+    buffer[length] = buffer[length - 1];
+  }
+}
+// INLINED
+template <int Site>
+static inline void ShortenByte(char* buffer, const char* source) {
+  std::memcpy(buffer, source, 0x16A);
+  const int length = static_cast<int>(std::strlen(buffer));
+  if (length + 1 < 0x16A) {
+    buffer[length - 1] = buffer[length];
+    buffer[length] = buffer[length + 1];
+  }
+}
+// INLINED
+template <int Site>
+static inline void ShortenPair(char* buffer, const char* source) {
+  std::memcpy(buffer, source, 0x16A);
+  const int length = static_cast<int>(std::strlen(buffer));
+  if (length + 1 < 0x16A) {
+    buffer[length - 2] = buffer[length];
+    buffer[length - 1] = buffer[length + 1];
+  }
+}
+// INLINED
+template <int Site>
+static inline void CopyCharsetPrefix(char* destination) {
+  std::strcpy(destination, g_serverLanguage->Prefix(false));
+}
+// INLINED
+template <int Site>
+static inline void CopySkillName(char* destination, int skill) {
+  std::strcpy(destination, CSkillInfo::DisplayName(skill));
+}
 // OFFSET: 0x00CF10B0
 // FUNCTION: fn_45487
 std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
@@ -1801,7 +1743,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
   switch (event) {
   case MM_QUAKE: {
     if (!g_serviceOptions.Get(TT_QUAKE_ON_OFF)) {
-      return 0;
+      break;
     }
     if (argument1 == CAMERA_SHAKE_SHORT) {
       this->camera->Start(1, CAMERA_SHAKE_SHORT, 1.0f, 0.24f, 0.2f);
@@ -1810,11 +1752,13 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     } else {
       this->camera->Start(1, CAMERA_SHAKE_DEFAULT, 1.0f, 0.24f, 0.2f);
     }
-    return 0;
+    break;
   }
   case MM_SETQUAKEINFO:
-      this->camera->SetAmplitudes(*reinterpret_cast<const float*>(argument1), *reinterpret_cast<const float*>(argument2), *reinterpret_cast<const float*>(argument3));
-    return 0;
+    this->camera->SetAmplitudes(
+      *reinterpret_cast<const float*>(argument1), *reinterpret_cast<const float*>(argument2), *reinterpret_cast<const float*>(argument3)
+    );
+    break;
   case MM_SHOW_IMAGE: {
     const std::string text(reinterpret_cast<const char*>(argument1));
     this->miniMapIllustration.id = argument2;
@@ -1827,7 +1771,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       this->miniMapIllustration.text.append(".bmp", 4);
     }
     this->UpdateMiniMapTooltip();
-    return 0;
+    break;
   }
   case MM_GET_SKILL_USE_LEVEL:
     return this->skillUseLevel;
@@ -1846,7 +1790,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         }
       }
     }
-    return 0;
+    break;
   }
   case MM_USESKILL_LEVEL_PLUS: {
     if (CSkillInfo::UsesLevel(this->skillId)) {
@@ -1861,7 +1805,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         }
       }
     }
-    return 0;
+    break;
   }
   case MM_MAKE_SKILL_USED_MSG: {
     int allowed = 1;
@@ -1890,98 +1834,102 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       allowed = 1;
     }
     if (actor == nullptr || !allowed) {
-      return 0;
+      break;
     }
     char text[64];
     char skillName[64];
+    const bool callPartner = argument1 == WE_CALLPARTNER;
     if (argument1 == WE_MALE || argument1 == WE_FEMALE) {
       const std::string actorName = g_modeMgr.GetGameMode()->ActorName(argument3);
-      std::strcpy(text, actorName.c_str());
-      std::strcpy(skillName, CSkillInfo::DisplayName(argument1));
+      CopyText<1>(text, actorName.c_str());
+      CopySkillName<1>(skillName, argument1);
       if (g_serviceType == ServiceKorea) {
         std::strcat(skillName, " \xA2\xBD");
       }
       std::strcat(text, " !!  ");
       std::strcat(text, LookupMessage(MSI_LOVE_SKILL));
-      const std::intptr_t address = reinterpret_cast<std::intptr_t>(text);
-      actor->SendMsg(nullptr, AM_CHAT, address, 0, 0, 0, 0, 0);
-      return 0;
-    } else if (argument1 == WE_CALLPARTNER) {
+      actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<std::intptr_t>(text), 0, 0, 0, 0, 0);
+      break;
+    } else if (callPartner) {
       wsprintfA(text, "%s", this->coupleName);
-      std::strcpy(skillName, CSkillInfo::DisplayName(argument1));
+      CopySkillName<2>(skillName, argument1);
       if (g_serviceType == ServiceKorea) {
         std::strcat(skillName, " \xA2\xBD");
       }
       std::strcat(text, " !!  ");
       std::strcat(text, skillName);
-      const std::intptr_t address = reinterpret_cast<std::intptr_t>(text);
-      actor->SendMsg(nullptr, AM_CHAT, address, 0, 0, 0, 0, 0);
+      actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<std::intptr_t>(text), 0, 0, 0, 0, 0);
       break;
     }
     if (argument1 == DC_SCREAM || argument1 == BA_FROSTJOKER || argument1 == ITEM_ENCHANTARMS ||
         (g_session.IsMonsterActor(actor) == 1 && actor->render.visible == 0)) {
-      return 0;
+      break;
     }
     std::strcpy(skillName, CSkillInfo::DisplayName(argument1));
     std::strcat(skillName, " !!");
-    const std::intptr_t address = reinterpret_cast<std::intptr_t>(skillName);
-    actor->SendMsg(nullptr, AM_CHAT, address, 0, 0, 0, 0, 0);
-    return 0;
+    actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<std::intptr_t>(skillName), 0, 0, 0, 0, 0);
+    break;
   }
   case MM_TOGGLE_PLAYERGAGE: {
-    if (this->itemWindow != nullptr) {
-      g_windowMgr.Schedule(this->itemWindow);
-      this->itemWindow = nullptr;
+    if (this->playerGaugeWindow != nullptr) {
+      g_windowMgr.Schedule(this->playerGaugeWindow);
+      this->playerGaugeWindow = nullptr;
     } else {
-      this->itemWindow = new UIPlayerGage;
-      this->itemWindow->SetFirstValues([] { return static_cast<std::int64_t>(g_session.hp); }, [] { return static_cast<std::int64_t>(g_session.maxHp); });
-      this->itemWindow->SetSecondValues([] { return static_cast<std::int64_t>(g_session.m_sp); }, [] { return static_cast<std::int64_t>(g_session.m_maxSp); });
+      this->playerGaugeWindow = new UIPlayerGage;
+      this->playerGaugeWindow->SetFirstValues(
+        [] { return static_cast<std::int64_t>(g_session.hp); }, [] { return static_cast<std::int64_t>(g_session.maxHp); }
+      );
+      this->playerGaugeWindow->SetSecondValues(
+        [] { return static_cast<std::int64_t>(g_session.m_sp); }, [] { return static_cast<std::int64_t>(g_session.m_maxSp); }
+      );
 #if defined(RODECOMP_PORT)
       if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true) {
 #else
       if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true) {
 #endif
-        this->itemWindow->SetFourthValues(
+        this->playerGaugeWindow->SetFourthValues(
           [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE8)); }, [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE9)); }
         );
-        this->itemWindow->SetSize(60, 13);
+        this->playerGaugeWindow->SetSize(60, 13);
         CGameActor* player = this->scene->player;
         const int y = static_cast<int>(static_cast<float>(ScaleByScreenHeight(12)) * player->render.distanceScale + static_cast<float>(player->render.screenY));
-        this->itemWindow->Move(player->render.screenX - 30, y);
-        g_windowMgr.AddRenderedFront(this->itemWindow);
+        this->playerGaugeWindow->Move(player->render.screenX - 30, y);
+        g_windowMgr.AddRenderedFront(this->playerGaugeWindow);
       } else {
-        this->itemWindow->SetFourthValues(nullptr, nullptr);
-        this->itemWindow->SetSize(60, 9);
+        this->playerGaugeWindow->SetFourthValues(nullptr, nullptr);
+        this->playerGaugeWindow->SetSize(60, 9);
         CGameActor* player = this->scene->player;
         const int y = static_cast<int>(static_cast<float>(ScaleByScreenHeight(12)) * player->render.distanceScale + static_cast<float>(player->render.screenY));
-        this->itemWindow->Move(player->render.screenX - 30, y);
-        g_windowMgr.AddRenderedFront(this->itemWindow);
+        this->playerGaugeWindow->Move(player->render.screenX - 30, y);
+        g_windowMgr.AddRenderedFront(this->playerGaugeWindow);
       }
     }
-    return 0;
+    break;
   }
   case MM_REFRESH_PLAYERGAGE: {
-    if (this->itemWindow == nullptr)
-      return 0;
-    this->itemWindow->SetFirstValues([] { return static_cast<std::int64_t>(g_session.hp); }, [] { return static_cast<std::int64_t>(g_session.maxHp); });
-    this->itemWindow->SetSecondValues([] { return static_cast<std::int64_t>(g_session.m_sp); }, [] { return static_cast<std::int64_t>(g_session.m_maxSp); });
+    if (this->playerGaugeWindow == nullptr)
+      break;
+    this->playerGaugeWindow->SetFirstValues([] { return static_cast<std::int64_t>(g_session.hp); }, [] { return static_cast<std::int64_t>(g_session.maxHp); });
+    this->playerGaugeWindow->SetSecondValues(
+      [] { return static_cast<std::int64_t>(g_session.m_sp); }, [] { return static_cast<std::int64_t>(g_session.m_maxSp); }
+    );
 #if defined(RODECOMP_PORT)
     if (CaravanApBar(g_session.IsTreeGroupThree(g_session.GetDisplayJob())) == true) {
 #else
     if (g_session.IsTreeGroupThree(g_session.GetDisplayJob()) == true) {
 #endif
-      this->itemWindow->SetFourthValues(
+      this->playerGaugeWindow->SetFourthValues(
         [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE8)); }, [] { return static_cast<std::int64_t>(g_session.GetTraitStat(0xE9)); }
       );
-      this->itemWindow->Resize(60, 13);
+      this->playerGaugeWindow->Resize(60, 13);
     } else {
-      this->itemWindow->SetFourthValues(nullptr, nullptr);
-      this->itemWindow->Resize(60, 9);
+      this->playerGaugeWindow->SetFourthValues(nullptr, nullptr);
+      this->playerGaugeWindow->Resize(60, 9);
     }
     CPlayer* player = this->scene->player;
     const int y = static_cast<int>(static_cast<float>(ScaleByScreenHeight(12)) * player->render.distanceScale + static_cast<float>(player->render.screenY));
-    this->itemWindow->Move(player->render.screenX - 30, y);
-    return 0;
+    this->playerGaugeWindow->Move(player->render.screenX - 30, y);
+    break;
   }
   case MM_REQ_SELL: {
     const int count = g_session.GetNumStorageItems();
@@ -2006,13 +1954,13 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     g_windowMgr.CloseWindow(WID_CHOOSESELLBUYWND);
     g_windowMgr.CloseWindow(WID_ITEMSHOPWND);
     g_windowMgr.CloseWindow(WID_ITEMSELLWND);
-    return 0;
+    break;
   }
   case MM_ITEMLISTWIN_RES: {
     const int count = g_session.GetNumStorageItems();
     const std::uint32_t length = 12U + static_cast<std::uint32_t>(count) * 4U;
     if (length > 0x800) {
-      return 0;
+      break;
     }
     unsigned char packet[0x800];
     const std::uint16_t packetLength = static_cast<std::uint16_t>(length);
@@ -2023,6 +1971,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     std::memcpy(packet + 8, &flag, sizeof(flag));
     for (int index = 0; index < count; ++index) {
       const ITEM_INFO item = g_session.GetStorageItemInfoBySequence(index);
+      std::int16_t entry[2];
       entry[0] = static_cast<std::int16_t>(item.itemIndex);
       entry[1] = static_cast<std::int16_t>(item.quantity);
       std::memcpy(packet + 12 + index * 4, entry, sizeof(entry));
@@ -2043,7 +1992,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     const int count = g_session.GetNumPurchaseItems();
     const std::uint32_t length = 4U + static_cast<std::uint32_t>(count) * 6U;
     if (length > 0x800) {
-      return 0;
+      break;
     }
     unsigned char packet[0x800];
     header[1] = static_cast<std::uint16_t>(length);
@@ -2063,12 +2012,12 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     g_windowMgr.CloseWindow(WID_CHOOSESELLBUYWND);
     g_windowMgr.CloseWindow(WID_ITEMSHOPWND);
     g_windowMgr.CloseWindow(WID_ITEMPURCHASEWND);
-    return 0;
+    break;
   }
   case MM_NPC_TRADE_QUIT: {
     const std::uint16_t packet[1] = {ID_CZ_NPC_TRADE_QUIT};
     GetRagConnection().Send(2, packet);
-    return 0;
+    break;
   }
   case MM_RELEASE_QUEST:
     this->isOnQuest = 0;
@@ -2100,7 +2049,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     g_windowMgr.CloseWindow(WID_EXPANDEDBARTERMARKETWND);
     g_windowMgr.CloseWindow(WID_EXPANDEDBARTERITEMPURCHASEWND);
     this->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<std::intptr_t>(""), ILLUSTRATION_CLEAR, 0, 0);
-    return 0;
+    break;
   case MM_RELEASE_QUEST_SH:
     this->isOnQuest = 0;
     g_windowMgr.CloseWindow(WID_MERCHANTITEMSHOPWND);
@@ -2109,43 +2058,43 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     g_windowMgr.CloseWindow(WID_MERCHANTITEMSHOPWND_MODE_1);
     g_windowMgr.CloseWindow(WID_MERCHANTITEMPURCHASEWND_MODE_1);
     g_windowMgr.CloseWindow(WID_MERCHANTMIRRORITEMWND_MODE_2);
-    return 0;
+    break;
   case MM_ACK_SELL: {
     const PACKET_CZ_ACK_SELECT_DEALTYPE packet{ID_CZ_ACK_SELECT_DEALTYPE, static_cast<std::uint32_t>(argument1), 1};
     if (this->isPlayerDead == 0) {
       GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
     }
-    return 0;
+    break;
   }
   case MM_ACK_BUY: {
     const PACKET_CZ_ACK_SELECT_DEALTYPE packet{ID_CZ_ACK_SELECT_DEALTYPE, static_cast<std::uint32_t>(argument1), 0};
     if (this->isPlayerDead == 0) {
       GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
     }
-    return 0;
+    break;
   }
   case MM_PLAYER_EMOTION_END:
     this->isEmotionRequested = 0;
-    return 0;
+    break;
   case MM_NPC_MARKET_PURCHASE_V2: {
     unsigned char packet[0x800]{};
     const int count = g_session.GetNumPurchaseItems();
     const std::uint32_t length = static_cast<std::uint32_t>(count) * 10U + 4U;
     if (length > sizeof(packet)) {
-      return 0;
+      break;
     }
     const std::uint16_t packetLength = static_cast<std::uint16_t>(length);
     const std::uint16_t header[2]{ID_CZ_NPC_MARKETGEAR_PURCHASE, packetLength};
     std::memcpy(packet, header, sizeof(header));
+    for (int index = 0; index < count; ++index) {
+      const ITEM_INFO item = g_session.GetPurchaseItemInfoBySequence(index);
+      PACKET_CZ_NPC_MARKETGEAR_PURCHASE_sub entry;
+      entry.amount = item.quantity;
+      entry.itemId = std::atoi(item.itemId.c_str());
+      entry.identity = static_cast<std::uint16_t>(item.itemIndex);
+      std::memcpy(packet + 4 + index * sizeof(entry), &entry, sizeof(entry));
+    }
     if (count > 0) {
-      for (int index = 0; index < count; ++index) {
-        const ITEM_INFO item = g_session.GetPurchaseItemInfoBySequence(index);
-        PACKET_CZ_NPC_MARKETGEAR_PURCHASE_sub entry;
-        entry.amount = item.quantity;
-        entry.itemId = std::atoi(item.itemId.c_str());
-        entry.identity = static_cast<std::uint16_t>(item.itemIndex);
-        std::memcpy(packet + 4 + index * sizeof(entry), &entry, sizeof(entry));
-      }
       if (this->isPlayerDead == 0) {
         GetRagConnection().Send(static_cast<std::int16_t>(packetLength), packet);
       }
@@ -2161,14 +2110,14 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     }
     g_session.ClearTradeItems();
     g_windowMgr.CloseWindow(WID_PARAITEMSHOPWND);
-    return 0;
+    break;
   }
   case MM_NPC_MARKET_PURCHASE: {
     unsigned char packet[2048]{};
     const int count = g_session.GetNumPurchaseItems();
     const std::uint32_t length = 4U + static_cast<std::uint32_t>(count) * 8U;
     if (length > sizeof(packet)) {
-      return 0;
+      break;
     }
     header[0] = ID_CZ_NPC_MARKET_PURCHASE;
     header[1] = static_cast<std::uint16_t>(length);
@@ -2192,19 +2141,19 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     }
     g_session.ClearTradeItems();
     g_windowMgr.CloseWindow(WID_PARAITEMSHOPWND);
-    return 0;
+    break;
   }
   case MM_NPC_MARKET_CLOSE: {
     const std::uint16_t packet[1] = {ID_CZ_NPC_MARKET_CLOSE};
     GetRagConnection().Send(2, packet);
-    return 0;
+    break;
   }
   case MM_NPC_BARTER_MARKET_PURCHASE: {
     unsigned char packet[0x800]{};
     const int count = g_barterMarketItemMgr->GetAllItemCount();
     const std::uint32_t size = 4U + static_cast<std::uint32_t>(count) * 14U;
     if (size > sizeof(packet)) {
-      return 0;
+      break;
     }
     const std::uint16_t header[2] = {ID_CZ_NPC_BARTER_MARKET_PURCHASE, static_cast<std::uint16_t>(size)};
     memcpy_s(packet, sizeof(packet), header, sizeof(header));
@@ -2222,19 +2171,19 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     if (count > 0 && this->isPlayerDead == 0) {
       GetRagConnection().Send(static_cast<std::int16_t>(header[1]), packet);
     }
-    return 0;
+    break;
   }
   case MM_NPC_BARTER_MARKET_CLOSE: {
     const std::uint16_t packet[1] = {ID_CZ_NPC_BARTER_MARKET_CLOSE};
     GetRagConnection().Send(2, packet);
-    return 0;
+    break;
   }
   case MM_NPC_EXPANDED_BARTER_MARKET_PURCHASE: {
     unsigned char packet[0x800] = {};
     const int count = g_expandedBarterMarketItemMgr->GetEntryCount();
     const std::uint32_t length = static_cast<std::uint32_t>(count) * 12U + 4U;
     if (length > sizeof(packet)) {
-      return 0;
+      break;
     }
     const std::uint16_t header[2] = {ID_CZ_NPC_EXPANDED_BARTER_MARKET_PURCHASE, static_cast<std::uint16_t>(length)};
     memcpy_s(packet, sizeof(packet), header, sizeof(header));
@@ -2251,12 +2200,12 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     if (count > 0 && this->isPlayerDead == 0) {
       GetRagConnection().Send(static_cast<std::int16_t>(header[1]), packet);
     }
-    return 0;
+    break;
   }
   case MM_NPC_EXPANDED_BARTER_MARKET_CLOSE: {
     const std::uint16_t packet[1] = {ID_CZ_NPC_EXPANDED_BARTER_MARKET_CLOSE};
     GetRagConnection().Send(2, packet);
-    return 0;
+    break;
   }
   case MM_REFRESH_MUSIC:
     if (g_serviceOptions.Get(TT_MUSIC_ON_OFF) != 0) {
@@ -2267,14 +2216,14 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       g_soundMgr->secondaryEnabled = 0;
       g_soundMgr->StopStreams();
     }
-    return 0;
+    break;
   case MM_REQ_NUM_USER: {
     if (g_serviceType == ServiceChina || g_serviceType == ServiceMalaysia || g_serviceType == ServiceSingapore) {
-      return 0;
+      break;
     }
     const PACKET_CZ_REQ_USER_COUNT packet{ID_CZ_REQ_USER_COUNT};
     GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
-    return 0;
+    break;
   }
   case MM_HOMUN_WAIT: {
     CGameActor* actor = this->scene->GetGameActorByAID(g_session.m_homunAid);
@@ -2283,17 +2232,17 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       message.type = FOLLOW_CMD;
       actor->SetMsg2AI(&message, 0);
     }
-    return 0;
+    break;
   }
   case MM_REQ_RANKING: {
     const PACKET_CZ_REQ_RANKING packet{ID_CZ_REQ_RANKING, static_cast<std::uint16_t>(argument1)};
     GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
-    return 0;
+    break;
   }
   case MM_REQ_EMOTION: {
     auto& tick = this->emotionRequestTick;
     if (this->isEmotionRequested || timeGetTime() <= tick + 2500U) {
-      return 0;
+      break;
     }
     bool usable;
     if (g_session.IsDoramJob(g_session.GetDisplayJob())) {
@@ -2303,27 +2252,28 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       const CSkillInfo* skill = g_session.m_skillBundle.Find(1);
       usable = skill != nullptr && skill->level > 1;
     }
-    if (!usable) {
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_USE_FAIL_SKILL_LEVEL")), 0xFF, 0, 0, 0);
-      return 0;
+    if (usable) {
+      if (g_cashEmotionMgr->BasePackId() != argument2 && g_cashEmotionMgr->IsOwnedPack(argument2) != true) {
+        g_windowMgr.SendNotice(
+          UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_EXPANTION_USE_FAIL_UNPURCHASED")), 0xFF, 0, 0, 0
+        );
+      } else if (g_cashEmotionMgr->GetEmotionData(argument2, argument1)) {
+        const PACKET_CZ_REQ_EMOTION_EXPANSION packet{ID_CZ_REQ_EMOTION_EXPANSION, static_cast<std::uint16_t>(argument2), static_cast<std::uint16_t>(argument1)};
+        tick = timeGetTime();
+        this->isEmotionRequested = 1;
+        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+      }
+    } else {
+      g_windowMgr.SendNotice(
+        UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_USE_FAIL_SKILL_LEVEL")), 0xFF, 0, 0, 0
+      );
     }
-    if (g_cashEmotionMgr->BasePackId() != argument2 && g_cashEmotionMgr->IsOwnedPack(argument2) != true) {
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(g_simpleStringMgr->GetString("EMSG_EMOTION_EXPANTION_USE_FAIL_UNPURCHASED")), 0xFF, 0, 0, 0);
-      return 0;
-    }
-    if (!g_cashEmotionMgr->GetEmotionData(argument2, argument1)) {
-      return 0;
-    }
-    const PACKET_CZ_REQ_EMOTION_EXPANSION packet{ID_CZ_REQ_EMOTION_EXPANSION, static_cast<std::uint16_t>(argument2), static_cast<std::uint16_t>(argument1)};
-    tick = timeGetTime();
-    this->isEmotionRequested = 1;
-    GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
     return 0;
   }
   case MM_CASH_EMOTION: {
     CCashEmotionAction_Play action;
     action.ExecuteNamed(reinterpret_cast<const char*>(argument1));
-    return 0;
+    break;
   }
   case MM_STATUS_CHANGE:
     if (this->waitingReqStatusAck == 0) {
@@ -2380,8 +2330,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     if (g_windowMgr.itemStoreWnd || this->actorMenuIds.size() <= static_cast<std::uint32_t>(argument1)) {
       break;
     }
-    const int action = this->actorMenuIds[argument1];
-    switch (action) {
+    switch (this->actorMenuIds[argument1]) {
     case MENUID_DISCONNECT_CHARACTER:
       this->SendMsg(MM_DISCONNECT_CHARACTER, this->menuTargetAid, 0, 0, 0);
       break;
@@ -2421,7 +2370,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       }
       std::string code("");
       if (auto* actor = dynamic_cast<CPc*>(this->scene->GetGameActorByAID(this->menuTargetAid))) {
-        code = g_session.ShortcutFilename(actor->GetPkState());
+        code = g_session.ShortcutFilename(actor->GetGid());
       }
       g_windowMgr.SendNotice(
         UIM_MAKE_WHISPER_WINDOW, reinterpret_cast<std::intptr_t>(name.c_str()), reinterpret_cast<std::intptr_t>(category),
@@ -2446,7 +2395,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       break;
     case MENUID_REQ_MANNER_POINT_PLUS: {
       if (!IsMonsterJob(g_session.m_aid)) {
-        return 0;
+        break;
       }
       auto* window = new UICntWnd;
       window->SetSize(182, 46);
@@ -2461,7 +2410,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     }
     case MENUID_REQ_MANNER_POINT_MINUS: {
       if (!IsAdminAccount(g_session.m_aid)) {
-        return 0;
+        break;
       }
       auto* window = new UICntWnd;
       window->SetSize(182, 46);
@@ -2480,12 +2429,12 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     case MENUID_PET_FEEDING: {
       if (g_windowMgr.rodexComposeWnd) {
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_FAILED_PET_AUTO_FEEDING_CLOSE_RODEX)), 0xFF, 0, 0, 0);
-        return 0;
+      } else {
+        auto* window = new UINormalMB;
+        window->Create(nullptr, LookupMessage(MSI_SURE_TO_FEED_PET), 2, true, nullptr, 280, 120, nullptr);
+        g_windowMgr.AddRendered(window);
+        window->SetAction(ID_YES, reinterpret_cast<void (*)()>(ConfirmGameModeAction96));
       }
-      auto* window = new UINormalMB;
-      window->Create(nullptr, LookupMessage(MSI_SURE_TO_FEED_PET), 2, true, nullptr, 280, 120, nullptr);
-      g_windowMgr.AddRendered(window);
-      window->SetAction(ID_YES, reinterpret_cast<void (*)()>(ConfirmGameModeAction96));
       break;
     }
     case MENUID_PET_PERFORMANCE:
@@ -2506,7 +2455,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     case MENUID_COPY_GID: {
       char text[128];
       std::sprintf(text, "%s : %d (GID)", g_session.m_serverName.c_str(), this->menuTargetAid);
-      CLanguageBase* language = g_serverLanguage;
+      CLanguage* language = g_serverLanguage;
       language->ResetInput();
       language->Insert(text);
       break;
@@ -2555,7 +2504,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     }
     case MENUID_GM_FULLSTRIP: {
       if (!IsAdminAccount(g_session.m_aid)) {
-        return 0;
+        break;
       }
       const PACKET_CZ_EQUIPWIN_MICROSCOPE packet{ID_CZ_GM_FULLSTRIP, static_cast<std::uint32_t>(this->menuTargetAid)};
       GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
@@ -2564,9 +2513,9 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     case MENUID_COPY_CCODE: {
       auto* actor = dynamic_cast<CPc*>(this->scene->GetGameActorByAID(this->menuTargetAid));
       if (!actor) {
-        return 0;
+        break;
       }
-      const std::string code = g_session.ShortcutFilename(actor->GetPkState());
+      const std::string code = g_session.ShortcutFilename(actor->GetGid());
       HGLOBAL memory = GlobalAlloc(0x42, code.size() + 1);
       void* destination = GlobalLock(memory);
       std::memcpy(destination, code.data(), code.size());
@@ -2593,9 +2542,9 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       g_windowMgr.EnsureWindow(WID_MACROREPORT);
       break;
     default:
-      break;
+      return 0;
     }
-    break;
+    return 0;
   }
   case MM_REQ_NEXT_SCRIPT: {
     const PACKET_CZ_REQ_NEXT_SCRIPT packet{ID_CZ_REQ_NEXT_SCRIPT, static_cast<std::uint32_t>(argument1)};
@@ -2616,13 +2565,16 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     } else {
       item = g_session.GetEquippedItemAt(argument1);
     }
-    if (item.itemIndex <= 0 || item.quantity <= 0) {
-      break;
+    if (item.itemIndex > 0) {
+      if (item.quantity > 0) {
+        this->waitingTakeoffEquipAck = timeGetTime();
+        const PACKET_CZ_REQ_TAKEOFF_EQUIP packet{ID_CZ_REQ_TAKEOFF_EQUIP, static_cast<std::uint16_t>(item.itemIndex)};
+        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+        return 1;
+      }
+      return 0;
     }
-    this->waitingTakeoffEquipAck = timeGetTime();
-    const PACKET_CZ_REQ_TAKEOFF_EQUIP packet{ID_CZ_REQ_TAKEOFF_EQUIP, static_cast<std::uint16_t>(item.itemIndex)};
-    GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
-    return 1;
+    return 0;
   }
   case MM_REQ_ITEM_EXPLANATION_BYNAME:
   case MM_PKMODE_CHANGE:
@@ -2733,7 +2685,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       if (g_windowMgr.itemWnd == nullptr) {
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_OPEN_ITEMWND_TO_THROW)), 0xFF, 0, 0, 0);
         this->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
-        return 0;
+        break;
       }
       if (g_session.m_lockItemDrop) {
         this->drag.source = DRAG_NONE;
@@ -2788,7 +2740,9 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     }
     if (g_windowMgr.rodexComposeWnd) {
       g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_FAILED_UNLOCK_ITEM_DROP_IN_COMPOSE_WND)), 0xFF, 0, 0, 0);
+      g_windowMgr.SendNotice(
+        UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_FAILED_UNLOCK_ITEM_DROP_IN_COMPOSE_WND)), 0xFF, 0, 0, 0
+      );
     }
     g_windowMgr.RetireTransientWindow();
     break;
@@ -2818,7 +2772,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
     }
     this->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
-    break;
+    return 0;
   case MM_USEITEM: {
     if (g_windowMgr.LookupWindow(WID_EXCHANGEUI)) {
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CANT_USE_WHEN_OPENED_EXCHANGEWND)), 0xFF, 0, 0, 0);
@@ -2863,9 +2817,13 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_GENDER_CHANGE_FAILED_CAUSE_MARRIED)), 0xFF, 0, 0, 0);
         break;
       }
-        const auto effect = std::find_if(g_activeSkillEffects.begin(), g_activeSkillEffects.end(), [](const ActiveSkillEffect& entry) { return entry.id == EFST_MONSTER_TRANSFORM; });
+      const auto effect = std::find_if(g_activeSkillEffects.begin(), g_activeSkillEffects.end(), [](const ActiveSkillEffect& entry) {
+        return entry.id == EFST_MONSTER_TRANSFORM;
+      });
       if (g_activeSkillEffects.end() != effect) {
-          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_GENDER_CHANGE_FAILED_CAUSE_MONSTER_TRANSFORM)), 0xFF, 0, 0, 0);
+        g_windowMgr.SendNotice(
+          UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_GENDER_CHANGE_FAILED_CAUSE_MONSTER_TRANSFORM)), 0xFF, 0, 0, 0
+        );
         break;
       }
       if (g_windowMgr.Confirm(LookupMessage(MSI_GENDER_CHANGE_MESSAGE_CONFIRM), 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
@@ -2911,7 +2869,10 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     }
     if (this->scene->player->render.state == ST_SIT) {
       const int itemId = item.GetItemId();
-        if (itemId == ITEMID_WING_OF_FLY || itemId == ITEMID_WING_OF_BUTTERFLY || itemId == ITEMID_MAGNIFIER || itemId == ITEMID_ANODYNE || itemId == ITEMID_ALOEBERA || itemId == ITEMID_ANODYNE_B) {
+      if (
+        itemId == ITEMID_WING_OF_FLY || itemId == ITEMID_WING_OF_BUTTERFLY || itemId == ITEMID_MAGNIFIER || itemId == ITEMID_ANODYNE ||
+        itemId == ITEMID_ALOEBERA || itemId == ITEMID_ANODYNE_B
+      ) {
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CANT_USE_WHEN_SITDOWN)), 0xFF, 0, 0, 0);
         break;
       }
@@ -2953,7 +2914,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       text = g_windowMgr.ChatInputText();
     }
     char message[0x16A];
-    std::strcpy(message, text.c_str());
+    CopyText<2>(message, text.c_str());
     message[0x169] = 0;
     std::size_t length = std::strlen(message);
     if (std::strlen(g_windowMgr.ChatInputText()) != 0) {
@@ -2986,7 +2947,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       break;
     }
     char text[0x16A];
-    std::strcpy(text, g_windowMgr.ChatInputText());
+    CopyText<3>(text, g_windowMgr.ChatInputText());
     if (g_forbiddenWords.Contains(text)) {
       g_forbiddenWords.Mask(text, &const_cast<std::string&>(static_cast<const std::string&>(std::string(""))));
       g_windowMgr.chatInputText.assign(text, std::strlen(text));
@@ -3020,7 +2981,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       break;
     }
     char text[0x16A];
-    std::strcpy(text, g_windowMgr.ChatInputText());
+    CopyText<4>(text, g_windowMgr.ChatInputText());
     if (g_forbiddenWords.Contains(text)) {
       g_forbiddenWords.Mask(text, &const_cast<std::string&>(static_cast<const std::string&>(std::string(""))));
       g_windowMgr.chatInputText.assign(text);
@@ -3039,34 +3000,22 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     char shortenedByte[0x16A];
     char shortenedPair[0x16A];
     std::memcpy(extendedPair, text, sizeof(text));
-    int length = static_cast<int>(std::strlen(extendedPair));
+    const int length = static_cast<int>(std::strlen(extendedPair));
     if (length > 6) {
-      if (length + 3 < 0x16A) {
-        extendedPair[length + 2] = extendedPair[length];
-        extendedPair[length + 3] = extendedPair[length + 1];
-        extendedPair[length] = extendedPair[length - 2];
-        extendedPair[length + 1] = extendedPair[length - 1];
-      }
-      std::memcpy(extendedByte, text, sizeof(text));
-      length = static_cast<int>(std::strlen(extendedByte));
-      if (length + 1 < 0x16A) {
-        extendedByte[length + 1] = extendedByte[length];
-        extendedByte[length] = extendedByte[length - 1];
-      }
-      std::memcpy(shortenedByte, text, sizeof(text));
-      length = static_cast<int>(std::strlen(shortenedByte));
-      if (length + 1 < 0x16A) {
-        shortenedByte[length - 1] = shortenedByte[length];
-        shortenedByte[length] = shortenedByte[length + 1];
-      }
-      std::memcpy(shortenedPair, text, sizeof(text));
-      length = static_cast<int>(std::strlen(shortenedPair));
-      if (length + 1 < 0x16A) {
-        shortenedPair[length - 2] = shortenedPair[length];
-        shortenedPair[length - 1] = shortenedPair[length + 1];
-      }
+      [](char* buffer, int length) {
+        if (length + 3 < 0x16A) {
+          buffer[length + 2] = buffer[length];
+          buffer[length + 3] = buffer[length + 1];
+          buffer[length] = buffer[length - 2];
+          buffer[length + 1] = buffer[length - 1];
+        }
+      }(extendedPair, length);
+      ExtendByte<1>(extendedByte, text);
+      ShortenByte<1>(shortenedByte, text);
+      ShortenPair<1>(shortenedPair, text);
     }
-    if (this->recordChatCount == 10) {
+    const bool historyFull = this->recordChatCount >= 0 && this->recordChatCount == 10;
+    if (historyFull) {
       for (int i = 0; i < 10; ++i) {
         this->recordChat[i] = this->recordChat[i + 1];
         this->recordChatTime[i] = this->recordChatTime[i + 1];
@@ -3122,7 +3071,9 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
           if (this->recordChat[9] == last && this->recordChat[7] == first && this->scene->player->render.state != ST_DEAD) {
             if ((g_session.IsSuperNoviceJob(g_session.GetDisplayJob()) && g_session.m_level >= g_session.m_maxBaseLevel) ||
                 (g_session.IsSuperNovice2Job(g_session.GetDisplayJob()) && g_session.m_level >= g_session.m_maxBaseLevelExtend2)) {
-                g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_MSG_SUPERNOVICE_CHOPOKGI_CAPPEDLEVEL)), 0xFF, 0, 0, 0);
+              g_windowMgr.SendNotice(
+                UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_MSG_SUPERNOVICE_CHOPOKGI_CAPPEDLEVEL)), 0xFF, 0, 0, 0
+              );
               break;
             }
             const std::uint16_t packet[1] = {ID_CZ_CHOPOKGI};
@@ -3219,7 +3170,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       break;
     }
     char text[0x16A];
-    std::strcpy(text, g_windowMgr.ChatInputText());
+    CopyText<5>(text, g_windowMgr.ChatInputText());
     if (g_forbiddenWords.Contains(text)) {
       g_forbiddenWords.Mask(text, &const_cast<std::string&>(static_cast<const std::string&>(std::string(""))));
       g_windowMgr.chatInputText.assign(text, std::strlen(text));
@@ -3260,7 +3211,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       break;
     }
     char text[0x16A];
-    std::strcpy(text, g_windowMgr.ChatInputText());
+    CopyText<6>(text, g_windowMgr.ChatInputText());
     if (g_forbiddenWords.Contains(text)) {
       g_forbiddenWords.Mask(text, &const_cast<std::string&>(static_cast<const std::string&>(std::string(""))));
       g_windowMgr.chatInputText.assign(text, std::strlen(text));
@@ -3319,12 +3270,12 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     }
     this->lastChat.assign(text, std::strlen(text));
     char target[25] = {};
-    std::strcpy(target, reinterpret_cast<const char*>(argument1));
+    CopyText<7>(target, reinterpret_cast<const char*>(argument1));
     this->lastWhisperName.assign(target, std::strlen(target));
     if (std::strcmp(this->lastWhisperName.c_str(), g_session.DecodePlayerName()) != 0) {
       char message[0x152];
       if (g_inlineCharset != 0) {
-        std::strcpy(message, g_serverLanguage->Prefix(false));
+        CopyCharsetPrefix<1>(message);
         std::strncpy(message + 3, g_windowMgr.ChatInputText(), 0x14E);
       } else {
         std::strncpy(message, g_windowMgr.ChatInputText(), 0x151);
@@ -3434,7 +3385,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     PACKET_CZ_REQ_ROLE_CHANGE packet;
     packet.packetType = ID_CZ_REQ_ROLE_CHANGE;
     char text[25];
-    std::strcpy(text, reinterpret_cast<const char*>(argument1));
+    CopyText<8>(text, reinterpret_cast<const char*>(argument1));
     packet.role = static_cast<std::uint32_t>(argument2);
     std::memcpy(packet.name, text, sizeof(packet.name));
     GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_REQ_ROLE_CHANGE), &packet);
@@ -3444,7 +3395,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     PACKET_CZ_REQ_EXPEL_MEMBER packet;
     packet.packetType = ID_CZ_REQ_EXPEL_MEMBER;
     char text[25];
-    std::strcpy(text, reinterpret_cast<const char*>(argument1));
+    CopyText<9>(text, reinterpret_cast<const char*>(argument1));
     std::memcpy(packet.name, text, sizeof(packet.name));
     GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_REQ_EXPEL_MEMBER), &packet);
     break;
@@ -3501,7 +3452,8 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_ADD_EXCHANGE_ITEM), &packet);
     if (Replay::Instance().state == REPLAY_STATE_RECORDING) {
       GameModeReplayValueRecord record;
-      record.header = ReplayUiRecordHeader(REPLAY_UI_EXCHANGE_ITEM_COUNT);
+      record.packetType = 0x08AE;
+      record.recordType = REPLAY_UI_EXCHANGE_ITEM_COUNT;
       record.length = 10;
       record.value = this->exchangeItemCnt;
       Replay::Instance().Record(record.length, &record, 0x2A, 0);
@@ -3509,20 +3461,20 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     break;
   }
   case MM_CREATE_CHATROOM: {
-    const ChatRoomSetting& setting = *reinterpret_cast<const ChatRoomSetting*>(argument1);
+    const ChatRoomTitleInfo& setting = *reinterpret_cast<const ChatRoomTitleInfo*>(argument1);
     this->chatRoom.title = setting.title;
-    this->chatRoom.type = setting.isPublic;
+    this->chatRoom.type = setting.type;
     this->chatRoom.memberCount = setting.memberCount;
-    this->chatRoom.memberLimit = setting.limit;
-    this->chatRoom.id = setting.roomId;
+    this->chatRoom.memberLimit = setting.memberLimit;
+    this->chatRoom.id = setting.id;
     this->chatRoom.password = setting.password;
     PACKET_CZ_CREATE_CHATROOM header;
     header.packetType = ID_CZ_CREATE_CHATROOM;
     std::memset(header.password, 0, sizeof(header.password));
     header.packetLength = static_cast<std::uint16_t>(setting.title.size() + sizeof(header));
     std::memcpy(header.password, setting.password.c_str(), setting.password.size());
-    header.limit = static_cast<std::uint16_t>(setting.limit);
-    header.type = static_cast<std::uint8_t>(setting.isPublic);
+    header.limit = static_cast<std::uint16_t>(setting.memberLimit);
+    header.type = static_cast<std::uint8_t>(setting.type);
     unsigned char packet[0x400];
     std::memcpy(packet, &header, sizeof(header));
     std::memcpy(packet + sizeof(header), setting.title.c_str(), setting.title.size());
@@ -3534,20 +3486,20 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     if (g_windowMgr.chatRoomWnd == nullptr) {
       break;
     }
-    const ChatRoomSetting& settings = *reinterpret_cast<const ChatRoomSetting*>(argument1);
+    const ChatRoomTitleInfo& settings = *reinterpret_cast<const ChatRoomTitleInfo*>(argument1);
     this->chatRoom.title = settings.title;
-    this->chatRoom.type = settings.isPublic;
+    this->chatRoom.type = settings.type;
     this->chatRoom.memberCount = settings.memberCount;
-    this->chatRoom.memberLimit = settings.limit;
-    this->chatRoom.id = settings.roomId;
+    this->chatRoom.memberLimit = settings.memberLimit;
+    this->chatRoom.id = settings.id;
     this->chatRoom.password = settings.password;
     PACKET_CZ_CHANGE_CHATROOM header;
     header.packetType = ID_CZ_CHANGE_CHATROOM;
     std::memset(header.password, 0, sizeof(header.password));
     header.packetLength = static_cast<std::uint16_t>(settings.title.size() + sizeof(header));
     std::memcpy(header.password, settings.password.c_str(), settings.password.size());
-    header.limit = static_cast<std::uint16_t>(settings.limit);
-    header.type = static_cast<std::uint8_t>(settings.isPublic);
+    header.limit = static_cast<std::uint16_t>(settings.memberLimit);
+    header.type = static_cast<std::uint8_t>(settings.type);
     unsigned char packet[0x400];
     std::memcpy(packet, &header, sizeof(header));
     std::memcpy(packet + sizeof(header), settings.title.c_str(), settings.title.size());
@@ -3571,7 +3523,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     packet.roomId = static_cast<std::uint32_t>(argument1);
     if (argument2) {
       char text[9];
-      std::strcpy(text, reinterpret_cast<const char*>(argument2));
+      CopyText<10>(text, reinterpret_cast<const char*>(argument2));
       std::memcpy(packet.password, text, sizeof(packet.password));
     } else {
       std::memset(packet.password, 0, sizeof(packet.password));
@@ -3581,23 +3533,31 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
   }
   case MM_ADD_ITEM_TO_STORE: {
     g_session.FlagInventoryItem(static_cast<std::uint32_t>(argument1));
-    if (g_session.m_buyingStoreMode != 0) {
-        const PACKET_CZ_MOVE_ITEM_FROM_BODY_TO_STORE2 packet{ID_CZ_MOVE_ITEM_FROM_BODY_TO_GUILDSTORAGE, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)};
+    if (g_session.m_guildStorageOpen != 0) {
+      const PACKET_CZ_MOVE_ITEM_FROM_BODY_TO_STORE2 packet{
+        ID_CZ_MOVE_ITEM_FROM_BODY_TO_GUILDSTORAGE, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)
+      };
       GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
       break;
     }
-      const PACKET_CZ_MOVE_ITEM_FROM_BODY_TO_STORE2 packet{ID_CZ_MOVE_ITEM_FROM_BODY_TO_STORE2, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)};
+    const PACKET_CZ_MOVE_ITEM_FROM_BODY_TO_STORE2 packet{
+      ID_CZ_MOVE_ITEM_FROM_BODY_TO_STORE2, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)
+    };
     GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
     break;
   }
   case MM_MOVE_ITEM_FROM_STORE_TO_BODY: {
     g_session.FlagCartItem(static_cast<std::uint32_t>(argument1));
-    if (g_session.m_buyingStoreMode != 0) {
-        const PACKET_CZ_MOVE_ITEM_FROM_STORE_TO_BODY2 packet{ID_CZ_MOVE_ITEM_FROM_GUILDSTORAGE_TO_BODY, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)};
+    if (g_session.m_guildStorageOpen != 0) {
+      const PACKET_CZ_MOVE_ITEM_FROM_STORE_TO_BODY2 packet{
+        ID_CZ_MOVE_ITEM_FROM_GUILDSTORAGE_TO_BODY, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)
+      };
       GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
       break;
     }
-      const PACKET_CZ_MOVE_ITEM_FROM_STORE_TO_BODY2 packet{ID_CZ_MOVE_ITEM_FROM_STORE_TO_BODY2, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)};
+    const PACKET_CZ_MOVE_ITEM_FROM_STORE_TO_BODY2 packet{
+      ID_CZ_MOVE_ITEM_FROM_STORE_TO_BODY2, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)
+    };
     GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
     break;
   }
@@ -3622,14 +3582,14 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     packet.index = static_cast<std::uint16_t>(argument1);
     packet.amount = static_cast<std::uint32_t>(argument2);
     packet.source = 0;
-    if (g_session.m_buyingStoreMode != 0) {
+    if (g_session.m_guildStorageOpen != 0) {
       packet.source = 1;
     }
     GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
     break;
   }
   case MM_CLOSE_STORE:
-    if (g_session.m_buyingStoreMode != 0) {
+    if (g_session.m_guildStorageOpen != 0) {
       const std::uint16_t packet[1] = {ID_CZ_REQ_CLOSE_GUILD_STORAGE};
       GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_REQ_CLOSE_GUILD_STORAGE), packet);
     } else {
@@ -3658,11 +3618,15 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
   case MM_MOVE_ITEM_FROM_STORE_TO_CART:
     if (this->IsMenuWindowOpen() != true) {
       g_session.FlagCartItem(static_cast<std::uint32_t>(argument1));
-      if (g_session.m_buyingStoreMode != 0) {
-          const PACKET_CZ_MOVE_ITEM_FROM_STORE_TO_CART packet{ID_CZ_MOVE_ITEM_FROM_GUILDSTORAGE_TO_CART, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)};
+      if (g_session.m_guildStorageOpen != 0) {
+        const PACKET_CZ_MOVE_ITEM_FROM_STORE_TO_CART packet{
+          ID_CZ_MOVE_ITEM_FROM_GUILDSTORAGE_TO_CART, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)
+        };
         GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
       } else {
-          const PACKET_CZ_MOVE_ITEM_FROM_STORE_TO_CART packet{ID_CZ_MOVE_ITEM_FROM_STORE_TO_CART, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)};
+        const PACKET_CZ_MOVE_ITEM_FROM_STORE_TO_CART packet{
+          ID_CZ_MOVE_ITEM_FROM_STORE_TO_CART, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)
+        };
         GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_MOVE_ITEM_FROM_STORE_TO_CART), &packet);
       }
     }
@@ -3672,11 +3636,15 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       break;
     }
     g_session.FlagMerchantShopItem(static_cast<std::uint32_t>(argument1));
-    if (g_session.m_buyingStoreMode != 0) {
-        const PACKET_CZ_MOVE_ITEM_FROM_CART_TO_STORE packet{ID_CZ_MOVE_ITEM_FROM_CART_TO_GUILDSTORAGE, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)};
+    if (g_session.m_guildStorageOpen != 0) {
+      const PACKET_CZ_MOVE_ITEM_FROM_CART_TO_STORE packet{
+        ID_CZ_MOVE_ITEM_FROM_CART_TO_GUILDSTORAGE, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)
+      };
       GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
     } else {
-        const PACKET_CZ_MOVE_ITEM_FROM_CART_TO_STORE packet{ID_CZ_MOVE_ITEM_FROM_CART_TO_STORE, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)};
+      const PACKET_CZ_MOVE_ITEM_FROM_CART_TO_STORE packet{
+        ID_CZ_MOVE_ITEM_FROM_CART_TO_STORE, static_cast<std::uint16_t>(argument1), static_cast<std::uint32_t>(argument2)
+      };
       GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_MOVE_ITEM_FROM_CART_TO_STORE), &packet);
     }
     break;
@@ -3756,7 +3724,10 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
     if (g_session.partyLeader != 0) {
       const std::string characterName(name);
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>((characterName + LookupMessage(MSI_CHARACTER_PARTY_INVITATION_TO_JOIN)).c_str()), 0xFFFF00, 0, 0, 0);
+      g_windowMgr.SendNotice(
+        UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>((characterName + LookupMessage(MSI_CHARACTER_PARTY_INVITATION_TO_JOIN)).c_str()), 0xFFFF00, 0,
+        0, 0
+      );
     }
     break;
   }
@@ -3822,7 +3793,9 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
   }
   case MM_REQ_LEAVE_GROUP: {
     if (g_session.memorialDungeonState == MEMORIAL_DUNGEON_STATE_READY || g_session.memorialDungeonState == MEMORIAL_DUNGEON_STATE_IN_PROGRESS) {
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CANNOT_JOIN_AND_LEAVE_PARTY_IN_MAKING_MEMORIALDUNGEON)), 0xFF, 0, 0, 0);
+      g_windowMgr.SendNotice(
+        UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_CANNOT_JOIN_AND_LEAVE_PARTY_IN_MAKING_MEMORIALDUNGEON)), 0xFF, 0, 0, 0
+      );
     }
     const int count = g_session.PartyCount();
     if (g_session.partyLeader != 0) {
@@ -3846,7 +3819,9 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         }
         if (!transferred) {
           if (online) {
-              g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_PARTY_NOT_LEAVE_PARTY_UNTIL_YIELD_PARTYMASTER)), 0xFF, 0, 0, 0);
+            g_windowMgr.SendNotice(
+              UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_PARTY_NOT_LEAVE_PARTY_UNTIL_YIELD_PARTYMASTER)), 0xFF, 0, 0, 0
+            );
             break;
           }
           if (g_windowMgr.Confirm(LookupMessage(MSI_PARTY_DO_YOU_WANT_BREAKING_UP), 2, false, false, 0, "메시지", 280, 120, 0) != ID_YES) {
@@ -3887,38 +3862,42 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       break;
     }
     this->SendMsg(MM_CANCEL_USE_SKILL, 0, 0, 0, 0);
-    this->ignoreSkillInterval = argument4 == -1;
+    if (argument4 == -1) {
+      this->ignoreSkillInterval = 1;
+    } else {
+      this->ignoreSkillInterval = 0;
+    }
     switch (skill->type) {
     case SKILLTYPE_TOCHARACTER:
       this->SendMsg(MM_HANG_USE_SKILL, SUT_TO_CHARACTER, argument1, argument2, 0);
-      return 0;
+      break;
     case SKILLTYPE_TOGROUND:
       this->SendMsg(MM_HANG_USE_SKILL, SUT_TO_GROUND, argument1, argument2, 0);
-      return 0;
+      break;
     case SKILLTYPE_TOALL:
       this->SendMsg(MM_HANG_USE_SKILL, SUT_TO_ALL, argument1, argument2, 0);
-      return 0;
+      break;
     case SKILLTYPE_TOME: {
       std::uint32_t target;
       if (g_session.IsHomunculusSkill(skill->id)) {
         target = g_session.m_homunAid;
       } else {
-        const bool mercenary = g_session.IsMercenarySkill(skill->id) != 0;
-        target = mercenary ? g_session.m_mercenaryAid : g_session.m_aid;
+        target = g_session.IsMercenarySkill(skill->id) != 0 ? g_session.m_mercenaryAid : g_session.m_aid;
       }
       this->SendMsg(MM_USE_SKILL, skill->id, target, argument2, argument3);
       this->SendMsg(MM_HANG_USE_SKILL, SUT_NOSKILL, 0, 0, 0);
-      return 0;
+      break;
     }
     case SKILLTYPE_TOITEM:
       this->SendMsg(MM_HANG_USE_SKILL, SUT_TO_ITEM, argument1, argument2, 0);
-      return 0;
+      break;
     case SKILLTYPE_TOSKILL:
       this->SendMsg(MM_HANG_USE_SKILL, SUT_TO_SKILL, argument1, argument2, 0);
-      return 0;
+      break;
     default:
-      return 0;
+      break;
     }
+    break;
   }
   case MM_UPGRADE_SKILLLEVEL: {
     this->isReqUpgradeSkillLevel = 1;
@@ -3947,21 +3926,22 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     break;
   }
   case MM_USE_SKILL: {
+    const int skillId = argument1;
     if (g_windowMgr.LookupWindow(WID_COLLECTIONSYSTEMWND) != nullptr) {
-      this->CompleteAutomaticSkill(argument1);
+      this->CompleteAutomaticSkill(skillId);
       break;
     }
-    if (argument4 == 0 && this->scene->player->isRiding != 0 && !g_session.IsHomunculusSkill(argument1) && !g_session.IsMercenarySkill(argument1)) {
+    if (argument4 == 0 && this->scene->player->isRiding != 0 && !g_session.IsHomunculusSkill(skillId) && !g_session.IsMercenarySkill(skillId)) {
       const char* message = LookupMessage(MSI_CANNOT_USE_SKILL_IN_RIDING_STATE);
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFF, 11, 0, 0);
-      this->CompleteAutomaticSkill(argument1);
+      this->CompleteAutomaticSkill(skillId);
       break;
     }
     if (this->IsMenuWindowOpen() == true) {
       break;
     }
-    this->RecordReplayMessage(event, argument1, argument2, argument3);
-    if (argument1 == TARGET_SELECTION_SKILL_CAPTURE) {
+    this->RecordReplayMessage(event, skillId, argument2, argument3);
+    if (skillId == TARGET_SELECTION_SKILL_CAPTURE) {
       if (static_cast<std::uint32_t>(argument2) == g_session.petGid) {
         break;
       }
@@ -3972,12 +3952,12 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       g_windowMgr.EnsureWindow(WID_PETTAMINGDECEIVEWND)->SendMsg(nullptr, UM_SET_TARGET, 0, argument2, 0, 0);
       break;
     }
-    if (argument1 == TARGET_SELECTION_SKILL_COUPLE) {
+    if (skillId == TARGET_SELECTION_SKILL_COUPLE) {
       const PACKET_CZ_REQ_JOIN_COUPLE packet{ID_CZ_REQ_JOIN_COUPLE, static_cast<std::uint32_t>(argument2)};
       GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_REQ_JOIN_COUPLE), &packet);
       break;
     }
-    if (argument1 == TARGET_SELECTION_SKILL_BABY) {
+    if (skillId == TARGET_SELECTION_SKILL_BABY) {
       char message[256];
       std::sprintf(message, "[ (val1 == 20001) ]");
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0x6E96FF, 0, 0, 0);
@@ -3985,7 +3965,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_REQ_JOIN_BABY), &packet);
       break;
     }
-    if (argument1 == TARGET_SELECTION_SKILL_COLLECTION) {
+    if (skillId == TARGET_SELECTION_SKILL_COLLECTION) {
       if (static_cast<std::uint32_t>(argument2) != g_session.petGid) {
         g_windowMgr.EnsureWindow(WID_COLLECTIONSYSTEMWND)->SendMsg(nullptr, UM_SET_TARGET, 0, argument2, 0, 0);
       }
@@ -3994,58 +3974,58 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     if (g_windowMgr.merchantItemMyShopWnd != nullptr) {
       break;
     }
-    if (this->ignoreSkillInterval == 0 && !g_session.IsRequestReady(argument1)) {
+    if (this->ignoreSkillInterval == 0 && !g_session.IsRequestReady(skillId)) {
       char message[260];
-      std::sprintf(message, LookupMessage(MSI_SKILLINTERVAL2), CSkillInfo::DisplayName(argument1));
+      std::sprintf(message, LookupMessage(MSI_SKILLINTERVAL2), CSkillInfo::DisplayName(skillId));
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFF, 11, 0, 0);
-      this->CompleteAutomaticSkill(argument1);
+      this->CompleteAutomaticSkill(skillId);
       break;
     }
     int skillLevel = argument3;
     if (skillLevel == 0) {
-      const CSkillInfo skill = g_session.LookupSkill(argument1);
+      const CSkillInfo skill = g_session.LookupSkill(skillId);
       if (skill.available != 0) {
         skillLevel = skill.level;
       } else {
-        const CSkillInfo pending = g_session.m_skillBundle.Pending(argument1);
+        const CSkillInfo pending = g_session.m_skillBundle.Pending(skillId);
         skillLevel = pending.available != 0 ? pending.level : 0;
       }
     }
-    if ((!g_session.IsHomunculusSkill(argument1) && !g_session.IsMercenarySkill(argument1) && this->scene->player->render.state == ST_SIT) ||
+    if ((!g_session.IsHomunculusSkill(skillId) && !g_session.IsMercenarySkill(skillId) && this->scene->player->render.state == ST_SIT) ||
         g_windowMgr.chatRoomWnd != nullptr) {
-      this->CompleteAutomaticSkill(argument1);
+      this->CompleteAutomaticSkill(skillId);
       break;
     }
-    if (argument1 == 154) {
+    if (skillId == 154) {
       if (g_session.m_sp < 40) {
         char message[256];
         std::sprintf(message, LookupMessage(MSI_USESKILL_FAIL_SP_INSUFFICIENT));
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFF, 11, 0, 0);
         break;
       }
-      if (g_session.replayPacketMode <= 0) {
+      if (g_session.cartType <= 0) {
         char message[256];
         std::sprintf(message, LookupMessage(MSI_MUST_EQUIP_CART));
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFF, 11, 0, 0);
         break;
       }
       g_windowMgr.EnsureWindow(WID_SELECTCARTWND);
-    } else if (argument1 == 41) {
+    } else if (skillId == 41) {
       if (g_session.m_sp < 30) {
         char message[256];
         std::sprintf(message, LookupMessage(MSI_USESKILL_FAIL_SP_INSUFFICIENT));
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFF, 11, 0, 0);
         break;
       }
-      if (g_session.replayPacketMode <= 0) {
+      if (g_session.cartType <= 0) {
         char message[256];
         std::sprintf(message, LookupMessage(MSI_MUST_EQUIP_CART));
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFF, 11, 0, 0);
         break;
       }
     }
-    const int id = static_cast<std::uint16_t>(argument1);
-    const int level = static_cast<std::uint16_t>(skillLevel);
+    const std::uint16_t id = static_cast<std::uint16_t>(skillId);
+    const std::uint16_t level = static_cast<std::uint16_t>(skillLevel);
     if (g_session.m_automaticSkills.Contains(id)) {
       g_session.m_automaticSkills.Use(static_cast<std::int16_t>(id), static_cast<std::int16_t>(level), argument2);
       break;
@@ -4199,6 +4179,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     for (int index = 0; index < count; ++index) {
       ITEM_INFO item = g_session.GetMerchantHopeToSellItemInfoBySequence(index);
       if (item.itemIndex != 0) {
+        std::int16_t entry[2];
         entry[0] = static_cast<std::int16_t>(item.quantity);
         entry[1] = static_cast<std::int16_t>(item.itemIndex);
         std::memcpy(packet + 12 + index * 4, entry, sizeof(entry));
@@ -4249,15 +4230,16 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     this->SendNpcInputText(argument1, reinterpret_cast<const char*>(argument2), reinterpret_cast<const char*>(argument3), argument4);
     break;
   case MM_SEND_GUILD_EMBLEM: {
-    if (g_guildInfo.isMaster == 0 || static_cast<std::int32_t>(static_cast<std::uint32_t>(argument2) + 4) > 0x800) {
+    const int size = argument2;
+    if (g_guildInfo.isMaster == 0 || size + 4 > 0x800) {
       break;
     }
     unsigned char packet[0x800];
     entry[0] = ID_CZ_REGISTER_GUILD_EMBLEM_IMG;
-    const int length = static_cast<std::uint16_t>(argument2) + 4;
+    const int length = static_cast<std::uint16_t>(size) + 4;
     entry[1] = static_cast<std::int16_t>(length);
-    std::memcpy(packet, entry, sizeof(entry));
-    std::memcpy(packet + 4, reinterpret_cast<const void*>(argument1), argument2);
+    *reinterpret_cast<int*>(packet) = *reinterpret_cast<int*>(entry);
+    std::memcpy(packet + 4, reinterpret_cast<const void*>(argument1), size);
     GetRagConnection().Send(static_cast<std::int16_t>(length), packet);
     break;
   }
@@ -4272,7 +4254,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       break;
     }
     unsigned char packet[2048];
-    std::memcpy(packet, entry, sizeof(entry));
+    *reinterpret_cast<int*>(packet) = *reinterpret_cast<int*>(entry);
     unsigned char* output = packet + sizeof(entry);
     for (auto it = g_guildInfo.pendingMemberPositions.begin(); it != g_guildInfo.pendingMemberPositions.end(); ++it) {
       GuildMemberManageEntry info;
@@ -4298,7 +4280,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       break;
     }
     unsigned char packet[0x800];
-    std::memcpy(packet, entry, sizeof(entry));
+    *reinterpret_cast<int*>(packet) = *reinterpret_cast<int*>(entry);
     int index = 0;
     for (auto it = positions.begin(); it != positions.end(); ++it) {
       const GuildPositionEntry& position = it->second;
@@ -4364,7 +4346,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     packet.accountId = g_session.m_aid;
     packet.characterId = g_session.m_gid;
     if (g_inlineCharset) {
-      std::strcpy(packet.reason, g_serverLanguage->Prefix(false));
+      CopyCharsetPrefix<2>(packet.reason);
       std::strncpy(packet.reason + 3, reinterpret_cast<const char*>(argument1), 36);
     } else {
       std::strncpy(packet.reason, reinterpret_cast<const char*>(argument1), 39);
@@ -4384,7 +4366,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     packet.accountId = ids[1];
     packet.characterId = ids[2];
     if (g_inlineCharset != 0) {
-      std::strcpy(packet.reason, g_serverLanguage->Prefix(false));
+      CopyCharsetPrefix<3>(packet.reason);
       std::strncpy(packet.reason + 3, reinterpret_cast<const char*>(argument2), 0x24);
     } else {
       std::strncpy(packet.reason, reinterpret_cast<const char*>(argument2), 0x27);
@@ -4440,7 +4422,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       g_windowMgr.Confirm(LookupMessage(MSI_NAMELENGTH_TOO_LONG), 0, true, false, 0, "메시지", 280, 120, 0);
       break;
     }
-    if (g_modeMgr.GetGameMode()->scene->player->hasSp == 1) {
+    if (g_modeMgr.GetGameMode()->scene->player->isClanMember == 1) {
       std::sprintf(text, LookupMessage(MSI_JOINED_IN_CLAN));
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0x6E96FF, 0, 0, 0);
       break;
@@ -4460,7 +4442,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
   }
   case MM_REQ_JOIN_GUILD: {
     CGameActor* actor = this->scene->GetGameActorByAID(argument1);
-    if (actor == nullptr || actor->hasSp != 0) {
+    if (actor == nullptr || actor->isClanMember != 0) {
       break;
     }
     PACKET_CZ_REQ_JOIN_GUILD packet;
@@ -4484,7 +4466,9 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     }
     std::strncpy(packet.name, name, sizeof(packet.name));
     GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_REQ_JOIN_GUILD2), &packet);
-      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString(LookupMessage(MSI_REQ_JOIN_GUILD), name).c_str()), 0xFFFF00, 0, 0, 0);
+    g_windowMgr.SendNotice(
+      UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString(LookupMessage(MSI_REQ_JOIN_GUILD), name).c_str()), 0xFFFF00, 0, 0, 0
+    );
     break;
   }
   case MM_TESTPACKET: {
@@ -4506,9 +4490,9 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     packet.packetType = ID_CZ_GUILD_NOTICE;
     packet.guildId = static_cast<std::uint32_t>(argument1);
     if (g_inlineCharset != 0) {
-      std::strcpy(packet.subject, g_serverLanguage->Prefix(false));
+      CopyCharsetPrefix<4>(packet.subject);
       std::strncpy(packet.subject + 3, reinterpret_cast<const char*>(argument2), 0x38);
-      std::strcpy(packet.notice, g_serverLanguage->Prefix(false));
+      CopyCharsetPrefix<5>(packet.notice);
       std::strncpy(packet.notice + 3, reinterpret_cast<const char*>(argument3), 0x74);
     } else {
       std::strncpy(packet.subject, reinterpret_cast<const char*>(argument2), 0x3B);
@@ -4651,13 +4635,14 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       switch (argument2) {
       case 1:
         std::sprintf(message, LookupMessage(MSI_GUILD_MEMBER_STATUS_ONLINE), name);
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF00, 4, 0, 0);
         break;
       case 0:
         std::sprintf(message, LookupMessage(MSI_GUILD_MEMBER_STATUS_OFFLINE), name);
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF00, 4, 0, 0);
         break;
+      default:
+        return 0;
       }
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF00, 4, 0, 0);
     }
     break;
   case MM_QUIT_TO_IDENTRY:
@@ -4761,7 +4746,10 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     break;
   }
   case MM_ITEM_FROM_LIST: {
-    const PACKET_CZ_REQ_MAKINGITEM packet{ID_CZ_REQ_MAKINGITEM, static_cast<std::uint32_t>(argument1), static_cast<std::uint16_t>(argument2)};
+    PACKET_CZ_REQ_MAKINGITEM packet;
+    packet.packetType = ID_CZ_REQ_MAKINGITEM;
+    packet.itemId = static_cast<std::uint32_t>(argument1);
+    packet.type = static_cast<std::uint16_t>(argument2);
     GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_REQ_MAKINGITEM), &packet);
     break;
   }
@@ -4793,7 +4781,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
   }
   case MM_SHIFT_TO_GID: {
     PACKET_CZ_SHIFT packet{ID_CZ_SHIFT, {}};
-    std::strcpy(packet.name, reinterpret_cast<const char*>(argument1));
+    CopyText<11>(packet.name, reinterpret_cast<const char*>(argument1));
     GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_SHIFT), &packet);
     break;
   }
@@ -4804,7 +4792,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
   }
   case MM_RECALL_GID: {
     PACKET_CZ_RECALL_GID packet{ID_CZ_RECALL_GID, {}};
-    std::strcpy(packet.name, reinterpret_cast<const char*>(argument1));
+    CopyText<12>(packet.name, reinterpret_cast<const char*>(argument1));
     GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_RECALL_GID), &packet);
     break;
   }
@@ -4857,52 +4845,53 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
         path = "english\\BA_frostjoke.txt";
       }
     }
-    if (file.Open(path, 0, true, false)) {
-      const int size = static_cast<int>(file.GetSize());
-      char* data = new char[size + 1];
-      file.Read(data, size);
-      data[size] = 0;
-      file.Close();
-      std::string currentLine;
-      currentLine = "";
-      std::vector<std::string> lines;
-      signed char line = 0;
-      unsigned int length = 0;
-      int selected;
-      if (argument1 == 0) {
-        selected = std::rand() % 114 + 1;
-      } else if (argument1 == 1) {
-        selected = std::rand() % 117 + 1;
-      }
-      char text[0x100];
-      for (int index = 0; index < size; ++index) {
-        const char value = data[index];
-        if (value == '\r') {
-          line = static_cast<signed char>(static_cast<unsigned char>(line) + 1);
-        }
-        if (line == selected) {
-          if (value != '\r' && value != '\n' && value != '\t') {
-            text[length++] = value;
-            text[length] = 0;
-          }
-        } else if (line == selected + 1) {
-          break;
-        }
-      }
-      if (data != nullptr) {
-        delete[] data;
-      }
-      char message[0x16A];
-      std::sprintf(message, "%s : %s", g_session.DecodePlayerName(), DecodeMessageRot(text));
-      message[0x169] = 0;
-      const std::size_t messageLength = std::strlen(message);
-      g_windowMgr.ClearChatInputText();
-      unsigned char packet[0x400];
-      const std::uint16_t header[2] = {ID_CZ_MOVE_ITEM_FROM_BODY_TO_STORE, static_cast<std::uint16_t>(messageLength + 5)};
-      std::memcpy(packet, header, sizeof(header));
-      std::memcpy(packet + 4, message, messageLength + 1);
-      GetRagConnection().Send(static_cast<std::uint16_t>(messageLength + 5), packet);
+    if (!file.Open(path, 0, true, false)) {
+      break;
     }
+    const int size = static_cast<int>(file.GetSize());
+    char* data = new char[size + 1];
+    file.Read(data, size);
+    data[size] = 0;
+    file.Close();
+    std::string currentLine;
+    currentLine = "";
+    std::vector<std::string> lines;
+    signed char line = 0;
+    unsigned int length = 0;
+    int selected;
+    if (argument1 == 0) {
+      selected = std::rand() % 114 + 1;
+    } else if (argument1 == 1) {
+      selected = std::rand() % 117 + 1;
+    }
+    char text[0x100];
+    for (int index = 0; index < size; ++index) {
+      const char value = data[index];
+      if (value == '\r') {
+        line = static_cast<signed char>(static_cast<unsigned char>(line) + 1);
+      }
+      if (line == selected) {
+        if (value != '\r' && value != '\n' && value != '\t') {
+          text[length++] = value;
+          text[length] = 0;
+        }
+      } else if (line == selected + 1) {
+        break;
+      }
+    }
+    if (data != nullptr) {
+      delete[] data;
+    }
+    char message[0x16A];
+    std::sprintf(message, "%s : %s", g_session.DecodePlayerName(), DecodeMessageRot(text));
+    message[0x169] = 0;
+    const std::size_t messageLength = std::strlen(message);
+    g_windowMgr.ClearChatInputText();
+    unsigned char packet[0x400];
+    const std::uint16_t header[2] = {ID_CZ_MOVE_ITEM_FROM_BODY_TO_STORE, static_cast<std::uint16_t>(messageLength + 5)};
+    std::memcpy(packet, header, sizeof(header));
+    std::memcpy(packet + 4, message, messageLength + 1);
+    GetRagConnection().Send(static_cast<std::uint16_t>(messageLength + 5), packet);
     break;
   }
   case MM_JOIN_FRIEND: {
@@ -5140,6 +5129,8 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     }
     if (count == 0) {
       std::memset(packet + 8, 0, 1);
+      GetRagConnection().Send(*reinterpret_cast<const std::int16_t*>(packet + 2), packet);
+      break;
     }
     GetRagConnection().Send(*reinterpret_cast<const std::int16_t*>(packet + 2), packet);
     break;
@@ -5370,8 +5361,8 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     packet->title[79] = 0;
     if (g_windowMgr.merchantShopMakeWnd != nullptr) {
       const auto* shop = g_windowMgr.merchantShopMakeWnd;
-      packet->row = shop->selectedRow;
       packet->column = shop->selectedColumn;
+      packet->row = shop->selectedRow;
     }
     OpenStoreEntry* entry = packet->entries;
     for (int index = 0; index < count; ++index) {
@@ -5404,8 +5395,8 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     packet->title[79] = 0;
     if (g_windowMgr.buyingShopMakeWnd) {
       const auto* window = g_windowMgr.buyingShopMakeWnd;
-      packet->row = window->selectedRow;
       packet->column = window->selectedColumn;
+      packet->row = window->selectedRow;
     }
     if (!g_replayAnimationScaling) {
       g_session.storeTitle = packet->title;
@@ -5469,8 +5460,7 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
       if (!item.identified || item.damaged != 0) {
         break;
       }
-      const bool special = item.itemIndex > 0 && (item.itemType == 10 || item.itemType == 16 || item.itemType == 17 || item.itemType == 19);
-      if (special) {
+      if (item.itemIndex > 0 && (item.itemType == 10 || item.itemType == 16 || item.itemType == 17 || item.itemType == 19)) {
         if (static_cast<std::uint32_t>(argument1) == g_session.swapArrowIndex) {
           break;
         }
@@ -5530,15 +5520,21 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
     } else {
       item = g_session.GetSwapCostumeItem(argument1);
     }
-    if (item.itemIndex && item.quantity > 0) {
-      const PACKET_CZ_REQ_REMOVE_SWQP_EQUIPITEM packet{ID_CZ_REQ_REMOVE_SWQP_EQUIPITEM, static_cast<std::uint16_t>(item.itemIndex)};
-      GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+    if (!item.itemIndex) {
+      break;
     }
+    if (item.quantity <= 0) {
+      break;
+    }
+    const PACKET_CZ_REQ_REMOVE_SWQP_EQUIPITEM packet{ID_CZ_REQ_REMOVE_SWQP_EQUIPITEM, static_cast<std::uint16_t>(item.itemIndex)};
+    GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
     break;
   }
   case MM_SWAP_EQUIPMENT: {
     if (timeGetTime() - g_session.m_swapEquipmentTick < 10000U) {
-        PushChatNotice(FormatOwnedString("%d%s", 10U - (timeGetTime() - g_session.m_swapEquipmentTick) / 1000U, LookupMessage(MSI_SWAP_EQUIPITEM_WAITING)).c_str(), 0xC8FF00, 7);
+      PushChatNotice<1>(
+        FormatOwnedString("%d%s", 10U - (timeGetTime() - g_session.m_swapEquipmentTick) / 1000U, LookupMessage(MSI_SWAP_EQUIPITEM_WAITING)).c_str(), 0xC8FF00, 7
+      );
       break;
     }
     g_session.m_swapEquipmentTick = timeGetTime();
@@ -5548,7 +5544,9 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
   }
   case MM_SWAP_EQUIPMENT_BY_INDEX: {
     if (timeGetTime() - g_session.m_swapEquipmentTick < 10000U) {
-        PushChatNotice(FormatOwnedString("%d%s", 10U - (timeGetTime() - g_session.m_swapEquipmentTick) / 1000U, LookupMessage(MSI_SWAP_EQUIPITEM_WAITING)).c_str(), 0xC8FF00, 7);
+      PushChatNotice<2>(
+        FormatOwnedString("%d%s", 10U - (timeGetTime() - g_session.m_swapEquipmentTick) / 1000U, LookupMessage(MSI_SWAP_EQUIPITEM_WAITING)).c_str(), 0xC8FF00, 7
+      );
       break;
     }
     const auto* request = reinterpret_cast<const std::uint16_t*>(argument1);
@@ -5619,7 +5617,11 @@ std::intptr_t CGameMode::SendMsg(int event, std::intptr_t argument1, std::intptr
   case MM_GET_ACCOUNT_LIMITED_SALE_LIST: {
     auto& tick = g_session.m_limitedSaleRequestTick;
     if (timeGetTime() - tick < 5000U) {
-        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%d%s", 5U - (timeGetTime() - tick) / 1000U, LookupMessage(MSI_SWAP_EQUIPITEM_WAITING)).c_str()), 0xC8FF00, 0, 0, 0);
+      g_windowMgr.SendNotice(
+        UIM_PUSHINTOCHATHISTORY,
+        reinterpret_cast<std::intptr_t>(FormatOwnedString("%d%s", 5U - (timeGetTime() - tick) / 1000U, LookupMessage(MSI_SWAP_EQUIPITEM_WAITING)).c_str()),
+        0xC8FF00, 0, 0, 0
+      );
       break;
     }
     tick = timeGetTime();
@@ -5676,7 +5678,7 @@ CGameMode::CGameMode()
   this->mousePointer = nullptr;
   this->replayPauseTick = 0;
   this->isDragAllowed = 0;
-  this->itemWindow = nullptr;
+  this->playerGaugeWindow = nullptr;
   this->sameMapMove = 0;
 }
 
@@ -5691,11 +5693,6 @@ void CGameMode::RemoveNotificationWindow(UIWindow* target) {
   }
 }
 
-// OFFSET: 0x00CEFB30
-// FUNCTION: fn_21404
-void CGameMode::AddNotificationWindow(UIWindow* window) {
-  this->notificationWindows.push_back(window);
-}
 
 #pragma pack(push, 1)
 struct AdminStatusRequestPacket {
@@ -5709,17 +5706,13 @@ static_assert(sizeof(AdminStatusRequestPacket) == 9);
 // OFFSET: 0x00CEFCA0
 // FUNCTION: fn_21405
 void CGameMode::RequestAdminStatus() {
-  if (IsAdminAccount(g_session.m_aid)) {
-    return;
-  }
-
-  if (g_serviceMode == ServerInstantEvent) {
+  if (IsAdminAccount(g_session.m_aid) || g_serviceMode == ServerInstantEvent) {
     return;
   }
 
   AdminStatusRequestPacket packet = {};
   packet.id = ID_CZ_REQ_GIVE_MANNER_POINT;
-  packet.accountId = static_cast<std::uint32_t>(g_session.m_aid);
+  packet.accountId = g_session.m_aid;
   packet.requestType = MP_SELF;
   packet.requestValue = 0xA;
   GetRagConnection().Send(GetRagConnection().GetPacketSize(ID_CZ_REQ_GIVE_MANNER_POINT), &packet);
@@ -5757,19 +5750,19 @@ void CGameMode::PlaceWindowAtActor(UIWindow* window, CRenderObject* actor) {
   switch (actor->render.isCharacter ? placement : NAME_BALLOON_BOTTOM) {
   case NAME_BALLOON_BOTTOM:
     offsetX = -(width / 2);
-    offsetY = static_cast<int>(static_cast<float>(g_renderer->viewport.height * 20 / 480) * actor->render.distanceScale);
+    offsetY = static_cast<int>(static_cast<float>(ScaleByScreenHeight(20)) * actor->render.distanceScale);
     break;
   case NAME_BALLOON_LEFT:
-    offsetX = static_cast<int>(static_cast<float>(g_renderer->viewport.width * -30 / 640) * actor->render.distanceScale - static_cast<float>(width / 2));
-    offsetY = static_cast<int>(static_cast<float>(g_renderer->viewport.height * -25 / 480) * actor->render.distanceScale - static_cast<float>(height / 2));
+    offsetX = static_cast<int>(static_cast<float>(UIWindowMgr::ScaleToViewportWidth(-30)) * actor->render.distanceScale - static_cast<float>(width / 2));
+    offsetY = static_cast<int>(static_cast<float>(ScaleByScreenHeight(-25)) * actor->render.distanceScale - static_cast<float>(height / 2));
     break;
   case NAME_BALLOON_RIGHT:
-    offsetX = static_cast<int>(static_cast<float>(g_renderer->viewport.width * 30 / 640) * actor->render.distanceScale - static_cast<float>(width / 2));
-    offsetY = static_cast<int>(static_cast<float>(g_renderer->viewport.height * -25 / 480) * actor->render.distanceScale - static_cast<float>(height / 2));
+    offsetX = static_cast<int>(static_cast<float>(UIWindowMgr::ScaleToViewportWidth(30)) * actor->render.distanceScale - static_cast<float>(width / 2));
+    offsetY = static_cast<int>(static_cast<float>(ScaleByScreenHeight(-25)) * actor->render.distanceScale - static_cast<float>(height / 2));
     break;
   case NAME_BALLOON_TOP:
     offsetX = -(width / 2);
-    offsetY = static_cast<int>(static_cast<float>(g_renderer->viewport.height * -100 / 480) * actor->render.distanceScale);
+    offsetY = static_cast<int>(static_cast<float>(ScaleByScreenHeight(-100)) * actor->render.distanceScale);
     break;
   }
 
@@ -5804,7 +5797,7 @@ std::uint64_t CGameMode::LaunchDummyEffect(const vector3d* position, int effectI
 
 // OFFSET: 0x00CDFB00
 // FUNCTION: fn_21326
-void CGameMode::RequestPlayerAction(int target, int argument) {
+void CGameMode::RequestPlayerAction(std::uint32_t target, int argument) {
   int value = this->skillId;
   if (value != TARGET_SELECTION_SKILL_CAPTURE) {
     const int maxWeight = g_session.m_maxWeight < 1 ? 1 : g_session.m_maxWeight;
@@ -5820,11 +5813,11 @@ void CGameMode::RequestPlayerAction(int target, int argument) {
 
   switch (this->skillUseType) {
   case SUT_NOSKILL:
-    this->scene->player->SendMsg(nullptr, AM_PROCEEDATTACK, static_cast<std::uint32_t>(target), argument, 0, 0, 0, 0);
+    this->scene->player->SendMsg(nullptr, AM_PROCEEDATTACK, target, argument, 0, 0, 0, 0);
     break;
   case SUT_TO_CHARACTER:
   case SUT_TO_ALL:
-    this->scene->player->SendMsg(nullptr, AM_PROCEEDSKILL, static_cast<std::uint32_t>(target), value, 0, 0, 0, 0);
+    this->scene->player->SendMsg(nullptr, AM_PROCEEDSKILL, target, value, 0, 0, 0, 0);
     this->scene->player->SendMsg(nullptr, AM_SET_SKILL_USE_LEVEL, this->skillUseLevel, 0, 0, 0, 0, 0);
     break;
   }
@@ -5863,16 +5856,6 @@ void CGameMode::AddSceneObject(CGameObject* object) {
   }
 }
 
-// OFFSET: 0x00CED2E0
-// FUNCTION: fn_21365
-void CGameMode::SendMousePointerPosition(float x, float y, int value) {
-  float position[2];
-  position[0] = x;
-  position[1] = y;
-  const std::intptr_t address = reinterpret_cast<std::intptr_t>(position);
-  this->mousePointer->SendMsg(nullptr, AM_SETPOSMOUSE, address, value, 0, 0, 0, 0);
-}
-
 // OFFSET: 0x00CED330
 // FUNCTION: fn_21366
 void ShowCurrentMapName() {
@@ -5884,7 +5867,7 @@ void ShowCurrentMapName() {
 }
 
 // GLOBAL: gl_25129
-char g_chatLogPath[260];
+char g_chatLogPath[256];
 
 // OFFSET: 0x00CED760
 // FUNCTION: fn_21369
@@ -5960,7 +5943,7 @@ bool CGameMode::ConfirmDraggedItemUse() {
 // FUNCTION: fn_21432
 void CGameMode::RefreshStatusStateEffect(int actorId) {
   if (g_windowMgr.windowVisibilityState != WINDOW_VISIBILITY_HIDDEN && actorId == static_cast<int>(g_session.m_aid)) {
-    this->scene->player->skillEffect->SendMsg(nullptr, AM_SETCOUNT, 0, 1, 0, 0, 0, 0);
+    this->scene->player->skillEffect->SendMsg(nullptr, AM_SETCOUNT, 1, 0, 0);
   }
 }
 
@@ -5971,31 +5954,12 @@ void CGameMode::LaunchBulletSpriteEffect(const vector3d* position, int actorId, 
     return;
   }
 
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   CSprArrowEffect* effect = static_cast<CSprArrowEffect*>(effects->Spawn(0, EF_SPR_ARROW, *position, actorId, -1, 0, 0));
   if (effect != nullptr) {
     effect->delayFrames = scale;
     effect->SetBulletSprite(job);
   }
-}
-
-// OFFSET: 0x00CE8F10
-// FUNCTION: fn_21344
-void CGameMode::RecordWhisper(const void* info, const unsigned char* data) {
-  if (Replay::Instance().state != REPLAY_STATE_RECORDING) {
-    return;
-  }
-
-  if (Replay::Instance().header.options.recordRestricted == 0) {
-    return;
-  }
-
-  GameModeReplayPacket packet;
-  packet.header = ReplayUiRecordHeader(REPLAY_UI_WHISPER);
-  packet.length = 0xFE;
-  std::memcpy(&packet.info, info, sizeof(packet.info));
-  std::memcpy(packet.data, data, sizeof(packet.data));
-  Replay::Instance().Record(packet.length, &packet, 0x2A, 0);
 }
 
 // OFFSET: 0x00CDFAF0
@@ -6026,25 +5990,6 @@ struct GameModeMessageRecord {
 #pragma pack(pop)
 
 static_assert(sizeof(GameModeMessageRecord) == 0x16);
-// OFFSET: 0x00CE8FC0
-// FUNCTION: fn_21345
-bool CGameMode::RecordReplayMessage(int message, int value, int first, int second) {
-  if (Replay::Instance().state != REPLAY_STATE_RECORDING || message != 0x45 || value != TARGET_SELECTION_SKILL_CAPTURE) {
-    return false;
-  }
-
-  GameModeMessageRecord record;
-  record.header = ReplayUiRecordHeader(REPLAY_UI_MODE_MESSAGE);
-  record.length = sizeof(GameModeMessageRecord);
-  record.message = 0x45;
-  record.value = TARGET_SELECTION_SKILL_CAPTURE;
-  record.first = first;
-  record.second = second;
-
-  Replay::Instance().Record(record.length, &record, 0x2A, 0);
-  return true;
-}
-
 // OFFSET: 0x00CED260
 // FUNCTION: fn_21364
 void CGameMode::UpdateReplayActionSpeeds() {
@@ -6063,20 +6008,6 @@ int ConfirmGameModeAction96() {
     return 0;
   }
   g_modeMgr.currentMode->SendMsg(MM_COMMAND_PET, 1, 0, 0, 0);
-  return 0;
-}
-
-// OFFSET: 0x00CF1060
-// FUNCTION: fn_21425
-std::uint32_t CGameMode::StopReplayRecording() {
-  if (Replay::Instance().state == REPLAY_STATE_RECORDING) {
-    Replay::Instance().SetState(REPLAY_STATE_IDLE);
-    Replay::Instance().UpdateDuration();
-    const std::uint32_t duration = Replay::Instance().Duration();
-    Replay::Instance().CloseFile();
-    return duration;
-  }
-
   return 0;
 }
 
@@ -6120,30 +6051,30 @@ unsigned CGameMode::ReadReplayGroundItems(const std::vector<unsigned char>& data
     return 0xFFFFFFFFu;
   }
 
-  GameModeChunkHeader header;
+  ReplayTaggedRecordHeader header;
   header.Clear();
-  header = *reinterpret_cast<const GameModeChunkHeader*>(data.data());
+  header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(data.data());
   unsigned offset = 6;
-  if (REPLAY_CHUNK_GROUND_ITEMS_BEGIN != header.type) {
+  if (REPLAY_CHUNK_GROUND_ITEMS_BEGIN != header.id) {
     offset = 0xFFFFFFFFu;
   } else {
     while (data.size() > offset) {
       header.Clear();
-      header = *reinterpret_cast<const GameModeChunkHeader*>(data.data() + offset);
+      header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(data.data() + offset);
       offset += 6;
 
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_GROUND_ITEMS_FALL_ENTRY: {
         std::vector<unsigned char> record(0x13, 0);
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->ReceiveItemFallEntry(record.data());
         break;
       }
       case REPLAY_CHUNK_GROUND_ITEMS_END:
         return offset;
       default:
-        offset += header.size;
+        offset += header.bytes;
         break;
       }
     }
@@ -6159,104 +6090,104 @@ unsigned CGameMode::ReadReplayActors(const std::vector<unsigned char>& data) {
     return 0xFFFFFFFFu;
   }
 
-  GameModeChunkHeader header;
+  ReplayTaggedRecordHeader header;
   header.Clear();
-  header = *reinterpret_cast<const GameModeChunkHeader*>(data.data());
+  header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(data.data());
   unsigned offset = 6;
-  if (REPLAY_CHUNK_ACTORS_BEGIN != header.type) {
+  if (REPLAY_CHUNK_ACTORS_BEGIN != header.id) {
     offset = 0xFFFFFFFFu;
   } else {
     std::vector<unsigned char> record;
     while (data.size() > offset) {
       header.Clear();
-      header = *reinterpret_cast<const GameModeChunkHeader*>(data.data() + offset);
+      header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(data.data() + offset);
       offset += 6;
 
-      if (static_cast<int>(header.size) > 0) {
-        record.resize(header.size, 0);
+      if (header.bytes > 0) {
+        record.resize(header.bytes, 0);
       }
 
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_ACTORS_END:
         goto finished;
       case REPLAY_CHUNK_ACTORS_MOVE_ENTRY_NAMED:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->ReceiveActorMoveEntryNamed(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_STATE_ENTRY_NAMED_OLD:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->ReceiveActorStateEntryNamedOld(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_MOVE_ENTRY_LEGACY:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->ReceiveActorMoveEntryLegacy(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_STATE_ENTRY_LEGACY:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->ReceiveActorStateEntryLegacy(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_MOVE_ENTRY:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->ReceiveActorMoveEntry(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_STATE_ENTRY_NAMED:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->ReceiveActorStateEntryNamed(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_MOVE_ENTRY_BODY:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->ReceiveActorMoveEntryBody(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_STATE_ENTRY_NAMED_BODY:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->ReceiveActorStateEntryNamedBody(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_STANDING_PC: {
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         const auto* stored = reinterpret_cast<const GameModeStoredRecord00DA*>(record.data());
         this->SpawnStandingPc2(
-          stored->aid, stored->job, stored->cellX, stored->cellY, stored->sex, stored->head, static_cast<int>(stored->weapon),
-          static_cast<int>(stored->weapon >> 32), stored->accessory, stored->accessory2, stored->accessory3, stored->headPalette, stored->bodyPalette,
+          stored->aid, stored->job, stored->cellX, stored->cellY, stored->sex, stored->head, stored->weapon,
+          stored->accessory, stored->accessory2, stored->accessory3, stored->headPalette, stored->bodyPalette,
           stored->robe, stored->text, stored->bodyCostume
         );
         break;
       }
       case REPLAY_CHUNK_ACTORS_CHAT_ROOM:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
-        this->ReceiveActorMessage32(record.data());
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
+        this->ReceiveChatRoomEntry(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_STORE:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
-        this->ReceiveActorTitle(record.data());
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
+        this->ReceiveVendingStoreEntry(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_PROGRESS:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
-        this->ReceivePlayerMessage82(record.data());
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
+        this->ReceiveProgress(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_BUYING_STORE:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
-        this->ReceiveActorText(record.data());
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
+        this->ReceiveBuyingStoreEntry(record.data());
         break;
       case REPLAY_CHUNK_ACTORS_STATUS_CHANGE:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->ReceiveStatusChangeEntry(record.data());
         break;
       default:
-        offset += header.size;
+        offset += header.bytes;
         break;
       }
     }
@@ -6275,7 +6206,7 @@ void CGameMode::UpdatePetFriendlyWindow(int previousFriendly) {
 
   if (g_session.GetPetFriendlyState(g_session.m_petFriendly) == 0 && g_session.m_petFriendly <= 100) {
     const std::uint32_t petId = g_session.petGid;
-    if (this->petFriendlyNoticeIds.end() == this->petFriendlyNoticeIds.find(petId)) {
+    if (!this->HasPetFriendlyNoticeId(petId)) {
       if (g_windowMgr.petInfoWnd == nullptr) {
         g_windowMgr.EnsureWindow(WID_PETINFOWND);
       }
@@ -6285,9 +6216,15 @@ void CGameMode::UpdatePetFriendlyWindow(int previousFriendly) {
   }
 
   if (previousFriendly < g_session.m_petFriendly && g_session.m_petFriendly > 99) {
-    this->petFriendlyNoticeIds.erase(g_session.petGid);
+    const std::uint32_t petId = g_session.petGid;
+    UpdateNoticeIds<1>(this->petFriendlyNoticeIds, petId, false);
   }
 }
+
+struct EmblemFileRecord {
+  /* 0000 */ int nameLength;
+  /* 0004 */ char name[1];
+};
 
 // OFFSET: 0x00CECE30
 // FUNCTION: fn_21362
@@ -6296,8 +6233,8 @@ bool CGameMode::SaveEmblemFile(const std::vector<unsigned char>& data) {
     return false;
   }
 
-  const int nameLength = *reinterpret_cast<const int*>(data.data());
-  std::string name(reinterpret_cast<const char*>(data.data() + 4), nameLength);
+  const int nameLength = reinterpret_cast<const EmblemFileRecord*>(data.data())->nameLength;
+  std::string name(reinterpret_cast<const EmblemFileRecord*>(data.data())->name, nameLength);
   char path[260];
   std::memset(path, 0, sizeof(path));
   std::sprintf(path, "%s\\_tmpEmblem\\%s", g_applicationDirectory, name.c_str());
@@ -6308,7 +6245,7 @@ bool CGameMode::SaveEmblemFile(const std::vector<unsigned char>& data) {
     file.Close();
     std::FILE* output = std::fopen(path, "wb");
     if (output != nullptr) {
-      std::fwrite(data.data() + 4 + nameLength, data.size() - nameLength - 4, 1, output);
+      std::fwrite(data.data() + offsetof(EmblemFileRecord, name) + nameLength, data.size() - nameLength - offsetof(EmblemFileRecord, name), 1, output);
       std::fclose(output);
     }
   }
@@ -6366,7 +6303,7 @@ std::string CGameMode::HuntTargetText(const RenewQuestOngoingInfo& quest, int in
 
 #pragma pack(push, 1)
 struct GameModeStoredSkillEffect {
-  /* 0000 */ GameModeChunkHeader header;
+  /* 0000 */ ReplayTaggedRecordHeader header;
   /* 0006 */ ActiveSkillEffect effect;
 };
 #pragma pack(pop)
@@ -6374,7 +6311,7 @@ struct GameModeStoredSkillEffect {
 static_assert(sizeof(GameModeStoredSkillEffect) == 0x22);
 #pragma pack(push, 1)
 struct GameModeStoredValue {
-  /* 0000 */ GameModeChunkHeader header;
+  /* 0000 */ ReplayTaggedRecordHeader header;
   /* 0006 */ int value;
 };
 #pragma pack(pop)
@@ -6386,7 +6323,7 @@ std::vector<unsigned char> CGameMode::SaveActiveSkillEffects() {
   std::vector<unsigned char> data;
 
   {
-    const std::vector<unsigned char> chunk = MakeEmptyChunk(REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_BEGIN);
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<1>(REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_BEGIN);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
@@ -6396,12 +6333,12 @@ std::vector<unsigned char> CGameMode::SaveActiveSkillEffects() {
       effect.expiration -= timeGetTime();
     }
 
-    const std::vector<unsigned char> chunk = MakeFilledRecordChunk(REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_EFFECT, effect);
+    const std::vector<unsigned char> chunk = MakeFilledRecordChunk<1>(REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_EFFECT, effect);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
   {
-    const std::vector<unsigned char> chunk = MakeEmptyChunk(REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_END);
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<2>(REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_END);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
@@ -6414,17 +6351,17 @@ std::vector<unsigned char> CGameMode::SaveQuestState() {
   std::vector<unsigned char> data;
 
   {
-    const std::vector<unsigned char> chunk = MakeEmptyChunk(REPLAY_CHUNK_QUEST_STATE_BEGIN);
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<3>(REPLAY_CHUNK_QUEST_STATE_BEGIN);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
   {
-    const std::vector<unsigned char> chunk = MakeFilledRecordChunk(REPLAY_CHUNK_QUEST_STATE_IS_ON_QUEST, this->isOnQuest);
+    const std::vector<unsigned char> chunk = MakeFilledRecordChunk<2>(REPLAY_CHUNK_QUEST_STATE_IS_ON_QUEST, this->isOnQuest);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
   {
-    const std::vector<unsigned char> chunk = MakeEmptyChunk(REPLAY_CHUNK_QUEST_STATE_END);
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<4>(REPLAY_CHUNK_QUEST_STATE_END);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
@@ -6446,17 +6383,17 @@ void CGameMode::SendNpcInputText(std::uint32_t npcId, const char* text, const ch
   }
 
   const std::size_t length = std::strlen(buffer);
-  const std::size_t size = length + 8;
-  unsigned char* packet = static_cast<unsigned char*>(_malloca(size));
+  const std::size_t size = length + offsetof(PACKET_CZ_INPUT_EDITDLGSTR, text);
+  auto* packet = static_cast<PACKET_CZ_INPUT_EDITDLGSTR*>(_malloca(size));
   if (packet == nullptr) {
     return;
   }
 
-  *reinterpret_cast<std::uint32_t*>(packet + 4) = npcId;
-  *reinterpret_cast<std::uint16_t*>(packet) = ID_CZ_INPUT_EDITDLGSTR;
-  *reinterpret_cast<std::uint16_t*>(packet + 2) = static_cast<std::uint16_t>(length + 8);
-  memcpy_s(packet + 8, length, buffer, length);
-  GetRagConnection().Send(*reinterpret_cast<std::uint16_t*>(packet + 2), packet);
+  packet->npcId = npcId;
+  packet->packetType = ID_CZ_INPUT_EDITDLGSTR;
+  packet->length = static_cast<std::uint16_t>(size);
+  memcpy_s(packet->text, length, buffer, length);
+  GetRagConnection().Send(packet->length, packet);
   _freea(packet);
 }
 
@@ -6567,24 +6504,22 @@ void CGameMode::InitializeCamera() {
 #endif
 }
 
-#include "Contents/Schedule/Schedule.h"
 #include "UI/Text/UINameBalloonText.h"
 #include "UI/Text/UITransBalloonText.h"
-#include "Contents/Messenger/ClientMessenger.h"
 #include "Contents/Messenger/EquipmentPropertiesMgr.h"
 #include "Contents/Actors/ActorPickNode.h"
 #include "Client/Application/Registry.h"
 #include "Contents/Schedule/CheckGDISchedule.h"
 #include "Contents/Schedule/TimeScheduler.h"
 #include "Render/Textures/TextureCache.h"
-#include "Security/ReassemblyPacketMgr.h"
-#include "UI/Dialogs/UIWaitWnd.h"
 #include <chrono>
-#include <winsock2.h>
 #include "UI/Dialogs/UIWordDisplayWnd.h"
 
 class CPingLiveSchedule : public CSchedule {
 public:
+  // INLINED
+  ~CPingLiveSchedule() override {
+  }
   // INLINED
   CPingLiveSchedule(const std::uint64_t& timestamp, const std::int64_t& interval)
       : CSchedule(timestamp, interval, SCHEDULE_FIXED_INTERVAL, ++g_schedulerSerial, 0) {
@@ -6618,10 +6553,8 @@ void CPingLiveSchedule::Process(const std::uint64_t& now) {
 }
 
 #include "Render/DeviceContext/DCSurface.h"
-#include "Render/RenderSystemBase.h"
 #include "Resource/ResourceMgr.h"
 #include "Security/NProtectGameGuardMgr.h"
-#include "Utility/Cipher/XorBytes.h"
 
 // OFFSET: 0x00CDEF00
 // FUNCTION: fn_21322
@@ -6631,7 +6564,7 @@ int CGameMode::Run() {
       break;
     }
 
-    if (g_windowMgr.modalWindows.empty() || g_windowMgr.modalWindows.back() == nullptr) {
+    if (!g_windowMgr.HasModalWindow()) {
       if (!g_windowMgr.persistentWindows.empty()) {
         if (g_windowMgr.retainedPersistentWindow) {
           for (UIWindow* window : g_windowMgr.persistentWindows) {
@@ -6660,7 +6593,8 @@ int CGameMode::Run() {
     }
 
     this->Update();
-    Sleep(1);
+    const float delay = 1.0f;
+    Sleep(static_cast<DWORD>(delay));
   }
 
   this->FadeOutMode(0);
@@ -6710,17 +6644,19 @@ void CGameMode::TargetActorByAid(int aid) {
     }
   }
 
-  if (allowed && g_mouse.buttons[0] == MOUSE_BUTTON_PRESSED && force != 0 && !HIBYTE(GetAsyncKeyState(VK_MENU))) {
-    this->SendMsg(MM_SETLOCKONMOUSE, 1, 0, 0, 0);
-    this->isAutoMoveClickOn = 0;
-    if (g_session.GetSiegeMode() == 0 && (HIBYTE(GetAsyncKeyState(VK_CONTROL)) || forceOption != 0)) {
-      this->RequestPlayerAction(aid, 0);
-      this->forcedAttack = 1;
-      return;
-    }
-    this->RequestPlayerAction(aid, 1);
-    this->forcedAttack = 0;
+  if (!allowed || g_mouse.buttons[0] != MOUSE_BUTTON_PRESSED || force == 0 || HIBYTE(GetAsyncKeyState(VK_MENU))) {
+    return;
   }
+
+  this->SendMsg(MM_SETLOCKONMOUSE, 1, 0, 0, 0);
+  this->isAutoMoveClickOn = 0;
+  if (g_session.GetSiegeMode() == 0 && (HIBYTE(GetAsyncKeyState(VK_CONTROL)) || forceOption != 0)) {
+    this->RequestPlayerAction(aid, 0);
+    this->forcedAttack = 1;
+    return;
+  }
+  this->RequestPlayerAction(aid, 1);
+  this->forcedAttack = 0;
 }
 
 #include "Contents/Actors/Skill.h"
@@ -6740,7 +6676,7 @@ struct SkillEntryPacket {
 static_assert(sizeof(SkillEntryPacket) == 16);
 #pragma pack(push, 1)
 struct GameModeStoredSkillEntry {
-  /* 0000 */ GameModeChunkHeader header;
+  /* 0000 */ ReplayTaggedRecordHeader header;
   /* 0006 */ SkillEntryPacket packet;
 };
 #pragma pack(pop)
@@ -6752,7 +6688,7 @@ std::vector<unsigned char> CGameMode::WriteReplaySkillState() {
   std::vector<unsigned char> data;
 
   {
-    const std::vector<unsigned char> chunk = MakeEmptyChunk(REPLAY_CHUNK_GROUND_SKILLS_BEGIN);
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<5>(REPLAY_CHUNK_GROUND_SKILLS_BEGIN);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
@@ -6768,18 +6704,21 @@ std::vector<unsigned char> CGameMode::WriteReplaySkillState() {
     const C3dAttr* terrain = this->scene->terrain;
     const float positionX = skill->placement.position.x;
     const float positionZ = skill->placement.position.z;
-    const float column = static_cast<float>(std::floor(static_cast<float>(terrain->width / 2) + positionX / static_cast<float>(terrain->cellSize)));
-    const float row = static_cast<float>(std::floor(static_cast<float>(terrain->height / 2) + positionZ / static_cast<float>(terrain->cellSize)));
-    const double x = column;
-    const double y = row;
-    packet.x = static_cast<std::int16_t>(x);
-    packet.y = static_cast<std::int16_t>(y);
-    const std::vector<unsigned char> chunk = MakeFilledRecordChunk(REPLAY_CHUNK_GROUND_SKILLS_ENTRY, packet);
+    const int column = static_cast<int>(std::floor(static_cast<float>(terrain->width / 2) + positionX / static_cast<float>(terrain->cellSize)));
+    const int row = static_cast<int>(std::floor(static_cast<float>(terrain->height / 2) + positionZ / static_cast<float>(terrain->cellSize)));
+    packet.x = static_cast<std::int16_t>(column);
+    packet.y = static_cast<std::int16_t>(row);
+    const std::vector<unsigned char> chunk = MakeFilledRecordChunk<3>(REPLAY_CHUNK_GROUND_SKILLS_ENTRY, packet);
+    data.insert(data.end(), chunk.begin(), chunk.end());
+  }
+
+  if (false) {
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<6>(REPLAY_CHUNK_GROUND_SKILLS_ENTRY2);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
   {
-    const std::vector<unsigned char> chunk = MakeEmptyChunk(REPLAY_CHUNK_GROUND_SKILLS_END);
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<7>(REPLAY_CHUNK_GROUND_SKILLS_END);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
@@ -6793,57 +6732,56 @@ unsigned CGameMode::ReadReplayGuildInfo(const std::vector<unsigned char>& data) 
     return 0xFFFFFFFFu;
   }
 
-  GameModeChunkHeader header;
+  ReplayTaggedRecordHeader header;
   std::vector<unsigned char> record;
   std::uint32_t guildId = 0;
   header.Clear();
-  header = *reinterpret_cast<const GameModeChunkHeader*>(data.data());
+  header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(data.data());
   unsigned offset = 6;
-  if (REPLAY_CHUNK_NAME_CARD_BEGIN != header.type) {
+  if (REPLAY_CHUNK_NAME_CARD_BEGIN != header.id) {
     offset = 0xFFFFFFFFu;
   } else {
     while (data.size() > offset) {
       header.Clear();
-      header = *reinterpret_cast<const GameModeChunkHeader*>(data.data() + offset);
+      header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(data.data() + offset);
       offset += 6;
 
-      if (static_cast<int>(header.size) > 0) {
-        record.resize(header.size, 0);
+      if (header.bytes > 0) {
+        record.resize(header.bytes, 0);
       }
 
-      switch (header.type) {
+      switch (header.id) {
       case REPLAY_CHUNK_NAME_CARD_END:
-        goto finished;
+        return offset;
       case REPLAY_CHUNK_NAME_CARD_GUILD_EMBLEM:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->SaveEmblemFile(record);
         break;
       case REPLAY_CHUNK_NAME_CARD_DATA:
-        std::memcpy(record.data(), data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(record.data(), data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->nameCard.Load(record);
         break;
       case REPLAY_CHUNK_NAME_CARD_GUILD_ID:
-        std::memcpy(&guildId, data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(&guildId, data.data() + offset, header.bytes);
+        offset += header.bytes;
         break;
       case REPLAY_CHUNK_NAME_CARD_EMBLEM_VERSION: {
         int emblemVersion = 0;
-        std::memcpy(&emblemVersion, data.data() + offset, header.size);
-        offset += header.size;
+        std::memcpy(&emblemVersion, data.data() + offset, header.bytes);
+        offset += header.bytes;
         this->scene->player->SetGuildInfo(guildId, emblemVersion);
         g_guildInfo.m_guildId = guildId;
         break;
       }
       default:
-        offset += header.size;
+        offset += header.bytes;
         break;
       }
     }
   }
 
-finished:
   return offset;
 }
 
@@ -6859,33 +6797,31 @@ static int GetActorEmblemVersion(const CGuildMgr* guildMgr, CGameActor* actor) {
 std::vector<unsigned char> CGameMode::SaveNameCardState() {
   std::vector<unsigned char> data;
 
-  AppendChunk(data, MakeEmptyChunk(REPLAY_CHUNK_NAME_CARD_BEGIN));
+  AppendChunk<1>(data, MakeEmptyChunk<8>(REPLAY_CHUNK_NAME_CARD_BEGIN));
   std::vector<char> buffer;
   std::vector<std::string> names;
   const int saved = static_cast<int>(this->nameCard.Save(buffer));
   if (saved > 0) {
-    AppendChunk(data, MakeDataChunk(REPLAY_CHUNK_NAME_CARD_DATA, buffer));
+    AppendChunk<2>(data, MakeDataChunk<1>(REPLAY_CHUNK_NAME_CARD_DATA, buffer));
   }
 
   if (this->AppendGuildEmblem(buffer, names, this->scene->player->GetGdid(), GetActorEmblemVersion(g_guildMgr, this->scene->player))) {
-    AppendChunk(data, MakeDataChunk(REPLAY_CHUNK_NAME_CARD_GUILD_EMBLEM, buffer));
+    AppendChunk<3>(data, MakeDataChunk<2>(REPLAY_CHUNK_NAME_CARD_GUILD_EMBLEM, buffer));
   }
 
-  AppendChunk(data, MakeFilledRecordChunk(REPLAY_CHUNK_NAME_CARD_GUILD_ID, this->scene->player->GetGdid()));
-  AppendChunk(data, MakeFilledRecordChunk(REPLAY_CHUNK_NAME_CARD_EMBLEM_VERSION, GetActorEmblemVersion(g_guildMgr, this->scene->player)));
+  AppendChunk<4>(data, MakeFilledRecordChunk<4>(REPLAY_CHUNK_NAME_CARD_GUILD_ID, this->scene->player->GetGdid()));
+  AppendChunk<5>(data, MakeFilledRecordChunk<5>(REPLAY_CHUNK_NAME_CARD_EMBLEM_VERSION, GetActorEmblemVersion(g_guildMgr, this->scene->player)));
   for (std::list<CGameActor*>::iterator it = this->scene->actors.begin(); it != this->scene->actors.end(); ++it) {
     if (this->AppendGuildEmblem(buffer, names, (*it)->GetGdid(), GetActorEmblemVersion(g_guildMgr, *it))) {
-      AppendChunk(data, MakeDataChunk(REPLAY_CHUNK_NAME_CARD_GUILD_EMBLEM, buffer));
+      AppendChunk<6>(data, MakeDataChunk<3>(REPLAY_CHUNK_NAME_CARD_GUILD_EMBLEM, buffer));
     }
   }
 
-  AppendChunk(data, MakeEmptyChunk(REPLAY_CHUNK_NAME_CARD_END));
+  AppendChunk<7>(data, MakeEmptyChunk<9>(REPLAY_CHUNK_NAME_CARD_END));
   return data;
 }
 
-#include "UI/Chat/UIChatRoomTitle.h"
 #include "UI/Shop/UIMerchantShopTitle.h"
-#include "UI/Text/UIStaticText.h"
 
 #pragma pack(push, 1)
 struct ChatRoomEntryPacket {
@@ -6904,19 +6840,13 @@ struct ShopEntryPacket {
   /* 0006 */ char name[0x50];
 };
 
-struct ProgressPacket {
-  /* 0000 */ std::int16_t packetType;
-  /* 0002 */ std::uint32_t color;
-  /* 0006 */ std::uint32_t seconds;
-};
-
 struct GameModeStoredRecord0191 {
   /* 0000 */ std::int16_t packetType;
   /* 0002 */ std::uint32_t aid;
   /* 0006 */ std::uint16_t statusType;
-  /* 0008 */ int total;
-  /* 000C */ int remaining;
-  /* 0010 */ int count;
+  /* 0008 */ int duration;
+  /* 000C */ int remainingTime;
+  /* 0010 */ int value1;
   /* 0014 */ int value2;
   /* 0018 */ int value3;
 };
@@ -6924,43 +6854,15 @@ struct GameModeStoredRecord0191 {
 
 static_assert(sizeof(ChatRoomEntryPacket) == 0x11);
 static_assert(sizeof(ShopEntryPacket) == 0x56);
-static_assert(sizeof(ProgressPacket) == 0xA);
 static_assert(sizeof(GameModeStoredRecord0191) == 0x1C);
 static_assert(sizeof(GameModeStoredRecord00DA) == 0x3F);
-// INLINED
-__forceinline std::vector<char> BuildStoredActorRecord(CGameActor* actor, CGameMode* mode) {
-  CPc* pc = static_cast<CPc*>(actor);
-  std::vector<char> record;
-  record.resize(sizeof(GameModeStoredRecord00DA), 0);
-  auto* stored = reinterpret_cast<GameModeStoredRecord00DA*>(record.data());
-  stored->aid = actor->render.accountId;
-  stored->job = actor->GetEffectiveJob(-1);
-  stored->sex = static_cast<unsigned char>(actor->sex);
-  stored->cellX = static_cast<std::uint16_t>(actor->movementState[5]);
-  stored->cellY = static_cast<std::uint16_t>(actor->destCellY);
-  stored->head = static_cast<std::uint16_t>(pc->head);
-  stored->weapon = actor->GetWeapon();
-  stored->accessory = static_cast<std::uint16_t>(pc->accessory);
-  stored->accessory2 = static_cast<std::uint16_t>(pc->accessory2);
-  stored->accessory3 = static_cast<std::uint16_t>(pc->accessory3);
-  stored->headPalette = static_cast<std::uint16_t>(pc->headPalette);
-  stored->bodyPalette = static_cast<std::uint16_t>(actor->render.bodyPalette);
-  stored->robe = static_cast<std::uint16_t>(pc->robe);
-  stored->bodyCostume = static_cast<std::uint16_t>(actor->GetBodyCostume());
-  {
-    std::string name = mode->nameCard.Name(actor->render.accountId);
-    std::memcpy(stored->text, name.c_str(), sizeof(stored->text));
-  }
-  return record;
-}
-
 // OFFSET: 0x00CEA510
 // FUNCTION: fn_21350
 std::vector<unsigned char> CGameMode::SaveActorStates() {
   std::vector<unsigned char> data;
 
   {
-    const std::vector<unsigned char> chunk = MakeEmptyChunk(REPLAY_CHUNK_ACTORS_BEGIN);
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<10>(REPLAY_CHUNK_ACTORS_BEGIN);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
@@ -6968,9 +6870,9 @@ std::vector<unsigned char> CGameMode::SaveActorStates() {
   for (std::list<CGameActor*>::iterator it = this->scene->actors.begin(); it != this->scene->actors.end(); ++it) {
     if ((*it)->storedActorEntry == 0) {
       if ((*it)->render.state == ST_MOVE) {
-        AppendChunk(data, MakeDataChunk(REPLAY_CHUNK_ACTORS_MOVE_ENTRY_BODY, this->BuildActorEntryPacket(*it, ID_ZC_NOTIFY_MOVEENTRY11)));
+        AppendChunk<8>(data, MakeDataChunk<4>(REPLAY_CHUNK_ACTORS_MOVE_ENTRY_BODY, this->BuildActorEntryPacket(*it, ID_ZC_NOTIFY_MOVEENTRY11)));
       } else {
-        AppendChunk(data, MakeDataChunk(REPLAY_CHUNK_ACTORS_STATE_ENTRY_NAMED_BODY, this->BuildActorEntryPacket(*it, ID_ZC_NOTIFY_STANDENTRY11)));
+        AppendChunk<9>(data, MakeDataChunk<5>(REPLAY_CHUNK_ACTORS_STATE_ENTRY_NAMED_BODY, this->BuildActorEntryPacket(*it, ID_ZC_NOTIFY_STANDENTRY11)));
       }
     }
 
@@ -6986,13 +6888,13 @@ std::vector<unsigned char> CGameMode::SaveActorStates() {
       packet->curCount = static_cast<std::uint16_t>(room->info.memberCount);
       packet->type = static_cast<unsigned char>(room->info.type);
       scratch.insert(scratch.end(), room->info.title.begin(), room->info.title.end());
-      const std::vector<unsigned char> chunk = MakeDataChunk(REPLAY_CHUNK_ACTORS_CHAT_ROOM, scratch);
+      const std::vector<unsigned char> chunk = MakeDataChunk<6>(REPLAY_CHUNK_ACTORS_CHAT_ROOM, scratch);
       data.insert(data.end(), chunk.begin(), chunk.end());
     }
 
     CGameActor* actor = *it;
     if (actor->storedActorEntry == 1) {
-      AppendChunk(data, MakeDataChunk(REPLAY_CHUNK_ACTORS_STANDING_PC, BuildStoredActorRecord(actor, this)));
+      AppendChunk<10>(data, MakeDataChunk<7>(REPLAY_CHUNK_ACTORS_STANDING_PC, this->BuildStoredActorRecord(actor, 0)));
     }
 
     UIMerchantShopTitle* shop = static_cast<UIMerchantShopTitle*>((*it)->actorWindows[2]);
@@ -7002,17 +6904,17 @@ std::vector<unsigned char> CGameMode::SaveActorStates() {
       packet->packetType = ID_ZC_STORE_ENTRY;
       packet->aid = (*it)->render.accountId;
       std::memcpy(packet->name, shop->label->tooltip.c_str(), sizeof(packet->name));
-      const std::vector<unsigned char> chunk = MakeDataChunk(REPLAY_CHUNK_ACTORS_STORE, scratch);
+      const std::vector<unsigned char> chunk = MakeDataChunk<8>(REPLAY_CHUNK_ACTORS_STORE, scratch);
       data.insert(data.end(), chunk.begin(), chunk.end());
     }
 
     if ((*it)->actorWindows[3] != 0) {
-      scratch.resize(sizeof(ProgressPacket), 0);
-      auto* packet = reinterpret_cast<ProgressPacket*>(scratch.data());
+      scratch.resize(sizeof(PACKET_ZC_PROGRESS), 0);
+      auto* packet = reinterpret_cast<PACKET_ZC_PROGRESS*>(scratch.data());
       packet->color = 0;
       packet->packetType = ID_ZC_PROGRESS;
-      packet->seconds = ((*it)->skillRechargeEndTick - (*it)->skillRechargeStartTick) / 1000;
-      const std::vector<unsigned char> chunk = MakeDataChunk(REPLAY_CHUNK_ACTORS_PROGRESS, scratch);
+      packet->time = ((*it)->skillRechargeEndTick - (*it)->skillRechargeStartTick) / 1000;
+      const std::vector<unsigned char> chunk = MakeDataChunk<9>(REPLAY_CHUNK_ACTORS_PROGRESS, scratch);
       data.insert(data.end(), chunk.begin(), chunk.end());
     }
 
@@ -7023,29 +6925,29 @@ std::vector<unsigned char> CGameMode::SaveActorStates() {
       packet->packetType = ID_ZC_BUYING_STORE_ENTRY;
       packet->aid = (*it)->render.accountId;
       std::memcpy(packet->name, buyingShop->label->tooltip.c_str(), sizeof(packet->name));
-      const std::vector<unsigned char> chunk = MakeDataChunk(REPLAY_CHUNK_ACTORS_BUYING_STORE, scratch);
+      const std::vector<unsigned char> chunk = MakeDataChunk<10>(REPLAY_CHUNK_ACTORS_BUYING_STORE, scratch);
       data.insert(data.end(), chunk.begin(), chunk.end());
     }
 
-    const int count = (*it)->GetMadogearType();
-    if (count > MADOGEAR_TYPE_NONE) {
+    const int madogearType = (*it)->GetMadogearType();
+    if (madogearType > MADOGEAR_TYPE_NONE) {
       GameModeStoredRecord0191 record;
       record.packetType = 0;
       record.aid = (*it)->render.accountId;
       record.statusType = EFST_MADOGEAR_TYPE;
-      record.remaining = 9999;
-      record.count = count;
+      record.remainingTime = 9999;
+      record.value1 = madogearType;
       record.value2 = 0;
-      record.total = 9999;
+      record.duration = 9999;
       record.value3 = 0;
 
-      const std::vector<unsigned char> chunk = MakeFilledRecordChunk(REPLAY_CHUNK_ACTORS_STATUS_CHANGE, record);
+      const std::vector<unsigned char> chunk = MakeFilledRecordChunk<6>(REPLAY_CHUNK_ACTORS_STATUS_CHANGE, record);
       data.insert(data.end(), chunk.begin(), chunk.end());
     }
   }
 
   {
-    const std::vector<unsigned char> chunk = MakeEmptyChunk(REPLAY_CHUNK_ACTORS_END);
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<11>(REPLAY_CHUNK_ACTORS_END);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
@@ -7066,7 +6968,7 @@ struct ItemEntryPacket {
 };
 
 struct GameModeStoredItemEntry {
-  /* 0000 */ GameModeChunkHeader header;
+  /* 0000 */ ReplayTaggedRecordHeader header;
   /* 0006 */ ItemEntryPacket packet;
 };
 #pragma pack(pop)
@@ -7075,8 +6977,6 @@ static_assert(sizeof(ItemEntryPacket) == 0x13);
 static_assert(sizeof(GameModeStoredItemEntry) == 0x19);
 #include "Contents/Items/ItemNaming.h"
 #include "UI/Navigation/UINavigationV4Wnd.h"
-#include "UI/Navigation/UINavigationWnd.h"
-#include "Contents/Effects/Core/EffectActor.h"
 
 #pragma pack(push, 1)
 struct GameModeUiMessage {
@@ -7159,16 +7059,136 @@ static_assert(offsetof(GameModeUiKindTextMessage, text) == 0x0E);
 static_assert(offsetof(GameModeUiNavigationMessage, id) == 0x32);
 static_assert(offsetof(GameModeUiDestinationMessage, y) == 0x28);
 static_assert(offsetof(GameModeUiDragMessage, options) == 0x178);
-// INLINED
-static void StartReplayNavigation(const GameModeUiNavigationMessage* navigation) {
+// OFFSET: 0x00CE8990
+// FUNCTION: fn_49023
+void CGameMode::ReceiveUiEditTexts(const unsigned char* message) {
+  const GameModeUiMessage* values = reinterpret_cast<const GameModeUiMessage*>(message);
+  UIWindow* window = g_windowMgr.LookupWindow(static_cast<WindowId>(values->values[0]));
+  if (window != nullptr) {
+    window->RestoreEditTexts(reinterpret_cast<const unsigned char*>(&values->values[1]));
+  }
+}
+
+// OFFSET: 0x00CE89C0
+// FUNCTION: fn_49024
+void CGameMode::ReceiveUiExchangeItemCount(const unsigned char* message) {
+  const GameModeUiMessage* values = reinterpret_cast<const GameModeUiMessage*>(message);
+  this->exchangeItemCnt = values->values[0];
+}
+
+// OFFSET: 0x00CE89E0
+// FUNCTION: fn_49025
+void CGameMode::ReceiveUiModeMessage(const unsigned char* message) {
+  const GameModeUiMessage* values = reinterpret_cast<const GameModeUiMessage*>(message);
+  this->SendMsg(values->values[0], values->values[1], values->values[2], values->values[3], 0);
+  this->SendMsg(MM_CANCEL_USE_SKILL, 0, 0, 0, 0);
+}
+
+// OFFSET: 0x00CE8A20
+// FUNCTION: fn_49026
+void CGameMode::ReceiveUiWhisper(const unsigned char* message) {
+  const GameModeUiWhisperMessage* whisper = reinterpret_cast<const GameModeUiWhisperMessage*>(message);
+  this->lastWhisperName.assign(whisper->target, std::strlen(whisper->target));
+  this->lastWhisper.assign(whisper->text, std::strlen(whisper->text));
+}
+
+// OFFSET: 0x00CE8A70
+// FUNCTION: fn_49027
+void CGameMode::ReceiveUiStartNavigation(const unsigned char* message) {
+  const GameModeUiNavigationMessage* navigation = reinterpret_cast<const GameModeUiNavigationMessage*>(message);
   g_navigationManager.StartNavigation(
     std::string(navigation->name), navigation->kind, navigation->mode, navigation->flag, navigation->x, navigation->y, navigation->id
   );
 }
 
-// INLINED
-static void SetReplayDestination(const GameModeUiDestinationMessage* destination) {
+// OFFSET: 0x00CE8B10
+// FUNCTION: fn_49028
+void CGameMode::ReceiveUiNavigationStates(const unsigned char* message) {
+  const GameModeUiMessage* values = reinterpret_cast<const GameModeUiMessage*>(message);
+  std::vector<char> states(values->length - 6, 0);
+  std::memcpy(&states[0], values->values, states.size());
+  g_windowMgr.CloseWindow(WID_COMBOBOXWND);
+  g_navigationManager.LoadStates(states);
+  if (g_windowMgr.navigationWnd != nullptr) {
+    g_windowMgr.navigationWnd->FillRouteGroups();
+  }
+}
+
+// OFFSET: 0x00CE8C30
+// FUNCTION: fn_49029
+void CGameMode::ReceiveUiNavigationDestination(const unsigned char* message) {
+  const GameModeUiDestinationMessage* destination = reinterpret_cast<const GameModeUiDestinationMessage*>(message);
   g_navigationManager.SetDestinationMap(std::string(destination->mapName), destination->x, destination->y);
+}
+
+// OFFSET: 0x00CE8CC0
+// FUNCTION: fn_49031
+void CGameMode::ReceiveUiWindowValues(unsigned char* message) {
+  GameModeUiMessage* values = reinterpret_cast<GameModeUiMessage*>(message);
+  if (values->values[1] == ID_OK && values->values[0] == WID_MERCHANTSHOPMAKEWND) {
+    values->values[1] = ID_CANCEL;
+  }
+  if (values->values[1] == ID_OK && values->values[0] == WID_MERCHANTSHOPMAKEWND_MODE_1) {
+    return;
+  }
+  UIWindow* window = g_windowMgr.LookupWindow(static_cast<WindowId>(values->values[0]));
+  if (window != nullptr) {
+    window->SendMsg(nullptr, values->values[5], values->values[1], values->values[2], values->values[3], values->values[4]);
+  }
+}
+
+// OFFSET: 0x00CE8D20
+// FUNCTION: fn_49033
+void CGameMode::ReceiveUiNavigationMessage(const unsigned char* message) {
+  const GameModeUiMessage* values = reinterpret_cast<const GameModeUiMessage*>(message);
+  if (values->values[0] == WID_NAVIGATIONV4WND && g_windowMgr.navigationWnd != nullptr) {
+    g_windowMgr.navigationWnd->SendMsg(nullptr, values->values[1], values->values[2], reinterpret_cast<std::intptr_t>(&values->values[3]), 0, 0);
+  }
+}
+
+// OFFSET: 0x00CE8D60
+// FUNCTION: fn_49034
+void CGameMode::ReceiveUiStoreTitle(const unsigned char* message) {
+  const GameModeUiKindTextMessage* text = reinterpret_cast<const GameModeUiKindTextMessage*>(message);
+  switch (text->kind) {
+  case WID_MERCHANTSHOPMAKEWND_MODE_1:
+    g_session.storeTitle.assign(text->text, std::strlen(text->text));
+    break;
+  case WID_MERCHANTSHOPMAKEWND:
+    g_session.storeTitle.assign(text->text, std::strlen(text->text));
+    break;
+  }
+}
+
+// OFFSET: 0x00CE8DC0
+// FUNCTION: fn_49035
+void CGameMode::ReceiveUiOpenWindow(const unsigned char* message) {
+  const GameModeUiMessage* values = reinterpret_cast<const GameModeUiMessage*>(message);
+  g_windowMgr.EnsureWindow(values->values[0]);
+}
+
+// OFFSET: 0x00CE8280
+// FUNCTION: fn_51503
+void CGameMode::ReceiveUiChatRoomSettings(const unsigned char* message) {
+  const GameModeUiMessage* values = reinterpret_cast<const GameModeUiMessage*>(message);
+  char buffer[200];
+  std::memset(buffer, 0, sizeof(buffer));
+  std::memcpy(buffer, values->text, values->values[0]);
+  this->chatRoom.title.assign(buffer, std::strlen(buffer));
+  std::memset(buffer, 0, sizeof(buffer));
+  std::memcpy(buffer, values->text + values->values[0], values->values[1]);
+  this->chatRoom.password.assign(buffer, std::strlen(buffer));
+  this->chatRoom.type = values->values[2];
+  this->chatRoom.memberCount = values->values[3];
+  this->chatRoom.memberLimit = values->values[4];
+  this->chatRoom.id = values->values[5];
+}
+
+// OFFSET: 0x00CE83E0
+// FUNCTION: fn_51504
+void CGameMode::ReceiveUiCloseWindow(const unsigned char* message) {
+  const GameModeUiMessage* values = reinterpret_cast<const GameModeUiMessage*>(message);
+  g_windowMgr.CloseWindowExcept251(values->values[0]);
 }
 
 // OFFSET: 0x00CCF680
@@ -7192,93 +7212,44 @@ void CGameMode::ProcessUiMessage(unsigned char* message) {
   case REPLAY_UI_DROP:
     this->ReceiveUiDragMessage(message);
     break;
-  case REPLAY_UI_EDIT_TEXTS: {
-    UIWindow* window = g_windowMgr.LookupWindow(static_cast<WindowId>(values->values[0]));
-    if (window != nullptr) {
-      window->RestoreEditTexts(reinterpret_cast<const unsigned char*>(&values->values[1]));
-    }
+  case REPLAY_UI_EDIT_TEXTS:
+    this->ReceiveUiEditTexts(message);
     break;
-  }
   case REPLAY_UI_EXCHANGE_ITEM_COUNT:
-    this->exchangeItemCnt = values->values[0];
+    this->ReceiveUiExchangeItemCount(message);
     break;
-  case REPLAY_UI_CHATROOM_SETTINGS: {
-    char buffer[200];
-    std::memset(buffer, 0, sizeof(buffer));
-    std::memcpy(buffer, values->text, values->values[0]);
-    this->chatRoom.title.assign(buffer, std::strlen(buffer));
-    std::memset(buffer, 0, sizeof(buffer));
-    std::memcpy(buffer, values->text + values->values[0], values->values[1]);
-    this->chatRoom.password.assign(buffer, std::strlen(buffer));
-    this->chatRoom.type = values->values[2];
-    this->chatRoom.memberCount = values->values[3];
-    this->chatRoom.memberLimit = values->values[4];
-    this->chatRoom.id = values->values[5];
+  case REPLAY_UI_CHATROOM_SETTINGS:
+    this->ReceiveUiChatRoomSettings(message);
     break;
-  }
   case REPLAY_UI_MODE_MESSAGE:
-    this->SendMsg(values->values[0], values->values[1], values->values[2], values->values[3], 0);
-    this->SendMsg(MM_CANCEL_USE_SKILL, 0, 0, 0, 0);
+    this->ReceiveUiModeMessage(message);
     break;
-  case REPLAY_UI_WHISPER: {
-    const GameModeUiWhisperMessage* whisper = reinterpret_cast<const GameModeUiWhisperMessage*>(message);
-    this->lastWhisperName.assign(whisper->target, std::strlen(whisper->target));
-    this->lastWhisper.assign(whisper->text, std::strlen(whisper->text));
+  case REPLAY_UI_WHISPER:
+    this->ReceiveUiWhisper(message);
     break;
-  }
-  case REPLAY_UI_STORE_TITLE: {
-    const GameModeUiKindTextMessage* text = reinterpret_cast<const GameModeUiKindTextMessage*>(message);
-    switch (text->kind) {
-    case WID_MERCHANTSHOPMAKEWND_MODE_1:
-      g_session.storeTitle.assign(text->text, std::strlen(text->text));
-      break;
-    case WID_MERCHANTSHOPMAKEWND:
-      g_session.storeTitle.assign(text->text, std::strlen(text->text));
-      break;
-    }
+  case REPLAY_UI_STORE_TITLE:
+    this->ReceiveUiStoreTitle(message);
     break;
-  }
   case REPLAY_UI_NAVIGATION_MESSAGE:
-    if (values->values[0] == WID_NAVIGATIONV4WND && g_windowMgr.navigationWnd != nullptr) {
-      g_windowMgr.navigationWnd->SendMsg(nullptr, values->values[1], values->values[2], reinterpret_cast<std::intptr_t>(&values->values[3]), 0, 0);
-    }
+    this->ReceiveUiNavigationMessage(message);
     break;
   case REPLAY_UI_OPEN_WINDOW:
-    g_windowMgr.EnsureWindow(values->values[0]);
+    this->ReceiveUiOpenWindow(message);
     break;
-  case REPLAY_UI_START_NAVIGATION: {
-    StartReplayNavigation(reinterpret_cast<const GameModeUiNavigationMessage*>(message));
+  case REPLAY_UI_START_NAVIGATION:
+    this->ReceiveUiStartNavigation(message);
     break;
-  }
-  case REPLAY_UI_NAVIGATION_STATES: {
-    std::vector<char> states(values->length - 6, 0);
-    std::memcpy(&states[0], values->values, states.size());
-    g_windowMgr.CloseWindow(WID_COMBOBOXWND);
-    g_navigationManager.LoadStates(states);
-    if (g_windowMgr.navigationWnd != nullptr) {
-      g_windowMgr.navigationWnd->FillRouteGroups();
-    }
+  case REPLAY_UI_NAVIGATION_STATES:
+    this->ReceiveUiNavigationStates(message);
     break;
-  }
-  case REPLAY_UI_NAVIGATION_DESTINATION: {
-    SetReplayDestination(reinterpret_cast<const GameModeUiDestinationMessage*>(message));
+  case REPLAY_UI_NAVIGATION_DESTINATION:
+    this->ReceiveUiNavigationDestination(message);
     break;
-  }
-  case REPLAY_UI_WINDOW_VALUES: {
-    if (values->values[1] == ID_OK && values->values[0] == WID_MERCHANTSHOPMAKEWND) {
-      values->values[1] = ID_CANCEL;
-    }
-    if (values->values[1] == ID_OK && values->values[0] == WID_MERCHANTSHOPMAKEWND_MODE_1) {
-      break;
-    }
-    UIWindow* window = g_windowMgr.LookupWindow(static_cast<WindowId>(values->values[0]));
-    if (window != nullptr) {
-      window->SendMsg(nullptr, values->values[5], values->values[1], values->values[2], values->values[3], values->values[4]);
-    }
+  case REPLAY_UI_WINDOW_VALUES:
+    this->ReceiveUiWindowValues(message);
     break;
-  }
   case REPLAY_UI_CLOSE_WINDOW:
-    g_windowMgr.CloseWindowExcept251(values->values[0]);
+    this->ReceiveUiCloseWindow(message);
     break;
   }
 }
@@ -7324,10 +7295,9 @@ void CGameMode::ReceiveUiDragMessage(const unsigned char* message) {
       if (packet->itemType <= TYPE_EVENT || packet->itemType == TYPE_PETEGG) {
         this->isDragAllowed = this->IsAllowedPair(kind, packet->source);
       }
-    } else if (kind == WID_ITEMSHOPWND) {
-      if (packet->itemType <= TYPE_EVENT || packet->itemType == TYPE_PETEGG) {
-        this->isDragAllowed = this->IsAllowedPair(WID_ITEMSHOPWND, packet->source);
-      }
+    } else if (kind == WID_ITEMSHOPWND &&
+               (packet->itemType <= TYPE_EVENT || packet->itemType == TYPE_PETEGG)) {
+      this->isDragAllowed = this->IsAllowedPair(WID_ITEMSHOPWND, packet->source);
     }
   }
 
@@ -7357,7 +7327,7 @@ std::vector<unsigned char> CGameMode::SaveGroundItems() {
   std::vector<unsigned char> data;
 
   {
-    const std::vector<unsigned char> chunk = MakeEmptyChunk(REPLAY_CHUNK_GROUND_ITEMS_BEGIN);
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<12>(REPLAY_CHUNK_GROUND_ITEMS_BEGIN);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
@@ -7394,12 +7364,12 @@ std::vector<unsigned char> CGameMode::SaveGroundItems() {
     char text[6] = {};
     std::memcpy(text, (*it)->name.c_str() + (length - 3) - digits, digits);
     packet.count = static_cast<std::int16_t>(std::atoi(text));
-    const std::vector<unsigned char> chunk = MakeFilledRecordChunk(REPLAY_CHUNK_GROUND_ITEMS_FALL_ENTRY, packet);
+    const std::vector<unsigned char> chunk = MakeFilledRecordChunk<7>(REPLAY_CHUNK_GROUND_ITEMS_FALL_ENTRY, packet);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
   {
-    const std::vector<unsigned char> chunk = MakeEmptyChunk(REPLAY_CHUNK_GROUND_ITEMS_END);
+    const std::vector<unsigned char> chunk = MakeEmptyChunk<13>(REPLAY_CHUNK_GROUND_ITEMS_END);
     data.insert(data.end(), chunk.begin(), chunk.end());
   }
 
@@ -7458,16 +7428,27 @@ void CGameMode::OpenWordDisplay(CGameActor* actor) {
     return;
   }
 
-  if (!IsAdminAccount(g_session.m_aid)) {
-    if (IsCloaking(actor->GetStateFlags()) || IsHiding(actor->GetStateFlags()) || IsInvisible(actor->GetStateFlags())) {
-      return;
-    }
+  if (!IsAdminAccount(g_session.m_aid) && (IsCloaking(actor->GetStateFlags()) || IsHiding(actor->GetStateFlags()) || IsInvisible(actor->GetStateFlags()))) {
+    return;
   }
 
   UIWordDisplayWnd* window = new UIWordDisplayWnd();
   window->SendMsg(nullptr, AM_UPDATEGAGE, actor->render.accountId, 0, 0, 0);
   g_windowMgr.AddRendered(window);
   actor->actorTitleWindow = window;
+}
+
+// OFFSET: 0x00CF0250
+// FUNCTION: fn_49238
+UIBroadcastBalloon* CGameMode::EnsureNoticeBalloon() {
+  if (!this->noticeBalloon) {
+    this->noticeBalloon = new UIBroadcastBalloon();
+    this->noticeBalloon->SetSize(g_renderer->viewport.width, 50);
+    this->noticeBalloon->Move(0, ScaleByScreenHeight(130));
+    g_windowMgr.AddRenderedFront(this->noticeBalloon);
+  }
+
+  return this->noticeBalloon;
 }
 
 // OFFSET: 0x00CFF070
@@ -7480,10 +7461,9 @@ void CGameMode::ShowNoticeBalloon(const std::vector<std::string>* lines) {
   if (!this->noticeBalloon) {
     this->noticeBalloon = new UIBroadcastBalloon();
     this->noticeBalloon->SetSize(g_renderer->viewport.width, 50);
-    this->noticeBalloon->Move(0, 130 * g_renderer->viewport.height / 480);
+    this->noticeBalloon->Move(0, ScaleByScreenHeight(130));
     g_windowMgr.AddRenderedFront(this->noticeBalloon);
   }
-
   UIBroadcastBalloon* balloon = this->noticeBalloon;
   if (!balloon) {
     return;
@@ -7525,28 +7505,11 @@ void CGameMode::End() {
   g_renderer->ClearFrame();
   g_renderer->atlas.Clear();
   g_windowMgr.SaveShortcutItems();
-  char subKey[512];
-  std::strcpy(subKey, g_subKey);
-  std::strcat(subKey, "\\NameBaloon");
-  std::strcat(subKey, "\\");
-  std::strcat(subKey, g_session.m_serverName.c_str());
-  HKEY key;
-  DWORD disposition = 0;
-  if (RegCreateKeyExA(HKEY_LOCAL_MACHINE, subKey, 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &key, &disposition) == ERROR_SUCCESS) {
-    DWORD value = g_serviceOptions.Get(TT_NAME_ABOVE_HEAD_ON_OFF) != 0;
-    RegSetValueExA(key, "POS", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&value), sizeof(value));
-    RegCloseKey(key);
-  }
+  this->SaveNameBalloonPosToReg();
 
-  if (this->canRotateView) {
-    g_outdoorCameraPitch = g_cameraPitch;
-    g_outdoorCameraDistance = g_cameraDistance;
-  } else {
-    g_indoorCameraPitch = g_cameraPitch;
-    g_indoorCameraDistance = g_cameraDistance;
-  }
+  this->SaveCameraView();
 
-  if (g_session.m_whisperRecord != 0) {
+  if (g_session.m_autoSaveChat != 0) {
     this->CloseWhisperRecord();
   }
   g_effectMgr->Clear();
@@ -7596,9 +7559,10 @@ void CGameMode::PlayItemUseEffect(int itemId, std::uint32_t aid) {
     }
   } else {
     actor = this->scene->GetGameActorByAID(aid);
-    if (actor == nullptr) {
-      return;
-    }
+  }
+
+  if (actor == nullptr) {
+    return;
   }
 
   int effectId = -1;
@@ -7789,7 +7753,7 @@ void CGameMode::PlayItemUseEffect(int itemId, std::uint32_t aid) {
     break;
   case ITEMID_DURIAN:
     effectId = EF_POTION_BERSERK;
-    static_cast<EffectActor*>(actor)->LaunchEffect(EF_GUMGANG2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    static_cast<CAbleToMakeEffect*>(actor)->LaunchEffect(EF_GUMGANG2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     break;
   case ITEMID_RAMADAN:
     effectId = EF_LAMADAN;
@@ -7887,8 +7851,8 @@ void CGameMode::PlayItemUseEffect(int itemId, std::uint32_t aid) {
     effectId = EF_FOOD03;
     break;
   case ITEMID_ASSUMPTIO_5_SCROLL:
-    static_cast<EffectActor*>(actor)->LaunchEffect(EF_ASSUMPTIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    static_cast<EffectActor*>(actor)->LaunchEffect(EF_ASSUMPTIO2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    static_cast<CAbleToMakeEffect*>(actor)->LaunchEffect(EF_ASSUMPTIO, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    static_cast<CAbleToMakeEffect*>(actor)->LaunchEffect(EF_ASSUMPTIO2, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     break;
   case ITEMID_SPRAY_OF_FLOWERS:
   case ITEMID_LARGE_SPRAY_OF_FLOWERS:
@@ -7961,56 +7925,60 @@ void CGameMode::PlayItemUseEffect(int itemId, std::uint32_t aid) {
     break;
   }
 
-  if ((itemId >= ITEMID_STR_DISH01 && itemId <= ITEMID_STR_DISH05) || (itemId >= ITEMID_STR_DISH06 && itemId <= ITEMID_STR_DISH10) || itemId == ITEMID_STR_DISH10_) {
+  if (
+    (itemId >= ITEMID_STR_DISH01 && itemId <= ITEMID_STR_DISH05) || (itemId >= ITEMID_STR_DISH06 && itemId <= ITEMID_STR_DISH10) || itemId == ITEMID_STR_DISH10_
+  ) {
     effectId = EF_FOOD01;
-  } else if ((itemId >= ITEMID_INT_DISH01 && itemId <= ITEMID_INT_DISH05) || (itemId >= ITEMID_INT_DISH06 && itemId <= ITEMID_INT_DISH10) || itemId == ITEMID_INT_DISH10_) {
+  } else if (
+    (itemId >= ITEMID_INT_DISH01 && itemId <= ITEMID_INT_DISH05) || (itemId >= ITEMID_INT_DISH06 && itemId <= ITEMID_INT_DISH10) || itemId == ITEMID_INT_DISH10_
+  ) {
     effectId = EF_FOOD02;
-  } else if ((itemId >= ITEMID_VIT_DISH01 && itemId <= ITEMID_VIT_DISH05) || (itemId >= ITEMID_VIT_DISH06 && itemId <= ITEMID_VIT_DISH10) || itemId == ITEMID_VIT_DISH10_) {
+  } else if (
+    (itemId >= ITEMID_VIT_DISH01 && itemId <= ITEMID_VIT_DISH05) || (itemId >= ITEMID_VIT_DISH06 && itemId <= ITEMID_VIT_DISH10) || itemId == ITEMID_VIT_DISH10_
+  ) {
     effectId = EF_FOOD03;
-  } else if ((itemId >= ITEMID_AGI_DISH01 && itemId <= ITEMID_AGI_DISH05) || (itemId >= ITEMID_AGI_DISH06 && itemId <= ITEMID_AGI_DISH10) || itemId == ITEMID_AGI_DISH10_) {
+  } else if (
+    (itemId >= ITEMID_AGI_DISH01 && itemId <= ITEMID_AGI_DISH05) || (itemId >= ITEMID_AGI_DISH06 && itemId <= ITEMID_AGI_DISH10) || itemId == ITEMID_AGI_DISH10_
+  ) {
     effectId = EF_FOOD04;
-  } else if ((itemId >= ITEMID_DEX_DISH01 && itemId <= ITEMID_DEX_DISH05) || (itemId >= ITEMID_DEX_DISH06 && itemId <= ITEMID_DEX_DISH10) || itemId == ITEMID_DEX_DISH10_) {
+  } else if (
+    (itemId >= ITEMID_DEX_DISH01 && itemId <= ITEMID_DEX_DISH05) || (itemId >= ITEMID_DEX_DISH06 && itemId <= ITEMID_DEX_DISH10) || itemId == ITEMID_DEX_DISH10_
+  ) {
     effectId = EF_FOOD05;
-  } else if ((itemId >= ITEMID_LUK_DISH01 && itemId <= ITEMID_LUK_DISH05) || (itemId >= ITEMID_LUK_DISH06 && itemId <= ITEMID_LUK_DISH10) || itemId == ITEMID_LUK_DISH10_) {
+  } else if (
+    (itemId >= ITEMID_LUK_DISH01 && itemId <= ITEMID_LUK_DISH05) || (itemId >= ITEMID_LUK_DISH06 && itemId <= ITEMID_LUK_DISH10) || itemId == ITEMID_LUK_DISH10_
+  ) {
     effectId = EF_FOOD06;
   }
 
   if (effectId > 0) {
-    while (static_cast<EffectActor*>(actor)->HasId(effectId)) {
+    while (static_cast<CAbleToMakeEffect*>(actor)->HasId(effectId)) {
       actor->SendMsg(nullptr, AM_DELETE_EFFECT, effectId, 0, 0, 0, 0, 0);
     }
     if (g_effectMgr->HasAllocator(effectId)) {
       g_effectMgr->Spawn(actor->render.accountId, effectId, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     } else {
-      static_cast<EffectActor*>(actor)->LaunchEffect(effectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      static_cast<CAbleToMakeEffect*>(actor)->LaunchEffect(effectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
   }
 
   if (secondEffectId > 0) {
-    while (static_cast<EffectActor*>(actor)->HasId(secondEffectId)) {
+    while (static_cast<CAbleToMakeEffect*>(actor)->HasId(secondEffectId)) {
       actor->SendMsg(nullptr, AM_DELETE_EFFECT, secondEffectId, 0, 0, 0, 0, 0);
     }
     if (g_effectMgr->HasAllocator(secondEffectId)) {
       g_effectMgr->Spawn(actor->render.accountId, secondEffectId, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     } else {
-      static_cast<EffectActor*>(actor)->LaunchEffect(secondEffectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+      static_cast<CAbleToMakeEffect*>(actor)->LaunchEffect(secondEffectId, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
   }
 }
 
 #include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Contents/SignBoard/SignBoard.h"
-#include "Contents/Sound/SoundMaker.h"
-#include "Contents/Movement/TerrainPathSearch.h"
 #include "Contents/UserData/AccountLinkedUserDataMgr.h"
-#include "Network/Packets/GameTickPacket.h"
-#include "UI/Buttons/UITextButton.h"
 #include "UI/Macro/UIMacroUserInfoWnd.h"
 #include "UI/Layout/SnapMgr.h"
-#include "UI/CashShop/UIMileageWnd.h"
-#include "UI/Window/UIWindowFactory.h"
-#include <list>
-#include <windows.h>
 
 // GLOBAL: gl_24776
 int g_visibleMinX;
@@ -8030,25 +7998,59 @@ std::uint32_t g_gameTickInterval = 12000;
 // GLOBAL: gl_25332
 int g_window315Enabled = 1;
 
-// INLINED
-inline void CGameMode::InitNameBalloonPosFromReg() {
+// OFFSET: 0x00CD5D10
+// FUNCTION: fn_49018
+void CGameMode::InitNameBalloonPosFromReg() {
   char subKey[512];
   std::strcpy(subKey, g_subKey);
   std::strcat(subKey, "\\NameBaloon");
   std::strcat(subKey, "\\");
   std::strcat(subKey, g_session.m_serverName.c_str());
   HKEY key;
-  if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, subKey, 0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS) {
+  if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, subKey, 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS) {
+    return;
+  }
+
+  RegCloseKey(key);
+  HKEY valueKey;
+  if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, subKey, 0, KEY_ALL_ACCESS, &valueKey) == ERROR_SUCCESS) {
+    DWORD position = 0;
+    DWORD type = REG_DWORD;
+    DWORD size = sizeof(position);
+    RegQueryValueExA(valueKey, "POS", nullptr, &type, reinterpret_cast<BYTE*>(&position), &size);
+    g_serviceOptions.Set(TT_NAME_ABOVE_HEAD_ON_OFF, position == 1);
+    RegCloseKey(valueKey);
+  }
+}
+
+// OFFSET: 0x00CED920
+// FUNCTION: fn_49019
+void CGameMode::SaveNameBalloonPosToReg() {
+  char subKey[512];
+  std::strcpy(subKey, g_subKey);
+  std::strcat(subKey, "\\NameBaloon");
+  std::strcat(subKey, "\\");
+  std::strcat(subKey, g_session.m_serverName.c_str());
+  HKEY key;
+  DWORD disposition = 0;
+  if (RegCreateKeyExA(HKEY_LOCAL_MACHINE, subKey, 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &key, &disposition) == ERROR_SUCCESS) {
+    DWORD value = g_serviceOptions.Get(TT_NAME_ABOVE_HEAD_ON_OFF) != 0;
+    RegSetValueExA(key, "POS", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&value), sizeof(value));
     RegCloseKey(key);
-    HKEY valueKey;
-    if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, subKey, 0, KEY_ALL_ACCESS, &valueKey) == ERROR_SUCCESS) {
-      DWORD position = 0;
-      DWORD type = REG_DWORD;
-      DWORD size = sizeof(position);
-      RegQueryValueExA(valueKey, "POS", nullptr, &type, reinterpret_cast<BYTE*>(&position), &size);
-      g_serviceOptions.Set(TT_NAME_ABOVE_HEAD_ON_OFF, position == 1);
-      RegCloseKey(valueKey);
-    }
+  }
+}
+
+// OFFSET: 0x00CEDA60
+// FUNCTION: fn_52062
+void SaveApplicationDirectory() {
+  char subKey[512];
+  std::strcpy(subKey, g_subKey);
+  std::strcat(subKey, "\\");
+  HKEY key;
+  DWORD disposition = 0;
+  if (RegCreateKeyExA(HKEY_LOCAL_MACHINE, subKey, 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &key, &disposition) == ERROR_SUCCESS) {
+    RegSetValueExA(key, "RAGPATH", 0, REG_SZ, reinterpret_cast<const BYTE*>(g_applicationDirectory), std::strlen(g_applicationDirectory));
+    RegCloseKey(key);
   }
 }
 
@@ -8133,7 +8135,7 @@ void CGameMode::InitializeState() {
   this->skillBalloon = nullptr;
   this->skillHintBalloon = nullptr;
   this->isSkillBalloonPlaced = 0;
-  this->itemWindow = nullptr;
+  this->playerGaugeWindow = nullptr;
   this->statusIconTooltip = nullptr;
   this->hoveredStatusIconId = -1;
   this->balloonActorId = 0;
@@ -8220,13 +8222,7 @@ void CGameMode::InitializeState() {
     }
   }
 
-  if (g_replayAnimationScaling != 1) {
-    PACKET_CZ_NOTIFY_ACTORINIT packet;
-    packet.packetType = ID_CZ_NOTIFY_ACTORINIT;
-    GetRagConnection().Send(2, &packet);
-    GetRagConnection().ResetDeferred();
-    g_session.SetOption(5, 1);
-  }
+  this->SendActorInit();
 
   this->SendSyncRequest(true);
   g_weatherEffect.ResetEffect();
@@ -8239,8 +8235,11 @@ void CGameMode::InitializeState() {
     }
   }
 
-  GetMapSkyMgr()->Apply(this->mapName);
-  if ((g_serviceType == ServiceMalaysia || g_serviceType == ServiceSingapore) && std::strcmp("comodo.rsw", this->mapName) == 0 && g_serviceOptions.Get(TT_EFFECT_ON_OFF)) {
+  CMapSkyMgr::GetInstance()->Apply(this->mapName);
+  if (
+    (g_serviceType == ServiceMalaysia || g_serviceType == ServiceSingapore) && std::strcmp("comodo.rsw", this->mapName) == 0 &&
+    g_serviceOptions.Get(TT_EFFECT_ON_OFF)
+  ) {
     g_weatherEffect.Fireworks();
   }
 
@@ -8250,7 +8249,7 @@ void CGameMode::InitializeState() {
   g_session.m_mercenaryAid = INVALID_AID;
   g_session.mercenaryAlive = 0;
   g_session.ResetMercenaryStats();
-  g_windowMgr.FocusWindow01C8Edit();
+  g_windowMgr.FocusChatEdit();
   g_windowMgr.replayControlWnd = nullptr;
   const int replayState = Replay::Instance().state;
   if (g_replayAnimationScaling) {
@@ -8273,7 +8272,9 @@ void CGameMode::InitializeState() {
   if (g_session.m_mileageWndActive) {
     UIWindow* mileage = g_windowMgr.EnsureWindow(WID_MILEAGEWND);
     if (mileage) {
-      mileage->SendMsg(nullptr, UM_SETINFO, g_session.m_mileageWndActive, g_session.m_mileageWndPoint, g_session.m_mileageWndElapsed, g_session.m_mileageWndBonus);
+      mileage->SendMsg(
+        nullptr, UM_SETINFO, g_session.m_mileageWndActive, g_session.m_mileageWndPoint, g_session.m_mileageWndElapsed, g_session.m_mileageWndBonus
+      );
     }
   }
 
@@ -8360,7 +8361,7 @@ void CGameMode::ProcessRightButtonDrag() {
 
     if (!HIBYTE(GetAsyncKeyState(VK_MENU)) && HIBYTE(GetAsyncKeyState(VK_SHIFT))) {
       const int delta = (g_mouse.y - this->oldMouseY) / 2;
-      float range = g_projectionDepthOffset;
+      float range = 10.0f;
       if (this->canRotateView) {
         range = 20.0f;
 #if defined(RODECOMP_PORT)
@@ -8441,11 +8442,10 @@ void CGameMode::ProcessRightButtonDrag() {
 // OFFSET: 0x00CE7CE0
 // FUNCTION: fn_21339
 void CGameMode::ProcessMouseWheel(int requireControl) {
-  if (timeGetTime() - this->wheelTick <= 15) {
+  if (!this->ConsumeWheelDelay(15)) {
     return;
   }
 
-  this->wheelTick = timeGetTime();
   if (g_mouse.wheel == 0 || this->skillUseType != SUT_NOSKILL) {
     return;
   }
@@ -8461,7 +8461,7 @@ void CGameMode::ProcessMouseWheel(int requireControl) {
 
   if (HIBYTE(GetAsyncKeyState(VK_SHIFT))) {
     const float step = g_mouse.wheel > 0 ? -5.0f : 5.0f;
-    float range = g_projectionDepthOffset;
+    float range = 10.0f;
     if (this->canRotateView) {
       range = 20.0f;
     }
@@ -8506,7 +8506,8 @@ void CGameMode::ProcessMouseWheel(int requireControl) {
         return;
       }
 
-      if (shortcuts->m_slots[7]->enabled && automatic->Contains(shortcuts->m_slots[7]->itemId)) {
+      auto isEnabled = [&]() { return shortcuts->m_slots[7]->enabled; };
+      if (isEnabled() && automatic->Contains(shortcuts->m_slots[7]->itemId)) {
         const int option = automatic->CancelOption(shortcuts->m_slots[7]->itemId);
         g_session.SetOption(option, 1);
       } else {
@@ -8519,7 +8520,8 @@ void CGameMode::ProcessMouseWheel(int requireControl) {
         return;
       }
 
-      if (shortcuts->m_slots[6]->enabled && automatic->Contains(shortcuts->m_slots[6]->itemId)) {
+      auto isEnabled = [&]() { return shortcuts->m_slots[6]->enabled; };
+      if (isEnabled() && automatic->Contains(shortcuts->m_slots[6]->itemId)) {
         const int option = automatic->CancelOption(shortcuts->m_slots[6]->itemId);
         g_session.SetOption(option, 1);
       } else {
@@ -8583,91 +8585,41 @@ void CGameMode::ProcessMouseWheel(int requireControl) {
   this->camera->camera.desiredDistance = g_cameraDistance;
 }
 
-#pragma pack(push, 1)
-struct ContactNpcPacket {
-  /* 0000 */ std::int16_t packetType;
-  /* 0002 */ std::uint32_t npcId;
-  /* 0006 */ unsigned char type;
-};
-#pragma pack(pop)
-
 struct CashItemSchedulePacket {
   /* 0000 */ std::int16_t packetType;
 };
 
 static_assert(sizeof(CashItemSchedulePacket) == 2);
-// INLINED
-static unsigned ReadReplaySkillEffects(const std::vector<unsigned char>& data) {
+
+// OFFSET: 0x00CEBE20
+// FUNCTION: fn_51505
+unsigned CGameMode::ReadReplayQuestState(const std::vector<unsigned char>& data) {
   if (data.empty()) {
     return 0xFFFFFFFFu;
   }
 
-  GameModeChunkHeader header;
-  g_activeSkillEffects.erase(g_activeSkillEffects.begin(), g_activeSkillEffects.end());
-  unsigned offset = 6;
+  ReplayTaggedRecordHeader header;
   header.Clear();
-  header = *reinterpret_cast<const GameModeChunkHeader*>(data.data());
-  if (REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_BEGIN != header.type) {
+  header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(data.data());
+  unsigned offset = 6;
+  if (REPLAY_CHUNK_QUEST_STATE_BEGIN != header.id) {
     return 0xFFFFFFFFu;
   }
 
   while (data.size() > offset) {
     header.Clear();
-    header = *reinterpret_cast<const GameModeChunkHeader*>(&*(data.begin() + offset));
+    header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(&*(data.begin() + offset));
     offset += 6;
 
-    switch (header.type) {
-    case REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_END:
-      g_statusRefreshSuppressed = 1;
-      return offset;
-    case REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_EFFECT: {
-      ActiveSkillEffect effect;
-      std::memcpy(&effect, &*(data.begin() + offset), header.size);
-      offset += header.size;
-      if (effect.expiration != 999999) {
-        g_cooldownOwner->Register(effect.id, effect.totalDuration, effect.expiration - effect.remainingDuration, effect.totalDuration - effect.remainingDuration);
-      }
-      g_activeSkillEffects.push_back(effect);
-      break;
-    }
-    default:
-      offset += header.size;
-      break;
-    }
-  }
-
-  g_statusRefreshSuppressed = 1;
-  return offset;
-}
-
-// INLINED
-static unsigned ReadReplayQuestState(CGameMode* mode, const std::vector<unsigned char>& data) {
-  if (data.empty()) {
-    return 0xFFFFFFFFu;
-  }
-
-  GameModeChunkHeader header;
-  header.Clear();
-  header = *reinterpret_cast<const GameModeChunkHeader*>(data.data());
-  unsigned offset = 6;
-  if (REPLAY_CHUNK_QUEST_STATE_BEGIN != header.type) {
-    return 0xFFFFFFFFu;
-  }
-
-  while (data.size() > offset) {
-    header.Clear();
-    header = *reinterpret_cast<const GameModeChunkHeader*>(&*(data.begin() + offset));
-    offset += 6;
-
-    switch (header.type) {
+    switch (header.id) {
     case REPLAY_CHUNK_QUEST_STATE_END:
       return offset;
     case REPLAY_CHUNK_QUEST_STATE_IS_ON_QUEST:
-      std::memcpy(&mode->isOnQuest, &*(data.begin() + offset), header.size);
-      offset += header.size;
+      std::memcpy(&this->isOnQuest, &*(data.begin() + offset), header.bytes);
+      offset += header.bytes;
       break;
     default:
-      offset += header.size;
+      offset += header.bytes;
       break;
     }
   }
@@ -8678,6 +8630,16 @@ static unsigned ReadReplayQuestState(CGameMode* mode, const std::vector<unsigned
 // INLINED
 static std::string MapFileName(const char* name) {
   return std::string(name);
+}
+
+// OFFSET: 0x00CD6CC0
+// FUNCTION: fn_49021
+void CGameMode::StartSchedules() {
+  std::uint64_t now = _Xtime_get_ticks();
+  g_timeScheduler->AddSchedule(new CCheckGDISchedule(now, 60000, SCHEDULE_RANDOM_INTERVAL));
+  CPingLiveSchedule* ping = new CPingLiveSchedule(now, 5000);
+  g_session.m_pingLiveSchedule = ping->serial;
+  g_timeScheduler->AddSchedule(ping);
 }
 
 // OFFSET: 0x00CDDA50
@@ -8694,7 +8656,7 @@ void CGameMode::Initialize(const char* name) {
   this->bossAlarmAndCopyNameFlags[1] = 0;
 
   if (Replay::Instance().state == REPLAY_STATE_PLAYBACK_PAUSED) {
-    ReadReplaySkillEffects(Replay::Instance().ReadSection(0x12));
+    this->ReadReplaySkillEffects(Replay::Instance().ReadSection(0x12));
   }
 
   g_session.ClearPairValues(1, 0, 0);
@@ -8765,22 +8727,18 @@ void CGameMode::Initialize(const char* name) {
   this->chatLogLines = 0;
   this->strikeCount = 0;
   this->periodicTicks.resize(6);
-  if (g_session.m_whisperRecord && g_session.IsAdminSubMode(ADMIN_SUBMODE_PRIVILEGED)) {
+  if (g_session.m_autoSaveChat && g_session.IsAdminSubMode(ADMIN_SUBMODE_PRIVILEGED)) {
     char message[256];
     std::sprintf(message, "Now Auto chat Save System is ENABLED.");
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF, 0, 0, 0);
   }
 
   if (g_replayAnimationScaling == 0) {
-    std::uint64_t now = _Xtime_get_ticks();
-    g_timeScheduler->AddSchedule(new CCheckGDISchedule(now, 60000, SCHEDULE_RANDOM_INTERVAL));
-    CPingLiveSchedule* ping = new CPingLiveSchedule(now, 5000);
-    g_session.m_pingLiveSchedule = ping->serial;
-    g_timeScheduler->AddSchedule(ping);
+    this->StartSchedules();
   }
 
   if (g_session.AreInventoryCategoriesEmpty()) {
-    if (g_launchPassCommandLine) {
+    if (g_session.m_launchPassCommandLine) {
       this->SendMsg(MM_STOVE_AUTHENTICATION, STOVE_OPERATION_UNKNOWN_1, 0, 0, 0);
       g_stoveMgr->FetchAllProducts();
     } else {
@@ -8806,7 +8764,7 @@ void CGameMode::Initialize(const char* name) {
     this->ReadReplayActors(Replay::Instance().ReadSection(0xF));
     this->ReadReplayGroundItems(Replay::Instance().ReadSection(0x10));
     this->ReadReplayGroundSkills(Replay::Instance().ReadSection(0x11));
-    ReadReplayQuestState(this, Replay::Instance().ReadSection(0x17));
+    this->ReadReplayQuestState(Replay::Instance().ReadSection(0x17));
     g_navigationManager.LoadReplayState(Replay::Instance().ReadSection(0x18));
     g_windowMgr.LoadReplaySettings(Replay::Instance().ReadSection(0x14));
     g_windowMgr.LoadReplayWindows(Replay::Instance().ReadSection(0x13));
@@ -8824,74 +8782,26 @@ void CGameMode::Initialize(const char* name) {
     }
   }
 
-  if (g_session.GetOption(6) > 0) {
-    g_session.SetOption(6, 0);
+  if (g_session.GetOption(SESSION_OPTION_MERCHANT_SHOP_NOTICE) > 0) {
+    g_session.SetOption(SESSION_OPTION_MERCHANT_SHOP_NOTICE, 0);
     char message[256];
     std::memset(message, 0, sizeof(message));
-    StringFormat(message, sizeof(message), static_cast<std::size_t>(-1), LookupMessage(MSI_SYSTEM_MSG_MERCHANTSHOP), g_serviceOptions.Get(TT_SHOW_MERCHANT_SHOP_ON_OFF) ? "ON" : "OFF");
+    StringFormat(
+      message, sizeof(message), static_cast<std::size_t>(-1), LookupMessage(MSI_SYSTEM_MSG_MERCHANTSHOP),
+      g_serviceOptions.Get(TT_SHOW_MERCHANT_SHOP_ON_OFF) ? "ON" : "OFF"
+    );
     g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFF, 0, 0, 0);
   }
 
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->RefreshShop();
-  if (g_session.GetOption(0xB) == 1) {
+  EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->RefreshShop();
+  if (g_session.GetOption(SESSION_OPTION_WHISPER_BLOCK_SYNC) == 1) {
     const std::set<std::string>& names = g_whisperBlockMgr->Names();
     std::for_each(names.begin(), names.end(), [this](std::string name) { this->ExecuteTalkType(TT_REQ_WHISPER_PC_EX, &name); });
-    g_session.SetOption(0xB, 0);
+    g_session.SetOption(SESSION_OPTION_WHISPER_BLOCK_SYNC, 0);
   }
 
-  g_session.SetOption(0x14, 0);
+  g_session.SetOption(SESSION_OPTION_ZONE_SERVER_CHANGE, 0);
   this->isInitializing = 0;
-}
-
-// OFFSET: 0x00D07030
-// FUNCTION: fn_21580
-void CGameMode::ReceiveSkillList(int packetType, const std::vector<SkillListEntry>& skills) {
-  if (packetType == ID_ZC_SKILLINFO_LIST || packetType == ID_ZC_SKILLINFO_LIST3) {
-    g_session.m_skillBundle.skills.clear();
-  } else if (packetType == ID_ZC_HOSKILLINFO_LIST) {
-    g_session.m_homunSkills.clear();
-  } else if (packetType == ID_ZC_MER_SKILLINFO_LIST) {
-    g_session.m_mercSkills.clear();
-  }
-
-  for (auto entry = skills.begin(); entry != skills.end(); ++entry) {
-    CSkillInfo skill;
-    if ((entry->id >= 1 && entry->id < 7999) || g_session.IsHomunculusSkill(entry->id) || g_session.IsMercenarySkill(entry->id)) {
-      skill.id = entry->id;
-      skill.type = entry->type;
-      skill.level = entry->level;
-      skill.spCost = entry->spCost;
-      skill.upgradable = entry->upgradable;
-      skill.range = entry->range;
-      skill.name = skill.IdName();
-      skill.learnedLevel = entry->learnedLevel;
-      skill.apCost = skill.UseApAmount(entry->level);
-      g_session.m_skillBundle.ApplyLevelChange(skill);
-      if (packetType == ID_ZC_SKILLINFO_LIST || packetType == ID_ZC_SKILLINFO_LIST3) {
-        g_session.UpdateSkill(skill, 0, 0);
-      } else if (packetType == ID_ZC_HOSKILLINFO_LIST) {
-        g_session.UpdateHomunSkill(skill, 0);
-      } else if (packetType == ID_ZC_MER_SKILLINFO_LIST) {
-        g_session.UpdateMercSkill(skill, 0);
-      }
-    }
-  }
-
-  if (packetType == ID_ZC_SKILLINFO_LIST || packetType == ID_ZC_SKILLINFO_LIST3) {
-    g_session.NotifySkillWindows();
-  } else if (packetType == ID_ZC_HOSKILLINFO_LIST) {
-    g_session.NotifyHomunSkillWindows();
-  } else if (packetType == ID_ZC_MER_SKILLINFO_LIST) {
-    g_session.NotifyMercSkillWindows();
-  }
-
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->RefreshPretend();
 }
 
 // OFFSET: 0x00D07250
@@ -8918,15 +8828,12 @@ void CGameMode::ReceiveSkillUpdate(
     g_session.UpdateSkill(skill, 1);
   }
 
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->RefreshPretend();
+  EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->RefreshPretend();
 }
 
 // OFFSET: 0x00CD0360
 // FUNCTION: fn_46334
-__forceinline bool CGameMode::HasDifferentBalloonActor(std::uint32_t id) const {
+bool CGameMode::HasDifferentBalloonActor(std::uint32_t id) const {
   return this->balloonActorId != id && this->balloonActorId != 0;
 }
 
@@ -8937,11 +8844,10 @@ void CGameMode::ShowActorNameBalloon(std::uint32_t id) {
     return;
   }
 
-  int& placed = this->isNameBalloonPlaced;
   std::uint32_t& actorId = this->balloonActorId;
-  if (this->HasDifferentBalloonActor(id)) {
+  if (this->balloonActorId != id && this->balloonActorId != 0) {
     this->balloonActorId = id;
-    placed = 1;
+    this->isNameBalloonPlaced = 1;
     return;
   }
 
@@ -8953,7 +8859,7 @@ void CGameMode::ShowActorNameBalloon(std::uint32_t id) {
       return;
     }
 
-    placed = 0;
+    this->isNameBalloonPlaced = 0;
     this->UpdateNameBalloon(gameActor);
     if (this->bossAlarmAndCopyNameFlags[1] && g_session.IsPlayerJobId(gameActor->GetEffectiveJob(-1)) && IsAdminAccount(g_session.m_aid)) {
       g_windowMgr.SelectWhisperName(this->ActorName(id).c_str());
@@ -8963,15 +8869,15 @@ void CGameMode::ShowActorNameBalloon(std::uint32_t id) {
 
   CWorld* scene = this->scene;
   if (id == g_session.m_aid) {
-    placed = 0;
-    this->UpdateNameBalloon(static_cast<CGameActor*>(scene->player));
+    this->isNameBalloonPlaced = 0;
+    this->UpdateNameBalloon(scene->player);
     return;
   }
 
   CItem* item = scene->GetItemByAID(id);
   if (item) {
     std::string name(item->name.c_str());
-    placed = 0;
+    this->isNameBalloonPlaced = 0;
     this->EnsureNameBalloon(this->nameBalloon);
     this->nameBalloon->AddNameLine(name.c_str());
     this->nameBalloon->SetIcon("", 0);
@@ -9011,7 +8917,6 @@ static std::string NameFromCard(CActorNameCardHolder& cards, std::uint32_t id) {
 
 // OFFSET: 0x00CD8170
 // FUNCTION: fn_46324
-template <bool DirectBalloon>
 __forceinline void CGameMode::ShowHoverActorName(CGameActor* actor) {
   if (!actor) {
     return;
@@ -9019,61 +8924,98 @@ __forceinline void CGameMode::ShowHoverActorName(CGameActor* actor) {
 
   this->EnsureNameBalloon(this->itemNameBalloon);
   CActorNameCard card = this->nameCard.Lookup(actor->render.accountId);
-  if (!card.received) {
-    return;
-  }
-
-  if (actor->hasHp == 1 && (this->scene->isPKZone == 1 || this->scene->isSiegeMode == 1)) {
-    card.name = std::string_view("??????");
-  } else {
-    card.name = std::string_view(NameFromCard(this->nameCard, actor->render.accountId));
-  }
-
-  if (g_session.IsMonsterActor(actor) == 1) {
-    this->itemNameBalloon->SetName(
-      card, actor->IsPlayerClass(actor->GetEffectiveJob(-1)) == 0, actor->GetEffectiveJob(-1) == JT_GUILD_SKILL_FLAG ? 0 : actor->hpGaugeFlags
-    );
-  } else {
-    this->itemNameBalloon->SetName(card, actor->IsPlayerClass(actor->GetEffectiveJob(-1)) == 0, 0);
-  }
-
-  const unsigned char showEmblem = g_serviceOptions.Get(TT_SHOW_EMBLEM_ON_OFF);
-  if ((g_session.IsNpcJob(actor->GetEffectiveJob(-1)) || g_session.IsMonsterActor(actor)) && card.groupIconId) {
-    this->itemNameBalloon->SetIcon(FormatOwnedString("유저인터페이스\\group\\group_%d.bmp", card.groupIconId).c_str(), 0);
-  } else if (g_session.IsAllyActor(actor->render.accountId, actor->GetEffectiveJob(-1)) && card.groupIconId) {
-    this->nameBalloon->SetIcon(FormatOwnedString("유저인터페이스\\group\\group_%d.bmp", card.groupIconId).c_str(), 0);
-  } else if (actor->GetGdid() && showEmblem) {
-    CGuildMgr* guildMgr = g_guildMgr;
-    std::string emblem = guildMgr->GetEmblemFilename(actor->GetGdid());
-    const unsigned char framedEmblem = g_serviceOptions.Get(TT_EMBLEM_FRAME_ON_OFF);
-    if (g_modeMgr.GetGameMode()->scene->isSiegeMode == 1 && framedEmblem) {
-      this->itemNameBalloon->SetIcon(emblem.c_str(), 1);
+  if (card.received) {
+    if (actor->hasHp == 1 && (this->scene->isPKZone == 1 || this->scene->isSiegeMode == 1)) {
+      card.name = std::string_view("??????");
     } else {
-      this->itemNameBalloon->SetIcon(emblem.c_str(), 0);
+      card.name = static_cast<const std::string&>(NameFromCard(this->nameCard, actor->render.accountId));
     }
-  } else {
-    this->itemNameBalloon->SetIcon("", 0);
-  }
 
-  if constexpr (DirectBalloon) {
-    if (this->itemNameBalloon) {
-      this->itemNameBalloon->m_outlineColor = 0;
-      this->itemNameBalloon->m_textColor = this->ActorNameColor(actor->GetEffectiveJob(-1), actor->render.accountId);
+    if (g_session.IsMonsterActor(actor) == 1) {
+      this->itemNameBalloon->SetName(
+        card, actor->IsPlayerClass(actor->GetEffectiveJob(-1)) == 0, actor->GetEffectiveJob(-1) == JT_GUILD_SKILL_FLAG ? 0 : actor->isBoss
+      );
+    } else {
+      this->itemNameBalloon->SetName(card, actor->IsPlayerClass(actor->GetEffectiveJob(-1)) == 0, 0);
     }
-  } else {
-    UINameBalloonText* balloon = this->itemNameBalloon;
-    if (balloon) {
-      balloon->m_textColor = this->ActorNameColor(actor->GetEffectiveJob(-1), actor->render.accountId);
-      balloon->m_outlineColor = 0;
+
+    const unsigned char showEmblem = g_serviceOptions.Get(TT_SHOW_EMBLEM_ON_OFF);
+    if ((g_session.IsNpcJob(actor->GetEffectiveJob(-1)) || g_session.IsMonsterActor(actor)) && card.groupIconId) {
+      this->itemNameBalloon->SetIcon(FormatOwnedString("유저인터페이스\\group\\group_%d.bmp", card.groupIconId).c_str(), 0);
+    } else if (g_session.IsAllyActor(actor->render.accountId, actor->GetEffectiveJob(-1)) && card.groupIconId) {
+      this->nameBalloon->SetIcon(FormatOwnedString("유저인터페이스\\group\\group_%d.bmp", card.groupIconId).c_str(), 0);
+    } else if (actor->GetGdid() && showEmblem) {
+      CGuildMgr* guildMgr = g_guildMgr;
+      std::string emblem = guildMgr->GetEmblemFilename(actor->GetGdid());
+      const unsigned char framedEmblem = g_serviceOptions.Get(TT_EMBLEM_FRAME_ON_OFF);
+      if (g_modeMgr.GetGameMode()->scene->isSiegeMode == 1 && framedEmblem) {
+        this->itemNameBalloon->SetIcon(emblem.c_str(), 1);
+      } else {
+        this->itemNameBalloon->SetIcon(emblem.c_str(), 0);
+      }
+    } else {
+      this->itemNameBalloon->SetIcon("", 0);
     }
+
+    this->SetNameBalloonColor(this->itemNameBalloon, actor);
+    this->PlaceWindowAtActor(this->itemNameBalloon, actor);
   }
-  this->PlaceWindowAtActor(this->itemNameBalloon, actor);
+}
+
+// OFFSET: 0x00CEC9F0
+// FUNCTION: fn_51877
+void CGameMode::RotatePoint(float centerX, float centerY, float& x, float& y, int angle) {
+  const float cosine = ClientCosine(angle);
+  const float sine = ClientSine(angle);
+  const float rotatedX = (x - centerX) * cosine - (y - centerY) * sine + centerX;
+  const float rotatedY = (y - centerY) * cosine + (x - centerX) * sine + centerY;
+  x = rotatedX;
+  y = rotatedY;
+}
+
+// OFFSET: 0x00CECA60
+// FUNCTION: fn_51879
+void CGameMode::SaveCameraView() {
+  if (this->canRotateView) {
+    g_outdoorCameraPitch = g_cameraPitch;
+    g_outdoorCameraDistance = g_cameraDistance;
+  } else {
+    g_indoorCameraPitch = g_cameraPitch;
+    g_indoorCameraDistance = g_cameraDistance;
+  }
+}
+
+// OFFSET: 0x00CECAB0
+// FUNCTION: fn_50929
+void CGameMode::SendActorInit() {
+  if (g_replayAnimationScaling != 1) {
+    PACKET_CZ_NOTIFY_ACTORINIT packet;
+    packet.packetType = ID_CZ_NOTIFY_ACTORINIT;
+    GetRagConnection().Send(2, &packet);
+    GetRagConnection().ResetDeferred();
+    g_session.SetOption(SESSION_OPTION_ACTORINIT_PENDING, 1);
+  }
+}
+
+// OFFSET: 0x00CECB00
+// FUNCTION: fn_52383
+std::size_t CGameMode::LoadNameCards(const std::vector<unsigned char>& input) {
+  return this->nameCard.Load(input);
+}
+
+// OFFSET: 0x00CECB10
+// FUNCTION: fn_50930
+void CGameMode::SetNameBalloonColor(UINameBalloonText* balloon, CGameActor* actor) {
+  if (balloon && actor) {
+    balloon->m_textColor = this->ActorNameColor(actor->GetEffectiveJob(-1), actor->render.accountId);
+    balloon->m_outlineColor = 0;
+  }
 }
 
 // OFFSET: 0x00CDFE10
 // FUNCTION: fn_21328
 int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
-  if (g_mouse.buttons[0] == 1 && pick) {
+  if (g_mouse.buttons[0] == MOUSE_BUTTON_PRESSED && pick) {
     UIMacroReporterWnd* reporter = static_cast<UIMacroReporterWnd*>(g_windowMgr.LookupWindow(WID_MACROREPORTERWND));
     if (reporter && reporter->activeOnly == true && reporter->m_mode == MACRO_REPORT_MODE_CHARACTER) {
       reporter->AddPickedActor(pick);
@@ -9085,14 +9027,10 @@ int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
     return result;
   }
 
-  int& lockedPick = this->forcedAttack;
-  int& pickTarget = this->lastPcGid;
-  int& clickTarget = this->lastMonGid;
-
   if (this->lockOnMouse != 0) {
     this->SetCursorAction(CURSOR_ACTION_ATTACK);
-    if (lockedPick != 0) {
-      if (g_mouse.buttons[0] == 1) {
+    if (this->forcedAttack != 0) {
+      if (g_mouse.buttons[0] == MOUSE_BUTTON_PRESSED) {
         this->SendMsg(MM_SETLOCKONMOUSE, 0, 0, 0, 0);
       } else {
         this->SetCursorAction(CURSOR_ACTION_DEFAULT);
@@ -9102,27 +9040,27 @@ int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
         result = MOUSE_INPUT_UNHANDLED;
       }
     } else {
-      if (g_mouse.buttons[0] == 2) {
+      if (g_mouse.buttons[0] == MOUSE_BUTTON_HELD) {
         return MOUSE_INPUT_HANDLED;
       }
-      if (!pick && clickTarget == 0 && pickTarget == 0) {
+      if (!pick && this->lastMonGid == 0 && this->lastPcGid == 0) {
         this->lockOnMouse = 0;
       }
     }
   } else if (!pick) {
-    if (lockedPick != 0 || g_mouse.buttons[0] == 1) {
+    if (this->forcedAttack != 0 || g_mouse.buttons[0] == MOUSE_BUTTON_PRESSED) {
       return result;
     }
     if (this->oldMouseX == g_mouse.x && this->oldMouseY == g_mouse.y) {
       return result;
     }
-    pickTarget = 0;
-    clickTarget = 0;
+    this->lastPcGid = 0;
+    this->lastMonGid = 0;
     return result;
   }
 
-  if (lockedPick == 0) {
-    if (clickTarget != 0) {
+  if (this->forcedAttack == 0) {
+    if (this->lastMonGid != 0) {
       if (pick) {
         if (pick->kind == ACTOR_PICK_PET) {
           this->SetCursorAction(CURSOR_ACTION_DEFAULT);
@@ -9135,25 +9073,25 @@ int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
         }
       }
 
-      CGameActor* actor = this->scene->GetGameActorByAID(clickTarget);
+      CGameActor* actor = this->scene->GetGameActorByAID(this->lastMonGid);
       if (actor) {
         this->ProcessActorClick(result, pick, actor);
         return result;
       }
-      clickTarget = 0;
+      this->lastMonGid = 0;
       return result;
     }
 
-    if (pickTarget != 0) {
-      CGameActor* actor = this->scene->GetGameActorByAID(pickTarget);
+    if (this->lastPcGid != 0) {
+      CGameActor* actor = this->scene->GetGameActorByAID(this->lastPcGid);
       if (actor) {
-        if (lockedPick != 0 && actor->render.state == ST_DEAD) {
-          lockedPick = 0;
+        if (this->forcedAttack != 0 && actor->render.state == ST_DEAD) {
+          this->forcedAttack = 0;
         }
         this->ProcessActorPick(result, pick, actor);
         return result;
       }
-      pickTarget = 0;
+      this->lastPcGid = 0;
       return result;
     }
   }
@@ -9165,34 +9103,24 @@ int CGameMode::ProcessMousePick(int result, ActorPickInfo* pick) {
   return result;
 }
 
-#include "Contents/World/WorldModelView.h"
-#include "Contents/World/WorldTerrainPicking.h"
-
-// INLINED
-static __forceinline const TerrainHeightCell* GroundCellAt(C3dAttr* terrain, int column, int row) {
-  return terrain->CellAt(column, row);
-}
-
 // OFFSET: 0x00CE0210
 // FUNCTION: fn_21329
 int CGameMode::ProcessGroundClick(int result) {
-  int column;
-  int row;
   UIMacroReporterWnd* reporter = static_cast<UIMacroReporterWnd*>(g_windowMgr.LookupWindow(WID_MACROREPORTERWND));
   if (reporter) {
     if (reporter->activeOnly == true && reporter->m_mode == MACRO_REPORT_MODE_CELL) {
-      row = -1;
-      column = -1;
-      this->PickScreenTerrain(row, column);
-      const int radius = reporter->reportCount;
+      int column = -1;
+      int row = -1;
+      this->PickScreenTerrain(column, row);
+      const int radius = reporter->radius;
       for (int dx = -radius; dx <= radius; ++dx) {
         for (int dy = -radius; dy <= radius; ++dy) {
-          this->scene->ground->DrawGrid(this->camera->frame.view.values, row + dx, column + dy, 0x660000FF);
+          this->scene->ground->DrawGrid(this->camera->frame.view.values, column + dx, row + dy, 0x660000FF);
         }
       }
 
-      if (g_mouse.buttons[1] == 1) {
-        reporter->SendMacroUserInfoPacket(static_cast<std::uint16_t>(row), static_cast<std::uint16_t>(column), static_cast<std::uint8_t>(radius));
+      if (g_mouse.buttons[1] == MOUSE_BUTTON_PRESSED) {
+        reporter->SendMacroUserInfoPacket(static_cast<std::uint16_t>(column), static_cast<std::uint16_t>(row), static_cast<std::uint8_t>(radius));
         return -1;
       }
     }
@@ -9207,12 +9135,12 @@ int CGameMode::ProcessGroundClick(int result) {
   if (shop) {
     if (shop->suspended == 1) {
       shopSuspended = true;
-      column = -1;
-      row = -1;
+      int column = -1;
+      int row = -1;
       this->PickScreenTerrain(column, row);
       const int pickedRow = row;
       this->scene->ground->DrawGrid(this->camera->frame.view.values, column, pickedRow, 0x66FF0000);
-      if (g_mouse.buttons[0] == 1) {
+      if (g_mouse.buttons[0] == MOUSE_BUTTON_PRESSED) {
         shop->SetSuspended(0);
         shop->SetSelection(static_cast<short>(column), static_cast<short>(pickedRow));
         if (g_windowMgr.Confirm(LookupMessage(MSI_ASSISTANT_VENDING_POS), 2, true, false, 0, "메시지", 280, 120, 0) == ID_YES) {
@@ -9222,18 +9150,18 @@ int CGameMode::ProcessGroundClick(int result) {
         shop->SetSuspended(1);
       }
     } else if (shop->HasSelection() == true) {
-      this->scene->ground->DrawGrid(this->camera->frame.view.values, shop->selectedRow, shop->selectedColumn, 0x66FF0000);
+      this->scene->ground->DrawGrid(this->camera->frame.view.values, shop->selectedColumn, shop->selectedRow, 0x66FF0000);
     }
   }
 
   const std::intptr_t mode = this->skillUseType;
   if (mode != SUT_TO_CHARACTER && mode != SUT_TO_ITEM && mode != SUT_TO_ALL) {
-    column = -1;
-    row = -1;
+    int column = -1;
+    int row = -1;
     if (this->PickScreenTerrain(column, row)) {
       const std::uint32_t& homunAid = g_session.m_homunAid;
       const std::uint32_t& mercenaryAid = g_session.m_mercenaryAid;
-      if (g_session.homunAlive != 0 && HIBYTE(GetAsyncKeyState(VK_MENU)) && g_mouse.buttons[1] == 1) {
+      if (g_session.homunAlive != 0 && HIBYTE(GetAsyncKeyState(VK_MENU)) && g_mouse.buttons[1] == MOUSE_BUTTON_PRESSED) {
         if (g_session.selectHomunEnemy == 0) {
           CGameActor* homun = this->scene->GetGameActorByAID(homunAid);
           if (HIBYTE(GetAsyncKeyState(VK_SHIFT))) {
@@ -9264,11 +9192,11 @@ int CGameMode::ProcessGroundClick(int result) {
           g_session.selectHomunEnemy = 0;
         }
       } else {
-        if (g_session.homunAlive != 0 && g_mouse.buttons[1] == 1) {
+        if (g_session.homunAlive != 0 && g_mouse.buttons[1] == MOUSE_BUTTON_PRESSED) {
           g_session.ClearHomunStatus();
         }
 
-        if (g_session.mercenaryAlive != 0 && HIBYTE(GetAsyncKeyState(VK_MENU)) && g_mouse.buttons[0] == 1) {
+        if (g_session.mercenaryAlive != 0 && HIBYTE(GetAsyncKeyState(VK_MENU)) && g_mouse.buttons[0] == MOUSE_BUTTON_PRESSED) {
           if (g_session.selectMercenaryEnemy == 0) {
             CGameActor* mercenary = this->scene->GetGameActorByAID(mercenaryAid);
             if (HIBYTE(GetAsyncKeyState(VK_SHIFT))) {
@@ -9299,7 +9227,7 @@ int CGameMode::ProcessGroundClick(int result) {
             g_session.selectMercenaryEnemy = 0;
           }
         } else {
-          if (g_session.mercenaryAlive != 0 && g_mouse.buttons[0] == 1) {
+          if (g_session.mercenaryAlive != 0 && g_mouse.buttons[0] == MOUSE_BUTTON_PRESSED) {
             g_session.ResetMercenaryStats();
             if (this->skillUseType == SUT_TO_GROUND && g_session.IsMercenarySkill(this->skillId)) {
               CGameActor* mercenary = this->scene->GetGameActorByAID(mercenaryAid);
@@ -9307,12 +9235,12 @@ int CGameMode::ProcessGroundClick(int result) {
                 const std::uint32_t state = mercenary->render.state;
                 if (state == ST_MOVE || state == ST_STAND || state == ST_DAMAGE) {
                   AiMessage message;
-                  message.type = SKILL_AREA_CMD;
                   message.level = this->skillUseLevel;
                   message.skill = this->skillId;
                   message.x = column;
                   message.y = row;
                   message.target = 0;
+                  message.type = SKILL_AREA_CMD;
                   mercenary->SetMsg2AI(&message, 1);
                   return MOUSE_INPUT_HANDLED;
                 }
@@ -9321,7 +9249,8 @@ int CGameMode::ProcessGroundClick(int result) {
           }
 
           int pickedColumn = column;
-          if (this->skillUseType == SUT_TO_GROUND && g_mouse.buttons[0] == 1 && (result == MOUSE_INPUT_UNHANDLED || result == MOUSE_INPUT_PASS_THROUGH)) {
+          if (this->skillUseType == SUT_TO_GROUND && g_mouse.buttons[0] == MOUSE_BUTTON_PRESSED &&
+              (result == MOUSE_INPUT_UNHANDLED || result == MOUSE_INPUT_PASS_THROUGH)) {
             result = MOUSE_INPUT_HANDLED;
             if (g_session.IsHomunculusSkill(this->skillId) == 1 && g_session.homunAlive == 1) {
               CGameActor* homun = this->scene->GetGameActorByAID(homunAid);
@@ -9331,12 +9260,12 @@ int CGameMode::ProcessGroundClick(int result) {
                 case ST_MOVE:
                 case ST_DAMAGE: {
                   AiMessage message;
-                  message.type = SKILL_AREA_CMD;
                   message.level = this->skillUseLevel;
                   message.skill = this->skillId;
                   message.x = column;
                   message.y = row;
                   message.target = 0;
+                  message.type = SKILL_AREA_CMD;
                   homun->SetMsg2AI(&message, 0);
                   return MOUSE_INPUT_HANDLED;
                 }
@@ -9367,12 +9296,12 @@ int CGameMode::ProcessGroundClick(int result) {
 
           const int pickedRow = row;
           if (g_session.m_showEffects != 0) {
+            int skip = 0;
             g_groundOverlayA = pickedColumn;
             g_groundOverlayB = pickedRow;
-            g_groundOverlaySkip = 0;
+            g_groundOverlaySkip = skip;
             int color;
-            int skip = 0;
-            const TerrainHeightCell* cell = GroundCellAt(this->scene->terrain, pickedColumn, pickedRow);
+            const TerrainHeightCell* cell = this->scene->terrain->CellAt(pickedColumn, pickedRow);
             if (!cell || cell->type == TERRAIN_CELL_BLOCKED) {
               color = 0xFEFF0000;
               skip = 1;
@@ -9386,29 +9315,38 @@ int CGameMode::ProcessGroundClick(int result) {
             g_groundOverlaySkip = shopSuspended == true ? 1 : skip;
           }
 
-          std::uint32_t& clickTick = this->leftBtnClickTick;
-          const bool clickExpired = timeGetTime() > clickTick + 600;
-          if (this->scene->player->proceedType == PT_NONE && g_mouse.buttons[0] == 2 ? !clickExpired || this->isAutoMoveClickOn == 0
-                                                                                     : g_mouse.buttons[0] != 1 || g_mouse.buttons[1] == 2) {
+          const bool clickExpired = timeGetTime() > this->leftBtnClickTick + 600;
+          if (this->scene->player->proceedType == PT_NONE && g_mouse.buttons[0] == MOUSE_BUTTON_HELD
+                  ? !clickExpired || this->isAutoMoveClickOn == 0
+                  : g_mouse.buttons[0] != MOUSE_BUTTON_PRESSED || g_mouse.buttons[1] == MOUSE_BUTTON_HELD) {
             return result;
           }
 
           g_windowMgr.UpdateNavigationList();
-          clickTick = timeGetTime();
+          this->leftBtnClickTick = timeGetTime();
           if (HIBYTE(GetAsyncKeyState(VK_SHIFT)) || g_windowMgr.chatRoomWnd || this->scene->player->render.state == ST_SIT) {
             this->scene->player->SendMsg(nullptr, AM_REQ_CHANGE_DIR, pickedColumn, row, 0, 0, 0, 0);
             return result;
           }
 
           bool findClosest = true;
-          const TerrainHeightCell* cell = GroundCellAt(this->scene->terrain, pickedColumn, pickedRow);
-          if (cell && cell->type != TERRAIN_CELL_BLOCKED && cell->type != TERRAIN_CELL_CLIFF && (pickedColumn != this->scene->player->destCellX || pickedRow != this->scene->player->destCellZ)) {
+          const TerrainHeightCell* cell = this->scene->terrain->CellAt(pickedColumn, pickedRow);
+          const int destinationRow = row;
+          if (
+            cell && cell->type != TERRAIN_CELL_BLOCKED && cell->type != TERRAIN_CELL_CLIFF &&
+            (pickedColumn != this->scene->player->destCellX || destinationRow != this->scene->player->destCellZ)
+          ) {
             int startColumn;
             int startRow;
             int startSubColumn;
             int startSubRow;
-            this->WorldSubcell(this->scene->player->placement.position.x, this->scene->player->placement.position.z, startColumn, startRow, startSubColumn, startSubRow);
-            if (this->CanFindPath(startColumn, startRow, startSubColumn, startSubRow, pickedColumn, pickedRow) && !this->IsRegisterCell(pickedColumn, pickedRow)) {
+            this->WorldSubcell(
+              this->scene->player->placement.position.x, this->scene->player->placement.position.z, startColumn, startRow, startSubColumn, startSubRow
+            );
+            if (
+              this->CanFindPath(startColumn, startRow, startSubColumn, startSubRow, pickedColumn, destinationRow) &&
+              !this->IsRegisterCell(pickedColumn, destinationRow)
+            ) {
               findClosest = false;
             }
           }
@@ -9434,18 +9372,11 @@ int CGameMode::ProcessGroundClick(int result) {
 }
 
 #include "UI/Dialogs/UIMenuWnd.h"
-#include "UI/Window/InputFocus.h"
 
 #include "Client/Application/ApplicationMessages.h"
-#include "Client/Mode/ModeFade.h"
-#include "Contents/Actors/ActorNameCard.h"
 #include "Contents/Async/AsyncWorkMgr.h"
-#include "Contents/Emblems/EmblemDataMgr.h"
-#include "Client/Stove/StovePCSDK.h"
 #include "Utility/Hash/GGHashMgr.h"
 #include "Contents/Actors/GroundScope.h"
-#include "Contents/Ground/GroundGeometry.h"
-#include "Resource/Sprites/ActionResource.h"
 #include "Resource/Sprites/SpriteResource.h"
 
 #pragma pack(push, 1)
@@ -9463,19 +9394,50 @@ std::uint32_t g_spriteAtlasClearTick;
 // OFFSET: 0x00CD09A0
 // FUNCTION: fn_46335
 void CGameMode::DrawDragCursor() {
-  if (this->drag.source != DRAG_NONE && (g_windowMgr.itemDropCntWnd == nullptr || g_windowMgr.itemDropCntWnd->geometry.visible == 0)) {
-    if (this->drag.source == DRAG_MESSENGER_MEMBER) {
-      if (g_windowMgr.Window4F250Ready() == 1) {
-        g_windowMgr.MoveTransient(g_mouse.x, g_mouse.y);
+  if (this->drag.source == DRAG_NONE || (g_windowMgr.itemDropCntWnd != nullptr && g_windowMgr.itemDropCntWnd->geometry.visible != 0)) {
+    return;
+  }
+
+  if (this->drag.source == DRAG_MESSENGER_MEMBER) {
+    if (g_windowMgr.Window4F250Ready() == 1) {
+      g_windowMgr.MoveTransient(g_mouse.x, g_mouse.y);
+    }
+  } else if (this->drag.resource.empty()) {
+    this->ClearDrag();
+  } else {
+    const std::string resource = this->drag.resource;
+    this->DrawActionSprite(
+      g_mouse.x, g_mouse.y, static_cast<CActRes*>(ResourceMgr::Instance().Load((resource + ".act").c_str())),
+      static_cast<CSprRes*>(ResourceMgr::Instance().Load((resource + ".spr").c_str())), 0, 0, 1.0f, 0.0f, 0xFAFFFFFF, 0x201
+    );
+  }
+}
+
+// OFFSET: 0x00CCF5A0
+// FUNCTION: fn_48766
+void CGameMode::SendPendingStatPoints() {
+  for (int index = 0; index < 6; ++index) {
+    if (this->pendingStatPoints[index] > 0) {
+      StatusPointRequestPacket packet;
+      packet.packetType = ID_CZ_STATUS_CHANGE;
+      if (index == 0) {
+        packet.statusId = SP_STR;
+      } else if (index == 1) {
+        packet.statusId = SP_AGI;
+      } else if (index == 2) {
+        packet.statusId = SP_LUK;
+      } else if (index == 3) {
+        packet.statusId = SP_INT;
+      } else if (index == 4) {
+        packet.statusId = SP_VIT;
+      } else if (index == 5) {
+        packet.statusId = SP_DEX;
       }
-    } else if (this->drag.resource.empty()) {
-      this->ClearDrag();
-    } else {
-      const std::string resource = this->drag.resource;
-      this->DrawActionSprite(
-        g_mouse.x, g_mouse.y, static_cast<CActRes*>(ResourceMgr::Instance().Load((resource + ".act").c_str())),
-        static_cast<CSprRes*>(ResourceMgr::Instance().Load((resource + ".spr").c_str())), 0, 0, 1.0f, 0.0f, 0xFAFFFFFF, 0x201
-      );
+      packet.amount = 1;
+      if (this->isPlayerDead == 0) {
+        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+        --this->pendingStatPoints[index];
+      }
     }
   }
 }
@@ -9496,47 +9458,7 @@ void CGameMode::Update() {
     g_guildMgr->UpdateEmblemRequests();
     g_asyncWorkMgr->Update(1000);
     this->ProcessInput();
-    if (g_hoverActorGid != 0) {
-      if (g_mouse.buttons[0] != 0) {
-        g_hoverActorGid = 0;
-        g_followLostTick = 0;
-        g_followUpdateTick = 0;
-      } else {
-        CGameActor* actor = static_cast<CGameActor*>(this->scene->GetActorByGID(g_hoverActorGid));
-        if (actor == nullptr) {
-          if (g_followLostTick == 0) {
-            g_followLostTick = timeGetTime();
-          }
-          if (timeGetTime() - g_followLostTick > 10000) {
-            g_hoverActorGid = 0;
-            g_followUpdateTick = 0;
-            g_followLostTick = 0;
-          }
-        } else {
-          g_followLostTick = 0;
-          if (timeGetTime() - g_followUpdateTick > 1000) {
-            g_followUpdateTick = timeGetTime();
-            int x = actor->movementState[5];
-            int y = actor->destCellY;
-            int cellX = x;
-            int cellY = y;
-            if (g_windowMgr.chatRoomWnd == nullptr && this->scene->player->render.state != ST_SIT) {
-              if (this->IsValidCell(x, y) || this->GetClosestValidCell(&cellX, &cellY)) {
-                x = cellX;
-                y = cellY;
-                if (g_windowMgr.menuWnd != nullptr) {
-                  g_windowMgr.CloseWindow(WID_MENUWND);
-                }
-                this->scene->player->SendMsg(nullptr, AM_REQ_MOVE, x, y, 0, 0, 0, 0);
-              }
-            } else {
-              this->scene->player->SendMsg(nullptr, AM_REQ_CHANGE_DIR, x, y, 0, 0, 0, 0);
-            }
-          }
-        }
-      }
-    }
-
+    this->FollowHoverActor();
     this->UpdateLoopSounds();
     g_soundMgr->Update();
     if (g_soundMgr->IsComplete() && g_soundMgr->secondaryEnabled != 0) {
@@ -9572,7 +9494,7 @@ void CGameMode::Update() {
       do {
         g_effectMgr->Update();
         this->scene->OnProcess();
-        void (GroundGeometry::* const updateWater)() = &GroundGeometry::UpdateWater;
+        void (C3dGround15::* const updateWater)() = &C3dGround15::UpdateWater;
         (this->scene->ground->*updateWater)();
         this->camera->Update();
       } while (--frames != 0);
@@ -9620,29 +9542,103 @@ void CGameMode::Update() {
   }
 
   this->TakeScreenshot();
-  unsigned char* pending = this->pendingStatPoints;
-  for (int index = 0; index < 6; ++index) {
-    if (pending[index] > 0) {
-      StatusPointRequestPacket packet;
-      packet.packetType = ID_CZ_STATUS_CHANGE;
-      if (index == 0) {
-        packet.statusId = SP_STR;
-      } else if (index == 1) {
-        packet.statusId = SP_AGI;
-      } else if (index == 2) {
-        packet.statusId = SP_LUK;
-      } else if (index == 3) {
-        packet.statusId = SP_INT;
-      } else if (index == 4) {
-        packet.statusId = SP_VIT;
-      } else if (index == 5) {
-        packet.statusId = SP_DEX;
+  this->SendPendingStatPoints();
+}
+
+// OFFSET: 0x00CE0070
+// FUNCTION: fn_48765
+void CGameMode::FollowHoverActor() {
+  if (g_hoverActorGid == 0) {
+    return;
+  }
+
+  if (g_mouse.buttons[0] != MOUSE_BUTTON_IDLE) {
+    g_hoverActorGid = 0;
+    g_followLostTick = 0;
+    g_followUpdateTick = 0;
+    return;
+  }
+
+  CGameActor* actor = static_cast<CGameActor*>(this->scene->GetActorByGID(g_hoverActorGid));
+  if (actor == nullptr) {
+    if (g_followLostTick == 0) {
+      g_followLostTick = timeGetTime();
+    }
+    if (timeGetTime() - g_followLostTick > 10000) {
+      g_hoverActorGid = 0;
+      g_followUpdateTick = 0;
+      g_followLostTick = 0;
+    }
+    return;
+  }
+
+  g_followLostTick = 0;
+  if (timeGetTime() - g_followUpdateTick <= 1000) {
+    return;
+  }
+
+  g_followUpdateTick = timeGetTime();
+  std::array<int, 2> cell;
+  {
+    cell[0] = actor->destinationCellX;
+    int closestX = cell[0];
+    cell[1] = actor->destCellY;
+    int closestY = cell[1];
+    if (g_windowMgr.chatRoomWnd == nullptr && this->scene->player->render.state != ST_SIT) {
+      if (!this->IsValidCell(cell[0], cell[1])) {
+        if (!this->GetClosestValidCell(&closestX, &closestY)) {
+          return;
+        }
+        cell[0] = closestX;
+        cell[1] = closestY;
       }
-      packet.amount = 1;
-      if (this->isPlayerDead == 0) {
-        GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
-        --pending[index];
+      if (g_windowMgr.menuWnd != nullptr) {
+        g_windowMgr.CloseWindow(WID_MENUWND);
       }
+      this->scene->player->SendMsg(nullptr, AM_REQ_MOVE, cell[0], cell[1], 0, 0, 0, 0);
+    } else {
+      this->scene->player->SendMsg(nullptr, AM_REQ_CHANGE_DIR, cell[0], cell[1], 0, 0, 0, 0);
+    }
+  }
+}
+
+// OFFSET: 0x00CE1E70
+// FUNCTION: fn_49022
+void CGameMode::UpdateCursorOffset(ActorPickInfo* pick, int handled) {
+  this->cursorOffsetX = 0.0f;
+  this->cursorOffsetY = 0.0f;
+  if (handled != MOUSE_INPUT_UNHANDLED) {
+    return;
+  }
+
+  const std::intptr_t mode = this->skillUseType;
+  g_session.UpdateMonsterInfoEnabled(mode == SUT_TO_CHARACTER || mode == SUT_TO_ALL);
+  if (pick) {
+    int eligible = 0;
+    int offset;
+    if (this->skillId == AM_POTIONPITCHER) {
+      offset = g_session.IsCompanionJob(pick->job) && pick->kind == ACTOR_PICK_COMPANION;
+    } else {
+      if (g_session.monsterInfoEnabled && g_session.IsMonsterClass(pick->job)) {
+        eligible = 1;
+      } else if (g_serviceOptions.Get(TT_ITEM_SNAP_ON_OFF) && pick->kind == ACTOR_PICK_ITEM) {
+        eligible = 1;
+      }
+      offset = 0;
+      switch (pick->kind) {
+      case ACTOR_PICK_PET:
+      case ACTOR_PICK_COMPANION:
+        break;
+      default:
+        offset = eligible;
+        break;
+      }
+    }
+    if (offset) {
+      const float bottom = pick->corners[1].y;
+      const float halfHeight = (pick->corners[0].y - bottom) * 0.5f;
+      this->cursorOffsetX = (pick->corners[0].x - pick->corners[1].x) * 0.5f + pick->corners[1].x - static_cast<float>(g_mouse.x);
+      this->cursorOffsetY = halfHeight + bottom - static_cast<float>(g_mouse.y);
     }
   }
 }
@@ -9685,8 +9681,8 @@ void CGameMode::ProcessInput() {
     this->SendMsg(MM_DROP, g_mouse.x, g_mouse.y, 0, 0);
     UIMenuWnd* menu = g_windowMgr.menuWnd;
     if (menu) {
-      if (menu->m_menuFlags) {
-        menu->m_menuFlags = 0;
+      if (menu->m_ignoreRelease) {
+        menu->m_ignoreRelease = 0;
       } else {
         g_windowMgr.CloseWindow(WID_MENUWND);
       }
@@ -9701,40 +9697,7 @@ void CGameMode::ProcessInput() {
     this->OpenActorMenu(pick, handled);
   }
 
-  this->cursorOffsetX = 0.0f;
-  this->cursorOffsetY = 0.0f;
-  if (handled == MOUSE_INPUT_UNHANDLED) {
-    const std::intptr_t mode = this->skillUseType;
-    g_session.UpdateMonsterInfoEnabled(mode == SUT_TO_CHARACTER || mode == SUT_TO_ALL);
-    if (pick) {
-      int offset;
-      if (this->skillId == AM_POTIONPITCHER) {
-        offset = g_session.IsCompanionJob(pick->job) && pick->kind == ACTOR_PICK_COMPANION;
-      } else {
-        int eligible = 0;
-        if (g_session.monsterInfoEnabled && g_session.IsMonsterClass(pick->job)) {
-          eligible = 1;
-        } else if (g_serviceOptions.Get(TT_ITEM_SNAP_ON_OFF) && pick->kind == ACTOR_PICK_ITEM) {
-          eligible = 1;
-        }
-        offset = 0;
-        switch (pick->kind) {
-        case ACTOR_PICK_PET:
-        case ACTOR_PICK_COMPANION:
-          break;
-        default:
-          offset = eligible;
-          break;
-        }
-      }
-      if (offset) {
-        const float bottom = pick->corners[1].y;
-        const float halfHeight = (pick->corners[0].y - bottom) * g_depthAverageHalf;
-        this->cursorOffsetX = (pick->corners[0].x - pick->corners[1].x) * g_depthAverageHalf + pick->corners[1].x - static_cast<float>(g_mouse.x);
-        this->cursorOffsetY = halfHeight + bottom - static_cast<float>(g_mouse.y);
-      }
-    }
-  }
+  this->UpdateCursorOffset(pick, handled);
 
   this->MarkWorldOcclusion();
   if (this->isPlayerDead == 0 && (this->isOnQuest == 0 || this->scene->player->actorWindows[3] != 0) && !blocker && g_windowMgr.itemStoreWnd == nullptr &&
@@ -9793,7 +9756,7 @@ void CGameMode::UpdateHoverNameBalloon() {
     }
 
     if (actor->render.visible == 1 && actor->render.enabled == 1 && !IsCloaking(actor->GetStateFlags())) {
-      this->ShowHoverActorName<false>(actor);
+      this->ShowHoverActorName(actor);
     }
   } else {
     if (!this->lockOnMouse) {
@@ -9808,7 +9771,7 @@ void CGameMode::UpdateHoverNameBalloon() {
 
     if (!actor->objectType && actor->render.visible == 1 && actor->render.enabled == 1 && !IsCloaking(actor->GetStateFlags())) {
       this->isItemNameBalloonPlaced = 0;
-      this->ShowHoverActorName<true>(actor);
+      this->ShowHoverActorName(actor);
     }
   }
 
@@ -9824,7 +9787,6 @@ void CGameMode::UpdateHoverNameBalloon() {
 #include "Client/Browser/WebBrowser.h"
 #include "Contents/Configuration/GameSettingsMgr.h"
 #include <direct.h>
-#include <format>
 #include <io.h>
 
 #pragma pack(push, 1)
@@ -9876,9 +9838,16 @@ struct TalkNamePacket {
 static_assert(sizeof(TalkWhisperSettingPacket) == 0x1B);
 static_assert(sizeof(TalkCameraPacket) == 0xF);
 static_assert(sizeof(TalkSelectPacket) == 8);
-// INLINED
-static __forceinline void PrepareChatLog(CGameMode* mode, char* directory) {
-  mode->chatLogLines = 0;
+
+// OFFSET: 0x00CD8650
+// FUNCTION: fn_46325
+void CGameMode::InitializeChatLog() {
+  if (g_session.IsAdminSubMode(ADMIN_SUBMODE_PRIVILEGED) == 0) {
+    return;
+  }
+
+  char directory[2048];
+  this->chatLogLines = 0;
   int index = 0;
   std::sprintf(directory, "%s\\Chat", g_applicationDirectory);
   if (_access(directory, 0) == 0 || _mkdir(directory) == 0) {
@@ -9889,15 +9858,6 @@ static __forceinline void PrepareChatLog(CGameMode* mode, char* directory) {
         std::sprintf(g_chatLogPath, "%s\\Chat\\Chat%03d.txt", g_applicationDirectory, index);
       } while (_access(g_chatLogPath, 0) == 0);
     }
-  }
-}
-
-// OFFSET: 0x00CD8650
-// FUNCTION: fn_46325
-void CGameMode::InitializeChatLog() {
-  if (g_session.IsAdminSubMode(ADMIN_SUBMODE_PRIVILEGED) != 0) {
-    char directory[2048];
-    PrepareChatLog(this, directory);
   }
 }
 
@@ -9958,12 +9918,23 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
       break;
     }
     char text[128];
-    g_session.m_whisperRecord = 1 - g_session.m_whisperRecord;
-    if (g_session.m_whisperRecord != 0) {
+    g_session.m_autoSaveChat = 1 - g_session.m_autoSaveChat;
+    if (g_session.m_autoSaveChat != 0) {
       CGameMode* mode = g_modeMgr.GetGameMode();
       if (g_session.IsAdminSubMode(ADMIN_SUBMODE_PRIVILEGED) != 0) {
         char directory[2048];
-        PrepareChatLog(mode, directory);
+        mode->chatLogLines = 0;
+        int index = 0;
+        std::sprintf(directory, "%s\\Chat", g_applicationDirectory);
+        if (_access(directory, 0) == 0 || _mkdir(directory) == 0) {
+          std::sprintf(g_chatLogPath, "%s\\Chat\\Chat.txt", g_applicationDirectory);
+          if (_access(g_chatLogPath, 0) == 0) {
+            do {
+              ++index;
+              std::sprintf(g_chatLogPath, "%s\\Chat\\Chat%03d.txt", g_applicationDirectory, index);
+            } while (_access(g_chatLogPath, 0) == 0);
+          }
+        }
       }
       std::sprintf(text, "Chatting Auto Save Start..");
     } else {
@@ -10150,12 +10121,18 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
   case TT_SKILLFAIL_ON_OFF:
     g_serviceOptions.Set(TT_SKILLFAIL_ON_OFF, !g_serviceOptions.Get(TT_SKILLFAIL_ON_OFF));
     g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(g_serviceOptions.Get(TT_SKILLFAIL_ON_OFF) ? MSI_SKILLFAIL_ON : MSI_SKILLFAIL_OFF)), 0x64FFFF, 0, 0, 0);
+    g_windowMgr.SendNotice(
+      UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(g_serviceOptions.Get(TT_SKILLFAIL_ON_OFF) ? MSI_SKILLFAIL_ON : MSI_SKILLFAIL_OFF)),
+      0x64FFFF, 0, 0, 0
+    );
     break;
   case TT_LOGINOUT_ON_OFF:
     g_serviceOptions.Set(TT_LOGINOUT_ON_OFF, !g_serviceOptions.Get(TT_LOGINOUT_ON_OFF));
     g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(g_serviceOptions.Get(TT_LOGINOUT_ON_OFF) ? MSI_LOGINOUT_ON : MSI_LOGINOUT_OFF)), 0x64FFFF, 0, 0, 0);
+    g_windowMgr.SendNotice(
+      UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(g_serviceOptions.Get(TT_LOGINOUT_ON_OFF) ? MSI_LOGINOUT_ON : MSI_LOGINOUT_OFF)),
+      0x64FFFF, 0, 0, 0
+    );
     g_windowMgr.RefreshGameSettings();
     break;
   case TT_BATTLE_ON_OFF:
@@ -10230,7 +10207,10 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
   case TT_EFFECT_SOUND_ON_OFF:
     g_serviceOptions.Set(TT_EFFECT_SOUND_ON_OFF, !g_serviceOptions.Get(TT_EFFECT_SOUND_ON_OFF));
     g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(g_serviceOptions.Get(TT_EFFECT_SOUND_ON_OFF) ? MSI_SOUND_ON : MSI_SOUND_OFF)), 0x64FFFF, 0, 0, 0);
+    g_windowMgr.SendNotice(
+      UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(g_serviceOptions.Get(TT_EFFECT_SOUND_ON_OFF) ? MSI_SOUND_ON : MSI_SOUND_OFF)),
+      0x64FFFF, 0, 0, 0
+    );
     if (g_serviceOptions.Get(TT_EFFECT_SOUND_ON_OFF)) {
       g_soundMgr->tingOnly = 0;
     }
@@ -10252,7 +10232,10 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
   case TT_MUSIC_ON_OFF:
     g_serviceOptions.Set(TT_MUSIC_ON_OFF, !g_serviceOptions.Get(TT_MUSIC_ON_OFF));
     g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(g_serviceOptions.Get(TT_MUSIC_ON_OFF) ? MSI_BGM_ON : MSI_BGM_OFF)), 0x64FFFF, 0, 0, 0);
+    g_windowMgr.SendNotice(
+      UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(g_serviceOptions.Get(TT_MUSIC_ON_OFF) ? MSI_BGM_ON : MSI_BGM_OFF)), 0x64FFFF, 0, 0,
+      0
+    );
     if (g_serviceOptions.Get(TT_MUSIC_ON_OFF)) {
       g_soundMgr->PlayStream(nullptr, 0, false);
     } else {
@@ -10768,7 +10751,11 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
   case TT_EMBLEM_FRAME_ON_OFF:
     g_serviceOptions.Set(TT_EMBLEM_FRAME_ON_OFF, !g_serviceOptions.Get(TT_EMBLEM_FRAME_ON_OFF));
     g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(g_serviceOptions.Get(TT_EMBLEM_FRAME_ON_OFF) ? MSI_EMBLEM_FRAME_DRAW_ON : MSI_EMBLEM_FRAME_DRAW_OFF)), 0x64FFFF, 0, 0, 0);
+    g_windowMgr.SendNotice(
+      UIM_PUSHINTOCHATHISTORY,
+      reinterpret_cast<std::intptr_t>(LookupMessage(g_serviceOptions.Get(TT_EMBLEM_FRAME_ON_OFF) ? MSI_EMBLEM_FRAME_DRAW_ON : MSI_EMBLEM_FRAME_DRAW_OFF)),
+      0x64FFFF, 0, 0, 0
+    );
     g_windowMgr.RefreshGameSettings();
     break;
   case TT_PRISON_USER:
@@ -10809,7 +10796,7 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
   case TT_PROBABILITY_TEST: {
     this->recordItemPickups = this->recordItemPickups == 0;
     const std::string server("Dev");
-    if (g_serviceMode == ServerPrimary && server.compare(g_launchServerName) != 0) {
+    if (g_serviceMode == ServerPrimary && server.compare(g_session.m_launchServerName) != 0) {
       break;
     }
 
@@ -10856,24 +10843,24 @@ void CGameMode::ExecuteTalkType(int talkType, std::string* arguments) {
   }
 }
 
+
+
 // INLINED
-static __forceinline void FormatArrowTooltip(std::string& extra, std::uint32_t& color) {
+static void FormatArrowTooltip(std::string& extra, std::uint32_t& color) {
   ITEM_INFO item = g_session.LookupClientItemByIdentity(g_session.equippedArrowIndex);
   if (item.itemIndex > 0) {
     extra = static_cast<const std::string&>(FormatOwnedString("%s : %d", item.DisplayName(0).c_str(), item.quantity));
     color = 0xFABEBE;
   }
 }
-
 // INLINED
-static __forceinline void FormatOverheatTooltip(std::string& extra) {
-  if (timeGetTime() - g_session.nameValidationTick > 10000) {
-    g_session.minimumNameLength = 0;
-  } else if (g_session.minimumNameLength != 0) {
-    extra = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_OVERHEAT_LIMIT_POINT), g_session.minimumNameLength));
+static void FormatOverheatTooltip(std::string& extra) {
+  if (timeGetTime() - g_session.overheatTick > 10000) {
+    g_session.overheatLimitPoint = 0;
+  } else if (g_session.overheatLimitPoint != 0) {
+    extra = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_OVERHEAT_LIMIT_POINT), g_session.overheatLimitPoint));
   }
 }
-
 // OFFSET: 0x00CFE510
 // FUNCTION: fn_21434
 void CGameMode::ProcessStatusIconTooltip(int x, int y) {
@@ -11014,4 +11001,407 @@ void CGameMode::ProcessStatusIconTooltip(int x, int y) {
       this->statusIconTooltip->ChangeText(description.c_str(), limitLine - 1);
     }
   }
+}
+
+// OFFSET: 0x00CD3E90
+// FUNCTION: fn_51185
+std::vector<char> CGameMode::BuildStoredActorRecord(CGameActor* actor, int unused) {
+  CPc* pc = static_cast<CPc*>(actor);
+  std::vector<char> record;
+  record.resize(sizeof(GameModeStoredRecord00DA), 0);
+  auto* stored = reinterpret_cast<GameModeStoredRecord00DA*>(record.data());
+  stored->aid = actor->render.accountId;
+  stored->job = actor->GetEffectiveJob(-1);
+  stored->sex = static_cast<unsigned char>(actor->sex);
+  stored->cellX = static_cast<std::uint16_t>(actor->destinationCellX);
+  stored->cellY = static_cast<std::uint16_t>(actor->destCellY);
+  stored->head = static_cast<std::uint16_t>(pc->head);
+  stored->weapon = actor->GetWeapon();
+  stored->accessory = static_cast<std::uint16_t>(pc->accessory);
+  stored->accessory2 = static_cast<std::uint16_t>(pc->accessory2);
+  stored->accessory3 = static_cast<std::uint16_t>(pc->accessory3);
+  stored->headPalette = static_cast<std::uint16_t>(pc->headPalette);
+  stored->bodyPalette = static_cast<std::uint16_t>(actor->render.bodyPalette);
+  stored->robe = static_cast<std::uint16_t>(pc->robe);
+  stored->bodyCostume = static_cast<std::uint16_t>(actor->GetBodyCostume());
+  {
+    std::string name = this->nameCard.Name(actor->render.accountId);
+    std::memcpy(stored->text, name.c_str(), sizeof(stored->text));
+  }
+  return record;
+}
+
+// OFFSET: 0x00CEBA00
+// FUNCTION: fn_51189
+int CGameMode::ReadReplaySkillEffects(const std::vector<unsigned char>& data) {
+  if (data.empty()) {
+    return 0xFFFFFFFFu;
+  }
+
+  ReplayTaggedRecordHeader header;
+  g_activeSkillEffects.erase(g_activeSkillEffects.begin(), g_activeSkillEffects.end());
+  unsigned offset = 6;
+  header.Clear();
+  header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(data.data());
+  if (REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_BEGIN != header.id) {
+    return 0xFFFFFFFFu;
+  }
+
+  while (data.size() > offset) {
+    header.Clear();
+    header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(&*(data.begin() + offset));
+    offset += 6;
+
+    switch (header.id) {
+    case REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_END:
+      g_statusRefreshSuppressed = 1;
+      return offset;
+    case REPLAY_CHUNK_ACTIVE_SKILL_EFFECTS_EFFECT: {
+      ActiveSkillEffect effect;
+      std::memcpy(&effect, &*(data.begin() + offset), header.bytes);
+      offset += header.bytes;
+      if (effect.expiration != 999999) {
+        g_cooldownOwner->Register(
+          effect.id, effect.totalDuration, effect.expiration - effect.remainingDuration, effect.totalDuration - effect.remainingDuration
+        );
+      }
+      g_activeSkillEffects.push_back(effect);
+      break;
+    }
+    default:
+      offset += header.bytes;
+      break;
+    }
+  }
+
+  g_statusRefreshSuppressed = 1;
+  return offset;
+}
+
+// OFFSET: 0x00CEFBE0
+// FUNCTION: fn_51191
+int CGameMode::CanDropItem() {
+  if (this->isOnQuest == 0 && !g_windowMgr.LookupWindow(WID_EXCHANGEUI) && !g_windowMgr.equipWnd && !g_windowMgr.itemStoreWnd && !g_windowMgr.rodexComposeWnd &&
+      !g_windowMgr.LookupWindow(WID_LAPINEBOXWND) && !g_windowMgr.LookupWindow(WID_LAPINEUPGRADEBOXWND) && !g_windowMgr.LookupWindow(WID_REFININGWND) &&
+      !g_windowMgr.LookupWindow(WID_SWAPEQUIPMENTWND) && !g_windowMgr.LookupWindow(WID_BARTERMARKETWND) && !g_windowMgr.LookupWindow(WID_GRADEENCHANTWND)) {
+    return 1;
+  }
+
+  return 0;
+}
+
+// OFFSET: 0x00CDEE90
+// FUNCTION: fn_51187
+void CGameMode::QuitOnConnectionLoss(int connected) {
+  if (connected == 0 && this->connectionReady == 0 && !g_windowMgr.HasModalWindow()) {
+    g_windowMgr.Confirm(LookupMessage(MSI_SERVER_CONNECTION_FAILED), 0, true, false, 0, "메시지", 280, 120, 0);
+    this->SendMsg(MM_QUIT, 0, 0, 0, 0);
+  }
+}
+
+// OFFSET: 0x00D07890
+// FUNCTION: fn_51196
+void CGameMode::ShowMonsterTalk(CGameActor* actor, int job, int event, int skill, std::uint32_t aid) {
+  char text[256];
+  g_session.GetMonsterTalkText(job, event, skill, text, aid);
+  if (std::strcmp(text, "") != 0) {
+    actor->SendMsg(nullptr, AM_CHAT, reinterpret_cast<std::intptr_t>(text), 0, 0, 0, 0, 0);
+    if (!g_serviceOptions.Get(TT_NOTALKMSG_ON_OFF) && !g_serviceOptions.Get(TT_NOTALKMSG2_ON_OFF)) {
+      PushChatNotice<3>(text, 0xFAFAFA, 0);
+    }
+  }
+}
+
+// OFFSET: 0x00CF0720
+// FUNCTION: fn_51192
+void PrintTimedChatTrace(const char* format, ...) {
+  SYSTEMTIME time;
+  GetLocalTime(&time);
+  char stamp[1024] = {};
+  StringFormat(
+    stamp, sizeof(stamp), static_cast<std::size_t>(-1), "%02d:%04d %02d:%02d:%02d  %03d", 0, 0, time.wHour, time.wMinute, time.wSecond, time.wMilliseconds
+  );
+  char message[1024] = {};
+  va_list arguments;
+  va_start(arguments, format);
+  _vsnprintf(message, sizeof(message), format, arguments);
+  va_end(arguments);
+  char text[1024] = {};
+  StringFormat(text, sizeof(text), static_cast<std::size_t>(-1), "%s %s", stamp, message);
+  PushChatNotice<4>(text, 0xFF, 0);
+}
+
+// OFFSET: 0x00CF0DB0
+// FUNCTION: fn_51194
+void PrintChatTrace(const char* format, ...) {
+  char text[2049] = {};
+  va_list arguments;
+  va_start(arguments, format);
+  _vsnprintf_s(text, _TRUNCATE, format, arguments);
+  va_end(arguments);
+  PushChatNotice<5>(text, 0x6E96FF, 0);
+}
+
+#pragma pack(push, 1)
+struct WindowCommandPacket {
+  /* 0000 */ std::uint16_t packetType;
+  /* 0002 */ std::uint32_t reserved;
+  /* 0006 */ WindowId windowId;
+  /* 000A */ int command;
+  /* 000E */ int argument1;
+  /* 0012 */ int argument2;
+  /* 0016 */ int argument3;
+};
+#pragma pack(pop)
+
+// OFFSET: 0x00CE8380
+// FUNCTION: fn_51335
+void CGameMode::ForwardWindowCommand(WindowCommandPacket* packet) {
+  if (packet->command == ID_OK && packet->windowId == WID_MERCHANTSHOPMAKEWND) {
+    packet->command = ID_CANCEL;
+  }
+  if (packet->command == ID_OK && packet->windowId == WID_MERCHANTSHOPMAKEWND_MODE_1) {
+    return;
+  }
+
+  if (UIWindow* window = g_windowMgr.LookupWindow(packet->windowId)) {
+    window->SendMsg(nullptr, UM_COMMAND, packet->command, packet->argument1, packet->argument2, packet->argument3);
+  }
+}
+
+// OFFSET: 0x00CDBC90
+// FUNCTION: fn_51370
+void CGameMode::LaunchNumberEffect(const vector3d& position, int value, std::uint32_t color, std::uint32_t masterGid) {
+  if (value > 9999) {
+    value = 9999;
+  }
+  if (value < 0) {
+    value = 0;
+  }
+
+  int digitCount = 1;
+  if (value > 999) {
+    digitCount = 4;
+  } else if (value > 99) {
+    digitCount = 3;
+  } else if (value > 9) {
+    digitCount = 2;
+  }
+
+  int digits[4];
+  for (int i = 0; i < 3; ++i) {
+    digits[i] = value % 10;
+    value /= 10;
+  }
+  digits[3] = value;
+
+  for (int i = 0; i < digitCount; ++i) {
+    CNumEffect* effect = new CNumEffect;
+    if (effect) {
+      this->scene->objects.push_back(effect);
+      effect->SendMsg(nullptr, AM_SETPOS, reinterpret_cast<std::intptr_t>(&position), digits[i], (digitCount - 1) * 4 - i * 8, 0, 0, 0);
+      effect->render.color = color;
+      effect->SendMsg(nullptr, AM_SETMASTERGID, masterGid, 0, 0, 0, 0, 0);
+    }
+  }
+}
+
+// OFFSET: 0x00CED500
+// FUNCTION: fn_51391
+void CGameMode::DrawTimeAttack() {
+  if (g_session.m_timeAttackVisible) {
+    this->DrawTimeAttackCountdown(g_session.m_timeAttackCountdown, g_session.m_timeAttackMode);
+  }
+}
+
+// OFFSET: 0x00CED6F0
+// FUNCTION: fn_51392
+void CGameMode::ClearExpiredSprites() {
+  if (timeGetTime() > g_spriteAtlasClearTick) {
+    g_spriteAtlasClearTick = timeGetTime() + 15000;
+    g_renderer->atlas.ClearExpired();
+  }
+}
+
+// OFFSET: 0x00CE4570
+// FUNCTION: fn_51390
+void CGameMode::RefreshRegisteredWindows() {
+  if (timeGetTime() > this->windowInvalidateTick + 1000) {
+    g_windowMgr.InvalidateRegisteredWindows();
+    this->windowInvalidateTick = timeGetTime();
+  }
+}
+
+// OFFSET: 0x00CED0D0
+// FUNCTION: fn_52213
+char* CGameMode::MakeTickText(char* output, int length) {
+  if (length == 0) {
+    length = 4;
+  }
+
+  char text[20] = {};
+  unsigned int seed = timeGetTime() >> length;
+  seed ^= timeGetTime();
+  _ltoa(seed, text, 16);
+  const int last = static_cast<int>(std::strlen(text)) - 1;
+  int position = last;
+  for (int index = 0; index < length; ++index) {
+    output[index] = position >= 0 ? text[position] : text[last];
+    --position;
+  }
+
+  output[length - 1] = '\0';
+  return output;
+}
+
+// OFFSET: 0x00CD3450
+// FUNCTION: fn_52214
+void CGameMode::RefuseBlockedWhispers() {
+  const std::set<std::string>& names = g_whisperBlockMgr->Names();
+  std::for_each(names.begin(), names.end(), [this](std::string name) { this->ExecuteTalkType(TT_REQ_WHISPER_PC_EX, &name); });
+}
+
+// OFFSET: 0x00CFF300
+// FUNCTION: fn_52384
+void WriteEnterTraceLog(const char* file, int line, const char* format, ...) {
+  char message[0x801];
+  std::memset(message, 0, sizeof(message));
+  va_list arguments;
+  va_start(arguments, format);
+  _vsnprintf(message, 0x800, format, arguments);
+  va_end(arguments);
+  if (std::strrchr(file, '\\') != nullptr) {
+    file = std::strrchr(file, '\\');
+  }
+
+  std::string path = FormatString("EnterTraceLog(%s).txt", "Feb 11 2026");
+  std::FILE* output = std::fopen(path.c_str(), "a");
+  if (output != nullptr) {
+    SYSTEMTIME time;
+    GetLocalTime(&time);
+    std::fprintf(
+      output, "%-30s(%04d) %02d-%02d-%02d %02d:%02d:%02d.%03d %s\n", file, line, time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond,
+      time.wMilliseconds, message
+    );
+    std::fclose(output);
+  }
+}
+
+// OFFSET: 0x00CFF510
+// FUNCTION: fn_52215
+void CGameMode::AppendTextFile(const char* name, const char* text, bool stamped) {
+  SYSTEMTIME localTime;
+  GetLocalTime(&localTime);
+  std::uint32_t time = ((localTime.wHour << 8 | static_cast<short>(localTime.wMinute)) << 8) | static_cast<short>(localTime.wSecond);
+
+  CFile file;
+  char path[256];
+  GetCurrentDirectoryA(sizeof(path), path);
+  char* data = std::strstr(path, "\\data");
+  int size = 0;
+  if (data) {
+    std::memcpy(path, path, data - path);
+  }
+  std::strcat(path, "\\");
+  std::strcat(path, name);
+
+  char* buffer;
+  if (file.Open(path, 0, true, false)) {
+    size = file.GetSize();
+    buffer = new char[size];
+    file.Read(buffer, size);
+    file.Close();
+  }
+
+  file.Open(path, 0x1001, true, false);
+  if (size) {
+    file.Write(buffer, size);
+  }
+
+  std::string line = text;
+  if (stamped) {
+    char stamp[256];
+    const int hour = (time >> 16) & 0xFF;
+    const int minute = (time >> 8) & 0xFF;
+    const int second = time & 0xFF;
+    sprintf(stamp, " [%2d : %2d : %2d : %2d] ", hour, minute, second, localTime.wMilliseconds);
+    line += stamp;
+  }
+  line += "\r\n";
+  file.Write(line.c_str(), line.size());
+  file.Close();
+  if (size) {
+    delete[] buffer;
+  }
+}
+
+// OFFSET: 0x00CED720
+// FUNCTION: fn_51506
+bool CGameMode::ConsumeWheelDelay(std::uint32_t delay) {
+  if (timeGetTime() - this->wheelTick > delay) {
+    this->wheelTick = timeGetTime();
+    return true;
+  }
+  return false;
+}
+
+// OFFSET: 0x00CEFEC0
+// FUNCTION: fn_51507
+void WriteLogFile(const char* path, const char* file, int line, const char* format, ...) {
+  char message[0x801];
+  std::memset(message, 0, sizeof(message));
+  va_list arguments;
+  va_start(arguments, format);
+  _vsnprintf(message, 0x800, format, arguments);
+  va_end(arguments);
+  if (std::strrchr(file, '\\') != nullptr) {
+    file = std::strrchr(file, '\\');
+  }
+
+  std::FILE* output = std::fopen(path, "a");
+  if (output != nullptr) {
+    SYSTEMTIME time;
+    GetLocalTime(&time);
+    std::fprintf(
+      output, "%-30s(%04d) %02d-%02d-%02d %02d:%02d:%02d.%03d %s\n", file, line, time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond,
+      time.wMilliseconds, message
+    );
+    std::fclose(output);
+  }
+}
+
+// OFFSET: 0x00CF0860
+// FUNCTION: fn_51508
+void CrashTestInvalidParameter() {
+  char buffer[8];
+  sprintf_s(buffer, "%d, %f, %s", 1234, 56.78f, "abcd");
+}
+
+// VTABLE: vt_01843
+class CrashTestPureVirtualCallBase {
+public:
+  // INLINED
+  CrashTestPureVirtualCallBase() {
+    this->Invoke();
+  }
+
+  // INLINED
+  void Invoke() {
+    this->Run();
+  }
+
+  virtual void Run() = 0;
+};
+
+class CrashTestPureVirtualCallDerived : public CrashTestPureVirtualCallBase {
+public:
+  // INLINED
+  void Run() override {
+  }
+};
+
+// OFFSET: 0x00CF08B0
+// FUNCTION: fn_51509
+void CrashTestPureVirtualCall() {
+  CrashTestPureVirtualCallDerived object;
 }

@@ -6,6 +6,9 @@
 
 class UIColoringTextViewer : public UIListBox {
 public:
+  // INLINED
+  ~UIColoringTextViewer() override {
+  }
   UIColoringTextViewer();
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
@@ -25,6 +28,11 @@ public:
 
 class UIRoundBoxTooltipWnd : public UIFrameWnd {
 public:
+  // OFFSET: 0x0099A0C0
+  // FUNCTION: fn_51342
+  ~UIRoundBoxTooltipWnd() override {
+  }
+
   UIRoundBoxTooltipWnd();
   void OnCreate(int width, int height) override;
   void Paint() override;

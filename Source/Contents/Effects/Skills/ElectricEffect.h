@@ -2,15 +2,12 @@
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_ELECTRICEFFECT_H
 
 #include "Contents/Effects/Core/Effect.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <vector>
 
 class CParticle;
 
 class CElectricEffect : public CEffect {
 public:
+  CElectricEffect();
   ~CElectricEffect() override;
   void Open() override;
   void OnProcess() override;
@@ -19,10 +16,10 @@ public:
   bool IsAlive() override;
 
   void AddBolt(int tilt);
-  static void __stdcall SetHeadingFromVector(float x, float z, short* heading);
+  void SetHeadingFromVector(float x, float z, short* heading);
   void UpdateParticle(CParticle* particle);
-  __declspec(noinline) void UpdateParticleState(CParticle* particle);
-  __declspec(noinline) void RenderParticle(CParticle* particle);
+  void UpdateParticleState(CParticle* particle);
+  void RenderParticle(CParticle* particle);
   void UpdateTick();
 
   /* 00CC */ short angle;

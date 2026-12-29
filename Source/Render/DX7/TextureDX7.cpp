@@ -2,25 +2,12 @@
 #include "Render/DX7/DeviceOwnerDX7.h"
 #include "Render/Textures/SpritePixels.h"
 #include "Render/DX7/TextureDX7.h"
-#include "Render/DX7/TextureAllocationDX7.h"
 #include "Render/DeviceContext/DCSurface.h"
-#include "Render/Renderer.h"
-#include "Render/Primitives/TextureQuad.h"
-
-#include <climits>
-#include <cstring>
-#include <memory>
-#include <new>
 
 namespace {
   // STATIC: 0x01387270
-  DDPIXELFORMAT formats[5] = {
-    {UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX},
-    {UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX},
-    {UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX},
-    {UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX},
-    {UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX, UINT_MAX},
-  };
+  // GLOBAL: gl_24347
+  DDPIXELFORMAT formats[5];
 
   // OFFSET: 0x00544B50
   // FUNCTION: fn_01824
@@ -97,14 +84,6 @@ bool MatchesTextureFormatDX7(const DDPIXELFORMAT& format, TextureFormat requeste
   return true;
 }
 
-// OFFSET: 0x00543B00
-// FUNCTION: fn_01807
-CTextureDX7::CTextureDX7(DeviceOwnerDX7& owner) : m_owner(&owner), m_surface(nullptr) {
-  this->m_textureWidth = this->m_width = 1;
-  this->m_textureHeight = this->m_height = 1;
-  this->m_format = TextureFormat::A1R5G5B5;
-}
-
 // OFFSET: 0x00543B90
 // FUNCTION: fn_01808
 CTextureDX7::CTextureDX7(DeviceOwnerDX7& owner, int width, int height, int format) : m_owner(&owner), m_surface(nullptr) {
@@ -129,7 +108,7 @@ CTextureDX7::~CTextureDX7() {
 
 // OFFSET: 0x00544230
 // FUNCTION: fn_01815
-__forceinline bool CTextureDX7::Create(int width, int height, int format) {
+bool CTextureDX7::Create(int width, int height, int format) {
   unsigned selected = format;
   this->m_textureWidth = width;
   this->m_textureHeight = height;
@@ -236,10 +215,7 @@ void CTextureDX7::ReleaseDC(HDC dc) {
 void CTextureDX7::Upload(int x, int y, int width, int height, const std::uint32_t* pixels, int option, int sourceWidth) {
   this->SetImageSize(width, height);
   this->transparent = static_cast<std::uint8_t>(option);
-  if (!this->m_surface) {
-    return;
-  }
-  if (pixels == nullptr) {
+  if (!this->m_surface || !pixels) {
     return;
   }
 
@@ -273,6 +249,11 @@ void CTextureDX7::Upload(int x, int y, int width, int height, const std::uint32_
     return;
   }
 
+  constexpr std::uint32_t opaqueMagenta1555 = 0xFC1Fu;
+  constexpr std::uint32_t rgbMask1555 = 0x7FFFu;
+  constexpr std::uint32_t magentaRgb4444 = 0x0F0Fu;
+  constexpr std::uint32_t rgbMask4444 = 0x0FFFu;
+  constexpr std::uint32_t magenta565 = 0xF81Fu;
   std::uint32_t color;
   std::uint16_t* surface;
   std::uint32_t* surface32;
@@ -285,9 +266,9 @@ void CTextureDX7::Upload(int x, int y, int width, int height, const std::uint32_
     for (row = 0; row < height; ++row) {
       for (column = 0, source = 0; column < width; ++column, source += stepX) {
         color = ((pixels[source] >> 9) & 0x7C00) + ((pixels[source] >> 6) & 0x03E0) + ((pixels[source] >> 3) & 0x001F) + ((pixels[source] >> 16) & 0x8000);
-        if (color == 0xFC1F) {
+        if (color == opaqueMagenta1555) {
           surface[column] = 0;
-        } else if (this->transparent && (color & 0x7FFF) == 0) {
+        } else if (this->transparent && (color & rgbMask1555) == 0) {
           surface[column] = 0;
         } else {
           surface[column] = static_cast<std::uint16_t>(color);
@@ -303,9 +284,9 @@ void CTextureDX7::Upload(int x, int y, int width, int height, const std::uint32_
       for (column = 0, source = 0; column < width; ++column, source += stepX) {
         color = ((pixels[source] >> 16) & 0xF000) + ((pixels[source] >> 12) & 0x0F00) + ((pixels[source] >> 8) & 0x00F0) + ((pixels[source] >> 4) & 0x000F);
 
-        if ((color & 0x0FFF) == 0x0F0F) {
+        if ((color & rgbMask4444) == magentaRgb4444) {
           surface[column] = 0;
-        } else if (this->transparent && (color & 0x0FFF) == 0) {
+        } else if (this->transparent && (color & rgbMask4444) == 0) {
           surface[column] = 0;
         } else {
           surface[column] = static_cast<std::uint16_t>(color);
@@ -323,7 +304,7 @@ void CTextureDX7::Upload(int x, int y, int width, int height, const std::uint32_
         color = ((color >> 5) & 0x07E0) + ((color >> 3) & 0x001F) + ((color >> 8) & 0xF800);
         if (!this->transparent) {
           surface[column] = static_cast<std::uint16_t>(color);
-        } else if (color != 0xF81F) {
+        } else if (color != magenta565) {
           surface[column] = static_cast<std::uint16_t>(color);
         }
       }
@@ -397,9 +378,9 @@ void CTextureDX7::UploadSprite(int x, int y, int width, int height, const Sprite
     return;
   }
 
-  const RECT rectangle = {x, y, x + width, y + height};
+  RECT rectangle = {x, y, x + width, y + height};
   DDSURFACEDESC2 description = {sizeof(description)};
-  if (FAILED(this->m_surface->Lock(const_cast<RECT*>(&rectangle), &description, DDLOCK_WAIT, nullptr))) {
+  if (FAILED(this->m_surface->Lock(&rectangle, &description, DDLOCK_WAIT, nullptr))) {
     return;
   }
 
@@ -435,4 +416,10 @@ bool CTextureDX7::CopyTexture(CTexture* source, int sourceX, int sourceY, int so
   RECT update{0, 0, static_cast<LONG>(this->m_textureWidth), static_cast<LONG>(this->m_textureHeight)};
   this->Update(&update);
   return true;
+}
+
+// OFFSET: 0x00544120
+// FUNCTION: fn_01813
+bool CTextureDX7::CopySurface(IDirectDrawSurface7* source, const RECT* rectangle) {
+  return this->m_surface && SUCCEEDED(this->m_surface->Blt(const_cast<RECT*>(rectangle), source, const_cast<RECT*>(rectangle), DDBLT_WAIT, nullptr));
 }

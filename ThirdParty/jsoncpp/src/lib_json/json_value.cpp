@@ -59,6 +59,8 @@ ValueAllocator::~ValueAllocator()
 class DefaultValueAllocator : public ValueAllocator
 {
 public:
+   // OFFSET: 0x006E0A10
+   // FUNCTION: fn_50034
    virtual ~DefaultValueAllocator()
    {
    }
@@ -108,6 +110,8 @@ static ValueAllocator *&valueAllocator()
    return valueAllocator;
 }
 
+// OFFSET: 0x0042C550
+// FUNCTION: fn_00153
 static struct DummyValueAllocatorInitializer {
    DummyValueAllocatorInitializer() 
    {
@@ -187,6 +191,8 @@ Value::CZString::CZString( int index )
 {
 }
 
+// OFFSET: 0x006DFB30
+// FUNCTION: fn_49780
 Value::CZString::CZString( const char *cstr, DuplicationPolicy allocate )
    : cstr_( allocate == duplicate ? valueAllocator()->makeMemberName(cstr) 
                                   : cstr )
@@ -194,6 +200,8 @@ Value::CZString::CZString( const char *cstr, DuplicationPolicy allocate )
 {
 }
 
+// OFFSET: 0x006DFAC0
+// FUNCTION: fn_49781
 Value::CZString::CZString( const CZString &other )
 : cstr_( other.index_ != noDuplication &&  other.cstr_ != 0
                 ?  valueAllocator()->makeMemberName( other.cstr_ )
@@ -203,6 +211,8 @@ Value::CZString::CZString( const CZString &other )
 {
 }
 
+// OFFSET: 0x006E0960
+// FUNCTION: fn_49879
 Value::CZString::~CZString()
 {
    if ( cstr_  &&  index_ == duplicate )
@@ -218,6 +228,8 @@ Value::CZString::swap( CZString &other )
    std::swap( index_, other.index_ );
 }
 
+// OFFSET: 0x006E0B90
+// FUNCTION: fn_49878
 Value::CZString &
 Value::CZString::operator =( const CZString &other )
 {
@@ -226,6 +238,8 @@ Value::CZString::operator =( const CZString &other )
    return *this;
 }
 
+// OFFSET: 0x006E1490
+// FUNCTION: fn_49782
 bool 
 Value::CZString::operator<( const CZString &other ) const 
 {
@@ -234,6 +248,8 @@ Value::CZString::operator<( const CZString &other ) const
    return index_ < other.index_;
 }
 
+// OFFSET: 0x006E0D40
+// FUNCTION: fn_49783
 bool 
 Value::CZString::operator==( const CZString &other ) const 
 {
@@ -374,6 +390,8 @@ Value::Value( const char *value )
 }
 
 
+// OFFSET: 0x006E02E0
+// FUNCTION: fn_49784
 Value::Value( const char *beginValue, 
               const char *endValue )
    : type_( stringValue )
@@ -403,6 +421,8 @@ Value::Value( const std::string &value )
 
 }
 
+// OFFSET: 0x006E0250
+// FUNCTION: fn_49785
 Value::Value( const StaticString &value )
    : type_( stringValue )
    , allocated_( false )
@@ -544,6 +564,8 @@ Value::operator=( const Value &other )
    return *this;
 }
 
+// OFFSET: 0x006E4320
+// FUNCTION: fn_49786
 void 
 Value::swap( Value &other )
 {
@@ -637,18 +659,24 @@ Value::operator <( const Value &other ) const
    return 0;  // unreachable
 }
 
+// OFFSET: 0x006E15F0
+// FUNCTION: fn_50033
 bool 
 Value::operator <=( const Value &other ) const
 {
    return !(other > *this);
 }
 
+// OFFSET: 0x006E1620
+// FUNCTION: fn_50032
 bool 
 Value::operator >=( const Value &other ) const
 {
    return !(*this < other);
 }
 
+// OFFSET: 0x006E1610
+// FUNCTION: fn_49877
 bool 
 Value::operator >( const Value &other ) const
 {
@@ -701,6 +729,8 @@ Value::operator ==( const Value &other ) const
    return 0;  // unreachable
 }
 
+// OFFSET: 0x006E0F70
+// FUNCTION: fn_49787
 bool 
 Value::operator !=( const Value &other ) const
 {
@@ -965,6 +995,8 @@ Value::empty() const
 }
 
 
+// OFFSET: 0x006E0D30
+// FUNCTION: fn_50031
 bool
 Value::operator!() const
 {
@@ -972,6 +1004,8 @@ Value::operator!() const
 }
 
 
+// OFFSET: 0x006E25C0
+// FUNCTION: fn_49788
 void 
 Value::clear()
 {
@@ -1100,6 +1134,8 @@ Value::resolveReference( const char *key,
 }
 
 
+// OFFSET: 0x006E2B40
+// FUNCTION: fn_50030
 Value 
 Value::get( UInt index, 
             const Value &defaultValue ) const
@@ -1109,6 +1145,8 @@ Value::get( UInt index,
 }
 
 
+// OFFSET: 0x006E3300
+// FUNCTION: fn_49789
 bool 
 Value::isValidIndex( UInt index ) const
 {
@@ -1155,6 +1193,8 @@ Value::operator[]( const std::string &key ) const
    return (*this)[ key.c_str() ];
 }
 
+// OFFSET: 0x006E0FB0
+// FUNCTION: fn_49790
 Value &
 Value::operator[]( const StaticString &key )
 {
@@ -1198,6 +1238,8 @@ Value::get( const char *key,
 }
 
 
+// OFFSET: 0x006E2AB0
+// FUNCTION: fn_49791
 Value 
 Value::get( const std::string &key,
             const Value &defaultValue ) const
@@ -1233,6 +1275,8 @@ Value::removeMember( const char* key )
 #endif
 }
 
+// OFFSET: 0x006E3940
+// FUNCTION: fn_49792
 Value
 Value::removeMember( const std::string &key )
 {
@@ -1248,6 +1292,8 @@ Value::get( const CppTL::ConstString &key,
 }
 # endif
 
+// OFFSET: 0x006E3260
+// FUNCTION: fn_49793
 bool 
 Value::isMember( const char *key ) const
 {
@@ -1256,6 +1302,8 @@ Value::isMember( const char *key ) const
 }
 
 
+// OFFSET: 0x006E3240
+// FUNCTION: fn_49794
 bool 
 Value::isMember( const std::string &key ) const
 {
@@ -1332,6 +1380,8 @@ Value::isNull() const
 }
 
 
+// OFFSET: 0x006E3040
+// FUNCTION: fn_49876
 bool 
 Value::isBool() const
 {
@@ -1339,6 +1389,8 @@ Value::isBool() const
 }
 
 
+// OFFSET: 0x006E3210
+// FUNCTION: fn_49875
 bool 
 Value::isInt() const
 {
@@ -1346,6 +1398,8 @@ Value::isInt() const
 }
 
 
+// OFFSET: 0x006E32F0
+// FUNCTION: fn_49874
 bool 
 Value::isUInt() const
 {
@@ -1353,6 +1407,8 @@ Value::isUInt() const
 }
 
 
+// OFFSET: 0x006E3220
+// FUNCTION: fn_49795
 bool 
 Value::isIntegral() const
 {
@@ -1362,6 +1418,8 @@ Value::isIntegral() const
 }
 
 
+// OFFSET: 0x006E31E0
+// FUNCTION: fn_49873
 bool 
 Value::isDouble() const
 {
@@ -1369,6 +1427,8 @@ Value::isDouble() const
 }
 
 
+// OFFSET: 0x006E3290
+// FUNCTION: fn_49796
 bool 
 Value::isNumeric() const
 {
@@ -1376,6 +1436,8 @@ Value::isNumeric() const
 }
 
 
+// OFFSET: 0x006E32E0
+// FUNCTION: fn_49872
 bool 
 Value::isString() const
 {
@@ -1401,6 +1463,8 @@ Value::isObject() const
 }
 
 
+// OFFSET: 0x006E41F0
+// FUNCTION: fn_49797
 void 
 Value::setComment( const char *comment,
                    CommentPlacement placement )
@@ -1603,12 +1667,16 @@ Value::end()
 // class PathArgument
 // //////////////////////////////////////////////////////////////////
 
+// OFFSET: 0x006DFF40
+// FUNCTION: fn_49871
 PathArgument::PathArgument()
    : kind_( kindNone )
 {
 }
 
 
+// OFFSET: 0x006DFE40
+// FUNCTION: fn_49870
 PathArgument::PathArgument( Value::UInt index )
    : index_( index )
    , kind_( kindIndex )
@@ -1616,6 +1684,8 @@ PathArgument::PathArgument( Value::UInt index )
 }
 
 
+// OFFSET: 0x006DFEB0
+// FUNCTION: fn_49869
 PathArgument::PathArgument( const char *key )
    : key_( key )
    , kind_( kindKey )
@@ -1623,6 +1693,8 @@ PathArgument::PathArgument( const char *key )
 }
 
 
+// OFFSET: 0x006DFDB0
+// FUNCTION: fn_49868
 PathArgument::PathArgument( const std::string &key )
    : key_( key.c_str() )
    , kind_( kindKey )
@@ -1695,6 +1767,8 @@ Path::makePath( const std::string &path,
 }
 
 
+// OFFSET: 0x006E2030
+// FUNCTION: fn_49867
 void 
 Path::addPathInArg( const std::string &path, 
                     const InArgs &in, 
@@ -1724,6 +1798,8 @@ Path::invalidPath( const std::string &path,
 }
 
 
+// OFFSET: 0x006E3D90
+// FUNCTION: fn_49866
 const Value &
 Path::resolve( const Value &root ) const
 {
@@ -1756,6 +1832,8 @@ Path::resolve( const Value &root ) const
 }
 
 
+// OFFSET: 0x006E3CA0
+// FUNCTION: fn_49798
 Value 
 Path::resolve( const Value &root, 
                const Value &defaultValue ) const
@@ -1783,6 +1861,8 @@ Path::resolve( const Value &root,
 }
 
 
+// OFFSET: 0x006E3440
+// FUNCTION: fn_49799
 Value &
 Path::make( Value &root ) const
 {

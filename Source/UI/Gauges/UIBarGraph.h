@@ -3,7 +3,6 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <cstdint>
 #include <functional>
 
 class UIBarGraph : public UIWindow {
@@ -38,6 +37,7 @@ class UIBarGraph3 : public UIWindow {
 public:
   UIBarGraph3();
   ~UIBarGraph3() override;
+  void Paint() override = 0;
 
 protected:
   /* 007C */ const int* m_current;
@@ -82,9 +82,9 @@ public:
   ~UIPetInfoBarGraph() override;
 
   void Paint() override;
-  void SetValue(int value);
+  void SetValue(unsigned value);
 
-  /* 007C */ int percentage;
+  /* 007C */ unsigned percentage;
 };
 
 class UIBarGraphHomun : public UIWindow {
@@ -119,7 +119,7 @@ class UIBarGraphPlayerAP : public UIBarGraphPlayer {
 public:
   explicit UIBarGraphPlayerAP() : UIBarGraphPlayer() {
   }
-  __declspec(noinline) ~UIBarGraphPlayerAP() override;
+  ~UIBarGraphPlayerAP() override;
 
   void Paint() override;
 };

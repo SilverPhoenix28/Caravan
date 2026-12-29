@@ -1,7 +1,6 @@
 #ifndef RAGNAROK_SOURCE_RENDER_RENDERER_H
 #define RAGNAROK_SOURCE_RENDER_RENDERER_H
 
-#include "Render/Primitives/LightmappedPrimitive.h"
 #include "Render/Primitives/RenderCommandPool.h"
 #include "Render/Primitives/RenderPrimitivePool.h"
 #include "Render/Primitives/RenderQueues.h"
@@ -11,8 +10,7 @@
 #include "Render/Projection/RendererViewport.h"
 #include "Render/Textures/SpriteAtlas.h"
 
-#include <string>
-#include <new>
+#include <windows.h>
 
 class CRenderSystemBase;
 class CBitmapRes;
@@ -60,9 +58,10 @@ public:
   void DrawBattleFieldIcon();
   void DrawHourlyBanner();
   void DrawOverlays();
-  __declspec(noinline) void ClearFrame();
+  void ClearFrame();
   void ReserveQueues(unsigned count);
   void ClearQueues();
+  SIZE MeasureText(const char* text, int length, int family, int height, unsigned char bold);
   int DrawBackBufferText(int x, int y, const char* text, COLORREF color);
   /* 0004 */ RendererViewport viewport;
   /* 0038 */ unsigned frame;
@@ -107,7 +106,12 @@ public:
 
 extern CRenderer* g_renderer;
 
-int ScaleByScreenHeight(int value);
+// OFFSET: 0x0090AED0
+// FUNCTION: fn_12418
+inline int ScaleByScreenHeight(int value) {
+  return g_renderer->viewport.height * value / 480;
+}
+
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CRenderer) == 0x25C);
 static_assert(offsetof(CRenderer, padding_0049) == 0x0049);

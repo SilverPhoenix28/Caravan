@@ -2,11 +2,6 @@
 
 #include "Archive/GPak.h"
 
-#include <atomic>
-#include <new>
-#include <random>
-#include <windows.h>
-
 // GLOBAL: gl_24891
 CThemidaMgr* g_themidaMgr;
 
@@ -53,22 +48,22 @@ CThemidaMgr::~CThemidaMgr() {
 // FUNCTION: fn_08237
 unsigned char* ThemidaKeyEncoderA::Generate(const unsigned char* input) {
   PakUniformRandom random(std::random_device{}());
-  FillRandomBytes(reinterpret_cast<char*>(this->m_key), reinterpret_cast<char*>(this->m_key) + 5, random);
-  for (int index = 0; index < 4; ++index) {
-    this->m_key[index + 5] = input[index] ^ this->m_key[index + 1] ^ this->m_key[index];
+  std::generate(this->m_key.begin(), this->m_key.end(), std::ref(random));
+  for (std::size_t index = 0; index < 4; ++index) {
+    this->m_data[index] = MaskedByte(input, this->m_key, index);
   }
-  return this->m_key;
+  return this->m_key.data();
 }
 
 // OFFSET: 0x0076ECC0
 // FUNCTION: fn_08238
 unsigned char* ThemidaKeyEncoderB::Generate(const unsigned char* input) {
   PakUniformRandom random(std::random_device{}());
-  FillRandomBytes(reinterpret_cast<char*>(this->m_key), reinterpret_cast<char*>(this->m_key) + 5, random);
-  for (int index = 0; index < 4; ++index) {
-    this->m_key[index + 5] = input[index] ^ this->m_key[index + 1] ^ this->m_key[index];
+  std::generate(this->m_key.begin(), this->m_key.end(), std::ref(random));
+  for (std::size_t index = 0; index < 4; ++index) {
+    this->m_data[index] = MaskedByte(input, this->m_key, index);
   }
-  return this->m_key;
+  return this->m_key.data();
 }
 
 // OFFSET: 0x0076EDE0
@@ -126,3 +121,8 @@ void CThemidaMgr::StopThread() {
   value = 0;
   s_themidaKeyA.Generate(reinterpret_cast<const unsigned char*>(&value));
 }
+
+// OFFSET: 0x00425ED0
+// FUNCTION: fn_49171
+// GLOBAL: gl_26186
+std::unordered_set<DWORD> s_threadIds;

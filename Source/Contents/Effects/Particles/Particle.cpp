@@ -1,85 +1,38 @@
 #include "Contents/Effects/Particles/Particle.h"
 #include "Contents/Effects/Primitives/EffectPrim.h"
-#include "Render/Primitives/RenderQueues.h"
 #include "UI/GameSettings/TalkType.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/RenderObject.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Ground/TerrainHeight.h"
-#include "Contents/Jobs/JobInheritance.h"
 #include "Contents/World/World.h"
 #include "Render/DX9/RendererDX9.h"
-#include "Render/Primitives/RenderPrimitive.h"
-#include "Render/Projection/RendererViewport.h"
-#include "Render/Renderer.h"
 #include "Render/Primitives/TextureQuad.h"
-#include "Render/Textures/Texture.h"
-#include "Render/Textures/TextureCache.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/World/TerrainResource.h"
 #include "UI/Window/UIWindowMgr.h"
 
-#include <cstdlib>
-#include <cstring>
 #include <regex>
 
 // INLINED
-static __forceinline float ToRadians(float degrees) {
+static inline float ToRadians(float degrees) {
   return (degrees / 180.0f) * 3.141592f;
 }
 
 // INLINED
-static __forceinline void SetClipCorners(RenderVertex* vertices, const EZeffectTransform& transform) {
-  if (transform.ax[1] > transform.ax[0]) {
-    vertices[0].x = transform.ax[3];
-    vertices[1].x = transform.ax[0];
-    vertices[2].x = transform.ax[2];
-    vertices[3].x = transform.ax[1];
-    vertices[0].u = vertices[1].u = transform.u;
-    vertices[2].u = vertices[3].u = transform.us + transform.u;
-  } else {
-    vertices[0].x = transform.ax[2];
-    vertices[1].x = transform.ax[1];
-    vertices[2].x = transform.ax[3];
-    vertices[3].x = transform.ax[0];
-    vertices[0].u = vertices[1].u = transform.us + transform.u;
-    vertices[2].u = vertices[3].u = transform.u;
-  }
-
-  if (transform.ay[2] > transform.ay[1]) {
-    vertices[0].y = transform.ay[3];
-    vertices[1].y = transform.ay[0];
-    vertices[2].y = transform.ay[2];
-    vertices[3].y = transform.ay[1];
-    vertices[1].v = vertices[3].v = transform.v;
-    vertices[0].v = vertices[2].v = transform.vs + transform.v;
-  } else {
-    vertices[0].y = transform.ay[0];
-    vertices[1].y = transform.ay[3];
-    vertices[2].y = transform.ay[1];
-    vertices[3].y = transform.ay[2];
-    vertices[0].v = vertices[2].v = transform.v;
-    vertices[1].v = vertices[3].v = transform.vs + transform.v;
-  }
-}
-
-// INLINED
-static __forceinline void OffsetParticleDepth(RenderVertex& vertex, float offset) {
+static inline void OffsetParticleDepth(RenderVertex& vertex, float offset) {
   vertex.rhw += offset;
 }
 
 // INLINED
-static __forceinline std::uint32_t ClipColor(const EZeffectTransform& transform, float alpha) {
-  return (((((static_cast<int>(transform.crA * alpha) << 8) + static_cast<unsigned char>(transform.crR)) << 8) + static_cast<unsigned char>(transform.crG)) << 8) +
+static inline std::uint32_t ClipColor(const EZeffectTransform& transform, float alpha) {
+  return (((((static_cast<int>(transform.crA * alpha) << 8) + static_cast<unsigned char>(transform.crR)) << 8) + static_cast<unsigned char>(transform.crG))
+          << 8) +
          static_cast<unsigned char>(transform.crB);
 }
 
 // INLINED
-static __forceinline CTexture* ClipTexture(EZeffectClip* clip, const EZeffectTransform& transform, const CEZ2STRParticle& particle) {
+static inline CTexture* ClipTexture(EZeffectClip* clip, const EZeffectTransform& transform, const CEZ2STRParticle& particle) {
   const int frame = static_cast<int>(transform.aniframe);
   if (particle.m_texturePrefix.size() == 0) {
     return clip->Texture(frame < 0 ? 0 : frame);
@@ -145,7 +98,7 @@ CEZ2STRParticle::CEZ2STRParticle(vector3d position, int flags) : CParticle(posit
 
 // OFFSET: 0x00B3CE90
 // FUNCTION: fn_45985
-__declspec(noinline) CEZ2STRParticle::~CEZ2STRParticle() {
+CEZ2STRParticle::~CEZ2STRParticle() {
 }
 
 // OFFSET: 0x00B3CFC0
@@ -174,13 +127,16 @@ std::string CEZ2STRParticle::ResolvePath(const std::string& name) {
 matrix& CEZ2STRParticle::GetScreenRotation(matrix& result) {
   result.Identity();
   if (this->m_angle > 0.0f) {
-    result.AppendZRotation(ToRadians(this->m_angle));
+    const float angle = ToRadians(this->m_angle);
+    result.AppendZRotation(angle);
   }
   if (this->m_pitch > 0.0f) {
-    result.AppendXRotation(ToRadians(this->m_pitch));
+    const float pitch = ToRadians(this->m_pitch);
+    result.AppendXRotation(pitch);
   }
   if (this->m_yaw > 0.0f) {
-    result.AppendYRotation(ToRadians(this->m_yaw));
+    const float yaw = ToRadians(this->m_yaw);
+    result.AppendYRotation(yaw);
   }
   return result;
 }
@@ -248,7 +204,10 @@ void CEZ2STRParticle::Restart() {
 // OFFSET: 0x00B3D770
 // FUNCTION: fn_45987
 bool CEZ2STRParticle::HasScreenRotation() {
-  return this->m_angle > 0.0f || this->m_pitch > 0.0f || this->m_yaw > 0.0f;
+  if (this->m_angle > 0.0f) {
+    return true;
+  }
+  return this->m_pitch > 0.0f || this->m_yaw > 0.0f;
 }
 
 // OFFSET: 0x00B3D7A0
@@ -373,14 +332,12 @@ bool CEZ2STRParticle::Process(float x, float y, float z) {
       transform.v2 += key->transform.v2;
       transform.us2 += key->transform.us2;
       transform.vs2 += key->transform.vs2;
-      transform.ax[0] += key->transform.ax[0];
-      transform.ax[1] += key->transform.ax[1];
-      transform.ax[2] += key->transform.ax[2];
-      transform.ax[3] += key->transform.ax[3];
-      transform.ay[0] += key->transform.ay[0];
-      transform.ay[1] += key->transform.ay[1];
-      transform.ay[2] += key->transform.ay[2];
-      transform.ay[3] += key->transform.ay[3];
+      for (int index = 0; index < 4; ++index) {
+        transform.ax[index] += key->transform.ax[index];
+      }
+      for (int index = 0; index < 4; ++index) {
+        transform.ay[index] += key->transform.ay[index];
+      }
       transform.crR += key->transform.crR;
       transform.crG += key->transform.crG;
       transform.crB += key->transform.crB;
@@ -399,7 +356,7 @@ bool CEZ2STRParticle::Process(float x, float y, float z) {
         break;
       case EZ_ANIMATION_PING_PONG: {
         int last = clip->textureCount - 1;
-        int frame = static_cast<int>(static_cast<float>(elapsed) * key->transform.anidelta + transform.aniframe);
+        int frame = static_cast<int>(elapsed * key->transform.anidelta + transform.aniframe);
         int bounce = frame / last;
         if (bounce & 1) {
           frame = (bounce + 1) * last - frame;
@@ -414,7 +371,7 @@ bool CEZ2STRParticle::Process(float x, float y, float z) {
         transform.aniframe = frame;
         const float count = static_cast<float>(clip->textureCount);
         if (frame >= count) {
-          transform.aniframe = frame - static_cast<float>(static_cast<int>(frame / count)) * count;
+          transform.aniframe = frame - static_cast<int>(frame / count) * count;
         }
         break;
       }
@@ -451,20 +408,20 @@ __declspec(safebuffers) void CEZ2STRParticle::UpdatePosition(float x, float y, f
   const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
   RenderVertex screen = {0, 0, 0, 0, 0, 0xFF000000, 0, 0};
   g_renderer->Project(&this->position.x, view, screen);
-  this->m_screen.x = screen.x + x;
-  this->m_screen.y = screen.y + y;
-  this->m_screen.z = screen.z + z;
+  this->m_screenX = screen.x + x;
+  this->m_screenY = screen.y + y;
+  this->m_screenZ = screen.z + z;
 
   if (this->flags == (RSF_ALPHA | RSF_CUSTOM_BLEND | RSF_NO_DEPTH) || this->flags == (RSF_ALPHA | RSF_CUSTOM_BLEND | RSF_SECONDARY | RSF_NO_DEPTH)) {
-    this->m_screen.x = static_cast<float>(g_renderer->viewport.centerX) + this->m_windowOffset.x;
-    this->m_screen.y =
+    this->m_screenX = static_cast<float>(g_renderer->viewport.centerX) + this->m_windowOffset.x;
+    this->m_screenY =
       (static_cast<float>(g_renderer->viewport.centerY) - static_cast<float>(g_renderer->viewport.centerY) * 0.2f) + this->m_windowOffset.y;
     if (this->m_attachToWindow == true) {
       UIWindow* window = g_windowMgr.LookupWindow(static_cast<WindowId>(this->m_windowId));
       if (window) {
         this->m_visible = true;
-        this->m_screen.x = static_cast<float>(window->geometry.x) + this->m_windowOffset.x;
-        this->m_screen.y = static_cast<float>(window->geometry.y) + this->m_windowOffset.y;
+        this->m_screenX = static_cast<float>(window->geometry.x) + this->m_windowOffset.x;
+        this->m_screenY = static_cast<float>(window->geometry.y) + this->m_windowOffset.y;
         return;
       }
 
@@ -506,7 +463,37 @@ void CEZ2STRParticle::DrawScreen(const matrix& view) {
 void CEZ2STRParticle::RenderBillboard(EZeffectClip* clip, EZeffectTransform* transform, const matrix& view, int index) {
   RenderPrimitive* primitive = g_renderer->AcquirePrimitive();
   RenderVertex* vertices = primitive->vertices;
-  SetClipCorners(vertices, *transform);
+  if (transform->ax[1] > transform->ax[0]) {
+    vertices[0].x = transform->ax[3];
+    vertices[1].x = transform->ax[0];
+    vertices[2].x = transform->ax[2];
+    vertices[3].x = transform->ax[1];
+    vertices[0].u = vertices[1].u = transform->u;
+    vertices[2].u = vertices[3].u = transform->us + transform->u;
+  } else {
+    vertices[0].x = transform->ax[2];
+    vertices[1].x = transform->ax[1];
+    vertices[2].x = transform->ax[3];
+    vertices[3].x = transform->ax[0];
+    vertices[0].u = vertices[1].u = transform->us + transform->u;
+    vertices[2].u = vertices[3].u = transform->u;
+  }
+
+  if (transform->ay[2] > transform->ay[1]) {
+    vertices[0].y = transform->ay[3];
+    vertices[1].y = transform->ay[0];
+    vertices[2].y = transform->ay[2];
+    vertices[3].y = transform->ay[1];
+    vertices[1].v = vertices[3].v = transform->v;
+    vertices[0].v = vertices[2].v = transform->vs + transform->v;
+  } else {
+    vertices[0].y = transform->ay[0];
+    vertices[1].y = transform->ay[3];
+    vertices[2].y = transform->ay[1];
+    vertices[3].y = transform->ay[2];
+    vertices[0].v = vertices[2].v = transform->v;
+    vertices[1].v = vertices[3].v = transform->vs + transform->v;
+  }
 
   CTexture* texture = ClipTexture(clip, *transform, *this);
   const float scaleU = static_cast<float>(texture->ImageWidth()) / static_cast<float>(texture->TextureWidth());
@@ -558,12 +545,49 @@ static void MatrixMult(vector3d& result, const vector3d& v, const float* m) {
   result.z = v.x * m[2] + v.y * m[5] + v.z * m[8] + m[11];
 }
 
+// INLINED
+static vector3d Transformed(const matrix& transform, const vector3d& point) {
+  vector3d result;
+  result.MatrixMult(point, transform);
+  return result;
+}
+
 // OFFSET: 0x00B3E6E0
 // FUNCTION: fn_18826
 void CEZ2STRParticle::RenderScreen(EZeffectClip* clip, EZeffectTransform* transform, const matrix& view, int index) {
   RenderPrimitive* primitive = g_renderer->AcquirePrimitive();
   RenderVertex* vertices = primitive->vertices;
-  SetClipCorners(vertices, *transform);
+  if (transform->ax[1] > transform->ax[0]) {
+    vertices[0].x = transform->ax[3];
+    vertices[1].x = transform->ax[0];
+    vertices[2].x = transform->ax[2];
+    vertices[3].x = transform->ax[1];
+    vertices[0].u = vertices[1].u = transform->u;
+    vertices[2].u = vertices[3].u = transform->us + transform->u;
+  } else {
+    vertices[0].x = transform->ax[2];
+    vertices[1].x = transform->ax[1];
+    vertices[2].x = transform->ax[3];
+    vertices[3].x = transform->ax[0];
+    vertices[0].u = vertices[1].u = transform->us + transform->u;
+    vertices[2].u = vertices[3].u = transform->u;
+  }
+
+  if (transform->ay[2] > transform->ay[1]) {
+    vertices[0].y = transform->ay[3];
+    vertices[1].y = transform->ay[0];
+    vertices[2].y = transform->ay[2];
+    vertices[3].y = transform->ay[1];
+    vertices[1].v = vertices[3].v = transform->v;
+    vertices[0].v = vertices[2].v = transform->vs + transform->v;
+  } else {
+    vertices[0].y = transform->ay[0];
+    vertices[1].y = transform->ay[3];
+    vertices[2].y = transform->ay[1];
+    vertices[3].y = transform->ay[2];
+    vertices[0].v = vertices[2].v = transform->v;
+    vertices[1].v = vertices[3].v = transform->vs + transform->v;
+  }
 
   float screenY;
   float screenX;
@@ -589,20 +613,22 @@ void CEZ2STRParticle::RenderScreen(EZeffectClip* clip, EZeffectTransform* transf
     }
   }
 
-  for (int i = 0; i != 4; ++i) {
-    const float rotated = vertices[i].y * cosine + vertices[i].x * sine;
-    auto& screen = this->m_screen;
-    const float dx = vertices[i].x * cosine - vertices[i].y * sine;
-    vertices[i].x = (dx + (transform->x - 320.0f)) * scale + screen.x;
-    if (g_session.IsScreenShakeActive()) {
-      const float shake = screenY - screen.y;
-      vertices[i].y = (screen.y - ((transform->y - 240.0f) + rotated) * scale) + (shake + shake);
+  for (int i = 0; i < 4; ++i) {
+    const float x = vertices[i].x;
+    const float y = vertices[i].y;
+    vector3d rotated;
+    rotated.x = x * cosine - y * sine;
+    rotated.y = x * sine + y * cosine;
+    vertices[i].x = (rotated.x + (transform->x - 320.0f)) * scale + this->m_screenX;
+    const bool shaking = g_session.IsScreenShakeActive();
+    if (shaking) {
+      vertices[i].y = (this->m_screenY - ((transform->y - 240.0f) + rotated.y) * scale) + (screenY - this->m_screenY) * 2.0f;
     } else {
-      vertices[i].y = ((transform->y - 240.0f) + rotated) * scale + screen.y;
+      vertices[i].y = ((transform->y - 240.0f) + rotated.y) * scale + this->m_screenY;
     }
   }
 
-  for (int i = 0; i < 4; ++i) {
+  for (unsigned int i = 0; i < 4; ++i) {
     float x = (vertices[i].x - screenX) * this->m_scale;
     float y = (vertices[i].y - screenY) * this->m_scale;
     if (this->m_flipX) {
@@ -617,19 +643,18 @@ void CEZ2STRParticle::RenderScreen(EZeffectClip* clip, EZeffectTransform* transf
     vertices[i].x = x;
   }
 
-  if (this->m_angle > 0.0f || this->m_pitch > 0.0f || this->m_yaw > 0.0f) {
+  if (this->HasScreenRotation()) {
     matrix rotationStorage;
     const matrix& rotation = this->GetScreenRotation(rotationStorage);
 
-    for (int i = 0; i < 4; ++i) {
+    for (unsigned int i = 0; i < 4; ++i) {
       vector3d point;
-      point.x = vertices[i].x - screenX;
-      point.y = vertices[i].y - screenY;
+      point.y = vertices[i].y;
+      point.x = vertices[i].x;
       point.z = 0.0f;
-      vector3d rotated;
-      MatrixMult(rotated, point, rotation.values);
-      rotated.x += screenX;
-      rotated.y += screenY;
+      point -= vector3d{screenX, screenY, 0.0f};
+      vector3d rotated = Transformed(rotation, point);
+      rotated += vector3d{screenX, screenY, 0.0f};
       vertices[i].x = rotated.x;
       vertices[i].y = rotated.y;
     }
@@ -656,7 +681,8 @@ void CEZ2STRParticle::RenderScreen(EZeffectClip* clip, EZeffectTransform* transf
   for (int i = 0; i < 4; ++i) {
     vertices[i].u = scaleU * vertices[i].u;
     vertices[i].v = scaleV * vertices[i].v;
-    vertices[i].diffuse = ClipColor(*transform, this->m_alpha);
+    const std::uint32_t color = ClipColor(*transform, this->m_alpha);
+    vertices[i].diffuse = color;
     vertices[i].specular = 0xFFFFFFFF;
     vertices[i].z = 3.102122e-05f;
     vertices[i].rhw = rhw - depth;
@@ -675,7 +701,37 @@ void CEZ2STRParticle::RenderScreen(EZeffectClip* clip, EZeffectTransform* transf
 void CEZ2STRParticle::RenderGround(EZeffectClip* clip, EZeffectTransform* transform, const matrix& view, int index) {
   RenderPrimitive* primitive = g_renderer->AcquirePrimitive();
   RenderVertex* vertices = primitive->vertices;
-  SetClipCorners(vertices, *transform);
+  if (transform->ax[1] > transform->ax[0]) {
+    vertices[0].x = transform->ax[3];
+    vertices[1].x = transform->ax[0];
+    vertices[2].x = transform->ax[2];
+    vertices[3].x = transform->ax[1];
+    vertices[0].u = vertices[1].u = transform->u;
+    vertices[2].u = vertices[3].u = transform->us + transform->u;
+  } else {
+    vertices[0].x = transform->ax[2];
+    vertices[1].x = transform->ax[1];
+    vertices[2].x = transform->ax[3];
+    vertices[3].x = transform->ax[0];
+    vertices[0].u = vertices[1].u = transform->us + transform->u;
+    vertices[2].u = vertices[3].u = transform->u;
+  }
+
+  if (transform->ay[2] > transform->ay[1]) {
+    vertices[0].y = transform->ay[3];
+    vertices[1].y = transform->ay[0];
+    vertices[2].y = transform->ay[2];
+    vertices[3].y = transform->ay[1];
+    vertices[1].v = vertices[3].v = transform->v;
+    vertices[0].v = vertices[2].v = transform->vs + transform->v;
+  } else {
+    vertices[0].y = transform->ay[0];
+    vertices[1].y = transform->ay[3];
+    vertices[2].y = transform->ay[1];
+    vertices[3].y = transform->ay[2];
+    vertices[0].v = vertices[2].v = transform->v;
+    vertices[1].v = vertices[3].v = transform->vs + transform->v;
+  }
 
   CTexture* texture = ClipTexture(clip, *transform, *this);
   const float scaleU = static_cast<float>(texture->ImageWidth()) / static_cast<float>(texture->TextureWidth());
@@ -747,232 +803,8 @@ void CEZ2STRParticle::Advance(float amount) {
     return;
   }
 
-  const int count = static_cast<int>(static_cast<float>(this->m_data->maximumFrame) * amount);
+  const int count = static_cast<int>(this->m_data->maximumFrame * amount);
   for (int i = 0; i < count; ++i) {
     this->Process(0.0f, -80.0f, 0.0f);
   }
-}
-
-// INLINED
-static __forceinline void ResetParticle(CParticle& particle) {
-  particle.red = 0xFF;
-  particle.green = 0xFF;
-  particle.blue = 0xFF;
-  particle.scale = 1.0f;
-  particle.speedParameter = 0;
-  particle.texture = nullptr;
-  particle.alpha = 0xFF;
-  particle.angle = 0;
-  particle.life = 0;
-  particle.auxiliaryParameter = 0;
-  particle.auxiliaryIndex = 0;
-  particle.elapsedFrames = 0;
-  particle.renderOptions = 0;
-  particle.offset = vector3d{0.0f, 0.0f, 0.0f};
-  particle.sourceBlend = 5;
-  particle.destinationBlend = 2;
-  particle.primitive = RenderPrimitive();
-  particle.transform.Identity();
-  particle.depthOffset = 0;
-
-  for (int i = 0; i < 4; ++i) {
-    RenderVertex& vertex = particle.vertices[i];
-    vertex.x = 0;
-    vertex.y = 0;
-    vertex.z = 0;
-    particle.corners[i] = vector3d{0.0f, 0.0f, 0.0f};
-  }
-
-  particle.InitParticleQuad(particle.vertices);
-  particle.submit = SubmitParticlePrimitive;
-}
-
-// OFFSET: 0x00B3F630
-// FUNCTION: fn_18830
-CParticle::CParticle(vector3d position, int flags) : flags(flags), position(position), motionVelocity{0.0f, 0.0f, 0.0f} {
-  RenderVertex* vertex = this->vertices;
-  for (int i = 4; i != 0; --i, ++vertex) {
-    vertex->x = 0;
-    vertex->y = 0;
-    vertex->z = 0;
-    vertex->rhw = 0;
-    vertex->diffuse = 0;
-    vertex->specular = 0xFF000000;
-    vertex->u = 0;
-    vertex->v = 0;
-  }
-
-  vector3d* corner = this->corners;
-  for (int i = 4; i != 0; --i, ++corner) {
-    corner->x = 0;
-    corner->y = 0;
-    corner->z = 0;
-  }
-
-  this->submit = SubmitParticlePrimitive;
-  ResetParticle(*this);
-}
-
-// OFFSET: 0x00B3F950
-// FUNCTION: fn_18831
-__declspec(noinline) CParticle::~CParticle() {
-}
-
-// OFFSET: 0x00B3F990
-// FUNCTION: fn_18833
-__declspec(noinline) void CParticle::Reset() {
-  ResetParticle(*this);
-}
-
-// OFFSET: 0x00B3FBF0
-// FUNCTION: fn_18834
-void ParticleUnused420() {
-}
-
-// OFFSET: 0x00B3FC00
-// FUNCTION: fn_18835
-void ParticleUnused421() {
-}
-
-// OFFSET: 0x00B3FC10
-// FUNCTION: fn_18836
-void CParticle::SetQuad(RenderVertex* vertices, float top, float bottom, float left, float right) {
-  const std::uint32_t color = ((this->alpha << 8 | this->red) << 8 | this->green) << 8 | this->blue;
-  vertices[0].diffuse = color;
-  vertices[1].diffuse = color;
-  vertices[2].diffuse = color;
-  vertices[3].diffuse = color;
-
-  vertices[0].u = left;
-  vertices[0].v = top;
-  vertices[1].v = top;
-  vertices[1].u = right;
-  vertices[2].u = left;
-  vertices[2].v = bottom;
-  vertices[3].u = right;
-  vertices[3].v = bottom;
-}
-
-// OFFSET: 0x00B3FC80
-// FUNCTION: fn_18837
-void CParticle::InitParticleQuad(RenderVertex* vertices) {
-  for (int i = 0; i < 4; ++i) {
-    vertices[i].x = (i % 2 == 0) ? -1.0f : 1.0f;
-    vertices[i].y = (i < 2) ? 1.0f : -1.0f;
-    vertices[i].z = 1.0f;
-  }
-}
-
-// OFFSET: 0x00B3FCE0
-// FUNCTION: fn_18838
-void CParticle::Render(const ParticleQuad& quad) {
-  this->Render(quad.billboard, quad.top, quad.bottom, quad.left, quad.right, quad.unused, quad.depth);
-}
-
-// OFFSET: 0x00B3FD10
-// FUNCTION: fn_18839
-void CParticle::Render(bool billboard, float top, float bottom, float left, float right, bool unused, bool depth) {
-  bool shaped = false;
-  for (int i = 0; i < 4; ++i) {
-    if (this->vertices[i].x != 0.0f || this->vertices[i].y != 0.0f || this->vertices[i].z != 0.0f) {
-      shaped = true;
-    }
-  }
-
-  if (!shaped) {
-    return;
-  }
-
-  this->SetQuad(this->vertices, top, bottom, left, right);
-  for (int i = 0; i < 4; ++i) {
-    this->primitive.vertices[i] = this->vertices[i];
-  }
-
-  RenderVertex* output = this->primitive.vertices;
-  const matrix& view = g_modeMgr.GetGameMode()->camera->frame.view;
-  matrix world;
-  if (!billboard) {
-    matrix translation;
-    std::memcpy(translation.values, g_identityMatrix, sizeof(g_identityMatrix));
-    translation.MakeTranslate(this->position.x, this->position.y, this->position.z);
-    matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(g_identityMatrix));
-    rotation.AppendYRotation(ToRadians(g_modeMgr.GetGameMode()->camera->camera.yaw));
-    matrix facing;
-    facing.Compose(rotation, translation);
-    matrix placed;
-    placed.Compose(this->transform, facing);
-    world.Compose(placed, view);
-  } else {
-    world.Compose(this->transform, view);
-  }
-
-  for (int i = 0; i < 4; ++i) {
-    RenderVertex& vertex = output[i];
-    vector3d point = {vertex.x, vertex.y, vertex.z};
-    g_renderer->Project(&point.x, world.values, vertex);
-    vertex.rhw += this->depthOffset;
-    if (0.0f > vertex.rhw) {
-      return;
-    }
-
-    float z = 0.0f;
-    if (depth) {
-      z = RhwToDepth(vertex.rhw);
-    }
-    vertex.z = z;
-  }
-
-  this->primitive.texture = this->texture;
-  this->primitive.sourceBlend = this->sourceBlend;
-  this->primitive.destinationBlend = this->destinationBlend;
-  g_renderer->Submit(&this->primitive, this->flags);
-}
-
-// OFFSET: 0x00B40100
-// FUNCTION: fn_18840
-void ParticleUnused422() {
-}
-
-// OFFSET: 0x00B40110
-// FUNCTION: fn_18841
-void ParticleUnused423() {
-}
-
-// OFFSET: 0x00B40120
-// FUNCTION: fn_18842
-void CParticle::SetColor(short redValue, short greenValue, short blueValue) {
-  if (redValue != -1) {
-    this->red = redValue;
-  }
-  if (greenValue != -1) {
-    this->green = greenValue;
-  }
-  if (blueValue != -1) {
-    this->blue = blueValue;
-  }
-}
-
-// OFFSET: 0x00B40160
-// FUNCTION: fn_18843
-void CParticle::SetTexture(const char* name) {
-  this->texture = g_texMgr.Load(name, 0, false, true, false);
-}
-
-// OFFSET: 0x00B40190
-// FUNCTION: fn_18844
-void CParticle::SetTexture(std::string name) {
-  this->texture = g_texMgr.Load(name.c_str(), 0, false, true, false);
-}
-
-// OFFSET: 0x00B40200
-// FUNCTION: fn_18845
-void CParticle::SetRenderFlag(unsigned char value) {
-  *reinterpret_cast<unsigned char*>(&this->primitive.depthFlags) = value;
-}
-
-// OFFSET: 0x00B40210
-// FUNCTION: fn_18846
-void SubmitParticlePrimitive(RenderCommand* primitive, int flags) {
-  static_cast<CRendererDX9*>(g_renderer)->Submit(primitive, flags);
 }

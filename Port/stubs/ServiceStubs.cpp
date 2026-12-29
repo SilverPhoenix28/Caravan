@@ -44,6 +44,14 @@ void CStoveMgr::StartPurchase(const std::vector<ITEM_INFO>&) {}
 CWebBrowser::~CWebBrowser() = default;
 
 bool CWebBrowser::Navigate(std::string address) {
+  // ShellExecute also opens files and programs; only web addresses may pass.
+  if (_strnicmp(address.c_str(), "http://", 7) != 0 && _strnicmp(address.c_str(), "https://", 8) != 0) {
+    if (address.find(':') != std::string::npos || address.empty()) {
+      PORT_LOG_WARN("Not opening %s: not a web address", address.c_str());
+      return false;
+    }
+    address.insert(0, "http://");  // Internet Explorer accepted bare host names
+  }
   PORT_LOG_INFO("Opening %s in the system browser", address.c_str());
   ShellExecuteA(nullptr, "open", address.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
   return true;
@@ -55,15 +63,30 @@ void CWebBrowser::ShowAuxiliary(unsigned char) {}
 
 bool CWebBrowser::MatchesWindow(HWND) const { return false; }
 
-// There is no in-game browser window; returning null makes callers skip it.
-// Links the client opens through EnsureSpecialBrowser are lost until phase 8
-// routes them to ShellExecute as well.
-CWebBrowser* UIWindowMgr::EnsureSpecialBrowser(int, int) {
-  PORT_TODO("UIWindowMgr::EnsureSpecialBrowser (in-game browser)");
-  return nullptr;
-}
+// UIWindowMgr::EnsureSpecialBrowser (UIWindowMgr.cpp) creates this object once
+// and keeps it even though there is no window, so the address the client then
+// passes to Navigate() opens in the system browser.
+CWebBrowser::CWebBrowser()
+    : browser(nullptr),
+      externalEvents(nullptr),
+      site(nullptr),
+      host(nullptr),
+      browserWindow(nullptr),
+      cursorState(0),
+      auxiliaryVisible(0),
+      padding_0019{},
+      screenWidth(0),
+      screenHeight(0),
+      cookie(0),
+      rebar(nullptr),
+      combo(nullptr),
+      barHeight(0),
+      width(0),
+      height(0),
+      restoreOption(0),
+      padding_003D{} {}
 
-CWebBrowser* UIWindowMgr::FindBrowser(HWND) { return nullptr; }
+bool CWebBrowser::Create(HWND, HINSTANCE, int, int) { return false; }
 
 // Defined in Client/Browser/BrowserPopupDispatch.cpp upstream, because the
 // original executable keeps it among the browser's data, but used by game code

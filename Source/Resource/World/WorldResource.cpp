@@ -1,19 +1,8 @@
 #include "Client/Application/ErrorDialog.h"
-#include "File/File.h"
-#include "Render/DeviceContext/DCSurface.h"
 #include "Resource/World/WorldResource.h"
+#include "Contents/Map/MapSkyMgr.h"
 #include "Utility/Math/AffineMatrix.h"
 #include "Resource/ResourceMgr.h"
-
-#include <compare>
-#include <cstdio>
-#include <cstring>
-#include <tuple>
-
-// STATIC: 0x016FDA64
-// GLOBAL: gl_24387
-
-WorldLighting g_worldLighting{};
 
 namespace {
   struct WorldModelFileRecord {
@@ -51,10 +40,8 @@ namespace {
   }
 
   // INLINED
-  inline void SetLightColor(float color[3], vector3d value) {
-    color[0] = value.x;
-    color[1] = value.y;
-    color[2] = value.z;
+  inline void SetLightColor(vector3d& color, vector3d value) {
+    color = value;
   }
 }
 
@@ -321,9 +308,7 @@ bool C3dWorldRes::Load(const char* name) {
         auto* record = new WorldSoundRecord;
         std::strncpy(record->name, wire.name, 79);
         std::strncpy(record->file, wire.file, 79);
-        record->position[0] = wire.position.x;
-        record->position[1] = wire.position.y;
-        record->position[2] = wire.position.z;
+        record->position = wire.position;
         record->volume = wire.volume;
         record->width = wire.width;
         record->height = wire.height;
@@ -347,17 +332,20 @@ bool C3dWorldRes::Load(const char* name) {
   }
 
   input.Close();
-  SetLightColor(g_worldLighting.ambient, this->ambient);
-  SetLightColor(g_worldLighting.diffuse, this->diffuse);
-  SetLightColor(g_worldLighting.secondaryDiffuse, this->diffuse);
+  SetLightColor(g_weatherEffect.fog, this->ambient);
+  SetLightColor(g_weatherEffect.color, this->diffuse);
+  SetLightColor(g_weatherEffect.targetColor, this->diffuse);
 
   return true;
 }
 
 // INLINED
-C3dWorldRes::C3dWorldRes(const char* extension, const char* prefix) {
+C3dWorldRes::C3dWorldRes(const char* extension, const char* prefix)
+    : lightDirection{0.0f, 0.0f, 0.0f}, diffuse{0.0f, 0.0f, 0.0f}, ambient{0.0f, 0.0f, 0.0f} {
   ResourceMgr::Instance().Register(extension, prefix, this);
 }
 
+// OFFSET: 0x0044E630
+// FUNCTION: fn_49144
 // GLOBAL: gl_25564
 C3dWorldRes g_rswPrototype("rsw", "");

@@ -3,10 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectPoint.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <vector>
 
 class CParticle;
 
@@ -21,8 +17,10 @@ public:
   void Close() override;
   bool IsAlive() override;
   void AddRing(const char* texture, int alpha);
-  static void __stdcall SetRingColor(CParticle* particle, int effectId);
-  static void __stdcall InitializeRing(CParticle* particle, int effectId);
+  void AddRings();
+  void SetEffectLifetime();
+  void SetRingColor(CParticle* particle, int effectId);
+  void InitializeRing(CParticle* particle, int effectId);
   void UpdateParticle(CParticle* particle);
   void RenderParticle(CParticle* particle);
 

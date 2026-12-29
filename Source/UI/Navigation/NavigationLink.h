@@ -2,17 +2,16 @@
 #define RAGNAROK_SOURCE_UI_NAVIGATION_NAVIGATIONLINK_H
 
 #include <string>
-#include <utility>
 #include <vector>
 
-struct NavigationLinkParser {
-  NavigationLinkParser();
-  ~NavigationLinkParser();
+struct CTagMgr {
+  CTagMgr();
+  ~CTagMgr();
 
   bool HasUnownedItemLink(std::string text);
   bool ExtractInnerItemLink(std::string& text, std::string& link, int& offset, const char* source);
   bool HasLink(std::string text);
-  __declspec(noinline) std::string ExpandMessages(std::string text);
+  std::string ExpandMessages(std::string text);
   std::string EncodeNavigationNumber(int value);
   int DecodeNavigationNumber(std::string value);
   bool ParseNavigationLink(std::string value, std::string& name, int& x, int& y);
@@ -27,10 +26,10 @@ struct NavigationLinkParser {
   /* 0000 */ bool m_ready;
 };
 
-extern NavigationLinkParser* g_navigationLinkParser;
+extern CTagMgr* g_navigationLinkParser;
 
 // INLINED
-inline NavigationLinkParser* GetNavigationLinkParser() {
+inline CTagMgr* GetNavigationLinkParser() {
   return g_navigationLinkParser;
 }
 extern std::string g_naviLinkTagBegin;

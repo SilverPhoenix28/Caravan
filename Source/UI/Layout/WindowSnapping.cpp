@@ -1,8 +1,8 @@
 #include "UI/Layout/SnapMgr.h"
 #include "UI/GameSettings/TalkType.h"
-#include "UI/Window/UIWindow.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "UI/Window/UIWindowMgr.h"
+#include "UI/Window/UIFrameWnd.h"
 
 // OFFSET: 0x00AAB0D0
 // FUNCTION: fn_17280
@@ -24,63 +24,45 @@ void UIWindowMgr::StoreSnapRectangle(UIWindow* window) {
   rectangle.Set(window->geometry.x, window->geometry.y, window->geometry.width, window->geometry.height);
 }
 
-// OFFSET: 0x00A914A0
-// FUNCTION: fn_17161
-void UIWindowMgr::ConstrainSnap(UIWindow* window, int& dx, int& dy, int groupMember) {
-  bool needX = true, needY = true;
-  dx = 0;
-  dy = 0;
-  int x = 0, y = 0;
-  SnapRectangle moving;
-  moving.Set(window->geometry.x, window->geometry.y, window->geometry.width, window->geometry.height);
-  SnapRectangle screen;
-  screen.Set(0, 0, this->screenWidth, this->screenHeight);
-  screen.ReverseEdges();
-  screen.Snap(moving, x, y);
+// OFFSET: 0x00AA7250
+// FUNCTION: fn_17237
+void UIWindowMgr::Destroy(UIWindow* window) {
+  const bool snappingEnabled = g_serviceOptions.Get(TT_WINDOW_SNAP_ON_OFF);
 
-  if (x != 0) {
-    needX = false;
-    dx = x;
-  }
-
-  if (y != 0) {
-    needY = false;
-    dy = y;
-  }
-
-  if (!needX && !needY) {
+  if (!window) {
     return;
   }
 
-  int snapX = 0, snapY = 0;
-  const bool root = g_snapMgr.IsRoot(window);
+  const auto rendered = std::find(this->rendered.begin(), this->rendered.end(), window);
 
-  for (auto it = this->snapRectangles.begin(); it != this->snapRectangles.end(); ++it) {
-    SnapRectangle& rectangle = it->second;
-    const bool connected = g_snapMgr.Connected(window, it->first);
-    const bool otherRoot = g_snapMgr.IsRoot(it->first);
-    UIWindow* const other = it->first;
-    const bool otherConnected = g_snapMgr.ConnectedToRoot(other);
+  if (rendered != this->rendered.end()) {
+    if (snappingEnabled) {
+      UIWindow* const key = window;
+      if (g_serviceOptions.Get(TT_WINDOW_SNAP_ON_OFF) != 0) {
+        const auto snap = this->snapRectangles.find(key);
+        if (snap != this->snapRectangles.end()) {
+          this->snapRectangles.erase(snap);
+        }
+      }
+    }
 
-    const bool skip = groupMember != 0 ? window == other || otherRoot || connected || otherConnected
-                                       : window == other || (root && (otherConnected || connected));
-    if (skip) {
+    g_snapMgr.Remove(*rendered);
+    (*rendered)->StoreInfo();
+    delete *rendered;
+
+    this->rendered.erase(rendered);
+    return;
+  }
+
+  for (auto entry = this->overlays.begin(); entry != this->overlays.end(); ++entry) {
+    if (entry->second != window) {
       continue;
     }
 
-    rectangle.Snap(moving, snapX, snapY);
-    if (snapX != 0 && needX) {
-      needX = false;
-      dx = snapX;
-    }
+    entry->second->StoreInfo();
+    delete entry->second;
 
-    if (snapY != 0 && needY) {
-      needY = false;
-      dy = snapY;
-    }
-
-    if (!needX && !needY) {
-      return;
-    }
+    this->overlays.erase(entry);
+    return;
   }
 }

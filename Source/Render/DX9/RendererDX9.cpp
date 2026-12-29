@@ -1,16 +1,8 @@
 #include "Render/DX9/DeviceOwnerDX9.h"
-#include "Render/Primitives/TextureQuad.h"
 #include "Render/DX9/RendererDX9.h"
-#include "Render/Primitives/LightmappedPrimitive.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Contents/World/World.h"
-#include "Render/DeviceContext/DCSurface.h"
 #include "Render/Textures/TextureCache.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/Bitmap/TextureNames.h"
-
-#include <memory>
 
 // OFFSET: 0x00564EB0
 // FUNCTION: fn_02209
@@ -53,14 +45,19 @@ void CRendererDX9::DrawAuxiliaryPrimitive(LightmappedCommand* primitive) {
   }
 
   const auto type = static_cast<D3DPRIMITIVETYPE>(primitive->primitiveType);
+  constexpr int triangleListElements = 3;
+  constexpr int otherPrimitiveElements = 2;
   this->device->state.SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX2);
   if (primitive->indexCount) {
     this->nativeDevice->DrawIndexedPrimitiveUP(
-      type, 0, primitive->vertexCount, primitive->indexCount / (type == D3DPT_TRIANGLELIST ? 3 : 2), primitive->indices, D3DFMT_INDEX16, primitive->vertices,
-      sizeof(LightmappedVertex)
+      type, 0, primitive->vertexCount, primitive->indexCount / (type == D3DPT_TRIANGLELIST ? triangleListElements : otherPrimitiveElements), primitive->indices,
+      D3DFMT_INDEX16, primitive->vertices, sizeof(LightmappedVertex)
     );
   } else {
-    this->nativeDevice->DrawPrimitiveUP(type, primitive->vertexCount / (type == D3DPT_TRIANGLELIST ? 3 : 2), primitive->vertices, sizeof(LightmappedVertex));
+    this->nativeDevice->DrawPrimitiveUP(
+      type, primitive->vertexCount / (type == D3DPT_TRIANGLELIST ? triangleListElements : otherPrimitiveElements), primitive->vertices,
+      sizeof(LightmappedVertex)
+    );
   }
 }
 

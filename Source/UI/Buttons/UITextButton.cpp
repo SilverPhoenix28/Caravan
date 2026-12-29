@@ -1,50 +1,37 @@
+#include "Resource/ResourceMgr.h"
+#include <algorithm>
 #include "UI/Buttons/ButtonState.h"
 #include "Client/Input/InputCharset.h"
 #include "Contents/Skin/SkinMgr.h"
 #include "Client/Mode/ModeMessage.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Render/Renderer.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "Client/Replay/Replay.h"
-#include "UI/Window/WindowPolicy.h"
-#include "Render/Text/FontCache.h"
-#include "Render/DeviceContext/DeviceContext.h"
 #include "UI/Gauges/UIBarGraph.h"
 #include "UI/Buttons/UIBmpRadioBtn.h"
-#include "Render/Text/TextContext.h"
-#include "UI/Window/UIWindowMgr.h"
 #include "UI/Buttons/UIItemTagButton.h"
 #include "UI/Items/UIItemMoveInfo.h"
-#include "UI/Buttons/UITextButton.h"
 #include "UI/Lists/UIImgMenu.h"
 #include "UI/Lists/UITabControl.h"
 #include "UI/Lists/UITreeView.h"
 #include "UI/Buttons/UIStaticItem.h"
 #include "Client/Session/Session.h"
 #include "Contents/Hotkeys/HotkeyInfo.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
-#if defined(RODECOMP_PORT)
-#include "features/CaravanHooks.h"
-#endif
-#include "Contents/Skills/ClientSkills.h"
 #include "UI/Window/UIBasicCtrl.h"
-#include "Utility/Text/FormatString.h"
 #include "UI/Lists/UIMemberListBox.h"
 #include "UI/Buttons/UIBitmapButton2.h"
 #include "UI/Buttons/UISlotBmpButton.h"
 #include "UI/Buttons/UIStaticBitmap.h"
+#if !defined(RODECOMP_PORT)
+template std::_Tree_find_result<std::_Tree_node<std::pair<const int, IdListLine>, void*>*>
+IdListLineTree::_Find_lower_bound<int>(const int&) const;
+#endif
 #include "UI/Buttons/UITVBitmapButton.h"
 #include "UI/Buttons/UITVTextButton.h"
 #include "UI/Lists/UIComboBox.h"
 #include "UI/Lists/UIComboBoxV2Wnd.h"
 #include "UI/Items/UIItemStoreComboBox.h"
 #include "UI/SelectPackageItemBox/UIPackageBoxNameList.h"
-#include "UI/Lists/UIListBoxEx.h"
 #include "UI/Lists/UIListBoxID.h"
 #include "UI/Lists/ScrollBarState.h"
 #include "UI/Lists/UIScrollBarVariants.h"
@@ -52,22 +39,19 @@
 #include "UI/Text/UITransBalloonText.h"
 #include "UI/Text/UIString.h"
 #include "UI/Edit/UIEditCtrl_Currency.h"
-#include "Client/Input/Language.h"
 #include "Utility/Text/GroupedInteger.h"
 #include "Client/Input/Mouse.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Edit/UIEditCtrl.h"
 #include "UI/Navigation/UIListBoxNavi.h"
 #include "UI/Text/ColoredText.h"
-#include "UI/Window/WindowBorder.h"
-#include "Resource/Bitmap/SkinPalette.h"
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include "Resource/MSGSTRINGID.h"
+#if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
+#endif
+
+enum TextButtonSurfaceColor : std::uint32_t {
+  TEXT_BUTTON_SURFACE_CLEAR = 0xFFFF00FF,
+};
 
 #if !defined(RODECOMP_PORT)
 template std::map<int, IdListLine>::map(const std::map<int, IdListLine>&);
@@ -94,9 +78,31 @@ UITextButton::UITextButton() : UIButton() {
 // FUNCTION: fn_11110
 UITextButton::~UITextButton() = default;
 
+// OFFSET: 0x00870B90
+// FUNCTION: fn_51354
+UIItemMoveInfo::~UIItemMoveInfo() = default;
+
+// OFFSET: 0x00870B20
+// FUNCTION: fn_49351
+// OFFSET: 0x00873130
+// FUNCTION: fn_11146
+UIImgMenu::~UIImgMenu() = default;
+
+// OFFSET: 0x00871B10
+// FUNCTION: fn_49350
+// OFFSET: 0x008743B0
+// FUNCTION: fn_11182
+UIString::~UIString() = default;
+
 // OFFSET: 0x00871BA0
 // FUNCTION: fn_48577
 UITVBitmapButton::~UITVBitmapButton() = default;
+
+// OFFSET: 0x00871BF0
+// FUNCTION: fn_49352
+// OFFSET: 0x008744D0
+// FUNCTION: fn_11184
+UITVTextButton::~UITVTextButton() = default;
 
 namespace {
   // INLINED
@@ -129,7 +135,7 @@ void UITextButton::Configure(const char* text, std::uint32_t color, int family, 
   this->m_height = height;
   this->m_outline = outline;
   this->m_underline = underline;
-  const auto extent = static_cast<std::uint32_t>(height) * static_cast<std::uint32_t>(std::strlen(text));
+  const auto extent = static_cast<std::uint32_t>(height) * std::strlen(text);
   const int newHeight = height + 2;
   this->UIWindow::Resize(static_cast<int>(extent / 2) + 4 * outline + 12, newHeight);
   this->OnCreate(static_cast<int>(extent / 2) + 4 * outline + 12, newHeight);
@@ -139,7 +145,7 @@ void UITextButton::Configure(const char* text, std::uint32_t color, int family, 
 // OFFSET: 0x0088F820
 // FUNCTION: fn_11392
 void UITextButton::Paint() {
-  this->ClearSurface(0xFFFF00FFu);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   if (this->parent) {
     this->parent->Invalidate();
   }
@@ -376,13 +382,13 @@ void UIBmpRadioBtn::AddText(int id, int height, std::uint32_t color, bool bold, 
 
   if (x == -1000) {
     const int textWidth =
-      this->TextWidth(this->m_label.c_str(), static_cast<unsigned>(this->m_label.size()), 0, height, bold, 0);
+      this->TextWidth(this->m_label.c_str(), this->m_label.size(), 0, height, bold, 0);
     text.x = static_cast<int>((this->geometry.width - textWidth) * 0.5);
   }
 
   if (y == -1000) {
     const int textHeight =
-      this->TextHeight(this->m_label.c_str(), static_cast<unsigned>(this->m_label.size()), 0, height, bold, 0);
+      this->TextHeight(this->m_label.c_str(), this->m_label.size(), 0, height, bold, 0);
     text.y = static_cast<int>((this->geometry.height - textHeight) * 0.5);
   }
 
@@ -469,7 +475,7 @@ void UIINT64BarGraph::OnMouseHover(int, int) {
 // OFFSET: 0x00891A40
 // FUNCTION: fn_11454
 void UIItemMoveInfo::OnMouseHover(int, int) {
-  g_windowMgr.EnsureWindow(WID_ROUNDBOXTOOLTIPWND)->SendMsg(nullptr, UM_SET_ITEM_MOVE_TOOLTIP, this->m_moveIndex, 0, 0, 0);
+  g_windowMgr.EnsureWindow(WID_ROUNDBOXTOOLTIPWND)->SendMsg(nullptr, UM_SET_ITEM_MOVE_TOOLTIP, this->m_itemId, 0, 0, 0);
 }
 
 // OFFSET: 0x00891A10
@@ -508,7 +514,9 @@ void UIBasicItemCtrl::OnMouseHover(int, int) {
     text = this->m_tooltip;
   } else if (this->m_item.itemIndex > 0) {
     if (this->m_item.optionCount != 0) {
-      text = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_EA5), this->m_item.DisplayName(0).c_str(), this->m_item.optionCount, this->m_item.quantity));
+      text = static_cast<const std::string&>(
+        FormatOwnedString(LookupMessage(MSI_EA5), this->m_item.DisplayName(0).c_str(), this->m_item.optionCount, this->m_item.quantity)
+      );
     } else {
       text = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_EA2), this->m_item.DisplayName(0).c_str(), this->m_item.quantity));
     }
@@ -541,7 +549,7 @@ void UIBasicSkillCtrl::OnMouseHover(int, int) {
   const int ap = skill.UseApAmount(skill.level);
   std::string text;
 
-  if (g_session.SkillUsesPercentSp(static_cast<int>(skill.id))) {
+  if (g_session.SkillUsesPercentSp(skill.id)) {
     text = SkillUseTextPercent(skill.DisplayName(), skill.level, sp, ap);
   } else {
     text = SkillUseTextFlat(skill.DisplayName(), skill.level, sp, ap);
@@ -550,12 +558,6 @@ void UIBasicSkillCtrl::OnMouseHover(int, int) {
   if (!text.empty()) {
     g_modeMgr.currentMode->ShowTooltip(text.c_str(), screenX, screenY, -1, false, true);
   }
-}
-
-// OFFSET: 0x00A8B9D0
-// FUNCTION: fn_17125
-void UIWindowMgr::AddRendered(UIWindow* window) {
-  this->rendered.push_back(window);
 }
 
 // OFFSET: 0x00891CC0
@@ -590,16 +592,12 @@ void UIServerListBox::OnMouseHover(int x, int y) {
 // FUNCTION: fn_11456
 void UIMemberListBox::OnMouseHover(int, int y) {
   const int first = this->topLine;
-  const unsigned count = static_cast<unsigned>(this->lines.size());
+  const unsigned count = this->lines.size();
   auto& lineHeightRef = this->lineHeight;
   const int lineHeight = lineHeightRef;
   const unsigned end = this->geometry.height / lineHeight - this->bottomMargin + first;
   const int line = y / lineHeight + first;
-  if (line < first) {
-    return;
-  }
-
-  if (line >= static_cast<int>(std::min(end, count))) {
+  if (line < first || line >= static_cast<int>(std::min(end, count))) {
     return;
   }
 
@@ -673,97 +671,6 @@ void UIComboBox::OnCreate(int width, int height) {
   UIListBox::OnCreate(width, height);
 }
 
-// INLINED
-static void SetScrollRange(UIScrollBar* bar, int maximum, int visible, int total) {
-  bar->maximum = maximum;
-  bar->total = total;
-  bar->visible = visible;
-  bar->Invalidate();
-
-  if (bar->position > bar->maximum) {
-    bar->position = bar->maximum;
-  }
-}
-
-// INLINED
-__forceinline void SetBarRange(UIScrollBar* bar, int maximum, int visible, int total) {
-  bar->maximum = maximum;
-  bar->visible = visible;
-  bar->total = total;
-  bar->Invalidate();
-
-  if (bar->position > bar->maximum) {
-    bar->position = bar->maximum;
-  }
-}
-
-// OFFSET: 0x00895AC0
-// FUNCTION: fn_11509
-void UIComboBox::Refresh() {
-  const int visible = this->geometry.height / this->lineHeight;
-  int overflow = static_cast<int>(this->lines.size()) - visible;
-
-  if (overflow < 0) {
-    overflow = 0;
-  }
-
-  this->verticalOverflow = overflow != 0;
-  auto& verticalBarRef = this->verticalBar;
-  auto* bar = verticalBarRef;
-
-  if (overflow != 0) {
-    SetBarRange(bar, this->bottomMargin + overflow, visible, static_cast<int>(this->lines.size()));
-
-    if (this->selected < this->topLine) {
-      this->topLine = this->selected;
-    } else if (this->topLine + visible <= this->selected) {
-      this->topLine = this->selected - visible + 1;
-    }
-
-    if (this->topLine < 0) {
-      this->topLine = 0;
-    }
-
-    if (this->topLine > overflow) {
-      this->topLine = overflow;
-    }
-
-    this->verticalBar->position = this->topLine;
-  } else {
-    SetBarRange(bar, 0, visible, static_cast<int>(this->lines.size()));
-  }
-
-  this->verticalBar->Invalidate();
-}
-
-// OFFSET: 0x00896FA0
-// FUNCTION: fn_11523
-void UITabControl::RecalculateWidths() {
-  if (this->uniformWidths) {
-    int widest = 0;
-
-    for (int index = 0; index < static_cast<int>(this->labels.size()); ++index) {
-      int width;
-
-      if (this->layout != 0 && this->layout != 2) {
-        width = this->TextWidth(this->labels[index].c_str(), 0, 0, this->fontSize, 0, 0) + this->tabPadding;
-      } else {
-        width = this->VerticalTextHeight(this->labels[index].c_str(), 0, 0, this->fontSize, 0) + this->tabPadding;
-      }
-
-      if (width > widest) {
-        widest = width;
-      }
-    }
-
-    for (int index = 0; index < static_cast<int>(this->labels.size()); ++index) {
-      this->widths[index] = widest;
-    }
-  }
-
-  this->FitToTabs();
-}
-
 // OFFSET: 0x008970F0
 // FUNCTION: fn_11524
 void UIChatHisBox::Resize(int width, int height, bool flag) {
@@ -789,8 +696,7 @@ void UIChatHisBox3::Resize(int width, int height) {
 // FUNCTION: fn_45599
 void UITVTextButton::ResizeToTextClipped(int width, int height) {
   if (width != this->geometry.width && std::strcmp(this->label.c_str(), "") != 0) {
-    std::string& text = this->displayText;
-    text = this->label;
+    this->displayText = this->label;
     if (this->geometry.width > width) {
       this->displayText = this->ClipTextToWidth(this->label.c_str(), width - 2, this->m_fontFamily, this->m_fontHeight, this->m_outlined);
       this->UIWindow::Resize(this->m_border ? width + 2 : width, height);
@@ -848,7 +754,7 @@ void UITextButton::ResizeToTextClipped(int width, int height) {
 
 // OFFSET: 0x00897A50
 // FUNCTION: fn_11539
-__declspec(noinline) void UITabControl::FitToTabs() {
+void UITabControl::FitToTabs() {
   if (this->layout != 0 && this->layout != 2) {
     this->Resize(this->TabOffset(static_cast<int>(this->labels.size())) + 1, this->tabHeight + 1);
   } else {
@@ -866,7 +772,9 @@ int TableBox::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, st
 
 // OFFSET: 0x008984E0
 // FUNCTION: fn_11547
-int UIComboBoxV2Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIComboBoxV2Wnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_COMMAND: {
     if (argument1 != 273) {
@@ -874,8 +782,8 @@ int UIComboBoxV2Wnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
     }
 
     this->Resize(
-      this->geometry.width, this->geometry.height > this->auxiliaryWindow->geometry.height ? this->auxiliaryWindow->geometry.height
-                                                                                         : this->auxiliaryWindow->geometry.height + this->list->geometry.height
+      this->geometry.width, this->geometry.height > this->openButton->geometry.height ? this->openButton->geometry.height
+                                                                                      : this->openButton->geometry.height + this->list->geometry.height
     );
 
     if (this->parent) {
@@ -962,7 +870,7 @@ int UIImgMenu::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, s
 // FUNCTION: fn_11541
 int UIBmpRadioBtn::SendMsg(UIWindow*, int message, std::intptr_t argument1, std::intptr_t, std::intptr_t, std::intptr_t) {
   if (message == UM_SETSTATE) {
-    this->geometry.state = static_cast<std::uint32_t>(argument1);
+    this->geometry.state = argument1;
     this->Invalidate();
   }
   return 0;
@@ -1100,7 +1008,7 @@ void UITVTextButton::ResetCursor(int x, int y) {
   if (this->m_disabled != 0) {
     UIWindow::ResetCursor(x, y);
   } else {
-    g_modeMgr.currentMode->SetCursorAction(0);
+    g_modeMgr.currentMode->SetCursorAction(CURSOR_ACTION_DEFAULT);
   }
 }
 
@@ -1193,8 +1101,7 @@ void UIBitmapButton2::OnRBtnDown(int, int) {
 // OFFSET: 0x00892A50
 // FUNCTION: fn_11482
 void UIMemberListBox::OnRBtnDown(int x, int y) {
-  this->selected = this->LineAt(x, y);
-  this->Invalidate();
+  UIMemberListBox::OnLBtnDown(x, y);
 }
 
 // OFFSET: 0x00892A80
@@ -1358,11 +1265,13 @@ void UIListBoxID::Clear() {
 // OFFSET: 0x008977C0
 // FUNCTION: fn_11534
 void UIListBoxID::Resize(int width, int height) {
+  constexpr int scrollbarThickness = 12;
+  constexpr int scrollbarInset = scrollbarThickness + 1;
   UIWindow::Resize(width, height);
-  this->verticalBar->Resize(12, height);
-  this->verticalBar->Move(width - 13, 0);
-  this->horizontalBar->Resize(width - 13, 12);
-  this->horizontalBar->Move(0, height - 13);
+  this->verticalBar->Resize(scrollbarThickness, height);
+  this->verticalBar->Move(width - scrollbarInset, 0);
+  this->horizontalBar->Resize(width - scrollbarInset, scrollbarThickness);
+  this->horizontalBar->Move(0, height - scrollbarInset);
   this->Refresh();
 }
 
@@ -1379,72 +1288,6 @@ void UIComboBoxID::Resize(int width, int height) {
     this->topLine = 0;
     this->verticalBar->position = this->topLine;
     this->verticalBar->Move(width - 13, 0);
-  }
-}
-
-// OFFSET: 0x00896060
-// FUNCTION: fn_11514
-void UIListBoxID::Refresh() {
-  const int visible = this->geometry.height / this->lineHeight;
-  int overflow = static_cast<int>(this->lines.size()) - visible;
-  if (overflow < 0) {
-    overflow = 0;
-  }
-  if (overflow) {
-    this->verticalOverflow = 1;
-  } else {
-    this->verticalOverflow = 0;
-  }
-
-  if (this->verticalOverflow) {
-    SetBarRange(this->verticalBar, this->bottomMargin + overflow, visible, static_cast<int>(this->lines.size()));
-  } else {
-    SetBarRange(this->verticalBar, 0, visible, static_cast<int>(this->lines.size()));
-  }
-  this->verticalBar->Invalidate();
-}
-
-
-// OFFSET: 0x00895D80
-// FUNCTION: fn_11511
-void UIComboBoxID::Refresh() {
-  const int visible = this->geometry.height / this->lineHeight;
-  int overflow = static_cast<int>(this->lines.size()) - visible;
-
-  if (overflow < 0) {
-    overflow = 0;
-  }
-
-  this->verticalOverflow = overflow != 0;
-  auto& verticalBarRef = this->verticalBar;
-  auto* bar = verticalBarRef;
-
-  if (overflow != 0) {
-    SetBarRange(bar, (this->bottomMargin + overflow), visible, static_cast<int>(this->lines.size()));
-
-    if (this->selected < this->topLine) {
-      this->topLine = this->selected;
-    } else if ((this->topLine + visible) <= this->selected) {
-      this->topLine = ((this->selected - visible) + 1);
-    }
-
-    if (this->topLine < 0) {
-      this->topLine = 0;
-    }
-
-    if (this->topLine > overflow) {
-      this->topLine = overflow;
-    }
-
-    this->verticalBar->position = this->topLine;
-  } else {
-    SetBarRange(bar, 0, visible, static_cast<int>(this->lines.size()));
-  }
-
-  this->verticalBar->Invalidate();
-
-  if (this->Root()) {
-    this->Root()->Invalidate();
   }
 }
 
@@ -1486,32 +1329,6 @@ void UITreeView::Resize(int width, int height) {
   this->verticalBar->Move(this->geometry.width - 10, 0);
   this->verticalBar->Resize(this->verticalBar->geometry.width, height);
   this->UpdateScrollBar();
-}
-
-// OFFSET: 0x008961F0
-// FUNCTION: fn_11516
-void UITreeView::UpdateScrollBar() {
-  const int visible = this->geometry.height / this->itemHeight;
-  const int count = this->itemCount;
-  const int hidden = count - visible;
-  const int overflow = hidden >= 0 ? hidden : 0;
-  if (overflow != 0) {
-    this->verticalOverflow = 1;
-  } else {
-    this->verticalOverflow = 0;
-  }
-
-  if (overflow != 0) {
-    SetScrollRange(this->verticalBar, overflow, visible, count);
-    this->verticalBar->Invalidate();
-    return;
-  }
-
-  SetScrollRange(this->verticalBar, 0, visible, count);
-  this->scrollRow = 0;
-  this->itemCount = 0;
-  this->verticalBar->Invalidate();
-
 }
 
 // OFFSET: 0x00892F90
@@ -1559,7 +1376,7 @@ void UIStaticItem::Paint() {
 // OFFSET: 0x0088F5C0
 // FUNCTION: fn_11389
 void UITVTextButton::Paint() {
-  this->ClearSurface(0xFFFF00FFu);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
 
   if (this->parent) {
     this->parent->Invalidate();
@@ -1902,7 +1719,7 @@ void UIINT64BarGraph::Paint() {
 // OFFSET: 0x0088B070
 // FUNCTION: fn_11361
 void UIItemMoveInfo::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
 
   if (this->parent) {
     this->parent->Invalidate();
@@ -1922,7 +1739,7 @@ void UIItemMoveInfo::Paint() {
 // OFFSET: 0x0088B4E0
 // FUNCTION: fn_11364
 void UIItemTagButton::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
 
   if (this->parent) {
     this->parent->Invalidate();
@@ -1944,18 +1761,18 @@ void UIItemTagButton::Paint() {
 // FUNCTION: fn_11369
 void UIListBoxNavi::Paint() {
   if (this->transparent != 0) {
-    this->ClearSurface(0xFFFF00FF);
+    this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
 
     if (this->parent) {
       this->parent->Invalidate();
     }
   } else {
-    this->ClearSurface((this->backgroundRed & 255) | ((this->backgroundGreen & 255) << 8) | ((this->backgroundBlue & 255) << 16));
+    this->ClearSurface(RGB(this->backgroundRed, this->backgroundGreen, this->backgroundBlue));
   }
 
   const int first = this->topLine;
   const int limit = ((this->geometry.height / this->lineHeight - this->bottomMargin) + first);
-  const int end = static_cast<int>(std::min(static_cast<unsigned>(limit), static_cast<unsigned>(this->lines.size())));
+  const int end = static_cast<int>(std::min<std::size_t>(static_cast<unsigned>(limit), this->lines.size()));
   std::uint32_t color = 0;
 
   for (int index = first; index < end; ++index) {
@@ -1971,7 +1788,7 @@ void UIListBoxNavi::Paint() {
 
     const int x = (3 - this->horizontalOffset);
     const int y = (row * this->lineHeight);
-    this->DrawColoredText(x, y, this->lines[index].c_str(), static_cast<unsigned>(this->lines[index].size()), color, 0, 12, false);
+    this->DrawColoredText(x, y, this->lines[index].c_str(), this->lines[index].size(), color, TEXT_FONT_FAMILY_DEFAULT, 12, false);
 
     if (this->lineColors[index] == 1) {
       color = 0;
@@ -2023,7 +1840,7 @@ UIScrollBar3::UIScrollBar3() : UIScrollBar() {
 // OFFSET: 0x0088D750
 // FUNCTION: fn_11378
 void UIScrollBar2::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   if (this->maximum == 0) {
     return;
   }
@@ -2043,11 +1860,20 @@ void UIScrollBar2::Paint() {
     const int thumb = this->ThumbOffset() + this->arrowLength;
     this->FillRegion(0, thumb + 1, 10, this->ThumbLength() - 1, 0xAFAAA5);
     if (this->state == SCROLLBAR_STATE_DOWN_HOVER) {
-      this->DrawBitmap(0, this->geometry.height - this->arrowLength - 1, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down.bmp").c_str()))), false);
+      this->DrawBitmap(
+        0, this->geometry.height - this->arrowLength - 1, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down.bmp").c_str()))),
+        false
+      );
     } else if (this->state == SCROLLBAR_STATE_DOWN_PRESSED) {
-      this->DrawBitmap(0, this->geometry.height - this->arrowLength - 1, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down.bmp").c_str()))), false);
+      this->DrawBitmap(
+        0, this->geometry.height - this->arrowLength - 1, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down.bmp").c_str()))),
+        false
+      );
     } else {
-      this->DrawBitmap(0, this->geometry.height - this->arrowLength - 1, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down.bmp").c_str()))), false);
+      this->DrawBitmap(
+        0, this->geometry.height - this->arrowLength - 1, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down.bmp").c_str()))),
+        false
+      );
     }
     break;
   }
@@ -2057,7 +1883,7 @@ void UIScrollBar2::Paint() {
 // OFFSET: 0x0088DBF0
 // FUNCTION: fn_11379
 void UIScrollBar3::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   if (this->maximum == 0) {
     return;
   }
@@ -2086,11 +1912,20 @@ void UIScrollBar3::Paint() {
 
     this->FillRegion(0, thumb + 1, 9, length - 1, 0xE9E9E9);
     if (this->state == SCROLLBAR_STATE_DOWN_HOVER) {
-      this->DrawBitmap(0, this->geometry.height - this->arrowLength, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down1.bmp").c_str()))), false);
+      this->DrawBitmap(
+        0, this->geometry.height - this->arrowLength, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down1.bmp").c_str()))),
+        false
+      );
     } else if (this->state == SCROLLBAR_STATE_DOWN_PRESSED) {
-      this->DrawBitmap(0, this->geometry.height - this->arrowLength, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down1.bmp").c_str()))), false);
+      this->DrawBitmap(
+        0, this->geometry.height - this->arrowLength, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down1.bmp").c_str()))),
+        false
+      );
     } else {
-      this->DrawBitmap(0, this->geometry.height - this->arrowLength, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down1.bmp").c_str()))), false);
+      this->DrawBitmap(
+        0, this->geometry.height - this->arrowLength, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve((path + "dialscr_down1.bmp").c_str()))),
+        false
+      );
     }
     break;
   }
@@ -2102,7 +1937,7 @@ void UIScrollBar3::Paint() {
 // OFFSET: 0x0088E0B0
 // FUNCTION: fn_11380
 void UIScrollBar4::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   if (this->maximum == 0) {
     return;
   }
@@ -2121,7 +1956,7 @@ void UIScrollBar4::Paint() {
 // OFFSET: 0x0088E730
 // FUNCTION: fn_11382
 void UIScrollBar_Custom::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   if (this->maximum == 0) {
     return;
   }
@@ -2199,7 +2034,10 @@ void UIZeroQuestScrollBar::Paint() {
 
   this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\UIRenewal\\questui\\btn_scroll_arrow_up.bmp"))), true);
 
-  this->DrawBitmap(0, this->geometry.height - this->arrowLength, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\UIRenewal\\questui\\btn_scroll_arrow_down.bmp"))), true);
+  this->DrawBitmap(
+    0, this->geometry.height - this->arrowLength,
+    static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\UIRenewal\\questui\\btn_scroll_arrow_down.bmp"))), true
+  );
 
   int extent = this->geometry.height;
   switch (this->vertical) {
@@ -2302,10 +2140,10 @@ void UIChatHisBox::OnCreate(int width, int height) {
 // OFFSET: 0x0088C530
 // FUNCTION: fn_11371
 void UIMemberListBox::Paint() {
-  this->ClearSurface((this->backgroundRed & 255) | ((this->backgroundGreen & 255) << 8) | ((this->backgroundBlue & 255) << 16));
+  this->ClearSurface(RGB(this->backgroundRed, this->backgroundGreen, this->backgroundBlue));
 
   const int first = this->topLine;
-  const unsigned end = std::min(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first), static_cast<unsigned>(this->lines.size()));
+  const unsigned end = std::min<std::size_t>(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first), this->lines.size());
 
   for (int index = first; index < static_cast<int>(end); ++index) {
     const int row = index - first;
@@ -2331,7 +2169,7 @@ void UIBasicItemCtrl::DrawItemBackground(int x, int y) {
 // OFFSET: 0x00888C10
 // FUNCTION: fn_11343
 void UIBasicItemCtrl::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   this->DrawItemBackground(0, 0);
   this->DrawItemIcon(4, 0, 0, false);
 }
@@ -2339,7 +2177,7 @@ void UIBasicItemCtrl::Paint() {
 // OFFSET: 0x00888C90
 // FUNCTION: fn_11344
 void UIBasicSkillCtrl::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   bool drawn = false;
   if (this->m_skillId >= 0) {
     CSkillInfo skill = g_session.LookupSkill(static_cast<std::uint32_t>(this->m_skillId));
@@ -2355,7 +2193,6 @@ void UIBasicSkillCtrl::Paint() {
       this->DrawBitmap(0, 0, bitmap, true);
       if (skill.level != 0) {
         std::sprintf(text, "%d", skill.level);
-        FontCache& fonts = g_fontCache;
         const int x = this->geometry.width - this->TextWidth(text, 0, 0, 11, 0, 0) - 1;
         this->DrawTextAt(x + 1, 15, text, 0, 0, 11, 0xFFFFFF, 0, 0);
         this->DrawTextAt(x - 1, 15, text, 0, 0, 11, 0xFFFFFF, 0, 0);
@@ -2374,7 +2211,7 @@ void UIBasicSkillCtrl::Paint() {
 // OFFSET: 0x00888EA0
 // FUNCTION: fn_11345
 void UIBmpRadioBtn::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   CBitmapRes* bitmap;
   if (this->m_disabled == true) {
     bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->m_disabledName.c_str())));
@@ -2391,7 +2228,6 @@ void UIBmpRadioBtn::Paint() {
     return;
   }
 
-  FontCache& fonts = g_fontCache;
   if (this->m_disabled == true) {
     const auto it = std::find_if(this->m_texts.begin(), this->m_texts.end(), [](const auto& text) { return text.id == 3; });
     if (it != this->m_texts.end()) {
@@ -2472,7 +2308,7 @@ void UIComboBox::Paint() {
   this->DrawBitmap(this->geometry.width - rightDown->image.width, this->geometry.height - rightDown->image.height, rightDown, false);
 
   const int first = this->topLine;
-  const unsigned end = std::min(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first), static_cast<unsigned>(this->lines.size()));
+  const unsigned end = std::min<std::size_t>(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first), this->lines.size());
 
   for (int index = first; index < static_cast<int>(end); ++index) {
     const int row = index - first;
@@ -2575,11 +2411,8 @@ void UITreeView::OnCreate(int width, int height) {
 // OFFSET: 0x008873F0
 // FUNCTION: fn_11336
 void TableBox::Paint() {
-  RECT rectangle;
-  rectangle.left = 1;
-  rectangle.top = 1;
-  rectangle.right = this->geometry.width - 1;
-  rectangle.bottom = this->geometry.height - 1;
+  constexpr int borderInset = 1;
+  const RECT rectangle = {borderInset, borderInset, this->geometry.width - borderInset, this->geometry.height - borderInset};
   this->FillSurface(this->borderColor, &rectangle);
 }
 
@@ -2611,7 +2444,7 @@ int UIListBoxNavi::LineOffset() {
 // OFFSET: 0x0088AB70
 // FUNCTION: fn_11356
 void UIComboBoxV2Wnd::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
 
   if (!this->text.empty()) {
     this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->text.c_str()))), false);
@@ -2665,9 +2498,9 @@ void UITreeView::AddNodeButtons(UITreeNode* node, int id) {
 
   for (int index = 0; index < 2; ++index) {
     UITVBitmapButton* button = new UITVBitmapButton();
-    button->SetBitmap((path + names[index]).c_str(), 0, 0);
-    button->SetBitmap((path + names[index]).c_str(), 1, 0);
-    button->SetBitmap((path + names[index]).c_str(), 2, 0);
+    button->SetBitmap((path + names[index]).c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((path + names[index]).c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((path + names[index]).c_str(), BUTTON_STATE_PRESSED, 0);
     button->SetSize(button->BitmapWidth(), button->BitmapHeight());
     button->Move(-100, -100);
     button->SetId(id);
@@ -2715,11 +2548,10 @@ int UITextButton::GetLinesCount() const {
 
 // OFFSET: 0x00884710
 // FUNCTION: fn_11309
-void __stdcall Nullsub275(int, int, int, int) {
+void UIItemTagCtrl::PlaceTagButton(UIWindow*, const std::string&, const int&, const int&) {
 }
 
 #include "UI/Login/UIDescriptRace.h"
-#include "UI/Window/InputFocus.h"
 
 // OFFSET: 0x008901E0
 // FUNCTION: fn_11405
@@ -2779,7 +2611,7 @@ void UINewComboBoxCtrl::Paint() {
 // OFFSET: 0x0088EB70
 // FUNCTION: fn_11384
 void UIShowAndEditTimeCtrl::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   this->DrawTextAt(22, 3, "m", 0, 0, 12, 0, 0, 0);
   this->DrawTextAt(60, 3, "s", 0, 0, 12, 0, 0, 0);
 }
@@ -2844,16 +2676,11 @@ void UIScrollBar_Custom::SetThumbBitmaps(std::string top, std::string middle, st
 }
 
 #include "UI/Edit/UIItemTagCtrl.h"
-#include "UI/Rodex/UIRodexComposeWnd.h"
 #include "UI/Dialogs/UINpcEditDialogWnd.h"
 #include "UI/Dialogs/UITipboxWnd.h"
-#include "UI/Lists/UIComboBoxDefWnd.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/CLoginMode.h"
 
 #include <fmt/core.h>
-#include <format>
 
 // OFFSET: 0x00884720
 // FUNCTION: fn_11310
@@ -2872,49 +2699,10 @@ void UIItemTagOnChat::PlaceTagButton(UIWindow* button, const std::string& name, 
   }
 }
 
-// OFFSET: 0x00884870
-// FUNCTION: fn_11311
-void UIItemTagOnMail::PlaceTagButton(UIWindow* button, const std::string& name, const int&, const int&) {
-  UIRodexComposeWnd* compose = g_windowMgr.rodexComposeWnd;
-  if (!compose) {
-    return;
-  }
-
-  const int left = compose->m_contents->geometry.x;
-  const int top = compose->m_contents->geometry.y;
-  const int lineHeight = g_windowMgr.rodexComposeWnd->m_contents->lineHeight;
-  unsigned line = 0;
-  int consumed = 0;
-  std::string rest = name;
-  const int firstLine = g_windowMgr.rodexComposeWnd->m_contents->firstVisibleLine;
-  const int visibleLines = g_windowMgr.rodexComposeWnd->m_contents->geometry.height / lineHeight;
-
-  if (!this->m_lines.empty()) {
-    for (; line < this->m_lines.size(); ++line) {
-      const std::size_t length = this->m_lines[line].size();
-      if (rest.size() < length) {
-        break;
-      }
-
-      rest = rest.substr(length);
-      consumed += g_windowMgr.rodexComposeWnd->MeasureText(this->m_lines[line], 0);
-    }
-  }
-
-  compose = g_windowMgr.rodexComposeWnd;
-  const int width = compose->MeasureText(name.c_str(), 0);
-  const int row = static_cast<int>(line) - firstLine;
-  if (row < 0 || static_cast<int>(line) >= firstLine + visibleLines) {
-    button->Move(1000, 1000);
-  } else {
-    button->Move(left + 2 + (width - consumed), row * lineHeight + top);
-  }
-}
-
 // OFFSET: 0x00884C40
 // FUNCTION: fn_11312
 void UIItemTagOnMegaPhone::PlaceTagButton(UIWindow* button, const std::string& name, const int& x, const int&) {
-  if (!g_windowMgr.npcTextEditDialogWnd || g_windowMgr.npcTextEditDialogWnd->edit->geometry.id != 492) {
+  if (!g_windowMgr.npcTextEditDialogWnd || g_windowMgr.npcTextEditDialogWnd->edit->geometry.id != ID_NPC_TEXT_EDIT) {
     return;
   }
 
@@ -3058,13 +2846,11 @@ void UISlotBmpButton::SetSlot(int slot, int fallback) {
   this->icon->SetBitmap(path);
 }
 
-#include "Network/TextEncoding.h"
-
 // OFFSET: 0x0088BCD0
 // FUNCTION: fn_11368
 void UIListBoxID::Paint() {
   if (this->transparent != 0) {
-    this->ClearSurface(0xFFFF00FF);
+    this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
     if (this->parent) {
       this->parent->Invalidate();
     }
@@ -3073,7 +2859,7 @@ void UIListBoxID::Paint() {
   }
 
   const int first = this->topLine;
-  const unsigned end = std::min(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first), static_cast<unsigned>(this->lines.size()));
+  const unsigned end = std::min<std::size_t>(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first), this->lines.size());
   std::uint32_t color = 0;
 
   for (int index = first; index < static_cast<int>(end); ++index) {
@@ -3085,7 +2871,7 @@ void UIListBoxID::Paint() {
     const int y = (index - first) * this->lineHeight;
     this->DrawColoredText(
       x, y, this->lines[index].text.c_str(),
-      static_cast<unsigned>(this->lines[index].text.size()), color, 0, 12, false
+      this->lines[index].text.size(), color, 0, 12, false
     );
   }
 }
@@ -3094,7 +2880,7 @@ void UIListBoxID::Paint() {
 // FUNCTION: fn_11370
 void UIListBoxTitle::Paint() {
   if (this->transparent == 1) {
-    this->ClearSurface(0xFFFF00FF);
+    this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
     if (this->parent) {
       this->parent->Invalidate();
     }
@@ -3103,27 +2889,22 @@ void UIListBoxTitle::Paint() {
   }
 
   const int first = this->topLine;
-  const unsigned end = std::min(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first),
-    static_cast<unsigned>(this->lines.size()));
+  const unsigned end = std::min<std::size_t>(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first),
+    this->lines.size());
   std::uint32_t color = 0;
 
   for (int index = first; index < static_cast<int>(end); ++index) {
     if (index == this->selected) {
       this->FillRegion(0, (index - first) * this->lineHeight, this->geometry.width, this->lineHeight - 1, this->selectionColor);
-    } else {
-      const auto titleBegin = g_windowCloseValue;
-      const auto titleEnd = g_savedWindowCloseValue;
-      const int& id = this->lines[index].id;
-      if (std::find(titleBegin, titleEnd, id) != g_savedWindowCloseValue) {
-        this->FillRegion(0, (index - first) * this->lineHeight, this->geometry.width, this->lineHeight - 1, this->titleColor);
-      }
+    } else if (g_session.achievementIds.end() != std::find(g_session.achievementIds.begin(), g_session.achievementIds.end(), this->lines[index].id)) {
+      this->FillRegion(0, (index - first) * this->lineHeight, this->geometry.width, this->lineHeight - 1, this->titleColor);
     }
 
     const int x = 3 - this->horizontalOffset;
     const int y = (index - first) * this->lineHeight;
     this->DrawColoredText(
       x, y, this->lines[index].text.c_str(),
-      static_cast<unsigned>(this->lines[index].text.size()), color, 0, 12, false
+      this->lines[index].text.size(), color, 0, 12, false
     );
   }
 }
@@ -3147,8 +2928,8 @@ void UIComboBoxID::Paint() {
   this->DrawBitmap(this->geometry.width - rightDown->image.width, this->geometry.height - rightDown->image.height, rightDown, false);
 
   const int first = this->topLine;
-  const unsigned end = std::min(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first),
-    static_cast<unsigned>(this->lines.size()));
+  const unsigned end = std::min<std::size_t>(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first),
+    this->lines.size());
 
   for (int index = first; index < static_cast<int>(end); ++index) {
     if (index == this->selected) {
@@ -3169,41 +2950,12 @@ void UIComboBoxID::Paint() {
   this->parent->Invalidate();
 }
 
-// OFFSET: 0x0088B120
-// FUNCTION: fn_11362
-void UIItemStoreComboBox::Paint() {
-  char path[260];
-  const int first = this->topLine;
-  const unsigned end = std::min(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + first),
-    static_cast<unsigned>(this->lines.size()));
-
-  for (int index = first; index < static_cast<int>(end); ++index) {
-    if (index == this->selected) {
-      if (!this->pink) {
-        std::sprintf(path, "유저인터페이스\\basic_interface\\combobox_blue%d.bmp", this->selected);
-      } else if (this->pink == true) {
-        std::sprintf(path, "유저인터페이스\\basic_interface\\combobox_pink%d.bmp", this->selected);
-      }
-
-      CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
-      this->DrawBitmap(0, 0, bitmap, false);
-    }
-  }
-
-  for (int index = first; index < static_cast<int>(end); ++index) {
-    this->DrawTextAt(3 - this->horizontalOffset, (index - first) * this->lineHeight + 2, this->lines[index].text.c_str(), 0,
-      0, 12, this->lines[index].color, 0, 0
-    );
-  }
-
-  this->Invalidate();
-}
 
 // OFFSET: 0x0088B5A0
 // FUNCTION: fn_11365
 void UIListBox2::Paint() {
   if (this->transparent != 0) {
-    this->ClearSurface(0xFFFF00FF);
+    this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
     if (this->parent) {
       this->parent->Invalidate();
     }
@@ -3213,7 +2965,7 @@ void UIListBox2::Paint() {
 
   const int first = this->topLine;
   const int limit = ((this->geometry.height / this->lineHeight - this->bottomMargin) + first);
-  const int end = static_cast<int>(std::min(static_cast<unsigned>(limit), static_cast<unsigned>(this->lines.size())));
+  const int end = static_cast<int>(std::min<std::size_t>(static_cast<unsigned>(limit), this->lines.size()));
   std::uint32_t color = this->textColor;
 
   for (int index = first; index < end; ++index) {
@@ -3227,11 +2979,14 @@ void UIListBox2::Paint() {
     int y = (row * this->lineHeight);
 
     if (this->centerVertically == 1) {
-      y = static_cast<int>(static_cast<float>((this->lineHeight - this->TextHeight(this->lines[index].c_str(), 0, 0, 12, 0, 0))) * 0.5f + static_cast<float>((row * this->lineHeight)));
+      y = static_cast<int>(
+        static_cast<float>((this->lineHeight - this->TextHeight(this->lines[index].c_str(), 0, 0, 12, 0, 0))) * 0.5f +
+        static_cast<float>((row * this->lineHeight))
+      );
     }
 
     this->DrawStyledColoredText(
-      x, y, this->lines[index].c_str(), static_cast<unsigned>(this->lines[index].size()), color, this->fontFamily, this->fontHeight, this->bold, this->italic, false
+      x, y, this->lines[index].c_str(), this->lines[index].size(), color, this->fontFamily, this->fontHeight, this->bold, this->italic, false
     );
   }
 }
@@ -3263,9 +3018,13 @@ void UIPcGage::Paint() {
       const float percent = static_cast<float>(this->current * 100 / this->maximum);
       if (0.0f != percent) {
         if (25.0f > percent) {
-          this->FillRegion(1, 1, static_cast<int>(static_cast<float>(this->geometry.width) * percent / 100.0f - 2.0f), this->geometry.height - 2, this->colors[4]);
+          this->FillRegion(
+            1, 1, static_cast<int>(static_cast<float>(this->geometry.width) * percent / 100.0f - 2.0f), this->geometry.height - 2, this->colors[4]
+          );
         } else {
-          this->FillRegion(1, 1, static_cast<int>(static_cast<float>(this->geometry.width) * percent / 100.0f - 2.0f), this->geometry.height - 2, this->colors[2]);
+          this->FillRegion(
+            1, 1, static_cast<int>(static_cast<float>(this->geometry.width) * percent / 100.0f - 2.0f), this->geometry.height - 2, this->colors[2]
+          );
         }
       }
     }
@@ -3323,8 +3082,6 @@ void UIImgMenu::OnLBtnUp(int x, int y) {
   }
 }
 
-#include "Contents/Items/ItemInfo.h"
-
 // OFFSET: 0x00890EE0
 // FUNCTION: fn_11441
 void UIString::OnLBtnUp(int, int) {
@@ -3345,7 +3102,7 @@ void UIString::OnLBtnUp(int, int) {
 // OFFSET: 0x0088F6C0
 // FUNCTION: fn_11390
 void UITabControl::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   if (this->parent) {
     this->parent->SendMsg(this, UM_CHILD_CHANGED, 0, 0, 0, 0);
   }
@@ -3358,7 +3115,7 @@ void UITabControl::Paint() {
       this->DrawVerticalTab(index);
     }
 
-    if (this->flags.size() >= static_cast<unsigned>(static_cast<int>(this->labels.size())) && this->flags[index]) {
+    if (this->flags.size() >= this->labels.size() && this->flags[index]) {
       const int offset = this->TabOffset(index);
 
       auto* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\icon_new.bmp")));
@@ -3385,7 +3142,7 @@ namespace {
 // FUNCTION: fn_11393
 void UITextViewEX::Paint() {
   if (this->transparent) {
-    this->ClearSurface(0xFFFF00FF);
+    this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
     if (this->parent) {
       this->parent->Invalidate();
     }
@@ -3409,17 +3166,18 @@ void UITextViewEX::Paint() {
           UIString* text = *buttonIt;
           if (StringText(*text) != "\n") {
             text->Show(WINDOW_VISIBLE);
-            x = text->enabled == 0 ? x : x - 5;
+            if (text->enabled != 0) {
+              x -= 5;
+            }
             if (x < 0) {
               x = 0;
             }
-            const bool hasImage = !StringImage(*text).empty();
-            if (hasImage) {
+            if (!StringImage(*text).empty()) {
               text->Move(x, y - 7);
             } else {
               text->Move(x, y);
             }
-            x = x + 5 + text->geometry.width;
+            x += text->geometry.width + 5;
           }
         } while (++buttonIt != buttonEnd);
       }
@@ -3472,7 +3230,6 @@ UITVTextButton::UITVTextButton() : UIButton() {
 
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Tables/TipOfTheDay.h"
 
 // OFFSET: 0x008894B0
 // FUNCTION: fn_11347
@@ -3480,12 +3237,11 @@ void UIChatHisBox2::Paint() {
   this->ClearSurface(RGB(this->backgroundRed, this->backgroundGreen, this->backgroundBlue));
 
   const int top = this->topLine;
-  const unsigned end = std::min(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + top), static_cast<unsigned>(this->lines.size()));
+  const unsigned end = std::min<std::size_t>(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + top), this->lines.size());
 
-  FontCache& fonts = g_fontCache;
   for (int index = top; index < static_cast<int>(end); ++index) {
     const int row = index - top;
-    if (g_serviceType == ServiceUae && g_tipOfTheDayEnglish) {
+    if (g_serviceType == ServiceUae && g_windowMgr.tipOfTheDayEnglish) {
       const int width = this->TextWidth(this->lines[index].c_str(), 0, 0, 12, 0, 0);
       this->DrawTextAt(this->geometry.width - width - 19, this->lineHeight * row + 3, this->lines[index].c_str(), 0, 0, 12, this->lineColors[index], 0, 0);
     } else {
@@ -3500,7 +3256,7 @@ void UIChatHisBox2::Paint() {
 // FUNCTION: fn_11348
 void UIChatHisBox3::Paint() {
   if (this->transparent) {
-    this->ClearSurface(0xFFFF00FF);
+    this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
     if (this->parent) {
       this->parent->Invalidate();
     }
@@ -3509,9 +3265,8 @@ void UIChatHisBox3::Paint() {
   }
 
   const int top = this->topLine;
-  const unsigned end = std::min(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + top), static_cast<unsigned>(this->lines.size()));
+  const unsigned end = std::min<std::size_t>(static_cast<unsigned>(this->geometry.height / this->lineHeight - this->bottomMargin + top), this->lines.size());
 
-  FontCache& fonts = g_fontCache;
   for (int index = top; index < static_cast<int>(end); ++index) {
     this->DrawTextAt(2, this->lineHeight * (index - top) + 3, this->lines[index].c_str(), 0, 0, this->fontHeight, this->lineColors[index], 0, 0);
     this->PlaceNaviLinks(index);
@@ -3522,7 +3277,7 @@ void UIChatHisBox3::Paint() {
 // OFFSET: 0x0088FDC0
 // FUNCTION: fn_11395
 void UITreeView::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   if (this->parent) {
     this->parent->Invalidate();
   }
@@ -3540,9 +3295,7 @@ void UIString::Paint() {
     return;
   }
 
-  std::uint32_t color = (static_cast<std::uint32_t>(static_cast<unsigned char>(this->blue)) << 16) |
-                        (static_cast<std::uint32_t>(static_cast<unsigned char>(this->green)) << 8) |
-                        static_cast<std::uint32_t>(static_cast<unsigned char>(this->red));
+  std::uint32_t color = RGB(this->red, this->green, this->blue);
 
   const char* cur = this->text.c_str();
   const char* end = cur + this->text.size();
@@ -3559,29 +3312,31 @@ void UIString::Paint() {
     while (cur < end) {
       cur = ParseColorCode(SegmentEnd(cur, end), color);
     }
-    this->DrawColoredText(24, 7, this->text.c_str(), static_cast<unsigned>(this->text.size()), color, 0, 12, false);
+    this->DrawColoredText(24, 7, this->text.c_str(), this->text.size(), color, 0, 12, false);
   } else {
-    this->DrawColoredText(0, 0, this->text.c_str(), static_cast<unsigned>(this->text.size()), color, 0, 12, false);
+    this->DrawColoredText(0, 0, this->text.c_str(), this->text.size(), color, 0, 12, false);
   }
 }
 
 // OFFSET: 0x00899780
 // FUNCTION: fn_11557
-int UISlotBmpButton::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UISlotBmpButton::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_SETSTATE:
     this->m_selected = argument1 != 0;
     break;
 
   case UM_SET_CHARACTER_SLOT_STYLE: {
-    this->m_displayMode = static_cast<int>(argument1);
+    this->m_displayMode = argument1;
     const char* slot = this->m_displayMode == 0 ? "slot2" : "slot";
     const char* img = this->m_inRange ? "img_buy" : "img_";
     const std::string base = fmt::format("유저인터페이스\\select_character_ver3\\{}{}_", img, slot).c_str();
 
-    this->SetBitmap(fmt::format("{}normal.bmp", base).c_str(), 0, 0);
-    this->SetBitmap(fmt::format("{}over.bmp", base).c_str(), 1, 0);
-    this->SetBitmap(fmt::format("{}press.bmp", base).c_str(), 2, 0);
+    this->SetBitmap(fmt::format("{}normal.bmp", base).c_str(), BUTTON_STATE_NORMAL, 0);
+    this->SetBitmap(fmt::format("{}over.bmp", base).c_str(), BUTTON_STATE_HOVER, 0);
+    this->SetBitmap(fmt::format("{}press.bmp", base).c_str(), BUTTON_STATE_PRESSED, 0);
     break;
   }
 
@@ -3593,14 +3348,11 @@ int UISlotBmpButton::SendMsg(UIWindow* sender, int message, std::intptr_t argume
 }
 
 #include "UI/Text/TextWrapping.h"
-#include "Utility/Timestamp.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/CLoginMode.h"
 
 // OFFSET: 0x0088EBC0
 // FUNCTION: fn_11385
 void UISlotBmpButton::Paint() {
-  this->ClearSurface(0xFFFF00FF);
+  this->ClearSurface(TEXT_BUTTON_SURFACE_CLEAR);
   this->UIBitmapButton::Paint();
 
   if (this->m_disabled == 0) {
@@ -3616,7 +3368,10 @@ void UISlotBmpButton::Paint() {
       }
     } else if (this->m_displayMode == 1 && this->m_selected == 1) {
       CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(
-        fmt::format("유저인터페이스\\select_character_ver3\\img_{}_select{}.bmp", this->m_inRange ? "buyslot" : "slot", this->m_animationTick / this->m_frameInterval).c_str()
+        fmt::format(
+          "유저인터페이스\\select_character_ver3\\img_{}_select{}.bmp", this->m_inRange ? "buyslot" : "slot", this->m_animationTick / this->m_frameInterval
+        )
+          .c_str()
       )));
       if (bitmap) {
         this->DrawBitmap(0, 0, bitmap, false);
@@ -3625,7 +3380,10 @@ void UISlotBmpButton::Paint() {
   }
 
   if (this->m_index == 0 && g_session.characterSlotState == 0) {
-    this->DrawBitmap(this->geometry.width / 2 - 46, 26, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\select_character_ver3\\balloon.bmp"))), false);
+    this->DrawBitmap(
+      this->geometry.width / 2 - 46, 26, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\select_character_ver3\\balloon.bmp"))),
+      false
+    );
 
     std::vector<std::string> lines;
     WrapPlainText(LookupMessage(MSI_CREATE_CHARACTER), lines, 20);
@@ -3673,3 +3431,1773 @@ void UISlotBmpButton::Paint() {
   }
 }
 
+
+// OFFSET: 0x00885920
+// FUNCTION: fn_11319
+void UIComboBoxDefWnd::OnCreate(int, int) {
+  const std::string path = "유저인터페이스\\basic_interface\\";
+
+  this->button = new UIBitmapButton();
+  this->button->SetBitmap((path + "txtbox_btn_a" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  this->button->SetBitmap((path + "txtbox_btn_b" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  this->button->SetBitmap((path + "txtbox_btn_c" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+
+  this->button->SetSize(this->button->BitmapWidth(), this->button->BitmapHeight());
+  this->button->Move((this->geometry.width - this->button->BitmapWidth()), 0);
+  this->button->SetId(ID_OPEN_MEMBER_POS_COMBO);
+  this->AddChild(this->button);
+
+  this->list = new UIComboBoxEx();
+  this->list->SetSize(this->geometry.width, this->dropdownHeight);
+  this->list->Move(0, this->button->BitmapHeight());
+  this->AddChild(this->list);
+
+  {
+    char text[12] = {};
+    std::sprintf(text, "(NO SELECT)");
+    this->label = new UIStaticText();
+    this->label->SetSize((this->geometry.width - this->button->BitmapWidth()), this->button->BitmapHeight());
+    this->label->SetText(text, 0);
+  }
+  this->label->Move(2, 3);
+  this->label->shadow = 1;
+  this->AddChild(this->label);
+}
+
+// OFFSET: 0x00878DF0
+// FUNCTION: fn_11213
+void UIComboBox_BmpWnd::Create(int width, int height, const char* path, const char* name) {
+  UIWindow::Resize(width, height);
+  this->name = name;
+  const std::string base(path);
+
+  this->button = new UIBitmapButton();
+  this->button->SetBitmap((base + "_out.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  this->button->SetBitmap((base + "_over.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  this->button->SetBitmap((base + "_press.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+  this->button->SetSize(this->button->BitmapWidth(), this->button->BitmapHeight());
+  this->button->Move((this->geometry.width - this->button->BitmapWidth()), 0);
+  this->button->SetId(ID_OPEN_MEMBER_POS_COMBO);
+  this->AddChild(this->button);
+
+  this->list = new UIComboBoxEx();
+  this->list->SetSize(this->geometry.width, this->dropdownHeight);
+  this->list->Move(0, this->button->BitmapHeight());
+  this->AddChild(this->list);
+
+  {
+    char text[12] = {};
+    std::sprintf(text, "(NO SELECT)");
+    this->label = new UIStaticText();
+    this->label->SetSize((this->geometry.width - this->button->BitmapWidth()), this->button->BitmapHeight());
+    this->label->SetText(text, 0);
+  }
+  this->label->Move(2, 3);
+  this->label->shadow = 1;
+  this->AddChild(this->label);
+}
+
+// OFFSET: 0x00885250
+// FUNCTION: fn_11318
+void UIComboBoxDef2Wnd::OnCreate(int width, int) {
+  std::string path = "유저인터페이스\\UIadventurerAgency\\";
+  if (this->skin == 1) {
+    path = "유저인터페이스\\login_interface\\";
+  }
+
+  this->button = new UIBitmapButton();
+  this->button->SetBitmap((path + "btn_dropdown_out" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  this->button->SetBitmap((path + "btn_dropdown_over" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  this->button->SetBitmap((path + "btn_dropdown_press" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+
+  this->button->SetSize(this->button->BitmapWidth(), this->button->BitmapHeight());
+  this->button->Move((this->geometry.width - this->button->BitmapWidth()), 0);
+  this->button->SetId(ID_OPEN_MEMBER_POS_COMBO);
+  this->AddChild(this->button);
+
+  auto* list = new UIComboBoxEx2();
+  this->list = list;
+  list->alignment = this->alignment;
+  this->list->SetSize(width, (this->dropdownHeight + 2));
+  this->list->Move(0, this->button->BitmapHeight());
+  this->AddChild(this->list);
+
+  this->label = new UIStaticText();
+  this->label->SetSize((this->geometry.width - this->button->BitmapWidth()), (this->button->BitmapHeight() - 6));
+  this->label->SetText("", 0);
+
+  if (this->alignment == 0) {
+    this->label->Move(2, (this->textOffset + 3));
+  } else if (this->alignment == 1) {
+    this->label->Move(
+      static_cast<int>(
+        static_cast<float>(this->geometry.width) * 0.5f - static_cast<float>(this->TextWidth(this->label->GetText().c_str(), 0, 0, 12, 0, 0)) * 0.5f
+      ),
+      (this->textOffset + 3)
+    );
+  }
+
+  this->label->shadow = 1;
+  this->AddChild(this->label);
+}
+
+// OFFSET: 0x00886C30
+// FUNCTION: fn_11329
+void UINewComboBoxCtrl::OnCreate(int, int) {
+  const std::string base = "유저인터페이스\\basic_interface\\txtbox_btn_";
+  this->button = new UIBitmapButton();
+  this->button->SetBitmap((base + "a.bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  this->button->SetBitmap((base + "b.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  this->button->SetBitmap((base + "c.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+  this->button->SetSize(this->button->BitmapWidth(), this->button->BitmapHeight());
+  this->button->Move((this->geometry.width - this->button->BitmapWidth()), 0);
+  this->button->SetId(ID_OPEN_MEMBER_POS_COMBO);
+  this->AddChild(this->button);
+
+  this->label = new UIStaticText();
+  this->label->SetSize((this->geometry.width - this->button->BitmapWidth()), this->button->BitmapHeight());
+  this->label->SetText("(No Select)", 0);
+  this->label->Move(2, 3);
+  this->label->shadow = 1;
+  this->AddChild(this->label);
+}
+
+// OFFSET: 0x00875860
+// FUNCTION: fn_11200
+void UIComboBoxID::AddLine(const char* text, int id, int data) {
+  const int index = static_cast<int>(this->lines.size());
+  this->lines.insert({index, std::make_pair(id, text)});
+  const int width = this->TextWidth(text, 0, 0, 12, 0, 0);
+  this->contentWidth = std::max(this->contentWidth, width);
+  this->Refresh();
+
+  if (data != 0) {
+    this->lineData.insert({index, data});
+  }
+}
+
+// OFFSET: 0x00875DD0
+// FUNCTION: fn_11203
+void UIListBoxID::AddLine(const char* text, int id) {
+  this->lines.insert({static_cast<int>(this->lines.size()), std::make_pair(id, text)});
+  const int width = this->TextWidth(text, 0, 0, 12, 0, 0);
+  this->contentWidth = std::max(this->contentWidth, width);
+  this->Refresh();
+}
+
+// OFFSET: 0x0082F720
+// FUNCTION: fn_52121
+void UISwapEquipmentWnd::GetLayerOrder(int* order) {
+  for (int index = 0; index < 8; ++index) {
+    order[index] = index;
+  }
+
+  std::map<int, int> layers;
+  for (int layer = 4; layer <= 6; ++layer) {
+    int view = 0;
+    int type = 0;
+    switch (layer) {
+    case 4:
+      view = this->midAccessory;
+      type = 4;
+      break;
+    case 5:
+      view = this->topAccessory;
+      type = 3;
+      break;
+    case 6:
+      view = this->bottomAccessory;
+      type = 2;
+      break;
+    }
+
+    int priority = -1;
+    g_session.m_hotkeyScript->Call("GetLayerPriority", "ddd>d", 0, type, view, &priority);
+    const std::pair<int, int> entry(priority, layer);
+    layers.insert(entry);
+  }
+
+  int index = 4;
+  for (std::map<int, int>::iterator layer = layers.begin(); layer != layers.end(); ++layer, ++index) {
+    order[index] = layer->second;
+  }
+}
+
+extern "C" {
+}
+#include "Contents/Messenger/EquipmentProperties.h"
+
+// GLOBAL: gl_24770
+const COLORREF g_equipmentClearColor = RGB(255, 0, 0);
+
+
+// OFFSET: 0x0068A340
+// FUNCTION: fn_05603
+EquipmentPropertyStore::EquipmentPropertyStore() = default;
+
+// OFFSET: 0x0068B490
+// FUNCTION: fn_05610
+EquipmentProperties::CEquipmentProperties::~CEquipmentProperties() {
+}
+
+
+// OFFSET: 0x00689F30
+// FUNCTION: fn_47494
+EquipmentProperties::CEquipment::CEquipment(const int& id) : m_id(id), m_info(nullptr), m_pretend(false) {
+}
+
+// OFFSET: 0x00689FA0
+// FUNCTION: fn_49010
+EquipmentProperties::CEquipmentAttachable::CEquipmentAttachable(const int& id, const int& index, CEquipment* owner)
+    : CEquipment(id), m_slotIndex(index), m_owner(owner) {
+}
+
+// OFFSET: 0x0068A0C0
+// FUNCTION: fn_05600
+EquipmentProperties::CEquipmentCombiitem::CEquipmentCombiitem(const int& id) : CEquipment(id) {
+}
+
+// OFFSET: 0x0068B250
+// FUNCTION: fn_52737
+EquipmentProperties::CEquipmentAttachable::~CEquipmentAttachable() {
+}
+
+// OFFSET: 0x0068B2C0
+// FUNCTION: fn_51228
+EquipmentProperties::CEquipmentCombiitem::~CEquipmentCombiitem() {
+}
+
+// OFFSET: 0x0068A140
+// FUNCTION: fn_05601
+EquipmentProperties::CEquipmentExpansion::CEquipmentExpansion(const int& id, const int& kind) : CEquipment(id), m_kind(kind) {
+  this->m_pretend = true;
+}
+
+// OFFSET: 0x0068B330
+// FUNCTION: fn_51227
+EquipmentProperties::CEquipmentExpansion::~CEquipmentExpansion() {
+}
+
+// OFFSET: 0x0068B1F0
+// FUNCTION: fn_47495
+// OFFSET: 0x0068B6C0
+// FUNCTION: fn_05612
+EquipmentProperties::CEquipment::~CEquipment() {
+  this->m_properties.Clear();
+}
+
+// OFFSET: 0x0068CE10
+// FUNCTION: fn_05638
+void EquipmentProperties::CEquipment::Clear() {
+  this->m_properties.Clear();
+}
+
+// OFFSET: 0x0068C020
+// FUNCTION: fn_05624
+int EquipmentProperties::CEquipment::GetValue(const int& key) {
+  if (this->m_info == nullptr) {
+    return -1;
+  }
+
+  const auto found = this->m_info->values.find(key);
+  return this->m_info->values.end() != found ? found->second : 0;
+}
+
+// OFFSET: 0x0068C0F0
+// FUNCTION: fn_05628
+int& EquipmentProperties::CEquipment::GetId() {
+  return this->m_id;
+}
+
+// OFFSET: 0x0068C140
+// FUNCTION: fn_05633
+EquipmentPropertyStore& EquipmentProperties::CEquipment::GetProperties() {
+  return this->m_properties;
+}
+
+// GLOBAL: gl_30461
+const int g_armorRefiningDefense[21] = {0, 1, 2, 3, 4, 6, 8, 10, 12, 15, 18, 21, 24, 28, 32, 36, 40, 45, 50, 55, 60};
+
+// OFFSET: 0x0068C150
+// FUNCTION: fn_52082
+int GetArmorRefiningDefense(int level) {
+  if (level >= 1 && level <= 20) {
+    return g_armorRefiningDefense[level];
+  }
+
+  return 0;
+}
+
+// OFFSET: 0x0068C100
+// FUNCTION: fn_05629
+int EquipmentProperties::CEquipmentAttachable::GetType() {
+  if (this->m_owner == nullptr) {
+    return 0;
+  }
+  return this->m_owner->GetType();
+}
+
+// OFFSET: 0x0068C110
+// FUNCTION: fn_05630
+int EquipmentProperties::CEquipmentCombiitem::GetType() {
+  return 0;
+}
+
+// OFFSET: 0x0068C120
+// FUNCTION: fn_05631
+int EquipmentProperties::CEquipmentExpansion::GetType() {
+  return 0;
+}
+
+// OFFSET: 0x0068C130
+// FUNCTION: fn_05632
+int EquipmentProperties::CEquipmentWearable::GetType() {
+  return this->m_type;
+}
+
+// OFFSET: 0x0068C010
+// FUNCTION: fn_05623
+std::vector<EquipmentProperties::CEquipmentAttachable>& EquipmentProperties::CEquipmentWearable::GetAttachables() {
+  return this->m_attachables;
+}
+
+// OFFSET: 0x0068C080
+// FUNCTION: fn_05625
+EquipmentProperties::CEquipment* EquipmentProperties::CEquipmentAttachable::GetOwner() {
+  return this->m_owner;
+}
+
+// OFFSET: 0x0068C0E0
+// FUNCTION: fn_05627
+bool EquipmentProperties::CEquipmentWearable::IsActive() {
+  return this->m_active;
+}
+
+// OFFSET: 0x0068C090
+// FUNCTION: fn_05626
+std::string_view EquipmentProperties::CEquipmentExpansion::GetSuffix() {
+  switch (this->m_kind) {
+  case EQUIP_EXPANSION_PET:
+    return "(P)";
+  case EQUIP_EXPANSION_RUNE:
+    return "(R)";
+  default:
+    return "";
+  }
+}
+
+// OFFSET: 0x0068CEF0
+// FUNCTION: fn_05642
+bool EquipmentProperties::CEquipment::IsPretend() {
+  if (this->m_pretend == true) {
+    this->Load(false);
+  }
+  return this->m_pretend;
+}
+
+
+// OFFSET: 0x0068BDB0
+// FUNCTION: fn_05621
+bool EquipmentProperties::CEquipmentWearable::UpdateActive() {
+  SessionShop* shop = g_session.FindShop(g_session.FindShopId(""));
+  if (shop == nullptr) {
+    return this->SetActive(true);
+  }
+
+  if (shop->items.size() < 1) {
+    return this->SetActive(true);
+  }
+
+  return this->SetActive(shop->items[0].end() != shop->items[0].find(this->m_id));
+}
+
+// OFFSET: 0x0068D250
+// FUNCTION: fn_52146
+bool EquipmentProperties::CEquipmentWearable::SetActive(bool active) {
+  const bool changed = this->m_active != active;
+  this->m_active = active;
+  return changed;
+}
+
+// OFFSET: 0x0068BEA0
+// FUNCTION: fn_05622
+void EquipmentProperties::CEquipment::CallOnStartEquip(lua_State* state) {
+  lua_getfield(state, -1, "OnStartEquip");
+  if (lua_type(state, -1) == LUA_TFUNCTION) {
+    if (lua_pcall(state, 0, 0, 0) != 0) {
+      std::string message = lua_tolstring(state, -1, nullptr);
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message.c_str()), 0xFF, 0, 0, 0);
+      lua_settop(state, -2);
+    }
+  } else {
+    lua_settop(state, -2);
+  }
+}
+
+// OFFSET: 0x0068C170
+// FUNCTION: fn_05634
+void EquipmentProperties::CEquipmentAttachable::Load(bool force) {
+  CLuaInstance* script = &CEquipmentPropertiesMgr::GetInstance()->GetScript();
+  if (script == nullptr) {
+    return;
+  }
+  lua_State* state = script->GetState();
+  if (state == nullptr) {
+    return;
+  }
+
+  this->CEquipment::Clear();
+  CEquipmentPropertiesMgr::GetInstance()->SetCurrentEquipment(this);
+  lua_getfield(state, LUA_GLOBALSINDEX, "Item");
+  if (lua_type(state, -1) == LUA_TTABLE) {
+    lua_pushinteger(state, this->m_id);
+    lua_gettable(state, 1);
+    if (lua_type(state, -1) == LUA_TTABLE) {
+      this->CallOnStartEquip(state);
+      lua_getfield(state, -1, "OnStartPretendEquip");
+      this->m_owner->AddPretend(lua_type(state, -1) == LUA_TBOOLEAN);
+      lua_settop(state, -2);
+    }
+    lua_settop(state, -2);
+  }
+  lua_settop(state, -2);
+}
+
+// OFFSET: 0x0068C2B0
+// FUNCTION: fn_05635
+void EquipmentProperties::CEquipmentCombiitem::Load(bool force) {
+  CLuaInstance* script = &CEquipmentPropertiesMgr::GetInstance()->GetScript();
+  if (script == nullptr) {
+    return;
+  }
+  lua_State* state = script->GetState();
+  if (state == nullptr) {
+    return;
+  }
+
+  this->CEquipment::Clear();
+  CEquipmentPropertiesMgr::GetInstance()->SetCurrentEquipment(this);
+  lua_getfield(state, LUA_GLOBALSINDEX, "Combiitem");
+  if (lua_type(state, -1) == LUA_TTABLE) {
+    lua_pushinteger(state, this->m_id);
+    lua_gettable(state, 1);
+    if (lua_type(state, -1) == LUA_TTABLE) {
+      this->CallOnStartEquip(state);
+      lua_getfield(state, -1, "OnStartPretendEquip");
+      this->m_pretend = lua_type(state, -1) == LUA_TBOOLEAN;
+      lua_settop(state, -2);
+    }
+    lua_settop(state, -2);
+  }
+  lua_settop(state, -2);
+
+  this->m_properties.RemoveDuplicateNames();
+  if (force == true) {
+    this->NotifyProperties(g_equipmentApplyColor, false, "(C)");
+  }
+}
+
+// OFFSET: 0x0068C420
+// FUNCTION: fn_05636
+void EquipmentProperties::CEquipmentExpansion::Load(bool force) {
+  CLuaInstance* script = &CEquipmentPropertiesMgr::GetInstance()->GetScript();
+  if (script == nullptr) {
+    return;
+  }
+  lua_State* state = script->GetState();
+  if (state == nullptr) {
+    return;
+  }
+
+  this->CEquipment::Clear();
+  CEquipmentPropertiesMgr::GetInstance()->SetCurrentEquipment(this);
+  lua_getfield(state, LUA_GLOBALSINDEX, "Item");
+  if (lua_type(state, -1) == LUA_TTABLE) {
+    lua_pushinteger(state, this->m_id);
+    lua_gettable(state, 1);
+    if (lua_type(state, -1) == LUA_TTABLE) {
+      this->CallOnStartEquip(state);
+    }
+    lua_settop(state, -2);
+  }
+  lua_settop(state, -2);
+
+  this->m_properties.RemoveDuplicateNames();
+  if (force == true) {
+    this->NotifyProperties(g_equipmentApplyColor, false, this->GetSuffix());
+  }
+}
+
+
+// OFFSET: 0x0068CE20
+// FUNCTION: fn_05639
+void EquipmentProperties::CEquipmentCombiitem::Clear() {
+  this->NotifyProperties(g_equipmentClearColor, true, "(C)");
+  this->CEquipment::Clear();
+}
+
+// OFFSET: 0x0068CE50
+// FUNCTION: fn_05640
+void EquipmentProperties::CEquipmentExpansion::Clear() {
+  this->NotifyProperties(g_equipmentClearColor, true, this->GetSuffix());
+  this->CEquipment::Clear();
+}
+
+// OFFSET: 0x0068CEA0
+// FUNCTION: fn_05641
+void EquipmentProperties::CEquipmentWearable::Clear() {
+  if (this->m_active == true) {
+    this->NotifyProperties(g_equipmentClearColor, true, "");
+  }
+  for (CEquipmentAttachable& attachable : this->m_attachables) {
+    attachable.Clear();
+  }
+  this->CEquipment::Clear();
+}
+
+// OFFSET: 0x0068CF10
+// FUNCTION: fn_05643
+void EquipmentProperties::CEquipment::NotifyProperties(const COLORREF& color, bool negative, std::string_view suffix) {
+  for (const auto& group : std::as_const(this->m_properties.GetProperties())) {
+    for (const auto& entry : group.second) {
+      std::vector<std::string> lines = Split(entry.second->Describe(true, negative), "\n");
+      for (std::string& line : lines) {
+        ReplaceAll(line, "#", " ");
+        RemoveAll(line, "{~}");
+        if (line.size() > 0) {
+          g_windowMgr.SendNotice(
+            UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(fmt::format("{0}{1}", suffix, line).c_str()), color,
+            CHAT_MESSAGE_EQUIPMENT_PROPERTIES, 0, 0
+          );
+        }
+      }
+    }
+  }
+}
+
+// OFFSET: 0x0068D240
+// FUNCTION: fn_52207
+void EquipmentProperties::CEquipment::AddPretend(bool pretend) {
+  this->m_pretend |= pretend;
+}
+
+// OFFSET: 0x0068D270
+// FUNCTION: fn_52210
+void EquipmentProperties::CEquipment::SetInfo(CEquipmentInfo* info) {
+  this->m_info = info;
+}
+
+// OFFSET: 0x0068A420
+// FUNCTION: fn_05604
+EquipmentProperties::CEquipmentWearable::CEquipmentWearable(const ITEM_INFO* item) : CEquipment(), m_active(true) {
+  this->m_id = std::atoi(item->itemId.c_str());
+  this->m_type = item->wearLocation;
+  this->SetInfo(CEquipmentPropertiesMgr::GetInstance()->FindEquipmentInfo(this->m_id));
+  const EquipSlots slots = g_session.GetEquipSlots(this->m_type);
+  this->inventoryIndex = std::get<0>(slots);
+
+  for (int index = 0; index < 4; ++index) {
+    const int card = item->cards[index];
+    if (card != 0) {
+      const CEquipmentAttachable attachable(card, index, this);
+      this->m_attachables.push_back(attachable);
+    }
+  }
+
+  enum RandomOptionId : int {
+    ATTR_TOLERACE_NOTHING = 25,
+    ATTR_TOLERACE_ALLBUTNOTHING = 35,
+  };
+
+  for (int index = 0; index < 5; ++index) {
+    const ItemOptionRecord& option = item->options[index];
+    const RandomOptionId optionId = static_cast<RandomOptionId>(option.id);
+    EquipmentPropertyDefinition* definition = CEquipmentPropertiesMgr::GetInstance()->FindRandomOptionDefinition(optionId);
+    if (definition == nullptr || definition->functions.front().compare("SetWeaponAttr") == 0) {
+      continue;
+    }
+
+    int multiplier = 1;
+    const auto found = definition->formatOptions.find(2);
+    if (definition->formatOptions.end() != found) {
+      multiplier = found->second;
+    }
+    if (definition->IsTwoDimensional() == true) {
+      CEquipmentProperties2Dim* property = new CEquipmentProperties2Dim(definition);
+      property->SetValue(option.parameter, option.value * multiplier, -1);
+      this->m_children.push_back(property);
+    } else if (definition->mode == EQUIP_PROPERTY_ONE) {
+      this->m_children.push_back(new CEquipmentProperties(definition));
+    } else {
+      CEquipmentProperties1Dim* property = new CEquipmentProperties1Dim(definition);
+      property->SetValue(option.value * multiplier, -1);
+      this->m_children.push_back(property);
+      if (optionId == ATTR_TOLERACE_ALLBUTNOTHING) {
+        definition = CEquipmentPropertiesMgr::GetInstance()->FindRandomOptionDefinition(ATTR_TOLERACE_NOTHING);
+        if (definition != nullptr) {
+          CEquipmentProperties1Dim* additional = new CEquipmentProperties1Dim(definition);
+          additional->SetValue(-option.value, -1);
+          this->m_children.push_back(additional);
+        }
+      }
+    }
+  }
+}
+
+// OFFSET: 0x00DD85B0
+// FUNCTION: fn_23309
+void CSession::ResetEquipment() {
+  for (int index = 0; index < 10; ++index) {
+    this->equippedItems[index].Reset();
+  }
+  this->RequestBasicInfoRefresh();
+  EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->Clear();
+  g_windowMgr.InvalidateFrames();
+}
+
+#include "Security/SecondPwdRandom.h"
+#include "UI/Login/UIPasswordWnd.h"
+#include "UI/Acceptance/UIJoinPartyAcceptWnd.h"
+#include "UI/Skill/UIGraffiStrboxWnd.h"
+#include "UI/Text/UIStaticText.h"
+
+// OFFSET: 0x0086D530
+// FUNCTION: fn_11047
+UIItemStoreComboBox::UIItemStoreComboBox()
+    : UIComboBoxEx(), pink(false) {
+}
+
+// OFFSET: 0x00886200
+// FUNCTION: fn_11325
+void UIItemStoreComboBoxWnd::OnCreate(int, int) {
+  std::string path = "유저인터페이스\\basic_interface\\";
+  const char* pressed = this->pink != 1 ? "combo_btn_b" : "combo_btn_pink_b";
+  const char* disabled = this->pink != 1 ? "combo_btn_c" : "combo_btn_pink_c";
+
+  this->button = new UIBitmapButton();
+  this->button->SetBitmap((path + "combo_btn_a" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+  this->button->SetBitmap((path + pressed + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+  this->button->SetBitmap((path + disabled + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+  this->button->SetSize(this->button->BitmapWidth(), this->button->BitmapHeight());
+  this->button->Move(this->geometry.width - this->button->BitmapWidth(), this->geometry.height - this->button->BitmapHeight());
+  this->button->SetId(ID_OPEN_MEMBER_POS_COMBO);
+  this->AddChild(this->button);
+
+  UIItemStoreComboBox* items = new UIItemStoreComboBox();
+  this->list = items;
+  items->pink = this->pink != 0;
+  this->list->SetSize(62, 45);
+  this->list->Move(0, 0);
+  this->list->Show(WINDOW_HIDDEN);
+  this->AddChild(this->list);
+
+  {
+    char text[12] = {};
+    std::sprintf(text, "(NO SELECT)");
+    this->label = new UIStaticText();
+    this->label->SetSize(this->geometry.width - this->button->BitmapWidth(), this->button->BitmapHeight());
+    this->label->SetText(text, 0);
+    this->label->Move(2, 3);
+    this->label->shadow = 1;
+    this->AddChild(this->label);
+  }
+}
+
+// OFFSET: 0x0086D590
+// FUNCTION: fn_11048
+UIItemStoreComboBoxWnd::UIItemStoreComboBoxWnd() : UIComboBoxDefWnd(), pink(0) {
+}
+
+// OFFSET: 0x00870C40
+// FUNCTION: fn_51267
+UIItemStoreComboBox::~UIItemStoreComboBox() = default;
+
+// OFFSET: 0x008E1210
+// FUNCTION: fn_12174
+void UIGraffiStrboxWnd::OnCreate(int, int) {
+  this->edit = new UIEditCtrl();
+  this->edit->SetSize(240, 16);
+  this->edit->Move(22, 50);
+  this->edit->maximum = 20;
+  this->edit->Background(242, 242, 242);
+  this->AddChild(this->edit);
+  g_windowMgr.SetFocus(this->edit);
+
+  const std::string prefix("유저인터페이스\\");
+  const char* names[2][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}};
+  int ids[2] = {ID_OK, ID_CANCEL};
+  int positions[2][2] = {{189, 96}, {234, 96}};
+
+  for (int index = 0; index < 2; ++index) {
+    UIBitmapButton* button = new UIBitmapButton();
+    button->SetBitmap((prefix + names[index][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[index][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[index][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+    button->SetSize(button->BitmapWidth(), button->BitmapHeight());
+    button->Move(positions[index][0], positions[index][1]);
+    button->SetId(ids[index]);
+    this->AddChild(button);
+  }
+
+  this->m_message0 = ID_OK;
+}
+
+// OFFSET: 0x008E0380
+// FUNCTION: fn_12172
+void UIExchangeAcceptWnd::OnCreate(int width, int height) {
+  const std::string prefix("유저인터페이스\\");
+  const char* names[2][3] = {{"btn_ok", "btn_ok_a", "btn_ok_b"}, {"btn_cancel", "btn_cancel_a", "btn_cancel_b"}};
+  int ids[2] = {ID_OK, ID_CANCEL};
+  int positions[2][2] = {{189, 96}, {234, 96}};
+
+  for (int i = 0; i < 2; ++i) {
+    auto* button = new UIBitmapButton();
+    button->SetBitmap((prefix + names[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    button->SetBitmap((prefix + names[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    button->SetBitmap((prefix + names[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+    button->SetSize(button->BitmapWidth(), button->BitmapHeight());
+    button->Move(positions[i][0], positions[i][1]);
+    button->SetId(ids[i]);
+    this->AddChild(button);
+  }
+
+  this->m_message0 = ID_OK;
+  this->viewer = new UITextViewer();
+  this->viewer->Configure(10, 22, width - 20, height - 55, 0);
+  unsigned red, green, blue;
+  g_skinInfo.PaletteChannels(2, 2, red, green, blue);
+  const COLORREF rgb = RGB(red, green, blue);
+  this->viewer->SetBackgroundColor(rgb | 0xFF000000u);
+  this->AddChild(this->viewer);
+  this->viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>("deal"), 38, 0, 0);
+}
+
+// OFFSET: 0x0090C9C0
+// FUNCTION: fn_12453
+void UISecondPasswordInputWnd::CreateKeypad(unsigned int seed) {
+  this->activeInputY = 91;
+  this->currentPasswordY = 91;
+  this->newPasswordY = 130;
+  this->confirmPasswordY = 168;
+  for (int i = 0; i < 10; ++i) {
+    this->m_digits[i] = static_cast<unsigned char>(i);
+  }
+
+  std::shuffle(this->m_digits, this->m_digits + 10, CSecondPwdRandom(seed));
+
+  const char* const commandNames[5][5] = {
+    {"btn_big_ok", "btn_big_ok_a", "btn_big_ok_b", "btn_big_ok_b", nullptr},
+    {"btn_big_change", "btn_big_change_a", "btn_big_change_b", "btn_big_change_c", nullptr},
+    {"btn_big_unused", "btn_big_unused_a", "btn_big_unused_b", "btn_big_unused_c", nullptr},
+    {"btn_big_next", "btn_big_next_a", "btn_big_next_b", "btn_big_next_b", nullptr},
+    {"btn_big_cancel", "btn_big_cancel_a", "btn_big_cancel_b", "btn_big_cancel_b", nullptr},
+  };
+  std::string prefix = "유저인터페이스\\";
+  {
+    const int commandIds[5] = {ID_OK, ID_CHANGE_STORE_PASSWORD, ID_SECOND_PASSWORD_NOT_USED, ID_NEXT, ID_CANCEL};
+    const int commandPositions[5][2] = {{414, 192}, {414, 220}, {414, 248}, {414, 192}, {414, 276}};
+
+    for (int i = 0; i < 5; ++i) {
+      this->actionButtons[i] = new UIBitmapButton();
+      this->actionButtons[i]->SetBitmap((prefix + commandNames[i][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      this->actionButtons[i]->SetBitmap((prefix + commandNames[i][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      this->actionButtons[i]->SetBitmap((prefix + commandNames[i][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+      this->actionButtons[i]->SetBitmap((prefix + commandNames[i][3] + ".bmp").c_str(), BUTTON_STATE_DISABLED, 0);
+      this->actionButtons[i]->SetSize(this->actionButtons[i]->BitmapWidth(), this->actionButtons[i]->BitmapHeight());
+      this->actionButtons[i]->Move(commandPositions[i][0], commandPositions[i][1]);
+      this->actionButtons[i]->SetId(commandIds[i]);
+      this->AddChild(this->actionButtons[i]);
+    }
+  }
+
+  prefix = "유저인터페이스\\basic_interface\\";
+  {
+    const int keyIds[11] = {ID_STORE_PASSWORD_NUM0, ID_STORE_PASSWORD_NUM1, ID_STORE_PASSWORD_NUM2,     ID_STORE_PASSWORD_NUM3,
+                            ID_STORE_PASSWORD_NUM4, ID_STORE_PASSWORD_NUM5, ID_STORE_PASSWORD_NUM6,     ID_STORE_PASSWORD_NUM7,
+                            ID_STORE_PASSWORD_NUM8, ID_STORE_PASSWORD_NUM9, ID_STORE_PASSWORD_NUM_RESET};
+    const char* const keyNames[11][3] = {
+      {"0-a", "0-b", "0-c"}, {"1-a", "1-b", "1-c"}, {"2-a", "2-b", "2-c"}, {"3-a", "3-b", "3-c"},
+      {"4-a", "4-b", "4-c"}, {"5-a", "5-b", "5-c"}, {"6-a", "6-b", "6-c"}, {"7-a", "7-b", "7-c"},
+      {"8-a", "8-b", "8-c"}, {"9-a", "9-b", "9-c"}, {"reset-a", "reset-b", "reset-c"},
+    };
+    const int keyPositions[11][2] = {
+      {219, 78}, {279, 78}, {339, 78}, {219, 138}, {279, 138}, {339, 138}, {219, 198}, {279, 198}, {339, 198}, {219, 258}, {279, 258},
+    };
+
+    for (int i = 0; i < 10; ++i) {
+      const int digit = this->m_digits[i];
+      this->keypadButtons[i] = new UIBitmapButton();
+      this->keypadButtons[i]->SetBitmap((prefix + keyNames[digit][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+      this->keypadButtons[i]->SetBitmap((prefix + keyNames[digit][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+      this->keypadButtons[i]->SetBitmap((prefix + keyNames[digit][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+      this->keypadButtons[i]->SetSize(this->keypadButtons[i]->BitmapWidth(), this->keypadButtons[i]->BitmapHeight());
+      this->keypadButtons[i]->Move(keyPositions[i][0], keyPositions[i][1]);
+      this->keypadButtons[i]->SetId(keyIds[digit]);
+      this->AddChild(this->keypadButtons[i]);
+    }
+
+    this->keypadButtons[10] = new UIBitmapButton();
+    this->keypadButtons[10]->SetBitmap((prefix + keyNames[10][0] + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->keypadButtons[10]->SetBitmap((prefix + keyNames[10][1] + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->keypadButtons[10]->SetBitmap((prefix + keyNames[10][2] + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
+    this->keypadButtons[10]->SetSize(this->keypadButtons[10]->BitmapWidth(), this->keypadButtons[10]->BitmapHeight());
+    this->keypadButtons[10]->Move(keyPositions[10][0], keyPositions[10][1]);
+    this->keypadButtons[10]->SetId(keyIds[10]);
+    this->AddChild(this->keypadButtons[10]);
+  }
+
+  this->actionButtons[0]->Enable(0);
+
+  switch (g_session.m_passwordWndMode) {
+  case PASSWORDWND_MODE_ASK:
+    this->actionButtons[0]->Enable(1);
+    this->actionButtons[3]->Enable(0);
+    break;
+  case PASSWORDWND_MODE_NOTSET:
+  case PASSWORDWND_MODE_NEW: {
+    UIButton* button = this->actionButtons[1];
+    button->SetDisabled(1);
+    button->Invalidate();
+    button = this->actionButtons[2];
+    button->SetDisabled(1);
+    button->Invalidate();
+    break;
+  }
+  }
+  this->actionButtons[2]->Enable(0);
+
+  this->instructionText = new UIStaticText();
+  this->instructionText->SetSize(300, 15);
+  this->instructionText->SetText(LookupMessage(MSI_SECOND_PASSWORD_INFO_1), 0);
+  this->instructionText->Move(200, 30);
+  this->AddChild(this->instructionText);
+
+  UIStaticText* notice = new UIStaticText();
+  notice->SetSize(320, 15);
+  notice->SetText(LookupMessage(MSI_SECOND_PASSWORD_INFO_2), 0);
+  notice->Move(200, 50);
+  this->AddChild(notice);
+}
+
+// OFFSET: 0x00868880
+// FUNCTION: fn_10965
+void UIStaticText::SetTextFitted(const char* value) {
+  this->tooltip = value;
+  this->tooltipEnabled = 0;
+
+  if (this->geometry.surface != nullptr) {
+    int width = this->TextWidth(value, 0, this->fontFamily, this->fontHeight, this->bold, 0);
+    this->TextWidth("...", 0, this->fontFamily, this->fontHeight, this->bold, 0);
+
+    if (this->geometry.width >= width) {
+      this->text = value;
+    } else {
+      this->tooltipEnabled = 1;
+      this->text = value;
+      std::string truncated = value;
+      while (this->geometry.width < width) {
+        if (truncated.size() <= 1) {
+          this->text = truncated + "...";
+          break;
+        }
+
+        if (truncated.size() >= 2) {
+          const std::size_t size = truncated.size();
+          if (truncated[size - 2] < 0 && truncated[size - 1] < 0) {
+            truncated.resize(size - 2);
+          } else {
+            truncated.resize(size - 1);
+          }
+        }
+
+        this->text = truncated + "...";
+        width = this->TextWidth(this->text.c_str(), 0, this->fontFamily, this->fontHeight, this->bold, 0);
+      }
+    }
+  } else {
+    this->text = value;
+  }
+
+  this->Invalidate();
+}
+
+// OFFSET: 0x00887440
+// FUNCTION: fn_11337
+void UIBarGraph2::Paint() {
+  constexpr float fullPercentage = 100.0f;
+  if (this->m_vertical != 0) {
+    this->ClearSurface(RGB(this->m_backgroundRed, this->m_backgroundGreen, this->m_backgroundBlue));
+    if (this->m_value != 0.0f) {
+      const int fillHeight = static_cast<int>(this->geometry.height * this->m_value / fullPercentage);
+      this->FillRegion(0, this->geometry.height - fillHeight, this->geometry.width, fillHeight,
+        RGB(this->m_fillRed, this->m_fillGreen, this->m_fillBlue));
+    }
+    return;
+  }
+
+  this->FillRegion(0, 0, this->geometry.width, this->geometry.height, 0x00FFFF00);
+  this->FillRegion(1, 1, this->geometry.width - 2, this->geometry.height - 2, RGB(this->m_backgroundRed, this->m_backgroundGreen, this->m_backgroundBlue));
+  if (0.0f != this->m_value) {
+    this->FillRegion(1, 1, static_cast<int>((this->geometry.width - 2) * this->m_value / fullPercentage), this->geometry.height - 2,
+      RGB(this->m_fillRed, this->m_fillGreen, this->m_fillBlue));
+  }
+
+  char text[12];
+  sprintf(text, "%3ld%%", static_cast<long>(this->m_value));
+  this->DrawTextAt((this->geometry.width >> 1) - 20, (this->geometry.height >> 1) - 7,
+    text, 0, 1, 16, 0xFFFF, 0, 0
+  );
+}
+
+// OFFSET: 0x00887600
+// FUNCTION: fn_11338
+void UIBarGraph4::Paint() {
+  if (!this->m_current || !this->m_maximum || *this->m_maximum < *this->m_current) {
+    return;
+  }
+
+  unsigned red, green, blue;
+  g_skinInfo.PaletteChannels(26, 2, red, green, blue);
+  this->ClearSurface(RGB(red, green, green));
+  g_skinInfo.PaletteChannels(30, 2, red, green, blue);
+  this->FillRegion(1, 1, this->geometry.width - 2, this->geometry.height - 2, RGB(red, green, blue));
+
+  if (*this->m_maximum == 0) {
+    return;
+  }
+
+  const float ratio = static_cast<float>(*this->m_current) / static_cast<float>(*this->m_maximum);
+  if (0.0f == ratio) {
+    return;
+  }
+
+  g_skinInfo.PaletteChannels(2, 6, red, green, blue);
+  if (!this->m_plainColor && ratio * 100.0f < 25.0f) {
+    red = 255;
+    green = 0;
+    blue = 0;
+  }
+  this->FillRegion(1, 1, static_cast<int>(static_cast<float>(this->geometry.width - 2) * ratio), this->geometry.height - 2, RGB(red, green, blue));
+}
+
+// OFFSET: 0x00887790
+// FUNCTION: fn_11339
+void UIBarGraph::Paint() {
+  auto* background = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\gze_bg.bmp")));
+  this->DrawBitmap(0, 0, background, false);
+  if (0.0f == this->m_value) {
+    return;
+  }
+
+  std::string color;
+  if (this->m_value < 25.0f) {
+    color = "red";
+  } else {
+    color = "blue";
+  }
+  const int fill = (this->geometry.width - 8) * static_cast<int>(this->m_value) / 100;
+
+  auto* left = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_left.bmp").c_str())));
+  this->DrawBitmap(0, 0, left, true);
+
+  auto* middle = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_mid.bmp").c_str())));
+  for (int x = 0; x < fill; ++x) {
+    this->DrawBitmap(x + 4, 0, middle, true);
+  }
+
+  auto* right = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_right.bmp").c_str())));
+  this->DrawBitmap(fill + 4, 0, right, true);
+}
+
+// OFFSET: 0x00887CB0
+// FUNCTION: fn_11340
+void UIBarGraphHomun::Paint() {
+  if (!this->m_current || !this->m_maximum) {
+    return;
+  }
+
+  const std::int64_t current = this->m_current();
+  const std::int64_t maximum = this->m_maximum();
+  if (maximum < current) {
+    return;
+  }
+
+  this->ClearSurface(0xFFFF00FF);
+  auto* backLeft = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\gze_bg_left.bmp")));
+  auto* backMiddle = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\gze_bg_mid.bmp")));
+  auto* backRight = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\gze_bg_right.bmp")));
+  if (backLeft && backMiddle && backRight) {
+    this->DrawBitmap(0, 0, backLeft, false);
+    for (std::int64_t x = 0; x < this->geometry.width - backLeft->image.width - backRight->image.width; ++x) {
+      this->DrawBitmap(static_cast<int>(x) + backLeft->image.width, 0, backMiddle, false);
+    }
+    this->DrawBitmap(this->geometry.width - backRight->image.width, 0, backRight, false);
+  }
+
+  if (0 == maximum) {
+    return;
+  }
+
+  const double ratio = static_cast<double>(current) / static_cast<double>(maximum);
+  if (0.0 == ratio) {
+    return;
+  }
+
+  std::string color = "blue";
+  if (ratio < 0.25) {
+    color = "red";
+  }
+  const int fill = static_cast<int>(static_cast<double>(this->geometry.width - 8) * ratio);
+
+  auto* left = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_left.bmp").c_str())));
+  this->DrawBitmap(0, 0, left, true);
+
+  auto* middle = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_mid.bmp").c_str())));
+  for (int x = 0; x < fill; ++x) {
+    this->DrawBitmap(x + 4, 0, middle, true);
+  }
+
+  auto* right = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_right.bmp").c_str())));
+  this->DrawBitmap(fill + 4, 0, right, true);
+
+  this->DrawCenteredText(0, -2, FormatOwnedString("%3I64d  /  %3I64d", current, maximum).c_str(), this->geometry.width, 1, 13, 0, 0);
+}
+
+// OFFSET: 0x008882C0
+// FUNCTION: fn_11341
+void UIBarGraphPlayer::Paint() {
+  if (!this->m_current || !this->m_maximum) {
+    return;
+  }
+
+  const std::int64_t current = this->m_current();
+  const std::int64_t maximum = this->m_maximum();
+  if (maximum < current) {
+    return;
+  }
+
+  CBitmapRes* background = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\gze_bg1.bmp")));
+  this->DrawBitmap(0, 0, background, false);
+  if (0 == maximum) {
+    return;
+  }
+
+  const double ratio = static_cast<double>(current) / static_cast<double>(maximum);
+  std::string color = "blue";
+  if (ratio < 0.25) {
+    color = "red";
+  }
+  const int fill = static_cast<int>(static_cast<double>(this->geometry.width - 8) * ratio);
+
+  auto* left = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_left.bmp").c_str())));
+  this->DrawBitmap(0, 0, left, true);
+
+  auto* middle = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_mid.bmp").c_str())));
+  for (int x = 0; x < fill; ++x) {
+    this->DrawBitmap(x + 4, 0, middle, true);
+  }
+
+  auto* right = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_right.bmp").c_str())));
+  this->DrawBitmap(fill + 4, 0, right, true);
+
+  this->DrawCenteredText(0, -2, FormatOwnedString("%3I64d  /  %3I64d", current, maximum).c_str(), this->geometry.width, 1, 13, 0, 0);
+}
+
+// OFFSET: 0x008887A0
+// FUNCTION: fn_11342
+void UIBarGraphPlayerAP::Paint() {
+  if (!this->m_current || !this->m_maximum) {
+    return;
+  }
+
+  const std::int64_t current = this->m_current();
+  const std::int64_t maximum = this->m_maximum();
+  if (maximum < current) {
+    return;
+  }
+
+  CBitmapRes* background = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\gze_bg1.bmp")));
+  this->DrawBitmap(0, 0, background, false);
+  if (maximum > 0) {
+    const double ratio = static_cast<double>(current) / static_cast<double>(maximum);
+    if (ratio > 0.0) {
+      std::string color = "blue";
+      if (1.0 == ratio) {
+        color = "red";
+      }
+
+      const int fill = static_cast<int>(static_cast<double>(this->geometry.width - 8) * ratio);
+
+      auto* left = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_left.bmp").c_str())));
+      this->DrawBitmap(0, 0, left, true);
+
+      auto* middle = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_mid.bmp").c_str())));
+      for (int x = 0; x < fill; ++x) {
+        this->DrawBitmap(x + 4, 0, middle, true);
+      }
+
+      auto* right = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(("유저인터페이스\\basic_interface\\gze" + color + "_right.bmp").c_str())));
+      this->DrawBitmap(fill + 4, 0, right, true);
+    }
+  }
+
+  this->DrawCenteredText(0, -2, FormatOwnedString("%3I64d  /  %3I64d", current, maximum).c_str(), this->geometry.width, 1, 13, 0, 0);
+}
+#include "Contents/Sprites/SpriteLayerOrder.h"
+#include "UI/Lists/UIComboBoxWnd.h"
+#include "Contents/Actors/Pc.h"
+#include "Contents/Jobs/JobId.h"
+#include "Resource/Sprites/ImfResource.h"
+#include "Resource/Sprites/SpriteResource.h"
+
+// OFFSET: 0x0086CC20
+// FUNCTION: fn_11035
+UIComboBoxDefWnd::UIComboBoxDefWnd()
+    : UIWindow(0), button(nullptr), list(nullptr), label(nullptr), borderless(0), expanded(0), red(255), green(255), blue(255), borderRed(0),
+      borderGreen(0), borderBlue(0), dropdownHeight(40) {
+}
+
+// OFFSET: 0x00870680
+// FUNCTION: fn_45656
+UIComboBoxDefWnd::~UIComboBoxDefWnd() = default;
+
+// OFFSET: 0x00870CE0
+// FUNCTION: fn_51355
+UIItemStoreComboBoxWnd::~UIItemStoreComboBoxWnd() = default;
+
+
+
+// OFFSET: 0x00889D60
+// FUNCTION: fn_11352
+void UIComboBoxDefWnd::Paint() {
+  if (this->borderless == 0) {
+    RECT rectangle = {0, 0, this->geometry.width, this->geometry.height};
+    this->FillSurface(RGB(this->borderRed, this->borderGreen, this->borderBlue), &rectangle);
+
+    const int borderInset = 1;
+    SetRect(&rectangle, borderInset, borderInset, this->geometry.width - borderInset, this->geometry.height - borderInset);
+    this->FillSurface(RGB(this->red, this->green, this->blue), &rectangle);
+  } else {
+    this->ClearSurface(RGB(this->red, this->green, this->blue));
+  }
+}
+
+// OFFSET: 0x00890B50
+// FUNCTION: fn_11434
+void UIComboBoxDefWnd::OnLBtnUp(int, int) {
+  this->SendMsg(nullptr, UM_COMMAND, ID_OPEN_MEMBER_POS_COMBO, 0, 0, 0);
+}
+
+// OFFSET: 0x0089F5C0
+// FUNCTION: fn_11623
+void UIComboBoxDefWnd::Clear() {
+  this->list->Clear();
+}
+
+// OFFSET: 0x008A15A0
+// FUNCTION: fn_11635
+std::string UIComboBoxDefWnd::GetSelectedText() {
+  return this->label->tooltip.c_str();
+}
+
+// OFFSET: 0x008A25F0
+// FUNCTION: fn_11641
+void UIComboBoxDefWnd::AddOption(std::string text, std::uint32_t color) {
+  this->list->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(text.c_str()), color, 0, 0);
+}
+
+// OFFSET: 0x008A2700
+// FUNCTION: fn_52391
+void UIString::SetColor(int red, int green, int blue) {
+  this->red = red;
+  this->green = green;
+  this->blue = blue;
+}
+
+// OFFSET: 0x008A2730
+// FUNCTION: fn_11642
+void UIComboBoxDefWnd::Select(int index) {
+  const auto lineText = [](UIListBoxEx* list, int index) { return list->lines[index].text.c_str(); };
+  this->list->SendMsg(nullptr, UM_SETCURITEM, index, 0, 0, 0);
+  this->label->SetText(lineText(this->list, index), 0);
+}
+
+// OFFSET: 0x008A28B0
+// FUNCTION: fn_11643
+void TrimTrailing(std::string& text, const char* characters) {
+  if (!text.empty()) {
+    const std::size_t end = text.find_last_not_of(characters) + 1;
+    if (end < text.size()) {
+      text.erase(end, text.size() - end);
+    }
+  }
+}
+
+// OFFSET: 0x00897E90
+// FUNCTION: fn_11544
+int UIComboBoxDefWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  const auto lineText = [](UIListBoxEx* list, int index) { return list->lines[index].text.c_str(); };
+  switch (message) {
+  case UM_COMMAND:
+    if (a == ID_OPEN_MEMBER_POS_COMBO) {
+      const bool expanded = this->expanded == 0;
+      this->expanded = expanded;
+      if (expanded) {
+        this->Resize(this->geometry.width, this->list->geometry.height + this->geometry.height);
+      } else {
+        this->Resize(this->geometry.width, this->geometry.height - this->list->geometry.height);
+      }
+      this->parent->Invalidate();
+      this->Invalidate();
+      this->list->Invalidate();
+      if (this->Root()) {
+        this->Root()->Invalidate();
+      }
+
+      if (this->parent) {
+        this->parent->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+      }
+    }
+
+    return 0;
+  case UM_COMBOBOX_SELECTED: {
+    const int value = a;
+    if (g_windowMgr.WindowPolicy(3, this->parent->geometry.id) == 0 ||
+        value < 0) {
+      return 0;
+    }
+
+    this->label->SetText(lineText(this->list, value), 0);
+    this->SendMsg(nullptr, UM_COMMAND, ID_OPEN_MEMBER_POS_COMBO, 0, 0, 0);
+    this->parent->SendMsg(this, UM_COMBOBOX_SELECTED, value, 0, 0, 0);
+    return 0;
+  }
+  case UM_CHANGEMSG: {
+    const int value = a;
+    if (value >= 0) {
+      this->label->SetText(lineText(this->list, value), 0);
+      this->Invalidate();
+    }
+
+    return 0;
+  }
+  default:
+    return this->UIWindow::SendMsg(sender, message, a, b, c, d);
+  }
+}
+
+// OFFSET: 0x00898940
+// FUNCTION: fn_11551
+int UIItemStoreComboBoxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  const auto lineText = [](UIListBoxEx* list, int index) { return list->lines[index].text.c_str(); };
+  switch (message) {
+  case UM_COMMAND:
+    if (a == ID_OPEN_MEMBER_POS_COMBO) {
+      this->expanded = this->expanded == 0;
+
+      if (this->expanded) {
+        this->list->Show(WINDOW_VISIBLE);
+        this->Resize(this->geometry.width, this->list->geometry.height + this->geometry.height);
+        this->Move(214, this->geometry.y - this->list->geometry.height);
+        this->button->Move(this->geometry.width - this->button->BitmapWidth(), this->geometry.height - this->button->BitmapHeight());
+        this->label->Move(2, this->list->geometry.height + 3);
+      } else {
+        this->list->Show(WINDOW_HIDDEN);
+        this->Resize(this->geometry.width, this->geometry.height - this->list->geometry.height);
+        this->Move(214, this->list->geometry.height + this->geometry.y);
+        this->button->Move(this->geometry.width - this->button->BitmapWidth(), 0);
+        this->label->Move(2, 3);
+      }
+
+      this->parent->Invalidate();
+      this->list->Invalidate();
+      this->Invalidate();
+    }
+
+    return 0;
+  case UM_COMBOBOX_SELECTED: {
+    const int value = a;
+    if (value < 0) {
+      return 0;
+    }
+
+    this->label->SetText(lineText(this->list, value), 0);
+    this->SendMsg(nullptr, UM_COMMAND, ID_OPEN_MEMBER_POS_COMBO, 0, 0, 0);
+    this->parent->SendMsg(this, UM_COMBOBOX_SELECTED, value, 0, 0, 0);
+    return 0;
+  }
+  default:
+    return this->UIWindow::SendMsg(sender, message, a, b, c, d);
+  }
+}
+
+// OFFSET: 0x0086CBA0
+// FUNCTION: fn_11034
+UIComboBoxDef2Wnd::UIComboBoxDef2Wnd()
+    : UIComboBoxDefWnd(), skin(0), alignment(0), textOffset(0), previousTextX(0) {
+}
+
+// OFFSET: 0x00870620
+// FUNCTION: fn_45655
+UIComboBoxDef2Wnd::~UIComboBoxDef2Wnd() = default;
+
+
+// OFFSET: 0x00889BB0
+// FUNCTION: fn_11351
+void UIComboBoxDef2Wnd::Paint() {
+  this->ClearSurface(0xFFFF00FF);
+
+  if (this->alignment != 1) {
+    return;
+  }
+
+  const int x = static_cast<int>(
+    static_cast<float>(this->geometry.width) * 0.5f - static_cast<float>(this->TextWidth(this->label->GetText().c_str(), 0, 0, 12, 0, 0)) * 0.5f
+  );
+
+  if (x != this->previousTextX) {
+    this->previousTextX = x;
+    this->label->Move(
+      static_cast<int>(
+        static_cast<float>(this->geometry.width) * 0.5f - static_cast<float>(this->TextWidth(this->label->GetText().c_str(), 0, 0, 12, 0, 0)) * 0.5f
+      ),
+      (this->textOffset + 3)
+    );
+    this->label->Invalidate();
+  }
+}
+
+// OFFSET: 0x00897B30
+// FUNCTION: fn_45660
+void UINewComboBoxCtrl::Select(int index) {
+  this->dropped = false;
+  if (index < 0) {
+    return;
+  }
+
+  if (static_cast<unsigned int>(index) <= this->items.size()) {
+    this->label->SetText(this->items[index].c_str(), 0);
+  }
+
+  this->selected = index;
+  this->parent->SendMsg(this, UM_COMBOBOX_SELECTED, index, 0, 0, 0);
+  this->Invalidate();
+  this->parent->Invalidate();
+  if (this->Root()) {
+    this->Root()->Invalidate();
+  }
+}
+
+
+// OFFSET: 0x008994B0
+// FUNCTION: fn_11555
+int UINewComboBoxCtrl::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
+  if (message != UM_COMMAND) {
+    if (message != UM_COMBOBOX_SELECTED) {
+      return UIWindow::SendMsg(sender, message, argument1, argument2, argument3, argument4);
+    }
+
+    this->dropped = false;
+    const int index = argument1;
+    if (index < 0) {
+      return 0;
+    }
+
+    if (static_cast<unsigned int>(index) <= this->items.size()) {
+      this->label->SetText(this->items[index].c_str(), 0);
+    }
+
+    this->selected = index;
+    this->parent->SendMsg(this, UM_COMBOBOX_SELECTED, index, 0, 0, 0);
+    this->Invalidate();
+    this->parent->Invalidate();
+    if (this->Root()) {
+      this->Root()->Invalidate();
+    }
+    return 0;
+  }
+
+  if (argument1 == ID_OPEN_MEMBER_POS_COMBO) {
+    this->dropped = !this->dropped;
+    if (g_windowMgr.comboBoxWnd) {
+      g_windowMgr.CloseWindow(WID_COMBOBOXWND);
+    }
+
+    if (this->dropped) {
+      UIWindow* window = g_windowMgr.EnsureWindow(WID_COMBOBOXWND);
+      const int count = static_cast<int>(this->items.size());
+      for (int index = 0; index < count; ++index) {
+        window->SendMsg(nullptr, UM_ADDITEM, reinterpret_cast<std::intptr_t>(this->items[index].c_str()), 0, 0, 0);
+      }
+      window->SendMsg(nullptr, UM_SETCURITEM, this->selected, 0, 0, 0);
+      window->Resize(this->geometry.width, count * 16);
+      static_cast<UIComboBoxWnd*>(window)->SetOwner(this);
+      int x = 0;
+      int y = this->geometry.height;
+      this->ToScreen(x, y);
+      window->Move(x, y);
+    }
+  }
+  return 0;
+}
+
+// OFFSET: 0x008A1640
+// FUNCTION: fn_11636
+void UITextViewEX::AddLineLinks(std::vector<UIString*>::iterator first, std::vector<UIString*>::iterator last) {
+  std::vector<UIString*> links;
+  for (; first != last; ++first) {
+    links.push_back(*first);
+  }
+
+  this->lineLinks.push_back(std::vector<UIString*>(links));
+}
+
+// OFFSET: 0x008A2480
+// FUNCTION: fn_45677
+void UITextViewEX::ArrangeLinks() {
+  auto link = this->extraLinks.begin();
+  const auto last = this->extraLinks.end();
+  auto first = link;
+  int x = 0;
+  for (; link != last; ++link) {
+    UIString* label = *link;
+    const std::string caption = label->GetText();
+    x += label->geometry.width + 5;
+    if (x + 15 > this->geometry.width || caption == "\n") {
+      this->AddLineLinks(first, link);
+      first = link;
+      if (label->GetText() == "\n") {
+        x = 0;
+      } else {
+        x = label->geometry.width + 5;
+      }
+    }
+  }
+
+  this->AddLineLinks(first, link);
+  this->Refresh();
+}
+
+// INLINED
+static void TrimLeading(std::string& text, const char* characters) {
+  if (!text.empty()) {
+    const std::size_t first = text.find_first_not_of(characters);
+    if (first != 0) {
+      text.erase(0, first);
+    }
+  }
+}
+
+// OFFSET: 0x008A1880
+// FUNCTION: fn_11638
+void UIString::ParseTags(std::string text) {
+  TrimLeading(text, " \t");
+
+  if (text[0] != '<') {
+    this->text = text;
+    return;
+  }
+
+  const std::size_t begin = text.find_first_not_of("<");
+  const std::size_t end = text.find_first_of(">", begin);
+  std::string tags = text.substr(begin, end - begin);
+  std::size_t position = 0;
+
+  for (;;) {
+    std::size_t index = tags.find_first_of("=", position);
+    if (index == std::string::npos) {
+      break;
+    }
+
+    std::string key = tags.substr(position, index - position);
+    if (key.empty()) {
+      break;
+    }
+
+    TrimLeading(key, " \t");
+    TrimTrailing(key, " \t");
+
+    if (key == "image") {
+      const std::size_t start = tags.find_first_of("\"", index) + 1;
+      index = tags.find_first_of("\"", start);
+      this->image = tags.substr(start, index - start);
+      TrimLeading(this->image, " \t");
+      TrimTrailing(this->image, " \t");
+      TrimLeading(this->image, "\"");
+      TrimTrailing(this->image, "\"");
+    } else if (key == "color") {
+      const std::size_t start = tags.find_first_of(" \t", index) + 1;
+      index = tags.find_first_of(" \t", start);
+      const std::string value = tags.substr(start, index - start);
+      const std::string red = value.substr(0, 2);
+      const std::string green = value.substr(2, 2);
+      const std::string blue = value.substr(4, 2);
+      char* stop;
+      this->red = std::strtol(red.c_str(), &stop, 16);
+      this->green = std::strtol(green.c_str(), &stop, 16);
+      this->blue = std::strtol(blue.c_str(), &stop, 16);
+    } else if (key == "link") {
+      const std::size_t start = tags.find_first_of("\"", index) + 1;
+      index = tags.find_first_of("\"", start);
+      this->link = tags.substr(start, index - start);
+      TrimLeading(this->link, " \t");
+      TrimTrailing(this->link, " \t");
+      TrimLeading(this->link, "\"");
+      TrimTrailing(this->link, "\"");
+      this->red = 10;
+      this->green = 10;
+      this->blue = 255;
+    } else if (key == "font") {
+      const std::size_t start = tags.find_first_of("\"", index) + 1;
+      index = tags.find_first_of("\"", start);
+      this->fontName = tags.substr(start, index - start);
+      TrimLeading(this->fontName, " \t");
+      TrimTrailing(this->fontName, " \t");
+      TrimLeading(this->fontName, "\"");
+      TrimTrailing(this->fontName, "\"");
+    } else if (key == "bold") {
+    } else if (key == "size") {
+      const std::size_t start = tags.find_first_of(" \t", index) + 1;
+      index = tags.find_first_of(" \t", start);
+      const std::string value = tags.substr(start, index - start);
+      this->fontSize = std::atoi(value.c_str());
+    }
+
+    position = index + 1;
+  }
+
+  const std::size_t start = end + 1;
+  this->text = text.substr(start, text.find_first_of("<", start) - start);
+}
+
+// OFFSET: 0x008A0B10
+// FUNCTION: fn_11630
+void UIDescriptRace::DrawRaceDescription() {
+  if (this->m_race == CREATION_RACE_DORAM && !g_session.m_makeableDoram) {
+    return;
+  }
+
+  if (this->m_race == CREATION_RACE_HUMAN) {
+    this->DrawTextAt(50, 23, LookupMessage(MSI_NEWMAKECHAR_HUMAN), 0, 0, 12, 0x99634C, 1, 0);
+    this->DrawTextAt(49, 22, LookupMessage(MSI_NEWMAKECHAR_HUMAN), 0, 0, 12, 0xFFFFFF, 1, 0);
+    std::vector<std::string> lines;
+    WrapPlainText(LookupMessage(MSI_NEWMAKECHAR_HUMANINFO), lines, 40);
+    for (unsigned index = 0; index < lines.size(); ++index) {
+      this->DrawTextAt(112, index * 20 + 22, lines[index].c_str(), 0, 0, 12, 0, 0, 0);
+    }
+  } else if (this->m_race == CREATION_RACE_DORAM) {
+    this->DrawTextAt(50, 23, LookupMessage(MSI_NEWMAKECHAR_DORAM), 0, 0, 12, 0x99634C, 1, 0);
+    this->DrawTextAt(49, 22, LookupMessage(MSI_NEWMAKECHAR_DORAM), 0, 0, 12, 0xFFFFFF, 1, 0);
+    std::vector<std::string> lines;
+    WrapPlainText(LookupMessage(MSI_NEWMAKECHAR_DORAMINFO), lines, 40);
+    for (unsigned index = 0; index < lines.size(); ++index) {
+      this->DrawTextAt(112, index * 20 + 22, lines[index].c_str(), 0, 0, 12, 0, 0, 0);
+    }
+  }
+
+  const int job = this->m_race != CREATION_RACE_DORAM ? JT_NOVICE : JT_DO_SUMMONER;
+  const int action = this->m_noRace != 0 ? 9 : 1;
+  int frame = 0;
+  for (int layer = 0; layer < 2; ++layer) {
+    CActRes* act = nullptr;
+    CSprRes* sprite = nullptr;
+    CImfRes* imf = nullptr;
+    switch (layer) {
+      case SPRITE_LAYER_BODY:
+        act = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetBodyActionResourceName(job, g_session.m_sex, job, 0)));
+        sprite = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetBodySprName(job, g_session.m_sex, job, 0)));
+        imf = static_cast<CImfRes*>(ResourceMgr::Instance().Load(g_session.GetBodyImfName(job, g_session.m_sex, 1, job).c_str()));
+        break;
+      case SPRITE_LAYER_HEAD: {
+        int head = 1;
+        act = static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetHeadActName(job, g_session.m_sex, &head).c_str()));
+        sprite = static_cast<CSprRes*>(ResourceMgr::Instance().Load(g_session.GetHeadSprName(job, g_session.m_sex, &head).c_str()));
+        imf = static_cast<CImfRes*>(ResourceMgr::Instance().Load(g_session.GetBodyImfName(job, g_session.m_sex, head, job).c_str()));
+        break;
+      }
+    }
+
+    if (this->m_noRace) {
+      if (this->m_frameTick + 60 <= timeGetTime()) {
+        int next = this->m_frameIndex + 1;
+        if (next >= act->FrameCount(action)) {
+          next = 0;
+        }
+        this->m_frameIndex = next;
+        this->m_frameTick = timeGetTime();
+      }
+      frame = this->m_frameIndex;
+    }
+
+    const ActionFrame* actionFrame = &act->Frame(action, frame);
+    const std::uint32_t* palette = sprite->palette;
+    POINT point = imf->GetLongPoint(layer, action, frame);
+    if (layer == SPRITE_LAYER_HEAD) {
+      const ActionFrame* body =
+        &static_cast<CActRes*>(ResourceMgr::Instance().Load(g_session.GetBodyActionResourceName(job, g_session.m_sex, job, 0)))->Frame(action, frame);
+      [&]() {
+        if (actionFrame->anchorCount != 0 && body->anchorCount != 0 && actionFrame->anchors[0].attachmentId == body->anchors[0].attachmentId) {
+          point.x += body->anchors[0].x - actionFrame->anchors[0].x;
+          point.y += body->anchors[0].y - actionFrame->anchors[0].y;
+        }
+      }();
+    }
+
+    const SpriteFrameCell& cell = actionFrame->Cell(layer);
+    if (cell.image == -1) {
+      continue;
+    }
+
+    const SpriteRleImage* image = sprite->images[cell.imageType][cell.image];
+    SpriteAtlasRecord record{};
+    CTexture* texture;
+    if (cell.imageType == 0) {
+      texture = g_renderer->atlas.Find(image, palette, record);
+      if (!texture) {
+        texture = g_renderer->atlas.Insert(image, palette, record);
+      }
+    } else {
+      texture = image->surface;
+    }
+
+    this->geometry.surface->DrawSurface(
+      cell.x + point.x + 60, cell.y + point.y + 140, texture, static_cast<int>(record.u0 * 256.0f), static_cast<int>(record.v0 * 256.0f), image->width,
+      image->height, cell.mirrored, image->doubleWidth + 1, image->doubleHeight + 1, 0
+    );
+  }
+}
+
+// OFFSET: 0x0089F610
+// FUNCTION: fn_11624
+void UITextViewEX::SetText(std::string text) {
+  std::size_t position = 0;
+  for (;;) {
+    const std::size_t tag = text.find_first_of("<", position);
+    std::string segment = text.substr(position, tag - position);
+    int attached = 0;
+    if (segment.find_first_not_of(" \t") <= 0) {
+      attached = 1;
+    }
+
+    TrimLeading(segment, " \t");
+    TrimTrailing(segment, " \t");
+
+    std::size_t offset = 0;
+    for (;;) {
+      const std::size_t caret = segment.find_first_of("^", offset);
+      if (offset == caret) {
+        const std::size_t next = segment.find_first_of("^", caret + 1);
+        std::string colored = segment.substr(caret, next - caret + 7);
+        if (colored[0] == '^') {
+          std::string color = colored.substr(1, 6);
+          std::string words = colored.substr(7, colored.size() - 14);
+          std::string red = color.substr(0, 2);
+          std::string green = color.substr(2, 2);
+          std::string blue = color.substr(4, 2);
+          char* stop;
+          const int redValue = std::strtol(red.c_str(), &stop, 16);
+          const int greenValue = std::strtol(green.c_str(), &stop, 16);
+          const int blueValue = std::strtol(blue.c_str(), &stop, 16);
+          attached = this->AddWords(words, attached, redValue, greenValue, blueValue);
+        }
+
+        offset = next + 7;
+      } else if (caret == std::string::npos) {
+        this->AddWords(segment.substr(offset, caret - offset), attached, 0, 0, 0);
+        break;
+      } else {
+        attached = this->AddWords(segment.substr(offset, caret - offset), attached, 0, 0, 0);
+        const std::size_t next = segment.find_first_of("^", caret + 1);
+        std::string colored = segment.substr(caret, next - caret + 7);
+        if (colored[0] == '^') {
+          std::string color = colored.substr(1, 6);
+          std::string words = colored.substr(7, colored.size() - 14);
+          std::string red = color.substr(0, 2);
+          std::string green = color.substr(2, 2);
+          std::string blue = color.substr(4, 2);
+          char* stop;
+          const int redValue = std::strtol(red.c_str(), &stop, 16);
+          const int greenValue = std::strtol(green.c_str(), &stop, 16);
+          const int blueValue = std::strtol(blue.c_str(), &stop, 16);
+          attached = this->AddWords(words, attached, redValue, greenValue, blueValue);
+        }
+
+        offset = next + 7;
+        if (offset >= segment.size()) {
+          break;
+        }
+      }
+    }
+
+    if (tag == std::string::npos) {
+      break;
+    }
+
+    const std::size_t close = text.find("<\\end>", tag);
+    segment = text.substr(tag, close - tag);
+    UIString* link = new UIString();
+    link->SetText(100, 100, segment);
+    link->Show(WINDOW_HIDDEN);
+    this->AddChild(link);
+    this->extraLinks.push_back(link);
+    position = close + 6;
+  }
+
+  this->ArrangeLinks();
+}
+
+// OFFSET: 0x008A0480
+// FUNCTION: fn_11625
+int UITextViewEX::AddWords(std::string text, int attached, int red, int green, int blue) {
+  TrimLeading(text, " \t");
+  TrimTrailing(text, " \t");
+
+  std::size_t position = 0;
+  for (;;) {
+    const std::size_t space = text.find_first_of(" \t\n", position);
+    std::string word = text.substr(position, space - position);
+    if (position == space) {
+      if (text[position] != '\n') {
+        position = space + 1;
+        continue;
+      }
+      word = "\n";
+    } else if (word == "\r") {
+      position = space + 1;
+      continue;
+    }
+
+    if (position >= text.size()) {
+      break;
+    }
+
+    UIString* label = new UIString();
+    label->SetText(100, 100, word);
+    label->Show(WINDOW_HIDDEN);
+    label->enabled = attached;
+    label->red = red;
+    label->green = green;
+    label->blue = blue;
+    attached = 0;
+    this->AddChild(label);
+    this->extraLinks.push_back(label);
+    if (space == std::string::npos) {
+      break;
+    }
+
+    position = space + 1;
+  }
+
+  return attached;
+}
+
+// OFFSET: 0x0086CFE0
+// FUNCTION: fn_11040
+UIComboBox_BmpWnd::UIComboBox_BmpWnd() : UIComboBoxDefWnd() {
+}
+
+// OFFSET: 0x00870910
+// FUNCTION: fn_51272
+UIComboBox_BmpWnd::~UIComboBox_BmpWnd() = default;

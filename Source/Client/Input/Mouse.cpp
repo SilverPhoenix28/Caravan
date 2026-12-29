@@ -2,12 +2,6 @@
 #include "Client/Application/ApplicationWindow.h"
 #include "Render/DeviceContext/DCSurface.h"
 
-#include <timeapi.h>
-
-// OFFSET: 0x006370C0
-// FUNCTION: fn_04724
-CMouse::~CMouse() = default;
-
 // OFFSET: 0x00637100
 // FUNCTION: fn_04726
 void CMouse::Update() {
@@ -27,17 +21,17 @@ void CMouse::Update() {
     }
 
     if (!this->pendingButtons[index]) {
-      this->buttons[index] = this->previousButtons[index] ? 3 : 0;
+      this->buttons[index] = this->previousButtons[index] ? MOUSE_BUTTON_RELEASED : MOUSE_BUTTON_IDLE;
     } else if (!this->previousButtons[index]) {
       if (now < this->pressTicks[index] + this->doubleClickTime) {
-        this->buttons[index] = 4;
+        this->buttons[index] = MOUSE_BUTTON_DOUBLE_CLICKED;
         this->pressTicks[index] = now - this->doubleClickTime;
       } else {
         this->pressTicks[index] = now;
-        this->buttons[index] = 1;
+        this->buttons[index] = MOUSE_BUTTON_PRESSED;
       }
     } else {
-      this->buttons[index] = 2;
+      this->buttons[index] = MOUSE_BUTTON_HELD;
     }
   }
 
@@ -51,8 +45,8 @@ void CMouse::Update() {
 // OFFSET: 0x006371E0
 // FUNCTION: fn_04727
 void CMouse::Reset() {
-  this->buttons[1] = 0;
-  this->buttons[0] = 0;
+  this->buttons[1] = MOUSE_BUTTON_IDLE;
+  this->buttons[0] = MOUSE_BUTTON_IDLE;
   this->previousButtons[0] = 0;
   this->previousButtons[1] = 0;
   this->pendingButtons[0] = 0;
@@ -62,10 +56,10 @@ void CMouse::Reset() {
 // OFFSET: 0x00637200
 // FUNCTION: fn_04728
 int CMouse::Center() {
-  const int halfWidth = static_cast<int>(GetRenderSystemHolder()->Width()) / 2;
+  const int halfWidth = GetRenderSystemHolder()->Width() / 2;
   this->pendingX = halfWidth;
   this->x = halfWidth;
-  const int halfHeight = static_cast<int>(GetRenderSystemHolder()->Height()) / 2;
+  const int halfHeight = GetRenderSystemHolder()->Height() / 2;
   this->pendingY = halfHeight;
   this->y = halfHeight;
 

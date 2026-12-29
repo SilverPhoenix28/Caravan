@@ -1,12 +1,7 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_RODEX_RODEXMAILSTORE_H
 #define RAGNAROK_SOURCE_CONTENTS_RODEX_RODEXMAILSTORE_H
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <functional>
 #include <map>
-#include <string>
 
 #include "Contents/Items/ItemInfo.h"
 #include "Network/Packets/NoticeEnums.h"
@@ -25,9 +20,9 @@ struct RodexMailItem {
   /* 0006 */ unsigned char identified;
   /* 0007 */ unsigned char damaged;
   /* 0008 */ std::uint32_t cards[4];
-  /* 0018 */ std::uint32_t expireTime;
+  /* 0018 */ std::uint32_t location;
   /* 001C */ unsigned char type;
-  /* 001D */ std::uint16_t bindType;
+  /* 001D */ std::uint16_t viewSprite;
   /* 001F */ std::uint16_t wearState;
   /* 0021 */ ItemOptionRecord options[5];
   /* 003A */ unsigned char refine;
@@ -37,6 +32,8 @@ struct RodexMailItem {
 
 static_assert(sizeof(RodexMailItem) == 0x3C);
 
+// OFFSET: 0x007FE430
+// FUNCTION: fn_46597
 struct RodexMail {
   /* 0000 */ unsigned char isRead;
   /* 0001 */ unsigned char type;
@@ -56,18 +53,18 @@ struct RodexMail {
 
 typedef std::map<std::int64_t, RodexMail, std::greater<std::int64_t>> RodexMailMap;
 
-class RodexMailStore {
+class CRodexSystemMgr {
 public:
   // OFFSET: 0x007FE360
   // FUNCTION: fn_48634
-  ~RodexMailStore() = default;
+  ~CRodexSystemMgr() = default;
   // OFFSET: 0x007FE130
   // FUNCTION: fn_47499
-  RodexMailStore() {
+  CRodexSystemMgr() {
     this->m_isValid = false;
-    this->m_mails0.clear();
-    this->m_mails1.clear();
-    this->m_mails2.clear();
+    this->m_normalMails.clear();
+    this->m_accountMails.clear();
+    this->m_returnedMails.clear();
     this->currentMailIdLow = 0;
     this->currentMailIdHigh = 0;
     this->inboxType = MAIL_INBOX_NORMAL;
@@ -96,9 +93,9 @@ public:
   /* 0014 */ int dailySendCount;
   /* 0018 */ int unreadCount;
   /* 001C */ bool isPageComplete;
-  /* 0020 */ RodexMailMap m_mails0;
-  /* 0028 */ RodexMailMap m_mails1;
-  /* 0030 */ RodexMailMap m_mails2;
+  /* 0020 */ RodexMailMap m_normalMails;
+  /* 0028 */ RodexMailMap m_accountMails;
+  /* 0030 */ RodexMailMap m_returnedMails;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
@@ -107,10 +104,10 @@ static_assert(offsetof(RodexMail, title) == 0x24);
 static_assert(offsetof(RodexMail, zeny) == 0x188);
 static_assert(offsetof(RodexMail, isReturned) == 0x190);
 static_assert(offsetof(RodexMail, isKnownSender) == 0x194);
-static_assert(sizeof(RodexMailStore) == 0x38);
-static_assert(offsetof(RodexMailStore, m_mails0) == 0x20);
+static_assert(sizeof(CRodexSystemMgr) == 0x38);
+static_assert(offsetof(CRodexSystemMgr, m_normalMails) == 0x20);
 #endif
 
-extern RodexMailStore* g_rodexMailStore;
+extern CRodexSystemMgr* g_rodexMailStore;
 
 #endif

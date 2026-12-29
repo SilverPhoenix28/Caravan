@@ -2,21 +2,8 @@
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_HITLINEEFFECT_H
 
 #include "Contents/Effects/Core/Effect.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <vector>
 
 class CParticle;
-
-struct HitLineVector3d : vector3d {
-  // INLINED
-  HitLineVector3d() {
-    this->x = 0.0f;
-    this->y = 0.0f;
-    this->z = 0.0f;
-  }
-};
 
 class CHitLineEffect : public CEffect {
 public:
@@ -30,15 +17,13 @@ public:
   bool IsAlive() override;
 
   /* 00CC */ std::vector<CParticle*> particles;
-  /* 00D8 */ HitLineVector3d previous[2];
+  /* 00D8 */ vector3d previous[2];
 
 private:
   void CreateLines();
   short LineDirection(float dx, float dz);
   void UpdateParticle(CParticle* particle);
   void RenderParticle(CParticle* particle);
-  void RenderParticleTail(CParticle* particle, int segment, HitLineVector3d* points);
-  void RenderParticleTailRender(CParticle* particle, int segment, HitLineVector3d* points);
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

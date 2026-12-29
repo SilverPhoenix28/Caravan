@@ -14,6 +14,9 @@ extern "C" {
 unsigned char* rodecomp_port_mbsstr(const unsigned char* text, const unsigned char* search);
 int _mbsbtype(const unsigned char* text, std::size_t count);
 int _ismbblead(unsigned int byte);
+// Byte-counted copy / append that never keep half of a double-byte character.
+unsigned char* _mbsnbcpy(unsigned char* dest, const unsigned char* source, std::size_t count);
+unsigned char* _mbsnbcat(unsigned char* dest, const unsigned char* source, std::size_t count);
 }
 
 // MSVC's C++ overloads keep the constness of the argument.

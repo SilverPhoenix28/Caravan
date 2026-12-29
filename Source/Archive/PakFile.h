@@ -1,7 +1,6 @@
 #ifndef RAGNAROK_SOURCE_ARCHIVE_PAKFILE_H
 #define RAGNAROK_SOURCE_ARCHIVE_PAKFILE_H
 
-#include <cstdint>
 #include <vector>
 #include <windows.h>
 
@@ -15,6 +14,8 @@ public:
 
 // OFFSET: 0x005EF3F0
 // FUNCTION: fn_04004
+// OFFSET: 0x005EF660
+// FUNCTION: fn_04009
 inline CPakFile::~CPakFile() = default;
 
 namespace myGPack {

@@ -1,23 +1,16 @@
-#include "Contents/Actors/ActorEnums.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/SpriteEffect.h"
-#include "Render/Primitives/RenderQueues.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Actors/GameActor.h"
+#include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/SpriteParticle.h"
-#include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Contents/World/World.h"
-#include "Render/Projection/RenderProjection.h"
-#include "Utility/Cipher/XorBytes.h"
-
-#include <cstdint>
 
 namespace {
 
@@ -30,7 +23,59 @@ CSpriteEffect::CSpriteEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x00B788C0
 // FUNCTION: fn_46249
-__declspec(noinline) CSpriteEffect::~CSpriteEffect() {
+CSpriteEffect::~CSpriteEffect() {
+}
+
+// INLINED
+static void TransformToView(vector3d& result, const vector3d& v, const float* view) {
+  const float y = v.y;
+  const float x = v.x;
+  const float z = v.z;
+
+  result.x = y * view[3];
+  result.x += x * view[0];
+  result.x += z * view[6];
+  result.x += view[9];
+  result.y = y * view[4];
+  result.y += x * view[1];
+  result.y += z * view[7];
+  result.y += view[10];
+  result.z = y * view[5];
+  result.z += x * view[2];
+  result.z += z * view[8];
+  result.z += view[11];
+}
+
+// INLINED
+static void MatrixMult(vector3d& result, const vector3d& v, const float* m) {
+  result.x = v.y * m[3];
+  result.x += v.x * m[0];
+  result.x += v.z * m[6];
+  result.x += m[9];
+  result.y = v.x * m[1];
+  result.y += v.y * m[4];
+  result.y += v.z * m[7];
+  result.y += m[10];
+  result.z = v.x * m[2];
+  result.z += v.y * m[5];
+  result.z += v.z * m[8];
+  result.z += m[11];
+}
+
+// OFFSET: 0x00B789A0
+// FUNCTION: fn_52021
+void CSpriteEffect::SetScreenOffset(CSpriteParticle* particle, float offsetX, float offsetY) {
+  if (FindRenderObject(this->actor)) {
+    const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
+    const float* inverse = g_modeMgr.GetGameMode()->camera->frame.inverse.values;
+    vector3d position = this->positionVector;
+    vector3d viewPosition;
+    TransformToView(viewPosition, position, view);
+    viewPosition.x += offsetX;
+    viewPosition.y -= offsetY;
+    MatrixMult(position, viewPosition, inverse);
+    particle->position = position;
+  }
 }
 
 // OFFSET: 0x00B78B00
@@ -364,7 +409,7 @@ void CSpriteEffect::Render() {
 }
 
 // INLINED
-static __forceinline bool IsParticleActive(const CSpriteParticle* particle) {
+static bool IsParticleActive(const CSpriteParticle* particle) {
   if (0.0f == particle->life) {
     return true;
   }
@@ -441,12 +486,6 @@ static void SetOffsetPosition(vector3d& position, const float* origin, const vec
   position = vector3d{origin[0] + offset.x, origin[1] + offset.y, origin[2] + offset.z};
 }
 
-// GLOBAL: gl_28281
-const float g_spritePoenitentiaLift = 17.0f;
-
-// GLOBAL: gl_28280
-const float g_spritePoenitentiaDoramLift = 13.7f;
-
 // OFFSET: 0x00B79780
 // FUNCTION: fn_19200
 void CSpriteEffect::OnProcess() {
@@ -467,11 +506,11 @@ void CSpriteEffect::OnProcess() {
       break;
     }
     case EF_POPCORN: {
-      particle->position = vector3d{this->position[0] + 0.0f, this->position[1] - 10.0f, this->position[2] + 0.0f};
+      particle->position = vector3d{this->positionVector.x + 0.0f, this->positionVector.y - 10.0f, this->positionVector.z + 0.0f};
       break;
     }
     case EF_RANDOM_OPT_YELLOW: {
-      particle->position = vector3d{this->position[0] + 0.0f, this->position[1] - 10.0f, this->position[2] + 0.0f};
+      particle->position = vector3d{this->positionVector.x + 0.0f, this->positionVector.y - 10.0f, this->positionVector.z + 0.0f};
       break;
     }
     case EF_IMMUNE_PROPERTY_NOTHING:
@@ -512,7 +551,7 @@ void CSpriteEffect::OnProcess() {
         break;
       }
 
-      const int height = static_cast<int>(actor->GetNameOffset() + g_masterReachDistance);
+      const int height = static_cast<int>(actor->GetNameOffset() + 3.0f);
       const vector3d offset = {0.0f, static_cast<float>(-height), 0.0f};
       SetOffsetPosition(particle->position, this->position, offset);
       break;
@@ -556,7 +595,7 @@ void CSpriteEffect::OnProcess() {
       }
 
       const float height = actor->GetNameOffset();
-      const float lift = height + (g_session.IsDoramJob(actor->GetEffectiveJob(-1)) ? g_spritePoenitentiaDoramLift : g_spritePoenitentiaLift);
+      const float lift = height + (g_session.IsDoramJob(actor->GetEffectiveJob(-1)) ? 13.7f : 17.0f);
       const vector3d offset = {0.0f, -lift, 0.0f};
       SetOffsetPosition(particle->position, this->position, offset);
       break;

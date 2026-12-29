@@ -28,6 +28,9 @@ const char* CRijndael::sm_chain0 = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0
 // GLOBAL: gl_25571
 const char* CRijndael::sm_szErrorMsg1 = s_errorMsg1;
 
+// GLOBAL: gl_30410
+const char* CRijndael::sm_szErrorMsg2 = s_errorDataLength;
+
 const int CRijndael::sm_shifts[3][4][2] = {{{0, 0}, {1, 3}, {2, 2}, {3, 1}}, {{0, 0}, {1, 5}, {2, 4}, {3, 3}}, {{0, 0}, {1, 7}, {3, 5}, {4, 4}}};
 
 const signed char CRijndael::sm_S[256] = {
@@ -622,9 +625,87 @@ void CRijndael::DefEncryptBlock(const char* in, char* result) {
   result[15] = static_cast<char>(sm_Si[t0 & 0xFF] ^ tt);
 }
 
+// OFFSET: 0x00618C70
+// FUNCTION: fn_51553
+void CRijndael::Encrypt(const char* in, char* result, std::size_t n, int iMode) {
+  if (!this->m_bKeyInit) {
+    throw std::exception(sm_szErrorMsg1);
+  }
+
+  if (n == 0 || n % this->m_blockSize != 0) {
+    throw std::exception(sm_szErrorMsg2);
+  }
+
+  int i;
+  const char* pin;
+  char* presult;
+  if (iMode == CBC) {
+    for (i = 0, pin = in, presult = result; i < n / this->m_blockSize; ++i) {
+      this->Xor(reinterpret_cast<unsigned char*>(this->m_chain), reinterpret_cast<const unsigned char*>(pin));
+      this->DecryptBlock(this->m_chain, presult);
+      std::memcpy(this->m_chain, presult, this->m_blockSize);
+      pin += this->m_blockSize;
+      presult += this->m_blockSize;
+    }
+  } else if (iMode == CFB) {
+    for (i = 0, pin = in, presult = result; i < n / this->m_blockSize; ++i) {
+      this->DecryptBlock(this->m_chain, presult);
+      this->Xor(reinterpret_cast<unsigned char*>(presult), reinterpret_cast<const unsigned char*>(pin));
+      std::memcpy(this->m_chain, presult, this->m_blockSize);
+      pin += this->m_blockSize;
+      presult += this->m_blockSize;
+    }
+  } else {
+    for (i = 0, pin = in, presult = result; i < n / this->m_blockSize; ++i) {
+      this->DecryptBlock(pin, presult);
+      pin += this->m_blockSize;
+      presult += this->m_blockSize;
+    }
+  }
+}
+
+// OFFSET: 0x006180A0
+// FUNCTION: fn_51960
+void CRijndael::Decrypt(const char* in, char* result, std::size_t n, int iMode) {
+  if (!this->m_bKeyInit) {
+    throw std::exception(sm_szErrorMsg1);
+  }
+
+  if (n == 0 || n % this->m_blockSize != 0) {
+    throw std::exception(sm_szErrorMsg2);
+  }
+
+  int i;
+  const char* pin;
+  char* presult;
+  if (iMode == CBC) {
+    for (i = 0, pin = in, presult = result; i < n / this->m_blockSize; ++i) {
+      this->EncryptBlock(pin, presult);
+      this->Xor(reinterpret_cast<unsigned char*>(presult), reinterpret_cast<const unsigned char*>(this->m_chain));
+      std::memcpy(this->m_chain, pin, this->m_blockSize);
+      pin += this->m_blockSize;
+      presult += this->m_blockSize;
+    }
+  } else if (iMode == CFB) {
+    for (i = 0, pin = in, presult = result; i < n / this->m_blockSize; ++i) {
+      this->DecryptBlock(this->m_chain, presult);
+      this->Xor(reinterpret_cast<unsigned char*>(presult), reinterpret_cast<const unsigned char*>(pin));
+      std::memcpy(this->m_chain, pin, this->m_blockSize);
+      pin += this->m_blockSize;
+      presult += this->m_blockSize;
+    }
+  } else {
+    for (i = 0, pin = in, presult = result; i < n / this->m_blockSize; ++i) {
+      this->EncryptBlock(pin, presult);
+      pin += this->m_blockSize;
+      presult += this->m_blockSize;
+    }
+  }
+}
+
 // OFFSET: 0x00618E00
 // FUNCTION: fn_04408
-__declspec(noinline) void CRijndael::DecryptBlock(const char* in, char* result) {
+void CRijndael::DecryptBlock(const char* in, char* result) {
   if (!this->m_bKeyInit) {
     throw CipherException(sm_szErrorMsg1);
   }

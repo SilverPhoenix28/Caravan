@@ -3,11 +3,6 @@
 
 #include "UI/Lists/UIListBox.h"
 
-#include <cstdint>
-#include <list>
-#include <string>
-#include <vector>
-
 struct ITEM_INFO;
 class UIItemTagButton;
 class UINaviLinkButton;
@@ -27,24 +22,26 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   void Configure(int x, int y, int width, int height, unsigned char transparent) override;
   void Clear() override;
-  virtual void AddText(const char* text, std::uint32_t color, const char* style);
-  void AddTextWrapped(const char* text, std::uint32_t color, const char* style);
-  void AddItemLinkLine(const char* text, std::uint32_t& color, std::intptr_t mode);
-  void AddNavigationLinkLine(const char* text, std::uint32_t& color, std::intptr_t mode);
+  virtual void AddText(const char* text, unsigned long color, const char* style);
+  void AddTextWrapped(const char* text, unsigned long color, const char* style);
+  void AddItemLinkLine(const char* text, unsigned long& color, std::intptr_t mode);
+  void AddNavigationLinkLine(const char* text, unsigned long& color, std::intptr_t mode);
   std::string RenderItemLinks(const char* lineText, std::string& source);
   std::string RenderNavigationLinks(const char* text, std::string& source);
   void RewrapLinkLines(std::vector<std::string>& wrapped, std::intptr_t mode);
-  __declspec(noinline) const char* HistoryText(unsigned int index);
+  void JoinSplitLinkLines(std::vector<std::string>& lines);
+  const char* HistoryText(unsigned int index);
   int SaveChatLog(const char* path);
-  __declspec(noinline) void PlaceNaviLinks(int line);
+  int PlainTextLength(std::string text);
+  void PlaceNaviLinks(int line);
   void DropOldestLines();
   void ShiftNaviLinks();
   void ClearNaviLinks();
   void DropOldestRecords();
-  void AddLinkRecord(const char* name, std::uint32_t value, const char* detail);
+  void AddLinkRecord(const char* name, unsigned long value, const char* detail);
   virtual void ResetContents();
   void ShiftItemTags();
-  __declspec(noinline) void PlaceItemTags(int line);
+  void PlaceItemTags(int line);
   void CopyHistory(const UIChatHisBox& other);
   void Resize(int width, int height, bool flag);
   void RebuildHistory();
@@ -55,7 +52,7 @@ public:
   const std::string BracketName(const std::string& name);
   int Number(std::string text);
   int DecodeCards(std::vector<std::int32_t>& fields, const char* text, int& position, const char& delimiter, const int& length, int field);
-  void DecodeOptions(std::vector<unsigned int>& options, const char* text, int& position, const int& length, const char& separator,
+  void DecodeOptions(std::vector<int>& options, const char* text, int& position, const int& length, const char& separator,
                      const char& recordSeparator);
   void DecodeItemLinkFields(const std::string& text, std::vector<std::int32_t>& fields);
   bool ItemFromLinkFields(const std::vector<std::int32_t>& fields, ITEM_INFO& item);
@@ -63,11 +60,11 @@ public:
   /* 00D4 */ std::list<std::vector<UIItemTagButton*>> itemTags;
 
   /* 00DC */ std::list<std::vector<UINaviLinkButton*>> naviLinks;
-  /* 00E4 */ std::vector<std::uint32_t> lineColors;
+  /* 00E4 */ std::vector<unsigned long> lineColors;
   /* 00F0 */ int maxLines;
   /* 00F4 */ std::vector<std::string> history;
   /* 0100 */ std::vector<std::string> historyTexts;
-  /* 010C */ std::vector<std::uint32_t> historyColors;
+  /* 010C */ std::vector<unsigned long> historyColors;
   /* 0118 */ std::vector<std::string> historyItemIds;
 };
 

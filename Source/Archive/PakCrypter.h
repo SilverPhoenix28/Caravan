@@ -3,10 +3,6 @@
 
 #include "Archive/GPakEx.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <span>
-
 std::uint32_t Triple32Hash(std::uint32_t value);
 
 namespace GPakEx {
@@ -18,6 +14,13 @@ namespace GPakEx {
     volatile T result = masked ^ KEY;
     result = result ^ mask;
     return result;
+  }
+
+  // INLINED
+  template <std::uint32_t SEED, class T, T VALUE> inline T ObfuscatedConstant() {
+    volatile T masked = VALUE ^ (Triple32Hash(SEED) * 0x5A17445D) ^ Triple32Hash(Triple32Hash(SEED));
+    volatile T result = masked ^ (Triple32Hash(SEED) * 0x5A17445D);
+    return result ^= Triple32Hash(Triple32Hash(SEED));
   }
 
   template <class CIPHER> struct CipherSizes;
@@ -78,7 +81,7 @@ namespace GPakEx {
 
   class CrypterBase {
   public:
-    virtual int Id() const = 0;
+    virtual std::uint16_t Id() const = 0;
     virtual bool Decrypt(
       std::span<const std::uint8_t> name, std::span<const std::uint8_t, 60> parameters, std::span<const std::uint8_t, 16> hash,
       std::span<const std::uint8_t> input, std::span<std::uint8_t> output
@@ -96,7 +99,7 @@ namespace GPakEx {
     std::size_t PLAIN_SIZE, std::size_t BLOCK_SIZE>
   class Crypter_SUB_XOR_AES_A final : public Crypter_SUB_XOR {
   public:
-    int Id() const override;
+    std::uint16_t Id() const override;
     bool Decrypt(
       std::span<const std::uint8_t> name, std::span<const std::uint8_t, 60> parameters, std::span<const std::uint8_t, 16> hash,
       std::span<const std::uint8_t> input, std::span<std::uint8_t> output
@@ -108,7 +111,7 @@ namespace GPakEx {
     std::size_t PLAIN_SIZE, std::size_t BLOCK_SIZE>
   class Crypter_SUB_XOR_BlockCipher_A final : public Crypter_SUB_XOR {
   public:
-    int Id() const override;
+    std::uint16_t Id() const override;
     bool Decrypt(
       std::span<const std::uint8_t> name, std::span<const std::uint8_t, 60> parameters, std::span<const std::uint8_t, 16> hash,
       std::span<const std::uint8_t> input, std::span<std::uint8_t> output

@@ -3,14 +3,9 @@
 
 #include "Utility/Threading/NSyncObject.h"
 
-#include <algorithm>
-#include <cstdint>
 #include <deque>
 #include <list>
-#include <new>
 #include <string>
-#include <utility>
-#include <windows.h>
 
 class NRecycleObject {
 public:
@@ -108,7 +103,7 @@ public:
   // FUNCTION: fn_46385
   // OFFSET: 0x005766D0
   // FUNCTION: fn_46371
-  __declspec(noinline) ~NRecycleObjectPool() override {
+  ~NRecycleObjectPool() override {
     for (auto object = this->m_objects.begin(); object != this->m_objects.end(); ++object) {
       delete *object;
     }
@@ -190,11 +185,8 @@ public:
   // FUNCTION: fn_02580
   void Release(NRecycleObject* object) override {
     NSyncObject held(&this->m_criticalSection);
-    if (object) {
-      auto owned = std::find(this->m_objects.begin(), this->m_objects.end(), object);
-      if (owned != this->m_objects.end()) {
-        this->m_free.push_back(object);
-      }
+    if (object && std::find(this->m_objects.begin(), this->m_objects.end(), object) != this->m_objects.end()) {
+      this->m_free.push_back(object);
     }
   }
 

@@ -7,19 +7,10 @@
 #include "Contents/Effects/Particles/EZ2STREffectEx.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <string>
-
-// INLINED
-static vector3d operator+(const vector3d& a, const vector3d& b) {
-  return vector3d{a.x + b.x, a.y + b.y, a.z + b.z};
-}
 
 // OFFSET: 0x00702960
 // FUNCTION: fn_46186
-__declspec(noinline) CFuumaShouakuEffect::~CFuumaShouakuEffect() {
+CFuumaShouakuEffect::~CFuumaShouakuEffect() {
 }
 
 // OFFSET: 0x007028C0
@@ -57,7 +48,7 @@ void CFuumaShouakuEffect::Open() {
   const float* target = this->sourcePosition;
   const float* origin = this->position;
   const vector3d direction{target[0] - origin[0], target[1] - origin[1], target[2] - origin[2]};
-  this->travelFrames = static_cast<int>(SquareRoot(direction.y * direction.y + direction.x * direction.x + direction.z * direction.z) * g_depthAverageHalf);
+  this->travelFrames = static_cast<int>(SquareRoot(direction.y * direction.y + direction.x * direction.x + direction.z * direction.z) * 0.5f);
 
   const float velocityX = target[0] - origin[0];
   const float velocityY = target[1] - origin[1];

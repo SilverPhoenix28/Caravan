@@ -6,12 +6,23 @@
 #include "Contents/Actors/Resources/EquipmentResourceMgr.h"
 #include "Contents/Items/ItemDescription.h"
 #include "Contents/Skills/SkillId.h"
-#include "Contents/Skills/SkillInfo.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 
-#include <string>
-#include <utility>
+// OFFSET: 0x00E1DF80
+// FUNCTION: fn_49007
+bool IsFourthJobSkill(unsigned int skillId) {
+  if (skillId >= NW_P_F_I && skillId <= SH_HYUN_ROK_SPIRIT_POWER) {
+    return true;
+  }
+  if (skillId >= DK_DRAGONIC_BREATH && skillId <= BO_MAYHEMIC_THORNS) {
+    return true;
+  }
+  if (skillId >= DR_ENRAGE_WOLF && skillId <= AT_NATURE_AID) {
+    return true;
+  }
+  return false;
+}
 
 // OFFSET: 0x00E13A20
 // FUNCTION: fn_23824
@@ -198,7 +209,7 @@ void CSession::GetSkillActionInfo(int skillId, int& effectId, int& motion, int v
   case CR_FULLPROTECTION:
     motion = 0;
     effectId = EF_BEGINSPELL;
-    goto variant;
+    break;
   case MG_SRECOVERY:
   case MG_SIGHT:
   case MG_NAPALMBEAT:
@@ -346,12 +357,12 @@ void CSession::GetSkillActionInfo(int skillId, int& effectId, int& motion, int v
   case EM_EL_AVALANCHE:
   case EM_EL_DEADLY_POISON:
     effectId = EF_BEGINSPELL;
-    goto variant;
+    break;
   case CR_SLIMPITCHER:
   case CR_ACIDDEMONSTRATION:
     motion = 28;
     effectId = EF_BEGINSPELL;
-    goto variant;
+    break;
   case ST_PRESERVE:
     motion = 0;
     effectId = EF_BEGINSPELL7;
@@ -427,7 +438,7 @@ void CSession::GetSkillActionInfo(int skillId, int& effectId, int& motion, int v
   case AM_BERSERKPITCHER:
     motion = 12;
     effectId = EF_BEGINSPELL;
-    goto variant;
+    break;
   case AM_TWILIGHT1:
     motion = 7;
     effectId = EF_TWILIGHT1;
@@ -866,7 +877,7 @@ void CSession::GetSkillActionInfo(int skillId, int& effectId, int& motion, int v
   case NC_FLAMELAUNCHER:
     motion = 2;
     effectId = EF_BEGINSPELL;
-    goto variant;
+    break;
   case NC_ARMSCANNON:
     motion = 2;
     effectId = EF_NONE;
@@ -894,7 +905,7 @@ void CSession::GetSkillActionInfo(int skillId, int& effectId, int& motion, int v
   case SO_SUMMON_TERA:
     motion = -1;
     effectId = EF_BEGINSPELL;
-    goto variant;
+    break;
   case NC_SELFDESTRUCTION:
     motion = -1;
     effectId = EF_CASTSPIN2;
@@ -1128,7 +1139,7 @@ void CSession::GetSkillActionInfo(int skillId, int& effectId, int& motion, int v
     effectId = EF_BEGINSPELL4;
     return;
   default:
-    if (static_cast<unsigned int>(skillId - 5401) <= 106 || static_cast<unsigned int>(skillId - 6001) <= 5 || static_cast<unsigned int>(skillId - 6525) <= 81) {
+    if (IsFourthJobSkill(skillId)) {
       effectId = EF_NONE;
     }
     {
@@ -1207,7 +1218,6 @@ void CSession::GetSkillActionInfo(int skillId, int& effectId, int& motion, int v
     return;
   }
 
-variant:
   switch (variant) {
   case ELE_WATER:
     effectId = EF_BEGINSPELL2;
@@ -2264,7 +2274,7 @@ void CSession::GetSkillActionInfo2(int skillId, int& effectId, int& motion) {
     return;
   }
 
-  if (static_cast<unsigned int>(skillId - 5401) <= 106 || static_cast<unsigned int>(skillId - 6001) <= 5 || static_cast<unsigned int>(skillId - 6525) <= 81) {
+  if (IsFourthJobSkill(skillId)) {
     effectId = EF_NONE;
   }
 
@@ -2273,3 +2283,165 @@ void CSession::GetSkillActionInfo2(int skillId, int& effectId, int& motion) {
     motion = action.second;
   }
 }
+
+// INLINED
+static CSkillActionMgr* GetSkillActionMgr() {
+  if (!g_skillActionMgr) {
+    g_skillActionMgr = new (std::nothrow) CSkillActionMgr;
+  }
+
+  return g_skillActionMgr;
+}
+
+// OFFSET: 0x00773CD0
+// FUNCTION: fn_08322
+bool IsSupportSkill(int skillId) {
+  switch (skillId) {
+  case SM_RECOVERY:
+  case AL_HEAL:
+  case AL_INCAGI:
+  case AL_BLESSING:
+  case AL_CURE:
+  case TF_DETOXIFY:
+  case ALL_RESURRECTION:
+  case PR_IMPOSITIO:
+  case PR_SUFFRAGIUM:
+  case PR_ASPERSIO:
+  case PR_SLOWPOISON:
+  case PR_STRECOVERY:
+  case PR_KYRIE:
+  case BS_REPAIRWEAPON:
+  case AS_ENCHANTPOISON:
+  case AS_POISONREACT:
+  case AM_POTIONPITCHER:
+  case AM_CP_WEAPON:
+  case AM_CP_SHIELD:
+  case AM_CP_ARMOR:
+  case AM_CP_HELM:
+  case CR_DEVOTION:
+  case CR_PROVIDENCE:
+  case MO_ABSORBSPIRITS:
+  case SA_FLAMELAUNCHER:
+  case SA_FROSTWEAPON:
+  case SA_LIGHTNINGLOADER:
+  case SA_SEISMICWEAPON:
+  case HP_ASSUMPTIO:
+  case SL_ALCHEMIST:
+  case AM_BERSERKPITCHER:
+  case SL_MONK:
+  case SL_STAR:
+  case SL_SAGE:
+  case SL_CRUSADER:
+  case SL_SUPERNOVICE:
+  case SL_KNIGHT:
+  case SL_WIZARD:
+  case SL_PRIEST:
+  case SL_BARDDANCER:
+  case SL_ROGUE:
+  case SL_ASSASIN:
+  case SL_BLACKSMITH:
+  case SL_HUNTER:
+  case SL_SOULLINKER:
+  case SL_KAIZEL:
+  case SL_KAAHI:
+  case SL_KAUPE:
+  case SL_KAITE:
+  case CR_FULLPROTECTION:
+  case SL_HIGH:
+  case MB_B_EXCLUDE:
+  case SL_DEATHKNIGHT:
+  case SL_COLLECTOR:
+  case SL_NINJA:
+  case SL_GUNNER:
+  case DA_RESET:
+  case DE_COIL:
+  case DA_FIRSTSLOT:
+  case DA_HEADDEF:
+  case DA_REWARD:
+  case DA_EARPLUG:
+  case DA_CONTRACT:
+  case DA_COPY:
+  case DA_CRYSTAL:
+  case DA_EXP:
+  case DA_REBUILD:
+  case DA_JOBCHANGE:
+  case GM_SANDMAN:
+  case CASH_BLESSING:
+  case CASH_INCAGI:
+  case CASH_ASSUMPTIO:
+  case ALL_ANGEL_PROTECT:
+  case NPC_CHEAL:
+  case MO_KITRANSLATION:
+  case RK_ENCHANTBLADE:
+  case RK_CRUSHSTRIKE:
+  case GC_ANTIDOTE:
+  case AB_CLEMENTIA:
+  case AB_CANTO:
+  case AB_CHEAL:
+  case AB_RENOVATIO:
+  case AB_HIGHNESSHEAL:
+  case AB_CLEARANCE:
+  case AB_EXPIATIO:
+  case NC_REPAIR:
+  case SC_SHADOWFORM:
+  case LG_PIETY:
+  case SR_POWERVELOCITY:
+  case SR_GENTLETOUCH_CURE:
+  case SR_GENTLETOUCH_CHANGE:
+  case SR_GENTLETOUCH_REVITALIZE:
+  case MI_HARMONIZE:
+  case WM_DEADHILLHERE:
+  case WM_GLOOMYDAY:
+  case SO_STRIKING:
+  case GN_BLOOD_SUCKER:
+  case GN_WALLOFTHORN:
+  case AB_SECRAMENT:
+  case ALL_ODINS_POWER:
+  case SP_SOULGOLEM:
+  case SP_SOULSHADOW:
+  case SP_SOULFALCON:
+  case SP_SOULFAIRY:
+  case SP_SOULREVOLVE:
+  case SP_KAUTE:
+  case KG_KAGEMUSYA:
+  case OB_ZANGETSU:
+  case OB_OBOROGENSOU:
+  case ECL_SNOWFLIP:
+  case ECL_PEONYMAMY:
+  case ECL_SADAGUI:
+  case ECL_SEQUOIADUST:
+  case SU_ARCLOUSEDASH:
+  case SU_TUNABELLY:
+  case SU_TUNAPARTY:
+  case SU_BUNCHOFSHRIMP:
+  case SU_FRESHSHRIMP:
+  case WE_ONEFOREVER:
+  case CD_REPARATIO:
+  case CD_MEDIALE_VOTUM:
+  case CD_ARGUTUS_VITA:
+  case CD_ARGUTUS_TELUM:
+  case CD_PRESENS_ACIES:
+  case CD_DILECTIO_HEAL:
+  case CD_RELIGIO:
+  case CD_BENEDICTUM:
+  case MT_A_MACHINE:
+  case MT_D_MACHINE:
+  case BO_ADVANCE_PROTECTION:
+  case EM_SPELL_ENCHANTING:
+  case EM_INCREASING_ACTIVITY:
+  case MH_PAIN_KILLER:
+  case MER_REGAIN:
+  case MER_TENDER:
+  case MER_BENEDICTION:
+  case MER_RECUPERATE:
+  case MER_MENTALCURE:
+  case MER_COMPRESS:
+  case MER_KYRIE:
+  case MER_BLESSING:
+  case MER_INCAGI:
+    return true;
+  default:
+    return GetSkillActionMgr()->IsSupportAction(skillId);
+  }
+}
+

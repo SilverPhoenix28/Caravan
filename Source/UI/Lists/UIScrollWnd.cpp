@@ -1,18 +1,7 @@
-#include <new>
 #include "Render/DeviceContext/DCSurface.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Lists/UIScrollWnd.h"
-#include "Render/DeviceContext/DCBitmap.h"
-#include "Render/Primitives/RenderPrimitivePool.h"
-#include "Render/Renderer.h"
-#include "Render/Textures/Texture.h"
 #include "UI/Lists/UIScrollBar.h"
-
-#include <bit>
-#include <cstdint>
-#include <cstdlib>
-#include <list>
-#include <utility>
 
 // OFFSET: 0x009AC800
 // FUNCTION: fn_45752
@@ -33,16 +22,15 @@ UIScrollWnd::UIScrollWnd(int width, int height, unsigned char cached)
 // OFFSET: 0x009AC830
 // FUNCTION: fn_45696
 void UIScrollWnd::DestroyScrollBars() {
-  if (this->horizontalBar) {
-    this->RemoveChild(this->horizontalBar, 0);
-    delete this->horizontalBar;
-    this->horizontalBar = nullptr;
-  }
-  if (this->scrollBar) {
-    this->RemoveChild(this->scrollBar, 0);
-    delete this->scrollBar;
-    this->scrollBar = nullptr;
-  }
+  auto destroyBar = [this](UIScrollBar*& bar) {
+    if (bar) {
+      this->RemoveChild(bar, 0);
+      delete bar;
+      bar = nullptr;
+    }
+  };
+  destroyBar(this->horizontalBar);
+  destroyBar(this->scrollBar);
 }
 
 // OFFSET: 0x009AC2B0
@@ -127,7 +115,7 @@ bool UIScrollWnd::UpdateUncached(int redraw) {
 
   if (this->parent && this->parent->m_cached == 0 && (redraw == 1 || changed == 1)) {
     this->parent->geometry.surface->BlendFrom(
-      this->geometry.x, this->geometry.y, this->geometry.width, this->geometry.height, *static_cast<CDCBitmap*>(this->geometry.surface)
+      this->geometry.x, this->geometry.y, this->geometry.width, this->geometry.height, *this->geometry.surface
     );
     return true;
   }
@@ -158,7 +146,7 @@ bool UIScrollWnd::UpdateCached(int redraw) {
     std::list<RenderCommand*> primitives(this->m_primitives);
     for (UIWindow* child : this->m_children) {
       if (this->horizontalBar == child || this->scrollBar == child) {
-        static_cast<CDCBitmap*>(child->geometry.surface)->UploadTexture(child->m_texture);
+        child->geometry.surface->UploadTexture(child->m_texture);
         primitives.push_back(this->BuildPrimitive(
           child->geometry.x + this->horizontalScrollPosition, child->geometry.y + this->scrollPosition, 0, 0, child->geometry.width, child->geometry.height,
           child->m_texture, child->Color()
@@ -181,7 +169,7 @@ bool UIScrollWnd::UpdateCached(int redraw) {
 
 // OFFSET: 0x009ACF80
 // FUNCTION: fn_13780
-__declspec(noinline) bool UIScrollWnd::UpdateChild(UIWindow* child, int redraw) {
+bool UIScrollWnd::UpdateChild(UIWindow* child, int redraw) {
   if (child->m_dirty == 1) {
     child->Paint();
     redraw = 1;
@@ -236,7 +224,7 @@ __declspec(noinline) bool UIScrollWnd::UpdateChild(UIWindow* child, int redraw) 
     height = this->geometry.height - std::abs(child->geometry.y);
   }
 
-  this->geometry.surface->CopyFrom(x, y, sourceX, sourceY, width, height, *static_cast<CDCBitmap*>(child->geometry.surface));
+  this->geometry.surface->CopyFrom(x, y, sourceX, sourceY, width, height, *child->geometry.surface);
   return true;
 }
 
@@ -248,7 +236,8 @@ RenderPrimitive* UIScrollWnd::DrawPrimitive() {
   }
 
   return this->BuildPrimitive(
-    this->geometry.x, this->geometry.y, this->horizontalScrollPosition, this->scrollPosition, this->geometry.width, this->geometry.height, this->m_texture, this->Color()
+    this->geometry.x, this->geometry.y, this->horizontalScrollPosition, this->scrollPosition, this->geometry.width, this->geometry.height, this->m_texture,
+    this->Color()
   );
 }
 
@@ -276,7 +265,8 @@ RenderPrimitive* UIScrollWnd::BuildPrimitive(int x, int y, int sourceX, int sour
   primitive->quad[3].u = (static_cast<float>(sourceX + width) + g_textureOffsetX) / static_cast<float>(textureWidth);
   primitive->quad[3].v = (static_cast<float>(sourceY + height) + g_textureOffsetY) / static_cast<float>(textureHeight);
 
-  for (int i = 0; i < 4; ++i) {
+  const int quadVertexCount = sizeof(primitive->quad) / sizeof(primitive->quad[0]);
+  for (int i = 0; i < quadVertexCount; ++i) {
     primitive->quad[i].z = 0.000001f;
     primitive->quad[i].rhw = 0.999999f;
     primitive->quad[i].diffuse = color;
@@ -289,10 +279,10 @@ RenderPrimitive* UIScrollWnd::BuildPrimitive(int x, int y, int sourceX, int sour
 // FUNCTION: fn_13783
 void UIScrollWnd::OnCreate(int width, int height) {
   this->horizontalBar = new UIScrollBar();
-  this->horizontalBar->Configure(0, height - this->scrollBarHeight, 0, width - this->scrollBarWidth);
+  this->horizontalBar->Configure(0, height - this->scrollBarHeight, SCROLLBAR_HORIZONTAL, width - this->scrollBarWidth);
   this->AddChild(this->horizontalBar);
   this->scrollBar = new UIScrollBar();
-  this->scrollBar->Configure(width - this->scrollBarWidth, 0, 1, height - this->scrollBarHeight);
+  this->scrollBar->Configure(width - this->scrollBarWidth, 0, SCROLLBAR_VERTICAL, height - this->scrollBarHeight);
   this->AddChild(this->scrollBar);
 }
 

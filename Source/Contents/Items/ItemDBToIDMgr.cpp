@@ -1,9 +1,8 @@
 #include "Contents/Items/ItemDBToIDMgr.h"
 
-#include <new>
-
 // GLOBAL: gl_24498
-CItemDBToIDMgr* g_itemDbToIdMgr = nullptr;
+template <>
+CItemDBToIDMgr* Singleton<CItemDBToIDMgr>::s_instance = nullptr;
 
 // OFFSET: 0x006C7400
 // FUNCTION: fn_06415
@@ -15,6 +14,8 @@ CItemDBToIDMgr::CItemDBToIDMgr() {
 void CItemDBToIDMgr::Init() {
 }
 
+// OFFSET: 0x006C7460
+// FUNCTION: fn_49264
 // OFFSET: 0x006C74D0
 // FUNCTION: fn_06418
 CItemDBToIDMgr::~CItemDBToIDMgr() {
@@ -41,14 +42,4 @@ int CItemDBToIDMgr::GetItemID(std::string itemDBName) {
   }
 
   return static_cast<int>(lua_tonumber(state, -1));
-}
-
-// OFFSET: 0x00E5CE60
-// FUNCTION: fn_24373
-CItemDBToIDMgr* CItemDBToIDMgr::GetInstance() {
-  if (!g_itemDbToIdMgr) {
-    g_itemDbToIdMgr = new (std::nothrow) CItemDBToIDMgr;
-  }
-
-  return g_itemDbToIdMgr;
 }

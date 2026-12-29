@@ -1,30 +1,30 @@
 #include "Render/Renderer.h"
-#include "Render/Primitives/TextureQuad.h"
 #include "Render/DX9/DeviceOwnerDX9.h"
 #include "Render/DX9/D3DX9Runtime.h"
 #include "Render/DX9/SurfaceDX9.h"
-#include "Render/Primitives/RenderPrimitivePool.h"
-#include "Render/Primitives/RenderQueues.h"
-#include "Render/Textures/SpritePixels.h"
 #include "Render/DX9/TextureDX9.h"
 
-#include <algorithm>
 #include <atlbase.h>
-#include <cstring>
 #include <memory>
-#include <wrl/client.h>
 
 namespace {
   // OFFSET: 0x00573170
   // FUNCTION: fn_02487
   std::uint16_t PackArgb4444(std::uint32_t color) {
-    return ((color >> 16) & 0xF000) | ((color >> 12) & 0xF00) | ((color >> 8) & 0xF0) | ((color >> 4) & 0xF);
+    constexpr std::uint32_t alphaMask = 0xF000;
+    constexpr std::uint32_t redMask = 0x0F00;
+    constexpr std::uint32_t greenMask = 0x00F0;
+    constexpr std::uint32_t blueMask = 0x000F;
+    return ((color >> 16) & alphaMask) | ((color >> 12) & redMask) | ((color >> 8) & greenMask) | ((color >> 4) & blueMask);
   }
 
   // OFFSET: 0x005731B0
   // FUNCTION: fn_02488
   std::uint16_t Color565(std::uint32_t color) {
-    return ((color >> 8) & 0xF800) | ((color >> 5) & 0x7E0) | ((color >> 3) & 0x1F);
+    constexpr std::uint32_t redMask = 0xF800;
+    constexpr std::uint32_t greenMask = 0x07E0;
+    constexpr std::uint32_t blueMask = 0x001F;
+    return ((color >> 8) & redMask) | ((color >> 5) & greenMask) | ((color >> 3) & blueMask);
   }
 
   // INLINED
@@ -63,8 +63,9 @@ namespace {
 CTextureDX9::CTextureDX9(DeviceOwnerDX9& owner)
     : m_owner(&owner), m_renderTargetUsage(false), m_dynamic(false), m_allowDynamic(false), m_renderTarget(false), m_texture(nullptr), m_surface(nullptr),
       m_description{} {
-  this->m_textureWidth = this->m_width = 1;
-  this->m_textureHeight = this->m_height = 1;
+  constexpr std::uint32_t defaultTextureExtent = 1;
+  this->m_textureWidth = this->m_width = defaultTextureExtent;
+  this->m_textureHeight = this->m_height = defaultTextureExtent;
   this->m_format = TextureFormat::A1R5G5B5;
 }
 
@@ -116,7 +117,7 @@ CTextureDX9::CTextureDX9(DeviceOwnerDX9& owner, IDirect3DTexture9* texture) : CT
 
 // OFFSET: 0x00572810
 // FUNCTION: fn_46356
-__declspec(noinline) CTextureDX9::~CTextureDX9() {
+CTextureDX9::~CTextureDX9() {
   if (this->m_surface) {
     this->m_surface->Release();
     this->m_surface = nullptr;
@@ -182,28 +183,22 @@ bool CTextureDX9::Create(int width, int height, int format) {
 
   const bool renderTarget = this->m_renderTarget;
   DWORD usage = renderTarget ? 0 : D3DUSAGE_DYNAMIC;
-  UINT size[2];
-  const UINT* adjusted = this->m_owner->AdjustTextureDimensions(size, width, height);
-  this->m_textureWidth = adjusted[0];
-  this->m_textureHeight = adjusted[1];
-  width = this->m_textureWidth;
-  height = this->m_textureHeight;
+  std::tie(this->m_textureWidth, this->m_textureHeight) = this->m_owner->AdjustTextureDimensions(width, height);
   this->m_format = format;
-  UINT levels;
+  const bool mipmapped = this->m_allowDynamic && this->m_owner->dynamicTextures;
 
-  if (this->m_allowDynamic && this->m_owner->dynamicTextures) {
-    const bool dynamic = this->m_owner->CanAutoGenerateMipmaps(nativeFormat);
-    levels = 0;
-    this->m_dynamic = dynamic;
-    if (dynamic) {
-      usage = !renderTarget ? (D3DUSAGE_DYNAMIC | D3DUSAGE_AUTOGENMIPMAP) : D3DUSAGE_AUTOGENMIPMAP;
-    }
+  if (mipmapped) {
+    this->m_dynamic = this->m_owner->CanAutoGenerateMipmaps(nativeFormat);
   } else {
     this->m_dynamic = false;
-    levels = 1;
   }
 
-  if (FAILED(device->CreateTexture(width, height, levels, usage, nativeFormat, D3DPOOL_DEFAULT, &this->m_texture, nullptr)) ||
+  if (this->m_dynamic) {
+    usage = renderTarget ? D3DUSAGE_AUTOGENMIPMAP : (D3DUSAGE_DYNAMIC | D3DUSAGE_AUTOGENMIPMAP);
+  }
+
+  const UINT levels = mipmapped ? 0 : 1;
+  if (FAILED(device->CreateTexture(this->m_textureWidth, this->m_textureHeight, levels, usage, nativeFormat, D3DPOOL_DEFAULT, &this->m_texture, nullptr)) ||
       FAILED(this->m_texture->GetSurfaceLevel(0, &this->m_surface)) || FAILED(this->m_surface->GetDesc(&this->m_description))) {
     return false;
   }
@@ -239,7 +234,9 @@ SurfaceLock CTextureDX9::Lock() {
 // FUNCTION: fn_02482
 void CTextureDX9::Filter() {
   if (!this->m_dynamic && !this->m_renderTarget && this->m_texture && static_cast<int>(this->m_texture->GetLevelCount()) > 1) {
-    D3DXFilterTexture(this->m_texture, nullptr, UINT(-1), DWORD(-1));
+    constexpr UINT defaultSourceLevel = UINT(-1);
+    constexpr DWORD defaultMipFilter = DWORD(-1);
+    D3DXFilterTexture(this->m_texture, nullptr, defaultSourceLevel, defaultMipFilter);
   }
 }
 
@@ -341,7 +338,7 @@ void CTextureDX9::ClearSurface(IDirect3DSurface9* surface, std::uint32_t color) 
 // OFFSET: 0x00573240
 // FUNCTION: fn_02490
 bool CTextureDX9::UploadSurface(
-  IDirect3DSurface9* surface, int x, int y, int width, int height, const std::uint32_t* pixels, int option, int sourceWidth
+  IDirect3DSurface9* surface, int x, int y, int width, int height, const std::uint32_t* pixels, int transparencyOption, int sourceWidth
 ) {
   D3DSURFACE_DESC description;
   if (FAILED(surface->GetDesc(&description))) {
@@ -383,7 +380,7 @@ bool CTextureDX9::UploadSurface(
       break;
     }
     const std::uint32_t* sourceRow = pixels;
-    const std::uint8_t transparent = static_cast<std::uint8_t>(option);
+    const std::uint8_t transparent = static_cast<std::uint8_t>(transparencyOption);
     do {
       std::uint16_t* output = reinterpret_cast<std::uint16_t*>(static_cast<unsigned char*>(locked.pBits) + row * locked.Pitch);
       for (int column = 0, source = 0; column < width; ++column, source += stepX) {
@@ -408,7 +405,7 @@ bool CTextureDX9::UploadSurface(
     }
     const int rowCount = height;
     const std::uint32_t* sourceRow = pixels;
-    const std::uint8_t transparent = static_cast<std::uint8_t>(option);
+    const std::uint8_t transparent = static_cast<std::uint8_t>(transparencyOption);
     do {
       std::uint16_t* output = reinterpret_cast<std::uint16_t*>(static_cast<unsigned char*>(locked.pBits) + row * locked.Pitch);
       for (int column = 0, source = 0; column < width; ++column, source += stepX) {
@@ -457,8 +454,7 @@ bool CTextureDX9::UploadSurface(
 // FUNCTION: fn_02491
 void CTextureDX9::Upload(int x, int y, int width, int height, const std::uint32_t* pixels, int option, int sourceWidth) {
   this->SetImageSize(width, height);
-  std::uint8_t& transparent = this->transparent;
-  transparent = static_cast<std::uint8_t>(option);
+  this->transparent = static_cast<std::uint8_t>(option);
   if (!pixels) {
     return;
   }
@@ -533,7 +529,13 @@ void CTextureDX9::UploadSprite(int x, int y, int width, int height, const Sprite
 bool CTextureDX9::CopyTexture(CTexture* source, int sourceX, int sourceY, int sourceWidth, int sourceHeight, int x, int y, int width, int height) {
   RECT src{sourceX, sourceY, sourceX + sourceWidth, sourceY + sourceHeight};
   RECT dst{x, y, x + width, y + height};
-  if (FAILED(D3DXLoadSurfaceFromSurface(this->m_surface, nullptr, &dst, static_cast<CTextureDX9*>(source)->m_surface, nullptr, &src, 3, 0))) {
+  constexpr DWORD linearSurfaceFilter = 3;
+  constexpr D3DCOLOR noColorKey = 0;
+  if (
+    FAILED(
+      D3DXLoadSurfaceFromSurface(this->m_surface, nullptr, &dst, static_cast<CTextureDX9*>(source)->m_surface, nullptr, &src, linearSurfaceFilter, noColorKey)
+    )
+  ) {
     return false;
   }
 

@@ -1,6 +1,4 @@
-#include "Render/Renderer.h"
 #include "UI/GameSettings/TalkType.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/GameModeEnums.h"
 #include "Client/Mode/ModeMgr.h"
@@ -9,19 +7,11 @@
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Jobs/JobInheritance.h"
-#include "Contents/Map/MapSkyMgr.h"
 #include "Render/Primitives/TextureQuad.h"
-#include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Sprites/ActionResource.h"
 #include "Resource/Sprites/SpriteResource.h"
-
-#include <algorithm>
-#include <bit>
-#include <cstdlib>
-#include <cstring>
-#include <windows.h>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
@@ -182,7 +172,7 @@ void CRenderer::DrawOverlays() {
     const float scale = static_cast<float>(this->viewport.height / 700);
     CActRes* action = static_cast<CActRes*>(ResourceMgr::Instance().Load("이팩트\\TimeFont.act"));
     CSprRes* sprite = static_cast<CSprRes*>(ResourceMgr::Instance().Load("이팩트\\TimeFont.spr"));
-    g_modeMgr.GetGameMode()->DrawActionSprite(100, 100, action, sprite, 0, 0, scale * g_depthAverageHalf, 0.0f, 0xFFFFFFFF, 0x201);
+    g_modeMgr.GetGameMode()->DrawActionSprite(100, 100, action, sprite, 0, 0, scale * 0.5f, 0.0f, 0xFFFFFFFF, 0x201);
     g_modeMgr.GetGameMode()->DrawActionSprite(100, 200, action, sprite, 1, 0, scale, 0.0f, 0xFFFFFFFF, 0x201);
   }
 
@@ -257,6 +247,26 @@ CRenderer::CRenderer() : viewDirectionX(0), viewDirectionY(0), viewDirectionZ(0)
   this->ReserveQueues(1000);
 }
 
+// OFFSET: 0x00561690
+// FUNCTION: fn_02162
+RenderVertexPool::~RenderVertexPool() {
+  this->Release();
+}
+
 // OFFSET: 0x00562090
 // FUNCTION: fn_02175
 CRenderer::~CRenderer() = default;
+
+// OFFSET: 0x00562290
+// FUNCTION: fn_02177
+void RenderVertexPool::Release() {
+  for (Block* block : this->m_active) {
+    delete block;
+  }
+  this->m_active.clear();
+
+  for (Block* block : this->m_unused) {
+    delete block;
+  }
+  this->m_unused.clear();
+}

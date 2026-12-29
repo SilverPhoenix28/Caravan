@@ -2,12 +2,8 @@
 #define RAGNAROK_SOURCE_RESOURCE_WORLD_WORLDRESOURCE_H
 
 #include "Contents/World/WorldSpatialTree.h"
-#include "Resource/Resource.h"
 
-#include <cstddef>
 #include <list>
-#include <string>
-#include "Utility/Math/Vector3d.h"
 
 class CFile;
 
@@ -36,7 +32,7 @@ struct WorldSoundRecord {
 
   /* 0000 */ char name[80];
   /* 0050 */ char file[80];
-  /* 00A0 */ float position[3];
+  /* 00A0 */ vector3d position;
   /* 00AC */ float volume;
   /* 00B0 */ int width;
   /* 00B4 */ int height;
@@ -54,14 +50,8 @@ struct WorldEffectRecord {
   /* 0064 */ float parameters[4];
 };
 
-struct WorldLighting {
-  /* 0000 */ float diffuse[3];
-  /* 000C */ float secondaryDiffuse[3];
-  /* 0018 */ float ambient[3];
-};
-extern WorldLighting g_worldLighting;
-
 unsigned char IsUnsupportedWorldVersion(unsigned major, unsigned minor, unsigned build, char* message, unsigned capacity);
+
 class C3dWorldRes : public CRes {
 public:
   C3dWorldRes();
@@ -124,7 +114,6 @@ static_assert(offsetof(C3dWorldRes, diffuse) == 0x01A0);
 static_assert(offsetof(C3dWorldRes, ambient) == 0x01AC);
 static_assert(offsetof(C3dWorldRes, flag) == 0x01CC);
 static_assert(sizeof(C3dWorldRes) == 0x01D0);
-static_assert(sizeof(WorldLighting) == 0x24);
 #endif
 
 #endif

@@ -3,9 +3,6 @@
 
 #include "UI/Window/FrameSkin.h"
 #include "UI/Text/UITextViewerControl.h"
-#include "UI/Window/UIControl.h"
-
-#include <vector>
 
 class UINpcSprWnd;
 class CUIStaticText;
@@ -16,13 +13,14 @@ class CUIScrollWindow;
 
 class CUIRecommendedQuestInfo : public CUIFrameWnd {
 public:
-  __declspec(noinline) CUIRecommendedQuestInfo();
+  ~CUIRecommendedQuestInfo() override;
+  CUIRecommendedQuestInfo();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void OnFirstAction();
   void OnClose();
   virtual void Initialize();
-  void SetQuest(unsigned int questId);
+  void SetQuest(unsigned long questId);
 
   /* 00D8 */ CUITitleBar* titleBar;
   /* 00DC */ CUIStaticImage* background;
@@ -35,7 +33,8 @@ namespace RecommendedQuestInfo {
 
 class CUIQuestInfo : public CUIControl {
 public:
-  __declspec(noinline) CUIQuestInfo();
+  ~CUIQuestInfo() override;
+  CUIQuestInfo();
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -46,12 +45,13 @@ public:
 
 class CUIScrollWindow : public CUIControl {
 public:
-  __declspec(noinline) CUIScrollWindow();
+  ~CUIScrollWindow() override;
+  CUIScrollWindow();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   CUIQuestInfo* CreateQuestInfo();
   void SetQuestNpc(const std::string& sprite, const std::string& map, int x, int y);
-  void SetQuest(unsigned int questId);
+  void SetQuest(unsigned long questId);
 
   /* 0084 */ CUIStaticImage* background;
   /* 0088 */ CUIStaticImage* topImage;

@@ -1,8 +1,9 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_WORLD_WORLDMODELVIEW_H
 #define RAGNAROK_SOURCE_CONTENTS_WORLD_WORLDMODELVIEW_H
 
-#include <cstddef>
 #include <list>
+
+#include "Utility/Math/Vector3d.h"
 
 enum ModelViewVisibility : int {
   MODEL_VIEW_OUTSIDE = 0,
@@ -12,21 +13,11 @@ enum ModelViewVisibility : int {
 
 struct OrientedBounds;
 struct WorldSpatialTree;
-class GroundGeometry;
-
-struct PlaneNormal {
-  // INLINED
-  PlaneNormal() : x(0.0f), y(0.0f), z(0.0f) {
-  }
-
-  /* 0000 */ float x;
-  /* 0004 */ float y;
-  /* 0008 */ float z;
-};
+class C3dGround15;
 
 struct ModelViewPlanes {
   /* 0010 */ float planes[6][4];
-  /* 0070 */ PlaneNormal normals[6];
+  /* 0070 */ vector3d normals[6];
 };
 
 struct WorldViewSpatial {
@@ -56,13 +47,6 @@ extern int g_visibleMinX;
 extern int g_visibleMinY;
 extern int g_visibleMaxX;
 extern int g_visibleMaxY;
-
-int ClassifyModelView(const OrientedBounds& bounds, const ModelViewPlanes& planes);
-
-void DrawWorldModelLeaves(
-  std::list<WorldSpatialTree*>& clipped, std::list<WorldSpatialTree*>& inside, const ModelViewPlanes& planes, const float* matrix, unsigned frame, int updates,
-  GroundGeometry& ground, int* visibleRectangle
-);
 
 extern int g_groundOverlayA;
 extern int g_groundOverlayB;

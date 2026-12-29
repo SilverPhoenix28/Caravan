@@ -1,43 +1,26 @@
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "Client/Mode/ModeMessage.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Items/UIRefiningWnd.h"
 
 #include "Client/Application/ApplicationWindow.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeDragState.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Sound/SoundMgr.h"
-#include "Contents/Items/ItemDescription.h"
 #include "Contents/Items/ItemId.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBasicButton.h"
-#include "UI/Shop/ItemDrawing.h"
-#include "UI/Window/WindowBorder.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
-#include <windows.h>
 #include <shellapi.h>
-#include <timeapi.h>
-
-#include <cstddef>
-#include <cstring>
-#include <list>
-#include <string>
-
 
 #pragma pack(push, 1)
 struct RefiningSelectPacket {
@@ -80,15 +63,15 @@ inline void UIRefining_Notice::SetNoticeInline(const char* value, int duration, 
 // OFFSET: 0x007F4920
 // FUNCTION: fn_09890
 UIRefiningWnd::UIRefiningWnd()
-    : UIFrameWnd(0), refiningButton(nullptr), returnButton(nullptr),
-      cancelButton(nullptr), state(REFINING_STATE_WAIT), result(7), frameInterval(100), stateTick(0), frame(0), selectedMaterial(-1), materials(), catalystEnabled(0),
-      catalystItemId(0), catalystCount(0), item(0), requestPending(0), nextMaterials(), nextCatalystCount(0), nextItem(0) {
+    : UIFrameWnd(0), refiningButton(nullptr), returnButton(nullptr), cancelButton(nullptr), state(REFINING_STATE_WAIT), result(7), frameInterval(100),
+      stateTick(0), frame(0), selectedMaterial(-1), materials(), catalystEnabled(0), catalystItemId(0), catalystCount(0), item(0), requestPending(0),
+      nextMaterials(), nextCatalystCount(0), nextItem(0) {
   this->catalystItemId = 6635;
 }
 
 // OFFSET: 0x007F4D20
 // FUNCTION: fn_46430
-__declspec(noinline) UIRefiningWnd::~UIRefiningWnd() = default;
+UIRefiningWnd::~UIRefiningWnd() = default;
 
 // OFFSET: 0x007F4A70
 // FUNCTION: fn_09891
@@ -108,10 +91,10 @@ UIRefining_BtnReturn::UIRefining_BtnReturn() : UIBitmapButton(), highlighted(1) 
 // OFFSET: 0x007F5200
 // FUNCTION: fn_46579
 inline void UIRefining_BtnRefining::InitializeBitmaps() {
-  this->SetBitmap("유저인터페이스\\refining_renewal\\bt_refining_normal.bmp", 0, 0);
-  this->SetBitmap("유저인터페이스\\refining_renewal\\bt_refining_normal.bmp", 1, 0);
-  this->SetBitmap("유저인터페이스\\refining_renewal\\bt_refining_press.bmp", 2, 0);
-  this->SetBitmap("유저인터페이스\\refining_renewal\\bt_refining_disable.bmp", 3, 0);
+  this->SetBitmap("유저인터페이스\\refining_renewal\\bt_refining_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  this->SetBitmap("유저인터페이스\\refining_renewal\\bt_refining_normal.bmp", BUTTON_STATE_HOVER, 0);
+  this->SetBitmap("유저인터페이스\\refining_renewal\\bt_refining_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->SetBitmap("유저인터페이스\\refining_renewal\\bt_refining_disable.bmp", BUTTON_STATE_DISABLED, 0);
   this->Resize(this->BitmapWidth(), this->BitmapHeight());
 }
 
@@ -172,10 +155,10 @@ void UIRefiningWnd::OnCreate(int width, int height) {
   this->AddChild(this->notice);
 
   UIBitmapButton* help = new UIBitmapButton();
-  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_normal.bmp", 0, 0);
-  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_over.bmp", 1, 0);
-  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_pressed.bmp", 2, 0);
-  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_disabled.bmp", 3, 0);
+  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_over.bmp", BUTTON_STATE_HOVER, 0);
+  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_pressed.bmp", BUTTON_STATE_PRESSED, 0);
+  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_disabled.bmp", BUTTON_STATE_DISABLED, 0);
   help->SetSize(help->BitmapWidth(), help->BitmapHeight());
   help->Move(230, 20);
   help->SetTooltip(LookupMessage(MSI_CHECK_PROBABILITY));
@@ -187,7 +170,7 @@ void UIRefiningWnd::OnCreate(int width, int height) {
 // FUNCTION: fn_09902
 void UIRefiningWnd::DragAndDrop(int x, int y, std::intptr_t value) {
   const ModeDragState* drag = reinterpret_cast<const ModeDragState*>(value);
-  if (static_cast<unsigned>(x - 109) <= 46 && static_cast<unsigned>(y - 201) <= 46 && drag->source == DRAG_ITEM_INVENTORY) {
+  if (x >= 109 && x <= 155 && y >= 201 && y <= 247 && drag->source == DRAG_ITEM_INVENTORY) {
     this->SendMsg(this, UM_REFRESHITEM, drag->id, 0, 0, 0);
   }
   g_modeMgr.GetGameMode()->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
@@ -195,7 +178,7 @@ void UIRefiningWnd::DragAndDrop(int x, int y, std::intptr_t value) {
 
 // OFFSET: 0x007F52D0
 // FUNCTION: fn_09903
-__declspec(noinline) void UIRefiningWnd::Reset() {
+void UIRefiningWnd::Reset() {
   this->requestPending = 0;
   this->item = ITEM_INFO(0);
   this->selectedMaterial = -1;
@@ -239,7 +222,7 @@ __declspec(noinline) void UIRefiningWnd::Reset() {
 
 // OFFSET: 0x007F54B0
 // FUNCTION: fn_09904
-std::uint32_t UIRefiningWnd::SelectedMaterialValue() {
+int UIRefiningWnd::SelectedMaterialValue() {
   if (this->item.itemIndex > 0 && this->materials.size() > 0 && this->selectedMaterial >= 0 &&
       this->materials.size() > static_cast<unsigned>(this->selectedMaterial)) {
     return this->materials[this->selectedMaterial].cost;
@@ -251,7 +234,7 @@ std::uint32_t UIRefiningWnd::SelectedMaterialValue() {
 // FUNCTION: fn_09905
 int UIRefiningWnd::SlotAt(int x, int y) {
   int offsetX = x - 11;
-  if (static_cast<unsigned>(offsetX) > 242 || static_cast<unsigned>(y - 55) > 52) {
+  if (offsetX < 0 || offsetX > 242 || y < 55 || y > 107) {
     return -1;
   }
   int index = offsetX / 49;
@@ -261,18 +244,19 @@ int UIRefiningWnd::SlotAt(int x, int y) {
   return index;
 }
 
-// INLINED
-static bool LacksItems(int required, const ITEM_INFO& item) {
-  return required > item.quantity;
+// OFFSET: 0x007F5550
+// FUNCTION: fn_49243
+int UIRefiningWnd::SelectedMaterialSuccessRate() {
+  if (this->item.itemIndex > 0 && this->materials.size() > 0 && this->selectedMaterial >= 0 &&
+      this->materials.size() > static_cast<unsigned>(this->selectedMaterial)) {
+    return this->materials[this->selectedMaterial].successRate;
+  }
+  return 0;
 }
 
 // INLINED
-static __forceinline int SelectedSuccessRate(const UIRefiningWnd* window) {
-  if (window->item.itemIndex > 0 && window->materials.size() != 0 && window->selectedMaterial >= 0 &&
-      window->materials.size() > static_cast<unsigned>(window->selectedMaterial)) {
-    return window->materials[window->selectedMaterial].successRate;
-  }
-  return 0;
+static bool LacksItems(int required, const ITEM_INFO& item) {
+  return required > item.quantity;
 }
 
 // OFFSET: 0x007F8E60
@@ -327,7 +311,7 @@ void UIRefiningWnd::ApplyResult() {
     ++nextIndex;
   }
 
-  if (g_session.m_zeny < static_cast<int>(this->SelectedMaterialValue())) {
+  if (g_session.m_zeny < this->SelectedMaterialValue()) {
     this->notice->SetNoticeInline(LookupMessage(MSI_REFINING_AGAIN_FAILED_LACK_OF_MONEY), 5000, 1);
     UIRefining_BtnAgain* button = this->againButton;
     button->SetDisabled(1);
@@ -393,10 +377,7 @@ void UIRefiningWnd::ApplyResult() {
 
     {
       UIRefining_BtnAgain* button = this->againButton;
-      button->remainingCount = this->item.itemIndex > 0 && this->materials.size() > 0 && this->selectedMaterial >= 0 &&
-          this->materials.size() > static_cast<unsigned>(this->selectedMaterial)
-        ? this->materials[this->selectedMaterial].successRate
-        : 0;
+      button->successRate = this->SelectedMaterialSuccessRate();
       button->Invalidate();
     }
 
@@ -440,30 +421,30 @@ void UIRefiningWnd::ApplyResult() {
 // FUNCTION: fn_09909
 void UIRefining_BtnAgain::Paint() {
   UIBitmapButton::Paint();
-  if (this->m_disabled == 1) {
+  if (this->Disabled() == 1) {
     int width = this->TextWidth(LookupMessage(MSI_AGAIN), 0, 0, 12, 1, 0);
-    std::uint32_t color = this->success == 1 ? 0xE1C1F : (this->m_disabled == 1 ? 0x6F4333 : 0x3E1B12);
+    std::uint32_t color = this->success == 1 ? 0xE1C1F : (this->Disabled() == 1 ? 0x6F4333 : 0x3E1B12);
     this->DrawTextAt(static_cast<int>(static_cast<float>(this->geometry.width - width) * 0.5f),
-      (this->geometry.state == 2) + 14, LookupMessage(MSI_AGAIN), 0, 0, 12, color, 1, 0
+      (this->geometry.state == BUTTON_STATE_PRESSED) + 14, LookupMessage(MSI_AGAIN), 0, 0, 12, color, 1, 0
     );
     return;
   }
 
   int width = this->TextWidth(LookupMessage(MSI_AGAIN), 0, 0, 12, 1, 0);
-  std::uint32_t color = this->success == 1 ? 0xE1C1F : (this->m_disabled == 1 ? 0x6F4333 : 0x3E1B12);
+  std::uint32_t color = this->success == 1 ? 0xE1C1F : (this->Disabled() == 1 ? 0x6F4333 : 0x3E1B12);
   this->DrawTextAt(static_cast<int>(static_cast<float>(this->geometry.width - width) * 0.5f),
-    (this->geometry.state == 2) + 9, LookupMessage(MSI_AGAIN), 0, 0, 12, color, 1, 0
+    (this->geometry.state == BUTTON_STATE_PRESSED) + 9, LookupMessage(MSI_AGAIN), 0, 0, 12, color, 1, 0
   );
 
-  std::string count = FormatOwnedString(LookupMessage(MSI_REFINING_RATE), this->remainingCount);
+  std::string count = FormatOwnedString(LookupMessage(MSI_REFINING_RATE), this->successRate);
   width = this->TextWidth(count.c_str(), 0, 0, 11, 0, 0);
   this->DrawTextAt(static_cast<int>(static_cast<float>(this->geometry.width - width) * 0.5f),
-    (this->geometry.state == 2) + 22, count.c_str(), 0, 0, 11, 0, 0, 0
+    (this->geometry.state == BUTTON_STATE_PRESSED) + 22, count.c_str(), 0, 0, 11, 0, 0, 0
   );
 
   width = this->TextWidth(IntToString(this->cost, 0).c_str(), 0, 0, 11, 1, 0);
   this->DrawTextAt(static_cast<int>(static_cast<float>(this->geometry.width - width) * 0.5f),
-    (this->geometry.state == 2) + 38, IntToString(this->cost, 0).c_str(), 0, 0, 11, 0xFFFFFF, 1, 0
+    (this->geometry.state == BUTTON_STATE_PRESSED) + 38, IntToString(this->cost, 0).c_str(), 0, 0, 11, 0xFFFFFF, 1, 0
   );
 }
 
@@ -472,14 +453,14 @@ void UIRefining_BtnAgain::Paint() {
 void UIRefining_BtnRefining::Paint() {
   UIBitmapButton::Paint();
   int width = this->TextWidth(LookupMessage(MSI_REFINING), 0, 0, 13, 1, 0);
-  std::uint32_t color = this->m_disabled == 1 ? 0x94644A : 0x3E1B12;
+  std::uint32_t color = this->Disabled() == 1 ? 0x94644A : 0x3E1B12;
   this->DrawTextAt(static_cast<int>(static_cast<float>(this->geometry.width - width) * 0.5f),
-    (this->geometry.state == 2) + 11, LookupMessage(MSI_REFINING), 0, 0, 12, color, 1, 0
+    (this->geometry.state == BUTTON_STATE_PRESSED) + 11, LookupMessage(MSI_REFINING), 0, 0, 12, color, 1, 0
   );
 
-  if (this->m_disabled == 0) {
+  if (this->Disabled() == 0) {
     width = this->TextWidth(IntToString(this->cost, 0).c_str(), 0, 0, 12, 1, 0);
-    this->DrawTextAt(83 - width, (this->geometry.state == 2) + 28, IntToString(this->cost, 0).c_str(), 0, 0, 12, 0xFFFFFF, 1, 0
+    this->DrawTextAt(83 - width, (this->geometry.state == BUTTON_STATE_PRESSED) + 28, IntToString(this->cost, 0).c_str(), 0, 0, 12, 0xFFFFFF, 1, 0
     );
   }
 }
@@ -491,7 +472,7 @@ void UIRefining_BtnReturn::Paint() {
   int width = this->TextWidth(LookupMessage(MSI_RETURN), 0, 0, 12, 1, 0);
   std::uint32_t color = this->highlighted == 1 ? 0xE1C1F : 0x3E1B12;
   this->DrawTextAt(static_cast<int>(static_cast<float>(this->geometry.width - width) * 0.5f),
-    (this->geometry.state == 2) + 14, LookupMessage(MSI_RETURN), 0, 0, 12, color, 1, 0
+    (this->geometry.state == BUTTON_STATE_PRESSED) + 14, LookupMessage(MSI_RETURN), 0, 0, 12, color, 1, 0
   );
 }
 
@@ -518,7 +499,7 @@ void UIRefining_Notice::Paint() {
 // OFFSET: 0x007F72A0
 // FUNCTION: fn_09913
 void UIRefiningWnd::OnLBtnDblClk(int x, int y) {
-  if (this->item.itemIndex > 0 && static_cast<unsigned>(x - 109) <= 46 && static_cast<unsigned>(y - 201) <= 46) {
+  if (this->item.itemIndex > 0 && x >= 109 && x <= 155 && y >= 201 && y <= 247) {
     this->Reset();
   }
 }
@@ -531,7 +512,7 @@ void UIRefiningWnd::OnLBtnDown(int x, int y) {
     return;
   }
 
-  if (this->state == REFINING_STATE_READY && this->item.itemIndex > 0 && static_cast<unsigned>(x - 109) <= 46 && static_cast<unsigned>(y - 201) <= 46) {
+  if (this->state == REFINING_STATE_READY && this->item.itemIndex > 0 && x >= 109 && x <= 155 && y >= 201 && y <= 247) {
     g_modeMgr.GetGameMode()->BeginDragItem(DRAG_REFINING, this->item, 1, -1);
   }
 }
@@ -642,27 +623,28 @@ void UIRefiningWnd::OnMouseHover(int x, int y) {
   char name[260];
   std::memset(name, 0, sizeof(name));
 
-  const int& px = x;
-  const int& py = y;
-  if (this->selectedMaterial != -1 && px >= 81 && px <= 105 && py >= 150 && py <= 174) {
+  int materialX = 81;
+  int catalystX = 161;
+  int iconY = 150;
+  if (this->selectedMaterial != -1 && x >= materialX && x <= materialX + 24 && y >= iconY && y <= iconY + 24) {
     ITEM_INFO info;
     info.SetItemId(this->materials[this->selectedMaterial].itemId);
     int capacity = 260;
     info.GetIdDisplayName(name, capacity, 0);
-    int tipX = 81;
-    int tipY = 150;
+    int tipX = materialX;
+    int tipY = iconY;
     this->ToScreen(tipX, tipY);
     g_modeMgr.currentMode->ShowTooltip(name, tipX, tipY - 20, -1, false, true);
     return;
   }
 
-  if (this->catalystEnabled == 1 && px >= 161 && px <= 185 && py >= 150 && py <= 174) {
+  if (this->catalystEnabled == 1 && x >= catalystX && x <= catalystX + 24 && y >= iconY && y <= iconY + 24) {
     ITEM_INFO info;
     info.SetItemId(this->catalystItemId);
     int capacity = 260;
     info.GetIdDisplayName(name, capacity, 0);
-    int tipX = 161;
-    int tipY = 150;
+    int tipX = catalystX;
+    int tipY = iconY;
     this->ToScreen(tipX, tipY);
     g_modeMgr.currentMode->ShowTooltip(name, tipX, tipY - 20, -1, false, true);
     return;
@@ -851,7 +833,7 @@ void UIRefiningWnd::OnRBtnUp(int x, int y) {
     }
   }
 
-  if (this->item.itemIndex > 0 && static_cast<unsigned>(x - 109) <= 46 && static_cast<unsigned>(y - 201) <= 46) {
+  if (this->item.itemIndex > 0 && x >= 109 && x <= 155 && y >= 201 && y <= 247) {
     UIWindow* window = g_windowMgr.EnsureWindow(WID_ITEMCOLLECTIONWND);
     if (window) {
       window->SendMsg(nullptr, UM_ITEMEXPLANATION, reinterpret_cast<std::intptr_t>(&this->item), 0, 0, 0);
@@ -863,13 +845,13 @@ void UIRefiningWnd::OnRBtnUp(int x, int y) {
 // FUNCTION: fn_09921
 void UIRefining_BtnAgain::UpdateBitmaps() {
   this->SetBitmap(
-    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_again_%s_normal.bmp", this->success == 1 ? "success" : "fail").c_str(), 0, 0
+    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_again_%s_normal.bmp", this->success == 1 ? "success" : "fail").c_str(), BUTTON_STATE_NORMAL, 0
   );
   this->SetBitmap(
-    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_again_%s_normal.bmp", this->success == 1 ? "success" : "fail").c_str(), 1, 0
+    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_again_%s_normal.bmp", this->success == 1 ? "success" : "fail").c_str(), BUTTON_STATE_HOVER, 0
   );
   this->SetBitmap(
-    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_again_%s_press.bmp", this->success == 1 ? "success" : "fail").c_str(), 2, 0
+    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_again_%s_press.bmp", this->success == 1 ? "success" : "fail").c_str(), BUTTON_STATE_PRESSED, 0
   );
   this->Resize(this->m_bitmapWidth, this->m_bitmapHeight);
   this->Invalidate();
@@ -879,13 +861,15 @@ void UIRefining_BtnAgain::UpdateBitmaps() {
 // FUNCTION: fn_09922
 void UIRefining_BtnReturn::UpdateBitmaps() {
   this->SetBitmap(
-    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_return_%s_normal.bmp", this->highlighted == 1 ? "success" : "fail").c_str(), 0, 0
+    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_return_%s_normal.bmp", this->highlighted == 1 ? "success" : "fail").c_str(),
+    BUTTON_STATE_NORMAL, 0
   );
   this->SetBitmap(
-    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_return_%s_normal.bmp", this->highlighted == 1 ? "success" : "fail").c_str(), 1, 0
+    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_return_%s_normal.bmp", this->highlighted == 1 ? "success" : "fail").c_str(), BUTTON_STATE_HOVER, 0
   );
   this->SetBitmap(
-    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_return_%s_press.bmp", this->highlighted == 1 ? "success" : "fail").c_str(), 2, 0
+    FormatOwnedString("유저인터페이스\\refining_renewal\\bt_refining_return_%s_press.bmp", this->highlighted == 1 ? "success" : "fail").c_str(),
+    BUTTON_STATE_PRESSED, 0
   );
   this->Resize(this->m_bitmapWidth, this->m_bitmapHeight);
   this->Invalidate();
@@ -906,7 +890,7 @@ int UIRefiningWnd::SendMsg(
       if (this->requestPending != 1) {
         const std::uint32_t index = this->item.itemIndex;
         if (index != 0) {
-          if (g_session.m_zeny < static_cast<int>(this->SelectedMaterialValue())) {
+          if (g_session.m_zeny < this->SelectedMaterialValue()) {
             this->notice->SetNotice(LookupMessage(MSI_NOTENOUGH_ZENY), 3000, 1);
           } else {
             this->requestPending = 1;
@@ -1145,27 +1129,6 @@ void UIRefiningWnd::SetState(int state, int result) {
   this->Invalidate();
 }
 
-// OFFSET: 0x007F8EA0
-// FUNCTION: fn_09928
-void UIRefining_Notice::SetNotice(const char* value, int duration, unsigned char highlight) {
-  this->highlight = highlight;
-  this->text = value;
-  if (duration == 0) {
-    this->saved.text = value;
-    this->saved.highlight = highlight;
-  } else {
-    this->expireTick = timeGetTime() + duration;
-    if (this->geometry.visible == 0) {
-      this->autoShown = 1;
-      this->geometry.visible = 1;
-    }
-  }
-  this->Invalidate();
-  if (this->parent) {
-    this->parent->Invalidate();
-  }
-}
-
 // OFFSET: 0x007F6280
 // FUNCTION: fn_09908
 void UIRefiningWnd::Paint() {
@@ -1178,11 +1141,15 @@ void UIRefiningWnd::Paint() {
     background = static_cast<const std::string&>(FormatOwnedString("유저인터페이스\\refining_renewal\\bg_refining_wait_%02d.bmp", this->frame));
     break;
   case REFINING_STATE_READY:
-    background = static_cast<const std::string&>(FormatOwnedString("유저인터페이스\\refining_renewal\\bg_refining%s_ready_%02d.bmp", this->catalystCount > 0 ? "A" : "B", this->frame));
+    background = static_cast<const std::string&>(
+      FormatOwnedString("유저인터페이스\\refining_renewal\\bg_refining%s_ready_%02d.bmp", this->catalystCount > 0 ? "A" : "B", this->frame)
+    );
     break;
   case REFINING_STATE_PROCESS:
     if (this->frame <= 8) {
-      background = static_cast<const std::string&>(FormatOwnedString("유저인터페이스\\refining_renewal\\bg_refining%s_process_%02d.bmp", this->catalystEnabled == 1 ? "A" : "B", this->frame));
+      background = static_cast<const std::string&>(
+        FormatOwnedString("유저인터페이스\\refining_renewal\\bg_refining%s_process_%02d.bmp", this->catalystEnabled == 1 ? "A" : "B", this->frame)
+      );
     } else {
       background = static_cast<const std::string&>(FormatOwnedString("유저인터페이스\\refining_renewal\\bg_refining_process_%02d.bmp", this->frame));
     }
@@ -1201,9 +1168,13 @@ void UIRefiningWnd::Paint() {
 
   if (this->state == REFINING_STATE_READY) {
     if (this->selectedMaterial >= 0) {
-      this->DrawBitmap(this->selectedMaterial * 49 + 11, 55,
-        static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\refining_renewal\\slot_select_blue%d.bmp", this->selectedMaterial).c_str()))),
-        false);
+      this->DrawBitmap(
+        this->selectedMaterial * 49 + 11, 55,
+        static_cast<CBitmapRes*>(
+          ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\refining_renewal\\slot_select_blue%d.bmp", this->selectedMaterial).c_str()))
+        ),
+        false
+      );
     }
 
     if (this->catalystEnabled == 1) {
@@ -1240,9 +1211,13 @@ void UIRefiningWnd::Paint() {
   if (this->item.itemIndex > 0) {
     this->DrawItemIcon(120, 212, this->item, 0);
     if (0 < this->item.grade) {
-      this->DrawBitmap(120, 224,
-        static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", this->item.grade).c_str()))),
-        true);
+      this->DrawBitmap(
+        120, 224,
+        static_cast<CBitmapRes*>(
+          ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", this->item.grade).c_str()))
+        ),
+        true
+      );
     }
   }
 
@@ -1268,10 +1243,24 @@ void UIRefiningWnd::Paint() {
       break;
     }
 
-    const std::string label = FormatOwnedString("%s %d%%", LookupMessage(MSI_SUCCESS), SelectedSuccessRate(this));
+    const auto selectedSuccessRate = [this]() -> int {
+      if (this->item.itemIndex <= 0) {
+        return 0;
+      }
+      const unsigned count = this->materials.size();
+      if (count == 0) {
+        return 0;
+      }
+      const int selected = this->selectedMaterial;
+      if (selected < 0 || count <= static_cast<unsigned>(selected)) {
+        return 0;
+      }
+      return this->materials[selected].successRate;
+    };
+    const std::string label = FormatOwnedString("%s %d%%", LookupMessage(MSI_SUCCESS), selectedSuccessRate());
     const int labelWidth = this->TextWidth(label.c_str(), 0, 0, 12, 1, 0);
 
-    const std::string percent = FormatOwnedString("%d%%", SelectedSuccessRate(this));
+    const std::string percent = FormatOwnedString("%d%%", selectedSuccessRate());
     const int percentWidth = this->TextWidth(percent.c_str(), 0, 0, 12, 1, 0);
 
     const int x = static_cast<int>((this->geometry.width - labelWidth) * 0.5);
@@ -1299,3 +1288,7 @@ void UIRefiningWnd::Paint() {
   this->DrawButtonBar(2, 0, 1);
   this->DrawTitleBar(false, LookupMessage(MSI_REFINING), 0);
 }
+
+// OFFSET: 0x007F4ED0
+// FUNCTION: fn_51269
+UIRefining_Notice::~UIRefining_Notice() = default;

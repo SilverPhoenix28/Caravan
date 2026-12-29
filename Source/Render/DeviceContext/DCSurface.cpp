@@ -1,15 +1,8 @@
 #include "Render/DeviceContext/DCSurface.h"
-#include "Render/RenderSystemBase.h"
-#include "Render/Textures/Surface.h"
+#include "Render/DeviceContext/DCBitmap.h"
 #include "Render/DX7/RenderSystemDX7.h"
 #include "Render/DX9/RenderSystemDX9.h"
-#include "Render/Text/TextContext.h"
-#include "Client/Session/Session.h"
 #include "Script/LuaScript.h"
-
-#include <algorithm>
-#include <cstring>
-#include <utility>
 
 // OFFSET: 0x0056A500
 // FUNCTION: fn_02290
@@ -129,25 +122,14 @@ CTexture* RenderSystemHolder::BackBufferTexture() const {
 
 // OFFSET: 0x0056A290
 // FUNCTION: fn_02288
-std::uint32_t RenderSystemHolder::Height() const {
+int RenderSystemHolder::Height() const {
   return this->system ? this->system->Height() : 0;
 }
 
 // OFFSET: 0x0056A690
 // FUNCTION: fn_02292
-std::uint32_t RenderSystemHolder::Width() const {
+int RenderSystemHolder::Width() const {
   return this->system ? this->system->Width() : 0;
-}
-
-// OFFSET: 0x00E30A50
-// FUNCTION: fn_24169
-int CSession::DefaultRenderBackend() {
-  const int value = this->m_hotkeyScript->GlobalInteger("RenderSystemDefault");
-  int result = 0;
-  if (value > 0) {
-    result = value;
-  }
-  return result;
 }
 
 // OFFSET: 0x0056A6A0
@@ -239,13 +221,15 @@ void CDCSurface::ReleaseDC(HDC dc) {
 // OFFSET: 0x00549320
 // FUNCTION: fn_01881
 void CDCSurface::Copy(int x, int y, int width, int height, const std::uint32_t* source, int transparent) {
-  this->m_surface->Upload(x, y, width, height, source, transparent, 0);
+  constexpr int tightlyPackedSourceWidth = 0;
+  this->m_surface->Upload(x, y, width, height, source, transparent, tightlyPackedSourceWidth);
 }
 
 // OFFSET: 0x005492F0
 // FUNCTION: fn_01880
 void CDCSurface::ScaleCopy(int x, int y, int sourceWidth, int sourceHeight, int, int, const std::uint32_t* source, int option) {
-  this->m_surface->Upload(x, y, sourceWidth, sourceHeight, source, option, 0);
+  constexpr int tightlyPackedSourceWidth = 0;
+  this->m_surface->Upload(x, y, sourceWidth, sourceHeight, source, option, tightlyPackedSourceWidth);
 }
 
 // OFFSET: 0x00549260
@@ -315,3 +299,11 @@ int CSession::RenderSystemResetPolicy() {
   }
   return result;
 }
+
+// OFFSET: 0x00545790
+// FUNCTION: fn_01832
+CDCBitmap::CDCBitmap(int width, int height) : m_alpha(false) {
+  this->m_bitmap.dc = CreateCompatibleDC(nullptr);
+  this->Create(width, height);
+}
+

@@ -2,11 +2,9 @@
 #include "Resource/World/TerrainResource.h"
 #include "Utility/Math/RayTriangle.h"
 
-#include <cstring>
-
 // OFFSET: 0x00AC1010
 // FUNCTION: fn_17574
-void GroundGeometry::CellBounds(int column, int row, float& minimum, float& maximum) const {
+void C3dGround15::CellBounds(int column, int row, float& minimum, float& maximum) const {
   if (column < 0 || column >= this->width || row < 0 || row >= this->height) {
     minimum = 0.0f;
     maximum = 0.0f;
@@ -68,33 +66,34 @@ void GroundGeometry::CellBounds(int column, int row, float& minimum, float& maxi
 
 // OFFSET: 0x00AC1110
 // FUNCTION: fn_17575
-void GroundBase::HeightBounds(const int*, float&, float&) const {
+void C3dGround::HeightBounds(const int*, float&, float&) const {
 }
 
 // OFFSET: 0x00AC1120
 // FUNCTION: fn_17576
-void GroundBase::CellBounds(int, int, float&, float&) const {
+void C3dGround::CellBounds(int, int, float&, float&) const {
 }
 
 // OFFSET: 0x00AC0E30
 // FUNCTION: fn_17572
-bool GroundBase::CellVertices(float* vertices, int column, int row) const {
+bool C3dGround::CellVertices(float* vertices, int column, int row) const {
   const TerrainHeightCell* cell = this->terrain->CellAt(column, row);
   if (!cell) {
     return false;
   }
 
-  vertices[1] = cell->heights[0];
-  vertices[4] = cell->heights[1];
-  vertices[7] = cell->heights[2];
-  vertices[10] = cell->heights[3];
+  constexpr int coordinatesPerVertex = 3;
+  constexpr int heightComponent = 1;
+  for (unsigned corner = 0; corner < 4; ++corner) {
+    vertices[corner * coordinatesPerVertex + heightComponent] = cell->heights[corner];
+  }
 
   return true;
 }
 
 // OFFSET: 0x00AC0D40
 // FUNCTION: fn_17571
-bool GroundGeometry::CellVertices(float* vertices, int column, int row) const {
+bool C3dGround15::CellVertices(float* vertices, int column, int row) const {
   if (column < 0 || (column >> 1) >= this->width || row < 0 || (row >> 1) >= this->height) {
     return false;
   }
@@ -111,54 +110,13 @@ bool GroundGeometry::CellVertices(float* vertices, int column, int row) const {
     }
   }
 
-  GroundBase::CellVertices(vertices, column, row);
+  C3dGround::CellVertices(vertices, column, row);
   return true;
-}
-
-namespace {
-  struct PickVertex {
-    // INLINED
-    PickVertex() {
-      this->x = 0.0f;
-      this->y = 0.0f;
-      this->z = 0.0f;
-    }
-
-    float x;
-    float y;
-    float z;
-  };
-}
-
-// INLINED
-static __forceinline void MarkQuadRay(const float* ray, GroundCell& cell, GroundQuad* GroundCell::* member, float limit, float& u, float& v, float& distance) {
-  if (!(cell.*member)) {
-    return;
-  }
-
-  PickVertex vertices[4];
-
-  for (unsigned corner = 0; corner < 4; ++corner) {
-    vertices[corner].x = (cell.*member)->vertices[corner].position[0];
-    vertices[corner].y = (cell.*member)->vertices[corner].position[1];
-    vertices[corner].z = (cell.*member)->vertices[corner].position[2];
-  }
-
-  const ray3d& line = *reinterpret_cast<const ray3d*>(ray);
-  const vector3d* corners = reinterpret_cast<const vector3d*>(vertices);
-
-  if (IntersectRayTriangle(line, corners[0], corners[1], corners[2], u, v, distance) && limit > distance) {
-    (cell.*member)->selected = 1;
-  }
-
-  if ((cell.*member)->selected == 0 && IntersectRayTriangle(line, corners[1], corners[3], corners[2], u, v, distance) && limit > distance) {
-    (cell.*member)->selected = 1;
-  }
 }
 
 // OFFSET: 0x00ABFD60
 // FUNCTION: fn_17560
-void GroundGeometry::MarkRay(const float* ray, int column, int row, float limit) {
+void C3dGround15::MarkRay(const float* ray, int column, int row, float limit) {
   if (column < 0 || column >= this->width || row < 0 || row >= this->height) {
     return;
   }
@@ -167,12 +125,66 @@ void GroundGeometry::MarkRay(const float* ray, int column, int row, float limit)
   float u;
   float v;
   float distance;
-  MarkQuadRay(ray, cell, &GroundCell::top, limit, u, v, distance);
-  MarkQuadRay(ray, cell, &GroundCell::side2, limit, u, v, distance);
-  MarkQuadRay(ray, cell, &GroundCell::side1, limit, u, v, distance);
+  if (cell.top) {
+    vector3d vertices[4];
+
+    for (unsigned corner = 0; corner < 4; ++corner) {
+      vertices[corner].x = (cell.top)->vertices[corner].position[0];
+      vertices[corner].y = (cell.top)->vertices[corner].position[1];
+      vertices[corner].z = (cell.top)->vertices[corner].position[2];
+    }
+
+    const ray3d& line = *reinterpret_cast<const ray3d*>(ray);
+
+    if (IntersectRayTriangle(line, vertices[0], vertices[1], vertices[2], u, v, distance) && limit > distance) {
+      (cell.top)->selected = 1;
+    }
+
+    if ((cell.top)->selected == 0 && IntersectRayTriangle(line, vertices[1], vertices[3], vertices[2], u, v, distance) && limit > distance) {
+      (cell.top)->selected = 1;
+    }
+  }
+  if (cell.side2) {
+    vector3d vertices[4];
+
+    for (unsigned corner = 0; corner < 4; ++corner) {
+      vertices[corner].x = (cell.side2)->vertices[corner].position[0];
+      vertices[corner].y = (cell.side2)->vertices[corner].position[1];
+      vertices[corner].z = (cell.side2)->vertices[corner].position[2];
+    }
+
+    const ray3d& line = *reinterpret_cast<const ray3d*>(ray);
+
+    if (IntersectRayTriangle(line, vertices[0], vertices[1], vertices[2], u, v, distance) && limit > distance) {
+      (cell.side2)->selected = 1;
+    }
+
+    if ((cell.side2)->selected == 0 && IntersectRayTriangle(line, vertices[1], vertices[3], vertices[2], u, v, distance) && limit > distance) {
+      (cell.side2)->selected = 1;
+    }
+  }
+  if (cell.side1) {
+    vector3d vertices[4];
+
+    for (unsigned corner = 0; corner < 4; ++corner) {
+      vertices[corner].x = (cell.side1)->vertices[corner].position[0];
+      vertices[corner].y = (cell.side1)->vertices[corner].position[1];
+      vertices[corner].z = (cell.side1)->vertices[corner].position[2];
+    }
+
+    const ray3d& line = *reinterpret_cast<const ray3d*>(ray);
+
+    if (IntersectRayTriangle(line, vertices[0], vertices[1], vertices[2], u, v, distance) && limit > distance) {
+      (cell.side1)->selected = 1;
+    }
+
+    if ((cell.side1)->selected == 0 && IntersectRayTriangle(line, vertices[1], vertices[3], vertices[2], u, v, distance) && limit > distance) {
+      (cell.side1)->selected = 1;
+    }
+  }
 }
 
 // OFFSET: 0x00AC0170
 // FUNCTION: fn_17561
-void GroundBase::MarkRay(const float*, int, int, float) {
+void C3dGround::MarkRay(const float*, int, int, float) {
 }

@@ -3,12 +3,8 @@
 #include "Render/DX7/DeviceOwnerDX7.h"
 #include "Render/DX7/DirectDrawEnumeration.h"
 #include "Render/DX7/SurfaceDX7.h"
-#include "Render/DX7/TextureAllocationDX7.h"
 #include "Render/DX7/TextureDX7.h"
-#include "Render/Device/DeviceSelection.h"
 #include "Render/Device/RenderAdapter.h"
-
-#include <new>
 
 // GLOBAL: gl_24503
 DeviceOwnerDX7* g_deviceOwnerDX7;
@@ -99,6 +95,24 @@ void CRenderSystemDX7::UpdateOption() {
   this->m_device->UpdateMipmapFiltering();
 }
 
+// OFFSET: 0x0056B890
+// FUNCTION: fn_02324
+void CRenderSystemDX7::RestoreDisplayMode() {
+  this->m_device->RestoreDisplayMode();
+}
+
+// OFFSET: 0x0056B8B0
+// FUNCTION: fn_02325
+void CRenderSystemDX7::PrepareErrorDialog() {
+  this->m_device->PrepareErrorDialog();
+}
+
+// OFFSET: 0x0056BB90
+// FUNCTION: fn_02327
+IDirect3D7* DeviceOwnerDX7::Direct3D() {
+  return this->direct3D;
+}
+
 // OFFSET: 0x0056BBA0
 // FUNCTION: fn_02328
 CTexture* CRenderSystemDX7::BackBufferTexture() {
@@ -142,7 +156,7 @@ std::uint32_t CRenderSystemDX7::Width() {
 // OFFSET: 0x0056C2B0
 // FUNCTION: fn_02334
 HRESULT CRenderSystemDX7::Initialize(HWND window) {
-  const std::vector<RenderAdapter> adapters = EnumerateAdaptersDX7();
+  const std::vector<RenderAdapterInfo> adapters = EnumerateAdaptersDX7();
 
   if (adapters.size() == 0) {
     MessageBoxA(nullptr, "No compatible devices", "Error", 0);
@@ -151,10 +165,10 @@ HRESULT CRenderSystemDX7::Initialize(HWND window) {
 
   GUID drawIdentity = g_defaultDrawGuidDX7;
   GUID renderIdentity = IID_IDirect3DHALDevice;
-  const RenderAdapter selected = SelectedRenderAdapter();
+  const RenderAdapterInfo selected = SelectedRenderAdapter();
 
   for (std::size_t i = 0; i < adapters.size(); ++i) {
-    const RenderAdapter& adapter = adapters[i];
+    const RenderAdapterInfo& adapter = adapters[i];
     if (adapter.Matches(selected)) {
       drawIdentity = adapter.drawGuid;
       renderIdentity = adapter.renderGuid;
@@ -179,6 +193,12 @@ HRESULT CRenderSystemDX7::Initialize(HWND window) {
 // FUNCTION: fn_02335
 bool CRenderSystemDX7::IsWindowed() {
   return this->m_device->fullscreen != 0;
+}
+
+// OFFSET: 0x0056C4B0
+// FUNCTION: fn_02336
+HRESULT CRenderSystemDX7::TestDevice() {
+  return this->m_device->RestoreAllSurfaces();
 }
 
 // OFFSET: 0x0056C4C0

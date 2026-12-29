@@ -17,7 +17,7 @@ CClimaxEffect::CClimaxEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x007068B0
 // FUNCTION: fn_46251
-__declspec(noinline) CClimaxEffect::~CClimaxEffect() {
+CClimaxEffect::~CClimaxEffect() {
 }
 
 // OFFSET: 0x00706AD0
@@ -29,40 +29,6 @@ void CClimaxEffect::Close() {
       this->particles[index] = nullptr;
     }
   }
-}
-
-// OFFSET: 0x00706B00
-// FUNCTION: fn_07050
-void CClimaxEffect::Open() {
-  this->retained = 1;
-
-  CParticle* particle = CreateEZ2STRParticle(&this->positionVector, 5);
-  static_cast<CEZ2STRParticle*>(particle)->Load("climax\\climax\\climax.str");
-  static_cast<CEZ2STRParticle*>(particle)->m_loop = true;
-  this->particles[0] = particle;
-
-  CParticle* bottom = CreateEZ2STRParticle(&this->positionVector, 13);
-  switch (this->effectLevel) {
-    case 1:
-      static_cast<CEZ2STRParticle*>(bottom)->Load("climax\\climax_bottom\\climax_bottom_1.str");
-      break;
-    case 2:
-      static_cast<CEZ2STRParticle*>(bottom)->Load("climax\\climax_bottom\\climax_bottom_2.str");
-      break;
-    case 3:
-      static_cast<CEZ2STRParticle*>(bottom)->Load("climax\\climax_bottom\\climax_bottom_3.str");
-      break;
-    case 4:
-      static_cast<CEZ2STRParticle*>(bottom)->Load("climax\\climax_bottom\\climax_bottom_4.str");
-      break;
-    case 5:
-      static_cast<CEZ2STRParticle*>(bottom)->Load("climax\\climax_bottom\\climax_bottom_5.str");
-      break;
-  }
-
-  static_cast<CEZ2STRParticle*>(bottom)->m_loop = true;
-  this->particles[1] = bottom;
-  this->AddEvent(EFFECT_EVENT_SOUND, "effect\\AG_CLIMAX.wav", 0, 0);
 }
 
 // OFFSET: 0x00706F00
@@ -109,7 +75,7 @@ static void MatrixMult(vector3d& result, const vector3d& v, const float* m) {
 
 // OFFSET: 0x00706970
 // FUNCTION: fn_46252
-__forceinline void CClimaxEffect::PositionEmitter(CEZ2STRParticle* emitter) {
+inline void CClimaxEffect::PositionEmitter(CEZ2STRParticle* emitter) {
   if (FindRenderObject(this->actor)) {
     vector3d position = emitter->position;
     const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
@@ -125,7 +91,7 @@ __forceinline void CClimaxEffect::PositionEmitter(CEZ2STRParticle* emitter) {
 
 // OFFSET: 0x007070E0
 // FUNCTION: fn_46253
-__forceinline void CClimaxEffect::ProcessEmitter(CEZ2STRParticle* emitter) {
+inline void CClimaxEffect::ProcessEmitter(CEZ2STRParticle* emitter) {
   if (emitter) {
     this->PositionEmitter(emitter);
     emitter->Process(0.0f, 0.0f, 0.0f);
@@ -141,11 +107,11 @@ void CClimaxEffect::OnProcess() {
       continue;
     }
 
-    particle->position.x = this->position[0];
-    particle->position.y = this->position[1];
-    particle->position.z = this->position[2];
+    particle->position.x = this->positionVector.x;
+    particle->position.y = this->positionVector.y;
+    particle->position.z = this->positionVector.z;
 
-    this->ProcessEmitter(static_cast<CEZ2STRParticle*>(this->particles[index]));
+    this->ProcessEmitter(this->particles[index]);
 
     ++this->particles[index]->elapsedFrames;
   }
@@ -153,7 +119,7 @@ void CClimaxEffect::OnProcess() {
 
 // OFFSET: 0x007072B0
 // FUNCTION: fn_46254
-__forceinline void CClimaxEffect::RenderEmitter(CEZ2STRParticle* emitter) {
+inline void CClimaxEffect::RenderEmitter(CEZ2STRParticle* emitter) {
   if (emitter) {
     emitter->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
@@ -163,6 +129,6 @@ __forceinline void CClimaxEffect::RenderEmitter(CEZ2STRParticle* emitter) {
 // FUNCTION: fn_07053
 void CClimaxEffect::Render() {
   for (int index = 0; index < 2; ++index) {
-    this->RenderEmitter(static_cast<CEZ2STRParticle*>(this->particles[index]));
+    this->RenderEmitter(this->particles[index]);
   }
 }

@@ -1864,6 +1864,92 @@ TranslateText, AllowMultipleInstances).
   `ProcessHitEmitter`) are only called from that unit, so GCC / Clang need no
   out-of-line copy (compare "Typical link failure" in the sync skill).
 
+## rodecomp sync up to 588ab0304 (2026-12-29)
+
+4566 upstream commits (5d980b877..588ab0304), the largest sync so far: 106
+conflicted files. Upstream split and moved whole units (`GameObject.cpp`,
+`RenderObject.cpp` and `ColoredText.cpp` are gone), renamed many members and
+now writes MSVC STL specialisations straight into game units. Every conflict
+took upstream's side, then the port edits (`git diff 5d980b877 main -- Source
+ThirdParty`) were applied again one by one, following code that moved.
+`Source/Linkage` is upstream's, unchanged. Built and tested on macOS only;
+see the pull request for what ran where.
+
+- **Includes that only the linkage preludes have.** Upstream drops an
+  `#include` from a unit when its `Source/Linkage/<unit>.h` prelude already
+  has it. The port does not compile the preludes (they are full of MSVC
+  instantiations), so hundreds of units lost declarations. `sources.cmake`
+  (`rodecomp_prelude_includes`) now writes `prelude_includes/<unit>.h` in the
+  build tree with only the prelude's `#include` lines and force-includes it.
+  It skips other `Linkage/` files, MSVC-internal headers (`<xmemory>`, ...)
+  and the DirectDraw surface header.
+- **What the preludes declare besides includes** goes into a hand-written
+  port prelude, `Port/client/linkage/Source/<unit>.cpp.h`, one per unit that
+  needs it: the navigation frame counters (`ResourceMgr.cpp`), a
+  specialisation used before its declaration (`UIProbabilityTable.cpp`), a
+  missing `<thread>`, `<mbstring.h>` or `CGameMode.h`, and
+  `std::exception(const char*)` (`compat/msvc/MsvcException.h`) for the AES
+  and Rijndael units. The one for `Connection.cpp` is no longer needed.
+- **A game specialisation declared only in a prelude is a silent bug.**
+  `UIQuestDisplay.cpp` uses `CUIListBoxEx<CUIQuestItem, ...>::SelectIndex`,
+  which `UIRenewQuestUI.cpp` specialises. Without the declaration the unit
+  instantiates the generic function: MSVC fails to link (LNK2005), but GCC and
+  Clang link and may call the wrong one. Its port prelude declares it. Check
+  `Source/Linkage` for `template <>` declarations of non-`std` classes.
+- **MSVC STL specialisations in game units.** 89 definitions of members such
+  as `std::_Tree<...>::_Erase_tree` or `std::vector<T>::_Emplace_reallocate`
+  are inside `#if !defined(RODECOMP_PORT)`. They only pin MSVC's code
+  generation; libc++ and libstdc++ use their own.
+- **Pointer-in-`int` arguments.** `reinterpret_cast<int>(ptr)` is
+  `std::intptr_t` again everywhere, with the locals that hold the result
+  (`const int argument = ...` in the packet handlers), the `Render`
+  overrides, `OnGroundSkillEffect`'s last argument and the `mode` of
+  `AddItemLinkLine` / `AddNavigationLinkLine`. A `Render(int)` left in one
+  class would hide the base's function instead of overriding it: search all
+  derived classes when a virtual signature changes.
+- **Build with the capabilities on.** The presets leave them off, and then
+  the bodies of most plugins are not compiled. `DataTweaks.cpp` still used
+  `CGuildMgr::m_timeout` (now `m_maxEmblemSize`) and only the wizard's build
+  failed; `ClientFixes.cpp` had the same kind of rename. After a sync, also
+  build a tree with every `CARAVAN_*` option on.
+- **Standard headers.** `PortPrelude.h` gained eight headers that units use
+  without including them. macOS did not show it: libc++ reaches them through
+  other headers, libstdc++ does not have to.
+- **No longer replaced: `MiniPartyPlacement.cpp`.** The constructor it worked
+  around is not `__forceinline` any more, so Clang emits both constructor
+  symbols and the port's alias clashed with one of them.
+- **`netapi32`** is linked on Windows: the login code calls `Netbios`.
+- **Finding silent truncation.** A cast to `std::intptr_t` still truncates when
+  the parameter or field that receives it is an `int`, and nothing fails to
+  compile. Clang's `-Wshorten-64-to-32`, limited to `intptr_t` sources, lists
+  them all without the MSVC audit build. It found `UITVTextButton::m_value` and
+  `UITVBitmapButton::m_value`, which hold `UITreeView`'s node pointers (an old
+  bug, `std::intptr_t` now). The other receivers ignore the argument
+  (`AddSpriteCellOverlay`, `Replay::OpenFile`, `CPc::DrawBody`, ...).
+- **`std::min(unsigned, size())`** does not deduce on 64-bit. These calls name
+  the type (`std::min<std::size_t>`), which is `unsigned` on x86.
+- **`const alignas(8) T x`** (`TownInfoMgr.cpp`) puts the attribute where only
+  MSVC accepts it; it is `alignas(8) const T x` now.
+- **Shared code that moved into excluded units.** `CRenderer::ClearFrame` and
+  `TextureCache::Upload` now live in Direct3D 7 units, and the packet key
+  manager (`CReassemblyPacketMgr`) in `NProtectGameGuardMgr.cpp`. The port has
+  copies in `render/RenderSupport.cpp` and `stubs/SecurityStubs.cpp`; no
+  GameGuard code came with them. `s_threadIds` (Themida) is an unused set.
+- **The in-game browser opens links.** `UIWindowMgr::EnsureSpecialBrowser`
+  moved out of the excluded browser units, so the client now gets an object
+  and calls `Navigate` on it, where the old stub returned null and the address
+  was lost. `Navigate` accepts only http(s) addresses (or bare host names),
+  because `ShellExecuteA` would open files and programs too.
+- **New exclusions**: `Client/Input/KeyboardSecurity.cpp` (loads SoftCamp's
+  keyboard protection DLL; nothing uses it) and Lua's stand-alone `lua.c`,
+  which defines `main`.
+- **compat additions**: constants from the generator, but only the ten new
+  ones were merged into `Win32Constants.h`. Run on macOS, it picks another
+  `d3d.h` and drops or rewrites existing D3D entries; compare before
+  committing its output. Also `lstrlenW`, `_mbsnbcpy` / `_mbsnbcat`,
+  `SuspendThread`, `nb30.h` (`Netbios` always fails) and two bcrypt functions
+  without callers that return `STATUS_NOT_SUPPORTED`.
+
 ## rodecomp sync up to 5d980b877 (2026-12-15)
 
 230 upstream commits (b5d6a7e4d..5d980b877). 4 conflict hunks in 4 files,
@@ -2414,7 +2500,7 @@ Requested: the DataTweaks plugin (rodecomp-plugins, `Plugins/Data/DataTweaks`,
 (features/plugins/DataTweaks.cpp). One hook point per setting, each where
 the plugin's detour acts:
 
-- **EmblemMaxSize**: the end of `CGuildMgr::Create` sets `m_timeout`, the
+- **EmblemMaxSize**: the end of `CGuildMgr::Create` sets `m_maxEmblemSize`, the
   limit the upload check (UIGuildWnd) and `CEmblemRes::Load` (buffer 1.2x)
   read.
 - **ViewIdLimit**: after `InitResourceNameTables`' 3000 accname names, the

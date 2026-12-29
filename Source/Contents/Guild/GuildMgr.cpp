@@ -1,7 +1,5 @@
 #include "Contents/Guild/GuildMgr.h"
 #include "Contents/Emblems/GuildEmblemReqBundle.h"
-
-#include <new>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
@@ -11,18 +9,24 @@ CGuildMgr* g_guildMgr = nullptr;
 
 // OFFSET: 0x0065D760
 // FUNCTION: fn_46445
-CGuildMgr::CGuildMgr() : m_reqBundle(nullptr), m_timeout(0xC800) {
+CGuildMgr::CGuildMgr() : m_reqBundle(nullptr), m_maxEmblemSize(0xC800) {
   this->m_initialized = false;
-  this->m_reqBundle = new (std::nothrow) CGuildEmblemReqBundle();
-  if (this->m_reqBundle) {
+  if (this->CreateEmblemRequestBundle()) {
     this->m_initialized = true;
   }
 }
 
 // OFFSET: 0x0065DBC0
 // FUNCTION: fn_46446
-__declspec(noinline) CGuildMgr::~CGuildMgr() {
+CGuildMgr::~CGuildMgr() {
   this->ReleaseEmblemRequestBundle();
+}
+
+// OFFSET: 0x0065E220
+// FUNCTION: fn_50999
+bool CGuildMgr::CreateEmblemRequestBundle() {
+  this->m_reqBundle = new (std::nothrow) CGuildEmblemReqBundle();
+  return this->m_reqBundle != nullptr;
 }
 
 // OFFSET: 0x0065E290

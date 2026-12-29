@@ -4,10 +4,6 @@
 #include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectPoint.h"
 
-#include <cstddef>
-#include <string>
-#include <vector>
-
 class CParticle;
 
 class CWindEffect : public CEffect {
@@ -47,8 +43,6 @@ public:
 
 private:
   void UpdateParticle(CParticle* particle);
-  // INLINED
-  void UpdateParticleForProcess(CParticle* particle);
   void RenderParticle(CParticle* particle);
   void UpdateParticleAlpha(CParticle* particle);
 };

@@ -1,14 +1,10 @@
 #include "UI/Party/UISeekPartyListWnd.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Session/Session.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/Party/PartyBookingMgr.h"
 #include "Contents/Sound/SoundMgr.h"
-#include "Contents/UserData/NormalItemSlots.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Script/LuaScript.h"
@@ -16,17 +12,18 @@
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UICheckBox.h"
 #include "UI/Buttons/UITextButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Edit/UIEditCtrl.h"
 #include "UI/Lists/UIComboBoxDefWnd.h"
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Text/UIStaticText.h"
-#include "UI/Party/UISeekPartyWnd.h"
-#include "UI/Window/UIWindowMgr.h"
+#include "UI/Window/UIResizer.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdlib>
-#include <cstring>
+#include "UI/Chat/UINewChatWnd.h"
+#include "UI/Dialogs/MessageBoxType.h"
+#include "Resource/Bitmap/TextureNames.h"
 
 // OFFSET: 0x00925D70
 // FUNCTION: fn_12649
@@ -86,32 +83,32 @@ void UISeekPartyListWnd::OnCreate(int width, int height) {
   this->m_footerText->Move(100, this->geometry.height - 20);
   this->AddChild(this->m_footerText);
 
-  this->m_filterLabel0 = new UIStaticText();
-  this->m_filterLabel0->SetSize(50, 20);
-  this->m_filterLabel0->SetText(LookupMessage(MSI_TIME), 0);
-  this->m_filterLabel0->Move(33, 104);
-  this->AddChild(this->m_filterLabel0);
+  this->m_timeHeader = new UIStaticText();
+  this->m_timeHeader->SetSize(50, 20);
+  this->m_timeHeader->SetText(LookupMessage(MSI_TIME), 0);
+  this->m_timeHeader->Move(33, 104);
+  this->AddChild(this->m_timeHeader);
 
-  this->m_filterLabel1 = new UIStaticText();
-  this->m_filterLabel1->SetSize(50, 20);
-  this->m_filterLabel1->SetText(LookupMessage(MSI_NAME), 0);
-  this->m_filterLabel1->Move(106, 104);
-  this->AddChild(this->m_filterLabel1);
+  this->m_nameHeader = new UIStaticText();
+  this->m_nameHeader->SetSize(50, 20);
+  this->m_nameHeader->SetText(LookupMessage(MSI_NAME), 0);
+  this->m_nameHeader->Move(106, 104);
+  this->AddChild(this->m_nameHeader);
 
-  this->m_filterLabel2 = new UIStaticText();
-  this->m_filterLabel2->SetSize(50, 20);
-  this->m_filterLabel2->SetText(LookupMessage(MSI_LEVEL), 0);
-  this->m_filterLabel2->Move(220, 104);
-  this->AddChild(this->m_filterLabel2);
+  this->m_levelHeader = new UIStaticText();
+  this->m_levelHeader->SetSize(50, 20);
+  this->m_levelHeader->SetText(LookupMessage(MSI_LEVEL), 0);
+  this->m_levelHeader->Move(220, 104);
+  this->AddChild(this->m_levelHeader);
 
-  this->m_filterLabel3 = new UIStaticText();
-  this->m_filterLabel3->SetSize(50, 20);
-  this->m_filterLabel3->SetText(LookupMessage(MSI_MAP), 0);
-  this->m_filterLabel3->Move(365, 104);
-  this->AddChild(this->m_filterLabel3);
+  this->m_mapHeader = new UIStaticText();
+  this->m_mapHeader->SetSize(50, 20);
+  this->m_mapHeader->SetText(LookupMessage(MSI_MAP), 0);
+  this->m_mapHeader->Move(365, 104);
+  this->AddChild(this->m_mapHeader);
 
   this->m_scrollBar = new UIScrollBar();
-  this->m_scrollBar->Configure(515, 120, 1, 200);
+  this->m_scrollBar->Configure(515, 120, SCROLLBAR_VERTICAL, 200);
   this->AddChild(this->m_scrollBar);
 
   this->m_jobCategoryCombo = new UIComboBoxDefWnd();
@@ -157,9 +154,9 @@ void UISeekPartyListWnd::OnCreate(int width, int height) {
   {
     std::string path = "유저인터페이스\\";
     this->m_okButton = new UIBitmapButton();
-    this->m_okButton->SetBitmap((path + "btn_ok" + ".bmp").c_str(), 0, 0);
-    this->m_okButton->SetBitmap((path + "btn_ok_a" + ".bmp").c_str(), 1, 0);
-    this->m_okButton->SetBitmap((path + "btn_ok_b" + ".bmp").c_str(), 2, 0);
+    this->m_okButton->SetBitmap((path + "btn_ok" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_okButton->SetBitmap((path + "btn_ok_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_okButton->SetBitmap((path + "btn_ok_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_okButton->SetSize(this->m_okButton->BitmapWidth(), this->m_okButton->BitmapHeight());
     this->m_okButton->Move(this->geometry.width - 45, this->geometry.height - 24);
     this->m_okButton->SetId(ID_CLOSE);
@@ -169,9 +166,9 @@ void UISeekPartyListWnd::OnCreate(int width, int height) {
   {
     std::string path = "유저인터페이스\\";
     this->m_findButton = new UIBitmapButton();
-    this->m_findButton->SetBitmap((path + "btn_find" + ".bmp").c_str(), 0, 0);
-    this->m_findButton->SetBitmap((path + "btn_find_a" + ".bmp").c_str(), 1, 0);
-    this->m_findButton->SetBitmap((path + "btn_find_b" + ".bmp").c_str(), 2, 0);
+    this->m_findButton->SetBitmap((path + "btn_find" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_findButton->SetBitmap((path + "btn_find_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_findButton->SetBitmap((path + "btn_find_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_findButton->SetSize(this->m_findButton->BitmapWidth(), this->m_findButton->BitmapHeight());
     this->m_findButton->Move(480, 37);
     this->m_findButton->SetId(ID_FIND);
@@ -181,9 +178,9 @@ void UISeekPartyListWnd::OnCreate(int width, int height) {
   {
     std::string path = "유저인터페이스\\basic_interface\\";
     this->m_chatButton = new UIBitmapButton();
-    this->m_chatButton->SetBitmap((path + "direct_chat" + ".bmp").c_str(), 0, 0);
-    this->m_chatButton->SetBitmap((path + "direct_chat" + ".bmp").c_str(), 1, 0);
-    this->m_chatButton->SetBitmap((path + "direct_chat" + ".bmp").c_str(), 2, 0);
+    this->m_chatButton->SetBitmap((path + "direct_chat" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_chatButton->SetBitmap((path + "direct_chat" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_chatButton->SetBitmap((path + "direct_chat" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_chatButton->SetSize(this->m_chatButton->BitmapWidth(), this->m_chatButton->BitmapHeight());
     this->m_chatButton->Move(70, this->geometry.height - 24);
     this->m_chatButton->SetId(ID_WHISPER_PARTY_LEADER);
@@ -201,9 +198,9 @@ void UISeekPartyListWnd::OnCreate(int width, int height) {
   {
     std::string path = "유저인터페이스\\battle_field\\btn_help";
     this->m_tabButton = new UIBitmapButton();
-    this->m_tabButton->SetBitmap((path + ".bmp").c_str(), 0, 0);
-    this->m_tabButton->SetBitmap((path + "_a.bmp").c_str(), 1, 0);
-    this->m_tabButton->SetBitmap((path + "_b.bmp").c_str(), 2, 0);
+    this->m_tabButton->SetBitmap((path + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->m_tabButton->SetBitmap((path + "_a.bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->m_tabButton->SetBitmap((path + "_b.bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->m_tabButton->SetSize(this->m_tabButton->BitmapWidth(), this->m_tabButton->BitmapHeight());
     this->m_tabButton->Move(this->geometry.width - 110, this->geometry.height - 24);
     this->m_tabButton->SetId(ID_HELP);
@@ -239,41 +236,50 @@ void UISeekPartyListWnd::Paint() {
 
   auto& partyBooking = g_session.m_partyBooking;
   if (partyBooking.m_entries.size() != 0) {
-    const int firstRowY = 124;
-    const int rowHeight = 40;
     int drawn = 0;
     int index = 0;
+    int y = 120;
     for (auto it = partyBooking.m_entries.begin(), end = partyBooking.m_entries.end(); it != end; ++it, ++index) {
       if (index < this->m_firstRow * this->m_columnCount) {
         continue;
       }
+
       if (drawn >= 5) {
         break;
       }
 
       const PartyBookingEntry entry = it->second;
       const int row = index + 1;
-      const bool isEnd = it->second.isEnd;
-      if (isEnd) {
-        this->FillRegion(20, firstRowY + drawn * rowHeight, 510, rowHeight, 0xCECECE);
-        this->FillRegion(21, firstRowY + drawn * rowHeight + 1, 508, (row + 1 != static_cast<int>(partyBooking.m_entries.size())) + 38, 0xFFFFFF);
-        this->DrawBitmap(22, firstRowY + drawn * rowHeight + 2, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\more_info.bmp"))), false);
-        ++drawn;
-      } else {
-        this->FillRegion(20, firstRowY + drawn * rowHeight, 510, rowHeight, 0xCECECE);
-        this->FillRegion(21, firstRowY + drawn * rowHeight + 1, 508, (row != static_cast<int>(partyBooking.m_entries.size())) + 38, 0xFFFFFF);
-        if (this->m_hoverIndex == index) {
-          this->FillRegion(20, firstRowY + drawn * rowHeight, 510, rowHeight, 0xEF9C73);
+      if (it->second.isEnd) {
+        this->FillRegion(20, y + 4, 510, 40, 0xCECECE);
+        if (row + 1 == static_cast<int>(partyBooking.m_entries.size())) {
+          this->FillRegion(21, y + 5, 508, 38, 0xFFFFFF);
+        } else {
+          this->FillRegion(21, y + 5, 508, 39, 0xFFFFFF);
         }
 
-        const int textY = firstRowY + drawn * rowHeight + 3;
-        this->DrawTextAt(22, textY, entry.time.c_str(), 0, 0, 12, 0, 0, 0);
-        this->DrawTextAt(76, textY, this->ClipTextToWidth(entry.charName.c_str(), 130, 0, 12, 0), 0, 0, 12, 0, 0, 0);
-        this->DrawTextAt(215, textY, entry.level.c_str(), 0, 0, 12, 0, 0, 0);
-        this->DrawTextAt(280, textY, entry.location.c_str(), 0, 0, 12, 0, 0, 0);
-        this->DrawTextAt(22, firstRowY + drawn * rowHeight + 23, entry.jobs.c_str(), 0, 0, 12, 0, 0, 0);
-        ++drawn;
+        this->DrawBitmap(22, y + 6, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\more_info.bmp"))), false);
+      } else {
+        this->FillRegion(20, y + 4, 510, 40, 0xCECECE);
+        if (row == static_cast<int>(partyBooking.m_entries.size())) {
+          this->FillRegion(21, y + 5, 508, 38, 0xFFFFFF);
+        } else {
+          this->FillRegion(21, y + 5, 508, 39, 0xFFFFFF);
+        }
+
+        if (this->m_hoverIndex == index) {
+          this->FillRegion(20, y + 4, 510, 40, 0xEF9C73);
+        }
+
+        this->DrawTextAt(22, y + 7, entry.time.c_str(), 0, 0, 12, 0, 0, 0);
+        this->DrawTextAt(76, y + 7, this->ClipTextToWidth(entry.charName.c_str(), 130, 0, 12, 0), 0, 0, 12, 0, 0, 0);
+        this->DrawTextAt(215, y + 7, entry.level.c_str(), 0, 0, 12, 0, 0, 0);
+        this->DrawTextAt(280, y + 7, entry.location.c_str(), 0, 0, 12, 0, 0, 0);
+        this->DrawTextAt(22, y + 27, entry.jobs.c_str(), 0, 0, 12, 0, 0, 0);
       }
+
+      y += 40;
+      ++drawn;
     }
 
     this->UpdateScrollBar();
@@ -284,7 +290,9 @@ void UISeekPartyListWnd::Paint() {
 
 // OFFSET: 0x009393E0
 // FUNCTION: fn_12755
-int UISeekPartyListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UISeekPartyListWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
 
   switch (message) {
   case UM_SETINFO:
@@ -294,7 +302,7 @@ int UISeekPartyListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
     }
 
     this->Move(this->m_saved->x, this->m_saved->y);
-    this->SendMsg(nullptr, UM_RESIZE, 3, this->m_saved->width, this->m_saved->height, 0);
+    this->SendMsg(nullptr, UM_RESIZE, RESIZE_BOTTOM, this->m_saved->width, this->m_saved->height, 0);
     this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
     break;
   case UM_COMMAND:
@@ -323,7 +331,7 @@ int UISeekPartyListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
       std::string text(this->m_searchEdit->Text());
       for (std::size_t i = 0; i < text.size(); ++i) {
         if (text[i] < '/' || text[i] > '9') {
-          g_windowMgr.Confirm(LookupMessage(MSI_PARTY_BOOKING_ERR4), 0, true, false, 0, "메시지", 280, 120, 0);
+          g_windowMgr.Confirm(LookupMessage(MSI_PARTY_BOOKING_ERR4), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
           return 0;
         }
       }
@@ -332,7 +340,7 @@ int UISeekPartyListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
         char buffer[260];
         std::memset(buffer, 0, sizeof(buffer));
         StringFormat(buffer, sizeof(buffer), static_cast<std::size_t>(-1), LookupMessage(MSI_PARTY_BOOKING_ERR5R2), g_session.m_maxLevel);
-        g_windowMgr.Confirm(buffer, 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(buffer, MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         break;
       }
 
@@ -346,7 +354,7 @@ int UISeekPartyListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
       if (this->m_jobCategory == 0) {
         packet.job = -1;
       } else {
-        packet.job = static_cast<short>(jobOffsets[this->m_jobCategory] - 1 + this->m_jobCategoryChanged);
+        packet.job = static_cast<short>(jobOffsets[this->m_jobCategory] - 1 + this->m_jobIndex);
       }
 
       if (argument1 == ID_FIND) {
@@ -366,9 +374,9 @@ int UISeekPartyListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
       packet.pageSize = 10;
       GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
 
-      this->m_filter.job= packet.job;
-      this->m_filter.level= packet.level;
-      this->m_filter.mapId= packet.mapId;
+      this->m_filter.job = packet.job;
+      this->m_filter.level = packet.level;
+      this->m_filter.mapId = packet.mapId;
 
       std::string title(LookupMessage(MSI_PARTY_BOOKING_SEARCH));
       if (packet.level > 0) {
@@ -446,7 +454,7 @@ int UISeekPartyListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
     } else if (message == UM_SCROLLVERTPAGEDOWN) {
       next = previous + this->m_visibleRows - 1;
     } else {
-      next = static_cast<int>(argument1) + previous;
+      next = argument1 + previous;
     }
 
     this->m_firstRow = next;
@@ -459,14 +467,14 @@ int UISeekPartyListWnd::SendMsg(UIWindow* sender, int message, std::intptr_t arg
   }
   case UM_COMBOBOX_SELECTED:
     if (sender == this->m_regionCombo) {
-      this->SelectRegion(static_cast<int>(argument1) + 1);
-      this->m_region = static_cast<int>(argument1);
+      this->SelectRegion(argument1 + 1);
+      this->m_region = argument1;
     } else if (sender == this->m_mapCombo) {
-      this->m_mapIndex = static_cast<int>(argument1);
+      this->m_mapIndex = argument1;
     } else if (sender == this->m_jobCategoryCombo) {
-      this->SelectJobCategory(static_cast<int>(argument1));
+      this->SelectJobCategory(argument1);
     } else if (sender == this->m_jobCombo) {
-      this->m_jobCategoryChanged = static_cast<int>(argument1) + 1;
+      this->m_jobIndex = argument1 + 1;
     }
     break;
   default:
@@ -481,18 +489,17 @@ void UISeekPartyListWnd::NotifyNewAd() {
   if (this->m_alarmCheck->geometry.state != CHECKBOX_UNCHECKED) {
     g_soundMgr->PlayWave("party_alarm.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
     const char* message = LookupMessage(MSI_PARTY_BOOKING_NOTIFY);
-    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF00, 15, 0, 0);
+    g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(message), 0xFFFF00, CHAT_MESSAGE_SEEK_PARTY, 0, 0);
   }
 }
 
 // OFFSET: 0x009435F0
 // FUNCTION: fn_12825
 bool UISeekPartyListWnd::MatchesFilter(PARTY_BOOKING_AD_INFO info) {
-  if (this->m_filter.level> 0 && (this->m_filter.level> info.detail.level || this->m_filter.level+ 15 < info.detail.level)) {
-    return false;
-  }
-
-  if (this->m_filter.mapId> 0 && this->m_filter.mapId!= info.detail.mapId) {
+  if (
+    (this->m_filter.level > 0 && (this->m_filter.level > info.detail.level || this->m_filter.level + 15 < info.detail.level)) ||
+    (this->m_filter.mapId > 0 && this->m_filter.mapId != info.detail.mapId)
+  ) {
     return false;
   }
 
@@ -527,11 +534,7 @@ void UISeekPartyListWnd::OnWheel(int delta) {
 // OFFSET: 0x0091BB10
 // FUNCTION: fn_12607
 int UISeekPartyListWnd::HitTestRow(int x, int y) {
-  if (x > this->geometry.width - 20 || x < 20) {
-    return -1;
-  }
-
-  if (y < 120 || y > this->geometry.height - 30) {
+  if (x > this->geometry.width - 20 || x < 20 || y < 120 || y > this->geometry.height - 30) {
     return -1;
   }
 
@@ -663,7 +666,7 @@ void UISeekPartyListWnd::InitRegionFilter() {
 
         SeekPartyMapEntry entry;
         entry.name = info.name;
-        entry.color = (static_cast<unsigned char>(info.blue) << 16) | (static_cast<unsigned char>(info.green) << 8) | static_cast<unsigned char>(info.red);
+        entry.color = RGB(info.red, info.green, info.blue);
         maps.push_back(SeekPartyMapEntry(entry));
       }
     }
@@ -743,18 +746,18 @@ void UISeekPartyListWnd::SelectJobCategory(int category) {
 
   this->m_jobCombo->Select(0);
   this->m_jobCategory = category;
-  this->m_jobCategoryChanged = 1;
+  this->m_jobIndex = 1;
   this->Invalidate();
 }
 
 // OFFSET: 0x00911CD0
 // FUNCTION: fn_12523
 UISeekPartyListWnd::UISeekPartyListWnd()
-    : UIFrameWnd(0), m_title(nullptr), m_levelLabel(nullptr),
-      m_mapLabel(nullptr), m_jobLabel(nullptr), m_filterLabel0(nullptr), m_filterLabel1(nullptr), m_filterLabel2(nullptr), m_filterLabel3(nullptr),
-      unknown_00D4(nullptr), m_footerText(nullptr), m_searchEdit(nullptr), m_regionCombo(nullptr), m_mapCombo(nullptr), m_jobCategoryCombo(nullptr), m_jobCombo(nullptr), m_alarmCheck(nullptr),
-      m_findButton(nullptr), m_okButton(nullptr), m_chatButton(nullptr), m_scrollBar(nullptr), unknown_010C(), m_regionMaps(), m_jobOptions(), m_region(0),
-      m_jobCategory(0), m_jobCategoryChanged(0), unknown_0194(0), m_menuItems(), m_restoreHeight(0), m_minimized(0) {
+    : UIFrameWnd(0), m_title(nullptr), m_levelLabel(nullptr), m_mapLabel(nullptr), m_jobLabel(nullptr), m_timeHeader(nullptr), m_nameHeader(nullptr),
+      m_levelHeader(nullptr), m_mapHeader(nullptr), unknown_00D4(nullptr), m_footerText(nullptr), m_searchEdit(nullptr), m_regionCombo(nullptr),
+      m_mapCombo(nullptr), m_jobCategoryCombo(nullptr), m_jobCombo(nullptr), m_alarmCheck(nullptr), m_findButton(nullptr), m_okButton(nullptr),
+      m_chatButton(nullptr), m_scrollBar(nullptr), unknown_010C(), m_regionMaps(), m_jobOptions(), m_region(0), m_jobCategory(0), m_jobIndex(0),
+      unknown_0194(0), m_menuItems(), m_restoreHeight(0), m_minimized(0) {
   this->unknown_01C1 = 1;
   this->m_filter.mapId = -5;
   this->m_filter.job = -5;
@@ -766,5 +769,254 @@ UISeekPartyListWnd::UISeekPartyListWnd()
 
 // OFFSET: 0x00914620
 // FUNCTION: fn_45683
-__declspec(noinline) UISeekPartyListWnd::~UISeekPartyListWnd() {
+UISeekPartyListWnd::~UISeekPartyListWnd() {
 }
+
+namespace {
+#pragma pack(push, 1)
+struct PACKET_CZ_PARTY_BOOKING_REQ_REGISTER {
+  /* 0000 */ short packetType;
+  /* 0002 */ PARTY_BOOKING_DETAIL detail;
+};
+#pragma pack(pop)
+}
+
+// OFFSET: 0x009458B0
+// FUNCTION: fn_12835
+void UISeekPartyMBWnd::LoadRegionMaps() {
+  struct RegionInfo {
+    int id;
+    const char* name;
+  };
+  struct MapInfo {
+    int id;
+    int level;
+    const char* name;
+    int red;
+    int green;
+    int blue;
+  };
+
+  g_session.m_hotkeyScript->HasTable("map_list");
+  std::string unused;
+
+  int regionCount = 2;
+  for (;; ++regionCount) {
+    RegionInfo regionInfo = {};
+    if (g_session.m_hotkeyScript->Call("queryRegionInfo", "d>ds", regionCount, &regionInfo.id, &regionInfo.name)) {
+      if (!regionInfo.name) {
+        break;
+      }
+      this->m_regionCombo->AddOption(regionInfo.name, 0);
+    }
+  }
+
+  g_session.m_hotkeyScript->HasTable("map_list");
+  for (int region = 2; region < regionCount; ++region) {
+    MapInfo mapInfo = {};
+    std::vector<SeekPartyMapEntry> maps;
+    for (int index = 1;; ++index) {
+      if (
+        g_session.m_hotkeyScript->Call(
+          "queryMapInfo", "dd>ddsddd", region, index, &mapInfo.id, &mapInfo.level, &mapInfo.name, &mapInfo.red, &mapInfo.green, &mapInfo.blue
+        )
+      ) {
+        if (!mapInfo.name) {
+          break;
+        }
+        SeekPartyMapEntry option;
+        option.name = mapInfo.name;
+        option.color = RGB(mapInfo.red, mapInfo.green, mapInfo.blue);
+        maps.push_back(SeekPartyMapEntry(option));
+      }
+    }
+    this->m_regionMaps.insert({region, maps});
+  }
+
+  this->m_regionCombo->Select(0);
+  this->SendMsg(this->m_regionCombo, UM_COMBOBOX_SELECTED, 0, 0, 0, 0);
+}
+
+// OFFSET: 0x00945E60
+// FUNCTION: fn_46632
+void UISeekPartyMBWnd::FillMapCombo(int region) {
+  this->m_mapCombo->Clear();
+
+  auto found = this->m_regionMaps.find(region);
+  if (found == this->m_regionMaps.end()) {
+    return;
+  }
+  const std::vector<SeekPartyMapEntry> entries = found->second;
+  for (auto it = entries.begin(), end = entries.end(); it != end; ++it) {
+    SeekPartyMapEntry entry = *it;
+    this->m_mapCombo->AddOption(entry.name.c_str(), entry.color);
+  }
+}
+
+// OFFSET: 0x00939EE0
+// FUNCTION: fn_12756
+int UISeekPartyMBWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+
+  switch (message) {
+  case UM_COMMAND:
+    switch (a) {
+    case ID_OK: {
+      for (int i = 0; i < 6; ++i) {
+        this->m_registration.detail.job[i] = -1;
+      }
+
+      int count = 0;
+      for (int category = 0; category < 8; ++category) {
+        std::map<unsigned short, UICheckBox*>& checks = this->m_jobChecks[category];
+        auto it = checks.begin();
+        auto end = checks.end();
+        if (it == end) {
+          break;
+        }
+
+        for (; it != end; ++it) {
+          if (it->second->geometry.state) {
+            if (count < 6) {
+              this->m_registration.detail.job[count] = it->first;
+            }
+            ++count;
+          }
+        }
+      }
+
+      if (count == 0) {
+        g_windowMgr.Confirm(LookupMessage(MSI_PARTY_BOOKING_ERR2), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        break;
+      }
+
+      if (count > 6) {
+        char text[100];
+        std::memset(text, 0, sizeof(text));
+        std::sprintf(text, LookupMessage(MSI_PARTY_BOOKING_ERR3), count);
+        g_windowMgr.Confirm(text, MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        break;
+      }
+
+      std::string level(this->m_levelEdit->Text());
+      for (unsigned int i = 0; i < level.size(); ++i) {
+        if (level[i] < '/' || level[i] > '9') {
+          g_windowMgr.Confirm(LookupMessage(MSI_PARTY_BOOKING_ERR4), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+          return 0;
+        }
+      }
+
+      this->m_registration.detail.level = static_cast<short>(std::atoi(this->m_levelEdit->Text()));
+      g_session.m_partyBookingLevelLimit = this->m_registration.detail.level;
+      const int maximum = g_session.m_maxLevel;
+      if (this->m_registration.detail.level >= 1 && this->m_registration.detail.level <= maximum) {
+        this->m_registration.detail.mapId = static_cast<short>((this->m_region + 1) * 256 | this->m_mapIndex);
+        if (!g_windowMgr.CloseWindow(WID_SEEKPARTYWND)) {
+          PACKET_CZ_PARTY_BOOKING_REQ_REGISTER packet;
+          packet.packetType = ID_CZ_PARTY_BOOKING_REQ_REGISTER;
+          packet.detail = this->m_registration.detail;
+          GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
+        }
+      } else {
+        char text[260];
+        std::memset(text, 0, sizeof(text));
+        const char* format = LookupMessage(MSI_PARTY_BOOKING_ERR5R2);
+        StringFormat(text, sizeof(text), static_cast<std::size_t>(-1), format, maximum);
+        g_windowMgr.Confirm(text, MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
+        break;
+      }
+      break;
+    }
+    case ID_MINI:
+      if (this->m_minimized) {
+        this->Resize(this->geometry.width, this->m_restoreHeight);
+      } else {
+        this->m_restoreHeight = this->geometry.height;
+        this->Resize(this->geometry.width, 17);
+      }
+
+      this->m_minimized = !this->m_minimized;
+      this->Invalidate();
+      break;
+    case ID_CANCEL:
+    case ID_CLOSE:
+      g_windowMgr.CloseWindow(WID_SEEKPARTYMBWND);
+      g_windowMgr.CloseWindow(WID_JOBLISTWND);
+      break;
+    }
+    break;
+  case UM_SETINFO:
+    this->m_saved = reinterpret_cast<SeekPartyMBWndInfo*>(a);
+    if (!this->m_saved->IsValid()) {
+      this->m_saved->Reset();
+    }
+
+    this->Move(this->m_saved->x, this->m_saved->y);
+    this->SendMsg(nullptr, UM_RESIZE, RESIZE_BOTTOM, this->m_saved->width, this->m_saved->height, 0);
+    this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+    break;
+  case UM_COMBOBOX_SELECTED:
+    if (sender == this->m_regionCombo) {
+      this->FillMapCombo(a + 2);
+
+      this->m_region = static_cast<short>(a);
+      this->m_mapCombo->Select(0);
+      this->m_mapIndex = 0;
+    } else if (sender == this->m_mapCombo) {
+      this->m_mapIndex = static_cast<short>(a);
+    } else if (sender == this->m_jobCategoryCombo) {
+      this->ShowJobCategory(a);
+    }
+    break;
+  default:
+    return UIFrameWnd::SendMsg(sender, message, a, b, c, d);
+  }
+
+  return 0;
+}
+
+// OFFSET: 0x00944370
+// FUNCTION: fn_12831
+void UISeekPartyMBWnd::CreateJobChecks() {
+  int counts[8] = {4, 6, 13, 6, 7, 6, 13, 8};
+  int message = 0;
+  int starts[8] = {1, 5, 11, 24, 30, 37, 43, 56};
+
+  for (int i = 0; i < 4; ++i) {
+    UICheckBox* check = new UICheckBox();
+    check->SetSize(110, 12);
+    const int job = i + 1;
+    check->SetImages("유저인터페이스\\checkbox_1.bmp", "유저인터페이스\\checkbox_0.bmp", LookupMessage(MSI_JOB_ATTACKER + (job - 1)));
+    if (i < 8) {
+      check->Move(54, 99 + i * 25);
+    } else {
+      check->Move(180, 99 + (i - 8) * 25);
+    }
+    check->SetChecked(CHECKBOX_UNCHECKED);
+    check->SetHidden(true);
+    check->m_disabled = 1;
+    this->AddChild(check);
+    this->m_jobChecks[0].insert({job, check});
+  }
+
+  for (int category = 1; category < 8; ++category) {
+    for (int i = 0; i < counts[category]; ++i) {
+      UICheckBox* check = new UICheckBox();
+      check->SetSize(110, 12);
+      check->SetImages("유저인터페이스\\checkbox_1.bmp", "유저인터페이스\\checkbox_0.bmp", LookupMessage(MSI_JOB_SWORDMAN + message));
+      if (i < 8) {
+        check->Move(54, 99 + i * 25);
+      } else {
+        check->Move(180, 99 + (i - 8) * 25);
+      }
+      check->SetChecked(CHECKBOX_UNCHECKED);
+      check->SetHidden(true);
+      check->m_disabled = 1;
+      this->AddChild(check);
+      this->m_jobChecks[category].insert({starts[category] + i, check});
+      ++message;
+    }
+  }
+
+  this->ShowJobCategory(0);
+}
+

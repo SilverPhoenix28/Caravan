@@ -4,7 +4,6 @@
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <list>
 #include <map>
 
 enum MenuIconId : int {
@@ -35,6 +34,7 @@ public:
 class UIMenuIconWnd : public UIFrameWnd {
 public:
   UIMenuIconWnd();
+  ~UIMenuIconWnd() override;
 
   /* 00B4 */ std::map<int, UIButton*> menuButtons;
   /* 00BC */ std::map<int, UIButton*> notificationButtons;

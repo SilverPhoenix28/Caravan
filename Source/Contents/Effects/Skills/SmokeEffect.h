@@ -3,9 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-#include <vector>
-
 class CSpriteParticle;
 
 class CSmokeEffect : public CEffect {
@@ -23,7 +20,9 @@ public:
   /* 00D0 */ std::vector<CSpriteParticle*> particles;
 
 private:
+  void InitializeParticle(CSpriteParticle* particle);
   void UpdateParticle(CSpriteParticle* particle);
+  void RenderParticle(CSpriteParticle* particle);
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

@@ -6,14 +6,9 @@
 #include "Client/Session/Session.h"
 #include "Utility/Text/FormatString.h"
 
-#include <windows.h>
 #include <dbghelp.h>
 #include <psapi.h>
 #include <chrono>
-#include <ctime>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 
 // STATIC: 0x01389c78
 // GLOBAL: gl_24469
@@ -42,7 +37,9 @@ CUnhandledExceptionHandler::~CUnhandledExceptionHandler() = default;
 CUnhandledExceptionHandler::CUnhandledExceptionHandler(int (*callback)()) {
   g_unhandledExceptionCallback = callback;
   GetModuleFileNameA(nullptr, g_filename, MAX_PATH);
-  StringFormat(g_moduleBaseName, sizeof(g_moduleBaseName), static_cast<size_t>(-1), "%s", strrchr(g_filename, '\\') ? strrchr(g_filename, '\\') + 1 : g_filename);
+  StringFormat(
+    g_moduleBaseName, sizeof(g_moduleBaseName), static_cast<size_t>(-1), "%s", strrchr(g_filename, '\\') ? strrchr(g_filename, '\\') + 1 : g_filename
+  );
 
   if (strrchr(g_filename, '\\')) {
     *strrchr(g_filename, '\\') = '\0';
@@ -231,12 +228,12 @@ LONG WINAPI ExceptionFilter(EXCEPTION_POINTERS* exceptionInfo) {
 
     sprintf(&g_crashString[strlen(g_crashString)], "\r\n");
     sprintf(
-      &g_crashString[strlen(g_crashString)], "stack %08x - %08x\r\n", static_cast<unsigned int>(reinterpret_cast<uintptr_t>(stack)),
-      static_cast<unsigned int>(reinterpret_cast<uintptr_t>(stack + 1024))
+      &g_crashString[strlen(g_crashString)], "stack %08x - %08x\r\n", reinterpret_cast<unsigned int>(stack),
+      reinterpret_cast<unsigned int>(stack + 1024)
     );
 
     for (int i = 0; i < 16; ++i) {
-      sprintf(&g_crashString[strlen(g_crashString)], "%08X : ", static_cast<unsigned int>(reinterpret_cast<uintptr_t>(stack)));
+      sprintf(&g_crashString[strlen(g_crashString)], "%08X : ", reinterpret_cast<unsigned int>(stack));
       for (int j = 0; j < 16; ++j) {
         sprintf(&g_crashString[strlen(g_crashString)], "%02X ", *stack);
         ++stack;
@@ -272,8 +269,8 @@ LONG WINAPI ExceptionFilter(EXCEPTION_POINTERS* exceptionInfo) {
     double privateUsage = 0.0;
 
     if (K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memCounters), sizeof(memCounters))) {
-      workingSet = static_cast<double>(static_cast<uint32_t>(memCounters.WorkingSetSize >> 10));
-      privateUsage = static_cast<double>(static_cast<uint32_t>(memCounters.PrivateUsage >> 10));
+      workingSet = static_cast<double>(memCounters.WorkingSetSize >> 10);
+      privateUsage = static_cast<double>(memCounters.PrivateUsage >> 10);
     }
 
     sprintf(&g_crashString[strlen(g_crashString)], "\r\nReport Time: %I64d(%.0lf/%.0lf)\r\n", reportTime, workingSet, privateUsage);

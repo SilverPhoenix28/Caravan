@@ -4,31 +4,7 @@ struct ModelRotationKey;
 template <>
 constexpr std::vector<ModelRotationKey,std::allocator<ModelRotationKey> >::~vector() noexcept;
 
-#include "Client/Application/ErrorDialog.h"
-#include "Contents/Effects/Primitives/EffectPrim.h"
-#include "Client/Session/Session.h"
-#include "Contents/Jobs/JobId.h"
-#include "File/File.h"
-#include "File/ResourcePath.h"
-#include "Render/DeviceContext/DCSurface.h"
-#include "Render/Projection/RenderProjection.h"
-#include "Render/Renderer.h"
-#include "Render/Textures/Texture.h"
-#include "Render/Textures/TextureCache.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/Models/AnimatedModelResource.h"
-#include "Resource/Models/GrannyModelResource.h"
-#include "Resource/Models/ModelResource.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Resource/ResourceMgr.h"
-#include <algorithm>
-#include <cmath>
-#include <cstdio>
-#include <cstring>
-#include <list>
-#include <string>
-#include <vector>
 
 template <>
 // OFFSET: 0x00561E40
@@ -61,8 +37,8 @@ constexpr __declspec(allocator) std::_List_node<ModelVolume *,void *>* std::allo
 template <>
 // OFFSET: 0x0075D5D0
 // FUNCTION: fn_08036
-constexpr __declspec(allocator) std::_List_node<ModelNode *,void *>* std::allocator<std::_List_node<ModelNode *,void *> >::allocate(const size_t _Count) {
-  return static_cast<std::_List_node<ModelNode *,void *>*>(std::_Allocate<std::_New_alignof<value_type>>(std::_Get_size_of_n<sizeof(value_type)>(_Count)));
+constexpr __declspec(allocator) std::_List_node<C3dNodeRes *,void *>* std::allocator<std::_List_node<C3dNodeRes *,void *> >::allocate(const size_t _Count) {
+  return static_cast<std::_List_node<C3dNodeRes *,void *>*>(std::_Allocate<std::_New_alignof<value_type>>(std::_Get_size_of_n<sizeof(value_type)>(_Count)));
 }
 
 template <>

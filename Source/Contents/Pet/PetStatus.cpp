@@ -1,7 +1,6 @@
 #include "Client/Session/Session.h"
 #include "Script/LuaScript.h"
 #include "Contents/CashEmotion/CashEmotionMgr.h"
-#include <cstring>
 
 // OFFSET: 0x00E0ADC0
 // FUNCTION: fn_23806
@@ -109,6 +108,24 @@ void CSession::GetPetHungryStateString(int hunger, char* buffer) {
   std::memcpy(buffer, unknownStateText, sizeof(unknownStateText));
 }
 
+// OFFSET: 0x00E0B110
+// FUNCTION: fn_52058
+const char* CSession::GetPetHungryStateKey(int state) const {
+  switch (state) {
+  case 1:
+    return "bit_hungry";
+  case 2:
+    return "noting";
+  case 3:
+    return "full";
+  case 4:
+    return "so_full";
+  case 0:
+  default:
+    return "hungry";
+  }
+}
+
 // OFFSET: 0x00E12830
 // FUNCTION: fn_23817
 int CSession::GetPetEmotionNumber(int job, int action, int hungerLevel) {
@@ -122,7 +139,7 @@ int CSession::GetPetEmotionNumber(int job, int action, int hungerLevel) {
 // OFFSET: 0x00E1DF60
 // FUNCTION: fn_23888
 int CSession::IsPetEgg(int itemId) const {
-  return static_cast<unsigned>(itemId - 9001) <= 498;
+  return itemId >= 9001 && itemId <= 9499;
 }
 
 // OFFSET: 0x00E27780
@@ -153,7 +170,7 @@ void CSession::InitPetActionTable() {
   const int thanks = emotionMgr->FindEmotionId("ET_THANKS");
   const int profuselySweat = emotionMgr->FindEmotionId("ET_PROFUSELY_SWEAT");
   const int throb = emotionMgr->FindEmotionId("ET_THROB");
-  const int best = g_cashEmotionMgr->FindEmotionId("ET_BEST");
+  const int best = emotionMgr->FindEmotionId("ET_BEST");
   const int bigthrob = emotionMgr->FindEmotionId("ET_BIGTHROB");
   const int stareAbout = emotionMgr->FindEmotionId("ET_STARE_ABOUT");
   const int think = emotionMgr->FindEmotionId("ET_THINK");
@@ -161,7 +178,7 @@ void CSession::InitPetActionTable() {
   const int help = emotionMgr->FindEmotionId("ET_HELP");
   const int chup = emotionMgr->GetSpecialEmotion(CashEmotionSpecial::Chup);
   emotionMgr->FindEmotionId("ET_MONEY");
-  const int surprise = emotionMgr->FindEmotionId("ET_SURPRISE");
+  const int surprise[1] = {emotionMgr->FindEmotionId("ET_SURPRISE")};
 
   this->m_petActionTable[0][0][0] = hng;
   this->m_petActionTable[0][0][1] = hng;
@@ -310,8 +327,8 @@ void CSession::InitPetActionTable() {
   this->m_petActionTable[4][1][2] = -1;
   this->m_petActionTable[4][1][3] = profuselySweat;
   this->m_petActionTable[4][1][4] = scratch;
-  this->m_petActionTable[4][1][5] = surprise;
-  this->m_petActionTable[4][1][6] = surprise;
+  this->m_petActionTable[4][1][5] = surprise[0];
+  this->m_petActionTable[4][1][6] = surprise[0];
   this->m_petActionTable[4][2][0] = hng;
   this->m_petActionTable[4][2][1] = best;
   this->m_petActionTable[4][2][2] = profuselySweat;

@@ -2,9 +2,6 @@
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/World/World.h"
-#include "Resource/World/TerrainResource.h"
-
-#include <cmath>
 
 // OFFSET: 0x00ADBAC0
 // FUNCTION: fn_17924
@@ -16,11 +13,11 @@ void CView::Forward(float* output) const {
   output[1] = y;
   output[0] = x;
   output[2] = z;
-  const float inverse = 1.0f / SquareRoot((y * y + x * x) + z * z);
-  output[0] = inverse * output[0];
-  const float last = inverse * output[2];
-  output[1] = inverse * output[1];
-  output[2] = last;
+  const float inverseLength = 1.0f / SquareRoot((y * y + x * x) + z * z);
+  output[0] = inverseLength * output[0];
+  const float normalizedZ = inverseLength * output[2];
+  output[1] = inverseLength * output[1];
+  output[2] = normalizedZ;
 }
 
 // OFFSET: 0x00ADBB60
@@ -30,11 +27,10 @@ matrix CView::AlternateView(float yaw) const {
   matrix orbit;
   orbit.MakeXRotation((this->camera.pitch / 180.0f) * pi);
   orbit.AppendYRotation((yaw / 180.0f) * pi);
-  const vector3d point{0.0f, 0.0f, -this->camera.distance};
+  const vector3d point(0.0f, 0.0f, -this->camera.distance);
   vector3d eye;
-  eye.x = (((orbit.values[0] * point.y + orbit.values[3] * point.x) + point.z * orbit.values[6]) + orbit.values[9]) + this->camera.target.x;
-  eye.y = (((orbit.values[1] * point.y + orbit.values[4] * point.x) + point.z * orbit.values[7]) + orbit.values[10]) + this->camera.target.y;
-  eye.z = (((orbit.values[2] * point.y + orbit.values[5] * point.x) + point.z * orbit.values[8]) + orbit.values[11]) + this->camera.target.z;
+  eye.MatrixMult(point, orbit);
+  eye += this->camera.target;
   const float height = g_modeMgr.GetGameMode()->scene->terrain->Height(eye.x, eye.z);
 
   if (eye.y > height) {

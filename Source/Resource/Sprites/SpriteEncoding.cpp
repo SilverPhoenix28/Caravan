@@ -1,7 +1,5 @@
 #include "Resource/Sprites/SpriteResource.h"
 
-#include <cstddef>
-
 // OFFSET: 0x00761070
 // FUNCTION: fn_08063
 std::uint8_t* CSprRes::EncodeSpriteRuns(const std::uint8_t* pixels, int width, int height, std::uint16_t& bytes) {
@@ -59,7 +57,9 @@ std::uint8_t* CSprRes::ReduceSprite(const std::uint8_t* pixels, int width, int h
   for (int y = 0; y < outputHeight; ++y) {
     std::uint8_t* line = &output[y * outputWidth];
     for (int x = 0; x < outputWidth; ++x) {
-      line[x] = pixels[(halfHeight + 1) * y * width + (halfWidth + 1) * x];
+      const int sourceY = (halfHeight + 1) * y;
+      const int sourceX = (halfWidth + 1) * x;
+      line[x] = pixels[sourceY * width + sourceX];
     }
   }
 
@@ -69,15 +69,19 @@ std::uint8_t* CSprRes::ReduceSprite(const std::uint8_t* pixels, int width, int h
 // OFFSET: 0x0056F7B0
 // FUNCTION: fn_02405
 void ConvertSpritePalette(std::uint32_t* output, const std::uint8_t* input, int count) {
+  constexpr int bytesPerPaletteEntry = 4;
   for (int index = 0; index < count; ++index) {
-    const std::uint8_t blue = input[index * 4 + 2];
-    const std::uint8_t red = input[index * 4];
-    const std::uint8_t green = input[index * 4 + 1];
+    const std::uint8_t blue = input[index * bytesPerPaletteEntry + 2];
+    const std::uint8_t red = input[index * bytesPerPaletteEntry];
+    const std::uint8_t green = input[index * bytesPerPaletteEntry + 1];
     const std::uint32_t g = green;
     const std::uint32_t b = blue;
     const std::uint32_t r = red;
-    if (red >= 254 && green < 4 && blue >= 254) {
-      output[index] = 1057;
+    constexpr int magentaChannelMinimum = 254;
+    constexpr int greenChannelExclusiveMaximum = 4;
+    constexpr std::uint32_t magentaKeyPaletteValue = 1057;
+    if (red >= magentaChannelMinimum && green < greenChannelExclusiveMaximum && blue >= magentaChannelMinimum) {
+      output[index] = magentaKeyPaletteValue;
     } else {
       output[index] = ((b | 0x40000u) >> 3) | (4 * ((g & 0xF8u) | (32 * (r & 0xF8u))));
     }
@@ -89,27 +93,27 @@ void ConvertSpritePalette(std::uint32_t* output, const std::uint8_t* input, int 
 std::uint8_t* CSprRes::DecodeSpriteRuns(const std::uint8_t* runs, int width, int height) {
   auto* pixels = new std::uint8_t[height * width];
   std::uint8_t* line;
-  std::uint16_t zeroCount = 0;
-  int value;
-  const std::uint8_t* source = runs;
+  std::uint16_t remainingZeros = 0;
+  int runToken;
+  const std::uint8_t* encodedCursor = runs;
 
   for (int y = 0; y < height; ++y) {
     line = pixels + width * y;
 
     if (line) {
       for (int x = 0; x < width; ++x) {
-        if (zeroCount == 0) {
-          value = *source++;
-          if (value == 0) {
-            zeroCount = *source++;
+        if (remainingZeros == 0) {
+          runToken = *encodedCursor++;
+          if (runToken == 0) {
+            remainingZeros = *encodedCursor++;
           }
         }
 
-        if (zeroCount) {
+        if (remainingZeros) {
           *line++ = 0;
-          --zeroCount;
+          --remainingZeros;
         } else {
-          *line++ = static_cast<std::uint8_t>(value);
+          *line++ = static_cast<std::uint8_t>(runToken);
         }
       }
     }

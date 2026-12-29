@@ -8,8 +8,6 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
 #include "Contents/World/World.h"
-#include "Render/Textures/Texture.h"
-#include "Utility/Math/AffineMatrix.h"
 
 // INLINED
 static void MatrixMult(vector3d& result, const vector3d& v, const float* m) {
@@ -28,7 +26,7 @@ CSoulUnityEffect::CSoulUnityEffect() : CEffect(EF_SOUL_UNITY) {
 
 // OFFSET: 0x0072B0E0
 // FUNCTION: fn_07466
-__declspec(noinline) CSoulUnityEffect::~CSoulUnityEffect() {
+CSoulUnityEffect::~CSoulUnityEffect() {
 }
 
 // OFFSET: 0x0072B230
@@ -73,7 +71,7 @@ void CSoulUnityEffect::OnProcess() {
 
 // OFFSET: 0x0072B680
 // FUNCTION: fn_46207
-__forceinline void CSoulUnityEffect::UpdateParticle(CParticle* particle) {
+void CSoulUnityEffect::UpdateParticle(CParticle* particle) {
   if (!particle) {
     return;
   }
@@ -97,9 +95,9 @@ __forceinline void CSoulUnityEffect::UpdateParticle(CParticle* particle) {
   billboard.MakeXRotation(g_modeMgr.GetGameMode()->camera->camera.pitch / 180.0f * 3.141592f);
   billboard.AppendYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / 180.0f * 3.141592f);
   vector3d world;
-  world.x = rotated.x + this->position[0];
-  world.y = rotated.y + this->position[1];
-  world.z = rotated.z + this->position[2];
+  world.x = rotated.x + this->positionVector.x;
+  world.y = rotated.y + this->positionVector.y;
+  world.z = rotated.z + this->positionVector.z;
   matrix translation;
   translation.MakeTranslate(world.x, world.y, world.z);
   matrix first;
@@ -119,7 +117,7 @@ void CSoulUnityEffect::Render() {
 
 // OFFSET: 0x0072BA90
 // FUNCTION: fn_46208
-__forceinline void __stdcall CSoulUnityEffect::RenderParticle(CParticle* particle) {
+void CSoulUnityEffect::RenderParticle(CParticle* particle) {
   if (!particle) {
     return;
   }

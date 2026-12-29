@@ -3,9 +3,6 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstring>
 
 // OFFSET: 0x00B4C5E0
 // FUNCTION: fn_18960
@@ -14,7 +11,7 @@ CSquareRangeEffect::CSquareRangeEffect() : CEffect(EF_NONE), size(1.0f), resize(
 
 // OFFSET: 0x00B4C670
 // FUNCTION: fn_46220
-__declspec(noinline) CSquareRangeEffect::~CSquareRangeEffect() {
+CSquareRangeEffect::~CSquareRangeEffect() {
 }
 
 // OFFSET: 0x00B4C750
@@ -29,7 +26,7 @@ void CSquareRangeEffect::Close() {
 
 // OFFSET: 0x00B4C860
 // FUNCTION: fn_46221
-__forceinline void CSquareRangeEffect::SetParticleStyle(CParticle* particle) {
+inline void CSquareRangeEffect::SetParticleStyle(CParticle* particle) {
   if (this->id == EF_KG_KAGEHUMI) {
     this->effectLifetime = 300;
     particle->SetColor(92, 92, 92);
@@ -39,7 +36,7 @@ __forceinline void CSquareRangeEffect::SetParticleStyle(CParticle* particle) {
 
 // OFFSET: 0x00B4C8A0
 // FUNCTION: fn_46222
-__forceinline void CSquareRangeEffect::SetInitialSize() {
+inline void CSquareRangeEffect::SetInitialSize() {
   if (this->id == EF_KG_KAGEHUMI) {
     this->size = 7.0f;
   }
@@ -76,7 +73,7 @@ bool CSquareRangeEffect::IsAlive() {
 
 // OFFSET: 0x00B4CA30
 // FUNCTION: fn_46223
-__forceinline void CSquareRangeEffect::UpdateParticle(CParticle* particle) {
+inline void CSquareRangeEffect::UpdateParticle(CParticle* particle) {
   if (particle) {
     if (this->resize) {
       particle->scale = this->size * 2.5f;
@@ -84,10 +81,10 @@ __forceinline void CSquareRangeEffect::UpdateParticle(CParticle* particle) {
     }
 
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.MakeXRotation(1.570796f);
     matrix scale;
-    std::memcpy(scale.values, g_identityMatrix, sizeof(scale.values));
+    scale.Identity();
     scale.SetScale(particle->scale, particle->scale, 1.0f);
     matrix transform;
     transform.Compose(scale, rotation);
@@ -100,10 +97,7 @@ __forceinline void CSquareRangeEffect::UpdateParticle(CParticle* particle) {
 void CSquareRangeEffect::OnProcess() {
   for (std::vector<CParticle*>::iterator it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    (*it)->position = this->positionVector;
     this->UpdateParticle(particle);
 
     ++particle->elapsedFrames;
@@ -112,7 +106,7 @@ void CSquareRangeEffect::OnProcess() {
 
 // OFFSET: 0x00B4CBA0
 // FUNCTION: fn_46224
-__forceinline void CSquareRangeEffect::RenderParticle(CParticle* particle) {
+inline void CSquareRangeEffect::RenderParticle(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }

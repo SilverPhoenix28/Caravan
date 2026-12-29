@@ -3,10 +3,6 @@
 
 #include "Contents/Ground/GroundSpatial.h"
 #include "Resource/World/GroundResource.h"
-#include "Utility/Math/Vector3d.h"
-
-#include <cstddef>
-#include <array>
 
 class CGndRes;
 class TextureCache;
@@ -38,7 +34,7 @@ public:
   GroundLightmapSet();
   ~GroundLightmapSet();
   void Build(CGndRes& resource);
-  __declspec(noinline) void Clear();
+  void Clear();
 
   /* 0000 */ std::vector<GroundLightmap> lightmaps;
   /* 000C */ std::vector<CTexture*> lightmapTextures;
@@ -57,12 +53,12 @@ inline GroundLightmapSet::~GroundLightmapSet() {
   this->Clear();
 }
 
-class GroundBase {
+class C3dGround {
 public:
-  GroundBase();
-  GroundBase(const GroundBase&) = delete;
-  GroundBase& operator=(const GroundBase&) = delete;
-  virtual ~GroundBase();
+  C3dGround();
+  C3dGround(const C3dGround&) = delete;
+  C3dGround& operator=(const C3dGround&) = delete;
+  virtual ~C3dGround();
   virtual void Reset(int columns, int rows);
   virtual void Build(CGndRes& resource, const float* lightDirection, const float* diffuse, const float* ambient);
   virtual void ClearGeometry();
@@ -84,6 +80,7 @@ public:
   virtual void UpdateWater();
 
   void SpatialCell(float x, float z, int& column, int& row) const;
+  CTexture* WaterTexture();
   void SetWater(float level, int type, int animation, int pitch, int phase, float height);
 
   /* 0004 */ class C3dAttr* terrain;
@@ -105,10 +102,9 @@ public:
   /* 0060 */ int loaded;
 };
 
-class GroundGeometry : public GroundBase {
+class C3dGround15 : public C3dGround {
 public:
-  GroundGeometry();
-  ~GroundGeometry() override;
+  C3dGround15();
   void Reset(int columns, int rows) override;
   void Build(CGndRes& resource, const float* lightDirection, const float* diffuse, const float* ambient) override;
   void ClearGeometry() override;
@@ -133,13 +129,13 @@ public:
   void DrawGridDecal(const float* matrix, int column, int row, std::uint32_t color, CTexture& texture, const float* uv) const;
   void DrawWaterCell(int column, int row, GroundCell& cell, const float* matrix, const float* ambient);
   void DrawLegacyWaterCell(int row, int column, GroundCell& cell, const float* matrix, const float* ambient);
-  __declspec(noinline) void DrawLightmapped(const float* matrix, const GroundQuad& quad, bool clip);
-  __declspec(noinline) void DrawSide(const float* matrix, const GroundQuad& quad, bool clip);
+  void DrawLightmapped(const float* matrix, const GroundQuad& quad, bool clip);
+  void DrawSide(const float* matrix, const GroundQuad& quad, bool clip);
   void WorldColor(vector3d position, std::uint32_t* output) const;
   void LightmapSample(int column, int row, unsigned char& alpha, unsigned char& red, unsigned char& green, unsigned char& blue) const;
   bool TerrainCellCorners(int column, int row, float* vertices) const;
   float WaterLevel(int column, int row) const;
-  __forceinline int WaterPartition(int column, int row) const;
+  int WaterPartition(int column, int row) const;
 
   /* 0064 */ std::vector<GroundQuad> tiles;
   /* 0070 */ std::vector<std::array<float, 3>> lighting;
@@ -161,23 +157,23 @@ static_assert(offsetof(GroundLightmap, cornerColors) == 0x28);
 static_assert(sizeof(GroundLightmapSet) == 0x20);
 static_assert(offsetof(GroundLightmapSet, lightmapCount) == 0x18);
 static_assert(offsetof(GroundLightmapSet, atlasCount) == 0x1C);
-static_assert(sizeof(GroundBase) == 0x64);
-static_assert(offsetof(GroundBase, terrain) == 0x04);
-static_assert(offsetof(GroundBase, width) == 0x08);
-static_assert(offsetof(GroundBase, height) == 0x0C);
-static_assert(offsetof(GroundBase, cellSize) == 0x10);
-static_assert(offsetof(GroundBase, lightmapSet) == 0x14);
-static_assert(offsetof(GroundBase, waterLevel) == 0x38);
-static_assert(offsetof(GroundBase, loaded) == 0x60);
-static_assert(sizeof(GroundGeometry) == 0xAC);
-static_assert(offsetof(GroundGeometry, tiles) == 0x64);
-static_assert(offsetof(GroundGeometry, lighting) == 0x70);
-static_assert(offsetof(GroundGeometry, cells) == 0x7C);
-static_assert(offsetof(GroundGeometry, waterColumns) == 0x88);
-static_assert(offsetof(GroundGeometry, waterRows) == 0x8C);
-static_assert(offsetof(GroundGeometry, waterLevels) == 0x90);
-static_assert(offsetof(GroundGeometry, waterSurfaces) == 0x9C);
-static_assert(offsetof(GroundGeometry, waterPartitioned) == 0xA8);
+static_assert(sizeof(C3dGround) == 0x64);
+static_assert(offsetof(C3dGround, terrain) == 0x04);
+static_assert(offsetof(C3dGround, width) == 0x08);
+static_assert(offsetof(C3dGround, height) == 0x0C);
+static_assert(offsetof(C3dGround, cellSize) == 0x10);
+static_assert(offsetof(C3dGround, lightmapSet) == 0x14);
+static_assert(offsetof(C3dGround, waterLevel) == 0x38);
+static_assert(offsetof(C3dGround, loaded) == 0x60);
+static_assert(sizeof(C3dGround15) == 0xAC);
+static_assert(offsetof(C3dGround15, tiles) == 0x64);
+static_assert(offsetof(C3dGround15, lighting) == 0x70);
+static_assert(offsetof(C3dGround15, cells) == 0x7C);
+static_assert(offsetof(C3dGround15, waterColumns) == 0x88);
+static_assert(offsetof(C3dGround15, waterRows) == 0x8C);
+static_assert(offsetof(C3dGround15, waterLevels) == 0x90);
+static_assert(offsetof(C3dGround15, waterSurfaces) == 0x9C);
+static_assert(offsetof(C3dGround15, waterPartitioned) == 0xA8);
 #endif
 
 #endif

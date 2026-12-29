@@ -3,16 +3,11 @@
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Contents/Actors/RenderObject.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Contents/Effects/Primitives/EffectPrim.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/World/World.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <algorithm>
 
 // OFFSET: 0x00B666F0
 // FUNCTION: fn_46001
@@ -21,7 +16,7 @@ CFlowerCastingEffect::CFlowerCastingEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x00B66790
 // FUNCTION: fn_46002
-__declspec(noinline) CFlowerCastingEffect::~CFlowerCastingEffect() {
+CFlowerCastingEffect::~CFlowerCastingEffect() {
 }
 
 // OFFSET: 0x00B66870
@@ -99,7 +94,7 @@ void CFlowerCastingEffect::AddRing(int kind) {
 }
 
 // INLINED
-static __forceinline void UpdateFlowerSegmentVertices(CFlowerCastingEffect* effect, CParticle* particle, int segment) {
+static void UpdateFlowerSegmentVertices(CFlowerCastingEffect* effect, CParticle* particle, int segment) {
   if (!particle) {
     return;
   }
@@ -170,7 +165,7 @@ void CFlowerCastingEffect::UpdateSegmentVertices(CParticle* particle) {
   radius = (std::max)(radius, 0.0f);
 
   const float baseAngle = particle->angle;
-  const int angle = static_cast<int>(static_cast<int>(particle->angleParameter / g_fireflyGroundOffset) * segment + baseAngle) % 360;
+  const int angle = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * segment + baseAngle) % 360;
   const int tilt = particle->phaseParameter;
   const float cosine = g_cosTable[angle];
   const float sine = g_sinTable[angle];
@@ -181,8 +176,10 @@ void CFlowerCastingEffect::UpdateSegmentVertices(CParticle* particle) {
   EffectPoint points[2];
   const float scale = particle->scale;
   points[0].x = scale * cosine;
+  points[0].y = 0.0f;
   points[0].z = scale * sine;
-  points[1].x = points[0].x + offsetX;
+  points[1].x = points[0].x;
+  points[1].x += offsetX;
   points[1].y = 0.0f - height;
   points[1].z = offsetZ + points[0].z;
   auto& vertices = particle->vertices;
@@ -192,22 +189,23 @@ void CFlowerCastingEffect::UpdateSegmentVertices(CParticle* particle) {
   vertices[3].x = points[0].x;
   vertices[3].y = points[0].y;
   vertices[3].z = points[0].z;
-  EffectPoint* previous = this->lastPoints;
+  EffectPoint& lastInner = this->lastPoints[0];
+  EffectPoint& lastOuter = this->lastPoints[1];
   if (segment != 0) {
-    vertices[0].x = previous[1].x;
-    vertices[0].y = previous[1].y;
-    vertices[0].z = previous[1].z;
-    vertices[2].x = previous[0].x;
-    vertices[2].y = previous[0].y;
-    vertices[2].z = previous[0].z;
+    vertices[0].x = lastOuter.x;
+    vertices[0].y = lastOuter.y;
+    vertices[0].z = lastOuter.z;
+    vertices[2].x = lastInner.x;
+    vertices[2].y = lastInner.y;
+    vertices[2].z = lastInner.z;
   }
 
-  previous[0].x = points[0].x;
-  previous[0].y = points[0].y;
-  previous[0].z = points[0].z;
-  previous[1].x = points[1].x;
-  previous[1].y = points[1].y;
-  previous[1].z = points[1].z;
+  lastInner.x = points[0].x;
+  lastInner.y = points[0].y;
+  lastInner.z = points[0].z;
+  lastOuter.x = points[1].x;
+  lastOuter.y = points[1].y;
+  lastOuter.z = points[1].z;
 }
 
 // OFFSET: 0x00B66C60
@@ -227,7 +225,7 @@ void CFlowerCastingEffect::Open() {
 
   CWorld* world = g_modeMgr.GetGameMode()->scene;
   const vector3d& player = world->player->placement.position;
-  g_soundMgr->PlayWave("effect\\T_안락한마법.wav", this->position[0] - player.x, 0.0f, this->position[2] - player.z, 250, 40, 1.0f, 0);
+  g_soundMgr->PlayWave("effect\\T_안락한마법.wav", this->positionVector.x - player.x, 0.0f, this->positionVector.z - player.z, 250, 40, 1.0f, 0);
 
   this->AddRing(0);
   this->AddRing(1);
@@ -240,7 +238,7 @@ bool CFlowerCastingEffect::IsAlive() {
 }
 
 // INLINED
-static __forceinline void UpdateFlowerSegment(CFlowerCastingEffect* effect, CParticle* particle) {
+static inline void UpdateFlowerSegment(CFlowerCastingEffect* effect, CParticle* particle) {
   if (!particle || particle->elapsedFrames <= 0) {
     return;
   }
@@ -290,7 +288,7 @@ void CFlowerCastingEffect::UpdateSegment(CParticle* particle) {
   radius = (std::max)(radius, 0.0f);
 
   const float baseAngle = particle->angle;
-  const int angle = static_cast<int>(static_cast<int>(particle->angleParameter / g_fireflyGroundOffset) * segment + baseAngle) % 360;
+  const int angle = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * segment + baseAngle) % 360;
   const int tilt = particle->phaseParameter;
   const float cosine = g_cosTable[angle];
   const float sine = g_sinTable[angle];
@@ -301,33 +299,36 @@ void CFlowerCastingEffect::UpdateSegment(CParticle* particle) {
   EffectPoint points[2];
   const float scale = particle->scale;
   points[0].x = scale * cosine;
+  points[0].y = 0.0f;
   points[0].z = scale * sine;
-  points[1].x = points[0].x + offsetX;
+  points[1].x = points[0].x;
+  points[1].x += offsetX;
   points[1].y = 0.0f - height;
   points[1].z = offsetZ + points[0].z;
   auto& vertices = particle->vertices;
   vertices[1].x = points[1].x;
   vertices[1].y = points[1].y;
   vertices[1].z = points[1].z;
+  vertices[3].z = points[0].z;
   vertices[3].x = points[0].x;
   vertices[3].y = points[0].y;
-  vertices[3].z = points[0].z;
-  EffectPoint* previous = this->lastPoints;
+  EffectPoint& lastInner = this->lastPoints[0];
+  EffectPoint& lastOuter = this->lastPoints[1];
   if (segment != 0) {
-    vertices[0].x = previous[1].x;
-    vertices[0].y = previous[1].y;
-    vertices[0].z = previous[1].z;
-    vertices[2].x = previous[0].x;
-    vertices[2].y = previous[0].y;
-    vertices[2].z = previous[0].z;
+    vertices[0].x = lastOuter.x;
+    vertices[0].y = lastOuter.y;
+    vertices[0].z = lastOuter.z;
+    vertices[2].x = lastInner.x;
+    vertices[2].y = lastInner.y;
+    vertices[2].z = lastInner.z;
   }
 
-  previous[0].x = points[0].x;
-  previous[0].y = points[0].y;
-  previous[0].z = points[0].z;
-  previous[1].x = points[1].x;
-  previous[1].y = points[1].y;
-  previous[1].z = points[1].z;
+  this->lastPoints[0].x = points[0].x;
+  lastInner.y = points[0].y;
+  lastInner.z = points[0].z;
+  lastOuter.x = points[1].x;
+  lastOuter.y = points[1].y;
+  lastOuter.z = points[1].z;
 }
 
 // OFFSET: 0x00B66D30
@@ -343,7 +344,7 @@ void CFlowerCastingEffect::OnProcess() {
 
 // OFFSET: 0x00B67290
 // FUNCTION: fn_46005
-__forceinline void CFlowerCastingEffect::RenderSegment(CParticle* particle) {
+void CFlowerCastingEffect::RenderSegment(CParticle* particle) {
   if (!particle || particle->columnIndex <= 0) {
     return;
   }

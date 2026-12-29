@@ -4,26 +4,31 @@ struct AchievementReward;
 template <>
 constexpr std::vector<AchievementReward,std::allocator<AchievementReward> >::~vector() noexcept;
 
-#include <vector>
 struct AchievementReward;
 template <>
 template <>
 constexpr auto std::vector<AchievementReward,std::allocator<AchievementReward> >::_Ucopy<AchievementReward *>(AchievementReward * _First, AchievementReward * _Last, pointer _Dest) -> pointer;
 
-#include <cstddef>
-#include <string>
-#include "Contents/Achievement/AchievementMgr.h"
-#include "Client/Session/Session.h"
-#include "Script/NLuaState.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
-#include "Utility/Cipher/Obfuscate.h"
-
 #include <map>
-#include <memory>
-#include <vector>
+struct AchievementInfo;
+
+template <>
+// OFFSET: 0x00551CA0
+// FUNCTION: fn_49404
+inline std::map<int, std::vector<int>>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+
+template <>
+// OFFSET: 0x0066CB40
+// FUNCTION: fn_49405
+inline std::map<int, AchievementInfo>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+
+#include "Contents/Achievement/AchievementMgr.h"
 
 template <>
 // OFFSET: 0x0066CF90
@@ -73,7 +78,7 @@ constexpr __declspec(allocator) AchievementReward * std::allocator<AchievementRe
 }
 
 extern template int std::_Traits_compare<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
-template __declspec(noinline) int std::_Traits_compare<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
+template int std::_Traits_compare<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
 
 template <>
 // OFFSET: 0x0066FB50
@@ -144,20 +149,8 @@ inline std::_Tree_val<std::_Tree_simple_types<std::pair<int const,AchievementInf
   return _Newnode;
 }
 
-#include "Contents/Achievement/AchievementMgr.h"
-#include "Client/Session/Session.h"
-#include "Script/NLuaState.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <new>
-#include <utility>
-#include <windows.h>
+extern template int* std::allocator<int>::allocate(const std::size_t);
+extern template void std::vector<int>::_Change_array(int* const, const std::size_t, const std::size_t);
 
 template <>
 template <>
@@ -315,3 +308,4 @@ template <>
 constexpr std::vector<AchievementReward,std::allocator<AchievementReward> >::~vector() noexcept {
     _Tidy();
 }
+template std::basic_string<char>::~basic_string();

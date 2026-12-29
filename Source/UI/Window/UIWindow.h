@@ -4,11 +4,7 @@
 #include "Render/Primitives/UIRPData.h"
 #include "UI/Layout/WindowGeometry.h"
 
-#include <cstddef>
-#include <list>
-#include <string>
 #include <unordered_set>
-#include <vector>
 
 class UIWindow;
 class UIWindowMgr;
@@ -17,6 +13,7 @@ struct RenderQueues;
 struct BitmapImage;
 class FontCache;
 struct tagRECT;
+struct tagPOINT;
 struct tagSIZE;
 struct ActionFrame;
 class CSprRes;
@@ -64,10 +61,10 @@ public:
   virtual bool GetTransBoxInfo(void* output);
   virtual bool IsTransmitMouseInput();
   virtual bool CanHitTest();
-  virtual void DragAndDrop(int argument1, int argument2, std::intptr_t argument3);
+  virtual void DragAndDrop(int x, int y, std::intptr_t dragState);
   virtual void StoreInfo();
   virtual void StoreMoveOrigin();
-  virtual void MoveFromOrigin(int argument1, int argument2);
+  virtual void MoveFromOrigin(int x, int y);
   virtual void Show(int visible);
   virtual void OnCreate(int width, int height);
   virtual void OnInit();
@@ -79,17 +76,17 @@ public:
   virtual void OnSize(int width, int height);
   virtual void OnBeginEdit();
   virtual void OnFinishEdit(bool argument);
-  virtual void OnLBtnDown(int argument1, int argument2);
-  virtual void OnLBtnDblClk(int argument1, int argument2);
-  virtual void OnMouseMove(int argument1, int argument2);
-  virtual void OnMouseHover(int argument1, int argument2);
-  virtual void OnMouseCheck(int argument1, int argument2);
-  virtual void ResetCursor(int argument1, int argument2);
-  virtual void OnLBtnUp(int argument1, int argument2);
-  virtual void OnRBtnDown(int argument1, int argument2);
-  virtual void OnRBtnUp(int argument1, int argument2);
-  virtual void OnRBtnDblClk(int argument1, int argument2);
-  virtual void OnWheel(int argument);
+  virtual void OnLBtnDown(int x, int y);
+  virtual void OnLBtnDblClk(int x, int y);
+  virtual void OnMouseMove(int x, int y);
+  virtual void OnMouseHover(int x, int y);
+  virtual void OnMouseCheck(int x, int y);
+  virtual void ResetCursor(int x, int y);
+  virtual void OnLBtnUp(int x, int y);
+  virtual void OnRBtnDown(int x, int y);
+  virtual void OnRBtnUp(int x, int y);
+  virtual void OnRBtnDblClk(int x, int y);
+  virtual void OnWheel(int delta);
   virtual void RefreshSnap();
   virtual int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4);
   virtual void Invalidate();
@@ -136,9 +133,11 @@ public:
   std::string StripColorCodes(const char* text, unsigned bytes);
   void BroadcastMsg3();
   void PropagateMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4);
-  __declspec(noinline) void ToScreen(int& x, int& y) const;
+  void ToScreen(int& x, int& y) const;
+  tagPOINT ScreenToParent(int x, int y) const;
   void PlaceBeside(UIWindow* anchor);
   bool CalculateUIPosNearSide(UIWindow* anchor);
+  bool IsPointInBounds(int left, int top, int right, int bottom, int x, int y) const;
   UIWindow* FindUid(std::uint32_t uid);
   // INLINED
   int Height() const {
@@ -148,6 +147,7 @@ public:
   std::uint32_t Uid() const {
     return this->m_uid;
   }
+  void EnableSurfaceAlpha();
   UIWindow* Root();
   UIWindow* NextFocusable(UIWindow* child);
   UIWindow* PreviousFocusable(UIWindow* child);
@@ -156,7 +156,10 @@ public:
   void SetSize(int width, int height);
   void DrawBitmap(int x, int y, const BitmapImage* image, bool transparent);
   void DrawBitmap(int x, int y, CBitmapRes* bitmap, int transparent);
-  void DrawAlignedText(int x, int y, std::string text, int width, int align, std::uint32_t color, int outlineColor, int family, int height, unsigned char bold, unsigned char outlined);
+  void DrawAlignedText(
+    int x, int y, std::string text, int width, int align, std::uint32_t color, int outlineColor, int family, int height, unsigned char bold,
+    unsigned char outlined
+  );
   void FillRegion(int x, int y, int width, int height, std::uint32_t color);
   std::string FitTextToWidth(const std::string& text, int width);
   void DrawRectOutline(int x, int y, int width, int height, std::uint32_t color);
@@ -173,6 +176,7 @@ public:
     unsigned char italic
   );
   void DrawVerticalText(int x, int y, const char* text, unsigned bytes, int family, int height, std::uint32_t color, unsigned char bold);
+  void DrawTextWithBackground(int x, int y, const char* text, int bytes, int family, int height, std::uint32_t color, std::uint32_t background);
   void DrawCenteredText(int x, int y, const char* text, int width, int family, int height, std::uint32_t color, unsigned char bold);
   void DrawColoredText(int x, int y, const char* text, unsigned bytes, std::uint32_t& color, int family, int height, bool shadow);
   void DrawRightColoredText(int right, int y, const char* text, unsigned bytes, std::uint32_t& color, int family, int height);
@@ -241,7 +245,7 @@ public:
   void RecordResponse(int response, std::intptr_t b, std::intptr_t c, std::intptr_t d);
   int RecordEditTexts();
   void RecordDrop(int x, int y, const ModeDragState& drag, int target);
-  int RecordData(std::uint16_t type, std::vector<unsigned char> data);
+  int RecordData(std::uint16_t type, std::vector<char> data);
   void RecordValues(int value, int argument1, int argument2, int argument3, int argument4);
   void RecordWindowFlag(bool value);
   void RecordMessageText(int message, int argument, const char* text);
@@ -258,6 +262,7 @@ public:
   void AddRotatedSpriteCellOverlay(int x, int y, int width, int height, const SpriteRleImage* image, const SpriteFrameCell* cell, const std::uint32_t* palette);
   int DrawTitleBar(bool closeButton, const char* title, int width);
   int DrawTitleBarAt(int x, int width, bool closeButton, const char* title);
+  void DrawFixedTitleBar(bool closeButton, const char* title, bool showTitle);
   void DrawPanelBackground(int y, int width, const char* bitmapName);
   void DrawPanelBackgroundAt(int x, int y, int width, const char* bitmapName);
   void DrawRobeSprite(int job, int sex, int robe, int x, int y, bool overlay, int animation, int frame);
@@ -285,7 +290,7 @@ public:
 protected:
   /* 0044 */ unsigned char hasTextBackground;
   /* 0048 */ std::uint32_t textBackgroundColor;
-  /* 004C */ std::uint32_t renderLayer;
+  /* 004C */ int renderLayer;
   /* 0050 */ std::list<UIWindow*> m_children;
   /* 0058 */ int m_dirty;
   /* 005C */ std::vector<RenderPrimitive*> m_overlayPrimitives;

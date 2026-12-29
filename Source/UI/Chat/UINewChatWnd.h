@@ -1,11 +1,9 @@
 #ifndef RAGNAROK_SOURCE_UI_CHAT_UINEWCHATWND_H
 #define RAGNAROK_SOURCE_UI_CHAT_UINEWCHATWND_H
 
+#include "UI/Text/BalloonRectangle.h"
 #include "UI/Window/UIFrameWnd.h"
 #include "UI/Window/UIWindowMgr.h"
-
-#include <cstdint>
-#include <vector>
 
 class UIChatHisBox;
 class UITabControl;
@@ -46,7 +44,10 @@ enum ChatMessageCategory : std::intptr_t {
 
 class UINewChatWnd : public UIFrameWnd {
 public:
+  int HandleCase_detachdrag(UIWindow* sender, std::intptr_t a, UIWindow* window);
+
   UINewChatWnd();
+  ~UINewChatWnd() override;
 
   static void SaveChatWndInfo();
 
@@ -64,6 +65,7 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
   void SaveChatLogs();
   void RefreshTabs(bool arrange);
+  UIChatHisBox* TabWithOption(int option);
   std::string ConvertChat(const std::string& text);
   bool SuggestionsVisible() const;
   void ShowSuggestions(std::uint8_t visible);
@@ -77,14 +79,8 @@ public:
   /* 00B8 */ UIResizer* m_inputResizer;
   /* 00BC */ UIChatEditCtrl* m_chatEdit;
   /* 00C0 */ UIWhisperEditCtrl* m_whisperEdit;
-  /* 00C4 */ int m_inputX;
-  /* 00C8 */ int m_inputY;
-  /* 00CC */ int m_listWidth;
-  /* 00D0 */ int m_listHeight;
-  /* 00D4 */ std::uint32_t m_listBorderStyle;
-  /* 00D8 */ std::uint32_t m_listColor;
-  /* 00DC */ std::uint32_t m_listFlags;
-  /* 00E0 */ UIWindow* m_inputButtons[3];
+  /* 00C4 */ BalloonRectangle m_transBox;
+  /* 00E0 */ UIBitmapButton* m_inputButtons[3];
   /* 00EC */ unsigned char padding_00EC[0x4];
   /* 00F0 */ int m_menuMode;
   /* 00F4 */ std::vector<UIChatHisBox*> m_tabs;

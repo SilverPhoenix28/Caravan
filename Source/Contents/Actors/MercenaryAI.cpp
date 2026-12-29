@@ -1,7 +1,6 @@
 #include "Client/Mode/ModeMessage.h"
 #include "UI/Window/UIEnums.h"
 #include "Contents/Actors/MercenaryAI.h"
-#include "Contents/Actors/ActorEnums.h"
 #include "Contents/Jobs/JobId.h"
 #include "Network/Packets/NoticeEnums.h"
 
@@ -9,34 +8,19 @@
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Actors/ActorStateFlags.h"
-#include "Contents/Actors/GameActor.h"
 #include "Contents/Actors/Pc.h"
-#include "Contents/Skills/ClientSkills.h"
-#include "Contents/Skills/SkillInfo.h"
 #include "Contents/World/World.h"
-#include "File/File.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
-#include "UI/Window/UIWindowMgr.h"
-
-extern "C" {
-#include <lauxlib.h>
-#include <lua.h>
-#include <lualib.h>
-}
-
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <list>
-#include <string>
-#include <windows.h>
-#include <timeapi.h>
+#include "UI/Chat/UINewChatWnd.h"
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
+
+extern "C" {
+#include <lauxlib.h>
+#include <lualib.h>
+}
 
 namespace {
 
@@ -75,16 +59,6 @@ bool IsLocalPlayerAid(std::uint32_t aid) {
   return player->GetGdid() == static_cast<int>(aid);
 }
 
-// INLINED
-bool IsFirstSkillRange(unsigned id) {
-  return id - 8000u <= 60;
-}
-
-// INLINED
-bool IsOtherSkillRange(unsigned id) {
-  return id - 8200u <= 41 || id - 8400u <= 57;
-}
-
 }
 
 // OFFSET: 0x00D9E3F0
@@ -95,10 +69,7 @@ CMercenaryAI::CMercenaryAI(int kind) : state(nullptr), actionStarted(0), actionD
 // OFFSET: 0x00D9E430
 // FUNCTION: fn_22328
 CMercenaryAI::~CMercenaryAI() {
-  if (this->state) {
-    lua_close(this->state);
-    this->state = nullptr;
-  }
+  this->Shutdown();
 }
 
 // OFFSET: 0x00D9E500
@@ -106,9 +77,7 @@ CMercenaryAI::~CMercenaryAI() {
 int ClampTargetAttackRange(std::uint32_t aid, int distance) {
   CGameActor* actor = g_modeMgr.GetGameMode()->scene->GetGameActorByAID(aid);
   if (actor) {
-    CGameActor* target = static_cast<CGameActor*>(
-      g_modeMgr.GetGameMode()->scene->GetGameActorByAID(static_cast<std::uint32_t>(actor->homunMsg.target))
-    );
+    CGameActor* target = g_modeMgr.GetGameMode()->scene->GetGameActorByAID(static_cast<std::uint32_t>(actor->homunMsg.target));
     if (target) {
       if (distance < target->GetNpcLocationRadius()) {
         distance = target->GetNpcLocationRadius();
@@ -134,10 +103,7 @@ int CMercenaryAI::Load(const char* path) {
     return 1;
   }
 
-  if (this->state) {
-    lua_close(this->state);
-    this->state = nullptr;
-  }
+  this->Shutdown();
 
   this->state = luaL_newstate();
   if (!this->state) {
@@ -184,9 +150,9 @@ int CMercenaryAI::Process(std::uint32_t aid) {
       this->actionStarted = GetTickCount();
       if (actionState == ST_FEED) {
         if (g_session.m_homunJob >= JT_MER_EIRA && g_session.m_homunJob <= JT_MER_ELEANOR) {
-          actor->SetAction(0x30, 4, 0);
+          actor->SetAction(0x30, 4, MT_LOOP);
         } else {
-          actor->SetAction(0x38, 4, 0);
+          actor->SetAction(0x38, 4, MT_LOOP);
         }
         this->actionDuration = 3000;
       }
@@ -275,66 +241,21 @@ void CMercenaryAI::SetMyEnemy(int id) {
   lua_setglobal(this->state, "MyEnumy");
 }
 
-// OFFSET: 0x00D9EAF0
-// FUNCTION: fn_22335
-int AiHomunAttack(lua_State* state) {
-  if (static_cast<int>(g_session.m_options.Get(17)) > 0) {
-    return 0;
-  }
-
-  std::uint32_t aid = static_cast<std::uint32_t>(luaL_checknumber(state, 1));
-  std::uint32_t target = static_cast<std::uint32_t>(luaL_checknumber(state, 2));
-  if (!g_session.IsHomunAid(aid)) {
-    return 0;
-  }
-  if (g_session.m_mercenaryAid != 0 && g_session.IsMercenaryAid(target)) {
-    return 0;
-  }
-
-  CGameMode* mode = g_modeMgr.GetGameMode();
-  CGameActor* actor = mode->scene->GetGameActorByAID(aid);
-  CGameActor* targetActor = mode->scene->GetGameActorByAID(target);
-  if (!actor || !targetActor) {
-    return 0;
-  }
-  if (IsInvisible(targetActor->GetStateFlags()) || IsHiding(targetActor->GetStateFlags()) || IsCloaking(targetActor->GetStateFlags())) {
-    return 0;
-  }
-
-  // GLOBAL: gl_24908
-  static std::uint32_t lastHomunAttackTime;
-  if (g_session.m_homunStats[7] + lastHomunAttackTime < timeGetTime()) {
-    ActionRequestPacket packet;
-    packet.opcode = ID_CZ_REQUEST_ACTNPC;
-    packet.aid = aid;
-    packet.target = target;
-    packet.action = 0;
-    GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.opcode), &packet);
-    lastHomunAttackTime = timeGetTime();
-  }
-
-  return 0;
-}
-
 // OFFSET: 0x00D9ECA0
 // FUNCTION: fn_22336
 int AiMercenaryAttack(lua_State* state) {
   std::uint32_t aid = static_cast<std::uint32_t>(luaL_checknumber(state, 1));
   std::uint32_t target = static_cast<std::uint32_t>(luaL_checknumber(state, 2));
-  if (!g_session.IsMercenaryAid(aid)) {
-    return 0;
-  }
-  if (g_session.m_homunAid != 0 && g_session.IsHomunAid(target)) {
+  if (!g_session.IsMercenaryAid(aid) || (g_session.m_homunAid != 0 && g_session.IsHomunAid(target))) {
     return 0;
   }
 
   CGameMode* mode = g_modeMgr.GetGameMode();
   CGameActor* actor = mode->scene->GetGameActorByAID(aid);
   CGameActor* targetActor = mode->scene->GetGameActorByAID(target);
-  if (!actor || !targetActor) {
-    return 0;
-  }
-  if (IsInvisible(targetActor->GetStateFlags()) || IsHiding(targetActor->GetStateFlags()) || IsCloaking(targetActor->GetStateFlags())) {
+  if (
+    !actor || !targetActor || IsInvisible(targetActor->GetStateFlags()) || IsHiding(targetActor->GetStateFlags()) || IsCloaking(targetActor->GetStateFlags())
+  ) {
     return 0;
   }
 
@@ -483,7 +404,7 @@ int AiHomunGetV(lua_State* state) {
       lua_pushnumber(state, -1.0);
       return 1;
     } else {
-      lua_pushnumber(state, static_cast<int>(actor->hitTargetAid));
+      lua_pushnumber(state, actor->hitTargetAid);
       return 1;
     }
 
@@ -671,7 +592,7 @@ int AiMercenaryGetV(lua_State* state) {
       lua_pushnumber(state, -1.0);
       return 1;
     } else {
-      lua_pushnumber(state, static_cast<int>(actor->hitTargetAid));
+      lua_pushnumber(state, actor->hitTargetAid);
       return 1;
     }
 
@@ -843,7 +764,7 @@ int AiTraceAI(lua_State* state) {
 // FUNCTION: fn_22350
 int AiTraceValue(lua_State* state) {
   std::string text = luaL_checkstring(state, 1);
-  g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text.c_str()), 0xFFFF, 4, 0, 0);
+  g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text.c_str()), 0xFFFF, CHAT_MESSAGE_GUILD, 0, 0);
   return 1;
 }
 
@@ -997,7 +918,7 @@ int AiIsMonster(lua_State* state) {
   if (actor) {
     int job = actor->GetEffectiveJob(-1);
     if (((job > JT_MON_BEGIN && job < JT_MONSTER_LAST) ||
-         static_cast<unsigned>(job - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) &&
+         (job >= JT_EXTENDED_JOB_NAME_START && job < JT_EXTENDED_JOB_NAME_END)) &&
         actor->objectType != NPC_PET_TYPE) {
       switch (actor->objectType) {
       case NPC_MERSOL_TYPE:
@@ -1107,10 +1028,10 @@ int AiSkillGround(lua_State* state) {
   skillArgs[2] = static_cast<int>(luaL_checknumber(state, 5));
   skillArgs[3] = static_cast<int>(luaL_checknumber(state, 2));
 
-  if (!g_session.IsHomunAid(aid) && !g_session.IsMercenaryAid(aid)) {
-    return 0;
-  }
-  if (!g_session.IsHomunculusSkill(static_cast<unsigned>(skillArgs[0])) && !g_session.IsMercenarySkill(static_cast<unsigned>(skillArgs[0]))) {
+  if (
+    (!g_session.IsHomunAid(aid) && !g_session.IsMercenaryAid(aid)) ||
+    (!g_session.IsHomunculusSkill(static_cast<unsigned>(skillArgs[0])) && !g_session.IsMercenarySkill(static_cast<unsigned>(skillArgs[0])))
+  ) {
     return 0;
   }
 
@@ -1138,11 +1059,7 @@ int AiSkillObject(lua_State* state) {
   std::uint32_t target = static_cast<std::uint32_t>(luaL_checknumber(state, 4));
 
   CSkillInfo skill = g_session.LookupSkill(skillId);
-  if (!skill.available) {
-    return 0;
-  }
-
-  if (!g_session.IsHomunAid(aid) && !g_session.IsMercenaryAid(aid)) {
+  if (!skill.available || (!g_session.IsHomunAid(aid) && !g_session.IsMercenaryAid(aid))) {
     return 0;
   }
 

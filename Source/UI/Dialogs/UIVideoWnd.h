@@ -2,16 +2,13 @@
 #define RAGNAROK_SOURCE_UI_DIALOGS_UIVIDEOWND_H
 
 #include "UI/Buttons/UIButton.h"
-#include "UI/Window/UIWindow.h"
-
-#include <cstdint>
 
 class BinkMovie;
 class CTexture;
 
-class UIVideoSkipButton : public UIButton {
+class UISkipButton : public UIButton {
 public:
-  UIVideoSkipButton();
+  UISkipButton();
 
   void Paint() override;
 };

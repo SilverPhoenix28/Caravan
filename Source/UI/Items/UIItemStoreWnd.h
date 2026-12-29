@@ -4,9 +4,6 @@
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Items/UIItemBaseWnd.h"
 
-#include <cstddef>
-#include <string>
-
 class UIBitmapEditCtrl;
 class UICheckBox;
 class UIItemStoreComboBoxWnd;
@@ -17,7 +14,7 @@ class UIItemStoreWnd : public UIItemBaseWnd {
 public:
   std::vector<unsigned char> GetReplayData() override;
   UIItemStoreWnd();
-  __declspec(noinline) ~UIItemStoreWnd() override;
+  ~UIItemStoreWnd() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void OnMouseHover(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
@@ -26,7 +23,7 @@ public:
   void Paint() override;
   void OnCreate(int width, int height) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
-  __declspec(noinline) ITEM_INFO GetItemAt(int x, int y);
+  ITEM_INFO GetItemAt(int x, int y);
   void SetTabChecked(int index, bool checked);
   void SetTitle(std::string title);
   bool Sort();
@@ -51,7 +48,7 @@ public:
   /* 0174 */ int m_sortOptionC;
   /* 0178 */ int m_sortOptionD;
   /* 017C */ int m_sortOptionE;
-  /* 0180 */ int m_sortMode;
+  /* 0180 */ int m_tab;
   /* 0184 */ unsigned char m_nextPage;
   /* 0185 */ unsigned char padding_0185[0x03];
   /* 0188 */ int m_itemCount;

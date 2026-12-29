@@ -3,8 +3,6 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <string>
-
 class UIBitmapButton;
 class UIEditCtrl;
 class UIRadioBtn;
@@ -13,14 +11,14 @@ class UITextButton;
 class UISerachStoreInfoWnd : public UIFrameWnd {
 public:
   UISerachStoreInfoWnd();
-  __declspec(noinline) ~UISerachStoreInfoWnd() override;
+  ~UISerachStoreInfoWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnLBtnDblClk(int x, int y) override;
   void OnMouseHover(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
-  __declspec(noinline) ITEM_INFO ItemAt(int x, int y);
+  ITEM_INFO ItemAt(int x, int y);
 
 protected:
   /* 00B4 */ UIRadioBtn* m_radios[2];
@@ -34,7 +32,7 @@ protected:
   /* 00E4 */ int m_searchType;
   /* 00E8 */ int m_rowHeight;
   /* 00EC */ unsigned char m_searchPending;
-  /* 00ED */ unsigned char m_matchOption;
+  /* 00ED */ unsigned char m_partialMatch;
   /* 00F0 */ std::string m_statusText;
 
 };

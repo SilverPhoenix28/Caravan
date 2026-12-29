@@ -2,12 +2,7 @@
 #define RAGNAROK_SOURCE_CONTENTS_ITEMS_ITEMREFORMMGR_H
 
 #include "Script/LuaInstance.h"
-
-#include <cstdint>
-#include <map>
-#include <string>
-#include <utility>
-#include <vector>
+#include "Utility/Singleton.h"
 
 struct ItemReformInfo {
   // OFFSET: 0x005F92A0
@@ -39,11 +34,10 @@ struct ItemReformInfo {
   ItemReformInfo& operator=(ItemReformInfo&& other) = default;
 };
 
-class CItemReformMgr {
+class CItemReformMgr : public Singleton<CItemReformMgr> {
 public:
   CItemReformMgr();
   virtual ~CItemReformMgr();
-  static CItemReformMgr* Instance();
   void NullSub();
   std::vector<int> GetReformBaseItems(int itemId);
   ItemReformInfo* FindReform(int itemId, int baseItem);
@@ -58,7 +52,8 @@ public:
   /* 001C */ unsigned int m_maxMaterials;
 };
 
-extern CItemReformMgr* g_itemReformMgr;
+template <>
+CItemReformMgr* Singleton<CItemReformMgr>::s_instance;
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(ItemReformInfo) == 0x70);

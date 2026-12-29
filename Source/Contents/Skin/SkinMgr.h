@@ -1,9 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_SKIN_SKINMGR_H
 #define RAGNAROK_SOURCE_CONTENTS_SKIN_SKINMGR_H
 
-#include "Client/Application/Launcher.h"
-
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -28,6 +25,7 @@ public:
   bool Selected() const;
   void Select(int index);
   const char* Prefix() const;
+  const char* Prefix(int index) const;
   const char* Name() const;
   const char* Name(int index) const;
   void ExtractFilesIfZipSkin();

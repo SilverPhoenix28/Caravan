@@ -3,12 +3,13 @@
 
 #include "Contents/Effects/Core/EffectActor.h"
 
-#include <cstddef>
-
-struct CEffectMaker : EffectActor {
+class CEffectMaker : public CAbleToMakeEffect {
+public:
   CEffectMaker();
+  ~CEffectMaker() override;
   bool OnProcess() override;
-  void SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) override;
+  void
+  SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) override;
   void Render(std::intptr_t argument) override;
 
   void Reset();
@@ -16,15 +17,12 @@ struct CEffectMaker : EffectActor {
   /* 0158 */ unsigned elapsedFrames;
   /* 015C */ unsigned spawnInterval;
   /* 0160 */ int effectId;
-  /* 0164 */ float parameter1;
-  /* 0168 */ float parameter2;
-  /* 016C */ float parameter3;
-  /* 0170 */ float parameter4;
+  /* 0164 */ float parameters[4];
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(offsetof(CEffectMaker, elapsedFrames) == 0x158);
-static_assert(offsetof(CEffectMaker, parameter4) == 0x170);
+static_assert(offsetof(CEffectMaker, parameters) == 0x164);
 #endif
 
 #endif

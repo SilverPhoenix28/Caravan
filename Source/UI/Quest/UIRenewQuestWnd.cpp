@@ -1,48 +1,35 @@
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Render/DeviceContext/DCSurface.h"
 #include "UI/Quest/UIRenewQuestUI.h"
 #include "UI/Quest/UIRenewQuestWnd.h"
 
 #include "Client/Application/ApplicationWindow.h"
-#include "Client/Replay/Replay.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Items/ItemDescription.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Navigation/NavigationManager.h"
 #include "Contents/Quest/RenewQuestMgr.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Renderer.h"
 #include "Render/Text/TextContext.h"
-#include "Render/Textures/SpriteAtlas.h"
-#include "Render/Textures/SpritePixels.h"
-#include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
-#include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Sprites/ActionResource.h"
 #include "Resource/Sprites/SpriteResource.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Buttons/UICheckBox.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Text/UITagTextViewer.h"
 #include "UI/Buttons/UIStaticBitmap.h"
-#include "UI/Login/UINewSelectCharWnd.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Window/UITab.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
+#include "Network/Packets/ActiveQuestPacket.h"
 #include "Network/Packets/PacketId.h"
 #include "UI/Quest/UIQuestDisplay.h"
-#include <cstddef>
-#include <cstring>
 
 namespace {
 enum RenewQuestRefreshType : int {
@@ -59,21 +46,14 @@ enum RenewQuestTab : int {
 };
 }
 
-#pragma pack(push, 1)
-struct PACKET_CZ_ACTIVE_QUEST {
-  short packetType;
-  unsigned int questId;
-  unsigned char active;
-};
-#pragma pack(pop)
-
 // GLOBAL: gl_25172
 bool g_renewQuestTitlesPending = true;
 
-// OFFSET: 0x007F9070
-// FUNCTION: fn_09931
-UINpcSprWnd::UINpcSprWnd()
-    : UIWindow(0), m_mapName(), m_action(nullptr), m_sprite(nullptr), m_destinationX(0), m_destinationY(0) {
+// OFFSET: 0x007F9130
+// FUNCTION: fn_49268
+// OFFSET: 0x007F91B0
+// FUNCTION: fn_09932
+UINpcSprWnd::~UINpcSprWnd() {
   this->m_mapName.clear();
 }
 
@@ -134,7 +114,7 @@ void UINpcSprWnd::Paint() {
           texture = g_renderer->atlas.Insert(image, palette, record);
         }
       } else {
-        texture = static_cast<CTexture*>(const_cast<void*>(image->surface));
+        texture = image->surface;
       }
 
       if (image->width != this->geometry.width || image->height != this->geometry.height) {
@@ -152,7 +132,7 @@ void UINpcSprWnd::Paint() {
 // FUNCTION: fn_09935
 void UINpcSprWnd::OnLBtnUp(int, int) {
   if (this->m_mapName.size() != 0) {
-    g_navigationManager.StartNavigation(this->m_mapName, 0, 5, false, this->m_destinationX, this->m_destinationY, 1002);
+    g_navigationManager.StartNavigation(this->m_mapName, NAVIGATION_TARGET_CELL, 5, false, this->m_destinationX, this->m_destinationY, 1002);
   }
 }
 
@@ -169,20 +149,22 @@ int UINpcSprWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1,
   return 0;
 }
 
-// OFFSET: 0x007F9820
-// FUNCTION: fn_09938
-void UINpcSprWnd::SetDestination(std::string mapName, int x, int y) {
-  this->m_mapName = mapName;
-  this->m_destinationX = x;
-  this->m_destinationY = y;
-}
-
 // OFFSET: 0x007F9A70
 // FUNCTION: fn_09940
 UIOngoingQuestScrollWnd::UIOngoingQuestScrollWnd(int width, int height)
     : UIScrollWnd(width, height, 0), m_questId(0), m_lineHeight(18) {
   this->m_huntTexts.clear();
   static_cast<UIWindow*>(this)->OnCreate(width, height);
+}
+
+// OFFSET: 0x007F9B40
+// FUNCTION: fn_51293
+UIOngoingQuestScrollWnd::~UIOngoingQuestScrollWnd() = default;
+
+// OFFSET: 0x007F9C20
+// FUNCTION: fn_52197
+void UIOngoingQuestScrollWnd::Create(int width, int height) {
+  this->OnCreate(width, height);
 }
 
 // OFFSET: 0x007F9C30
@@ -282,7 +264,7 @@ int UIOngoingQuestScrollWnd::SendMsg(UIWindow* sender, int message, std::intptr_
 
 // OFFSET: 0x007FA150
 // FUNCTION: fn_09948
-void UIOngoingQuestScrollWnd::SetQuest(unsigned int questId) {
+void UIOngoingQuestScrollWnd::SetQuest(unsigned long questId) {
   const RenewQuestOngoingInfo& quest = g_renewQuestMgr->GetOngoingQuest(questId);
   this->Clear();
   this->horizontalBar = nullptr;
@@ -469,10 +451,10 @@ void UIOngoingQuestScrollWnd::SetQuest(unsigned int questId) {
   }
 
   this->horizontalBar = new UIScrollBar();
-  this->horizontalBar->Configure(0, this->geometry.height - this->scrollBarHeight, 0, this->geometry.width - this->scrollBarWidth);
+  this->horizontalBar->Configure(0, this->geometry.height - this->scrollBarHeight, SCROLLBAR_HORIZONTAL, this->geometry.width - this->scrollBarWidth);
   this->AddChild(this->horizontalBar);
   this->scrollBar = new UIRenewQuestScrollBar();
-  this->scrollBar->Configure(this->geometry.width - this->scrollBarWidth, 0, 1, this->geometry.height - this->scrollBarHeight);
+  this->scrollBar->Configure(this->geometry.width - this->scrollBarWidth, 0, SCROLLBAR_VERTICAL, this->geometry.height - this->scrollBarHeight);
   this->AddChild(this->scrollBar);
   this->UpdateScrollRange();
   this->Invalidate();
@@ -481,13 +463,19 @@ void UIOngoingQuestScrollWnd::SetQuest(unsigned int questId) {
 // OFFSET: 0x007FAF70
 // FUNCTION: fn_09949
 UIRecommededQuestScrollWnd::UIRecommededQuestScrollWnd(int width, int height)
-    : UIScrollWnd(width, height, 0), m_questId(0), unknown_00B4(14) {
+    : UIScrollWnd(width, height, 0), m_questId(0), m_lineHeight(14) {
   this->OnCreate(width, height);
 }
 
 // OFFSET: 0x007FAFF0
 // FUNCTION: fn_48532
 UIRecommededQuestScrollWnd::~UIRecommededQuestScrollWnd() = default;
+
+// OFFSET: 0x007FB0B0
+// FUNCTION: fn_52200
+void UIRecommededQuestScrollWnd::Create(int width, int height) {
+  this->OnCreate(width, height);
+}
 
 // OFFSET: 0x007FB0C0
 // FUNCTION: fn_09951
@@ -549,7 +537,7 @@ static int BottomAligned(const UIWindow* parent, const UIWindow* child, int marg
 
 // OFFSET: 0x007FB190
 // FUNCTION: fn_09956
-void UIRecommededQuestScrollWnd::SetQuest(unsigned int questId) {
+void UIRecommededQuestScrollWnd::SetQuest(unsigned long questId) {
   const RenewQuestRecommendedInfo& quest = g_renewQuestMgr->GetRecommendedQuest(questId);
   this->Clear();
   this->horizontalBar = nullptr;
@@ -605,26 +593,12 @@ UIRenewDetailQuestInfoWnd::UIRenewDetailQuestInfoWnd()
       m_recommended(false) {
 }
 
-// OFFSET: 0x007FB6C0
-// FUNCTION: fn_09959
-void UIRenewDetailQuestInfoWnd::OnCreate(int, int) {
-  this->m_ongoingWnd = new UIOngoingQuestScrollWnd(342, 322);
-  this->m_ongoingWnd->Move(0, 62);
-  this->AddChild(this->m_ongoingWnd);
+// OFFSET: 0x007FB5C0
+// FUNCTION: fn_49349
+// OFFSET: 0x007FB630
+// FUNCTION: fn_09958
+UIRenewDetailQuestInfoWnd::~UIRenewDetailQuestInfoWnd() = default;
 
-  this->m_recommendedWnd = new UIRecommededQuestScrollWnd(342, 322);
-  this->m_recommendedWnd->Move(0, 62);
-  this->AddChild(this->m_recommendedWnd);
-
-  this->m_closeButton = new UIBitmapButton();
-  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close.bmp", 0, 0);
-  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close_a.bmp", 1, 0);
-  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close_b.bmp", 2, 0);
-  this->m_closeButton->SetSize(this->m_closeButton->BitmapWidth(), this->m_closeButton->BitmapHeight());
-  this->m_closeButton->Move(288, 388);
-  this->m_closeButton->SetId(ID_CLOSE);
-  this->AddChild(this->m_closeButton);
-}
 
 // OFFSET: 0x007FB860
 // FUNCTION: fn_09960
@@ -693,7 +667,7 @@ int UIRenewDetailQuestInfoWnd::SendMsg(UIWindow* sender, int message, std::intpt
 
 // OFFSET: 0x007FBB70
 // FUNCTION: fn_09963
-void UIRenewDetailQuestInfoWnd::SetQuest(unsigned int questId, bool recommended) {
+void UIRenewDetailQuestInfoWnd::SetQuest(unsigned long questId, bool recommended) {
   if (questId == 0) {
     return;
   }
@@ -720,20 +694,20 @@ void UIRenewDetailQuestInfoWnd::SetQuest(unsigned int questId, bool recommended)
     this->m_ongoingWnd->Show(WINDOW_VISIBLE);
     this->m_ongoingWnd->SetQuest(this->m_questId);
     if (quest.m_year > 1970) {
-      this->m_timeText = static_cast<const std::string&>(
-        FormatOwnedString("%s [%02d/%02d/%02d %02d:%02d]", LookupMessage(MSI_QUESTUI_CLOSINGTIME), quest.m_year, quest.m_month, quest.m_day, quest.m_hour, static_cast<short>(quest.m_minute)));
+      this->m_timeText = static_cast<const std::string&>(FormatOwnedString(
+        "%s [%02d/%02d/%02d %02d:%02d]", LookupMessage(MSI_QUESTUI_CLOSINGTIME), quest.m_year, quest.m_month, quest.m_day, quest.m_hour, quest.m_minute
+      ));
     }
   }
 
   this->Invalidate();
 }
 
-// OFFSET: 0x007FBF60
-// FUNCTION: fn_09966
-UIRenewQuestScrollBar::UIRenewQuestScrollBar() : UIScrollBar() {
-  this->arrowLength = 3;
-  this->thickness = 7;
-}
+// OFFSET: 0x007FC0D0
+// FUNCTION: fn_49354
+// OFFSET: 0x007FC320
+// FUNCTION: fn_09970
+UIRenewQuestScrollBar::~UIRenewQuestScrollBar() = default;
 
 // OFFSET: 0x007FBFD0
 // FUNCTION: fn_09967
@@ -741,9 +715,15 @@ UIRenewQuestWnd::UIRenewQuestWnd()
     : UIFrameWnd(0), m_tabs(nullptr), m_scrollBar(nullptr), m_optionCheckBox(nullptr), m_closeButton(nullptr), m_tab(0), m_scroll(0),
       m_selected(0), m_scrollable(false), m_pressed(0) {
   std::memset(&this->m_rows, 0, sizeof(this->m_rows));
-  this->m_questIds[0].clear();
-  this->m_questIds[1].clear();
-  this->m_questIds[2].clear();
+  for (int i = 0; i < 3; ++i) {
+    this->m_questIds[i].clear();
+  }
+}
+
+// OFFSET: 0x007FC120
+// FUNCTION: fn_48995
+UIRenewQuestWnd::~UIRenewQuestWnd() {
+  g_windowMgr.CloseWindow(WID_RENEWDETAILQUESTINFOWND);
 }
 
 // OFFSET: 0x007FC4A0
@@ -760,26 +740,28 @@ void UIRenewQuestWnd::OnCreate(int, int) {
   if (!g_windowMgr.questDisplayWnd) {
     g_windowMgr.EnsureWindow(WID_QUESTDISPLAY);
   }
-  this->m_optionCheckBox = this->AddStyledCheckBox(213, 10, 12, LookupMessage(MSI_QUEST_DISPLAY_ONOFF), 38, 447, g_windowMgr.questDisplayWnd->geometry.visible != 0, nullptr, 12, 0x212121, "유저인터페이스\\renew_questui\\checkbox_on.bmp",
-    "유저인터페이스\\renew_questui\\checkbox_off.bmp"
+  this->m_optionCheckBox = this->AddStyledCheckBox(
+    213, 10, 12, LookupMessage(MSI_QUEST_DISPLAY_ONOFF), 38, 447, g_windowMgr.questDisplayWnd->geometry.visible != 0, nullptr, 12, 0x212121,
+    "유저인터페이스\\renew_questui\\checkbox_on.bmp", "유저인터페이스\\renew_questui\\checkbox_off.bmp"
   );
 
   this->m_closeButton = new UIBitmapButton();
-  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close.bmp", 0, 0);
-  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close_a.bmp", 1, 0);
-  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close_b.bmp", 2, 0);
+  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close_a.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close_b.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_closeButton->SetSize(this->m_closeButton->BitmapWidth(), this->m_closeButton->BitmapHeight());
   this->m_closeButton->Move(327, 442);
   this->m_closeButton->SetId(ID_CLOSE);
   this->AddChild(this->m_closeButton);
 
   this->m_scrollBar = new UIRenewQuestScrollBar(0);
-  this->m_scrollBar->Configure(374, 17, 1, 422);
+  this->m_scrollBar->Configure(374, 17, SCROLLBAR_VERTICAL, 422);
   this->m_scroll = 0;
   this->AddChild(this->m_scrollBar);
 
   for (int index = 0; index < 9; ++index) {
-    UICheckBox* check = this->AddStyledCheckBox(RENEWQUEST_ROW_1 + index, 14, 14, nullptr, 350, index * 46 + 27, true, nullptr, 0, 0, "유저인터페이스\\renew_questui\\bt_check_on.bmp",
+    UICheckBox* check = this->AddStyledCheckBox(
+      RENEWQUEST_ROW_1 + index, 14, 14, nullptr, 350, index * 46 + 27, true, nullptr, 0, 0, "유저인터페이스\\renew_questui\\bt_check_on.bmp",
       "유저인터페이스\\renew_questui\\bt_check_off.bmp"
     );
     this->m_rows.checkBoxes[index] = check;
@@ -787,7 +769,8 @@ void UIRenewQuestWnd::OnCreate(int, int) {
     this->m_rows.checkBoxes[index]->SetTooltip(LookupMessage(MSI_RENEW_QUEST_CHECK_TOOTIP3_ITEM));
     this->m_rows.checkBoxes[index]->SetHidden(true);
 
-    UICheckBox* lock = this->AddStyledCheckBox(RENEWQUEST_ROW_1 + index, 20, 17, nullptr, 344, index * 46 + 46, true, nullptr, 0, 0, "유저인터페이스\\renew_questui\\bt_lock_open.bmp",
+    UICheckBox* lock = this->AddStyledCheckBox(
+      RENEWQUEST_ROW_1 + index, 20, 17, nullptr, 344, index * 46 + 46, true, nullptr, 0, 0, "유저인터페이스\\renew_questui\\bt_lock_open.bmp",
       "유저인터페이스\\renew_questui\\bt_lock.bmp"
     );
     this->m_rows.lockBoxes[index] = lock;
@@ -814,7 +797,10 @@ void UIRenewQuestScrollBar::Paint() {
   }
 
   this->DrawBitmap(1, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\renew_questui\\bt_scrollbar_arrow_upper.bmp"))), true);
-  this->DrawBitmap(1, this->geometry.height - this->arrowLength - 1, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\renew_questui\\bt_scrollbar_arrow_down.bmp"))), true);
+  this->DrawBitmap(
+    1, this->geometry.height - this->arrowLength - 1,
+    static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\renew_questui\\bt_scrollbar_arrow_down.bmp"))), true
+  );
 
   const int top = this->ThumbOffset() + this->arrowLength;
   this->DrawBitmap(0, top, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\renew_questui\\bt_scrollBar_up.bmp"))), true);
@@ -835,12 +821,12 @@ void UIRenewQuestWnd::Paint() {
   for (int index = 0; index < 9; ++index) {
     const int y = index * 46;
     const unsigned int row = this->m_scroll + index;
-    const std::vector<unsigned int>& ids = this->m_questIds[this->m_tab];
+    const std::vector<unsigned long>& ids = this->m_questIds[this->m_tab];
     if (row >= ids.size()) {
       break;
     }
 
-    const unsigned int questId = ids[row];
+    const unsigned long questId = ids[row];
     const RenewQuestInfo* quest;
     if (this->m_tab == RENEW_QUEST_TAB_RECOMMENDED) {
       quest = g_renewQuestMgr->FindRecommendedQuest(questId);
@@ -876,6 +862,19 @@ void UIRenewQuestWnd::Paint() {
   }
 }
 
+// OFFSET: 0x007FC430
+// FUNCTION: fn_48994
+bool UIRenewQuestWnd::RowAt(int x, int y, unsigned int& row) {
+  if (x >= 38 && x <= 368 && y >= 24 && y <= 438) {
+    row = (y - 24) / 46 + this->m_scroll;
+    if (this->m_questIds[this->m_tab].size() > row) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // OFFSET: 0x007FCC90
 // FUNCTION: fn_09975
 void UIRenewQuestWnd::OnLBtnDown(int x, int y) {
@@ -884,18 +883,16 @@ void UIRenewQuestWnd::OnLBtnDown(int x, int y) {
     return;
   }
 
-  if (x >= 38 && x <= 368 && y >= 24 && y <= 438) {
-    const unsigned int row = (y - 24) / 46 + this->m_scroll;
-    if (this->m_questIds[this->m_tab].size() > row) {
-      this->m_pressed = 1;
-      this->m_selected = row;
-      this->Invalidate();
-      UIRenewDetailQuestInfoWnd* detail = static_cast<UIRenewDetailQuestInfoWnd*>(g_windowMgr.EnsureWindow(WID_RENEWDETAILQUESTINFOWND));
-      if (detail) {
-        const std::vector<unsigned int>& ids = this->m_questIds[this->m_tab];
-        const bool recommended = this->m_tab == RENEW_QUEST_TAB_RECOMMENDED;
-        detail->SetQuest(ids.empty() ? 0 : ids[this->m_selected], recommended);
-      }
+  unsigned int row;
+  if (this->RowAt(x, y, row)) {
+    this->m_pressed = 1;
+    this->m_selected = row;
+    this->Invalidate();
+    UIRenewDetailQuestInfoWnd* detail = static_cast<UIRenewDetailQuestInfoWnd*>(g_windowMgr.EnsureWindow(WID_RENEWDETAILQUESTINFOWND));
+    if (detail) {
+      const std::vector<unsigned long>& ids = this->m_questIds[this->m_tab];
+      const bool recommended = this->m_tab == RENEW_QUEST_TAB_RECOMMENDED;
+      detail->SetQuest(ids.empty() ? 0 : ids[this->m_selected], recommended);
     }
   }
 }
@@ -926,23 +923,25 @@ void UIRenewQuestWnd::RefreshRows() {
   for (int i = 0; i < 9; ++i) {
     unsigned int index = this->m_scroll + i;
     if (this->m_tab == RENEW_QUEST_TAB_RECOMMENDED) {
-      const std::vector<unsigned int>& ids = this->m_questIds[1];
+      const std::vector<unsigned long>& ids = this->m_questIds[1];
       if (index < ids.size()) {
         const RenewQuestRecommendedInfo& quest = g_renewQuestMgr->GetRecommendedQuest(ids[index]);
-        this->m_rows.lockBoxes[i]->geometry.state = quest.m_state;
-        this->m_rows.lockBoxes[i]->Invalidate();
+        UICheckBox* lock = this->m_rows.lockBoxes[i];
+        lock->geometry.state = quest.m_state;
+        lock->Invalidate();
         this->m_rows.lockBoxes[i]->SetTooltip(LookupMessage(MSI_RENEW_QUEST_CHECK_TOOTIP2_ITEM));
         this->m_rows.lockBoxes[i]->SetHidden(false);
         this->m_rows.checkBoxes[i]->SetHidden(true);
         std::string bitmap = quest.m_icon.empty() ? std::string("유저인터페이스\\renew_questui\\ico_nq.bmp") : "유저인터페이스\\renew_questui\\" + quest.m_icon;
-        this->m_rows.icons[i]->SetBitmap(bitmap.c_str());
+        auto& icons = this->m_rows.icons;
+        icons[i]->SetBitmap(bitmap.c_str());
         this->m_rows.icons[i]->SetTooltip(quest.m_iconTooltip.c_str());
         this->m_rows.icons[i]->Show(WINDOW_VISIBLE);
         this->m_rows.icons[i]->Invalidate();
         continue;
       }
     } else {
-      const std::vector<unsigned int>& ids = this->m_questIds[this->m_tab];
+      const std::vector<unsigned long>& ids = this->m_questIds[this->m_tab];
       if (index < ids.size()) {
         const RenewQuestOngoingInfo& quest = g_renewQuestMgr->GetOngoingQuest(ids[index]);
         if (this->m_tab == RENEW_QUEST_TAB_COOLDOWN) {
@@ -1009,7 +1008,7 @@ void UIRenewQuestWnd::UpdateScroll() {
 
 // OFFSET: 0x007FD500
 // FUNCTION: fn_09980
-void UIRenewQuestWnd::RefreshQuestLists(int type, unsigned int questId) {
+void UIRenewQuestWnd::RefreshQuestLists(int type, unsigned long questId) {
   if (type == RENEW_QUEST_REFRESH_ALL || type == RENEW_QUEST_REFRESH_ONGOING) {
     this->m_questIds[0].clear();
     this->m_questIds[2].clear();
@@ -1046,18 +1045,12 @@ void UIRenewQuestWnd::RefreshQuestLists(int type, unsigned int questId) {
     return;
   }
 
-  const std::vector<unsigned int>& ids = this->m_questIds[this->m_tab];
+  const std::vector<unsigned long>& ids = this->m_questIds[this->m_tab];
   unsigned int index = 0;
-  const unsigned int count = static_cast<unsigned int>(ids.size());
-  if (count != 0) {
-    const unsigned int* id = ids.data();
-    do {
-      if (questId == *id) {
-        break;
-      }
-      ++index;
-      ++id;
-    } while (index < count);
+  for (; index < ids.size(); ++index) {
+    if (questId == ids[index]) {
+      break;
+    }
   }
 
   this->m_selected = index;
@@ -1069,19 +1062,19 @@ void UIRenewQuestWnd::RefreshQuestLists(int type, unsigned int questId) {
 
   UIRenewDetailQuestInfoWnd* detail = static_cast<UIRenewDetailQuestInfoWnd*>(g_windowMgr.EnsureWindow(WID_RENEWDETAILQUESTINFOWND));
   if (detail) {
-    const std::vector<unsigned int>& current = this->m_questIds[this->m_tab];
+    const std::vector<unsigned long>& current = this->m_questIds[this->m_tab];
     const bool recommended = this->m_tab == RENEW_QUEST_TAB_RECOMMENDED;
     detail->SetQuest(current.empty() ? 0 : current[this->m_selected], recommended);
   }
 }
 
 // INLINED
-static void SetRecommendedQuestTitle(unsigned int id, CRenewQuestMgr* mgr, std::string title) {
+static void SetRecommendedQuestTitle(unsigned long id, CRenewQuestMgr* mgr, std::string title) {
   mgr->m_recommendedQuests[id].m_title = title;
 }
 
 // INLINED
-static void SetRecommendedQuestSummary(unsigned int id, CRenewQuestMgr* mgr, std::string summary) {
+static void SetRecommendedQuestSummary(unsigned long id, CRenewQuestMgr* mgr, std::string summary) {
   mgr->m_recommendedQuests[id].summary = summary;
 }
 
@@ -1115,7 +1108,7 @@ int UIRenewQuestWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
     case RENEWQUEST_ROW_8:
     case RENEWQUEST_ROW_9:
       if (sender) {
-        const unsigned int questId = this->m_questIds[this->m_tab][this->m_scroll + argument1 - RENEWQUEST_ROW_1];
+        const unsigned long questId = this->m_questIds[this->m_tab][this->m_scroll + argument1 - RENEWQUEST_ROW_1];
         const int checkMessage = static_cast<UICheckBox*>(sender)->m_message;
         if (this->m_tab == RENEW_QUEST_TAB_RECOMMENDED) {
           if (checkMessage == 1) {
@@ -1151,7 +1144,7 @@ int UIRenewQuestWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
       } else if (argument1 > 3) {
         this->m_tab = RENEW_QUEST_TAB_COOLDOWN;
       } else if (argument1 == 1 && g_renewQuestTitlesPending) {
-        std::vector<unsigned int>& recommended = this->m_questIds[1];
+        std::vector<unsigned long>& recommended = this->m_questIds[1];
         auto it = recommended.begin();
         if (it != recommended.end()) {
           for (; this->m_questIds[1].end() != it; it++) {
@@ -1205,7 +1198,7 @@ int UIRenewQuestWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
         }
       }
       if (!found) {
-        g_windowMgr.Confirm("not found quest info", 0, true, false, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm("not found quest info", MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
         return 0;
       }
     }
@@ -1235,4 +1228,16 @@ int UIRenewQuestWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
   }
 
   return 0;
+}
+
+
+// OFFSET: 0x00A65FD0
+// FUNCTION: fn_16604
+template <>
+int CUIListBoxEx<RenewQuestUI::CUIQuestItem, unsigned long>::AddData(const unsigned long& value, bool refresh) {
+  this->data.push_back(value);
+  if (refresh) {
+    this->UpdateScrollBar();
+  }
+  return this->data.size() - 1;
 }

@@ -1,12 +1,11 @@
 #include "Resource/Models/ModelMesh.h"
 #include "Utility/Math/AffineMatrix.h"
 
-#include <algorithm>
 #include <map>
 
 namespace {
   // INLINED
-  void Normalize(ShadeVector& vector) {
+  void Normalize(vector3d& vector) {
     const float squared = (vector.x * vector.x + vector.y * vector.y) + vector.z * vector.z;
     const float inverse = 1.0f / SquareRoot(squared);
 
@@ -55,31 +54,24 @@ ModelMesh::~ModelMesh() {
   }
 }
 
-// OFFSET: 0x00551F80
-// FUNCTION: fn_02010
-ModelFace::~ModelFace() = default;
-
 // OFFSET: 0x00551FD0
 // FUNCTION: fn_02011
 void ModelMesh::CalculateNormals() {
-  auto& faces = this->faces;
   if (!this->faceNormals) {
-    this->faceNormals = new ShadeVector[this->faceCount];
+    this->faceNormals = new vector3d[this->faceCount];
   }
 
   for (int index = 0; index < this->faceCount; ++index) {
     auto& normal = this->faceNormals[index];
-    const ModelFace& face = faces[index];
-    const auto& first = this->vertices[face.vertices[0]];
-    const auto& third = this->vertices[face.vertices[2]];
-    const float y1 = first[1] - third[1];
-    const auto& second = this->vertices[face.vertices[1]];
-    const float z1 = first[2] - third[2];
-    const float x1 = first[0] - third[0];
-    const float x2 = second[0] - third[0];
-    const float y2 = second[1] - third[1];
-    const float z2 = second[2] - third[2];
-
+    const auto& third = this->vertices[this->faces[index].vertices[2]];
+    const auto& first = this->vertices[this->faces[index].vertices[0]];
+    const float x1 = first.x - third.x;
+    const float y1 = first.y - third.y;
+    const float z1 = first.z - third.z;
+    const auto& second = this->vertices[this->faces[index].vertices[1]];
+    const float x2 = second.x - third.x;
+    const float y2 = second.y - third.y;
+    const float z2 = second.z - third.z;
     normal.x = y2 * z1 - z2 * y1;
     normal.y = z2 * x1 - x2 * z1;
     normal.z = x2 * y1 - y2 * x1;
@@ -90,25 +82,26 @@ void ModelMesh::CalculateNormals() {
 
   for (int face = 0; face < this->faceCount; ++face) {
     for (int corner = 0; corner < 3; ++corner) {
-      adjacent[faces[face].vertices[corner]].push_back(face);
+      adjacent[this->faces[face].vertices[corner]].push_back(face);
     }
   }
 
   if (!this->vertexNormals) {
-    this->vertexNormals = new ShadeVector[this->faceCount * 3];
+    this->vertexNormals = new vector3d[this->faceCount * 3];
   }
 
   for (int index = 0; index < this->faceCount; ++index) {
-    const ModelFace& face = faces[index];
+    const ModelFace& face = this->faces[index];
 
     for (int corner = 0; corner < 3; ++corner) {
-      auto& neighbors = adjacent[face.vertices[corner]];
+      int vertex = face.vertices[corner];
+      auto& neighbors = adjacent[std::move(vertex)];
       for (auto it = neighbors.begin(); it != neighbors.end(); ++it) {
-        const ModelFace& other = faces[*it];
+        const ModelFace& other = this->faces[*it];
         for (auto group = face.smoothing.begin(); group != face.smoothing.end(); ++group) {
-          if (std::find(other.smoothing.begin(), other.smoothing.end(), *group) != other.smoothing.end()) {
-            const ShadeVector& faceNormal = this->faceNormals[*it];
-            ShadeVector& normal = this->vertexNormals[index * 3 + corner];
+          if (other.smoothing.end() != std::find(other.smoothing.begin(), other.smoothing.end(), *group)) {
+            const vector3d& faceNormal = this->faceNormals[*it];
+            vector3d& normal = this->vertexNormals[index * 3 + corner];
             normal.x = normal.x + faceNormal.x;
             normal.y = faceNormal.y + normal.y;
             normal.z = faceNormal.z + normal.z;

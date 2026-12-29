@@ -1,48 +1,22 @@
+#include "UI/RuneSystem/UIRuneSystemWnd.h"
+#include "Contents/Messenger/EquipmentPropertiesMgr.h"
+#include "UI/Items/UIEquipmentPropertiesWnd.h"
+#include "UI/Text/UINameBalloonText.h"
+#include "Contents/Items/ItemDescription.h"
 #include "UI/Buttons/ButtonState.h"
-#include "UI/Edit/ItemFilterEnums.h"
-#include "UI/Edit/ItemDropCountMode.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/ReplayChunkTag.h"
-#include "Contents/Items/ItemId.h"
-#include "UI/GameSettings/TalkType.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Mode/ModeMessage.h"
-#include "Client/Mode/GameModeEnums.h"
-#include "Render/Text/FontCache.h"
 #include "Contents/Items/ItemType.h"
-#include "UI/Window/UIEnums.h"
-#include "Client/Input/InputCharset.h"
-#include "Client/Input/Language.h"
-#include "Client/Input/Mouse.h"
-#include "Client/Replay/Replay.h"
-#include "File/File.h"
 #include "Network/TextEncoding.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Text/TextContext.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "Contents/Configuration/GameSettingsMgr.h"
-#include "UI/Layout/SnapMgr.h"
 #include "Contents/Skin/SkinMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "Resource/Bitmap/BitmapImage.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Contents/Items/ItemDescriptionCopy.h"
 #include "Contents/Tables/MessageTable.h"
-#include "UI/Shop/ItemDrawing.h"
 #include "Utility/Text/FormatString.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Edit/UIEditCtrl.h"
 #include "UI/Edit/UIEditCtrl_Currency.h"
-#include "UI/Window/WindowManagerWindows.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Render/Renderer.h"
 #include "Render/Projection/ScreenRectangle.h"
-#include "Render/Primitives/TextureQuad.h"
-#include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
-#include "Render/Textures/SpritePixels.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Sprites/ActionResource.h"
 #include "Resource/Sprites/SpriteResource.h"
@@ -52,120 +26,40 @@
 #include "UI/Buttons/UIItemTagButton.h"
 #include "UI/Buttons/UISpriteButton.h"
 #include "UI/Buttons/UITextureButton.h"
-#include "UI/Items/UIItemPurchaseWnd.h"
 #include "UI/Items/UIParaItemShopWnd.h"
-#include "UI/Items/UIItemSellWnd.h"
-#include "UI/Items/UIItemSellWnd2.h"
-#include "UI/Items/UIItemShopWnd.h"
-#include "UI/Items/UIItemShopWnd2.h"
-#include "UI/Items/UIItemStoreFindWnd.h"
-#include "UI/Items/UIItemStoreSubWnd.h"
-#include "UI/Items/UIItemStoreWnd.h"
-#include "UI/Items/UIItemWnd.h"
-#include "UI/Shop/UIMerchantItemMyShopWnd.h"
-#include "UI/Shop/UIMerchantItemPurchaseWnd.h"
-#include "UI/Shop/UIMerchantItemShopWnd.h"
-#include "UI/Shop/UIMerchantItemWnd.h"
-#include "UI/Shop/UIMerchantMirrorItemWnd.h"
-#include "UI/Shop/UIMerchantShopMakeWnd.h"
-#include "UI/Shop/UINoticeMessageBox_LockSellItem.h"
-#include "UI/Skill/UISkillListWnd.h"
-#include "UI/Buttons/UIBasicButton.h"
-#include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Window/UIResizer.h"
-#include "UI/Window/UITab.h"
-#include "UI/Items/UIItemStoreComboBox.h"
 #include "UI/Buttons/UICheckBox.h"
-#include "UI/Login/UIPasswordWnd.h"
 #include "Client/Session/Session.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CLoginMode.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Client/Mode/ModeDragState.h"
-#include "UI/Shop/UIMerchantItemPurchaseMSGWnd.h"
-#include "UI/Lists/UITabControl.h"
-#include "UI/Items/UIGradeEnchantWnd.h"
-#include "UI/Items/UIRefiningWnd.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
-#include "UI/Text/UIStaticText.h"
-#include "UI/Lists/UIScrollBar.h"
-#include "UI/Shop/PriceCommission.h"
-#include "UI/Shop/PriceColor.h"
+#include "UI/Text/UIStaticTextControl.h"
 #include "Utility/Text/GroupedInteger.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/ForbiddenWords.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "UI/Edit/ItemTagRetirement.h"
 #include "UI/Edit/UIItemTagCtrl.h"
-#include "UI/Window/WindowBorder.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "Contents/Tables/TipBoxTitles.h"
-#include <algorithm>
-#include <cstdarg>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <format>
-#include <list>
 #include <mbstring.h>
-#include <map>
-#include <string>
-#include <string_view>
-#include <windows.h>
-#include <timeapi.h>
-#include "Contents/Items/ItemLink.h"
-#include "Contents/Items/ItemInfoMgr.h"
-#include "UI/Chat/UINewChatWnd.h"
-#include "UI/Dialogs/UINpcEditDialogWnd.h"
-#include "UI/Rodex/UIRodexComposeWnd.h"
-#include "UI/Shop/UIBartermarketWnd.h"
-#include "UI/Edit/UIEditPaint.inl"
 
-#include "Resource/MSGSTRINGID.h"
 #include "UI/Edit/UIEditCtrlHelpers.h"
 #include "UI/Edit/UICandidateWnd.h"
-#include "UI/Items/UIMakeTargetProcessWnd.h"
 
+// OFFSET: 0x0047D6B0
+// FUNCTION: fn_48945
 // GLOBAL: gl_24651
 const std::string g_itemLinkOpen = "<ITEML>";
+// OFFSET: 0x0047D650
+// FUNCTION: fn_48944
 // GLOBAL: gl_24652
 const std::string g_itemLinkClose = "</ITEML>";
+// OFFSET: 0x0047D860
+// FUNCTION: fn_48947
 // GLOBAL: gl_24647
 static const std::string g_editNaviTagBegin = "<NAVIL>";
+// OFFSET: 0x0047D800
+// FUNCTION: fn_48946
 // GLOBAL: gl_24648
 static const std::string g_editNaviTagEnd = "</NAVIL>";
-
-namespace {
-class EditLinkLayout {
-public:
-  virtual void Update() = 0;
-
-protected:
-  ~EditLinkLayout() = default;
-};
-
-  class LinkLayout : public EditLinkLayout {
-  public:
-    // INLINED
-    explicit LinkLayout(UIEditCtrl& control) : m_control(control) {
-    }
-
-    // INLINED
-    void Update() override {
-      this->m_control.UpdateLinks();
-    }
-
-  private:
-    UIEditCtrl& m_control;
-  };
-}
 
 // INLINED
 static void SetEditTooltip(UIEditCtrl& edit, const char* value) {
@@ -182,15 +76,6 @@ static void SetEditBackground(UIEditCtrl& edit, int red, int green, int blue) {
   edit.Invalidate();
 }
 
-// INLINED
-static __forceinline void SetEditMaximum(UIEditCtrl& edit, int value) {
-  edit.maximum = value;
-  if (edit.maximum > 361) {
-    edit.maximum = 361;
-  }
-
-  edit.text.reserve(edit.maximum);
-}
 
 // OFFSET: 0x0084F860
 // FUNCTION: fn_10662
@@ -199,7 +84,14 @@ UIEditCtrl::UIEditCtrl(const UIEditCtrl& other) : UIWindow(0) {
   SetEditTooltip(*this, other.tooltip.c_str());
   SetEditDisabled(*this, other.disabled);
   this->preserveInput = other.preserveInput;
-  SetEditMaximum(*this, other.maximum);
+  [](UIEditCtrl& edit, int value) {
+  edit.maximum = value;
+  if (edit.maximum > 361) {
+    edit.maximum = 361;
+  }
+
+  edit.text.reserve(edit.maximum);
+  }(*this, other.maximum);
   this->text = other.text;
   this->anchor = other.anchor;
   this->cursor = other.cursor;
@@ -218,7 +110,14 @@ UIEditCtrl::UIEditCtrl(const UIEditCtrl& other) : UIWindow(0) {
 // OFFSET: 0x0084FAE0
 // FUNCTION: fn_10663
 UIEditCtrl::UIEditCtrl() : UIWindow(0), borderRed(0), borderGreen(0), borderBlue(0), tooltip(""), disabled(0), preserveInput(0) {
-  SetEditMaximum(*this, 255);
+  [](UIEditCtrl& edit, int value) {
+  edit.maximum = value;
+  if (edit.maximum > 361) {
+    edit.maximum = 361;
+  }
+
+  edit.text.reserve(edit.maximum);
+  }(*this, 255);
   this->cursor = 0;
   this->anchor = 0;
   this->mask = 0;
@@ -448,13 +347,13 @@ void UIEditCtrl::PaintText() {
 
 // OFFSET: 0x00858D50
 // FUNCTION: fn_10768
-__declspec(noinline) int UIEditCtrl::Length() const {
+int UIEditCtrl::Length() const {
   return static_cast<int>(g_windowMgr.GetHoverWindow() == this ? g_serverLanguage->text.size() : this->text.size());
 }
 
 // OFFSET: 0x00858D20
 // FUNCTION: fn_10767
-__declspec(noinline) const char* UIEditCtrl::Text() {
+const char* UIEditCtrl::Text() {
   if (g_windowMgr.GetHoverWindow() == this) {
     this->Synchronize();
   }
@@ -493,7 +392,7 @@ int UIEditCtrl::HasNaviLinkTag(const std::string& text) {
 
 // OFFSET: 0x00865DD0
 // FUNCTION: fn_10937
-__declspec(noinline) void UIEditCtrl::Background(int red, int green, int blue) {
+void UIEditCtrl::Background(int red, int green, int blue) {
   this->red = red;
   this->green = green;
   this->blue = blue;
@@ -522,7 +421,7 @@ void UIEditCtrl3::SetTagColor(std::uint32_t color) {
 
 // OFFSET: 0x008542B0
 // FUNCTION: fn_45635
-__declspec(noinline) void UIEditCtrl3::ClearTags() {
+void UIEditCtrl3::ClearTags() {
   for (auto entry = this->entries.begin(); entry != this->entries.end();) {
     for (unsigned index = 0; index < entry->size(); ++index) {
       this->RemoveChild((*entry)[index], 1);
@@ -543,7 +442,7 @@ void UIEditCtrl::TextColor(std::uint32_t primary, std::uint32_t secondary) {
 
 // OFFSET: 0x00868570
 // FUNCTION: fn_10960
-__declspec(noinline) void UIEditCtrl::TextColor(int red, int green, int blue, std::uint32_t secondary) {
+void UIEditCtrl::TextColor(int red, int green, int blue, std::uint32_t secondary) {
   this->textColor = RGB(red, green, blue);
   this->secondColor = secondary;
   this->Invalidate();
@@ -552,49 +451,11 @@ __declspec(noinline) void UIEditCtrl::TextColor(int red, int green, int blue, st
 // OFFSET: 0x00856EB0
 // FUNCTION: fn_10756
 void UIEditCtrl3::DrawBlinkingCaret(const std::uint32_t& color) {
-  if (1 == timeGetTime() / 500 % 2) {
-    return;
-  }
-
-  if (g_windowMgr.IsHoverOnWindow01C8Button() && !g_windowMgr.inputSuggestionsEnabled) {
+  if (1 == timeGetTime() / 500 % 2 || (g_windowMgr.IsHoverOnChatEdit() && !g_windowMgr.inputSuggestionsEnabled)) {
     return;
   }
 
   this->DrawTextAt(1, 0, "|", 0, 0, 12, color, 0, 0);
-}
-
-// OFFSET: 0x00856F10
-// FUNCTION: fn_10757
-void UIEditCtrl3::PlaceTags(const int& x, const int& y, const int& firstLine, const int& endLine, const int& line, const int&) {
-  for (auto it = this->entries.begin(); it != this->entries.end(); ++it) {
-    for (unsigned index = 0; index < it->size(); ++index) {
-      UIItemTagButton* tag = (*it)[index];
-
-      if (tag->line < firstLine || tag->line > endLine - 1) {
-        tag->Move(-100, -100);
-      } else if (line == tag->line) {
-        tag->Move(x - 1 + tag->column, y);
-      }
-    }
-  }
-}
-
-// OFFSET: 0x00856FB0
-// FUNCTION: fn_10758
-void UIEditCtrl::DrawSelectionAt(int x, int y, int width) {
-  if (x < 3) {
-    width += x - 3;
-  }
-  const int right = this->geometry.width;
-  if (x < 3) {
-    x = 3;
-  }
-
-  if (x < right && width > 0) {
-    unsigned red, green, blue;
-    g_skinInfo.PaletteChannels(6, 2, red, green, blue);
-    this->FillRegion(x, y, x + width > right ? right - x : width, 14, RGB(red, green, blue));
-  }
 }
 
 // OFFSET: 0x00857040
@@ -617,7 +478,7 @@ void UIEditCtrl::DrawSelection(int x, int width) {
 // OFFSET: 0x00869E30
 // FUNCTION: fn_10975
 void UIChatEditCtrl::PushHistory() {
-  if (static_cast<int>(g_windowMgr.GetHoverWindow() == this ? g_serverLanguage->text.size() : this->text.size()) == 0) {
+  if (this->Length() == 0) {
     return;
   }
 
@@ -648,7 +509,7 @@ void UIChatEditCtrl::PushHistory() {
 // OFFSET: 0x0086A060
 // FUNCTION: fn_10976
 void UIWhisperEditCtrl::AddHistory() {
-  if (static_cast<int>(g_windowMgr.GetHoverWindow() == this ? g_serverLanguage->text.size() : this->text.size()) == 0) {
+  if (this->Length() == 0) {
     this->historyIndex = static_cast<int>(this->history.size());
     return;
   }
@@ -760,12 +621,14 @@ void UIBmpTextButton2::DrawLabels() {
     int shadowY = 0;
 
     if (x == -1000) {
-      const int width = this->TextWidth(this->labels[index].text.c_str(), this->labels[index].text.size(), 0, this->labels[index].height, this->labels[index].bold, 0);
+      const int width =
+        this->TextWidth(this->labels[index].text.c_str(), this->labels[index].text.size(), 0, this->labels[index].height, this->labels[index].bold, 0);
       x = static_cast<int>((this->geometry.width - width) * 0.5);
     }
 
     if (y == -1000) {
-      const int height = this->TextHeight(this->labels[index].text.c_str(), this->labels[index].text.size(), 0, this->labels[index].height, this->labels[index].bold, 0);
+      const int height =
+        this->TextHeight(this->labels[index].text.c_str(), this->labels[index].text.size(), 0, this->labels[index].height, this->labels[index].bold, 0);
       y = static_cast<int>((this->geometry.height - height) * 0.5);
     }
 
@@ -835,6 +698,41 @@ void UITextureButton::VisitChildren() {
     static_cast<float>(this->geometry.x), static_cast<float>(this->geometry.y), static_cast<float>(texture->Width()),
     static_cast<float>(texture->Height()), 0xFFFFFFFF, texture
   );
+}
+
+// INLINED
+static int PositionWithin(int size, int position, int limit) {
+  const int result = limit < size + position ? limit - size : position;
+  return position >= 0 ? result : 0;
+}
+
+// OFFSET: 0x00858830
+// FUNCTION: fn_52446
+void KeepWithin(int width, int height, UIWindow* window) {
+  if (window) {
+    const int x = PositionWithin(window->geometry.width, window->geometry.x, width);
+    const int y = PositionWithin(window->geometry.height, window->geometry.y, height);
+    window->Move(x, y);
+  }
+}
+
+// OFFSET: 0x00858890
+// FUNCTION: fn_51447
+int UIEditCtrl3::WrappedTextHeight() {
+  std::string display;
+  const char* prefix = g_serverLanguage->Prefix(false);
+  display = prefix + this->text;
+
+  int width = this->geometry.width - 6;
+  if (this->scrollEnabled != 0) {
+    width += 3 - this->scrollBar->geometry.width;
+  }
+
+  std::vector<std::string> lines;
+  std::vector<bool> breaks;
+  this->WrapTextWithBreaks(display.c_str(), &lines, &breaks, width);
+  this->WrapLines(lines);
+  return static_cast<int>(lines.size()) * this->lineHeight;
 }
 
 // OFFSET: 0x00858BE0
@@ -941,7 +839,9 @@ int UIEditCtrl3::DecodeLinkNumber(std::string text) {
 
 // OFFSET: 0x008603D0
 // FUNCTION: fn_10899
-void UIEditCtrl3::DecodeLinkOptions(std::vector<unsigned int>& options, const char* text, int& position, const int& length, const char& separator, const char& alternate) {
+void UIEditCtrl3::DecodeLinkOptions(
+  std::vector<int>& options, const char* text, int& position, const int& length, const char& separator, const char& alternate
+) {
   std::string value("");
   for (++position; position < length + 1; ++position) {
     const char byte = text[position];
@@ -963,7 +863,7 @@ void UIEditCtrl3::DecodeLinkOptions(std::vector<unsigned int>& options, const ch
 int UIEditCtrl3::DecodeLinkCards(std::vector<int>& fields, const char* text, int& position, const char& separator, const int& length, int index) {
   std::string value("");
   int count = 1;
-  std::vector<unsigned int> cards;
+  std::vector<int> cards;
   bool done = false;
   while (++position < length + 1) {
     const char byte = text[position];
@@ -1332,11 +1232,7 @@ int UIEditCtrl_Currency::SendMsg(UIWindow* sender, int message, std::intptr_t a,
 // OFFSET: 0x00859200
 // FUNCTION: fn_10774
 bool IsInputSuggestionAllowed() {
-  if (g_windowMgr.IsHoverOnWindow01C8Button() && !g_windowMgr.inputSuggestionsEnabled) {
-    return false;
-  }
-
-  return true;
+  return !(g_windowMgr.IsHoverOnChatEdit() && !g_windowMgr.inputSuggestionsEnabled);
 }
 
 // OFFSET: 0x00860080
@@ -1427,7 +1323,7 @@ void UIEditCtrl3::DecodeLinkFields(const std::string& link, std::vector<int>& fi
 
   std::string value = "";
   int optionCount = 0;
-  std::vector<unsigned int> options;
+  std::vector<int> options;
   int cardCount = 0;
 
   fields.reserve(23);
@@ -1574,3 +1470,997 @@ bool UIEditCtrl3::ExtractItemLink(std::string& text, std::string& link, int& pos
 
   return true;
 }
+
+// OFFSET: 0x00853760
+// FUNCTION: fn_10741
+void UIEditCtrl_OldList::RecallHistory(int step) {
+  if (this->historyIndex == -1) {
+    return;
+  }
+
+  this->historyIndex += step;
+  if (this->historyIndex < 0) {
+    this->historyIndex = static_cast<int>(this->history.size()) - 1;
+  }
+
+  if (this->history.size() <= static_cast<std::size_t>(this->historyIndex)) {
+    this->historyIndex = 0;
+  }
+
+  this->SetText(this->history[this->historyIndex].c_str());
+  this->OnBeginEdit();
+  this->Invalidate();
+}
+
+// OFFSET: 0x0098B980
+// FUNCTION: fn_13420
+int UIItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  switch (message) {
+  case UM_SETTITLE: {
+    this->cashShopMode = a;
+    if (a) {
+      this->quantityEdit->Move(110, this->geometry.height - 50);
+    } else {
+      this->quantityEdit->Move(-100, -100);
+    }
+
+    const char* format;
+    if (this->cashShopMode) {
+      if (g_serviceType == ServiceIndonesia) {
+        format = "Total : %d Koin";
+      } else if (g_serviceType == ServiceKorea) {
+        format = g_session.m_channelCopId == CHANNEL_COP_HANGAME ? "Total : %d 한코인" : "Total : %d 캐시";
+      } else {
+        format = "Total : %d Point";
+      }
+    } else {
+      format = "Total : %d Zeny";
+    }
+
+    char titleText[80];
+    std::sprintf(titleText, format, 0);
+    this->title->SetTextAutoWidth(titleText);
+    break;
+  }
+  case UM_SETINFO:
+    this->saved = reinterpret_cast<ItemPurchaseWndInfo*>(a);
+    if (!this->saved->IsValid()) {
+      this->saved->Reset();
+    }
+
+    this->SendMsg(nullptr, UM_RESIZE, RESIZE_BOTTOM, this->saved->width, this->saved->height, 0);
+    this->Move(this->saved->x, this->saved->y);
+    break;
+  case UM_DROP: {
+    CGameMode* mode = g_modeMgr.GetGameMode();
+    ModeDragState& drag = mode->drag;
+    switch (drag.type) {
+    case TYPE_ARMOR:
+    case TYPE_WEAPON:
+    case TYPE_BOW:
+    case TYPE_BOTHHAND:
+    case TYPE_ARMORTM:
+    case TYPE_ARMORTB:
+    case TYPE_ARMORMB:
+    case TYPE_ARMORTMB:
+    case TYPE_GUN:
+      if (g_session.GetPurchaseItemNumByItemId(drag.name.c_str())) {
+        mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
+        g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+        g_windowMgr.SendNotice(
+          UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_EQUIPITEM_OLNY_ONE)), 0xFF, CHAT_MESSAGE_STANDARD, 0, 0
+        );
+        return 0;
+      }
+      break;
+    }
+
+    ITEM_INFO item;
+    item.Assign(drag);
+    const int total = g_session.GetPurchaseItemTotalPrice();
+    int budget = g_session.m_zeny;
+    if (this->cashShopMode) {
+      if (g_session.GetNumPurchaseItems() == 10) {
+        g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>("한 번에 10개 이상 구매 할 수 없습니다."), 0xFF, CHAT_MESSAGE_STANDARD, 0, 0);
+        break;
+      }
+      budget = g_session.m_cashPoints + g_session.m_kafraPoints;
+    }
+
+    const int cost = total + drag.quantity * drag.price;
+    int owned = 0;
+    std::list<ITEM_INFO>::iterator it = this->items.begin();
+    while (it != this->items.end()) {
+      if (item.itemId == it->itemId) {
+        owned = it->quantity;
+        break;
+      }
+      ++it;
+    }
+
+    owned += item.quantity;
+    if (owned > 30000) {
+      item.quantity += 30000 - owned;
+      char limitText[200];
+      std::sprintf(limitText, LookupMessage(MSI_LIMIT_BUY_ITEM2), 30000);
+      g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(limitText), 0xFF, CHAT_MESSAGE_STANDARD, 0, 0);
+    }
+
+    if (item.quantity > 0) {
+      if (budget >= cost) {
+        g_session.MergePurchaseItemByName(item);
+        this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+      } else {
+        g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+        if (this->cashShopMode) {
+          g_windowMgr.SendNotice(
+            UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BUY_CASH_FAIL_MONEY)), 0xFF, CHAT_MESSAGE_STANDARD, 0, 0
+          );
+        } else {
+          g_windowMgr.SendNotice(
+            UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_INSUFFICIENT_MONEY)), 0xFF, CHAT_MESSAGE_STANDARD, 0, 0
+          );
+        }
+      }
+    }
+
+    mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
+    return 0;
+  }
+  case UM_COMMAND: {
+    this->RecordResponse(static_cast<int>(a), b, c, d);
+    CMode* mode = g_modeMgr.currentMode;
+    switch (a) {
+    case ID_OK: {
+      if (this->cashShopMode) {
+        if (!g_session.GetNumPurchaseItems()) {
+          return 0;
+        }
+
+        int amount = std::atoi(this->quantityEdit->Text());
+        if (amount < 0) {
+          amount = 0;
+        }
+        if (amount > g_session.m_kafraPoints) {
+          amount = g_session.m_kafraPoints;
+        }
+        if (amount > g_session.GetPurchaseItemTotalPrice()) {
+          amount = g_session.GetPurchaseItemTotalPrice();
+        }
+
+        {
+          char amountText[12];
+          _itoa(amount, amountText, 10);
+          g_windowMgr.SetFocus(this->quantityEdit);
+          this->quantityEdit->SetText(amountText);
+          g_windowMgr.SetFocus(nullptr);
+        }
+
+        const int total = g_session.GetPurchaseItemTotalPrice();
+        if (g_session.m_kafraPoints + g_session.m_cashPoints >= total) {
+          if (amount == 0 && g_session.m_cashPoints < total) {
+            if (g_windowMgr.Confirm(LookupMessage(MSI_BUY_TO_FREE_POINT), 0, true, false, 0, "메시지", 280, 120, 0)) {
+              return 0;
+            }
+          }
+        } else {
+          g_windowMgr.SendNotice(
+            UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_BUY_CASH_FAIL_MONEY)), 0xFF, CHAT_MESSAGE_STANDARD, 0, 0
+          );
+          return 0;
+        }
+
+        std::string confirm;
+        if (amount > 0) {
+          confirm = static_cast<const std::string&>(
+            FormatOwnedString(LookupMessage(MSI_BUY_RECONFIRM2_2019), g_session.GetPurchaseItemTotalPrice() - amount, amount)
+          );
+        } else {
+          confirm = static_cast<const std::string&>(FormatOwnedString(LookupMessage(MSI_BUY_RECONFIRM1_2019), g_session.GetPurchaseItemTotalPrice()));
+        }
+
+        if (g_windowMgr.Confirm(confirm.c_str(), 2, true, true, 0, "메시지", 280, 120, 0) == ID_YES) {
+          g_windowMgr.SetFocus(this->quantityEdit);
+          this->quantityEdit->SetText("0");
+          mode->SendMsg(MM_REQ_BUY_CASH_POINT, amount, 0, 0, 0);
+          this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+        }
+        return 0;
+      } else {
+        mode->SendMsg(MM_REQ_PURCHASE, 0, 0, 0, 0);
+      }
+      break;
+    }
+    case ID_CANCEL:
+      g_windowMgr.CloseWindow(WID_ITEMSHOPWND);
+      g_windowMgr.CloseWindow(WID_ITEMPURCHASEWND);
+      break;
+    case ID_APPLY: {
+      char applyText[10];
+      if (this->cashShopMode) {
+        int amount = std::atoi(this->quantityEdit->Text());
+        if (amount < 0) {
+          amount = 0;
+        }
+        if (amount > g_session.m_kafraPoints) {
+          amount = g_session.m_kafraPoints;
+        }
+
+        _itoa(amount, applyText, 10);
+        this->quantityEdit->SetText(applyText);
+        g_windowMgr.SetFocus(nullptr);
+      }
+      return 0;
+    }
+    default:
+      return 0;
+    }
+
+    mode->SendMsg(MM_RELEASE_QUEST, 0, 0, 0, 0);
+    g_session.ClearTradeItems();
+    return 0;
+  }
+  case UM_RESIZE:
+    if (a == 3) {
+      int width = b <= 320 ? b : 320;
+      int height = c <= 336 ? c : 336;
+      if (width < 232) {
+        width = 232;
+      }
+      if (height < 120) {
+        height = 120;
+      }
+
+      const int newWidth = (width - 280) / 32 * 32 + 280;
+      const int newHeight = (height - 120) / 32 * 32 + 120;
+      if (newWidth != this->geometry.width || newHeight != this->geometry.height) {
+        this->Resize(newWidth, newHeight);
+        this->columns = 1;
+        const int contentHeight = this->geometry.height - 58;
+        this->visibleRows = contentHeight / 32;
+        this->resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
+        this->scrollBar->Move(this->geometry.width - 15, 14);
+        this->scrollBar->Resize(this->scrollBar->geometry.width, contentHeight);
+        this->UpdateScrollBar();
+      }
+
+      this->title->Move(12, this->geometry.height - 20);
+      if (this->cashShopMode) {
+        this->quantityEdit->Move(110, this->geometry.height - 50);
+      } else {
+        this->quantityEdit->Move(-100, -100);
+      }
+
+      int positions[2][2] = {{this->geometry.width - 106, this->geometry.height - 24}, {this->geometry.width - 61, this->geometry.height - 24}};
+      for (int i = 0; i < 2; ++i) {
+        this->buttons[i]->Move(positions[i][0], positions[i][1]);
+      }
+
+      g_windowMgr.StoreSnapRectangle(this);
+      return 0;
+    }
+    break;
+  case UM_REFRESHITEM: {
+    int total = 0;
+    this->items.erase(this->items.begin(), this->items.end());
+    const int size = g_session.GetNumPurchaseItems();
+    for (int i = 0; i < size; ++i) {
+      ITEM_INFO item = g_session.GetPurchaseItemInfoBySequence(i);
+      if (item.itemIndex > 0) {
+        const auto price = item.realPrice;
+        total += item.quantity * price;
+        this->items.push_back(item);
+      }
+    }
+
+    const char* format;
+    if (this->cashShopMode) {
+      if (g_serviceType == ServiceIndonesia) {
+        format = "Total : %s Koin";
+      } else if (g_serviceType == ServiceKorea) {
+        format = g_session.m_channelCopId == CHANNEL_COP_HANGAME ? "Total : %s 한코인" : "Total : %s 캐시";
+      } else {
+        format = "Total : %s Point";
+      }
+    } else {
+      format = "Total : %s Zeny";
+    }
+
+    char priceText[80];
+    char priceGrouped[64];
+    std::sprintf(priceText, format, FormatGroupedInteger(total, priceGrouped, 64));
+    this->title->SetTextAutoWidth(priceText);
+    this->Invalidate();
+    this->UpdateScrollBar();
+    return 0;
+  }
+  case UM_REPLAY_FRAMED_DATA: {
+    const auto* bytes = reinterpret_cast<const unsigned char*>(a);
+    ReplayTaggedRecordHeader header;
+    header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(bytes);
+    unsigned offset = 6;
+    if (REPLAY_CHUNK_ITEM_PURCHASE_BEGIN != header.id) {
+      break;
+    }
+    bool scanning = true;
+    while (scanning && static_cast<unsigned>(b) > offset) {
+      header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(bytes + offset);
+      offset += 6;
+      if (header.id == REPLAY_CHUNK_ITEM_PURCHASE_END) {
+        UIWindow* window = g_windowMgr.EnsureWindow(WID_ITEMSHOPWND);
+        if (window) {
+          window->SendMsg(nullptr, UM_SETTITLE, 0, 0, 0, 0);
+          window->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+        }
+
+        this->SendMsg(nullptr, UM_SETTITLE, 0, 0, 0, 0);
+        this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+        scanning = false;
+      } else {
+        offset += header.bytes;
+      }
+    }
+    break;
+  }
+  default:
+    return UIItemBaseWnd::SendMsg(sender, message, a, b, c, d);
+  }
+
+  return 0;
+}
+
+// OFFSET: 0x009A9AB0
+// FUNCTION: fn_13757
+int UIParaItemPurchaseWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  switch (message) {
+  case UM_SETTITLE:
+    this->title->SetTextAutoWidth("Total : 0 Zeny");
+    return 0;
+  case UM_SETINFO:
+    this->saved = reinterpret_cast<ItemPurchaseWndInfo*>(a);
+    if (!this->saved->IsValid()) {
+      this->saved->Reset();
+    }
+
+    this->SendMsg(nullptr, UM_RESIZE, RESIZE_BOTTOM, this->saved->width, this->saved->height, 0);
+    this->Move(this->saved->x, this->saved->y);
+    return 0;
+  case UM_DROP: {
+    CGameMode* mode = g_modeMgr.GetGameMode();
+    ModeDragState& drag = mode->drag;
+    switch (drag.type) {
+    case TYPE_ARMOR:
+    case TYPE_WEAPON:
+    case TYPE_BOW:
+    case TYPE_BOTHHAND:
+    case TYPE_ARMORTM:
+    case TYPE_ARMORTB:
+    case TYPE_ARMORMB:
+    case TYPE_ARMORTMB:
+    case TYPE_GUN: {
+      const int count = drag.uniqueItem == 1 ? g_session.GetPurchaseItemNum(drag.id) : g_session.GetPurchaseItemNumByItemId(drag.name.c_str());
+      if (count > 0) {
+        mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
+        g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_EQUIPITEM_OLNY_ONE)), 255, 0, 0, 0);
+        return 0;
+      }
+      break;
+    }
+    }
+
+    ITEM_INFO item;
+    item.Assign(drag);
+    const int total = g_session.GetPurchaseItemTotalPrice();
+    const long long zeny = g_session.m_zeny;
+    const int price = mode->drag.price;
+    const bool affordable = zeny >= static_cast<long long>(price) * mode->drag.quantity + total;
+
+    int existing = 0;
+    for (const ITEM_INFO& value : this->items) {
+      if (item.itemId == value.itemId) {
+        existing = value.quantity;
+        break;
+      }
+    }
+
+    existing += item.quantity;
+    if (existing > 30000) {
+      item.quantity += 30000 - existing;
+      char text[200];
+      std::memset(text, 0, sizeof(text));
+      sprintf_s(text, sizeof(text), LookupMessage(MSI_LIMIT_BUY_ITEM2), 30000);
+      g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 255, 0, 0, 0);
+    }
+
+    const int available = item.uniqueItem == 1 ? g_session.GetShopItemNumOf(item) : g_session.GetShopItemNumByItemId(item);
+    if (available != -1 && available < a) {
+      item.quantity = available;
+      g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_PARA_WRONG_PURCHASE_COUNT_MSG)), 255, 0, 0, 0);
+    }
+
+    if (item.quantity > 0) {
+      std::uint16_t weight;
+      if (item.uniqueItem == 1) {
+        weight = g_session.GetShopItemPriceFactor(item) * static_cast<std::uint16_t>(item.quantity);
+        weight += g_session.SumPurchasePriceFactor();
+      } else {
+        weight = g_session.GetShopItemPriceFactorByItemId(item) * static_cast<std::uint16_t>(item.quantity);
+        weight += g_session.SumPurchasePriceFactorByItemId();
+      }
+
+      if (!affordable) {
+        g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_INSUFFICIENT_MONEY)), 255, 0, 0, 0);
+      } else if (weight + g_session.m_weight > g_session.m_maxWeight) {
+        g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
+        g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_PARA_PURCHASE_ITEM_WEIGHT)), 255, 0, 0, 0);
+      } else {
+        if (item.uniqueItem == 1) {
+          g_session.RemoveShopItem(item);
+          g_session.MergePurchaseItem(item);
+        } else {
+          g_session.RemoveShopItemByItemId(item);
+          g_session.MergePurchaseItemByName(item);
+        }
+
+        this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+        dynamic_cast<UIParaItemShopWnd*>(g_windowMgr.LookupWindow(WID_PARAITEMSHOPWND))->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+      }
+    }
+
+    mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
+    return 0;
+  }
+  case UM_COMMAND: {
+    this->RecordResponse(a, b, c, d);
+    CMode* mode = g_modeMgr.currentMode;
+    switch (a) {
+    case ID_OK: {
+      ITEM_INFO item = g_session.GetPurchaseItemInfoBySequence(0);
+      if (item.uniqueItem == 1) {
+        mode->SendMsg(MM_NPC_MARKET_PURCHASE_V2, 0, 0, 0, 0);
+      } else {
+        mode->SendMsg(MM_NPC_MARKET_PURCHASE, 0, 0, 0, 0);
+      }
+      g_session.ClearTradeItems();
+      return 0;
+    }
+    case ID_CANCEL:
+      mode->SendMsg(MM_NPC_MARKET_CLOSE, 0, 0, 0, 0);
+      mode->SendMsg(MM_RELEASE_QUEST, 0, 0, 0, 0);
+      g_session.ClearTradeItems();
+      return 0;
+    }
+    break;
+  }
+  case UM_RESIZE:
+    if (a == 3) {
+      int width = b <= 320 ? b : 320;
+      int height = c <= 336 ? c : 336;
+      if (width < 232) {
+        width = 232;
+      }
+      if (height < 120) {
+        height = 120;
+      }
+
+      const int newWidth = (width - 280) / 32 * 32 + 280;
+      const int newHeight = (height - 120) / 32 * 32 + 120;
+      if (newWidth != this->geometry.width || newHeight != this->geometry.height) {
+        this->Resize(newWidth, newHeight);
+        this->columns = 1;
+        const int listHeight = this->geometry.height - 38;
+        this->visibleRows = listHeight / 32;
+        this->resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
+        this->scrollBar->Move(this->geometry.width - 15, 14);
+        this->scrollBar->Resize(this->scrollBar->geometry.width, listHeight);
+        this->UpdateScrollBar();
+      }
+
+      this->title->Move(12, this->geometry.height - 20);
+      const int positions[2][2] = {{this->geometry.width - 106, this->geometry.height - 24}, {this->geometry.width - 61, this->geometry.height - 24}};
+      for (int i = 0; i < 2; ++i) {
+        this->buttons[i]->Move(positions[i][0], positions[i][1]);
+      }
+
+      g_windowMgr.StoreSnapRectangle(this);
+      return 0;
+    }
+    break;
+  case UM_REFRESHITEM: {
+    int sum = 0;
+    this->items.erase(this->items.begin(), this->items.end());
+    const int size = g_session.GetNumPurchaseItems();
+    for (int i = 0; i < size; ++i) {
+      ITEM_INFO item = g_session.GetPurchaseItemInfoBySequence(i);
+      if (item.itemIndex > 0) {
+        sum += item.realPrice * item.quantity;
+        this->items.push_back(item);
+      }
+    }
+
+    char text[80];
+    char amount[64];
+    std::memset(text, 0, sizeof(text));
+    std::memset(amount, 0, sizeof(amount));
+    sprintf_s(text, sizeof(text), "Total : %s Zeny", FormatGroupedInteger(sum, amount, sizeof(amount)));
+    this->title->SetTextAutoWidth(text);
+    this->Invalidate();
+    this->UpdateScrollBar();
+    return 0;
+  }
+  case UM_REPLAY_FRAMED_DATA: {
+    const auto* bytes = reinterpret_cast<const unsigned char*>(a);
+    ReplayTaggedRecordHeader header;
+    header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(bytes);
+    unsigned offset = 6;
+    if (REPLAY_CHUNK_ITEM_PURCHASE_BEGIN != header.id) {
+      break;
+    }
+
+    bool scanning = true;
+    while (scanning && static_cast<unsigned>(b) > offset) {
+      header = *reinterpret_cast<const ReplayTaggedRecordHeader*>(bytes + offset);
+      offset += 6;
+      if (header.id != REPLAY_CHUNK_ITEM_PURCHASE_END) {
+        offset += header.bytes;
+        continue;
+      }
+
+      UIWindow* window = g_windowMgr.EnsureWindow(WID_ITEMSHOPWND);
+      if (window) {
+        window->SendMsg(nullptr, UM_SETTITLE, 0, 0, 0, 0);
+        window->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+      }
+
+      this->SendMsg(nullptr, UM_SETTITLE, 0, 0, 0, 0);
+      this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+      scanning = false;
+    }
+    break;
+  }
+  default:
+    return UIItemBaseWnd::SendMsg(sender, message, a, b, c, d);
+  }
+
+  return 0;
+}
+
+// OFFSET: 0x009AA4F0
+// FUNCTION: fn_13758
+int UIParaItemShopWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  switch (message) {
+  case UM_SETINFO:
+    this->saved = reinterpret_cast<ItemShopWndInfo*>(a);
+    if (!this->saved->IsValid()) {
+      this->saved->Reset();
+    }
+
+    this->SendMsg(nullptr, UM_RESIZE, RESIZE_BOTTOM_RIGHT, this->saved->width, this->saved->height, 0);
+    this->Move(this->saved->x, this->saved->y);
+    return 0;
+  case UM_COMMAND:
+    this->RecordResponse(a, b, c, d);
+    if (a == ID_CHECK) {
+      if (g_replayAnimationScaling != 0) {
+        UICheckBox* checkBox = this->checkBox;
+        checkBox->geometry.state = b;
+        checkBox->Invalidate();
+      }
+
+      g_windowMgr.dragAllItems = b;
+      return 0;
+    }
+    break;
+  case UM_DROP:
+    if (a == 0) {
+      CGameMode* mode = g_modeMgr.GetGameMode();
+      const ModeDragState& drag = mode->drag;
+      ITEM_INFO item;
+      item.Assign(drag);
+      if (item.uniqueItem == 1) {
+        g_session.RemovePurchaseItem(item);
+        g_session.MergeShopItem(item);
+      } else {
+        g_session.RemovePurchaseItemByName(item);
+        g_session.MergeShopItemByName(item);
+      }
+
+      dynamic_cast<UIParaItemPurchaseWnd*>(g_windowMgr.LookupWindow(WID_PARAITEMPURCHASEWND))->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+      this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
+      mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
+      return 0;
+    }
+    break;
+  case UM_SETTITLE:
+    if (a == 1) {
+      this->sellMode = 1;
+      this->showQuantity = 1;
+      this->title->SetTextAutoWidth(LookupMessage(MSI_ITEMSYOUCANSELL));
+      this->checkBox->m_disabled = 0;
+    } else {
+      this->sellMode = 0;
+      this->showQuantity = 0;
+      this->title->SetTextAutoWidth(LookupMessage(MSI_SHOPITEMS));
+      this->checkBox->m_disabled = 1;
+    }
+    break;
+  case UM_RESIZE:
+    if (a == 7) {
+      int width = b <= 320 ? b : 320;
+      int height = c <= 336 ? c : 336;
+      if (width < 232) {
+        width = 232;
+      }
+      if (height < 120) {
+        height = 120;
+      }
+
+      const int newWidth = (width - 280) / 32 * 32 + 280;
+      const int newHeight = (height - 120) / 32 * 32 + 120;
+      if (newWidth != this->geometry.width || newHeight != this->geometry.height) {
+        this->Resize(newWidth, newHeight);
+        this->columns = 1;
+        this->visibleRows = (newHeight - this->footerHeight - this->bottomPadding - 17) / 32;
+        this->resizer->Move(this->geometry.width - 15, this->geometry.height - 15);
+        this->scrollBar->Move(this->geometry.width - 15, 14);
+        this->scrollBar->Resize(this->scrollBar->geometry.width, this->geometry.height - this->footerHeight - this->bottomPadding - 17);
+        this->checkBox->Move(12, this->geometry.height - 20);
+        this->UpdateScrollBar();
+      }
+
+      g_windowMgr.StoreSnapRectangle(this);
+      return 0;
+    }
+    break;
+  case UM_REFRESHITEM: {
+    this->items.erase(this->items.begin(), this->items.end());
+    const int size = g_session.GetNumShopItems();
+    for (int i = 0; i < size; ++i) {
+      ITEM_INFO item = g_session.GetShopItemInfoBySequence(i);
+      if (item.itemIndex > 0) {
+        this->items.push_back(item);
+      }
+    }
+
+    this->Invalidate();
+    this->UpdateScrollBar();
+    break;
+  }
+  default:
+    return UIItemBaseWnd::SendMsg(sender, message, a, b, c, d);
+  }
+
+  return 0;
+}
+
+// INLINED
+static int LargerHeight(std::size_t imageHeight, std::size_t textHeight) {
+  return static_cast<int>(textHeight < imageHeight ? imageHeight : textHeight);
+}
+
+// OFFSET: 0x00865EB0
+// FUNCTION: fn_10940
+void UINameBalloonText::SetName(const CActorNameCard& info, bool stripHash, unsigned char monsterType) {
+  this->m_lines.clear();
+
+  std::string name = info.name;
+  if (stripHash) {
+    const std::size_t hash = name.find('#');
+    if (hash != std::string::npos) {
+      name.resize(hash);
+    }
+  }
+
+  if (g_serviceFlag05) {
+    if (*(info.displayName.begin()+0) != '\0') {
+      this->m_lines.push_back(&*(info.displayName.begin()+0));
+    }
+
+    if (*(info.clanName.begin()+0) == '\0') {
+      this->nameWidth = 0;
+    } else {
+      char position[260];
+      std::memset(position, 0, sizeof(position));
+      strncpy_s(position, sizeof(position), &*(info.clanName.begin()+0), info.clanName.size());
+      if (g_forbiddenWords.Contains(position) == true) {
+        std::string masked = "";
+        g_forbiddenWords.Mask(position, &masked);
+      }
+      this->m_lines.push_back(position);
+    }
+
+    this->m_lines.push_back(&*(name.begin()+0));
+  } else {
+    if (*(info.displayName.begin()+0) != '\0') {
+      this->m_lines.push_back(&*(info.displayName.begin()+0));
+    }
+
+    if (*(info.title.begin()+0) != '\0') {
+      name = static_cast<const std::string&>(FormatOwnedString("[%s] %s", &*(info.title.begin()+0), &*(name.begin()+0)));
+    }
+
+    if (*(info.partyName.begin()+0) == '\0') {
+      this->m_lines.push_back(&*(name.begin()+0));
+    } else {
+      char party[260];
+      std::memset(party, 0, sizeof(party));
+      strncpy_s(party, sizeof(party), &*(info.partyName.begin()+0), info.partyName.size());
+      if (g_forbiddenWords.Contains(party) == true) {
+        std::string masked = "";
+        g_forbiddenWords.Mask(party, &masked);
+      }
+
+      char line[260];
+      std::memset(line, 0, sizeof(line));
+      if (g_serviceType == ServiceKorea) {
+        sprintf_s(line, sizeof(line), "%s『%s』", &*(name.begin()+0), party);
+      } else {
+        sprintf_s(line, sizeof(line), "%s (%s)", &*(name.begin()+0), party);
+      }
+      this->m_lines.push_back(line);
+    }
+
+    if (info.guildName[0] != '\0') {
+      char guild[260];
+      std::memset(guild, 0, sizeof(guild));
+      strncpy_s(guild, sizeof(guild), info.guildName.c_str(), info.guildName.size());
+      if (g_forbiddenWords.Contains(guild) == true) {
+        std::string masked = "";
+        g_forbiddenWords.Mask(guild, &masked);
+      }
+
+      char position[260];
+      std::memset(position, 0, sizeof(position));
+      strncpy_s(position, sizeof(position), info.clanName.c_str(), info.clanName.size());
+      if (g_forbiddenWords.Contains(position) == true) {
+        std::string masked = "";
+        g_forbiddenWords.Mask(position, &masked);
+      }
+
+      char line[260];
+      std::memset(line, 0, sizeof(line));
+      if (g_serviceType == ServiceKorea) {
+        sprintf_s(line, sizeof(line), "%s『%s』", guild, position);
+      } else {
+        sprintf_s(line, sizeof(line), "%s [%s]", guild, position);
+      }
+      this->m_lines.push_back(line);
+    }
+  }
+
+  int width = 32;
+  for (auto line = this->m_lines.begin(); line != this->m_lines.end(); ++line) {
+    const std::string text = *line;
+    const int lineWidth = this->TextWidth(text.c_str(), 0, 0, g_nameBalloonFontHeight, g_serviceFlag06, 0) + 8;
+    width = std::max(lineWidth, width);
+  }
+
+  this->nameWidth = width;
+  this->monsterType = monsterType;
+  if (monsterType == MONSTER_BALLOON_NO_ICON || info.groupIconId != 0) {
+    this->Resize(width, static_cast<int>(this->m_lines.size()) * (g_nameBalloonFontHeight + 2) + 6);
+  } else {
+    const char* path = nullptr;
+    if (monsterType == MONSTER_BALLOON_BOSS) {
+      path = "유저인터페이스\\montype_boss.bmp";
+    } else if (monsterType == MONSTER_BALLOON_MVP) {
+      path = "유저인터페이스\\montype_mvp.bmp";
+    }
+
+    if (path) {
+      CBitmapRes* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(path)));
+      if (bitmap) {
+        this->Resize(
+          bitmap->image.width + this->nameWidth, LargerHeight(bitmap->image.height, this->m_lines.size() * (g_nameBalloonFontHeight + 2) + 6)
+        );
+      }
+    }
+  }
+
+  this->Invalidate();
+}
+
+// OFFSET: 0x00866DE0
+// FUNCTION: fn_10941
+void UINameBalloonText::AddNameLine(const char* text) {
+  if (this->m_lines.size() != 0 && this->m_lines.front() == text) {
+    return;
+  }
+
+  this->m_lines.clear();
+  this->m_lines.push_back(text);
+  this->nameWidth = std::max(
+    this->TextWidth(this->m_lines.back().c_str(), this->m_lines.back().size(), 0, g_nameBalloonFontHeight, g_serviceFlag06, 0) + 8, 32
+  );
+  this->Resize(this->nameWidth, g_nameBalloonFontHeight + 8);
+  this->Invalidate();
+}
+
+// OFFSET: 0x00867740
+// FUNCTION: fn_10942
+void UIVerticalNameBalloonText::AddNameLine(const char* text) {
+  if (this->m_lines.size() != 0 && this->m_lines.front() == text) {
+    return;
+  }
+
+  this->m_lines.clear();
+  this->m_lines.push_back(text);
+  const int textHeight = this->VerticalTextHeight(this->m_lines.back().c_str(), 0, 0, g_nameBalloonFontHeight, g_serviceFlag06);
+  this->textHeight = std::max(textHeight + 8, 32);
+  this->Resize(g_nameBalloonFontHeight + 8, this->textHeight);
+  this->Invalidate();
+}
+
+// OFFSET: 0x00867000
+// FUNCTION: fn_45651
+void UIVerticalNameBalloonText::SetNameLines(const CActorNameCard& info, bool stripHash) {
+  this->m_lines.clear();
+
+  std::string name = info.name;
+  if (stripHash) {
+    const std::size_t hash = name.find('#');
+    if (hash != std::string::npos) {
+      name.resize(hash);
+    }
+  }
+
+  if (g_serviceFlag05) {
+    if (info.clanName[0] == '\0') {
+      this->textHeight = 0;
+    } else {
+      this->m_lines.push_back(info.clanName.c_str());
+      this->textHeight = std::max(
+        this->VerticalTextHeight(this->m_lines.back().c_str(), this->m_lines.back().size(), 0, g_nameBalloonFontHeight, g_serviceFlag06) + 8, 32
+      );
+    }
+    this->m_lines.push_back(name.c_str());
+    this->textHeight = std::max(
+      this->VerticalTextHeight(this->m_lines.rbegin()->c_str(), 0, 0, g_nameBalloonFontHeight, g_serviceFlag06) + 8, this->textHeight
+    );
+  } else {
+    if (info.partyName[0] == '\0') {
+      this->m_lines.push_back(name.c_str());
+    } else {
+      char line[256];
+      std::sprintf(line, "%s (%s)", name.c_str(), info.partyName.c_str());
+      this->m_lines.push_back(line);
+    }
+    this->textHeight = std::max(
+      this->VerticalTextHeight(this->m_lines.back().c_str(), this->m_lines.back().size(), 0, g_nameBalloonFontHeight, g_serviceFlag06) + 8, 32
+    );
+
+    if (info.guildName[0] != '\0') {
+      char line[256];
+      std::sprintf(line, "%s [%s]", info.guildName.c_str(), info.clanName.c_str());
+      this->m_lines.push_back(line);
+      this->textHeight = std::max(
+        this->VerticalTextHeight(this->m_lines.rbegin()->c_str(), 0, 0, g_nameBalloonFontHeight, g_serviceFlag06) + 8, this->textHeight
+      );
+    }
+  }
+
+  this->Resize(this->textHeight, static_cast<int>(this->m_lines.size()) * (g_nameBalloonFontHeight + 2) + 6);
+  this->Invalidate();
+}
+
+// OFFSET: 0x00A0F370
+// FUNCTION: fn_15171
+void CUIEquipmentPropertiesWnd::SetTab(const int& tab) {
+  this->currentTab = tab;
+  std::list<std::string> lines;
+  EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->GetDescriptions(static_cast<int>(this->currentTab), lines);
+
+  if (this->list->data != lines) {
+    auto* listBox = this->list;
+    std::swap(listBox->data, lines);
+    listBox->UpdateScrollBar();
+  }
+}
+
+// OFFSET: 0x0081C510
+// FUNCTION: fn_10207
+void UIRuneSetReWard::OnMouseHover(int, int) {
+  if (!this->m_itemId) {
+    return;
+  }
+
+  ITEM_INFO item;
+  item.SetItemId(this->m_itemId);
+  if (std::string("Unknown Item") == item.DisplayName(0)) {
+    return;
+  }
+
+  item.identified = 1;
+  int x = 0;
+  int y = 0;
+  this->ToScreen(x, y);
+  CMode* tooltip = g_modeMgr.currentMode;
+  if (tooltip) {
+    tooltip->ShowTooltip(item.DisplayName(0).c_str(), x, y - 10, 0xFFFFFF, 0, 1);
+  }
+}
+
+// OFFSET: 0x009F0AE0
+// FUNCTION: fn_14671
+void CUIStaticText::UpdateText() {
+  this->tooltip.clear();
+  if (this->fitText) {
+    this->displayText = this->FitDisplayText(this->geometry.width, this->text.c_str(), this->fontIndex, this->fontHeight, this->bold);
+    if (this->displayText != this->text) {
+      this->tooltip = this->text;
+    }
+  } else {
+    this->displayText = this->text;
+  }
+
+  const SIZE size =
+    this->TextSize(this->displayText.c_str(), 0, this->fontIndex, this->fontHeight, this->bold, 0);
+
+  if (this->horizontalAlign == TA_LEFT) {
+    this->textX = 0;
+  } else if (this->horizontalAlign == TA_CENTER) {
+    this->textX = static_cast<int>(std::round(static_cast<float>(this->geometry.width - size.cx) * 0.5f));
+  } else if (this->horizontalAlign == TA_RIGHT) {
+    this->textX = this->geometry.width - size.cx;
+  }
+
+  if (this->verticalAlign == TA_TOP) {
+    this->textY = 0;
+  } else if (this->verticalAlign == TA_CENTER) {
+    this->textY = static_cast<int>(std::round(static_cast<float>(this->geometry.height - size.cy) * 0.5f));
+  } else if (this->verticalAlign == TA_BOTTOM) {
+    this->textY = this->geometry.height - size.cy;
+  }
+
+  this->Invalidate();
+}
+
+// OFFSET: 0x009ED010
+// FUNCTION: fn_14566
+void CUITextButton::UpdateText() {
+  if (this->fitText) {
+    if (this->orientation == 1) {
+      this->displayText = this->FitVerticalDisplayText(this->geometry.height, this->text.c_str(), this->fontIndex, this->fontHeight, this->bold);
+    } else {
+      this->displayText = this->FitDisplayText(this->geometry.width, this->text.c_str(), this->fontIndex, this->fontHeight, this->bold);
+    }
+    if (this->displayText != this->text) {
+      this->fullText = this->text;
+    }
+  } else {
+    this->displayText = this->text;
+    this->fullText.clear();
+  }
+
+  SIZE size;
+  if (this->orientation == 1) {
+    size = this->VerticalTextSize(this->displayText.c_str(), 0, this->fontIndex, this->fontHeight, this->bold, 0);
+  } else {
+    size = this->TextSize(this->displayText.c_str(), 0, this->fontIndex, this->fontHeight, this->bold, 0);
+  }
+
+  if (this->horizontalAlign == TA_LEFT) {
+    this->textX = 0;
+  } else if (this->horizontalAlign == TA_CENTER) {
+    this->textX = (this->geometry.width - size.cx) / 2;
+  } else if (this->horizontalAlign == TA_RIGHT) {
+    this->textX = this->geometry.width - size.cx;
+  }
+
+  if (this->verticalAlign == TA_TOP) {
+    this->textY = 0;
+  } else if (this->verticalAlign == TA_CENTER) {
+    this->textY = (this->geometry.height - size.cy) / 2;
+  } else if (this->verticalAlign == TA_BOTTOM) {
+    this->textY = this->geometry.height - size.cy;
+  }
+
+  this->Invalidate();
+}
+

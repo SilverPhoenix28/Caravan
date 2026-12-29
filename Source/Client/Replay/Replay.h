@@ -4,10 +4,6 @@
 
 #include <windows.h>
 
-#include <cstddef>
-#include <cstdint>
-#include <cstdio>
-#include <cstring>
 #include <list>
 #include <vector>
 
@@ -17,7 +13,7 @@ std::vector<unsigned char> BuildEntryQueueReplayRecords();
 std::vector<unsigned char> BuildRenewQuestReplayRecords();
 struct ReplayCachedPacket {
   /* 0000 */ bool enabled;
-  /* 0004 */ std::vector<unsigned char> bytes;
+  /* 0004 */ std::vector<char> bytes;
 
   // INLINED
   ReplayCachedPacket() {
@@ -154,16 +150,17 @@ public:
   std::vector<unsigned char> BuildMetadata();
   std::uint32_t ParseMetadata(const std::vector<unsigned char>& data);
   float AnimationScale() const;
-  __declspec(noinline) float DelayScale() const;
+  float DelayScale() const;
   bool SetState(int state);
   void UpdateDuration();
   bool WriteFinalSection();
-  bool RecordPacket(const std::vector<unsigned char>& packet, int event, std::uint32_t delay);
+  bool RecordPacket(const std::vector<char>& packet, int event, std::uint32_t delay);
   void RecordCachedPackets();
   bool MatchesService(int mode) const;
   int AdvanceFrame();
   void ResetPlayback();
   bool Cipher(std::uint32_t bytes, void* data);
+  bool OpenFile(const char* path, int mode, int argument1, int argument2);
   void CloseFile();
   std::uint32_t Duration() const;
   int FindSection(int id) const;
@@ -171,9 +168,14 @@ public:
   void ResetFile();
   bool SetOptions(const void* data, int bytes);
   std::vector<unsigned char> ReadSection(int id);
-  void CachePacket(std::uint16_t id, std::uint16_t size, const unsigned char* data);
+  std::size_t CopySection(int id, void* buffer);
+  std::uint32_t LastRecordTick();
+  void CachePacket(std::int16_t id, std::uint16_t size, const unsigned char* data);
   bool ReadRecord(unsigned char* buffer, std::uint16_t& id, bool force);
   bool AllowsEvent(int event) const;
+  bool ReadHeader();
+  bool IsLive() const;
+  unsigned char AllowsPacket(std::uint16_t id) const;
   void Rewind();
   bool SetHeaderInfo(
     std::uint32_t key0, std::uint32_t key1, const char* characterName, const char* mapName, int accountId, int cellX, int cellY, int playerDirection,
@@ -212,27 +214,32 @@ public:
   /* 0014 */ char path[0x104];
   /* 0118 */ bool pathEnabled;
   /* 0119 */ bool rejectExistingName;
-  /* 011C */ int selectionState;
-  /* 0120 */ int dialogState;
-  /* 0124 */ int fileState;
+  /* 011C */ int aid;
+  /* 0120 */ int sex;
+  /* 0124 */ int serverCount;
   /* 0128 */ unsigned char buffer[0x3E80];
 
   // OFFSET: 0x00B83820
   // FUNCTION: fn_46524
-  __forceinline ReplayFileList()
+  inline ReplayFileList()
       : replay(nullptr),
         path(),
         pathEnabled(true),
         rejectExistingName(true) {
     this->selected = -1;
     this->files.erase(this->files.begin(), this->files.end());
-    this->fileState = 0;
+    this->serverCount = 0;
     SecureZeroMemory(this->buffer, sizeof(this->buffer));
-    this->selectionState = 0;
-    this->dialogState = 0;
+    this->aid = 0;
+    this->sex = 0;
   }
 
+  ~ReplayFileList();
+
   void Clear();
+  BOOL IsReplayFile(const char* name);
+  bool PathExists();
+  int BuildRecordPath();
   bool Refresh();
   const char* FileName(int index) const;
   char* SetPath(const char* value);
@@ -242,10 +249,35 @@ public:
 
 #pragma pack(push, 1)
 struct ReplayTaggedRecordHeader {
-  /* 0000 */ std::uint16_t id;
-  /* 0002 */ std::uint32_t bytes;
+  // INLINED
+  ReplayTaggedRecordHeader() {
+    this->Clear();
+  }
+
+  // OFFSET: 0x006D5150
+  // FUNCTION: fn_06567
+  ~ReplayTaggedRecordHeader() {
+    this->Clear();
+  }
+
+  // INLINED
+  void Clear() {
+    this->id = 0;
+    this->bytes = 0;
+  }
+
+  // INLINED
+  void Read(const unsigned char* source) {
+    this->Clear();
+    std::memcpy(this, source, sizeof(*this));
+  }
+
+  /* 0000 */ std::int16_t id;
+  /* 0002 */ std::int32_t bytes;
 };
 #pragma pack(pop)
+
+static_assert(sizeof(ReplayTaggedRecordHeader) == 6);
 
 // OFFSET: 0x006DA340
 // FUNCTION: fn_06623

@@ -4,14 +4,7 @@
 #include "Contents/Items/ItemId.h"
 #include "Utility/Timestamp.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <functional>
-#include <list>
-#include <string>
-#include <unordered_map>
-#include <utility>
-#include <vector>
 
 enum CashEmotionMiniButtonId : int {
   CASH_EMOTION_MINI_PREVIOUS = 1,
@@ -40,18 +33,9 @@ struct CashEmotionEntry {
 
 class CashEmotionCommand {
 public:
-  __declspec(noinline) CashEmotionCommand(const std::string& name, int packId, int emotionId);
+  CashEmotionCommand(const std::string& name, int packId, int emotionId);
 
-  // INLINED
-  void Append(int packId, int emotionId) {
-    if (packId < 0 || emotionId < 0) {
-      return;
-    }
-
-    this->entries.emplace_back(packId, emotionId);
-  }
-
-  __declspec(noinline) void Add(int packId, int emotionId);
+  void Add(int packId, int emotionId);
   CashEmotionEntry Get(int index) const;
   // INLINED
   int Count() const {
@@ -95,7 +79,10 @@ struct CashEmotionPack {
     if (now >= this->startTime && end == 0) {
       return true;
     }
-    return (this->startTime == 0 && now < end) || (now >= this->startTime && now < end);
+    if (this->startTime <= 0 && now < end) {
+      return true;
+    }
+    return now >= this->startTime && now < end;
   }
 
   /* 0000 */ std::string name;
@@ -103,7 +90,7 @@ struct CashEmotionPack {
   /* 001C */ unsigned int startTime;
   /* 0020 */ unsigned int endTime;
   /* 0024 */ int period;
-  /* 0028 */ bool saleBadge;
+  /* 0028 */ char saleBadge;
   /* 002C */ unsigned int originalStartTime;
   /* 0030 */ unsigned int originalEndTime;
 };
@@ -121,11 +108,6 @@ struct CashEmotionSpecialHash {
   std::size_t operator()(CashEmotionSpecial key) const {
     return static_cast<std::size_t>(key);
   }
-};
-
-struct CashEmotionPackRefresh {
-  /* 0000 */ bool changed;
-  /* 0004 */ int nextTime;
 };
 
 using CashEmotionTable = std::unordered_map<int, CashEmotionData, CashEmotionKeyHash>;
@@ -155,72 +137,68 @@ public:
   void Reset();
   void ClearOwnedPacks();
   void ClearCommands();
-  __declspec(noinline) void HideSuggestions();
-  __declspec(noinline) int FindEmotionId(const char* name);
+  void HideSuggestions();
+  int FindEmotionId(const char* name);
   int FindEmotionIdByKey(const std::string& name);
-  void AddSearchKey(const char* key, int packId, int emotionId);
+  void AddEmotionId(std::string& name, int id);
+  const char* FindFileName(CashEmotionFileNames& names, int id);
+  CashEmotionCommand* FindShortcut(const std::string& name);
+  CashEmotionCommand* FindCommand(const std::string& name);
+  std::pair<int, int>* FindSearchEntry(const std::string& name);
+  void AddSearchKey(int packId, int emotionId, const char* key);
   void ProcessChatCommand(const char* command);
-  __declspec(noinline) const char* GetPackName(int packId);
+  const char* GetPackName(int packId);
   std::vector<int> FindBaseEmotions(const char* filter);
-  __declspec(noinline) CashEmotionTable* GetBasePackEmotions();
-  __declspec(noinline) int GetSpecialEmotion(CashEmotionSpecial type);
-  // INLINED
-  __forceinline int GetSpecialEmotionInline(CashEmotionSpecial type) {
-    auto it = this->m_specials.find(type);
-    if (this->m_specials.end() != it) {
-      return it->second;
-    }
-    return this->LookupSpecialEmotion(type);
-  }
+  CashEmotionTable* GetBasePackEmotions();
+  int GetSpecialEmotion(CashEmotionSpecial type);
   CashEmotionData* GetEmotionData(int packId, int emotionId);
   const char* GetEmotionName(int packId, int emotionId);
   const char* GetBaseEmotionName(int emotionId);
-  __declspec(noinline) std::vector<int> GetPackEmotions(int packId);
+  std::vector<int> GetPackEmotions(int packId);
   int GetEarliestExpiry();
   CashEmotionTable* GetPackEmotionTable(int packId);
   CashEmotionPack* GetPack(int packId);
-  __declspec(noinline) const char* GetPackTitle(int packId);
-  // INLINED
-  __forceinline const char* GetPackTitleInline(int packId) {
-    auto it = this->packs.find(packId);
-    if (this->packs.end() == it) {
-      return nullptr;
-    }
-
-    return it->second.name.c_str();
-  }
+  const char* GetPackTitle(int packId);
   int GetPackPrice(int packId);
-  __declspec(noinline) Timestamp* FindExpiry(int packId);
-  __declspec(noinline) std::vector<int> SortOwnedPacks(const char* filter);
-  __declspec(noinline) unsigned int GetPackEndTime(int packId);
-  __declspec(noinline) unsigned int GetPackStartTime(int packId);
-  __declspec(noinline) void Search(
+  Timestamp* FindExpiry(int packId);
+  std::vector<int> SortOwnedPacks(const char* filter);
+  unsigned int GetPackEndTime(int packId);
+  unsigned int GetPackStartTime(int packId);
+  void Search(
     const char* text, std::vector<std::pair<int, int>>& basePack, std::vector<std::pair<int, int>>& ownedPacks, std::vector<std::pair<int, int>>& otherPacks
   );
   void AddSearchResult(std::vector<std::pair<int, int>>& results, const std::pair<int, int>& entry);
+  void SortPackIds(std::vector<int>& ids, bool ascending);
   std::vector<int> SortPacks(const std::vector<int>& packs, const char* filter);
-  __declspec(noinline) const char* GetSprFileName(int sprId);
-  __declspec(noinline) std::vector<int> SortUnownedPacks(const char* filter);
-  __declspec(noinline) int GetPackPeriod(int packId);
+  const char* GetSprFileName(int sprId);
+  std::vector<int> SortUnownedPacks(const char* filter);
+  int GetPackPeriod(int packId);
   void SetOwnedPack(int packId, unsigned int expiry);
   int LookupSpecialEmotion(CashEmotionSpecial type);
   int LookupSpecialEmotion(CashEmotionSpecial type, const char* name);
   void AddShortcut(const std::string& name, int packId, int emotionId);
+  bool PlayEmotion(int packId, int emotionId);
   bool PlaySearchedEmotion(const std::string& name);
   bool IsChatProhibitEmotion(int emotionId);
-  __declspec(noinline) bool IsPackAvailable(unsigned int now, int packId);
+  bool IsPackAvailable(unsigned int now, int packId);
   bool IsOwnedPack(int packId);
   bool IsUnownedPack(int packId);
   void RemoveOwnedPack(int packId, bool refresh, bool clearExpiry);
-  CashEmotionPackRefresh RefreshUnownedPacks();
+  std::pair<bool, int> RefreshUnownedPacks();
+  int GetLocalTime() const;
   void SetServerTime(int param);
+  short GetLocalBias();
   void SetServerTimeZone(short serverBias);
   bool RemoveExpiredPacks();
   bool UpdatePurchasedPackExpiry();
+  void UpdatePackTimes(int offset);
+  void ShowMessageBox(const std::string& caption, const std::string& text);
   void ShowErrorMessage(const char* key, int value);
   void EmptyHandler59D040(int argument1, int argument2);
-  __declspec(noinline) int GetServerTime();
+  int GetServerTime();
   int ToServerTime(int localTime) const;
+  std::string LocalTimeText(const __time32_t* time);
+  std::string UtcTimeText(const __time32_t* time);
   // INLINED
   int BasePackId() const {
     return this->basePackId;
@@ -233,12 +211,15 @@ public:
   void RefreshCommands();
   int GetActFilePath(const char* name, bool add);
   int GetSprFilePath(const char* name, bool add);
+  void AddName(CashEmotionFileNames& names, int id, const char* key);
+  int AddFileName(std::string& lowered, std::unordered_map<std::string, int>& ids, CashEmotionFileNames& names, std::function<int()> generator);
+  void SetPackExpiry(int packId, unsigned int expiry);
   int RegisterFileName(std::unordered_map<std::string, int>& ids, CashEmotionFileNames& names, std::function<int()> nextId, const char* name, bool add);
   bool AddEmotion(int packId, int emotionId, const char* name, int actionIndex, int frameIndex, const char* actFile, const char* sprFile);
   void LoadScripts();
   void InsertEmotion(int packId, int emotionId, int actionIndex, int frameIndex, const char* actFile, const char* sprFile);
   void AddEmotionOrder(int packId, int emotionId);
-  void AddPack(int packId, const char* name, int price, unsigned int startTime, unsigned int endTime, int period, int limited);
+  void AddPack(int packId, const char* name, int price, unsigned int startTime, unsigned int endTime, int period, int saleBadge);
   void AcquirePack(int packId, unsigned int expiry);
 
 protected:

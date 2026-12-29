@@ -26,14 +26,14 @@ int CImfRes::MotionCount(int layer, int action) const {
 // OFFSET: 0x007505E0
 // FUNCTION: fn_45829
 int CImfRes::MaximumMotionCount(int layer) const {
-  int maximum = 0;
-  for (int action = 0; action < this->ActionCount(layer); ++action) {
-    const int count = this->MotionCount(layer, action);
-    if (maximum < count) {
-      maximum = count;
+  int maximumMotionCount = 0;
+  for (int actionIndex = 0; actionIndex < this->ActionCount(layer); ++actionIndex) {
+    const int motionCount = this->MotionCount(layer, actionIndex);
+    if (maximumMotionCount < motionCount) {
+      maximumMotionCount = motionCount;
     }
   }
-  return maximum;
+  return maximumMotionCount;
 }
 
 // OFFSET: 0x00750720
@@ -45,7 +45,8 @@ int CImfRes::LayerPriority(int layer, int action, int motion) const {
 // OFFSET: 0x00750550
 // FUNCTION: fn_07938
 int CImfRes::GetLayer(int priority, int action, int motion) {
-  if (priority >= 15 || action >= this->m_maxAction[priority] || motion >= this->m_maxMotion[priority][action]) {
+  const int priorityCount = static_cast<int>(sizeof(this->m_maxAction) / sizeof(this->m_maxAction[0]));
+  if (priority >= priorityCount || action >= this->m_maxAction[priority] || motion >= this->m_maxMotion[priority][action]) {
     return -1;
   }
 
@@ -61,8 +62,7 @@ int CImfRes::GetLayer(int priority, int action, int motion) {
 // OFFSET: 0x007506E0
 // FUNCTION: fn_07939
 POINT CImfRes::GetLongPoint(int layer, int action, int motion) {
-  POINT point;
-  point.x = this->m_imfData[layer][action].cx[motion];
-  point.y = this->m_imfData[layer][action].cy[motion];
+  POINT point{this->m_imfData[layer][action].cx[motion],
+              this->m_imfData[layer][action].cy[motion]};
   return point;
 }

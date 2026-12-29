@@ -7,14 +7,7 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Contents/Ground/TerrainHeight.h"
 #include "Contents/World/World.h"
-#include "Resource/World/TerrainResource.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Utility/Text/FormatString.h"
-
-#include <cstring>
-#include <string>
 
 // INLINED
 static void SetParticleIndices(CParticle& particle, int effectId, int group, int column, int row) {
@@ -31,43 +24,7 @@ CCellRangeEffect::CCellRangeEffect() : CEffect(EF_NONE), cellSize(5.0f) {
 
 // OFFSET: 0x00B430D0
 // FUNCTION: fn_45946
-__declspec(noinline) CCellRangeEffect::~CCellRangeEffect() {
-}
-
-// OFFSET: 0x00B431B0
-// FUNCTION: fn_18876
-void CCellRangeEffect::SetCellTexture(CParticle* particle) {
-  if (!particle) {
-    return;
-  }
-
-  const int frame = (particle->elapsedFrames + particle->columnIndex) / 10 % 3 + 1;
-  std::string name("");
-  switch (this->id) {
-  case EF_KO_ZENKAI_WATER:
-    name = static_cast<const std::string&>(FormatOwnedString("effect\\water-%d.bmp", frame));
-    break;
-  case EF_KO_ZENKAI_LAND:
-    name = static_cast<const std::string&>(FormatOwnedString("effect\\stone-%d.bmp", frame));
-    break;
-  case EF_KO_ZENKAI_FIRE:
-    name = static_cast<const std::string&>(FormatOwnedString("effect\\fire-%d.bmp", frame));
-    break;
-  case EF_KO_ZENKAI_WIND:
-    name = static_cast<const std::string&>(FormatOwnedString("effect\\lightning-%d.bmp", frame));
-    break;
-  case EF_KO_MAKIBISHI:
-    name = "effect\\makibishi.bmp";
-    particle->scale = 2.5f;
-    particle->destinationBlend = 6;
-    break;
-  default:
-    break;
-  }
-
-  if (!name.empty()) {
-    particle->SetTexture(name);
-  }
+CCellRangeEffect::~CCellRangeEffect() {
 }
 
 // OFFSET: 0x00B433E0
@@ -120,12 +77,12 @@ void CCellRangeEffect::UpdateParticle(CParticle* particle) {
   particle->position = position;
 
   matrix rotation;
-  std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+  rotation.Identity();
   rotation.MakeXRotation(g_modeMgr.GetGameMode()->camera->camera.pitch / 180.0f * 3.141592f);
   rotation.AppendXRotation(3.141592f);
 
   matrix scale;
-  std::memcpy(scale.values, g_identityMatrix, sizeof(scale.values));
+  scale.Identity();
   scale.SetScale(particle->scale, particle->scale, 1.0f);
 
   matrix result;
@@ -147,10 +104,7 @@ void CCellRangeEffect::RenderParticle(CParticle* particle) {
 void CCellRangeEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& particlePosition = particle->position;
-    particlePosition.x = this->position[0];
-    particlePosition.y = this->position[1];
-    particlePosition.z = this->position[2];
+    particle->position = this->positionVector;
     this->UpdateParticle(particle);
 
     ++particle->elapsedFrames;

@@ -1,49 +1,28 @@
 #include "UI/ProbabilityTable/UIProbabilityTable.h"
 
-#include "Client/Input/InputCharset.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ItemDescription.h"
 #include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Contents/Items/NeoPackageItemMgr.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
 #include "Network/TextEncoding.h"
 #include "UI/Edit/UIEditBoxEx.h"
 #include "UI/Text/UIStaticTextControl.h"
 #include "UI/Window/UIEnums.h"
 
-#include <algorithm>
 #include <atlconv.h>
-#include <cmath>
-#include <iterator>
-#include <list>
-#include <map>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <windows.h>
 
-// OFFSET: 0x00A4E3B0
-// FUNCTION: fn_16206
+// OFFSET: 0x00A4DF90
+// FUNCTION: fn_52428
 template <>
-bool CUIListBoxEx<ProbabilityTable::CUIItem, ProbabilityTable::CItemData>::RebindIndex(int index) {
-  if (index == -1) {
-    return false;
-  }
-
-  auto found = std::find_if(this->items.begin(), this->items.end(), [index](ProbabilityTable::CUIItem* item) { return index == item->index; });
-  if (found == this->items.end() || !this->binder) {
-    return false;
-  }
-
-  this->binder(*found, *std::next(this->data.begin(), index));
-  return true;
+void CUIListBoxEx<ProbabilityTable::CUIItem, ProbabilityTable::CItemData>::ClearData() {
+  this->data.clear();
+  this->selected = -1;
+  this->UpdateScrollBar();
 }
 
 // OFFSET: 0x00A4E490
 // FUNCTION: fn_16207
-int CUIProbabilityTable::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int CUIProbabilityTable::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message == UM_FINDPUSH) {
     this->m_searchEdit->SetFocus();
   }
@@ -63,11 +42,7 @@ void CUIProbabilityTable::SetItem(int itemId) {
 
   this->m_list->ClearData();
 
-  if (!Singleton<NEO_PACKAGEITEM::CNeoPackageItemMgr>::s_instance) {
-    Singleton<NEO_PACKAGEITEM::CNeoPackageItemMgr>::s_instance = new (std::nothrow) NEO_PACKAGEITEM::CNeoPackageItemMgr;
-  }
-
-  std::optional<std::map<int, NEO_PACKAGEITEM::PackageGroup>*> package = Singleton<NEO_PACKAGEITEM::CNeoPackageItemMgr>::s_instance->FindPackage(itemId);
+  std::optional<std::map<int, NEO_PACKAGEITEM::PackageGroup>*> package = NEO_PACKAGEITEM::CNeoPackageItemMgr::GetInstance()->FindPackage(itemId);
   if (!package) {
     return;
   }
@@ -127,3 +102,20 @@ int HighlightKeyword(std::string& text, std::string_view keyword, std::string_vi
   text = std::string(ATL::CW2AEX<128>(wideText.c_str(), CP_THREAD_ACP));
   return count;
 }
+
+namespace ProbabilityTable {
+
+// OFFSET: 0x00A4D620
+// FUNCTION: fn_16190
+CUIItem::CUIItem() : CUIListItem(), nameText(nullptr), probabilityText(nullptr), backgroundColor(0xFFFFFFFF) {
+}
+
+}
+
+// OFFSET: 0x00A4D6A0
+// FUNCTION: fn_16191
+CUIProbabilityTable::CUIProbabilityTable()
+    : m_titleBar(nullptr), m_nameHeader(nullptr), m_searchEdit(nullptr), m_searchButton(nullptr), m_itemName(nullptr), m_probabilityHeader(nullptr),
+      m_list(nullptr), m_itemId(0) {
+}
+

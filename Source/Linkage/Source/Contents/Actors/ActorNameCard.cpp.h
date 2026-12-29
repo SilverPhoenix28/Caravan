@@ -1,10 +1,20 @@
 #pragma once
 
-#include "Contents/Actors/ActorNameCard.h"
-
 #include <map>
 
-template __declspec(noinline) std::_Tree_find_result<std::map<unsigned int, CActorNameCard>::_Mybase::_Nodeptr> std::map<unsigned int, CActorNameCard>::_Mybase::_Find_lower_bound<unsigned int>(const unsigned int&) const;
+class CActorNameCard;
+
+template <>
+// OFFSET: 0x005BF220
+// FUNCTION: fn_49486
+inline std::map<unsigned int, CActorNameCard>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+
+#include "Contents/Actors/ActorNameCard.h"
+
+extern template std::_Tree_find_result<std::map<unsigned int, CActorNameCard>::_Mybase::_Nodeptr> std::map<unsigned int, CActorNameCard>::_Mybase::_Find_lower_bound<unsigned int>(const unsigned int&) const;
 template <>
 // OFFSET: 0x005BF5E0
 // FUNCTION: fn_03494
@@ -38,7 +48,7 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 
   return *this;
 }
-template __declspec(noinline) std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,CActorNameCard> > >,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,CActorNameCard> > >,std::_Iterator_base0>::operator++() noexcept;
+template std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,CActorNameCard> > >,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,CActorNameCard> > >,std::_Iterator_base0>::operator++() noexcept;
 
 template <>
 template <>

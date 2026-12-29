@@ -1,10 +1,7 @@
 #include "Render/Primitives/DepthAlpha.h"
-#include "Render/Primitives/RenderPrimitive.h"
 #include "Render/Renderer.h"
 
-#include <cstring>
 #include <d3d9types.h>
-#include <new>
 
 // GLOBAL: gl_24481
 CRenderer* g_renderer;
@@ -17,7 +14,7 @@ RenderVertex* RenderVertex::Reset() {
   this->z = 0;
   this->rhw = 0;
   this->diffuse = 0;
-  this->specular = 0xFF000000;
+  this->specular = D3DCOLOR_ARGB(255, 0, 0, 0);
   this->u = 0;
   this->v = 0;
 
@@ -27,7 +24,7 @@ RenderVertex* RenderVertex::Reset() {
 // OFFSET: 0x00569560
 // FUNCTION: fn_02263
 bool RenderTriangle::Visible() const {
-  for (std::size_t i = 0; i < 3; ++i) {
+  for (std::size_t i = 0; i < sizeof(this->vertices) / sizeof(this->vertices[0]); ++i) {
     if (this->vertices[i].rhw <= 0.0f) {
       return false;
     }
@@ -52,6 +49,27 @@ RenderCommand::RenderCommand() {
   this->primitiveType = D3DPT_TRIANGLELIST;
 }
 
+// OFFSET: 0x00568EF0
+// FUNCTION: fn_51706
+RenderCommand::RenderCommand(RenderVertex* vertices, int vertexCount) {
+  this->vertices = vertices;
+  this->vertexCount = vertexCount;
+  this->texture = nullptr;
+  this->indices = nullptr;
+  this->indexCount = 0;
+  this->depthTest = 1;
+  this->commandMode = 0;
+  this->sourceBlend = 0;
+  this->destinationBlend = 0;
+  this->textureMode = TEXTURE_MODE_MODULATE_COLOR_AND_ALPHA;
+  this->primitiveType = D3DPT_TRIANGLELIST;
+}
+
+// OFFSET: 0x00569090
+// FUNCTION: fn_02247
+ModelRenderCommand::ModelRenderCommand() : RenderCommand() {
+}
+
 namespace {
   struct QuadVertex : RenderVertex {
     // INLINED
@@ -63,35 +81,15 @@ namespace {
 
 // OFFSET: 0x005691D0
 // FUNCTION: fn_02250
-RenderPrimitive::RenderPrimitive() : RenderCommand(0) {
-  this->vertexCount = 4;
-  this->vertices = this->quad;
-  this->texture = nullptr;
-  this->indices = nullptr;
-  this->indexCount = 0;
-  this->depthTest = 1;
-  this->commandMode = 0;
-  this->sourceBlend = 0;
-  this->destinationBlend = 0;
-  this->textureMode = TEXTURE_MODE_MODULATE_COLOR_AND_ALPHA;
-  new (this->quad) QuadVertex[4];
+RenderPrimitive::RenderPrimitive() : RenderCommand(this->quad, static_cast<int>(std::size(this->quad))) {
+  new (this->quad) QuadVertex[std::size(this->quad)];
   this->primitiveType = D3DPT_TRIANGLESTRIP;
 }
 
 // OFFSET: 0x00569120
 // FUNCTION: fn_02249
-RenderPrimitive::RenderPrimitive(const RenderPrimitive& other) : RenderCommand(0) {
-  this->vertexCount = 4;
-  this->vertices = this->quad;
-  this->texture = nullptr;
-  this->indices = nullptr;
-  this->indexCount = 0;
-  this->depthTest = 1;
-  this->commandMode = 0;
-  this->sourceBlend = 0;
-  this->destinationBlend = 0;
-  this->textureMode = TEXTURE_MODE_MODULATE_COLOR_AND_ALPHA;
-  new (this->quad) QuadVertex[4];
+RenderPrimitive::RenderPrimitive(const RenderPrimitive& other) : RenderCommand(this->quad, static_cast<int>(std::size(this->quad))) {
+  new (this->quad) QuadVertex[std::size(this->quad)];
   this->primitiveType = D3DPT_TRIANGLESTRIP;
   *this = other;
 }
@@ -125,7 +123,7 @@ void RenderCommand::AllocateTriangles(std::uint32_t triangleCount) {
 
 // OFFSET: 0x00569470
 // FUNCTION: fn_02257
-void RenderCommand::Draw(int unused) {
+void RenderCommand::Draw(IDirect3DDevice7* device) {
   g_renderer->DrawPrimitive(this);
 }
 
@@ -133,8 +131,18 @@ void RenderCommand::Draw(int unused) {
 // FUNCTION: fn_02260
 void RenderCommand::ApplyDepthAlpha() {
   for (int index = 0; index < this->vertexCount; ++index) {
-    this->vertices[index].specular = DepthAlpha(this->vertices[index].rhw);
+    const float reciprocalDepth = this->vertices[index].rhw;
+    this->vertices[index].specular = DepthAlpha(reciprocalDepth);
   }
+}
+
+// OFFSET: 0x005695C0
+// FUNCTION: fn_52362
+void RenderCommand::SetPosition(std::uint32_t index, const RenderVertex& vertex) {
+  this->vertices[static_cast<int>(index)].x = vertex.x;
+  this->vertices[static_cast<int>(index)].y = vertex.y;
+  this->vertices[static_cast<int>(index)].z = vertex.z;
+  this->vertices[static_cast<int>(index)].rhw = vertex.rhw;
 }
 
 // OFFSET: 0x00569580

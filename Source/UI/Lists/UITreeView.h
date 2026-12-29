@@ -3,10 +3,6 @@
 
 #include "UI/Window/UIWindow.h"
 
-#include <list>
-#include <string>
-#include <vector>
-
 class UIScrollBar;
 class UIEditCtrl2;
 class UITVBitmapButton;
@@ -14,7 +10,7 @@ class UITVTextButton;
 
 struct UITreeNode {
 #ifdef UITREEVIEW_NODE_DESTRUCTOR
-  __declspec(noinline) ~UITreeNode() = default;
+  ~UITreeNode() = default;
 #endif
   /* 0000 */ int id;
   /* 0004 */ int expanded;
@@ -44,7 +40,7 @@ static_assert(sizeof(UITreeNode) == 0x194);
 class UITreeView : public UIWindow {
 public:
   UITreeView();
-  __declspec(noinline) ~UITreeView() override;
+  ~UITreeView() override;
   void Resize(int width, int height) override;
   void OnCreate(int width, int height) override;
   void Paint() override;

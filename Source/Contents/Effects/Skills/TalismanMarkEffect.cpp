@@ -6,12 +6,8 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Utility/Math/Vector3d.h"
 
-#include <algorithm>
 #include <array>
-#include <string>
 
 namespace {
 // INLINED
@@ -22,21 +18,17 @@ void SetParticleIndices(CParticle& particle, int group, int column, int row) {
 }
 
 // INLINED
-__forceinline bool IsParticleActive(const CEZ2STRParticle* particle) {
+bool IsParticleActive(const CEZ2STRParticle* particle) {
   if (0.0f == particle->life) {
     return true;
   }
   return particle->life * 60.0f > static_cast<float>(particle->elapsedFrames);
 }
 
-// INLINED
-__forceinline vector3d TransformPoint(const matrix& transform, const vector3d point) {
-  return vector3d{point.y * transform.values[3] + point.x * transform.values[0] + point.z * transform.values[6] + transform.values[9],
-                  point.y * transform.values[4] + point.x * transform.values[1] + point.z * transform.values[7] + transform.values[10],
-                  point.y * transform.values[5] + point.x * transform.values[2] + point.z * transform.values[8] + transform.values[11]};
-}
 }
 
+// OFFSET: 0x004466E0
+// FUNCTION: fn_48937
 // GLOBAL: gl_24871
 static const std::array<std::string, 4> s_talismanStartEffects = {
   "SOUL_ASCETIC\\EFST_T_XXXX_GOD\\blue_dragon_start.str",
@@ -45,6 +37,8 @@ static const std::array<std::string, 4> s_talismanStartEffects = {
   "SOUL_ASCETIC\\EFST_T_XXXX_GOD\\black_tortoise_start.str",
 };
 
+// OFFSET: 0x00446940
+// FUNCTION: fn_48939
 // GLOBAL: gl_24873
 static const std::array<std::string, 4> s_talismanEndEffects = {
   "SOUL_ASCETIC\\EFST_T_XXXX_GOD\\blue_dragon_end.str",
@@ -53,6 +47,8 @@ static const std::array<std::string, 4> s_talismanEndEffects = {
   "SOUL_ASCETIC\\EFST_T_XXXX_GOD\\black_tortoise_end.str",
 };
 
+// OFFSET: 0x00446B80
+// FUNCTION: fn_48940
 // GLOBAL: gl_24872
 static const std::array<std::string, 4> s_talismanLoopEffects = {
   "SOUL_ASCETIC\\EFST_T_XXXX_GOD\\blue_dragon_loop.str",
@@ -68,7 +64,7 @@ CTalismanMarkEffect::CTalismanMarkEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x0072DEF0
 // FUNCTION: fn_46033
-__declspec(noinline) CTalismanMarkEffect::~CTalismanMarkEffect() {
+CTalismanMarkEffect::~CTalismanMarkEffect() {
 }
 
 // OFFSET: 0x0072DFD0
@@ -197,44 +193,12 @@ void CTalismanMarkEffect::OnProcess() {
 // OFFSET: 0x0072E210
 // FUNCTION: fn_07504
 bool CTalismanMarkEffect::IsAlive() {
-  if (this->ActorExists() == true && !this->particles.empty()) {
-    return true;
-  }
-
-  return false;
-}
-
-// OFFSET: 0x0072E3F0
-// FUNCTION: fn_07506
-void CTalismanMarkEffect::UpdateParticle(CEZ2STRParticle* particle) {
-  if (!particle) {
-    return;
-  }
-
-  const vector3d center = this->positionVector;
-  const matrix& view = g_modeMgr.GetGameMode()->camera->frame.view;
-  const vector3d viewPos = {center.x * view.values[0] + center.y * view.values[3] + center.z * view.values[6] + view.values[9],
-                            center.x * view.values[1] + center.y * view.values[4] + center.z * view.values[7] + view.values[10],
-                            center.x * view.values[2] + center.y * view.values[5] + center.z * view.values[8] + view.values[11]};
-
-  const matrix& inverse = g_modeMgr.GetGameMode()->camera->frame.inverse;
-  int angle = particle->phaseParameter;
-  if (particle->animationState == TALISMAN_MARK_LOOP) {
-    angle = (angle + 1) % 360;
-    particle->phaseParameter = angle;
-  }
-
-  const float radians = static_cast<float>(angle) / 180.0f * 3.141592f;
-  const float offsetY = ClientSin(radians) * 8.5f - 20.0f;
-  const float offsetX = ClientCos(radians) * 8.5f;
-  const vector3d local = {offsetX + viewPos.x, offsetY + viewPos.y, viewPos.z + 0.0f};
-  particle->position = TransformPoint(inverse, local);
-  particle->Process(0.0f, 0.0f, 0.0f);
+  return this->ActorExists() == true && !this->particles.empty();
 }
 
 // OFFSET: 0x0072E640
 // FUNCTION: fn_46282
-__forceinline void __stdcall CTalismanMarkEffect::RenderParticle(CEZ2STRParticle* particle) {
+void CTalismanMarkEffect::RenderParticle(CEZ2STRParticle* particle) {
   if (particle) {
     particle->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
   }
@@ -244,6 +208,6 @@ __forceinline void __stdcall CTalismanMarkEffect::RenderParticle(CEZ2STRParticle
 // FUNCTION: fn_07507
 void CTalismanMarkEffect::Render() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
-    RenderParticle(*it);
+    this->RenderParticle(*it);
   }
 }

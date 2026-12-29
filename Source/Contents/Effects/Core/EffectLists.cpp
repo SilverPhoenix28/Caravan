@@ -1,101 +1,49 @@
-#include "Contents/Effects/Core/EffectLists.h"
+#include "Contents/Actors/Skill.h"
+#include "Contents/Actors/Pc.h"
+#include "Contents/World/World.h"
 #include "Client/Mode/ModeMessage.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Effects/Particles/CharacterParticleBundle.h"
-#include "Contents/Effects/Skills/GravityControlEffect.h"
-#include "Contents/Effects/Skills/SkillEffects.h"
-#include "Contents/Effects/EffectResourceSwitcher.h"
-#include "Contents/Effects/Skills/AMachineEffect.h"
-#include "Contents/Effects/Skills/AcidifiedThrow.h"
-#include "Contents/Effects/Particles/AnimatedEmitterEffect.h"
-#include "Contents/Effects/Skills/AstralStrikeEffect.h"
-#include "Contents/Effects/Skills/AxeBoomerang.h"
-#include "Contents/Effects/Skills/BezierArcThrowEffect.h"
-#include "Contents/Effects/Skills/BindTrapEffect.h"
-#include "Contents/Effects/Skills/BlastForge.h"
-#include "Contents/Effects/Skills/CaneOfEvilEyeEffect.h"
-#include "Contents/Effects/Skills/CartCannon.h"
-#include "Contents/Effects/Core/CellRangeEffect.h"
-#include "Contents/Effects/Core/ChangeSizeEffect.h"
-#include "Contents/Effects/Skills/ChargingPierceEffect.h"
-#include "Contents/Effects/Skills/CherryBlossomEffect.h"
-#include "Contents/Effects/Skills/ClimaxEffect.h"
-#include "Contents/Effects/Skills/CloudEffect.h"
-#include "Contents/Effects/Skills/CloudKillEffect.h"
-#include "Contents/Effects/Skills/CommonFloorEffect.h"
-#include "Contents/Effects/Skills/Competentia.h"
-#include "Contents/Effects/Skills/CresciveBolt.h"
-#include "Contents/Effects/Particles/EZ2STREffect.h"
-#include "Contents/Effects/Particles/EZ2STREffectEx.h"
-#include "Contents/Effects/Particles/EmitterEffect.h"
-#include "Contents/Effects/Skills/EnergyOrbEffect.h"
-#include "Contents/Effects/Skills/EvilLandEffect.h"
-#include "Contents/Effects/Skills/EvilsPawEffect.h"
-#include "Contents/Effects/Skills/FriggSongEffect.h"
-#include "Contents/Effects/Skills/FuumaShouakuEffect.h"
-#include "Contents/Effects/Skills/HealEffect.h"
-#include "Contents/Effects/Skills/JupitelThunderStormEffect.h"
-#include "Contents/Effects/Skills/Level150Effect.h"
-#include "Contents/Effects/Skills/Level99Effect.h"
-#include "Contents/Effects/Skills/Level99Orb1Effect.h"
-#include "Contents/Effects/Skills/Level99Orb2Effect.h"
-#include "Contents/Effects/Skills/LightSphereEffect.h"
-#include "Contents/Effects/Skills/MagicFloorEffect.h"
-#include "Contents/Effects/Skills/MapChainEffect.h"
-#include "Contents/Effects/Skills/MonsterSkillEffects.h"
-#include "Contents/Effects/Skills/NyanggrassEffect.h"
-#include "Contents/Effects/Skills/PowderingEffect.h"
-#include "Contents/Effects/Skills/RectUpEffect.h"
-#include "Contents/Effects/Skills/RotateItemEffect.h"
-#include "Contents/Effects/Skills/RotateLineEffect.h"
-#include "Contents/Effects/Skills/ScatterEffect.h"
-#include "Contents/Effects/Skills/ShadowExceedEffect.h"
-#include "Contents/Effects/Core/ShowEffect.h"
-#include "Contents/Effects/Skills/SmokeEffect.h"
-#include "Contents/Effects/Skills/SoulCollectEffect.h"
-#include "Contents/Effects/Skills/SoulUnityEffect.h"
-#include "Contents/Effects/Particles/SpriteEffect.h"
-#include "Contents/Effects/Core/SquareRangeEffect.h"
-#include "Contents/Effects/Skills/StarEmperorEffect.h"
-#include "Contents/Effects/Skills/StormCannonEffect.h"
-#include "Contents/Effects/Skills/StormKickEffect.h"
-#include "Contents/Effects/Skills/SunStanceEffect.h"
-#include "Contents/Effects/Skills/TalismanMarkEffect.h"
-#include "Contents/Effects/Skills/TetraBallEffect.h"
-#include "Contents/Effects/Skills/ThrowEffects.h"
-#include "Contents/Effects/Skills/TriangleShotArrow.h"
-#include "Contents/Effects/Skills/ViolentQuakeEffect.h"
-#include "Contents/Effects/Skills/WindEffect.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Session/Session.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/Actors/RenderObject.h"
 #include "Contents/Camera/Camera.h"
-#include "Render/Renderer.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Contents/Effects/Particles/Particle.h"
 #include "Script/LuaScript.h"
 
 #include <algorithm>
-#include <cmath>
-#include <cstdint>
-#include <new>
-#include <string>
 
 #include "Contents/Effects/Core/EffectAllocator.h"
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
 
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x00B1CE30
+// FUNCTION: fn_49454
+constexpr std::_Alloc_construct_ptr<std::allocator<std::_Tree_node<std::pair<const int, std::vector<CEffect*>>, void*>>>::~_Alloc_construct_ptr() {
+  if (_Ptr) {
+    _Al.deallocate(_Ptr, 1);
+  }
+}
+
+// OFFSET: 0x00B1D0D0
+// FUNCTION: fn_49455
+template <>
+inline std::_Tree_temp_node<std::allocator<std::_Tree_node<std::pair<const int, std::vector<CEffect*>>, void*>>>::~_Tree_temp_node() {
+  if (this->_Ptr) {
+    std::_Destroy_in_place(this->_Ptr->_Left);
+    std::_Destroy_in_place(this->_Ptr->_Parent);
+    std::_Destroy_in_place(this->_Ptr->_Right);
+    _Alnode_traits::destroy(this->_Al, std::addressof(this->_Ptr->_Myval));
+  }
+}
+#endif
+
 // OFFSET: 0x00B25750
 // FUNCTION: fn_18783
-__declspec(noinline) CEffect* EffectLists::Find(int actor, int id) const {
+CEffect* CEffectMgr::Find(int actor, int id) const {
   const auto found = this->active.find(actor);
 
   if (found != this->active.end()) {
@@ -111,19 +59,19 @@ __declspec(noinline) CEffect* EffectLists::Find(int actor, int id) const {
 
 // OFFSET: 0x00B3A530
 // FUNCTION: fn_18788
-bool EffectLists::Has(int actor, int id) const {
+bool CEffectMgr::Has(int actor, int id) const {
   return this->Find(actor, id) != nullptr;
 }
 
 // OFFSET: 0x00B3ABE0
 // FUNCTION: fn_18791
-bool EffectLists::HasAllocator(int id) const {
+bool CEffectMgr::HasAllocator(int id) const {
   return this->allocators.find(id) != this->allocators.end();
 }
 
 // OFFSET: 0x00B3B040
 // FUNCTION: fn_18794
-void EffectLists::Render() {
+void CEffectMgr::Render() {
   if (!g_session.IsEffectRenderEnabled()) {
     return;
   }
@@ -180,7 +128,7 @@ std::string CurrentMapScriptName() {
 
 // OFFSET: 0x00B3C1C0
 // FUNCTION: fn_18806
-__declspec(noinline) std::string EffectFunctionName(std::string name) {
+std::string EffectFunctionName(std::string name) {
   std::string result = "_" + name + "_Effect";
   const std::size_t at = result.find("@");
   if (at != std::string::npos) {
@@ -192,7 +140,7 @@ __declspec(noinline) std::string EffectFunctionName(std::string name) {
 
 // OFFSET: 0x00B257C0
 // FUNCTION: fn_18784
-CEffect* EffectLists::Find(int actor, int instance, int id) const {
+CEffect* CEffectMgr::Find(int actor, int instance, int id) const {
   const auto found = this->active.find(actor);
 
   if (this->active.end() != found) {
@@ -209,7 +157,7 @@ CEffect* EffectLists::Find(int actor, int instance, int id) const {
 
 // OFFSET: 0x00B253A0
 // FUNCTION: fn_18779
-void EffectLists::Retire(CEffect* effect, unsigned char removeActive) {
+void CEffectMgr::Retire(CEffect* effect, unsigned char removeActive) {
   CEffect* target = effect;
   if (target) {
     this->retired.push_back(target);
@@ -232,9 +180,9 @@ static void RemoveActive(std::map<int, std::list<CEffect*>>& active, int owner, 
   }
 }
 
-// OFFSET: 0x00B25120
-// FUNCTION: fn_18777
-void EffectLists::Retire(int actor, int id) {
+// OFFSET: 0x00B24460
+// FUNCTION: fn_51485
+void CEffectMgr::RetireEffect(int actor, int id) {
   if (CEffect* found = this->Find(actor, id)) {
     CEffect* effect = found;
     this->retired.push_back(effect);
@@ -242,17 +190,45 @@ void EffectLists::Retire(int actor, int id) {
   }
 }
 
+// OFFSET: 0x00B24580
+// FUNCTION: fn_51486
+void CEffectMgr::RetireEffect(CEffect* effect, unsigned char removeActive) {
+  if (effect) {
+    this->retired.push_back(effect);
+
+    if (removeActive == 1) {
+      const int owner = effect->actor;
+      auto found = this->active.find(owner);
+      if (found != this->active.end()) {
+        this->active[owner].remove_if([effect](CEffect* other) { return other == effect; });
+      }
+    }
+  }
+}
+
+// OFFSET: 0x00B246A0
+// FUNCTION: fn_51487
+void CEffectMgr::RetireEffect(int actor, int instance, int id) {
+  if (actor > 0 && instance > 0) {
+    this->RetireEffect(this->Find(actor, instance, id), 1);
+  }
+}
+
+// OFFSET: 0x00B25120
+// FUNCTION: fn_18777
+void CEffectMgr::Retire(int actor, int id) {
+  this->RetireEffect(actor, id);
+}
+
 // OFFSET: 0x00B25240
 // FUNCTION: fn_18778
-void EffectLists::Retire(int actor, int instance, int id) {
-  if (actor > 0 && instance > 0) {
-    this->Retire(this->Find(actor, instance, id), 1);
-  }
+void CEffectMgr::Retire(int actor, int instance, int id) {
+  this->RetireEffect(actor, instance, id);
 }
 
 // OFFSET: 0x00B24320
 // FUNCTION: fn_18772
-void EffectLists::RetireActor(int actor) {
+void CEffectMgr::RetireActor(int actor) {
   const auto found = this->active.find(actor);
 
   if (found == this->active.end()) {
@@ -268,7 +244,7 @@ void EffectLists::RetireActor(int actor) {
 
 // OFFSET: 0x00B25830
 // FUNCTION: fn_18785
-CEffect* EffectLists::At(int id, unsigned index) const {
+CEffect* CEffectMgr::At(int id, unsigned index) const {
   const auto found = this->indexed.find(id);
 
   if (found == this->indexed.end() || index >= found->second.size()) {
@@ -278,8 +254,9 @@ CEffect* EffectLists::At(int id, unsigned index) const {
   return found->second[index];
 }
 
-// INLINED
-static void IndexEffect(EffectLists* lists, CEffect* effect) {
+// OFFSET: 0x00B247D0
+// FUNCTION: fn_48965
+void CEffectMgr::IndexEffect(CEffect* effect) {
   const int id = effect->id;
   switch (id) {
   case EF_EMITTER:
@@ -289,7 +266,7 @@ static void IndexEffect(EffectLists* lists, CEffect* effect) {
   case EF_NEW_RANGEDATTACK:
   case EF_WIND_EFFECT:
     {
-      std::vector<CEffect*>& list = lists->indexed[static_cast<int>(id)];
+      std::vector<CEffect*>& list = this->indexed[static_cast<int>(id)];
       list.push_back(effect);
     }
     break;
@@ -298,81 +275,93 @@ static void IndexEffect(EffectLists* lists, CEffect* effect) {
 
 // OFFSET: 0x00B24190
 // FUNCTION: fn_18771
-void EffectLists::Add(int actor, CEffect* effect) {
+void CEffectMgr::Add(int actor, CEffect* effect) {
   this->active[actor].push_back(effect);
-  IndexEffect(this, effect);
+  this->IndexEffect(effect);
 }
 
 // OFFSET: 0x00B24A40
 // FUNCTION: fn_47501
-bool EffectLists::Init() {
+bool CEffectMgr::Init() {
   return this->RegisterAllocators() != false;
+}
+
+// OFFSET: 0x00B3A7A0
+// FUNCTION: fn_51490
+bool CEffectMgr::IsSpecialEffect(int id) {
+  bool special = false;
+  switch (id) {
+  case EF_READYPORTAL:
+  case EF_PORTAL:
+  case EF_LOCKON:
+  case EF_BOTTOM:
+  case EF_BOTTOM2:
+  case EF_FIREPILLARON:
+  case EF_REFINEOK:
+  case EF_REFINEFAIL:
+  case EF_TOPRANK:
+  case EF_PARTY:
+  case EF_STATUS_STATE:
+  case EF_TALK_FROSTJOKE:
+  case EF_TALK_SCREAM:
+  case EF_BLIND:
+  case EF_ANGEL2:
+  case EF_MINI_TETRIS:
+  case EF_ANGEL:
+  case EF_REFLECTBODY:
+  case EF_ASURABODY:
+  case EF_QUAKEBODY:
+  case EF_JUMPBODY:
+  case EF_LANDBODY:
+  case EF_TAE_READY:
+  case EF_DEVIL1:
+  case EF_DEVIL2:
+  case EF_DEVIL3:
+  case EF_DEVIL4:
+  case EF_DEVIL5:
+  case EF_DEVIL6:
+  case EF_DEVIL7:
+  case EF_DEVIL8:
+  case EF_DEVIL9:
+  case EF_DEVIL10:
+  case EF_BLUEBODY:
+  case EF_REDLIGHTBODY:
+  case EF_RED_HIT:
+  case EF_BLUE_HIT:
+  case EF_ANGEL3:
+  case EF_UNDEADBODY:
+  case EF_UNDEADBODY_DEL:
+  case EF_FIREPILLARON2:
+  case EF_JUMPBODY1:
+  case EF_EARTHSHAKER_BODY:
+    special = true;
+    break;
+  }
+
+  return special;
+}
+
+// OFFSET: 0x00B3A560
+// FUNCTION: fn_49597
+bool CEffectMgr::CanSpawn(int actor, int id) {
+  if (id < 0 || id > kEffectIdLimit) {
+    if (!this->IsSpecialEffect(id)) {
+      return false;
+    }
+  }
+
+  if ((id == EF_LEVEL150 || id == EF_LEVEL150_SUB) && this->Find(actor, EF_LEVEL99)) {
+    return false;
+  }
+
+  return true;
 }
 
 // OFFSET: 0x00B24A50
 // FUNCTION: fn_18774
-CEffect* EffectLists::Spawn(int actor, int id, vector3d position, std::uint32_t sourceActor, int frame, unsigned char reuse, int instance) {
+CEffect* CEffectMgr::Spawn(int actor, int id, vector3d position, std::uint32_t sourceActor, int frame, unsigned char reuse, int instance) {
   CEffect* effect = nullptr;
-  bool allowed = true;
-
-  if (id < 0 || id > kEffectIdLimit) {
-    bool special = false;
-    switch (id) {
-    case EF_READYPORTAL:
-    case EF_PORTAL:
-    case EF_LOCKON:
-    case EF_BOTTOM:
-    case EF_BOTTOM2:
-    case EF_FIREPILLARON:
-    case EF_REFINEOK:
-    case EF_REFINEFAIL:
-    case EF_TOPRANK:
-    case EF_PARTY:
-    case EF_STATUS_STATE:
-    case EF_TALK_FROSTJOKE:
-    case EF_TALK_SCREAM:
-    case EF_BLIND:
-    case EF_ANGEL2:
-    case EF_MINI_TETRIS:
-    case EF_ANGEL:
-    case EF_REFLECTBODY:
-    case EF_ASURABODY:
-    case EF_QUAKEBODY:
-    case EF_JUMPBODY:
-    case EF_LANDBODY:
-    case EF_TAE_READY:
-    case EF_DEVIL1:
-    case EF_DEVIL2:
-    case EF_DEVIL3:
-    case EF_DEVIL4:
-    case EF_DEVIL5:
-    case EF_DEVIL6:
-    case EF_DEVIL7:
-    case EF_DEVIL8:
-    case EF_DEVIL9:
-    case EF_DEVIL10:
-    case EF_BLUEBODY:
-    case EF_REDLIGHTBODY:
-    case EF_RED_HIT:
-    case EF_BLUE_HIT:
-    case EF_ANGEL3:
-    case EF_UNDEADBODY:
-    case EF_UNDEADBODY_DEL:
-    case EF_FIREPILLARON2:
-    case EF_JUMPBODY1:
-    case EF_EARTHSHAKER_BODY:
-      special = true;
-      break;
-    }
-
-    if (!special) {
-      allowed = false;
-    }
-  }
-
-  if (allowed && (id == EF_LEVEL150 || id == EF_LEVEL150_SUB) && this->Find(actor, EF_LEVEL99)) {
-    allowed = false;
-  }
+  const bool allowed = this->CanSpawn(actor, id);
 
   const bool instanced = allowed && instance > 0;
 
@@ -417,16 +406,39 @@ CEffect* EffectLists::Spawn(int actor, int id, vector3d position, std::uint32_t 
   return effect;
 }
 
+// OFFSET: 0x00B24950
+// FUNCTION: fn_51946
+CEffect* CEffectMgr::Create(int id) {
+  const auto allocator = this->allocators.find(id);
+  if (allocator == this->allocators.end()) {
+    return nullptr;
+  }
+
+  return allocator->second->Create();
+}
+
+// OFFSET: 0x00B24A10
+// FUNCTION: fn_51950
+void CEffectMgr::ResetIndexed() {
+  this->indexed.clear();
+}
+
+// OFFSET: 0x00B25370
+// FUNCTION: fn_51489
+void CEffectMgr::ClearIndexed() {
+  this->RetireActor(0);
+  this->indexed.clear();
+}
+
 // OFFSET: 0x00B254C0
 // FUNCTION: fn_18780
-void EffectLists::Clear() {
+void CEffectMgr::Clear() {
   for (auto entry = this->active.begin(); entry != this->active.end(); ++entry) {
     this->RetireActor(entry->first);
   }
 
   this->active.clear();
-  this->RetireActor(0);
-  this->indexed.clear();
+  this->ClearIndexed();
 
   for (auto effect = this->retired.begin(); effect != this->retired.end(); ++effect) {
     (*effect)->Close();
@@ -438,7 +450,7 @@ void EffectLists::Clear() {
 
 // OFFSET: 0x00B255B0
 // FUNCTION: fn_18781
-void EffectLists::Release() {
+void CEffectMgr::Release() {
   for (auto entry = this->allocators.begin(); entry != this->allocators.end(); ++entry) {
     delete entry->second;
   }
@@ -454,7 +466,7 @@ CAllocator::~CAllocator() {
 
 // OFFSET: 0x00B1D530
 // FUNCTION: fn_45453
-EffectLists::~EffectLists() {
+CEffectMgr::~CEffectMgr() {
   this->Release();
 }
 
@@ -468,7 +480,7 @@ void DestroyEffectMgr() {
 }
 
 struct ThunderingOrbName {
-  __declspec(noinline) EncryptedName<0x44, 0x2F8B0F37118D157FULL>& operator()() const;
+  EncryptedName<0x44, 0x2F8B0F37118D157FULL>& operator()() const;
 };
 
 // OFFSET: 0x00B1D9E0
@@ -479,7 +491,7 @@ EncryptedName<0x44, 0x2F8B0F37118D157FULL>& ThunderingOrbName::operator()() cons
 
 // OFFSET: 0x00B1ACA0
 // FUNCTION: fn_46540
-__forceinline EffectLists::EffectLists() {
+CEffectMgr::CEffectMgr() {
   this->initialized = false;
   if (this->RegisterAllocators()) {
     this->initialized = true;
@@ -493,7 +505,7 @@ bool CreateEffectMgr() {
     return false;
   }
 
-  g_effectMgr = new (std::nothrow) EffectLists;
+  g_effectMgr = new (std::nothrow) CEffectMgr;
   if (!g_effectMgr) {
     return false;
   }
@@ -509,7 +521,7 @@ bool CreateEffectMgr() {
 
 // OFFSET: 0x00B24DE0
 // FUNCTION: fn_18775
-void EffectLists::SpawnLevel99(CGameActor* actor, unsigned char flag, int extra) {
+void CEffectMgr::SpawnLevel99(CGameActor* actor, unsigned char flag, int extra) {
   if (!actor || extra != 0) {
     return;
   }
@@ -526,12 +538,9 @@ void EffectLists::SpawnLevel99(CGameActor* actor, unsigned char flag, int extra)
 
   if (aid) {
     effect = this->Find(aid, 0, EF_LEVEL99);
-    if (effect && effect->retained) {
-      goto applyLevel99;
-    }
   }
 
-  {
+  if (!effect || !effect->retained) {
     const auto allocator = this->allocators.find(EF_LEVEL99);
     if (allocator == this->allocators.end()) {
       return;
@@ -554,7 +563,6 @@ void EffectLists::SpawnLevel99(CGameActor* actor, unsigned char flag, int extra)
     this->Add(aid, effect);
   }
 
-applyLevel99:
   effect->SetParticleTexture("effect\\번개3.bmp");
   effect->SetColor(0x50, 0x50, 0xFF);
 }
@@ -1039,7 +1047,7 @@ CEffectAllocator<T>::CEffectAllocator() {}
 // FUNCTION: fn_18655
 template <>
 CEffect* CEffectAllocator<CThunderingOrb>::Create() {
-  return new (std::nothrow) CThunderingOrb(ThunderingOrbName{}().Text());
+  return new (std::nothrow) EffectType(ThunderingOrbName{}().Text());
 }
 
 // INLINED
@@ -1051,704 +1059,706 @@ EncryptedName<0x3B, 0x39FF7FB50DEB998FULL>& WindBombName() {
 // FUNCTION: fn_18660
 template <>
 CEffect* CEffectAllocator<CWindBomb>::Create() {
-  return new (std::nothrow) CWindBomb(WindBombName().Text());
+  return new (std::nothrow) EffectType(WindBombName().Text());
 }
 
 // OFFSET: 0x00B1F010
 // FUNCTION: fn_18604
 template <>
 CEffect* CEffectAllocator<CGravityControlEffect>::Create() {
-  return new (std::nothrow) CGravityControlEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F740
 // FUNCTION: fn_18618
 template <>
 CEffect* CEffectAllocator<CMeteorEffect>::Create() {
-  return new (std::nothrow) CMeteorEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20110
 // FUNCTION: fn_18637
 template <>
 CEffect* CEffectAllocator<CShadowExceedNew>::Create() {
-  return new (std::nothrow) CShadowExceedNew();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20400
 // FUNCTION: fn_18642
 template <>
 CEffect* CEffectAllocator<CSprArrowEffect>::Create() {
-  return new (std::nothrow) CSprArrowEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E1D0
 // FUNCTION: fn_18576
 template <>
 CEffect* CEffectAllocator<CChopChopClawMarks>::Create() {
-  return new (std::nothrow) CChopChopClawMarks();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DBD0
 // FUNCTION: fn_18564
 template <>
 CEffect* CEffectAllocator<CAnimatedEmitterEffect>::Create() {
-  return new (std::nothrow) CAnimatedEmitterEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DAD0
 // FUNCTION: fn_18562
 template <>
 CEffect* CEffectAllocator<CAMachineEffect>::Create() {
-  return new (std::nothrow) CAMachineEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DB50
 // FUNCTION: fn_18563
 template <>
 CEffect* CEffectAllocator<CAcidifiedThrow>::Create() {
-  return new (std::nothrow) CAcidifiedThrow();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DC50
 // FUNCTION: fn_18565
 template <>
 CEffect* CEffectAllocator<CAstralStrikeEffect>::Create() {
-  return new (std::nothrow) CAstralStrikeEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DCD0
 // FUNCTION: fn_18566
 template <>
 CEffect* CEffectAllocator<CAxeBoomerang>::Create() {
-  return new (std::nothrow) CAxeBoomerang();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DD50
 // FUNCTION: fn_18567
 template <>
 CEffect* CEffectAllocator<CBindTrapEffect>::Create() {
-  return new (std::nothrow) CBindTrapEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DDD0
 // FUNCTION: fn_18568
 template <>
 CEffect* CEffectAllocator<CBlastForge>::Create() {
-  return new (std::nothrow) CBlastForge();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DE50
 // FUNCTION: fn_18569
 template <>
 CEffect* CEffectAllocator<CCaneOfEvilEyeEffect>::Create() {
-  return new (std::nothrow) CCaneOfEvilEyeEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DED0
 // FUNCTION: fn_18570
 template <>
 CEffect* CEffectAllocator<CCartCannon>::Create() {
-  return new (std::nothrow) CCartCannon();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DF50
 // FUNCTION: fn_18571
 template <>
 CEffect* CEffectAllocator<CCellRangeEffect>::Create() {
-  return new (std::nothrow) CCellRangeEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1DFD0
 // FUNCTION: fn_18572
 template <>
 CEffect* CEffectAllocator<CChangeSizeEffect>::Create() {
-  return new (std::nothrow) CChangeSizeEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E050
 // FUNCTION: fn_18573
 template <>
 CEffect* CEffectAllocator<CChargingPierceEffect>::Create() {
-  return new (std::nothrow) CChargingPierceEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E0D0
 // FUNCTION: fn_18574
 template <>
 CEffect* CEffectAllocator<CChargingPierceNewEffect>::Create() {
-  return new (std::nothrow) CChargingPierceNewEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E150
 // FUNCTION: fn_18575
 template <>
 CEffect* CEffectAllocator<CCherryBlossomEffect>::Create() {
-  return new (std::nothrow) CCherryBlossomEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E290
 // FUNCTION: fn_18577
 template <>
 CEffect* CEffectAllocator<CClimaxEffect>::Create() {
-  return new (std::nothrow) CClimaxEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E310
 // FUNCTION: fn_18578
 template <>
 CEffect* CEffectAllocator<CCloud>::Create() {
-  return new (std::nothrow) CCloud();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E390
 // FUNCTION: fn_18579
 template <>
 CEffect* CEffectAllocator<CCloudKillEffect>::Create() {
-  return new (std::nothrow) CCloudKillEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E410
 // FUNCTION: fn_18580
 template <>
 CEffect* CEffectAllocator<CCommonFloorEffect>::Create() {
-  return new (std::nothrow) CCommonFloorEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E490
 // FUNCTION: fn_18581
 template <>
 CEffect* CEffectAllocator<CCompetentia>::Create() {
-  return new (std::nothrow) CCompetentia();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E510
 // FUNCTION: fn_18582
 template <>
 CEffect* CEffectAllocator<CCresciveBolt>::Create() {
-  return new (std::nothrow) CCresciveBolt();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E590
 // FUNCTION: fn_18583
 template <>
 CEffect* CEffectAllocator<CCrimsonArrowEffect>::Create() {
-  return new (std::nothrow) CCrimsonArrowEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E610
 // FUNCTION: fn_18584
 template <>
 CEffect* CEffectAllocator<CCurseOfCubeEffect>::Create() {
-  return new (std::nothrow) CCurseOfCubeEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E690
 // FUNCTION: fn_18585
 template <>
 CEffect* CEffectAllocator<CCylinderEffect>::Create() {
-  return new (std::nothrow) CCylinderEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E710
 // FUNCTION: fn_18586
 template <>
 CEffect* CEffectAllocator<CDancingKnifeEffect>::Create() {
-  return new (std::nothrow) CDancingKnifeEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E790
 // FUNCTION: fn_18587
 template <>
 CEffect* CEffectAllocator<CEZ2STREffect>::Create() {
-  return new (std::nothrow) CEZ2STREffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E810
 // FUNCTION: fn_18588
 template <>
 CEffect* CEffectAllocator<CEZ2STREffectEx>::Create() {
-  return new (std::nothrow) CEZ2STREffectEx();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E890
 // FUNCTION: fn_18589
 template <>
 CEffect* CEffectAllocator<CEmitterEffect>::Create() {
-  return new (std::nothrow) CEmitterEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E910
 // FUNCTION: fn_18590
 template <>
 CEffect* CEffectAllocator<CEnergyOrbEffect>::Create() {
-  return new (std::nothrow) CEnergyOrbEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1E990
 // FUNCTION: fn_18591
 template <>
 CEffect* CEffectAllocator<CEternalSlashAttackEffect>::Create() {
-  return new (std::nothrow) CEternalSlashAttackEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1EA10
 // FUNCTION: fn_18592
 template <>
 CEffect* CEffectAllocator<CEternalSlashCountEffect>::Create() {
-  return new (std::nothrow) CEternalSlashCountEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1EA90
 // FUNCTION: fn_18593
 template <>
 CEffect* CEffectAllocator<CEvilLandEffect>::Create() {
-  return new (std::nothrow) CEvilLandEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1EB10
 // FUNCTION: fn_18594
 template <>
 CEffect* CEffectAllocator<CEvilsPawEffect>::Create() {
-  return new (std::nothrow) CEvilsPawEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1EB90
 // FUNCTION: fn_18595
 template <>
 CEffect* CEffectAllocator<CFallenAngelEffect>::Create() {
-  return new (std::nothrow) CFallenAngelEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1EC10
 // FUNCTION: fn_18596
 template <>
 CEffect* CEffectAllocator<CFloralFlareRoad>::Create() {
-  return new (std::nothrow) CFloralFlareRoad();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1EC90
 // FUNCTION: fn_18597
 template <>
 CEffect* CEffectAllocator<CFootprintEffect>::Create() {
-  return new (std::nothrow) CFootprintEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1ED10
 // FUNCTION: fn_18598
 template <>
 CEffect* CEffectAllocator<CFootprintStrEffect>::Create() {
-  return new (std::nothrow) CFootprintStrEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1ED90
 // FUNCTION: fn_18599
 template <>
 CEffect* CEffectAllocator<CFriggSongEffect>::Create() {
-  return new (std::nothrow) CFriggSongEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1EE10
 // FUNCTION: fn_18600
 template <>
 CEffect* CEffectAllocator<CFromTheAbyssEffect>::Create() {
-  return new (std::nothrow) CFromTheAbyssEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1EE90
 // FUNCTION: fn_18601
 template <>
 CEffect* CEffectAllocator<CFullScreenEffect>::Create() {
-  return new (std::nothrow) CFullScreenEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1EF10
 // FUNCTION: fn_18602
 template <>
 CEffect* CEffectAllocator<CFuumaShouakuEffect>::Create() {
-  return new (std::nothrow) CFuumaShouakuEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1EF90
 // FUNCTION: fn_18603
 template <>
 CEffect* CEffectAllocator<CGaleStorm>::Create() {
-  return new (std::nothrow) CGaleStorm();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F0C0
 // FUNCTION: fn_18605
 template <>
 CEffect* CEffectAllocator<CHawkVumerangEffect>::Create() {
-  return new (std::nothrow) CHawkVumerangEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F140
 // FUNCTION: fn_18606
 template <>
 CEffect* CEffectAllocator<CHealEffect>::Create() {
-  return new (std::nothrow) CHealEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F1C0
 // FUNCTION: fn_18607
 template <>
 CEffect* CEffectAllocator<CItemDropEffect>::Create() {
-  return new (std::nothrow) CItemDropEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F240
 // FUNCTION: fn_18608
 template <>
 CEffect* CEffectAllocator<CJupitelThunderHit>::Create() {
-  return new (std::nothrow) CJupitelThunderHit();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F2C0
 // FUNCTION: fn_18609
 template <>
 CEffect* CEffectAllocator<CJupitelThunderStormEffect>::Create() {
-  return new (std::nothrow) CJupitelThunderStormEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F340
 // FUNCTION: fn_18610
 template <>
 CEffect* CEffectAllocator<CLevel150Effect>::Create() {
-  return new (std::nothrow) CLevel150Effect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F3C0
 // FUNCTION: fn_18611
 template <>
 CEffect* CEffectAllocator<CLevel150SubEffect>::Create() {
-  return new (std::nothrow) CLevel150SubEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F440
 // FUNCTION: fn_18612
 template <>
 CEffect* CEffectAllocator<CLevel99Effect>::Create() {
-  return new (std::nothrow) CLevel99Effect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F4C0
 // FUNCTION: fn_18613
 template <>
 CEffect* CEffectAllocator<CLevel99Orb1Effect>::Create() {
-  return new (std::nothrow) CLevel99Orb1Effect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F540
 // FUNCTION: fn_18614
 template <>
 CEffect* CEffectAllocator<CLevel99Orb2Effect>::Create() {
-  return new (std::nothrow) CLevel99Orb2Effect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F5C0
 // FUNCTION: fn_18615
 template <>
 CEffect* CEffectAllocator<CLightSphereEffect>::Create() {
-  return new (std::nothrow) CLightSphereEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F640
 // FUNCTION: fn_18616
 template <>
 CEffect* CEffectAllocator<CMagicFloorEffect>::Create() {
-  return new (std::nothrow) CMagicFloorEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F6C0
 // FUNCTION: fn_18617
 template <>
 CEffect* CEffectAllocator<CMapChainEffect>::Create() {
-  return new (std::nothrow) CMapChainEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F810
 // FUNCTION: fn_18619
 template <>
 CEffect* CEffectAllocator<CNewCloudKillEffect>::Create() {
-  return new (std::nothrow) CNewCloudKillEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F890
 // FUNCTION: fn_18620
 template <>
 CEffect* CEffectAllocator<CNyanggrassEffect>::Create() {
-  return new (std::nothrow) CNyanggrassEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F910
 // FUNCTION: fn_18621
 template <>
 CEffect* CEffectAllocator<CPetitioEffect>::Create() {
-  return new (std::nothrow) CPetitioEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1F990
 // FUNCTION: fn_18622
 template <>
 CEffect* CEffectAllocator<CPneumaticusProcellaEffect>::Create() {
-  return new (std::nothrow) CPneumaticusProcellaEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FA10
 // FUNCTION: fn_18623
 template <>
 CEffect* CEffectAllocator<CPowderingEffect>::Create() {
-  return new (std::nothrow) CPowderingEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FA90
 // FUNCTION: fn_18624
 template <>
 CEffect* CEffectAllocator<CRandomHitEffect>::Create() {
-  return new (std::nothrow) CRandomHitEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FB10
 // FUNCTION: fn_18625
 template <>
 CEffect* CEffectAllocator<CRandomOptEffect>::Create() {
-  return new (std::nothrow) CRandomOptEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FB90
 // FUNCTION: fn_18626
 template <>
 CEffect* CEffectAllocator<CRectUpEffect>::Create() {
-  return new (std::nothrow) CRectUpEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FC10
 // FUNCTION: fn_18627
 template <>
 CEffect* CEffectAllocator<CRichsCoinEffect>::Create() {
-  return new (std::nothrow) CRichsCoinEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FC90
 // FUNCTION: fn_18628
 template <>
 CEffect* CEffectAllocator<CRootTwistEffect>::Create() {
-  return new (std::nothrow) CRootTwistEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FD10
 // FUNCTION: fn_18629
 template <>
 CEffect* CEffectAllocator<CRotateItemEffect>::Create() {
-  return new (std::nothrow) CRotateItemEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FD90
 // FUNCTION: fn_18630
 template <>
 CEffect* CEffectAllocator<CRotateLineEffect>::Create() {
-  return new (std::nothrow) CRotateLineEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FE10
 // FUNCTION: fn_18631
 template <>
 CEffect* CEffectAllocator<CSavageImpactEffect>::Create() {
-  return new (std::nothrow) CSavageImpactEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FE90
 // FUNCTION: fn_18632
 template <>
 CEffect* CEffectAllocator<CScatterEffect>::Create() {
-  return new (std::nothrow) CScatterEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FF10
 // FUNCTION: fn_18633
 template <>
 CEffect* CEffectAllocator<CServantWeaponEffect>::Create() {
-  return new (std::nothrow) CServantWeaponEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B1FF90
 // FUNCTION: fn_18634
 template <>
 CEffect* CEffectAllocator<CServantWeaponNewEffect>::Create() {
-  return new (std::nothrow) CServantWeaponNewEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20010
 // FUNCTION: fn_18635
 template <>
 CEffect* CEffectAllocator<CSevereRainStorm>::Create() {
-  return new (std::nothrow) CSevereRainStorm();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20090
 // FUNCTION: fn_18636
 template <>
 CEffect* CEffectAllocator<CShadowExceed>::Create() {
-  return new (std::nothrow) CShadowExceed();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20200
 // FUNCTION: fn_18638
 template <>
 CEffect* CEffectAllocator<CShowEffect>::Create() {
-  return new (std::nothrow) CShowEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20280
 // FUNCTION: fn_18639
 template <>
 CEffect* CEffectAllocator<CSmokeEffect>::Create() {
-  return new (std::nothrow) CSmokeEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20300
 // FUNCTION: fn_18640
 template <>
 CEffect* CEffectAllocator<CSoulCollectEffect>::Create() {
-  return new (std::nothrow) CSoulCollectEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20380
 // FUNCTION: fn_18641
 template <>
 CEffect* CEffectAllocator<CSoulUnityEffect>::Create() {
-  return new (std::nothrow) CSoulUnityEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20520
 // FUNCTION: fn_18643
 template <>
 CEffect* CEffectAllocator<CSpriteEffect>::Create() {
-  return new (std::nothrow) CSpriteEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B205A0
 // FUNCTION: fn_18644
 template <>
 CEffect* CEffectAllocator<CSpriteMableEffect>::Create() {
-  return new (std::nothrow) CSpriteMableEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20620
 // FUNCTION: fn_18645
 template <>
 CEffect* CEffectAllocator<CSquareRangeEffect>::Create() {
-  return new (std::nothrow) CSquareRangeEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B206A0
 // FUNCTION: fn_18646
 template <>
 CEffect* CEffectAllocator<CStarEmperorEffect>::Create() {
-  return new (std::nothrow) CStarEmperorEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20720
 // FUNCTION: fn_18647
 template <>
 CEffect* CEffectAllocator<CStemSpearEffect>::Create() {
-  return new (std::nothrow) CStemSpearEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B207A0
 // FUNCTION: fn_18648
 template <>
 CEffect* CEffectAllocator<CStormCannonEffect>::Create() {
-  return new (std::nothrow) CStormCannonEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20820
 // FUNCTION: fn_18649
 template <>
 CEffect* CEffectAllocator<CStormKickEffect>::Create() {
-  return new (std::nothrow) CStormKickEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B208A0
 // FUNCTION: fn_18650
 template <>
 CEffect* CEffectAllocator<CSunStanceEffect>::Create() {
-  return new (std::nothrow) CSunStanceEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20920
 // FUNCTION: fn_18651
 template <>
 CEffect* CEffectAllocator<CSvgSpiritEffect>::Create() {
-  return new (std::nothrow) CSvgSpiritEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B209A0
 // FUNCTION: fn_18652
 template <>
 CEffect* CEffectAllocator<CTalismanMarkEffect>::Create() {
-  return new (std::nothrow) CTalismanMarkEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20A20
 // FUNCTION: fn_18653
 template <>
 CEffect* CEffectAllocator<CTetraBallEffect>::Create() {
-  return new (std::nothrow) CTetraBallEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20AA0
 // FUNCTION: fn_18654
 template <>
 CEffect* CEffectAllocator<CThrowItemEffect>::Create() {
-  return new (std::nothrow) CThrowItemEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20C70
 // FUNCTION: fn_18656
 template <>
 CEffect* CEffectAllocator<CTriangleShotArrow>::Create() {
-  return new (std::nothrow) CTriangleShotArrow();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20CF0
 // FUNCTION: fn_18657
 template <>
 CEffect* CEffectAllocator<CTunaPartyEffect>::Create() {
-  return new (std::nothrow) CTunaPartyEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20D70
 // FUNCTION: fn_18658
 template <>
 CEffect* CEffectAllocator<CViolentQuakeEffect>::Create() {
-  return new (std::nothrow) CViolentQuakeEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B20DF0
 // FUNCTION: fn_18659
 template <>
 CEffect* CEffectAllocator<CWarningPlaneEffect>::Create() {
-  return new (std::nothrow) CWarningPlaneEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B21070
 // FUNCTION: fn_18661
 template <>
 CEffect* CEffectAllocator<CWindEffect>::Create() {
-  return new (std::nothrow) CWindEffect();
+  return new (std::nothrow) EffectType();
 }
 
 // OFFSET: 0x00B210F0
 // FUNCTION: fn_18662
 template <>
 CEffect* CEffectAllocator<EffectResourceSwitcher>::Create() {
-  return new (std::nothrow) EffectResourceSwitcher();
+  return new (std::nothrow) EffectType();
 }
 
 }
 
+// OFFSET: 0x00B1D630
+// FUNCTION: fn_51484
 CGravityControlEffect::~CGravityControlEffect() {
 }
 
@@ -1760,23 +1770,20 @@ bool CGravityControlEffect::IsAlive() {
 
 // OFFSET: 0x00B1D680
 // FUNCTION: fn_46483
-__declspec(noinline) CMeteorEffect::~CMeteorEffect() {
+CMeteorEffect::~CMeteorEffect() {
 }
 
 // OFFSET: 0x00B1D6E0
 // FUNCTION: fn_18558
-__declspec(noinline) CShadowExceedNew::~CShadowExceedNew() {
+CShadowExceedNew::~CShadowExceedNew() {
 }
 
 CSprArrowEffect::~CSprArrowEffect() {
 }
 
-CChopChopClawMarks::~CChopChopClawMarks() {
-}
-
 // OFFSET: 0x00B25890
 // FUNCTION: fn_18786
-bool EffectLists::RegisterAllocators() {
+bool CEffectMgr::RegisterAllocators() {
   if (!this->RegisterAllocator(EF_LEVEL99, new (std::nothrow) CEffectAllocator<CLevel99Effect>)) {
     return false;
   }
@@ -5562,13 +5569,13 @@ bool EffectLists::RegisterAllocators() {
 
 // OFFSET: 0x00B3A430
 // FUNCTION: fn_18787
-bool EffectLists::RegisterAllocator(int id, CAllocator* allocator) {
+bool CEffectMgr::RegisterAllocator(int id, CAllocator* allocator) {
   return this->allocators.insert({id, allocator}).second;
 }
 
 // OFFSET: 0x00B3AF30
 // FUNCTION: fn_18793
-void EffectLists::Update() {
+void CEffectMgr::Update() {
   std::for_each(this->active.begin(), this->active.end(), [](std::pair<const int, std::list<CEffect*>>& entry) {
     const int actor = entry.first;
     std::list<CEffect*>& effects = entry.second;
@@ -5594,13 +5601,6 @@ bool HasEffectScript(std::string path, std::string name) {
   return exists ? true : false;
 }
 
-// OFFSET: 0x00B3B0A0
-// FUNCTION: fn_18795
-void ReadEffectScriptV1(std::string name) {
-  g_session.m_hotkeyScript->Call("ReadEmitterInfoz_ver_1_0", "s", EmitterInfoKey(name).c_str());
-  g_session.m_hotkeyScript->Call("ReadEffectInfoz", "s", EffectFunctionName(name).c_str());
-}
-
 // OFFSET: 0x00B3B240
 // FUNCTION: fn_18796
 void ReadEffectScriptV2(std::string name) {
@@ -5614,7 +5614,7 @@ void ReadEffectScriptV2(std::string name) {
 
 // OFFSET: 0x00B3AC30
 // FUNCTION: fn_18792
-void EffectLists::LoadMapEffectScript(bool reload) {
+void CEffectMgr::LoadMapEffectScript(bool reload) {
   if (this->indexed.empty()) {
 #if defined(RODECOMP_PORT)
     if (!CaravanEffectToolAllMaps()) {
@@ -5644,4 +5644,34 @@ void EffectLists::LoadMapEffectScript(bool reload) {
     ReadEffectScriptV2(name);
     break;
   }
+}
+
+// OFFSET: 0x00B3C350
+// FUNCTION: fn_18807
+CRenderObject* FindRenderObject(std::uint32_t aid) {
+  CWorld* scene = g_modeMgr.GetGameMode()->scene;
+
+  if (g_session.m_aid == aid) {
+    return static_cast<CRenderObject*>(scene->player);
+  }
+
+  CRenderObject* actor = scene->GetGameActorByAID(aid);
+
+  if (!actor) {
+    actor = scene->GetSkillByAID(aid);
+  }
+
+  return actor;
+}
+
+// OFFSET: 0x00700A10
+// FUNCTION: fn_06988
+EZ2STREffectInfo* CEZ2STREffectMgr::FindById(int id) {
+  auto it = this->effects.cbegin();
+  const auto end = this->effects.cend();
+  while (it != end && id != it->second.id + 10000) {
+    ++it;
+  }
+
+  return it != end ? const_cast<EZ2STREffectInfo*>(&it->second) : nullptr;
 }

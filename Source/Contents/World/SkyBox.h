@@ -4,11 +4,8 @@
 #include "Render/Primitives/RenderPrimitive.h"
 #include "Utility/Math/Vector3d.h"
 
-#include <cstddef>
-#include <cstdint>
-
 class C3dActor;
-class CRes;
+class C3dModelRes;
 struct matrix;
 
 struct FlareElement {
@@ -38,7 +35,7 @@ struct FlareElement {
 
 class CLensFlare {
 public:
-  __declspec(noinline) CLensFlare();
+  CLensFlare();
 
   void Init();
   FlareElement MakeElement(int type, float distance, float size, float red, float green, float blue) const;
@@ -67,6 +64,7 @@ struct SkyCubeVertex : RenderVertex {
 class CSkyCube {
 public:
   CSkyCube();
+  bool IsVertexVisible(float horizontal, float vertical, vector3d position, const matrix& camera, SkyCubeVertex vertex);
   void Render(const matrix& camera, const vector3d& position, float rotation, float height, vector3d eye, vector3d target);
 
   /* 0000 */ SkyCubeVertex m_vertices[10];
@@ -87,7 +85,7 @@ public:
   ~CSkyBox();
   void Render(const matrix& camera, const vector3d& position, float rotation, float height, vector3d eye, vector3d target);
 
-  /* 0000 */ CRes* m_model;
+  /* 0000 */ C3dModelRes* m_model;
   /* 0004 */ C3dActor* m_actor;
   /* 0008 */ int m_loopRotationX;
   /* 000C */ CLensFlare m_flare;

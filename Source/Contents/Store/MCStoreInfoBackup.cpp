@@ -1,16 +1,12 @@
 #include "UI/Window/UIEnums.h"
 #include "Contents/Async/AsyncWorkMgr.h"
-#include "Contents/Store/MCStoreInfoBackup.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Client/Session/Session.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "Utility/Async/AsyncDiagnostic.h"
 #include "Linkage/Source/Contents/Emblems/EmblemDataDownloadAsyncWork.cpp.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <algorithm>
 #include <json/reader.h>
-#include <json/value.h>
 #include <json/writer.h>
 
 namespace {
@@ -39,12 +35,11 @@ void CMCStoreInfoBackup::Clear() {
 // OFFSET: 0x00606BB0
 // FUNCTION: fn_04234
 int CMCStoreInfoBackup::Restore(unsigned char wholeItem, int maximum) {
-  CSession& lists = g_session;
   int examined = 0;
   auto saved = this->items.begin();
 
   for (; saved != this->items.end() && maximum > examined; ++examined) {
-    std::pair<bool, ITEM_INFO> found = lists.FindMerchantMyShopItem(*saved, wholeItem);
+    std::pair<bool, ITEM_INFO> found = g_session.FindMerchantMyShopItem(*saved, wholeItem);
 
     if (!found.first) {
       saved = this->items.erase(saved);
@@ -56,8 +51,8 @@ int CMCStoreInfoBackup::Restore(unsigned char wholeItem, int maximum) {
     }
 
     if (found.second.itemIndex != 0) {
-      lists.AddMerchantPurchaseSavedItem(found.second, wholeItem, 0);
-      lists.RemoveMerchantMyShopItem(found.second, wholeItem, 0);
+      g_session.AddMerchantPurchaseSavedItem(found.second, wholeItem, 0);
+      g_session.RemoveMerchantMyShopItem(found.second, wholeItem, 0);
     }
 
     ++saved;
@@ -157,14 +152,14 @@ void CMCStoreInfoBackup::CompleteSave(AsyncDiagnostic diagnostic, std::string re
 // OFFSET: 0x00606DE0
 // FUNCTION: fn_04235
 void CMCStoreInfoBackup::Load(
-  std::uint32_t accountId, std::uint32_t characterId, std::string accountName, int type
+  std::uint32_t accountId, std::uint32_t characterId, std::string worldName, int type
 ) {
   if (accountId == 0 || characterId == 0) {
     return;
   }
 
   CAsyncWorkMgr* mgr = g_asyncWorkMgr;
-  mgr->LoadStore(accountId, characterId, accountName, this->LoadUrl(),
+  mgr->LoadStore(accountId, characterId, worldName, this->LoadUrl(),
                             std::string(g_session.m_webAuthToken, 16), type);
 }
 
@@ -176,14 +171,18 @@ void CMCStoreInfoBackup::Save(int type) {
   Json::Value data;
   this->ExportData(data);
 
-  if (data.isNull() != true) {
-    root["data"] = data;
-    Json::StyledWriter writer;
-    const std::string response = writer.write(root);
-    CAsyncWorkMgr* mgr = g_asyncWorkMgr;
-    mgr->SaveStore(g_session.m_aid, g_session.m_gid, std::string(g_session.m_accountName.c_str()), this->SaveUrl(),
-                              std::string(g_session.m_webAuthToken, 16), response, this->type);
-
-    ++this->pendingSaves;
+  if (data.isNull() == true) {
+    return;
   }
+
+  root["data"] = data;
+  Json::StyledWriter writer;
+  const std::string response = writer.write(root);
+  CAsyncWorkMgr* mgr = g_asyncWorkMgr;
+  mgr->SaveStore(
+    g_session.m_aid, g_session.m_gid, std::string(g_session.m_worldName.c_str()), this->SaveUrl(),
+    std::string(g_session.m_webAuthToken, 16), response, this->type
+  );
+
+  ++this->pendingSaves;
 }

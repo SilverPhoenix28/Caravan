@@ -1,34 +1,16 @@
 #include "Contents/Rodex/RodexMailStore.h"
 
-#include <new>
-
 // GLOBAL: gl_24911
-RodexMailStore* g_rodexMailStore;
-
-struct RodexMailDtorShape {
-  /* 0000 */ unsigned char isRead;
-  /* 0001 */ unsigned char type;
-  /* 0004 */ std::string sender;
-  /* 001C */ int sentAt;
-  /* 0020 */ int expiresAt;
-  /* 0024 */ std::string title;
-  /* 003C */ std::string body;
-
-  ~RodexMailDtorShape();
-};
-
-// OFFSET: 0x007FE430
-// FUNCTION: fn_46597
-RodexMailDtorShape::~RodexMailDtorShape() {}
+CRodexSystemMgr* g_rodexMailStore;
 
 // OFFSET: 0x007FE5E0
 // FUNCTION: fn_09985
-bool RodexMailStore::Create() {
+bool CRodexSystemMgr::Create() {
   if (g_rodexMailStore != nullptr) {
     return false;
   }
 
-  g_rodexMailStore = new (std::nothrow) RodexMailStore();
+  g_rodexMailStore = new (std::nothrow) CRodexSystemMgr();
   if (g_rodexMailStore == nullptr) {
     return false;
   }
@@ -44,7 +26,7 @@ bool RodexMailStore::Create() {
 
 // OFFSET: 0x007FE7B0
 // FUNCTION: fn_09986
-void RodexMailStore::Destroy() {
+void CRodexSystemMgr::Destroy() {
   if (g_rodexMailStore != nullptr) {
     delete g_rodexMailStore;
     g_rodexMailStore = nullptr;
@@ -53,10 +35,10 @@ void RodexMailStore::Destroy() {
 
 // OFFSET: 0x007FE7D0
 // FUNCTION: fn_09987
-void RodexMailStore::Clear() {
-  this->m_mails0.clear();
-  this->m_mails1.clear();
-  this->m_mails2.clear();
+void CRodexSystemMgr::Clear() {
+  this->m_normalMails.clear();
+  this->m_accountMails.clear();
+  this->m_returnedMails.clear();
   this->currentMailIdLow = 0;
   this->currentMailIdHigh = 0;
   this->inboxType = MAIL_INBOX_NORMAL;
@@ -65,26 +47,26 @@ void RodexMailStore::Clear() {
 
 // OFFSET: 0x007FE850
 // FUNCTION: fn_09988
-void RodexMailStore::PurgeFlagged() {
-  for (auto mail = this->m_mails0.begin(); mail != this->m_mails0.end();) {
+void CRodexSystemMgr::PurgeFlagged() {
+  for (auto mail = this->m_normalMails.begin(); mail != this->m_normalMails.end();) {
     if (mail->second.isReturned == 1) {
-      mail = this->m_mails0.erase(mail);
+      mail = this->m_normalMails.erase(mail);
     } else {
       ++mail;
     }
   }
 
-  for (auto mail = this->m_mails1.begin(); mail != this->m_mails1.end();) {
+  for (auto mail = this->m_accountMails.begin(); mail != this->m_accountMails.end();) {
     if (mail->second.isReturned == 1) {
-      mail = this->m_mails1.erase(mail);
+      mail = this->m_accountMails.erase(mail);
     } else {
       ++mail;
     }
   }
 
-  for (auto mail = this->m_mails2.begin(); mail != this->m_mails2.end();) {
+  for (auto mail = this->m_returnedMails.begin(); mail != this->m_returnedMails.end();) {
     if (mail->second.isReturned == 1) {
-      mail = this->m_mails2.erase(mail);
+      mail = this->m_returnedMails.erase(mail);
     } else {
       ++mail;
     }

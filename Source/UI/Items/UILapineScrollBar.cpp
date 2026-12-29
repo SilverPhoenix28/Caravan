@@ -1,34 +1,29 @@
-#include "Render/Text/FontCache.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Mode/ModeMessage.h"
-#include "Render/Text/TextContext.h"
-#include "UI/Items/UIIngredientInfoWnd.h"
 #include "UI/Items/UILapineScrollBar.h"
 #include "UI/Lists/ScrollBarState.h"
 
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeDragState.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Items/ItemDescription.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Shop/ItemDrawing.h"
+#include "UI/Buttons/ButtonState.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cstdlib>
-#include <cstring>
-#include <windows.h>
-#include <timeapi.h>
+
+// OFFSET: 0x005FF7D0
+// FUNCTION: fn_51953
+void UILapineBox_IngredientListWnd::Create(int width, int height) {
+  this->UIWindow::Resize(width, height);
+  this->OnCreate(width, height);
+}
 
 // OFFSET: 0x005FF800
 // FUNCTION: fn_04148
@@ -36,8 +31,8 @@ void UILapineScrollBarNoop() {}
 
 // OFFSET: 0x005FF810
 // FUNCTION: fn_04149
-void UIIngredientInfoWnd::DragAndDrop(int argument1, int argument2, std::intptr_t argument3) {
-  this->parent->DragAndDrop(argument1, argument2, argument3);
+void UIIngredientInfoWnd::DragAndDrop(int x, int y, std::intptr_t dragState) {
+  this->parent->DragAndDrop(x, y, dragState);
 }
 
 // OFFSET: 0x005FF910
@@ -134,8 +129,7 @@ void UILapineBox_IngredientListWnd::Paint() {
 // FUNCTION: fn_45447
 UILapineBox_IngredientListWnd::UILapineBox_IngredientListWnd(int width, int height)
     : UIScrollWnd(width, height, 0), minRefine(0), maxRefine(20) {
-  this->UIWindow::Resize(width, height);
-  static_cast<UIWindow*>(this)->OnCreate(width, height);
+  this->Create(width, height);
 }
 
 // OFFSET: 0x005FF820
@@ -143,7 +137,7 @@ UILapineBox_IngredientListWnd::UILapineBox_IngredientListWnd(int width, int heig
 void UILapineBoxWnd::DragAndDrop(int, int, std::intptr_t value) {
   CGameMode* mode = g_modeMgr.GetGameMode();
   const ModeDragState* drag = reinterpret_cast<const ModeDragState*>(value);
-  if (this->items.size() >= static_cast<unsigned>(this->maxItems) || drag->source != DRAG_LAPINE_INGREDIENT) {
+  if (this->items.size() >= static_cast<unsigned>(this->needItemCount) || drag->source != DRAG_LAPINE_INGREDIENT) {
     mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
     return;
   }
@@ -159,10 +153,8 @@ void UILapineBoxWnd::DragAndDrop(int, int, std::intptr_t value) {
 void UILapineBox_IngredientListWnd::DragAndDrop(int, int, std::intptr_t value) {
   CGameMode* mode = g_modeMgr.GetGameMode();
   const ModeDragState* drag = reinterpret_cast<const ModeDragState*>(value);
-  if (drag->source == DRAG_LAPINE_BOX) {
-    if (this->AddIngredient(drag->id) == 1) {
-      this->parent->SendMsg(this, UM_DECITEM, drag->id, 0, 0, 0);
-    }
+  if (drag->source == DRAG_LAPINE_BOX && this->AddIngredient(drag->id) == 1) {
+    this->parent->SendMsg(this, UM_DECITEM, drag->id, 0, 0, 0);
   }
   mode->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
 }
@@ -178,30 +170,30 @@ void UILapineBoxWnd::OnCreate(int, int) {
   this->AddChild(this->ingredientList);
 
   this->cancelButton = new UIBitmapButton();
-  this->cancelButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_out.bmp", 0, 0);
-  this->cancelButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_over.bmp", 1, 0);
-  this->cancelButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_press.bmp", 2, 0);
-  this->cancelButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_dis.bmp", 3, 0);
+  this->cancelButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->cancelButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->cancelButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->cancelButton->SetBitmap("유저인터페이스\\lapine\\btn_cancel_dis.bmp", BUTTON_STATE_DISABLED, 0);
   this->cancelButton->SetSize(this->cancelButton->BitmapWidth(), this->cancelButton->BitmapHeight());
   this->cancelButton->Move(280, 226);
   this->cancelButton->SetId(ID_CLOSE);
   this->AddChild(this->cancelButton);
 
   this->makeButton = new UIBitmapButton();
-  this->makeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_out.bmp", 0, 0);
-  this->makeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_over.bmp", 1, 0);
-  this->makeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_press.bmp", 2, 0);
-  this->makeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_dis.bmp", 3, 0);
+  this->makeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->makeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->makeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->makeButton->SetBitmap("유저인터페이스\\lapine\\btn_make_dis.bmp", BUTTON_STATE_DISABLED, 0);
   this->makeButton->SetSize(this->makeButton->BitmapWidth(), this->makeButton->BitmapHeight());
   this->makeButton->Move(340, 226);
   this->makeButton->SetId(ID_LAPINE_COMBINE_ITEMS);
   this->AddChild(this->makeButton);
 
   this->moveButton = new UIBitmapButton();
-  this->moveButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_out.bmp", 0, 0);
-  this->moveButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_over.bmp", 1, 0);
-  this->moveButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_press.bmp", 2, 0);
-  this->moveButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_dis.bmp", 3, 0);
+  this->moveButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->moveButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->moveButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->moveButton->SetBitmap("유저인터페이스\\lapine\\btn_moveitem_dis.bmp", BUTTON_STATE_DISABLED, 0);
   this->moveButton->SetSize(this->moveButton->BitmapWidth(), this->moveButton->BitmapHeight());
   this->moveButton->Move(213, 110);
   this->moveButton->SetId(ID_LAPINE_ADD_INGREDIENT);
@@ -214,15 +206,13 @@ void UILapineBox_IngredientListWnd::OnCreate(int width, int height) {
   this->scrollBarWidth = 9;
   if (this->scrollBar != nullptr) {
     this->RemoveChild(this->scrollBar, 0);
-    if (this->scrollBar != nullptr) {
-      delete this->scrollBar;
-    }
+    delete this->scrollBar;
     this->scrollBar = nullptr;
   }
 
   UILapineScrollBar* bar = new UILapineScrollBar();
   this->scrollBar = bar;
-  bar->Configure(width - this->scrollBarWidth, 0, 1, height - this->scrollBarHeight);
+  bar->Configure(width - this->scrollBarWidth, 0, SCROLLBAR_VERTICAL, height - this->scrollBarHeight);
   this->AddChild(this->scrollBar);
 }
 
@@ -259,7 +249,7 @@ void UILapineBoxWnd::Paint() {
   this->DrawCenteredText(33, 63, this->description.c_str(), 160, 0, 11, 0x844A42, 0);
 
   this->DrawCenteredText(98, 76, FormatOwnedString("%d", static_cast<int>(this->items.size())).c_str(), 14, 0, 11, 0xFFFFFF, 0);
-  this->DrawCenteredText(115, 76, FormatOwnedString("%d", this->maxItems).c_str(), 14, 0, 11, 0xFFFFFF, 0);
+  this->DrawCenteredText(115, 76, FormatOwnedString("%d", this->needItemCount).c_str(), 14, 0, 11, 0xFFFFFF, 0);
 
   for (unsigned index = 0; index < this->items.size(); ++index) {
     int x;
@@ -303,7 +293,7 @@ bool UILapineBoxWnd::AddIngredient(std::uint32_t id, int quantity) {
       item.SetName(name);
     }
     this->items.push_back(item);
-    if (this->maxItems == static_cast<int>(this->items.size())) {
+    if (this->needItemCount == static_cast<int>(this->items.size())) {
       {
         auto* moveButton = this->moveButton;
         moveButton->SetDisabled(1);
@@ -325,11 +315,7 @@ unsigned char UILapineBox_IngredientListWnd::AddIngredient(std::uint32_t id) {
   }
 
   const int itemId = std::atoi(owned.itemId.c_str());
-  if (g_session.IsPetEgg(itemId) == 1 && owned.damaged == 1) {
-    return 0;
-  }
-
-  if (g_session.HasSwapEquipmentItem(owned.itemIndex) == 1) {
+  if ((g_session.IsPetEgg(itemId) == 1 && owned.damaged == 1) || g_session.HasSwapEquipmentItem(owned.itemIndex) == 1) {
     return 0;
   }
 
@@ -352,7 +338,6 @@ unsigned char UILapineBox_IngredientListWnd::AddIngredient(std::uint32_t id) {
     return 1;
   }
 
-  UILapineBoxWnd* owner = static_cast<UILapineBoxWnd*>(this->parent);
   UIIngredientInfoWnd* info = new UIIngredientInfoWnd();
   info->SetSize(136, 30);
   info->SetIngredientItem(id);
@@ -373,7 +358,6 @@ unsigned char UILapineBox_IngredientListWnd::AddIngredient(std::uint32_t id) {
   return 1;
 }
 
-
 // OFFSET: 0x005FF210
 // FUNCTION: fn_04141
 UILapineScrollBar::UILapineScrollBar() : UIScrollBar() {
@@ -382,11 +366,24 @@ UILapineScrollBar::UILapineScrollBar() : UIScrollBar() {
 
 // OFFSET: 0x005FF370
 // FUNCTION: fn_04143
-__declspec(noinline) UIIngredientInfoWnd::~UIIngredientInfoWnd() = default;
+UIIngredientInfoWnd::~UIIngredientInfoWnd() = default;
 
+struct LapineCombineClosePacket {
+  /* 0000 */ short id;
+};
+
+// OFFSET: 0x005FF400
+// FUNCTION: fn_48999
 UILapineBoxWnd::~UILapineBoxWnd() {
   this->items.clear();
-  short packetType = ID_CZ_RANDOM_COMBINE_ITEM_UI_CLOSE;
+
+  LapineCombineClosePacket packet;
+  packet.id = ID_CZ_RANDOM_COMBINE_ITEM_UI_CLOSE;
   CRagConnection& connection = GetRagConnection();
-  connection.Send(GetRagConnection().GetPacketSize(packetType), &packetType);
+  const int packetSize = GetRagConnection().GetPacketSize(packet.id);
+  connection.Send(packetSize, &packet);
 }
+
+// OFFSET: 0x005FF4E0
+// FUNCTION: fn_49000
+UILapineBox_IngredientListWnd::~UILapineBox_IngredientListWnd() = default;

@@ -3,11 +3,6 @@
 
 #include "UI/Window/FrameSkin.h"
 #include "UI/Lists/UIListBoxTemplate.h"
-#include "UI/Navigation/UINavigationV4Wnd.h"
-#include "UI/Window/UIControl.h"
-#include "UI/Navigation/UINavigationWnd.h"
-
-#include <string>
 
 namespace AdventureGuide {
 enum ItemEquipmentLocation : int {
@@ -32,7 +27,8 @@ class CUIQuest;
 
 class CUIAdventureGuide : public CUIFrameWnd {
 public:
-  __declspec(noinline) CUIAdventureGuide();
+  CUIAdventureGuide();
+  ~CUIAdventureGuide() override;
   void OnCreate(int width, int height) override;
   void OnInit() override;
   virtual void Initialize();
@@ -66,6 +62,7 @@ public:
 class CUICharacterInfo : public CUIControl {
 public:
   explicit CUICharacterInfo();
+  ~CUICharacterInfo() override;
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -79,6 +76,7 @@ public:
 class CUIIntro : public CUIPage {
 public:
   explicit CUIIntro();
+  ~CUIIntro() override;
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -95,11 +93,8 @@ public:
 
 class CUIItem : public CUIPage {
 public:
-  // OFFSET: 0x009D9080
-  // FUNCTION: fn_14275
-  __declspec(noinline) explicit CUIItem()
-      : CUIPage(), itemList(nullptr), findButton(nullptr), navigationButton(nullptr), navigationTarget(), location(-1) {
-  }
+  explicit CUIItem();
+  ~CUIItem() override;
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -109,6 +104,7 @@ public:
   void OnSelectItem(CUIItemInfo* item, const CItemData& data);
   void RequestNavigation();
   void SearchNavigation();
+  void ShowButtons(int visible);
 
   /* 0080 */ CUIListBoxEx<CUIItemInfo, CItemData>* itemList;
   /* 0084 */ CUIImageButton* findButton;
@@ -119,10 +115,8 @@ public:
 
 class CUIMonster : public CUIPage {
 public:
-  // OFFSET: 0x009D9220
-  // FUNCTION: fn_14277
-  __declspec(noinline) explicit CUIMonster() : CUIPage(), monsterList(nullptr), navigationButton(nullptr), navigationTarget() {
-  }
+  explicit CUIMonster();
+  ~CUIMonster() override;
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -132,6 +126,7 @@ public:
   void OnSelectMonster(CUIMonsterInfo* item, const CMonsterData& data);
   void BindMonster(CUIMonsterInfo* item, const CMonsterData& data);
   void SearchNavigation();
+  void ShowButtons(int visible);
 
   /* 0080 */ CUIListBoxEx<CUIMonsterInfo, CMonsterData>* monsterList;
   /* 0084 */ CUIImageButton* navigationButton;
@@ -140,20 +135,20 @@ public:
 
 class CUIQuest : public CUIPage {
 public:
-  // OFFSET: 0x009D9360
-  // FUNCTION: fn_14279
-  __declspec(noinline) explicit CUIQuest() : CUIPage(), questList(nullptr), findButton(nullptr), navigationButton(nullptr), navigationTarget() {
-  }
+  explicit CUIQuest();
+  ~CUIQuest() override;
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Paint() override;
   void LoadPage(int type, int id) override;
 
+  void BindQuestInfo(CUIQuestInfo* owner, const CQuestInfo& data);
   void OnSelectQuest(CUIQuestInfo* item, const CQuestInfo& data);
   void MarkQuest(int questId);
   void RequestNavigation();
   void SearchNavigation();
+  void ShowButtons(int visible);
 
   /* 0080 */ CUIListBoxEx<CUIQuestInfo, CQuestInfo>* questList;
   /* 0084 */ CUIImageButton* findButton;
@@ -162,15 +157,6 @@ public:
 };
 
 }
-
-template <>
-void CUIListBoxEx<AdventureGuide::CUIItemInfo, AdventureGuide::CItemData>::AddNewItem();
-template <>
-void CUIListBoxEx<AdventureGuide::CUIMonsterInfo, AdventureGuide::CMonsterData>::AddNewItem();
-template <>
-void CUIListBoxEx<AdventureGuide::CUIQuestInfo, AdventureGuide::CQuestInfo>::AddNewItem();
-template <>
-void CUIListBoxEx<AdventureGuide::CUITabInfo, Guide_Intro::Contents>::AddNewItem();
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(AdventureGuide::CUIIntro) == 0x8C);

@@ -3,14 +3,16 @@
 
 #include "Resource/Resource.h"
 
-#include <cstddef>
 #include <string>
 #include <vector>
 
 struct RmaAction {
-  /* 0000 */ int startFrame = -1;
-  /* 0004 */ int endFrame = -1;
-  /* 0008 */ int delay = 4;
+  // INLINED
+  RmaAction() : startFrame(-1), endFrame(-1), delay(4) {}
+
+  /* 0000 */ int startFrame;
+  /* 0004 */ int endFrame;
+  /* 0008 */ int delay;
   /* 000C */ std::vector<int> frames;
 };
 
@@ -33,12 +35,12 @@ public:
   /* 0110 */ std::vector<RmaAction> actions;
   /* 011C */ std::vector<std::string> models;
   /* 0128 */ std::vector<int> actionModels;
-  /* 0134 */ float interiorZoom = 1.0f;
+  /* 0134 */ float interiorZoom;
   /* 0138 */ float shadowZoom;
-  /* 013C */ int interiorOffsetX = 0;
-  /* 0140 */ int interiorOffsetY = 0;
-  /* 0144 */ int interiorFrameStart = 0;
-  /* 0148 */ int interiorFrameEnd = 0;
+  /* 013C */ int interiorOffsetX;
+  /* 0140 */ int interiorOffsetY;
+  /* 0144 */ int interiorFrameStart;
+  /* 0148 */ int interiorFrameEnd;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

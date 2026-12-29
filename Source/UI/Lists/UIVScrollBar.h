@@ -2,11 +2,6 @@
 #define RAGNAROK_SOURCE_UI_LISTS_UIVSCROLLBAR_H
 
 #include "UI/Lists/UIThumb.h"
-#include "UI/Window/UIControl.h"
-
-#include <cstddef>
-#include <functional>
-#include <string>
 
 class CUIVScrollBar : public CUIControl {
 public:
@@ -22,21 +17,20 @@ public:
   virtual void UpdateThumb();
   virtual void ScrollBy(int value);
 
-  __declspec(noinline) void SetTotal(int value);
-  __declspec(noinline) void SetVisible(int value);
-  __declspec(noinline) void SetPosition(int value);
-  __declspec(noinline) void PageUp();
-  __declspec(noinline) void PageDown();
+  void SetTotal(int value);
+  void SetVisible(int value);
+  void SetPosition(int value);
+  void PageUp();
+  void PageDown();
   int PositionFromOffset(int offset);
   void SetHidden(int unused);
-  __declspec(noinline) void SetButtonImages(const std::string& up, const std::string& down);
+  void SetButtonImages(const std::string& up, const std::string& down);
   void SetTransparent(bool transparent);
-  __declspec(noinline) void SetThumbImages(const std::string& top, const std::string& middle, const std::string& bottom);
-  __declspec(noinline) void SetThumbImage(const std::string& name);
+  void SetThumbImages(const std::string& top, const std::string& middle, const std::string& bottom);
+  void SetThumbImage(const std::string& name);
   void SetThumbTooltip(const std::string& text);
-  __declspec(noinline) void SetBackground(const std::string& name);
+  void SetBackground(const std::string& name);
   void SetOnChange(std::function<void(int)> handler);
-
 
   /* 0080 */ CUIImageButton* upButton;
   /* 0084 */ CUIImageButton* downButton;
@@ -59,6 +53,7 @@ public:
 class CUIHScrollBar : public CUIVScrollBar {
 public:
   CUIHScrollBar();
+  ~CUIHScrollBar() override;
   void Resize(int width, int height) override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -68,6 +63,7 @@ public:
 
   void SetButtonImages(const std::string& left, const std::string& right);
   void SetThumbImages(const std::string& top, const std::string& middle, const std::string& bottom);
+  void SetThumbImage(const std::string& name);
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

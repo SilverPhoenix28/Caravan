@@ -1,13 +1,6 @@
 #pragma once
 
-#include <string>
-#include "UI/Buttons/ButtonState.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBmpTextButton2.h"
-#include <cstddef>
-#include <vector>
 
 extern template std::string::basic_string(const std::string&);
 template <>
@@ -52,3 +45,4 @@ constexpr auto std::vector<BmpTextButtonLabel,std::allocator<BmpTextButtonLabel>
   _Change_array(_Newvec, _Newsize, _Newcapacity);
   return _Newvec + _Whereoff;
 }
+template std::basic_string<char>::~basic_string();

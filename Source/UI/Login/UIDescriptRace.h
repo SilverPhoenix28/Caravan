@@ -3,9 +3,6 @@
 
 #include "UI/Buttons/UIBitmapButton.h"
 
-#include <cstdint>
-#include <string>
-
 enum CreationRace : int {
   CREATION_RACE_HUMAN = 0,
   CREATION_RACE_DORAM = 1,
@@ -28,6 +25,7 @@ struct UIDescriptRaceText {
 // VTABLE: vt_00998
 class UIDescriptRace : public UIBitmapButton {
 public:
+  ~UIDescriptRace() override;
   explicit UIDescriptRace(int race);
   void OnCreate(int width, int height) override;
   void OnLBtnDown(int x, int y) override;
@@ -40,9 +38,8 @@ public:
   /* 026C */ unsigned char padding_026C[0x14];
   /* 0280 */ unsigned char m_noRace;
   /* 0284 */ int m_frameIndex;
-  /* 0288 */ std::uint32_t m_createTime;
+  /* 0288 */ std::uint32_t m_frameTick;
 };
-
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(UIDescriptRaceText) == 0x148);

@@ -1,6 +1,4 @@
 #include "Contents/Effects/Primitives/EffectPrim.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
-#include "Utility/Math/AffineMatrix.h"
 
 // INLINED
 static vector3d Sum(const vector3d& left, const vector3d& right) {
@@ -10,6 +8,8 @@ static vector3d Sum(const vector3d& left, const vector3d& right) {
 // OFFSET: 0x00BF5060
 // FUNCTION: fn_19996
 __declspec(safebuffers) void CEffectPrim::RenderTwinGlowSquares(matrix& wtm) {
+  constexpr int previousAlphaIndex = 12;
+  constexpr int currentAlphaIndex = 13;
   vector3d vec1;
   vector3d vec2;
   vector3d vec3;
@@ -29,7 +29,7 @@ __declspec(safebuffers) void CEffectPrim::RenderTwinGlowSquares(matrix& wtm) {
   int rpCnt = 0;
 
   for (int ec = 0; ec < 4; ++ec) {
-    EffectPrimitiveSlot& slot = this->state.slots[ec];
+    EffectPrimitiveSlot& slot = this->slots[ec];
     if (slot.life != 1) {
       continue;
     }
@@ -46,7 +46,7 @@ __declspec(safebuffers) void CEffectPrim::RenderTwinGlowSquares(matrix& wtm) {
     vec4.x = slot.distance * g_cosTable[315];
     vec4.y = 0.0f;
     vec4.z = slot.distance * g_sinTable[315];
-    this->Tei_TowardScreen(vec1, vec2, vec3, vec4, this->state.slots[0].alphaT, this->state.slots[1].alphaT);
+    this->Tei_TowardScreen(vec1, vec2, vec3, vec4, this->slots[0].alphaT, this->slots[1].alphaT);
 
     const vector3d corner1{vec1.x, vec1.y, vec1.z};
     const vector3d corner2{vec2.x, vec2.y, vec2.z};
@@ -57,7 +57,7 @@ __declspec(safebuffers) void CEffectPrim::RenderTwinGlowSquares(matrix& wtm) {
     vec2 = Sum(slot.vecBPre, corner2);
     vec3 = Sum(slot.vecBPre, corner3);
     vec4 = Sum(slot.vecBPre, corner4);
-    int alpha = static_cast<int>(slot.height[12]);
+    int alpha = static_cast<int>(slot.height[previousAlphaIndex]);
     alpha = alpha >= 0 ? alpha : 0;
     if (slot.flag1[0] == 1) {
       this->RenderTeiRect(&rpCnt, alpha / 3, vec1, vec2, vec3, vec4, wtm, 1, 0, 0, 255, 255, 255, 0.0f, 1.0f, 0.0f, 1.0f, 1);
@@ -75,7 +75,7 @@ __declspec(safebuffers) void CEffectPrim::RenderTwinGlowSquares(matrix& wtm) {
     vec2 = Sum(slot.vecBNow, corner2);
     vec3 = Sum(slot.vecBNow, corner3);
     vec4 = Sum(slot.vecBNow, corner4);
-    alpha = static_cast<int>(slot.height[13]);
+    alpha = static_cast<int>(slot.height[currentAlphaIndex]);
     alpha = alpha >= 0 ? alpha : 0;
     if (slot.flag1[0] == 1) {
       this->RenderTeiRect(&rpCnt, alpha / 3, vec1, vec2, vec3, vec4, wtm, 1, 0, 0, 255, 255, 255, 0.0f, 1.0f, 0.0f, 1.0f, 1);

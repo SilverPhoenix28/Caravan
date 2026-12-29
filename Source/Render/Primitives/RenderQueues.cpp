@@ -1,9 +1,4 @@
-#include "Render/Primitives/DepthAlpha.h"
-#include "Render/Primitives/RenderCommandPool.h"
-#include "Render/Primitives/RenderQueues.h"
 #include "Render/Renderer.h"
-
-#include <algorithm>
 
 // OFFSET: 0x00559CA0
 // FUNCTION: fn_02073
@@ -46,7 +41,7 @@ void CRenderer::Submit(RenderCommand* primitive, int flags) {
       }
     } else if (flags & RSF_SECONDARY) {
       this->secondaryAlphaQueue.push_back({first(), primitive});
-    } else if (static_cast<unsigned char>(primitive->depthFlags) == 1) {
+    } else if (primitive->depthTest == 1) {
       this->alphaTestedQueue.push_back({first(), primitive});
     } else {
       this->alphaQueue.push_back({first(), primitive});
@@ -67,7 +62,7 @@ void CRenderer::Submit(RenderCommand* primitive, int flags) {
 void CRenderer::SubmitTriangle(RenderTriangle& triangle, int flags) {
   RenderCommand* command = this->AcquireCommand();
   command->vertices = triangle.vertices;
-  command->vertexCount = 3;
+  command->vertexCount = static_cast<std::int32_t>(sizeof(triangle.vertices) / sizeof(triangle.vertices[0]));
   command->texture = triangle.texture;
   command->textureMode = TEXTURE_MODE_MODULATE_COLOR_AND_ALPHA;
   command->sourceBlend = triangle.sourceBlend;

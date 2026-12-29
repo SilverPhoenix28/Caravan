@@ -5,13 +5,7 @@
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
-#include "Contents/Effects/Core/EffectPoint.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <algorithm>
-#include <cstdlib>
-#include <cstring>
 
 // OFFSET: 0x00B77C80
 // FUNCTION: fn_46047
@@ -21,7 +15,7 @@ CSphereWindEffect::CSphereWindEffect()
 
 // OFFSET: 0x00B77D20
 // FUNCTION: fn_46048
-__declspec(noinline) CSphereWindEffect::~CSphereWindEffect() {
+CSphereWindEffect::~CSphereWindEffect() {
 }
 
 // OFFSET: 0x00B781E0
@@ -43,7 +37,7 @@ static void SetSegment(CParticle* particle, int effectId, int column, int row) {
 
 // OFFSET: 0x00B77E00
 // FUNCTION: fn_46242
-__forceinline void CSphereWindEffect::CreateRings(int start) {
+void CSphereWindEffect::CreateRings(int start) {
   const int id = this->id;
   for (int ring = 0; ring < 4; ++ring) {
     const int tilt = ring * 45 + start;
@@ -105,16 +99,14 @@ bool CSphereWindEffect::IsAlive() {
 void CSphereWindEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    particle->position.x = this->position[0];
-    particle->position.y = this->position[1];
-    particle->position.z = this->position[2];
+    particle->position = this->positionVector;
     this->UpdateParticle(particle);
     ++particle->elapsedFrames;
   }
 }
 
 // INLINED
-static __forceinline void StoreSegment(CSphereWindEffect& effect, CParticle* particle, int segment, const EffectPoint (&points)[4]) {
+static void StoreSegment(CSphereWindEffect& effect, CParticle* particle, int segment, const EffectPoint (&points)[4]) {
   particle->vertices[1].x = points[2].x;
   particle->vertices[1].y = points[2].y;
   particle->vertices[1].z = points[2].z;
@@ -141,13 +133,13 @@ static __forceinline void StoreSegment(CSphereWindEffect& effect, CParticle* par
 
 // OFFSET: 0x00B77FE0
 // FUNCTION: fn_46243
-__forceinline void CSphereWindEffect::UpdateVertices(CParticle* particle) {
+void CSphereWindEffect::UpdateVertices(CParticle* particle) {
   if (!particle) {
     return;
   }
 
   const int segment = particle->columnIndex;
-  const int angle = static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f) * segment) + particle->angle) % 360;
+  const int angle = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * segment + particle->angle) % 360;
   EffectPoint points[4];
   const int tilt = particle->phaseParameter;
   const float scale = particle->scale;
@@ -172,7 +164,7 @@ __forceinline void CSphereWindEffect::UpdateVertices(CParticle* particle) {
 
 // OFFSET: 0x00B78480
 // FUNCTION: fn_19192
-__declspec(noinline) void CSphereWindEffect::UpdateParticle(CParticle* particle) {
+void CSphereWindEffect::UpdateParticle(CParticle* particle) {
   float& rotation = particle->angle;
   if (particle) {
     float value = *static_cast<const float*>(particle->animationParameters) + rotation;
@@ -183,7 +175,7 @@ __declspec(noinline) void CSphereWindEffect::UpdateParticle(CParticle* particle)
   }
 
   matrix transform;
-  std::memcpy(transform.values, g_identityMatrix, sizeof(transform.values));
+  transform.Identity();
   transform.MakeYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / -180.0f * 3.141592f);
   particle->transform = transform;
 
@@ -192,7 +184,7 @@ __declspec(noinline) void CSphereWindEffect::UpdateParticle(CParticle* particle)
 
 // OFFSET: 0x00B787C0
 // FUNCTION: fn_46244
-__forceinline void CSphereWindEffect::RenderSegment(CParticle* particle) {
+void CSphereWindEffect::RenderSegment(CParticle* particle) {
   if (!particle || particle->columnIndex <= 0) {
     return;
   }

@@ -1,160 +1,30 @@
 #pragma once
-#include <string>
-#include <xmemory>
+#include "UI/Window/UIControl.h"
+#include "UI/RuneSystem/UIRuneSystemWnd.h"
 template <>
 template <>
 constexpr void std::_Default_allocator_traits<std::allocator<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >>::construct<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::basic_string<char,std::char_traits<char>,std::allocator<char> >>(std::allocator<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >&, std::basic_string<char,std::char_traits<char>,std::allocator<char> >* const _Ptr, std::basic_string<char,std::char_traits<char>,std::allocator<char> >&& _Args);
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >* std::_Uninitialized_move<std::basic_string<char,std::char_traits<char>,std::allocator<char> >*,std::allocator<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >>(std::basic_string<char,std::char_traits<char>,std::allocator<char> >* const _First, std::basic_string<char,std::char_traits<char>,std::allocator<char> >* const _Last, std::basic_string<char,std::char_traits<char>,std::allocator<char> >* _Dest, std::allocator<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >& _Al);
 
-#include <string>
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >& std::basic_string<char,std::char_traits<char>,std::allocator<char> >::assign(const size_type _Count, const char _Ch);
 class UIItemTagButton;
-#include <xmemory>
 template <>
 constexpr void std::allocator<UIItemTagButton *>::deallocate(UIItemTagButton ** const _Ptr, const size_t _Count);
 
-#include <string>
-#include <vector>
-#include "UI/Buttons/ButtonState.h"
-#include "UI/Edit/ItemFilterEnums.h"
-#include "UI/Edit/ItemDropCountMode.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/ReplayChunkTag.h"
-#include "Contents/Items/ItemId.h"
-#include "UI/GameSettings/TalkType.h"
-#include "UI/Window/UIEnums.h"
-#include "Client/Mode/ModeMessage.h"
-#include "Client/Mode/GameModeEnums.h"
 #include "Render/Text/FontCache.h"
-#include "Contents/Items/ItemType.h"
-#include "Client/Input/InputCharset.h"
-#include "Client/Input/Language.h"
-#include "Client/Input/Mouse.h"
-#include "Client/Replay/Replay.h"
-#include "File/File.h"
-#include "Network/TextEncoding.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Text/TextContext.h"
-#include "Resource/Bitmap/SkinPalette.h"
-#include "Contents/Configuration/GameSettingsMgr.h"
-#include "UI/Layout/SnapMgr.h"
-#include "Contents/Skin/SkinMgr.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "Resource/Bitmap/BitmapImage.h"
-#include "Resource/Bitmap/BitmapResource.h"
 #include "Contents/Items/ItemDescriptionCopy.h"
-#include "Contents/Tables/MessageTable.h"
-#include "UI/Shop/ItemDrawing.h"
-#include "Utility/Text/FormatString.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Edit/UIEditCtrl_Currency.h"
-#include "UI/Window/WindowManagerWindows.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Render/Renderer.h"
-#include "Render/Projection/ScreenRectangle.h"
-#include "Render/Primitives/TextureQuad.h"
-#include "Render/Textures/Texture.h"
-#include "Render/Textures/TextureCache.h"
-#include "Render/Textures/SpritePixels.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Resource/Sprites/SpriteResource.h"
-#include "UI/Buttons/UIBmpTextButton2.h"
-#include "UI/Buttons/UINaviLinkButton.h"
-#include "UI/Navigation/NavigationLink.h"
-#include "UI/Buttons/UIItemTagButton.h"
-#include "UI/Buttons/UISpriteButton.h"
-#include "UI/Buttons/UITextureButton.h"
-#include "UI/Items/UIItemPurchaseWnd.h"
-#include "UI/Items/UIParaItemShopWnd.h"
-#include "UI/Items/UIItemSellWnd.h"
-#include "UI/Items/UIItemSellWnd2.h"
-#include "UI/Items/UIItemShopWnd.h"
-#include "UI/Items/UIItemShopWnd2.h"
-#include "UI/Items/UIItemStoreFindWnd.h"
-#include "UI/Items/UIItemStoreSubWnd.h"
-#include "UI/Items/UIItemStoreWnd.h"
-#include "UI/Items/UIItemWnd.h"
-#include "UI/Shop/UIMerchantItemMyShopWnd.h"
-#include "UI/Shop/UIMerchantItemPurchaseWnd.h"
-#include "UI/Shop/UIMerchantItemShopWnd.h"
-#include "UI/Shop/UIMerchantItemWnd.h"
-#include "UI/Shop/UIMerchantMirrorItemWnd.h"
-#include "UI/Shop/UIMerchantShopMakeWnd.h"
-#include "UI/Shop/UINoticeMessageBox_LockSellItem.h"
-#include "UI/Skill/UISkillListWnd.h"
-#include "UI/Buttons/UIBasicButton.h"
-#include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Window/UIResizer.h"
-#include "UI/Window/UITab.h"
-#include "UI/Items/UIItemStoreComboBox.h"
-#include "UI/Buttons/UICheckBox.h"
-#include "UI/Login/UIPasswordWnd.h"
 #include "Client/Session/Session.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CLoginMode.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Mode/ModeDragState.h"
-#include "UI/Shop/UIMerchantItemPurchaseMSGWnd.h"
-#include "UI/Lists/UITabControl.h"
-#include "UI/Items/UIGradeEnchantWnd.h"
-#include "UI/Items/UIRefiningWnd.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
-#include "UI/Text/UIStaticText.h"
-#include "UI/Lists/UIScrollBar.h"
-#include "UI/Shop/PriceCommission.h"
-#include "UI/Shop/PriceColor.h"
-#include "Utility/Text/GroupedInteger.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Tables/ForbiddenWords.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "UI/Edit/ItemTagRetirement.h"
-#include "UI/Edit/UIItemTagCtrl.h"
-#include "UI/Window/WindowBorder.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "Contents/Tables/TipBoxTitles.h"
-#include <algorithm>
-#include <cstdarg>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <format>
-#include <list>
-#include <mbstring.h>
-#include <map>
-#include <string_view>
-#include <windows.h>
-#include <timeapi.h>
-#include "Contents/Items/ItemLink.h"
-#include "Contents/Items/ItemInfoMgr.h"
-#include "UI/Chat/UINewChatWnd.h"
-#include "UI/Dialogs/UINpcEditDialogWnd.h"
-#include "UI/Rodex/UIRodexComposeWnd.h"
-#include "UI/Shop/UIBartermarketWnd.h"
 #include "UI/Edit/UIEditPaint.inl"
-#include "Resource/MSGSTRINGID.h"
-#include "UI/Edit/UIEditCtrlHelpers.h"
-#include "UI/Edit/UICandidateWnd.h"
-#include "UI/Items/UIMakeTargetProcessWnd.h"
 
 extern template std::vector<const char*>::vector(const std::vector<const char*>&);
 extern template std::string std::operator+(const char* const, const std::string&);
 extern template std::string std::operator+(const std::string&, const std::string&);
 extern template void std::vector<unsigned char>::_Tidy() noexcept;
-template __declspec(noinline) std::_List_node<std::vector<UIItemTagButton*>, void*>* std::allocator<std::_List_node<std::vector<UIItemTagButton*>, void*>>::allocate(const std::size_t);
-template __declspec(noinline) bool std::_Traits_equal<std::char_traits<char>>(const char* const, const std::size_t, const char* const, const std::size_t) noexcept;
+extern template std::_List_node<std::vector<UIItemTagButton*>, void*>* std::allocator<std::_List_node<std::vector<UIItemTagButton*>, void*>>::allocate(const std::size_t);
+
 
 class UIItemTagButton;
 
@@ -258,7 +128,7 @@ template <>
 template <>
 // OFFSET: 0x00511AB0
 // FUNCTION: fn_00916
-constexpr auto std::vector<unsigned int,std::allocator<unsigned int> >::_Emplace_reallocate<unsigned int>(const pointer _Whereptr, unsigned int&& _Val0) -> pointer {
+constexpr auto std::vector<int,std::allocator<int> >::_Emplace_reallocate<int>(const pointer _Whereptr, int&& _Val0) -> pointer {
   _Alty& _Al = _Getal();
   auto& _My_data = _Mypair._Myval2;
   pointer& _Myfirst = _My_data._Myfirst;
@@ -277,7 +147,7 @@ constexpr auto std::vector<unsigned int,std::allocator<unsigned int> >::_Emplace
   pointer _Constructed_first = _Constructed_last;
 
   _TRY_BEGIN
-  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<unsigned int>(_Val0));
+  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<int>(_Val0));
   _Constructed_first = _Newvec + _Whereoff;
 
   if (_Whereptr == _Mylast) {
@@ -293,52 +163,26 @@ constexpr auto std::vector<unsigned int,std::allocator<unsigned int> >::_Emplace
   _RERAISE;
   _CATCH_END
 
-  _Change_array(_Newvec, _Newsize, _Newcapacity);
+  {
+    auto& _Data = _Mypair._Myval2;
+    pointer& _First = _Data._Myfirst;
+    pointer& _Last = _Data._Mylast;
+    pointer& _End = _Data._Myend;
+
+    _Data._Orphan_all();
+    if (_First) {
+      _Destroy(_First, _Last);
+      _Getal().deallocate(_First, static_cast<size_type>(_End - _First));
+    }
+
+    _First = _Newvec;
+    _Last = _Newvec + _Newsize;
+    _End = _Newvec + _Newcapacity;
+  }
   return _Newvec + _Whereoff;
 }
 
-template <>
-template <>
-// OFFSET: 0x00511DF0
-// FUNCTION: fn_00918
-constexpr auto std::vector<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,std::allocator<std::basic_string<char,std::char_traits<char>,std::allocator<char> > > >::_Emplace_reallocate<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >(const pointer _Whereptr, std::basic_string<char,std::char_traits<char>,std::allocator<char> >&& _Val0) -> pointer {
-  _Alty& _Al = _Getal();
-  auto& _My_data = _Mypair._Myval2;
-  pointer& _Myfirst = _My_data._Myfirst;
-  pointer& _Mylast = _My_data._Mylast;
-
-  const auto _Whereoff = static_cast<size_type>(_Whereptr - _Myfirst);
-  const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
-  if (_Oldsize == max_size()) {
-    _Xlength();
-  }
-
-  const size_type _Newsize = _Oldsize + 1;
-  const size_type _Newcapacity = _Calculate_growth(_Newsize);
-  const pointer _Newvec = _Al.allocate(_Newcapacity);
-  const pointer _Constructed_last = _Newvec + _Whereoff + 1;
-  pointer _Constructed_first = _Constructed_last;
-
-  _TRY_BEGIN
-  _Alty_traits::construct(_Al, std::_Unfancy(_Newvec + _Whereoff), std::forward<std::basic_string<char,std::char_traits<char>,std::allocator<char> >>(_Val0));
-  _Constructed_first = _Newvec + _Whereoff;
-
-  if (_Whereptr == _Mylast) {
-    _Umove_if_noexcept(_Myfirst, _Mylast, _Newvec);
-  } else {
-    _Umove(_Myfirst, _Whereptr, _Newvec);
-    _Constructed_first = _Newvec;
-    _Umove(_Whereptr, _Mylast, _Newvec + _Whereoff + 1);
-  }
-  _CATCH_ALL
-  _Destroy(_Constructed_first, _Constructed_last);
-  _Al.deallocate(_Newvec, _Newcapacity);
-  _RERAISE;
-  _CATCH_END
-
-  _Change_array(_Newvec, _Newsize, _Newcapacity);
-  return _Newvec + _Whereoff;
-}
+#include "Linkage/Source/UI/Edit/StringVectorGrowth.h"
 
 template <>
 // OFFSET: 0x0084E760
@@ -361,11 +205,8 @@ constexpr std::vector<UIItemTagButton *,std::allocator<UIItemTagButton *> >::vec
   _Proxy._Release();
 }
 
-template __declspec(noinline) unsigned int* std::allocator<unsigned int>::allocate(const std::size_t);
+template unsigned int* std::allocator<unsigned int>::allocate(const std::size_t);
 template __forceinline std::string* std::allocator<std::string>::allocate(const std::size_t);
-template __forceinline void std::vector<std::string>::_Change_array(std::string* const, const std::size_t, const std::size_t);
-template __forceinline void std::vector<std::string>::_Destroy(std::string*, std::string*);
-
 
 template <>
 // OFFSET: 0x0086A950

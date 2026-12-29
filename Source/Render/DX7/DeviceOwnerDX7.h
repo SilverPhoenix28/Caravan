@@ -1,13 +1,14 @@
 #ifndef RAGNAROK_SOURCE_RENDER_DX7_DEVICEOWNERDX7_H
 #define RAGNAROK_SOURCE_RENDER_DX7_DEVICEOWNERDX7_H
 
-#include <cstddef>
 #include <cstdint>
 #include <d3d.h>
-#include <ddraw.h>
 
+class CDCBitmap;
 class CRenderer;
 class CSurface;
+
+void SurfaceDescription(DDSURFACEDESC2* result, DWORD flags, DWORD caps);
 
 class DeviceOwnerDX7 {
 public:
@@ -16,6 +17,8 @@ public:
   HRESULT Initialize(HWND window, GUID* drawIdentity, const GUID* renderIdentity, const DDSURFACEDESC2* mode, DWORD flags);
   HRESULT CreateDevice(GUID* drawIdentity, const GUID* renderIdentity, const DDSURFACEDESC2* mode, DWORD flags);
   HRESULT CreateSurfaces(const DDSURFACEDESC2* mode, DWORD flags);
+  HRESULT CreateDirectDraw(GUID* drawIdentity, DWORD flags);
+  HRESULT CreateDirect3D(const GUID* renderIdentity, DWORD flags);
   HRESULT Close();
   void DestroyRenderer(CRenderer* renderer);
   HRESULT Clear(DWORD color);
@@ -23,22 +26,27 @@ public:
   HRESULT RestoreSurfaces();
   HRESULT BlitBackBuffer();
   HRESULT CreateDepthBuffer();
+  void ConvertPalette(std::uint32_t* output, const PALETTEENTRY* palette, int count);
+  CDCBitmap* CreateBitmap(int width, int height);
+  CSurface* CreateSurface(std::uint32_t width, std::uint32_t height);
+  HRESULT FlipToGDISurface(int redrawFrame);
+  HRESULT RestoreDepthBuffer();
   HRESULT Present(bool wait);
   int RestoreLostSurfaces();
   void MarkSurfacesLost();
   void AdjustTextureDimensions(std::uint32_t& width, std::uint32_t& height) const;
   bool SupportsTextureDimensions(std::uint32_t width, std::uint32_t height) const;
-  __declspec(noinline) void CaptureBackBufferImpl();
-  __declspec(noinline) void RestoreBackBufferImpl();
+  void CaptureBackBufferImpl();
+  void RestoreBackBufferImpl();
   void UpdateMipmapFiltering();
-  __declspec(noinline) void PrepareErrorDialog();
+  void PrepareErrorDialog();
   // INLINED
   void RestoreDisplayMode() {
     if (this->direct3D) {
       this->direct3D->EvictManagedTextures();
     }
   }
-  __declspec(noinline) HRESULT RestoreAllSurfaces();
+  HRESULT RestoreAllSurfaces();
   void SetDialogClipper(int enabled);
   bool CalibrateTextureCoordinates();
   CRenderer* CreateRenderer();

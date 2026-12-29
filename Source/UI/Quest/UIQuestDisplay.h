@@ -2,16 +2,13 @@
 #define RAGNAROK_SOURCE_UI_QUEST_UIQUESTDISPLAY_H
 
 #include "UI/Party/UIMiniPartyWnd.h"
-#include "UI/Window/UIWindow.h"
-#include <string>
-#include <vector>
 
 struct QuestDisplayInfo;
 
 class UIQuestDisplay : public UIWindow {
 public:
   UIQuestDisplay();
-  __declspec(noinline) ~UIQuestDisplay() override;
+  ~UIQuestDisplay() override;
   bool IsTransmitMouseInput() override;
   void StoreInfo() override;
   void Paint() override;

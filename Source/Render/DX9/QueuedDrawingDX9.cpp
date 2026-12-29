@@ -1,13 +1,7 @@
 #include "Render/DX9/DeviceOwnerDX9.h"
-#include "Render/DX9/DeviceStateDX9.h"
-#include "Render/Primitives/RenderQueues.h"
 #include "Render/DX9/RendererDX9.h"
-#include "Render/DX9/RendererFogDX9.h"
-#include "Render/DX9/TextureDX9.h"
 
 #include <algorithm>
-#include <bit>
-#include <cstdint>
 
 namespace {
 
@@ -25,6 +19,8 @@ void BindQueueTexture(CRendererDX9& renderer, UINT stage, CTexture* texture) {
 // OFFSET: 0x00567180
 // FUNCTION: fn_02228
 void CRendererDX9::DrawAuxiliaryQueue() {
+  constexpr UINT baseTextureStage = 0;
+  constexpr UINT lightmapStage = 1;
   auto& queue = this->auxiliaryQueue;
 
   if (queue.empty()) {
@@ -32,33 +28,27 @@ void CRendererDX9::DrawAuxiliaryQueue() {
   }
 
   ScopedDeviceStateDX9 restore = this->device->CaptureState();
-  std::sort(queue.begin(), queue.end(), [](const LightmappedCommand* left, const LightmappedCommand* right) {
-    const auto first = reinterpret_cast<std::uintptr_t>(left->texture);
-    const auto second = reinterpret_cast<std::uintptr_t>(right->texture);
-    if (first != second) {
-      return first < second;
-    }
-
-    return reinterpret_cast<std::uintptr_t>(left->lightmap) < reinterpret_cast<std::uintptr_t>(right->lightmap);
+  std::sort(queue.begin(), queue.end(), [](const auto& left, const auto& right) {
+    return std::tie(left->texture, left->lightmap) < std::tie(right->texture, right->lightmap);
   });
-  this->device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-  this->device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  this->device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-  this->device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-  this->device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE);
-  this->device->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  this->device->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
-  this->device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-  this->device->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-  this->device->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-  this->device->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
-  this->device->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
-  this->device->SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
-  this->device->SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+  this->device->SetTextureStageState(baseTextureStage, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+  this->device->SetTextureStageState(baseTextureStage, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  this->device->SetTextureStageState(baseTextureStage, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+  this->device->SetTextureStageState(baseTextureStage, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+  this->device->SetTextureStageState(lightmapStage, D3DTSS_COLOROP, D3DTOP_MODULATE);
+  this->device->SetTextureStageState(lightmapStage, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  this->device->SetTextureStageState(lightmapStage, D3DTSS_COLORARG2, D3DTA_CURRENT);
+  this->device->SetTextureStageState(lightmapStage, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+  this->device->SetTextureStageState(lightmapStage, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+  this->device->SetTextureStageState(lightmapStage, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+  this->device->SetSamplerState(baseTextureStage, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+  this->device->SetSamplerState(baseTextureStage, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+  this->device->SetSamplerState(lightmapStage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+  this->device->SetSamplerState(lightmapStage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
   for (LightmappedCommand*& command : queue) {
     if (command->vertexCount > 0) {
-      BindQueueTexture(*this, 0, command->texture);
-      BindQueueTexture(*this, 1, command->lightmap);
+      BindQueueTexture(*this, baseTextureStage, command->texture);
+      BindQueueTexture(*this, lightmapStage, command->lightmap);
       this->DrawAuxiliaryPrimitive(command);
     }
   }
@@ -137,8 +127,8 @@ inline void CRendererDX9::DrawTopmostAlphaQueue() {
 inline void CRendererDX9::DrawNoDepthCustomBlendQueue() {
   ScopedDeviceStateDX9 restore = this->device->CaptureState();
   for (const DepthPrimitive& entry : this->noDepthCustomBlendQueue) {
-    RenderCommand* command = entry.primitive;
-    const float depth = entry.depth;
+    RenderCommand* command = entry.second;
+    const float depth = entry.first;
     BindQueueTexture(*this, 0, command->texture);
     this->SetTextureMode(command->textureMode);
     if (depth >= 0.99f) {
@@ -149,6 +139,41 @@ inline void CRendererDX9::DrawNoDepthCustomBlendQueue() {
       this->device->SetRenderState(D3DRS_DESTBLEND, command->destinationBlend);
     }
     this->DrawPrimitive(command);
+  }
+}
+
+// INLINED
+inline void CRendererDX9::DrawBlendCommand(RenderCommand* const& command) {
+  BindQueueTexture(*this, 0, command->texture);
+  this->SetTextureMode(command->textureMode);
+  this->device->SetRenderState(D3DRS_SRCBLEND, command->sourceBlend);
+  this->device->SetRenderState(D3DRS_DESTBLEND, command->destinationBlend);
+  this->DrawPrimitive(command);
+}
+
+// OFFSET: 0x005662D0
+// FUNCTION: fn_48899
+inline void CRendererDX9::DrawCustomBlendQueue() {
+  ScopedDeviceStateDX9 restore = this->device->CaptureState();
+  this->device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+  this->device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+  this->device->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+  this->device->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+  for (RenderCommand*& command : this->customBlendQueue) {
+    this->DrawBlendCommand(command);
+  }
+}
+
+// OFFSET: 0x005674C0
+// FUNCTION: fn_48900
+inline void CRendererDX9::DrawTopmostCustomBlendQueue() {
+  ScopedDeviceStateDX9 restore = this->device->CaptureState();
+  this->device->SetRenderState(D3DRS_FOGENABLE, 0);
+  this->device->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+  for (RenderCommand*& command : this->topmostCustomBlendQueue) {
+    if (command) {
+      this->DrawBlendCommand(command);
+    }
   }
 }
 
@@ -166,43 +191,16 @@ void CRendererDX9::DrawQueues() {
   this->device->SetRenderState(D3DRS_ALPHAREF, 1);
   this->device->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
   this->DrawAuxiliaryQueue();
-  const auto drawCommand = [&](RenderCommand* const& command) {
-    BindQueueTexture(*this, 0, command->texture);
-    this->SetTextureMode(command->textureMode);
-    this->device->SetRenderState(D3DRS_SRCBLEND, command->sourceBlend);
-    this->device->SetRenderState(D3DRS_DESTBLEND, command->destinationBlend);
-    this->DrawPrimitive(command);
-  };
-
-  {
-    ScopedDeviceStateDX9 restore = this->device->CaptureState();
-    this->device->SetRenderState(D3DRS_FOGENABLE, 0);
-  this->device->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-    for (RenderCommand*& command : this->topmostCustomBlendQueue) {
-      if (command) {
-        drawCommand(command);
-      }
-    }
-  }
-
+  this->DrawTopmostCustomBlendQueue();
   this->DrawTopmostAlphaQueue();
   this->DrawDepthSortedAlphaQueue();
   this->DrawDepthSortedAdditiveQueue();
   this->device->SetRenderState(D3DRS_ZWRITEENABLE, 0);
   this->DrawAlphaQueues();
   this->DrawHighAlphaRefQueue();
-    this->device->SetRenderState(D3DRS_FOGENABLE, 0);
+  this->device->SetRenderState(D3DRS_FOGENABLE, 0);
   this->DrawAdditiveQueue();
-  {
-    ScopedDeviceStateDX9 restore = this->device->CaptureState();
-    this->device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-    this->device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
-    this->device->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
-  this->device->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
-    for (RenderCommand*& command : this->customBlendQueue) {
-      drawCommand(command);
-    }
-  }
+  this->DrawCustomBlendQueue();
 
   this->device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
   this->DrawNoDepthAdditiveQueue();

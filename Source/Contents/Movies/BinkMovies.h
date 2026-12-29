@@ -4,9 +4,7 @@
 #include "Contents/Movies/BinkMovie.h"
 #include "Utility/Math/Vector3d.h"
 
-#include <cstddef>
 #include <list>
-#include <memory>
 #include <string>
 
 class TextureCache;
@@ -18,6 +16,9 @@ struct NamedBinkMovie {
   ~NamedBinkMovie();
   std::string Name() const;
   bool Open(std::string fileName, int loop);
+  void Update();
+  void UpdateVolume();
+  void Close();
   void AddPosition(MoviePosition position);
   /* 0000 */ std::string name;
   /* 0018 */ BinkMovie* decoder;
@@ -31,6 +32,7 @@ public:
   ~BinkMovies();
   NamedBinkMovie* Get(std::string name, int loop);
   void Update();
+  void DeleteMovies();
 
 private:
   /* 0000 */ std::list<NamedBinkMovie*> m_movies;

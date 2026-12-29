@@ -4,7 +4,11 @@
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBmpTextButton2.h"
 
-#include <cstddef>
+#include <sstream>
+
+// OFFSET: 0x00851270
+// FUNCTION: fn_51234
+UIBmpTextButton2::~UIBmpTextButton2() = default;
 
 // OFFSET: 0x0084ECB0
 // FUNCTION: fn_10651

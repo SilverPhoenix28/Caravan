@@ -4,8 +4,6 @@
 #include "Contents/Actors/GameActor.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/EffectResourceSwitcher.h"
-#include "Contents/Effects/Particles/EZ2STREffectEx.h"
-#include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectLists.h"
 #include "Contents/Skills/SkillId.h"
 #include "Contents/Tables/MessageTable.h"
@@ -62,7 +60,7 @@ int CSkillAction_WH_GALESTORM::GetSkillAttackMotion() {
 // OFFSET: 0x007A5A80
 // FUNCTION: fn_09023
 void CSkillAction_WH_GALESTORM::OnSkillCast(int level, CGameActor* source) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   if (CEffect* effect = effects->Spawn(
         source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("galestorm_cast"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0
       )) {
@@ -82,7 +80,7 @@ void CSkillAction_WH_GALESTORM::OnSkillEffect(int level, CGameActor* source, CGa
 // FUNCTION: fn_09025
 void CSkillAction_WH_GALESTORM::OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex) {
   if (target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("galestorm_hit"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -91,7 +89,7 @@ void CSkillAction_WH_GALESTORM::OnSkillDamage(CGameActor* source, CGameActor* ta
 // FUNCTION: fn_09026
 void CSkillAction_WH_CALAMITYGALE::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     if (CEffect* effect = effects->Spawn(
           source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("calumitygale_cast"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0
         )) {
@@ -104,7 +102,7 @@ void CSkillAction_WH_CALAMITYGALE::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_09027
 void CSkillAction_WH_CALAMITYGALE::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (source) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("calumitygale"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -113,7 +111,7 @@ void CSkillAction_WH_CALAMITYGALE::OnSkillEffect(int level, CGameActor* source, 
 // FUNCTION: fn_09028
 void CEfstAction_CALAMITYGALE::OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6) {
   if (actor) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(actor->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("calumitygale_loop"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -122,7 +120,7 @@ void CEfstAction_CALAMITYGALE::OnEfstBegin(int efstId, int value, int argument3,
 // FUNCTION: fn_09029
 void CEfstAction_CALAMITYGALE::OnEfstEnd(int efstId, int argument2, int argument3, int argument4, CRenderObject* actor) {
   if (actor) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Retire(actor->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("calumitygale_loop"));
   }
 }
@@ -173,8 +171,11 @@ bool CSkillAction_WH_CRESCIVE_BOLT::SuppressAttackSkillArrow() {
 // FUNCTION: fn_09037
 void CSkillAction_WH_CRESCIVE_BOLT::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    EffectLists* effects = g_effectMgr;
-    if (CEffect* effect = effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("crescivebolt_cast"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
+    CEffectMgr* effects = g_effectMgr;
+    if (
+      CEffect* effect =
+        effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("crescivebolt_cast"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)
+    ) {
       effect->SetLifeTime(level);
     }
   }
@@ -184,8 +185,11 @@ void CSkillAction_WH_CRESCIVE_BOLT::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_45492
 void CSkillAction_WH_CRESCIVE_BOLT::OnSkillHit(CGameActor* source, CGameActor* target, CRenderObject* targetSkill) {
   if (source && target) {
-    EffectLists* effects = g_effectMgr;
-    if (CEffect* effect = effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("crescivebolt"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
+    CEffectMgr* effects = g_effectMgr;
+    if (
+      CEffect* effect =
+        effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("crescivebolt"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)
+    ) {
       const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
       effect->SetAngle(angle + 180.0f);
       effect->SetDelay(static_cast<int>(source->attackMotion * source->render.speed * 16.0f));
@@ -197,7 +201,7 @@ void CSkillAction_WH_CRESCIVE_BOLT::OnSkillHit(CGameActor* source, CGameActor* t
 // FUNCTION: fn_09038
 void CSkillAction_WH_CRESCIVE_BOLT::OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex) {
   if (target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("crescivebolt_hit"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -206,13 +210,18 @@ void CSkillAction_WH_CRESCIVE_BOLT::OnSkillDamage(CGameActor* source, CGameActor
 // FUNCTION: fn_09039
 void CSkillAction_WH_WILD_WALK::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    EffectLists* effects = g_effectMgr;
-    if (CEffect* effect = effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("wild_walk_cast"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
+    CEffectMgr* effects = g_effectMgr;
+    if (
+      CEffect* effect =
+        effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("wild_walk_cast"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)
+    ) {
       effect->SetLifeTime(level);
     }
     effects = g_effectMgr;
-    if (CEffect* effect =
-            effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("wild_walk_cast_bottom"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
+    if (
+      CEffect* effect =
+        effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("wild_walk_cast_bottom"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)
+    ) {
       effect->SetLifeTime(level);
     }
   }
@@ -222,7 +231,7 @@ void CSkillAction_WH_WILD_WALK::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_09040
 void CSkillAction_WH_WILD_WALK::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (source) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("wild_walk"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     source->LaunchEffect(EF_WH_WILD_WALK, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
   }
@@ -232,8 +241,11 @@ void CSkillAction_WH_WILD_WALK::OnSkillEffect(int level, CGameActor* source, CGa
 // FUNCTION: fn_09041
 void CSkillAction_WH_WILD_WALK::OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex) {
   if (source && target) {
-    EffectLists* effects = g_effectMgr;
-    if (CEffect* effect = effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("wild_walk_hit"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
+    CEffectMgr* effects = g_effectMgr;
+    if (
+      CEffect* effect =
+        effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("wild_walk_hit"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)
+    ) {
       const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
       effect->SetAngle(angle);
     }
@@ -242,7 +254,7 @@ void CSkillAction_WH_WILD_WALK::OnSkillDamage(CGameActor* source, CGameActor* ta
 
 struct EfstActionRegistration {
   // INLINED
-  __forceinline EfstActionRegistration(int efstId, std::function<CEfstAction*()> factory) {
+  EfstActionRegistration(int efstId, std::function<CEfstAction*()> factory) {
     CSkillActionMgr::GetInstance()->RegisterEfstAction(efstId, factory);
   }
 };

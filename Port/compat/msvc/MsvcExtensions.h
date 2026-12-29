@@ -34,6 +34,9 @@
 // vague (weak) linkage, so header-defined helpers do not clash either.
 #define __forceinline inline __attribute__((used))
 
+// An optimiser hint; the port does not need it.
+#define __assume(condition) static_cast<void>(0)
+
 // Calling conventions are meaningless on x86-64 (one ABI per platform).
 #define __stdcall
 #define __cdecl

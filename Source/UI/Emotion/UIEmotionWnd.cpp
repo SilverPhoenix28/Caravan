@@ -1,34 +1,22 @@
 #include "UI/Emotion/UIEmotionWnd.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
 
 #include "Client/Session/Session.h"
-#include "Contents/CashEmotion/CashEmotionMgr.h"
-#include "UI/CashEmotion/UICashEmotionListWnd.h"
 #include "Contents/Hotkeys/HotkeyInfo.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/UserData/AccountLinkedUserDataMgr.h"
-#include "Contents/UserData/NormalItemSlots.h"
 #include "Render/Text/FontCache.h"
-#include "Render/Text/TextContext.h"
-#include "Contents/Async/AsyncWorkMgr.h"
-#include "Render/DeviceContext/DCSurface.h"
-#include "Script/LuaScript.h"
 #include "UI/Buttons/UIBitmapButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Edit/UIEditCtrl.h"
 #include "UI/Text/UIStaticText.h"
-#include "UI/Window/InputFocus.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstdio>
-#include <cstring>
 
 // OFFSET: 0x00A8A0C0
 // FUNCTION: fn_45790
-__declspec(noinline) UIEmotionWnd::~UIEmotionWnd() = default;
+UIEmotionWnd::~UIEmotionWnd() = default;
 
 // OFFSET: 0x008A2980
 // FUNCTION: fn_11644
@@ -63,9 +51,9 @@ void UIEmotionWnd::OnCreate(int, int) {
   {
     std::string path = "유저인터페이스\\";
     this->viewButton = new UIBitmapButton();
-    this->viewButton->SetBitmap((path + "btn_view" + ".bmp").c_str(), 0, 0);
-    this->viewButton->SetBitmap((path + "btn_view_a" + ".bmp").c_str(), 1, 0);
-    this->viewButton->SetBitmap((path + "btn_view_b" + ".bmp").c_str(), 2, 0);
+    this->viewButton->SetBitmap((path + "btn_view" + ".bmp").c_str(), BUTTON_STATE_NORMAL, 0);
+    this->viewButton->SetBitmap((path + "btn_view_a" + ".bmp").c_str(), BUTTON_STATE_HOVER, 0);
+    this->viewButton->SetBitmap((path + "btn_view_b" + ".bmp").c_str(), BUTTON_STATE_PRESSED, 0);
     this->viewButton->SetSize(this->viewButton->BitmapWidth(), this->viewButton->BitmapHeight());
     this->viewButton->Move(this->geometry.width - 50, this->geometry.height - 25);
     this->viewButton->SetId(ID_OPEN_EMOTIONLIST);

@@ -3,71 +3,39 @@
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >::size_type std::basic_string<char,std::char_traits<char>,std::allocator<char> >::find(const char _Ch, const size_type _Off) const noexcept;
 
-#include <cstddef>
 #include <regex>
-#include <string>
-#include <vector>
 
-template __declspec(noinline) std::string::size_type
-std::string::find(const std::string&, std::string::size_type) const noexcept;
+template <>
+// INLINED
+constexpr std::string::size_type std::string::find(const std::string& _Right, std::string::size_type _Off) const noexcept {
+  const auto _Haystack = _Mypair._Myval2._Myptr();
+  const auto _Hay_size = _Mypair._Myval2._Mysize;
+  const auto _Needle = _Right._Mypair._Myval2._Myptr();
+  const auto _Needle_size = _Right._Mypair._Myval2._Mysize;
+  if (_Needle_size > _Hay_size || _Off > _Hay_size - _Needle_size) {
+    return static_cast<std::size_t>(-1);
+  }
+  if (_Needle_size == 0) {
+    return _Off;
+  }
+  const auto _Possible_matches_end = _Haystack + (_Hay_size - _Needle_size) + 1;
+  for (auto _Match_try = _Haystack + _Off;; ++_Match_try) {
+    _Match_try = std::char_traits<char>::find(_Match_try, static_cast<std::size_t>(_Possible_matches_end - _Match_try), *_Needle);
+    if (!_Match_try) {
+      return static_cast<std::size_t>(-1);
+    }
+    if (std::char_traits<char>::compare(_Match_try, _Needle, _Needle_size) == 0) {
+      return static_cast<std::size_t>(_Match_try - _Haystack);
+    }
+  }
+}
 extern template std::string::basic_string(std::_String_constructor_concat_tag, const std::string&, const char*, std::size_t, const char*, std::size_t);
 template __forceinline std::regex::~basic_regex() noexcept;
 template __forceinline std::smatch::const_reference std::smatch::operator[](std::smatch::size_type) const noexcept;
 
 
 #include "UI/Text/CreateLineInfo.h"
-#include <atlbase.h>
-#include <statreg.h>
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Navigation/NavigationLink.h"
-#include "Utility/Text/TextTokens.h"
-#include "Client/Mode/CMode.h"
-#include <algorithm>
-#include <cctype>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <mbstring.h>
-#include <new>
-#include <windows.h>
-#include <shellapi.h>
-#include <timeapi.h>
-#include "Client/Application/ApplicationWindow.h"
-#include "Client/Input/InputCharset.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Session/Session.h"
-#include "Contents/CashEmotion/CashEmotionMgr.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemLink.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/Navigation/NavigationManager.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Contents/Tables/TipBoxTitles.h"
-#include "Network/TextEncoding.h"
 #include "Render/Text/FontCache.h"
-#include "Render/Text/TextContext.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Resource/Sprites/SpriteResource.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Buttons/UITextButton.h"
-#include "UI/Dialogs/UITipboxWnd.h"
-#include "UI/Text/ColoredText.h"
-#include "UI/Text/TextMarkup.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Text/StringUtil.h"
-#include "Utility/Text/TextEscapes.h"
-#include "Resource/MSGSTRINGID.h"
 
 template <>
 // OFFSET: 0x00837230
@@ -214,9 +182,6 @@ constexpr auto std::vector<LineTextSegment,std::allocator<LineTextSegment> >::_E
   return _Newvec + _Whereoff;
 }
 
-template __declspec(noinline) void std::vector<LineFontState>::_Umove_if_noexcept(LineFontState*, LineFontState*, LineFontState*);
-template __declspec(noinline) LineFontState* std::vector<LineFontState>::_Umove(LineFontState*, LineFontState*, LineFontState*);
-
 
 template <>
 template <>
@@ -268,8 +233,7 @@ constexpr std::vector<std::sub_match<std::_String_const_iterator<std::_String_va
   _Tidy();
 }
 
-template __forceinline std::string* std::allocator<std::string>::allocate(const std::size_t);
-template __forceinline void std::vector<std::string>::_Change_array(std::string* const, const std::size_t, const std::size_t);
+template std::string* std::allocator<std::string>::allocate(const std::size_t);
 
 
 template <>
@@ -290,7 +254,7 @@ constexpr auto std::vector<std::basic_string<char,std::char_traits<char>,std::al
 
   const size_type _Newsize = _Oldsize + 1;
   const size_type _Newcapacity = _Calculate_growth(_Newsize);
-  const pointer _Newvec = _Al.allocate(_Newcapacity);
+  const pointer _Newvec = static_cast<std::string*>(std::_Allocate<std::_New_alignof<std::string>>(std::_Get_size_of_n<sizeof(std::string)>(_Newcapacity)));
   const pointer _Constructed_last = _Newvec + _Whereoff + 1;
   pointer _Constructed_first = _Constructed_last;
 
@@ -311,7 +275,14 @@ constexpr auto std::vector<std::basic_string<char,std::char_traits<char>,std::al
   _RERAISE;
   _CATCH_END
 
-  _Change_array(_Newvec, _Newsize, _Newcapacity);
+  if (_Myfirst) {
+    _Destroy(_Myfirst, _Mylast);
+    _Al.deallocate(_Myfirst, static_cast<size_type>(_My_data._Myend - _Myfirst));
+  }
+
+  _Myfirst = _Newvec;
+  _Mylast = _Newvec + _Newsize;
+  _My_data._Myend = _Newvec + _Newcapacity;
   return _Newvec + _Whereoff;
 }
 
@@ -373,6 +344,4 @@ template <>
 // OFFSET: 0x008368D0
 // FUNCTION: fn_10432
 inline std::smatch::match_results() : _Org(), _Ready(false) {}
-
-template __declspec(noinline) std::smatch::match_results();
 

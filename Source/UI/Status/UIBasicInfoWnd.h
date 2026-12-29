@@ -19,7 +19,7 @@ enum BasicInfoButtonId : int {
 class UIBasicInfoWnd : public UIFrameWnd {
 public:
   UIBasicInfoWnd();
-  __declspec(noinline) ~UIBasicInfoWnd() override;
+  ~UIBasicInfoWnd() override;
   bool NeedsFrameRefresh() override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
@@ -33,6 +33,7 @@ public:
 
   void SetHeight(int height);
   void RefreshLayout();
+  void DrawHighTier();
   void DrawExpanded();
   void DrawCollapsed();
 

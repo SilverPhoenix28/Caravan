@@ -1,7 +1,5 @@
 #include "Client/Input/LanguageTC.h"
 #include "Network/TextEncoding.h"
-#include <cstring>
-#include <windows.h>
 
 // OFFSET: 0x00ACCD30
 // FUNCTION: fn_17752
@@ -46,13 +44,13 @@ CLanguageTC::CLanguageTC() : keys() {
 
 // OFFSET: 0x00ACF330
 // FUNCTION: fn_17795
-void CLanguageBase::ProcessKey(unsigned char) {
+void CLanguage::ProcessKey(unsigned char) {
 }
 
 // OFFSET: 0x00ACF340
 // FUNCTION: fn_17796
 void CLanguageTC::ProcessKey(unsigned char key) {
-  if (key != 8) {
+  if (key != VK_BACK) {
     for (auto entry = this->keys.begin(); entry != this->keys.end(); ++entry) {
       if (this->mappings[*entry].category == this->mappings[key].category) {
         this->keys.erase(entry);
@@ -68,7 +66,7 @@ void CLanguageTC::ProcessKey(unsigned char key) {
 
 // OFFSET: 0x00ACE270
 // FUNCTION: fn_17777
-const char* CLanguageBase::DisplayText() const {
+const char* CLanguage::DisplayText() const {
   return this->composition.c_str();
 }
 
@@ -95,7 +93,7 @@ const char* CLanguageTC::DisplayText() const {
 
 // OFFSET: 0x00ACE320
 // FUNCTION: fn_17779
-int CLanguageBase::DisplayLength() const {
+int CLanguage::DisplayLength() const {
   return static_cast<int>(this->composition.size());
 }
 
@@ -111,7 +109,7 @@ int CLanguageTC::DisplayLength() const {
 
 // OFFSET: 0x00ACE470
 // FUNCTION: fn_17784
-const char* CLanguageBase::NextChar(const char* current, int) {
+const char* CLanguage::NextChar(const char* current, int) {
   return CharNextExA(static_cast<WORD>(g_textCodePage), current, 0);
 }
 
@@ -123,7 +121,7 @@ const char* CLanguageTH::NextChar(const char* current, int) {
 
 // OFFSET: 0x00ACD7D0
 // FUNCTION: fn_17768
-void CLanguageBase::EndComposition() {
+void CLanguage::EndComposition() {
 }
 
 // OFFSET: 0x00ACD7E0
@@ -134,12 +132,12 @@ void CLanguageTC::EndComposition() {
 
 // OFFSET: 0x00ACD4A0
 // FUNCTION: fn_17761
-void CLanguageBase::ResetState() {
+void CLanguage::ResetState() {
 }
 
 // OFFSET: 0x00ACD4E0
 // FUNCTION: fn_17762
-void CLanguageBase::ResetCandidate() {
+void CLanguage::ResetCandidate() {
 }
 
 // OFFSET: 0x00ACD4F0
@@ -157,7 +155,7 @@ void CLanguageTC::ResetCandidate() {
 // OFFSET: 0x00ACE000
 // FUNCTION: fn_17776
 void CLanguageTC::RefreshComposition() {
-  CLanguageBase::RefreshComposition();
+  CLanguage::RefreshComposition();
   if (this->candidate.size() > 2 && std::strcmp(this->candidate.c_str() + this->candidate.size() - 2, "?") == 0) {
     this->candidate.resize(this->candidate.size() - 2);
   }

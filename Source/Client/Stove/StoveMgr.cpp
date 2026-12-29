@@ -1,34 +1,24 @@
 #include "Client/Application/ApplicationWindow.h"
 #include "Client/Mode/GameModeEnums.h"
 #include "Client/Mode/ModeMessage.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Utility/Cipher/EncryptedName.h"
 #include "Client/Application/Launcher.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Client/Stove/StoveMgr.h"
 #include "Client/Stove/StovePCSDK.h"
 #include "Network/TextEncoding.h"
 #include "UI/Text/UIBroadcastBalloon.h"
-#include "UI/Window/UIWindow.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "Utility/Cipher/XorBytes.h"
+#include "Contents/Events/ShowRankingScheduler.h"
 #include "Utility/Text/FormatString.h"
 #include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
+#include "Contents/Items/ItemType.h"
 
-#include <algorithm>
-#include <array>
-#include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <string>
-#include <vector>
-#include <windows.h>
 #include <shellapi.h>
 
 // GLOBAL: gl_24904
@@ -40,13 +30,26 @@ void OnStoveAllProductsFetched(Stove::PCSDK::CallbackResult callbackResult, cons
 void OnStoveInitialized(Stove::PCSDK::CallbackResult callbackResult);
 void OnStoveShutdown(Stove::PCSDK::CallbackResult callbackResult, Stove::PCSDK::Base::StovePCShutdown shutdown);
 void OnStovePurchaseStarted(Stove::PCSDK::CallbackResult callbackResult, Stove::PCSDK::IAP::StovePCPurchaseResult purchaseResult);
-void OnStovePurchaseConfirmed(Stove::PCSDK::CallbackResult callbackResult, bool purchased, int productCount, unsigned int count, int remainingCount, int resultCode);
+void OnStovePurchaseConfirmed(
+  Stove::PCSDK::CallbackResult callbackResult, bool purchased, int productCount, unsigned int count, int remainingCount, int resultCode
+);
 
 // STRING: st_01259
 const wchar_t g_stoveCategoryIdA[] = L"44C71118750747D";
 
 // STRING: st_01260
 const wchar_t g_stoveCategoryIdB[] = L"14A6891F90E24D7";
+
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x0063ABD0
+// FUNCTION: fn_52519
+constexpr std::_Alloc_construct_ptr<std::allocator<std::_List_node<BroadcastBalloonLine, void*>>>::~_Alloc_construct_ptr() {
+  if (this->_Ptr) {
+    this->_Al.deallocate(this->_Ptr, 1);
+  }
+}
+#endif
 
 // OFFSET: 0x0063EEE0
 // FUNCTION: fn_04800
@@ -56,26 +59,8 @@ void CStoveMgr::FetchAllProducts() {
   allParam.SetPageNumber(1);
   allParam.SetPageSize(0x7FFFFFFF);
   IAP_FetchProducts(&allParam, OnStoveAllProductsFetched);
-  g_stoveWaitingCallback = true;
-  do {
-    Base_RunCallback();
-    Sleep(200);
-  } while (g_stoveWaitingCallback);
-  g_session.ClearInventoryCategoryItems(9);
-  Stove::PCSDK::IAP::StovePCFetchProductParam categoryParam;
-  if (this->m_environment == 2) {
-    categoryParam.SetCategoryId(g_stoveCategoryIdA);
-  } else {
-    categoryParam.SetCategoryId(g_stoveCategoryIdB);
-  }
-  categoryParam.SetPageNumber(1);
-  categoryParam.SetPageSize(0x7FFFFFFF);
-  IAP_FetchProducts(&categoryParam, OnStoveCategoryProductsFetched);
-  g_stoveWaitingCallback = true;
-  do {
-    Base_RunCallback();
-    Sleep(200);
-  } while (g_stoveWaitingCallback);
+  this->WaitForCallback();
+  this->FetchCategoryProducts();
 }
 
 // OFFSET: 0x0063F030
@@ -84,11 +69,7 @@ void CStoveMgr::FetchStoveTermsAgreement() {
   Stove::PCSDK::IAP::StovePCTermsOption option;
   option.SetOperation(Stove::PCSDK::IAP::StovePCPaymentOperation::DEFAULT);
   IAP_FetchTermsAgreement(&option, OnStoveTermsAgreementFetched);
-  g_stoveWaitingCallback = true;
-  do {
-    Base_RunCallback();
-    Sleep(200);
-  } while (g_stoveWaitingCallback);
+  this->WaitForCallback();
 }
 
 // OFFSET: 0x0063E900
@@ -110,11 +91,7 @@ void CStoveMgr::FetchCategoryProducts() {
   param.SetPageNumber(1);
   param.SetPageSize(0x7FFFFFFF);
   IAP_FetchProducts(&param, OnStoveCategoryProductsFetched);
-  g_stoveWaitingCallback = true;
-  do {
-    Base_RunCallback();
-    Sleep(200);
-  } while (g_stoveWaitingCallback);
+  this->WaitForCallback();
 }
 
 struct AccessTokenFailureMessage {
@@ -161,6 +138,42 @@ struct ConfirmPurchaseCallback {
   void operator()(Stove::PCSDK::CallbackResult callbackResult, bool purchased, int productCount, unsigned int count, int remainingCount, int resultCode) const;
 };
 
+// VTABLE: vt_01960
+class CUpdateWindowScheduler : public CSchedule {
+public:
+  // INLINED
+  ~CUpdateWindowScheduler() override {
+  }
+  CUpdateWindowScheduler(const std::uint64_t& timestamp, const std::int64_t& interval, const WindowId& windowId, UIWindow* window, const int& scheduleType);
+  void Process(const std::uint64_t& now) override;
+
+  /* 0030 */ UIWindow* window;
+  /* 0034 */ WindowId windowId;
+};
+
+#if defined(_WIN32) && !defined(_WIN64)
+static_assert(sizeof(CUpdateWindowScheduler) == 0x38);
+#endif
+
+// OFFSET: 0x0063A600
+// FUNCTION: fn_51398
+CUpdateWindowScheduler::CUpdateWindowScheduler(
+  const std::uint64_t& timestamp, const std::int64_t& interval, const WindowId& windowId, UIWindow* window, const int& scheduleType
+)
+    : CSchedule(timestamp, interval, scheduleType, ++g_schedulerSerial, 0), window(window), windowId(windowId) {
+}
+
+// OFFSET: 0x0063A740
+// FUNCTION: fn_51399
+void CUpdateWindowScheduler::Process(const std::uint64_t&) {
+  UIWindow* current = g_windowMgr.LookupWindow(this->windowId);
+  if (current && current == this->window) {
+    current->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
+  }
+
+  this->active = false;
+}
+
 // OFFSET: 0x0063A780
 // FUNCTION: fn_04771
 void OnStoveInitialized(Stove::PCSDK::CallbackResult callbackResult) {
@@ -169,7 +182,7 @@ void OnStoveInitialized(Stove::PCSDK::CallbackResult callbackResult) {
 
 // OFFSET: 0x0063A7F0
 // FUNCTION: fn_04772
-void OnStoveTermsAgreementFetched(Stove::PCSDK::CallbackResult callbackResult, int unused, const wchar_t* url) {
+__declspec(safebuffers) void OnStoveTermsAgreementFetched(Stove::PCSDK::CallbackResult callbackResult, int unused, const wchar_t* url) {
   static_cast<const TermsAgreementCallback*>(nullptr)->operator()(callbackResult, unused, url);
 }
 
@@ -193,7 +206,9 @@ void OnStovePurchaseStarted(Stove::PCSDK::CallbackResult callbackResult, Stove::
 
 // OFFSET: 0x0063A9D0
 // FUNCTION: fn_04776
-void OnStovePurchaseConfirmed(Stove::PCSDK::CallbackResult callbackResult, bool purchased, int productCount, unsigned int count, int remainingCount, int resultCode) {
+void OnStovePurchaseConfirmed(
+  Stove::PCSDK::CallbackResult callbackResult, bool purchased, int productCount, unsigned int count, int remainingCount, int resultCode
+) {
   static_cast<const ConfirmPurchaseCallback*>(nullptr)->operator()(callbackResult, purchased, productCount, count, remainingCount, resultCode);
 }
 
@@ -211,14 +226,10 @@ CStoveMgr::CStoveMgr()
   this->Initialize();
 }
 
+// OFFSET: 0x0063AE10
+// FUNCTION: fn_49032
 CStoveMgr::~CStoveMgr() {
-  if (this->m_initialized) {
-    Stove::PCSDK::Result result = IAP_UnInitialize();
-    result.IsSuccessful();
-    result = Base_UnInitialize();
-    result.IsSuccessful();
-    this->m_initialized = false;
-  }
+  this->Uninitialize();
 }
 
 // GLOBAL: gl_24905
@@ -230,11 +241,11 @@ void ShutdownCallback::operator()(Stove::PCSDK::CallbackResult callbackResult, S
   if (callbackResult.GetResult().IsSuccessful()) {
     std::string message = EncodeText(CP_ACP, std::wstring(reinterpret_cast<const Stove::PCSDK::Base::StovePCLogEvent&>(shutdown).GetCategory1()));
     if (reinterpret_cast<const Stove::PCSDK::Base::StovePCToken&>(shutdown).GetAccessToken() == nullptr) {
-      const char* caption = OBFUSCATE_TEXT("메시지", 0x91E147EBBD47C39FULL);
+      const char* caption = OBFUSCATE_KEY_TEXT("메시지", 0x91E147EBBD47C39FULL);
       MessageBoxA(hWnd, message.c_str(), caption, MB_OK);
       g_modeMgr.currentMode->SendMsg(MM_QUIT, 0, 0, 0, 0);
-    } else if (g_modeMgr.state == 0) {
-      g_windowMgr.Confirm(message.c_str(), 0, true, true, 0, "메시지", 280, 120, 0);
+    } else if (g_modeMgr.state == MT_LOGIN) {
+      g_windowMgr.Confirm(message.c_str(), MESSAGE_BOX_OK, true, true, 0, "메시지", 280, 120, 0);
     } else {
       UIBroadcastBalloon* balloonWindow = g_modeMgr.GetGameMode()->EnsureBroadcastBalloon();
       if (balloonWindow != nullptr) {
@@ -247,7 +258,7 @@ void ShutdownCallback::operator()(Stove::PCSDK::CallbackResult callbackResult, S
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY2, reinterpret_cast<std::intptr_t>(message.c_str()), 0x62B0FF, 0, 0, 0);
     }
   } else {
-    const char* caption = OBFUSCATE_TEXT("메시지", 0xA1A55B4D1597EDD3ULL);
+    const char* caption = OBFUSCATE_KEY_TEXT("메시지", 0xA1A55B4D1597EDD3ULL);
     MessageBoxA(hWnd, FormatOwnedString(TokenCallbackFailureMessage()().Text()).c_str(), caption, MB_OK);
     PostQuitMessage(0);
   }
@@ -265,7 +276,7 @@ void FetchProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackResu
       item.itemIndex = 0xFFFFFFFF;
       item.price = static_cast<int>(product.GetSalePrice());
       item.realPrice = static_cast<int>(product.GetSalePrice());
-      item.itemType = 4;
+      item.itemType = TYPE_ARMOR;
       item.identified = 1;
       item.damaged = 0;
       item.refiningLevel = 0;
@@ -285,13 +296,17 @@ void FetchProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackResu
       const int guidQuantity = product.GetGuidQuantity();
       item.purchaseCount = product.GetPurchaseLimitCount() - guidQuantity;
       item.quantity = product.GetPurchaseLimitCount();
-      item.startTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleBeginDate()))));
-      item.endTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleEndDate()))));
+      item.startTime = static_cast<__time32_t>(
+        std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleBeginDate())))
+      );
+      item.endTime = static_cast<__time32_t>(
+        std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleEndDate())))
+      );
       g_session.AddInventoryCategoryItem(item, 9);
     }
   } else {
-    const char* caption = OBFUSCATE_TEXT("메시지", 0x8B3FEB5B8BD5C3C3ULL);
-    const char* message = OBFUSCATE_ARRAY_TEXT("장애가 발생 하였습니다. STOVE 고객센터로 문의 바랍니다.", 0xF7530137154D8FE5ULL, char);
+    const char* caption = OBFUSCATE_KEY_TEXT("메시지", 0x8B3FEB5B8BD5C3C3ULL);
+    const char* message = OBFUSCATE_KEY_TEXT("장애가 발생 하였습니다. STOVE 고객센터로 문의 바랍니다.", 0xF7530137154D8FE5ULL);
     MessageBoxA(hWnd, FormatOwnedString(message).c_str(), caption, MB_OK);
   }
 }
@@ -310,8 +325,8 @@ void PurchaseResultCallback::operator()(Stove::PCSDK::CallbackResult callbackRes
           EncodeText(CP_ACP, std::wstring(reinterpret_cast<const Stove::PCSDK::IAP::StovePCPurchasedProduct&>(purchaseResult).GetCategoryId())));
     }
   } else {
-    const char* caption = OBFUSCATE_TEXT("메시지", 0x078333BB9725B7C9ULL);
-    const char* message = OBFUSCATE_ARRAY_TEXT("장애가 발생 하였습니다. STOVE 고객센터로 문의 바랍니다.", 0x0BEB63A5C905B3A7ULL, char);
+    const char* caption = OBFUSCATE_KEY_TEXT("메시지", 0x078333BB9725B7C9ULL);
+    const char* message = OBFUSCATE_KEY_TEXT("장애가 발생 하였습니다. STOVE 고객센터로 문의 바랍니다.", 0x0BEB63A5C905B3A7ULL);
     MessageBoxA(hWnd, FormatOwnedString(message).c_str(), caption, MB_OK);
   }
 }
@@ -347,8 +362,8 @@ void CategoryProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackR
         } else if (std::strcmp(categoryId.c_str(), "44C71118750747D") == 0) {
           list = 8;
         } else {
-          const char* caption = OBFUSCATE_TEXT("메시지", 0xC52FB5FBB94FF917ULL);
-          MessageBoxA(hWnd, FormatOwnedString(OBFUSCATE_ARRAY_TEXT("등록되지 않은 카테고리입니다 (%s)", 0x17359BF953C367B3ULL, char), categoryId.c_str()).c_str(), caption, MB_OK);
+          const char* caption = OBFUSCATE_KEY_TEXT("메시지", 0xC52FB5FBB94FF917ULL);
+          MessageBoxA(hWnd, FormatOwnedString(OBFUSCATE_KEY_TEXT("등록되지 않은 카테고리입니다 (%s)", 0x17359BF953C367B3ULL), categoryId.c_str()).c_str(), caption, MB_OK);
           continue;
         }
       } else {
@@ -371,8 +386,8 @@ void CategoryProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackR
         } else if (std::strcmp(categoryId.c_str(), "14A6891F90E24D7") == 0) {
           list = 8;
         } else {
-          const char* caption = OBFUSCATE_TEXT("메시지", 0x69FD1D9733D3CFC1ULL);
-          MessageBoxA(hWnd, FormatOwnedString(OBFUSCATE_ARRAY_TEXT("등록되지 않은 카테고리입니다 (%s)", 0x93E7A3A1F587CDC5ULL, char), categoryId.c_str()).c_str(), caption, MB_OK);
+          const char* caption = OBFUSCATE_KEY_TEXT("메시지", 0x69FD1D9733D3CFC1ULL);
+          MessageBoxA(hWnd, FormatOwnedString(OBFUSCATE_KEY_TEXT("등록되지 않은 카테고리입니다 (%s)", 0x93E7A3A1F587CDC5ULL), categoryId.c_str()).c_str(), caption, MB_OK);
           continue;
         }
       }
@@ -381,7 +396,7 @@ void CategoryProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackR
       item.itemIndex = 0xFFFFFFFF;
       item.price = static_cast<int>(product.GetSalePrice());
       item.realPrice = static_cast<int>(product.GetSalePrice());
-      item.itemType = 4;
+      item.itemType = TYPE_ARMOR;
       item.identified = 1;
       item.damaged = 0;
       item.refiningLevel = 0;
@@ -402,8 +417,12 @@ void CategoryProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackR
         const int guidQuantity = product.GetGuidQuantity();
         item.purchaseCount = product.GetPurchaseLimitCount() - guidQuantity;
         item.quantity = product.GetPurchaseLimitCount();
-        item.startTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleBeginDate()))));
-        item.endTime = static_cast<__time32_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleEndDate()))));
+        item.startTime = static_cast<__time32_t>(
+          std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleBeginDate())))
+        );
+        item.endTime = static_cast<__time32_t>(
+          std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(std::chrono::milliseconds(product.GetSaleEndDate())))
+        );
         g_session.AddInventoryCategoryItem(item, 9);
       } else {
         if (product.GetPurchaseLimitCount() != 0 || 0 != product.GetSaleBeginDate() || 0 != product.GetSaleEndDate()) {
@@ -414,8 +433,8 @@ void CategoryProductsCallback::operator()(Stove::PCSDK::CallbackResult callbackR
       }
     }
   } else {
-    const char* caption = OBFUSCATE_TEXT("메시지", 0x8B65CD61012B5931ULL);
-    const char* message = OBFUSCATE_ARRAY_TEXT("장애가 발생 하였습니다. STOVE 고객센터로 문의 바랍니다.", 0xF5657D1F3DE5CDC7ULL, char);
+    const char* caption = OBFUSCATE_KEY_TEXT("메시지", 0x8B65CD61012B5931ULL);
+    const char* message = OBFUSCATE_KEY_TEXT("장애가 발생 하였습니다. STOVE 고객센터로 문의 바랍니다.", 0xF5657D1F3DE5CDC7ULL);
     MessageBoxA(hWnd, FormatOwnedString(message).c_str(), caption, MB_OK);
   }
 }
@@ -444,8 +463,8 @@ void InitializeCallback::operator()(Stove::PCSDK::CallbackResult callbackResult)
   g_stoveWaitingCallback = false;
   if (!callbackResult.GetResult().IsSuccessful()) {
     MessageBoxA(
-      hWnd, FormatOwnedString(OBFUSCATE_TEXT("필수 사전 작업이 실패하여 게임을 종료합니다.", 0xD3755DD95F47A909ULL)).c_str(),
-      OBFUSCATE_TEXT("메시지", 0x31D7C1EDA345E36DULL), MB_OK
+      hWnd, FormatOwnedString(OBFUSCATE_KEY_TEXT("필수 사전 작업이 실패하여 게임을 종료합니다.", 0xD3755DD95F47A909ULL)).c_str(),
+      OBFUSCATE_KEY_TEXT("메시지", 0x31D7C1EDA345E36DULL), MB_OK
     );
     PostQuitMessage(0);
   }
@@ -454,7 +473,10 @@ void InitializeCallback::operator()(Stove::PCSDK::CallbackResult callbackResult)
 // OFFSET: 0x0063D490
 // FUNCTION: fn_04790
 EncryptedName<129, 0x2D3B15774149D5DDULL>& PurchaseCheckingMessage::operator()() const {
-  OBFUSCATE_STRING_BODY("\xBE\xC6\xC0\xCC\xC5\xDB \xB1\xB8\xB8\xC5 \xC8\xAE\xC0\xCE \xC1\xDF\xC0\xD4\xB4\xCF\xB4\xD9....\x0A\x0A\x0A^ff0000\xC1\xD6\xC0\xC7! Stove \xC6\xE4\xC0\xCC\xC1\xF6\xBF\xA1\xBC\xAD \xB1\xB8\xB8\xC5 \xBF\xCF\xB7\xE1 \xC8\xC4 [\xC8\xAE\xC0\xCE] \xB9\xF6\xC6\xB0\xC0\xBB \xB4\xAD\xB7\xAF\xBE\xDF \xBE\xC6\xC0\xCC\xC5\xDB\xC0\xCC \xC1\xA4\xBB\xF3 \xC1\xF6\xB1\xDE\xB5\xCB\xB4\xCF\xB4\xD9.^000000", 0x2D3B15774149D5DDULL);
+  OBFUSCATE_STRING_BODY(
+    "\xBE\xC6\xC0\xCC\xC5\xDB \xB1\xB8\xB8\xC5 \xC8\xAE\xC0\xCE \xC1\xDF\xC0\xD4\xB4\xCF\xB4\xD9....\x0A\x0A\x0A^ff0000\xC1\xD6\xC0\xC7! Stove \xC6\xE4\xC0\xCC\xC1\xF6\xBF\xA1\xBC\xAD \xB1\xB8\xB8\xC5 \xBF\xCF\xB7\xE1 \xC8\xC4 [\xC8\xAE\xC0\xCE] \xB9\xF6\xC6\xB0\xC0\xBB \xB4\xAD\xB7\xAF\xBE\xDF \xBE\xC6\xC0\xCC\xC5\xDB\xC0\xCC \xC1\xA4\xBB\xF3 \xC1\xF6\xB1\xDE\xB5\xCB\xB4\xCF\xB4\xD9.^000000",
+    0x2D3B15774149D5DDULL
+  );
 }
 
 // OFFSET: 0x0063D5D0
@@ -473,12 +495,12 @@ void ConfirmPurchaseCallback::operator()(Stove::PCSDK::CallbackResult callbackRe
       }
     } else {
       g_windowMgr.SendNotice(UIM_OPENCHATWND, 0, 0, 0, 0, 0);
-      const char* notice = OBFUSCATE_TEXT("구매된 아이템이 없습니다.", 0x61FF87ED7BF39BE1ULL);
+      const char* notice = OBFUSCATE_KEY_TEXT("구매된 아이템이 없습니다.", 0x61FF87ED7BF39BE1ULL);
       g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(notice), 0xFFE6E6, 0, 0, 0);
     }
   } else {
-    const char* caption = OBFUSCATE_TEXT("메시지", 0x2D394DBD0F332733ULL);
-    const char* message = OBFUSCATE_TEXT("장애가 발생 하였습니다. STOVE 고객센터로 문의 바랍니다.", 0x7D993F650D2785FFULL);
+    const char* caption = OBFUSCATE_KEY_TEXT("메시지", 0x2D394DBD0F332733ULL);
+    const char* message = OBFUSCATE_KEY_TEXT("장애가 발생 하였습니다. STOVE 고객센터로 문의 바랍니다.", 0x7D993F650D2785FFULL);
     MessageBoxA(hWnd, FormatOwnedString(message).c_str(), caption, MB_OK);
   }
 }
@@ -499,7 +521,7 @@ bool CStoveMgr::Initialize() {
   }
 
   Stove::PCSDK::Base::StovePCInitializeParam param;
-  const char* sandbox = OBFUSCATE_TEXT("/stove_sandbox", 0x490FFB43A12F0DB9ULL);
+  const char* sandbox = OBFUSCATE_KEY_TEXT("/stove_sandbox", 0x490FFB43A12F0DB9ULL);
   if (std::strstr(g_commandLine, sandbox) != nullptr) {
     this->m_environment = 1;
     param.SetEnvironment(L"SANDBOX");
@@ -507,7 +529,7 @@ bool CStoveMgr::Initialize() {
     param.SetApplicationKey(L"6b57af29764992a85cf793b01d4af15be6047715fd5f4687b23d0a1ba02337f5");
     this->m_applicationId = L"SB__SH_IPJVFX";
   } else {
-    const char* live = OBFUSCATE_TEXT("/stove_live", 0x91651D81F559F971ULL);
+    const char* live = OBFUSCATE_KEY_TEXT("/stove_live", 0x91651D81F559F971ULL);
     if (std::strstr(g_commandLine, live) != nullptr) {
       this->m_environment = 2;
       param.SetEnvironment(L"LIVE");
@@ -517,11 +539,11 @@ bool CStoveMgr::Initialize() {
     }
   }
 
-  const char* skipRestart = OBFUSCATE_TEXT("/stove_cag_tool", 0x73D1674B61DF7B0BULL);
+  const char* skipRestart = OBFUSCATE_KEY_TEXT("/stove_cag_tool", 0x73D1674B61DF7B0BULL);
   if (std::strstr(g_commandLine, skipRestart) == nullptr && Base_RestartAppIfNecessary(&param) == true) {
     MessageBoxA(
-      hWnd, FormatOwnedString(OBFUSCATE_ARRAY_TEXT("Stove 클라이언트를 통해 실행해 주세요", 0xD98F03A52D35636DULL, char)).c_str(),
-      OBFUSCATE_TEXT("메시지", 0x0F0F8B6B8F9D19D1ULL), MB_OK
+      hWnd, FormatOwnedString(OBFUSCATE_KEY_TEXT("Stove 클라이언트를 통해 실행해 주세요", 0xD98F03A52D35636DULL)).c_str(),
+      OBFUSCATE_KEY_TEXT("메시지", 0x0F0F8B6B8F9D19D1ULL), MB_OK
     );
     return false;
   }
@@ -537,10 +559,22 @@ bool CStoveMgr::Initialize() {
   }
 
   MessageBoxA(
-    hWnd, FormatOwnedString(OBFUSCATE_ARRAY_TEXT("필수 사전 작업이 실패하여 게임을 종료합니다.", 0x59278F63D79F3DA1ULL, char)).c_str(),
-    OBFUSCATE_TEXT("메시지", 0x812BE72BCD5707B7ULL), MB_OK
+    hWnd, FormatOwnedString(OBFUSCATE_KEY_TEXT("필수 사전 작업이 실패하여 게임을 종료합니다.", 0x59278F63D79F3DA1ULL)).c_str(),
+    OBFUSCATE_KEY_TEXT("메시지", 0x812BE72BCD5707B7ULL), MB_OK
   );
   return false;
+}
+
+// OFFSET: 0x0063E2F0
+// FUNCTION: fn_49030
+void CStoveMgr::Uninitialize() {
+  if (this->m_initialized) {
+    Stove::PCSDK::Result result = IAP_UnInitialize();
+    result.IsSuccessful();
+    result = Base_UnInitialize();
+    result.IsSuccessful();
+    this->m_initialized = false;
+  }
 }
 
 // OFFSET: 0x0063E390
@@ -583,12 +617,12 @@ void CStoveMgr::FetchUser() {
 // FUNCTION: fn_04799
 void CStoveMgr::StartPurchase(const std::vector<ITEM_INFO>& items) {
   Stove::PCSDK::IAP::StovePCStartPurchaseParam param;
-  param.CreateOrderProduct(static_cast<unsigned int>(items.size()));
+  param.CreateOrderProduct(items.size());
   int index = 0;
   for (const ITEM_INFO& item : items) {
     Stove::PCSDK::IAP::StovePCOrderProduct orderProduct;
     orderProduct.SetProductId(item.productId);
-    reinterpret_cast<Stove::PCSDK::IAP::StovePCChargeInfo&>(orderProduct).SetChargeDisplayDeductVal(static_cast<int>(item.price));
+    reinterpret_cast<Stove::PCSDK::IAP::StovePCChargeInfo&>(orderProduct).SetChargeDisplayDeductVal(item.price);
     reinterpret_cast<Stove::PCSDK::IAP::StovePCChargeInfo&>(orderProduct).SetChargeType(item.quantity);
     param.SetOrderProduct(index, &orderProduct);
     ++index;
@@ -598,11 +632,7 @@ void CStoveMgr::StartPurchase(const std::vector<ITEM_INFO>& items) {
   option.SetOperation(Stove::PCSDK::IAP::StovePCPaymentOperation::DEFAULT);
   param.SetPurchaseOption(option);
   IAP_StartPurchase(&param, OnStovePurchaseStarted);
-  g_stoveWaitingCallback = true;
-  do {
-    Base_RunCallback();
-    Sleep(200);
-  } while (g_stoveWaitingCallback);
+  this->WaitForCallback();
   if (this->m_purchaseUrl.size() == 0) {
     constexpr auto parametersSourceText = OBFUSCATE_SOURCE("https://cs.onstove.com/service/RAGNAROK_IND", 0x69D345DB950F336DULL);
     const auto& parametersSource = parametersSourceText.data;
@@ -621,13 +651,9 @@ void CStoveMgr::StartPurchase(const std::vector<ITEM_INFO>& items) {
     const auto& verbSource = verbSourceText.data;
     const char* verb = OBFUSCATE_DECRYPT(0x9B17C9EFDBB39F2FULL, verbSource);
     ShellExecuteA(nullptr, verb, file, parameters, nullptr, SW_SHOWNORMAL);
-    if (g_windowMgr.Confirm(PurchaseCheckingMessage()().Text(), 2, true, false, 0, "메시지", 250, 170, 0) == ID_YES) {
+    if (g_windowMgr.Confirm(PurchaseCheckingMessage()().Text(), MESSAGE_BOX_YES_NO, true, false, 0, "메시지", 250, 170, 0) == ID_YES) {
       IAP_ConfirmPurchase(this->m_purchaseId, OnStovePurchaseConfirmed);
-      g_stoveWaitingCallback = true;
-      do {
-        Base_RunCallback();
-        Sleep(200);
-      } while (g_stoveWaitingCallback);
+      this->WaitForCallback();
     }
   }
 }
@@ -650,6 +676,6 @@ void TermsAgreementCallback::operator()(Stove::PCSDK::CallbackResult callbackRes
     g_modeMgr.GetGameMode()->SendMsg(MM_REQUEST_CASH_SHOP, 0, 0, 0, 0);
   } else {
     std::string path = EncodeText(CP_ACP, std::wstring(url));
-    ShellExecuteA(nullptr, OBFUSCATE_TEXT_NAMED("OPEN", 0x2FF3C5036D070127ULL, verb), path.c_str(), path.c_str(), nullptr, SW_SHOWNORMAL);
+    ShellExecuteA(nullptr, OBFUSCATE_KEY_TEXT_NAMED("OPEN", 0x2FF3C5036D070127ULL, verb), path.c_str(), path.c_str(), nullptr, SW_SHOWNORMAL);
   }
 }

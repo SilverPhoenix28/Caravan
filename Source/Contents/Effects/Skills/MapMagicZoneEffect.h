@@ -4,9 +4,6 @@
 #include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectPoint.h"
 
-#include <cstddef>
-#include <vector>
-
 class CParticle;
 
 class CMapMagicZoneEffect : public CEffect {
@@ -23,7 +20,7 @@ public:
   void AddRibbon();
   void UpdateRibbonVertices(CParticle* particle);
   void UpdatePetal(CParticle* particle);
-  __declspec(noinline) void UpdateSpinner(CParticle* particle);
+  void UpdateSpinner(CParticle* particle);
   void UpdateRibbon(CParticle* particle);
   void RenderSpinner(CParticle* particle);
   void RenderPetal(CParticle* particle);

@@ -3,8 +3,6 @@
 
 #include "UI/Window/FrameSkin.h"
 
-#include <string>
-
 class CUIControl;
 class CUIEditBox;
 class CUIImageButton;
@@ -29,7 +27,8 @@ public:
   /* 0104 */ int m_reportType;
   /* 0108 */ std::string targetName;
 
-  __declspec(noinline) CUIMacroReport();
+  CUIMacroReport();
+  ~CUIMacroReport() override;
 
   void OnCreate(int width, int height) override;
   void OnInit() override;

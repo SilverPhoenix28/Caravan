@@ -7,17 +7,8 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectPoint.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Contents/Effects/Primitives/EffectPrim.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
-#include "Contents/Map/MapSkyMgr.h"
-#include "Contents/Models/ModelAnimation.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Utility/Math/ClientAngles.h"
-#include "Utility/Math/Vector3d.h"
 
 #include <algorithm>
-#include <cstdlib>
-#include <cstring>
 
 // OFFSET: 0x00B6C9F0
 // FUNCTION: fn_19103
@@ -26,7 +17,7 @@ CLightSphereEffect::CLightSphereEffect() : CEffect(EF_NONE), spheres(), rays() {
 
 // OFFSET: 0x00B6CA90
 // FUNCTION: fn_46110
-__declspec(noinline) CLightSphereEffect::~CLightSphereEffect() {
+CLightSphereEffect::~CLightSphereEffect() {
 }
 
 // OFFSET: 0x00B6CB90
@@ -117,12 +108,16 @@ void CLightSphereEffect::CreateRayParticles(int param) {
   }
 }
 
-// INLINED
-template <bool kUseUpdatedPhase>
-static __forceinline void SetRayVertices(CParticle* particle, int phase) {
+// OFFSET: 0x00B6CEA0
+// FUNCTION: fn_46112
+void CLightSphereEffect::UpdateRayVertices(CParticle* particle) {
+  if (particle == nullptr) {
+    return;
+  }
+
   EffectPoint points[3];
   const int pitch = particle->phaseParameter;
-  const float radius = particle->scale * g_sinTable[kUseUpdatedPhase ? phase : particle->angleParameter] + particle->scale;
+  const float radius = particle->scale * g_sinTable[particle->angleParameter] + particle->scale;
   const int yaw = static_cast<int>(particle->angle);
   const float flat = radius * g_cosTable[pitch];
   const float corner0X = flat * g_cosTable[yaw];
@@ -165,19 +160,9 @@ static __forceinline void SetRayVertices(CParticle* particle, int phase) {
   particle->vertices[3].z = corner2Z;
 }
 
-// OFFSET: 0x00B6CEA0
-// FUNCTION: fn_46112
-void CLightSphereEffect::UpdateRayVertices(CParticle* particle) {
-  if (particle == nullptr) {
-    return;
-  }
-
-  SetRayVertices<false>(particle, 0);
-}
-
 // OFFSET: 0x00B6CDB0
 // FUNCTION: fn_46111
-__forceinline void CLightSphereEffect::CreateSphereParticles() {
+inline void CLightSphereEffect::CreateSphereParticles() {
   for (int i = 0; i < 4; ++i) {
     CParticle* particle = CreateParticle(&this->positionVector, 5);
     if (particle != nullptr) {
@@ -258,9 +243,7 @@ void CLightSphereEffect::OnProcess() {
     CParticle* particle = *it;
 
     vector3d& position = particle->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    position = this->positionVector;
 
     if (particle) {
       this->UpdateSphere(particle);
@@ -272,10 +255,7 @@ void CLightSphereEffect::OnProcess() {
   for (std::vector<CParticle*>::iterator it = this->rays.begin(); it != this->rays.end(); ++it) {
     CParticle* particle = *it;
 
-    vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    (*it)->position = this->positionVector;
 
     if (particle != nullptr) {
       float scale = particle->scale;
@@ -338,7 +318,7 @@ void CLightSphereEffect::OnProcess() {
 
 // OFFSET: 0x00B6D7B0
 // FUNCTION: fn_46114
-__forceinline void CLightSphereEffect::UpdateSphere(CParticle* particle) {
+inline void CLightSphereEffect::UpdateSphere(CParticle* particle) {
   if (particle) {
     int alpha = particle->alpha;
     if (particle->elapsedFrames < 300) {
@@ -355,7 +335,7 @@ __forceinline void CLightSphereEffect::UpdateSphere(CParticle* particle) {
 
     matrix rotation;
     rotation.Identity();
-    rotation.MakeXRotation(g_modeMgr.GetGameMode()->camera->camera.pitch / g_angleDivisor * 3.141592f);
+    rotation.MakeXRotation(g_modeMgr.GetGameMode()->camera->camera.pitch / 180.0f * 3.141592f);
 
     matrix scaling;
     scaling.Identity();
@@ -365,7 +345,7 @@ __forceinline void CLightSphereEffect::UpdateSphere(CParticle* particle) {
     billboard.Compose(scaling, rotation);
 
     matrix translation;
-    std::memcpy(translation.values, g_identityMatrix, sizeof(translation.values));
+    translation.Identity();
     const vector3d offset{0.0f, particle->animationParameter, 0.0f};
     translation.MakeTranslate(offset.x, offset.y, offset.z);
 
@@ -397,7 +377,49 @@ void CLightSphereEffect::UpdateRay(CParticle* particle) {
   const int previous = particle->angleParameter;
   const int phase = (previous + 1 + std::ranges::max(std::rand() % 2, 0)) % 360;
   particle->angleParameter = phase;
-  SetRayVertices<true>(particle, phase);
+  EffectPoint points[3];
+  const int pitch = particle->phaseParameter;
+  const float radius = particle->scale * g_sinTable[phase] + particle->scale;
+  const int yaw = static_cast<int>(particle->angle);
+  const float flat = radius * g_cosTable[pitch];
+  const float corner0X = flat * g_cosTable[yaw];
+  const float corner0Y = radius * g_sinTable[pitch] - particle->animationParameter;
+  const float corner0Z = flat * g_sinTable[yaw];
+
+  float corner1X;
+  float corner1Y;
+  float corner1Z;
+  float corner2X;
+  float corner2Y;
+  float corner2Z;
+  if (0.0f == particle->animationParameters[0]) {
+    corner1X = -0.5f;
+    corner1Y = -particle->animationParameter;
+    corner1Z = 0.0f;
+    corner2X = 0.5f;
+    corner2Y = -particle->animationParameter;
+    corner2Z = 0.0f;
+  } else {
+    corner1X = 0.0f;
+    corner1Y = -particle->animationParameter;
+    corner1Z = -0.5f;
+    corner2X = 0.0f;
+    corner2Y = -particle->animationParameter;
+    corner2Z = 0.5f;
+  }
+
+  particle->vertices[0].x = corner0X;
+  particle->vertices[0].y = corner0Y;
+  particle->vertices[0].z = corner0Z;
+  particle->vertices[1].x = corner0X;
+  particle->vertices[1].y = corner0Y;
+  particle->vertices[1].z = corner0Z;
+  particle->vertices[2].x = corner1X;
+  particle->vertices[2].y = corner1Y;
+  particle->vertices[2].z = corner1Z;
+  particle->vertices[3].x = corner2X;
+  particle->vertices[3].y = corner2Y;
+  particle->vertices[3].z = corner2Z;
 }
 
 // OFFSET: 0x00B6D990
@@ -414,7 +436,7 @@ void CLightSphereEffect::Render() {
 
 // OFFSET: 0x00B6DA40
 // FUNCTION: fn_46115
-__forceinline void CLightSphereEffect::RenderRay(CParticle* particle) {
+inline void CLightSphereEffect::RenderRay(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }
@@ -422,7 +444,7 @@ __forceinline void CLightSphereEffect::RenderRay(CParticle* particle) {
 
 // OFFSET: 0x00B6DA80
 // FUNCTION: fn_46116
-__forceinline void CLightSphereEffect::RenderSphere(CParticle* particle) {
+inline void CLightSphereEffect::RenderSphere(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }

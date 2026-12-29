@@ -8,10 +8,6 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
 #include "Contents/World/World.h"
-#include "Render/Textures/Texture.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <string>
 
 // GLOBAL: gl_24880
 static vector3d s_chargingPierceNewOffsets[10] = {
@@ -30,7 +26,21 @@ static void MatrixMult(vector3d& result, const vector3d& v, const float* m) {
 }
 
 // INLINED
-static __forceinline bool IsParticleActive(const CEZ2STRParticle* particle) {
+static inline vector3d TransformPoint(const matrix& transform, const vector3d point) {
+  vector3d result;
+  result.MatrixMult(point, transform);
+  return result;
+}
+
+// INLINED
+static inline vector3d TransformVector(const matrix& transform, const vector3d& point) {
+  vector3d result;
+  result.MatrixMult(point, transform);
+  return result;
+}
+
+// INLINED
+static inline bool IsParticleActive(const CEZ2STRParticle* particle) {
   if (0.0f == particle->life) {
     return true;
   }
@@ -42,6 +52,11 @@ static __forceinline bool IsParticleActive(const CEZ2STRParticle* particle) {
 CChargingPierceEffect::CChargingPierceEffect() : CEffect(EF_NONE) {
 }
 
+// OFFSET: 0x00703280
+// FUNCTION: fn_51208
+CChargingPierceEffect::~CChargingPierceEffect() {
+}
+
 // OFFSET: 0x007030F0
 // FUNCTION: fn_07018
 CChargingPierceNewEffect::CChargingPierceNewEffect() : CEffect(EF_NONE) {
@@ -49,7 +64,7 @@ CChargingPierceNewEffect::CChargingPierceNewEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x007032D0
 // FUNCTION: fn_07019
-__declspec(noinline) CChargingPierceNewEffect::~CChargingPierceNewEffect() {
+CChargingPierceNewEffect::~CChargingPierceNewEffect() {
 }
 
 // OFFSET: 0x00703490
@@ -79,7 +94,7 @@ void CChargingPierceNewEffect::SetCount(int count) {
 
 // OFFSET: 0x007036B0
 // FUNCTION: fn_46209
-__declspec(noinline) void CChargingPierceEffect::SetCount(std::uint64_t count) {
+void CChargingPierceEffect::SetCount(std::uint64_t count) {
   if (count > 10) {
     return;
   }
@@ -101,7 +116,7 @@ __declspec(noinline) void CChargingPierceEffect::SetCount(std::uint64_t count) {
 
 // OFFSET: 0x00703C70
 // FUNCTION: fn_46210
-__declspec(noinline) CEZ2STRParticle* CChargingPierceNewEffect::CreateParticle(const vector3d* position) {
+CEZ2STRParticle* CChargingPierceNewEffect::CreateParticle(const vector3d* position) {
   CEZ2STRParticle* particle = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(position, 5));
   if (particle) {
     particle->Load(std::string("DRAGON_KNIGHT\\DK_CHARGINGPIERCE\\chargingpierce_cast2\\chargingpierce_cast2.str"));
@@ -193,39 +208,29 @@ bool CChargingPierceNewEffect::IsAlive() {
   return this->ActorExists();
 }
 
+// OFFSET: 0x00703830
+// FUNCTION: fn_50915
+void CChargingPierceEffect::CreateSpark(int index, int) {
+  if (!this->sparks[index]) {
+    CParticle* spark = CreateParticle(&this->positionVector, 0x101);
+    spark->effectId = this->id;
+    spark->columnIndex = 1;
+    spark->rowIndex = 0;
+    spark->groupIndex = 1;
+    spark->SetTexture("effect\\new_chargingpierce\\cha_orb.bmp");
+    spark->scale = 1.5f;
+    spark->depthOffset = 0.035f;
+    spark->InitParticleQuad(spark->vertices);
+    this->sparks[index] = spark;
+  }
+}
+
 // OFFSET: 0x00703DC0
 // FUNCTION: fn_07030
 void CChargingPierceEffect::OnProcess() {
   for (int index = 0; index < 10; ++index) {
-    const vector3d& offset = this->offsets[index];
-
     if (CParticle* spark = this->sparks[index]) {
-      float height = -10.0f;
-      if (CGameActor* actor = static_cast<CGameActor*>(FindRenderObject(this->actor))) {
-        height = -10.0f - static_cast<float>(actor->MountType() ? 3 : 0);
-      }
-
-      matrix rotation;
-      rotation.MakeXRotation(g_modeMgr.GetGameMode()->camera->camera.pitch / 180.0f * 3.141592f);
-      rotation.AppendYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / 180.0f * 3.141592f);
-
-      const vector3d local{offset.x + 0.0f, height + offset.y, offset.z + 0.0f};
-      vector3d rotated;
-      MatrixMult(rotated, local, rotation.values);
-
-      matrix scaling;
-      scaling.SetScale(spark->scale, spark->scale, 1.0f);
-      matrix billboard;
-      billboard.MakeXRotation(g_modeMgr.GetGameMode()->camera->camera.pitch / 180.0f * 3.141592f);
-      billboard.AppendYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / 180.0f * 3.141592f);
-      matrix translation;
-      const vector3d moved{rotated.x + this->position[0], rotated.y + this->position[1], rotated.z + this->position[2]};
-      translation.MakeTranslate(moved.x, moved.y, moved.z);
-      matrix first;
-      first.Compose(scaling, billboard);
-      matrix result;
-      result.Compose(first, translation);
-      spark->transform = result;
+      this->UpdateSpark(spark, index);
     }
 
     if (CEZ2STRParticle* emitter = this->emitters[index]) {
@@ -254,18 +259,7 @@ void CChargingPierceEffect::OnProcess() {
       } else {
         FreeParticle(emitter);
         this->emitters[index] = nullptr;
-        if (!this->sparks[index]) {
-          CParticle* spark = CreateParticle(&this->positionVector, 0x101);
-          spark->effectId = this->id;
-          spark->columnIndex = 1;
-          spark->rowIndex = 0;
-          spark->groupIndex = 1;
-          spark->SetTexture("effect\\new_chargingpierce\\cha_orb.bmp");
-          spark->scale = 1.5f;
-          spark->depthOffset = 0.035f;
-          spark->InitParticleQuad(spark->vertices);
-          this->sparks[index] = spark;
-        }
+        this->CreateSpark(index, 0);
       }
     }
   }
@@ -273,7 +267,7 @@ void CChargingPierceEffect::OnProcess() {
 
 // OFFSET: 0x00704580
 // FUNCTION: fn_46211
-__declspec(noinline) void CChargingPierceEffect::UpdateParticle(CEZ2STRParticle* particle, int index) {
+void CChargingPierceEffect::UpdateParticle(CEZ2STRParticle* particle, int index) {
   if (!particle) {
     return;
   }
@@ -287,20 +281,56 @@ __declspec(noinline) void CChargingPierceEffect::UpdateParticle(CEZ2STRParticle*
     height = -13.0f - static_cast<float>(actor->MountType() ? 3 : 0);
   }
 
-  const vector3d origin = this->positionVector;
-  const float* view = g_modeMgr.GetGameMode()->camera->frame.view.values;
-  const float* inverse = g_modeMgr.GetGameMode()->camera->frame.inverse.values;
-  vector3d viewPos;
-  MatrixMult(viewPos, origin, view);
-  viewPos.x += this->offsets[index].x;
-  viewPos.y += height + this->offsets[index].y;
-  vector3d worldPos;
-  MatrixMult(worldPos, viewPos, inverse);
-  particle->position.x = worldPos.x;
-  particle->position.y = worldPos.y;
-  particle->position.z = worldPos.z;
+  const vector3d position = this->positionVector;
+  const matrix& view = g_modeMgr.GetGameMode()->camera->frame.view;
+  const matrix& inverse = g_modeMgr.GetGameMode()->camera->frame.inverse;
+  vector3d viewPosition;
+  viewPosition = TransformVector(view, position);
+  viewPosition.x += this->offsets[index].x;
+  viewPosition.y += height + this->offsets[index].y;
+  const vector3d worldPosition = TransformPoint(inverse, viewPosition);
+  particle->position.x = worldPosition.x;
+  particle->position.y = worldPosition.y;
+  particle->position.z = worldPosition.z;
   particle->Process(0.0f, 0.0f, 0.0f);
   ++particle->elapsedFrames;
+}
+
+// OFFSET: 0x00704770
+// FUNCTION: fn_51524
+inline void CChargingPierceEffect::UpdateSpark(CParticle* spark, int index) {
+  if (!spark) {
+    return;
+  }
+
+  float height = -10.0f;
+  if (CGameActor* actor = static_cast<CGameActor*>(FindRenderObject(this->actor))) {
+    height = -10.0f - static_cast<float>(actor->MountType() ? 3 : 0);
+  }
+
+  matrix rotation;
+  rotation.MakeXRotation(g_modeMgr.GetGameMode()->camera->camera.pitch / 180.0f * 3.141592f);
+  rotation.AppendYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / 180.0f * 3.141592f);
+
+  const vector3d& offset = this->offsets[index];
+  const vector3d local{offset.x + 0.0f, height + offset.y, offset.z + 0.0f};
+  vector3d rotated;
+  const auto& rotationValues = rotation.values;
+  MatrixMult(rotated, local, rotationValues);
+
+  matrix scaling;
+  scaling.SetScale(spark->scale, spark->scale, 1.0f);
+  matrix billboard;
+  billboard.MakeXRotation(g_modeMgr.GetGameMode()->camera->camera.pitch / 180.0f * 3.141592f);
+  billboard.AppendYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / 180.0f * 3.141592f);
+  matrix translation;
+  const vector3d moved{rotated.x + this->positionVector.x, rotated.y + this->positionVector.y, rotated.z + this->positionVector.z};
+  translation.MakeTranslate(moved.x, moved.y, moved.z);
+  matrix first;
+  first.Compose(scaling, billboard);
+  matrix result;
+  result.Compose(first, translation);
+  spark->transform = result;
 }
 
 // OFFSET: 0x00704360
@@ -336,13 +366,7 @@ void CChargingPierceNewEffect::OnProcess() {
 void CChargingPierceEffect::Render() {
   for (int index = 0; index < 10; ++index) {
     CParticle* spark = this->sparks[index];
-    if (spark) {
-      const float left = g_textureOffsetX / spark->texture->TextureWidth();
-      const float right = (spark->texture->Width() + g_textureOffsetX) / spark->texture->TextureWidth();
-      const float top = g_textureOffsetY / spark->texture->TextureHeight();
-      const float bottom = (spark->texture->Height() + g_textureOffsetY) / spark->texture->TextureHeight();
-      spark->Render(true, bottom, top, left, right, false, true);
-    }
+    this->RenderSpark(spark);
 
     if (this->emitters[index]) {
       this->emitters[index]->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
@@ -360,8 +384,20 @@ void CChargingPierceNewEffect::Render() {
 
 // OFFSET: 0x00704BF0
 // FUNCTION: fn_46212
-__declspec(noinline) void CChargingPierceNewEffect::RenderParticle(CEZ2STRParticle* particle) {
+void CChargingPierceNewEffect::RenderParticle(CEZ2STRParticle* particle) {
   if (particle) {
     particle->DrawScreen(g_modeMgr.GetGameMode()->camera->frame.view);
+  }
+}
+
+// OFFSET: 0x00704C20
+// FUNCTION: fn_51862
+void CChargingPierceEffect::RenderSpark(CParticle* spark) {
+  if (spark) {
+    const float left = g_textureOffsetX / spark->texture->TextureWidth();
+    const float right = (spark->texture->Width() + g_textureOffsetX) / spark->texture->TextureWidth();
+    const float top = g_textureOffsetY / spark->texture->TextureHeight();
+    const float bottom = (spark->texture->Height() + g_textureOffsetY) / spark->texture->TextureHeight();
+    spark->Render(true, bottom, top, left, right, false, true);
   }
 }

@@ -14,7 +14,7 @@ public:
   void OnRBtnUp(int x, int y) override;
 
 protected:
-  /* 0120 */ int m_value;
+  /* 0120 */ std::intptr_t m_value;
 };
 
 #endif

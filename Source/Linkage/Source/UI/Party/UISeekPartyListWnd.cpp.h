@@ -6,34 +6,10 @@ template <>
 template <>
 inline auto std::_Tree<std::_Tmap_traits<int,std::vector<SeekPartyMapEntry,std::allocator<SeekPartyMapEntry> >,std::less<int>,std::allocator<std::pair<int const ,std::vector<SeekPartyMapEntry,std::allocator<SeekPartyMapEntry> > > >,0> >::_Emplace<std::pair<int const ,std::vector<SeekPartyMapEntry,std::allocator<SeekPartyMapEntry> > >>(std::pair<int const ,std::vector<SeekPartyMapEntry,std::allocator<SeekPartyMapEntry> > >&& _Val) -> std::pair<_Nodeptr, bool>;
 
-#include "UI/Party/UISeekPartyListWnd.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
-#include "Client/Session/Session.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/Party/PartyBookingMgr.h"
-#include "Contents/Sound/SoundMgr.h"
-#include "Contents/UserData/NormalItemSlots.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
-#include "Script/LuaScript.h"
-#include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UICheckBox.h"
-#include "UI/Buttons/UITextButton.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Lists/UIComboBoxDefWnd.h"
-#include "UI/Lists/UIScrollBar.h"
-#include "UI/Text/UIStaticText.h"
-#include "UI/Party/UISeekPartyWnd.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Text/FormatString.h"
-#include "Resource/MSGSTRINGID.h"
-#include <cstdlib>
-#include <cstring>
+#include "UI/Party/UISeekPartyMBWnd.h"
 
-template __declspec(noinline) std::pair<std::map<int, std::vector<SeekPartyMapEntry>>::_Mybase::_Nodeptr, bool> std::map<int, std::vector<SeekPartyMapEntry>>::_Mybase::_Emplace<std::pair<const int, std::vector<SeekPartyMapEntry>>>(std::pair<const int, std::vector<SeekPartyMapEntry>>&&);
-template __declspec(noinline) bool std::operator==(const std::string&, const char* const);
+template <>
+std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned short,UICheckBox *>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned short,UICheckBox *>>>::_Insert_node(const std::_Tree_id<std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned short,UICheckBox *>>>::_Nodeptr> _Loc, const std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned short,UICheckBox *>>>::_Nodeptr _Newnode) noexcept;
 
 
 template <>
@@ -118,11 +94,24 @@ inline auto std::_Tree<std::_Tmap_traits<int,std::vector<SeekPartyMapEntry,std::
   _Nodeptr _Inserted;
   const auto& _Keyval = std::_Tmap_traits<int,std::vector<SeekPartyMapEntry,std::allocator<SeekPartyMapEntry> >,std::less<int>,std::allocator<std::pair<int const ,std::vector<SeekPartyMapEntry,std::allocator<SeekPartyMapEntry> > > >,0>::_Kfn(_Val);
   _Loc = _Find_lower_bound(_Keyval);
+  _Nodeptr _Where;
+  bool _Ok;
   if (_Lower_bound_duplicate(_Loc._Bound, _Keyval)) {
-    return {_Loc._Bound, false};
+    _Where = _Loc._Bound;
+    _Ok = false;
+  } else {
+    _Check_grow_by_1();
+    _Inserted = std::_Tree_temp_node<_Alnode>(_Getal(), _Scary->_Myhead, std::forward<std::pair<int const ,std::vector<SeekPartyMapEntry,std::allocator<SeekPartyMapEntry> > >>(_Val))._Release();
+    _Where = _Scary->_Insert_node(_Loc._Location, _Inserted);
+    _Ok = true;
   }
+  return {_Where, _Ok};
+}
 
-  _Check_grow_by_1();
-  _Inserted = std::_Tree_temp_node<_Alnode>(_Getal(), _Scary->_Myhead, std::forward<std::pair<int const ,std::vector<SeekPartyMapEntry,std::allocator<SeekPartyMapEntry> > >>(_Val))._Release();
-  return {_Scary->_Insert_node(_Loc._Location, _Inserted), true};
+template <>
+// OFFSET: 0x00912BB0
+// FUNCTION: fn_49414
+inline std::map<int, std::vector<SeekPartyMapEntry>>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
 }

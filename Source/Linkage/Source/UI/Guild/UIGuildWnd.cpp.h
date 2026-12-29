@@ -1,46 +1,25 @@
 #pragma once
 
 #include "Render/DeviceContext/DCSurface.h"
-#include "Contents/Skin/SkinMgr.h"
-#include "UI/Window/WindowId.h"
-#include "Client/Mode/ModeMessage.h"
-#include "UI/Window/UIEnums.h"
 #include "UI/Guild/UIGuildWnd.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/CMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Replay/Replay.h"
-#include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Guild/GuildMgr.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/UserData/NormalItemSlots.h"
-#include "File/ShortcutFilename.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/Bitmap/EmblemResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "Script/LuaScript.h"
-#include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UICheckBox.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Guild/UIAgitWnd.h"
-#include "UI/Guild/UIGuildHelperWnd.h"
-#include "UI/Lists/UIScrollBar.h"
-#include "UI/Text/UIStaticText.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
-#include "Utility/Text/FormatString.h"
-#include <windows.h>
-#include <timeapi.h>
-#include <cstdio>
-#include <cstring>
-#include <cwchar>
-#include "Contents/Guild/GuildInfo.h"
-#include "Resource/MSGSTRINGID.h"
-#include <map>
+
+template <>
+// OFFSET: 0x0076FF30
+// FUNCTION: fn_49456
+constexpr std::_Alloc_construct_ptr<std::allocator<std::_List_node<CSkillInfo, void*>>>::~_Alloc_construct_ptr() {
+  if (_Ptr) {
+    _Al.deallocate(_Ptr, 1);
+  }
+}
+
+template <>
+// OFFSET: 0x007701E0
+// FUNCTION: fn_48931
+inline std::_List_node_emplace_op2<std::allocator<std::_List_node<CSkillInfo, void*>>>::~_List_node_emplace_op2() {
+  if (this->_Ptr != pointer{}) {
+    _Alnode_traits::destroy(this->_Al, std::addressof(this->_Ptr->_Myval));
+  }
+}
 
 extern template std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >::_Insert_node(std::_Tree_id<std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> *>,std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * const) noexcept;
 template <>
@@ -53,11 +32,11 @@ inline GuildPositionEntry & std::map<int,GuildPositionEntry,std::less<int>,std::
 template <>
 // OFFSET: 0x00955710
 // FUNCTION: fn_13018
-inline unsigned long& std::map<int, unsigned long, std::less<int>, std::allocator<std::pair<int const, unsigned long>>>::operator[](int const& _Keyval) {
+inline GuildSortOrder& std::map<int, GuildSortOrder, std::less<int>, std::allocator<std::pair<int const, GuildSortOrder>>>::operator[](int const& _Keyval) {
   return _Try_emplace(_Keyval).first->_Myval.second;
 }
 
-template __declspec(noinline) std::string& std::string::operator=(const char* const);
+extern template std::string& std::string::operator=(const char* const);
 // OFFSET: 0x00965EC0
 // FUNCTION: fn_13148
 template <>
@@ -105,7 +84,7 @@ inline std::list<GuildPositionEntry, std::allocator<GuildPositionEntry>>::~list(
 template <>
 // OFFSET: 0x00965C00
 // FUNCTION: fn_13145
-std::_Tree_val<std::_Tree_simple_types<std::pair<const int,unsigned long>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<const int,unsigned long>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
+std::_Tree_val<std::_Tree_simple_types<std::pair<const int,GuildSortOrder>>>::_Nodeptr std::_Tree_val<std::_Tree_simple_types<std::pair<const int,GuildSortOrder>>>::_Insert_node(const std::_Tree_id<_Nodeptr> _Loc, const _Nodeptr _Newnode) noexcept {
   ++_Mysize;
   const auto _Head = _Myhead;
   _Newnode->_Parent = _Loc._Parent;
@@ -171,6 +150,9 @@ std::_Tree_val<std::_Tree_simple_types<std::pair<const int,unsigned long>>>::_No
   return _Newnode;
 }
 
+// OFFSET: 0x00954940
+// FUNCTION: fn_49219
+template std::map<int, GuildMemberManageEntry>::~map() noexcept;
 template <>
 // OFFSET: 0x00965E10
 // FUNCTION: fn_13146

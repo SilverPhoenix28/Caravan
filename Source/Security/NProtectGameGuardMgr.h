@@ -1,7 +1,6 @@
 #ifndef RAGNAROK_SOURCE_SECURITY_NPROTECTGAMEGUARDMGR_H
 #define RAGNAROK_SOURCE_SECURITY_NPROTECTGAMEGUARDMGR_H
 
-#include <cstddef>
 #include <string>
 #include <vector>
 #include <windows.h>
@@ -48,13 +47,17 @@ public:
   /* 002C */ CRITICAL_SECTION m_lock;
   /* 0044 */ std::vector<lcCSAuthToken> m_tokens;
 
+  void AddToken(const lcCSAuthToken& token);
   void ProcessAuth(int first, int second);
   void Stop();
   void Tick();
   bool HasError();
   std::string ErrorMessage();
+  const char* GetInfo();
+  unsigned int GetAuthCounter();
   void SetHwnd(HWND window);
   bool Initialize();
+  void ReleaseGameLib();
   void IncrementCounter();
   void SetError(const char* file, int line, std::string message);
   void Send(const char* text);

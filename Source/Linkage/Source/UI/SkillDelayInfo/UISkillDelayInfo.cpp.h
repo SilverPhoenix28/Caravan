@@ -1,34 +1,11 @@
 #pragma once
 
-#include <string>
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/SkillDelayInfo/SkillDelayInfo.h"
-#include "Client/Session/Session.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Resource/ResourceMgr.h"
-#include "Contents/Skin/SkinMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
-#include "Script/LuaScript.h"
-#include "Utility/Text/StringUtil.h"
-#include "UI/Lists/UIVScrollBar.h"
-#include "UI/Text/UIStaticTextControl.h"
-#include "UI/Text/UITextViewerControl.h"
-#include "UI/Window/WindowBorder.h"
-#include "UI/Window/UIRegisterMgr.h"
-#include "UI/Window/UIWindowMgr.h"
-#include <algorithm>
-#include <cstring>
-#include <iterator>
 #include <map>
-#include <vector>
-#include "Resource/MSGSTRINGID.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
-#include "Utility/Cipher/Obfuscate.h"
 
-#include <functional>
-#include "Contents/Skills/SkillId.h"
+template <>
+inline std::map<int, long>::_Mybase::~_Tree() noexcept;
+
+#include "UI/SkillDelayInfo/SkillDelayInfo.h"
 
 extern template std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >::_Insert_node(std::_Tree_id<std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> *>,std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * const) noexcept;
 template <>
@@ -40,10 +17,9 @@ inline std::function<void __cdecl(SkillDelayInfo::CUIDelayItem *,SkillDelayInfo:
 }
 
 extern template std::string std::operator+(std::string&&, const char* const);
-template void std::_List_node<SkillDelayInfo::CDelayItemData, void*>::_Free_non_head(
+extern template void std::_List_node<SkillDelayInfo::CDelayItemData, void*>::_Free_non_head(
   std::allocator<std::_List_node<SkillDelayInfo::CDelayItemData, void*>>&, std::_List_node<SkillDelayInfo::CDelayItemData, void*>*
 ) noexcept;
-template __declspec(noinline) std::list<SkillDelayInfo::CDelayItemData>::~list() noexcept;
 template std::vector<std::string>::~vector() noexcept;
 
 
@@ -152,11 +128,26 @@ constexpr std::_Vector_iterator<std::_Vector_val<std::_Simple_types<SkillDelayIn
   return _First;
 }
 
+// INLINED
+template <class Allocator, class Node>
+static inline void FreeDelayListNodes(Allocator& _Al, Node* _Head) noexcept {
+  _Head->_Prev->_Next = nullptr;
+  auto _Pnode = _Head->_Next;
+  for (Node* _Pnext; _Pnode; _Pnode = _Pnext) {
+    _Pnext = _Pnode->_Next;
+    Node::_Freenode(_Al, _Pnode);
+  }
+}
+
 template <>
 // OFFSET: 0x00A71500
 // FUNCTION: fn_16801
 inline std::list<SkillDelayInfo::CDelayItemData,std::allocator<SkillDelayInfo::CDelayItemData> >::~list() noexcept {
-  this->_Tidy();
+  auto& _Al = this->_Getal();
+  auto& _My_data = this->_Mypair._Myval2;
+  _My_data._Orphan_all();
+  FreeDelayListNodes(_Al, _My_data._Myhead);
+  _Node::_Freenode0(_Al, _My_data._Myhead);
 }
 
 template <>
@@ -167,6 +158,14 @@ inline void std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,long> > 
   this->_Orphan_all();
   _Erase_tree(_Al, _Myhead->_Parent);
   std::allocator<std::_Tree_node<std::pair<int const ,long>,void *> >::value_type::_Freenode0(_Al, _Myhead);
+}
+
+template <>
+// OFFSET: 0x00A71490
+// FUNCTION: fn_49435
+inline std::map<int, long>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
 }
 
 template <>
@@ -197,3 +196,5 @@ inline auto std::_Tree<std::_Tmap_traits<int,long,std::less<int>,std::allocator<
 
   return _Newroot;
 }
+
+template void CUIListBoxEx<SkillDelayInfo::CUIDelayItem, SkillDelayInfo::CDelayItemData>::ClearItems();

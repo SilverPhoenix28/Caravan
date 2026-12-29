@@ -4,15 +4,12 @@
 #include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectPoint.h"
 
-#include <cstddef>
-#include <vector>
-
 class CParticle;
 
 class CLevel99Orb1Effect : public CEffect {
 public:
   CLevel99Orb1Effect();
-  __declspec(noinline) ~CLevel99Orb1Effect() override;
+  ~CLevel99Orb1Effect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
@@ -23,8 +20,8 @@ public:
   /* 018C */ std::vector<CParticle*> particles;
 
 private:
-  __forceinline void UpdateParticle(CParticle* particle);
-  __forceinline void RenderParticle(CParticle* particle);
+  void UpdateParticle(CParticle* particle);
+  void RenderParticle(CParticle* particle);
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

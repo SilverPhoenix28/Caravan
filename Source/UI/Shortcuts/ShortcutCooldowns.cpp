@@ -3,81 +3,39 @@
 #include "Contents/Sprites/SpriteLayerOrder.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Contents/Actors/AccessoryId.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "Client/Session/Session.h"
-#include "Contents/UserData/NormalItemSlots.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/SkinPalette.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Skills/AutomaticSkills.h"
-#include "Contents/Skills/ClientSkills.h"
 #include "Contents/Skin/SkinMgr.h"
-#include "UI/Buttons/UIButton.h"
-#include "UI/Shop/ItemDrawing.h"
 #include "UI/Shortcuts/UIQuickSlotWnd.h"
 #include "UI/Cooldowns/CooldownOwner.h"
-#include "UI/Cooldowns/CooldownClock.h"
 #include "UI/Status/UIRebirthWnd.h"
 #include "UI/Party/UISeekPartyMBWnd.h"
 #include "UI/Party/UISeekPartyWnd.h"
-#include "UI/Party/UISeekPartyListWnd.h"
 #include "UI/Navigation/UIRoMapWnd.h"
 #include "UI/Status/UIJobListWnd.h"
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Utility/Text/FormatString.h"
-#include "UI/Shortcuts/ShortcutCooldowns.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Replay/Replay.h"
-#include "Contents/Party/PartyBookingMgr.h"
-#include "Render/Text/FontCache.h"
-#include "Render/Text/TextContext.h"
 #include "Client/Mode/CLoginMode.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Render/DeviceContext/DCSurface.h"
-#include "Render/Renderer.h"
-#include "Render/Textures/SpriteAtlas.h"
-#include "Render/Textures/Texture.h"
 #include "Resource/Bitmap/PaletteResource.h"
 #include "Resource/Sprites/ActionResource.h"
 #include "Resource/Sprites/SpriteResource.h"
 #include "Script/LuaScript.h"
 #include "UI/Login/UISelCharForUServerWnd.h"
 #include "UI/Shop/UISerachStoreInfoWnd.h"
-#include "UI/Window/WindowBorder.h"
+#include "UI/Window/UIResizer.h"
 #include "UI/Edit/UIEditCtrl.h"
-#include "UI/Text/ColoredText.h"
-#include "Contents/Items/ItemDescription.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Utility/Text/GroupedInteger.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cstdio>
-#include <cstring>
-#include <windows.h>
-#include <timeapi.h>
-
-// OFFSET: 0x00E1DCA0
-// FUNCTION: fn_23875
-int CSession::IsHomunculusSkill(unsigned id) const {
-  return id - 8000u <= 60;
-}
-
-// OFFSET: 0x00E1DD20
-// FUNCTION: fn_23878
-int CSession::IsMercenarySkill(unsigned id) const {
-  return id - 8200u <= 41 || id - 8400u <= 57;
-}
 
 // OFFSET: 0x00E1DCC0
 // FUNCTION: fn_48671
@@ -88,13 +46,13 @@ bool CSession::IsHyperNoviceJob(int job) const {
 // OFFSET: 0x00E1DCE0
 // FUNCTION: fn_23876
 int CSession::IsHirelingJob(unsigned id) const {
-  return id - 6018u <= 34;
+  return id >= JT_MER_ARCHER02 && id <= JT_MER_ELEANOR;
 }
 
 // OFFSET: 0x00E1DD00
 // FUNCTION: fn_23877
 int CSession::IsCompanionJob(unsigned id) const {
-  return id - 6001u <= 51;
+  return id >= JT_MER_LIF && id <= JT_MER_ELEANOR;
 }
 
 #pragma pack(push, 1)
@@ -152,7 +110,9 @@ void CGameMode::LoadCooldownSnapshot(const void* packet) {
 
     for (auto icon = g_session.m_alternateCooldownIcons.begin(); icon != g_session.m_alternateCooldownIcons.end(); ++icon) {
       if (icon->id == entry->id) {
-        value.alternate.push_back(CooldownState(icon->slot, icon->x, icon->y, value.duration, value.end - entry->remaining, value.duration - entry->remaining, 0));
+        value.alternate.push_back(
+          CooldownState(icon->slot, icon->x, icon->y, value.duration, value.end - entry->remaining, value.duration - entry->remaining, 0)
+        );
       }
     }
 
@@ -184,7 +144,9 @@ void CGameMode::ApplyCooldownStart(const void* packet) {
       continue;
     }
 
-    const auto entry = std::find_if(g_session.m_requestTimers.begin(), g_session.m_requestTimers.end(), [&](const ShortcutCooldownRecord& record) { return record.id == icon->id; });
+    const auto entry = std::find_if(g_session.m_requestTimers.begin(), g_session.m_requestTimers.end(), [&](const ShortcutCooldownRecord& record) {
+      return record.id == icon->id;
+    });
     if (entry == g_session.m_requestTimers.end()) {
       value.main.push_back(CooldownState(icon->slot, icon->x, icon->y, start->duration, value.end - start->duration, 0, 0));
       g_session.m_requestTimers.push_back(value);
@@ -203,57 +165,11 @@ void CGameMode::ApplyCooldownStart(const void* packet) {
 
   for (auto iconIt = g_session.m_alternateCooldownIcons.begin(); iconIt != g_session.m_alternateCooldownIcons.end(); ++iconIt) {
     const ShortcutCooldownIcon& icon = *iconIt;
-    if (icon.id == start->id &&
-        std::find_if(g_session.m_requestTimers.begin(), g_session.m_requestTimers.end(), [&](const ShortcutCooldownRecord& record) { return record.id == icon.id; }) ==
-          g_session.m_requestTimers.end()) {
+    if (icon.id == start->id && std::find_if(g_session.m_requestTimers.begin(), g_session.m_requestTimers.end(), [&](const ShortcutCooldownRecord& record) {
+                                  return record.id == icon.id;
+                                }) == g_session.m_requestTimers.end()) {
       value.alternate.push_back(CooldownState(icon.slot, icon.x, icon.y, start->duration, value.end - start->duration, 0, 0));
       g_session.m_requestTimers.push_back(value);
-    }
-  }
-}
-
-void PaintCooldowns(
-  std::list<ShortcutCooldownRecord>& records, const std::list<ShortcutCooldownIcon>& icons, std::list<CooldownState> ShortcutCooldownRecord::* values, int limit, const int& x, const int& y, CooldownOwner* const& owner
-);
-
-// INLINED
-__forceinline void PaintAlternateCooldowns(
-  std::list<ShortcutCooldownRecord>& records, const std::list<ShortcutCooldownIcon>& icons, int x, int y, CooldownOwner& owner
-) {
-  PaintCooldowns(records, icons, &ShortcutCooldownRecord::alternate, 0, x, y, &owner);
-}
-
-// INLINED
-__forceinline void PaintCooldowns(
-  std::list<ShortcutCooldownRecord>& records, const std::list<ShortcutCooldownIcon>& icons, std::list<CooldownState> ShortcutCooldownRecord::* values, int limit, const int& x, const int& y, CooldownOwner* const& owner
-) {
-  const std::uint32_t now = CooldownNow();
-
-  for (auto entry = records.begin(); entry != records.end();) {
-    if (entry->end > now) {
-      for (auto icon = icons.begin(); icon != icons.end(); ++icon) {
-        if (entry->id == icon->id || (entry->id == 577 && !g_session.IsHomunculusSkill(icon->id))) {
-          const auto previous = std::find_if(((*entry).*values).begin(), ((*entry).*values).end(), [&](const CooldownState& state) { return state.slot == icon->slot; });
-          if (previous == ((*entry).*values).end()) {
-            ((*entry).*values).push_back(CooldownState(icon->slot, icon->x, icon->y, entry->duration, entry->end - entry->duration, 0, 0));
-          }
-        }
-
-        if ((g_session.IsHomunculusSkill(icon->id) || g_session.IsMercenarySkill(icon->id)) && entry->id == 9999) {
-          const auto previous = std::find_if(((*entry).*values).begin(), ((*entry).*values).end(), [&](const CooldownState& state) { return state.slot == icon->slot; });
-          if (previous == ((*entry).*values).end()) {
-            ((*entry).*values).push_back(CooldownState(icon->slot, icon->x, icon->y, entry->duration, entry->end - entry->duration, 0, 0));
-          }
-        }
-      }
-
-      for (auto state = ((*entry).*values).begin(); state != ((*entry).*values).end(); ++state) {
-        owner->Draw(0, 0, 12, 12, *state, limit, x, y);
-      }
-
-      ++entry;
-    } else {
-      entry = records.erase(entry);
     }
   }
 }
@@ -386,36 +302,42 @@ void UIQuickSlotWnd::Paint() {
     }
   }
 
-  PaintCooldowns(g_session.m_requestTimers, g_session.m_alternateCooldownIcons, &ShortcutCooldownRecord::alternate, 0, this->geometry.x, this->geometry.y, g_cooldownOwner);
+  const std::uint32_t now = CooldownNow();
+
+  for (auto entry = g_session.m_requestTimers.begin(); entry != g_session.m_requestTimers.end();) {
+    if (entry->end > now) {
+      for (auto icon = g_session.m_alternateCooldownIcons.begin(); icon != g_session.m_alternateCooldownIcons.end(); ++icon) {
+        if (entry->id == icon->id || (entry->id == 577 && !g_session.IsHomunculusSkill(icon->id))) {
+          const auto previous =
+            std::find_if(entry->alternate.begin(), entry->alternate.end(), [&](const CooldownState& state) { return state.slot == icon->slot; });
+          if (previous == entry->alternate.end()) {
+            entry->alternate.push_back(CooldownState(icon->slot, icon->x, icon->y, entry->duration, entry->end - entry->duration, 0, 0));
+          }
+        }
+
+        if ((g_session.IsHomunculusSkill(icon->id) || g_session.IsMercenarySkill(icon->id)) && entry->id == 9999) {
+          const auto previous =
+            std::find_if(entry->alternate.begin(), entry->alternate.end(), [&](const CooldownState& state) { return state.slot == icon->slot; });
+          if (previous == entry->alternate.end()) {
+            entry->alternate.push_back(CooldownState(icon->slot, icon->x, icon->y, entry->duration, entry->end - entry->duration, 0, 0));
+          }
+        }
+      }
+
+      for (auto state = entry->alternate.begin(); state != entry->alternate.end(); ++state) {
+        g_cooldownOwner->Draw(0, 0, 12, 12, *state, 0, this->geometry.x, this->geometry.y);
+      }
+
+      ++entry;
+    } else {
+      entry = g_session.m_requestTimers.erase(entry);
+    }
+  }
 }
 
 // OFFSET: 0x00924A50
 // FUNCTION: fn_12646
 void UIQuickSlotWnd::OnCreate(int, int) {}
-
-// OFFSET: 0x00930610
-// FUNCTION: fn_12686
-void UIQuickSlotWnd::OnLBtnDblClk(int x, int y) {
-  if (static_cast<int>(g_session.m_options.Get(5)) > 0) {
-    return;
-  }
-
-  const int slot = this->SlotAt(x, y);
-  if (slot == -1) {
-    return;
-  }
-
-  AutomaticSkills& automatic = g_session.m_automaticSkills;
-  if (this->m_entries[slot].skill && automatic.Contains(static_cast<std::uint16_t>(this->m_entries[slot].id))) {
-    const int option = automatic.CancelOption(static_cast<std::uint16_t>(this->m_entries[slot].id));
-    g_session.SetOption(option, 1);
-  } else {
-    automatic.DisableAll();
-  }
-
-  this->SendMsg(nullptr, UM_USE_SHORTEN_ITEM, slot, 0, 0, 0);
-}
-
 // OFFSET: 0x00932E80
 // FUNCTION: fn_12718
 void UIQuickSlotWnd::OnProcess() {
@@ -501,7 +423,7 @@ int UISeekPartyWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
       this->m_saved->Reset();
     }
     this->Move(this->m_saved->x, this->m_saved->y);
-    this->SendMsg(nullptr, UM_RESIZE, 3, this->m_saved->width, this->m_saved->height, 0);
+    this->SendMsg(nullptr, UM_RESIZE, RESIZE_BOTTOM, this->m_saved->width, this->m_saved->height, 0);
     this->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
     return 0;
   }
@@ -547,10 +469,10 @@ void CGameMode::LoadCooldownRecords(const void* packet) {
 }
 
 // GLOBAL: gl_24794
-int g_charViewOffsetX;
+static int g_charViewOffsetX;
 
 // GLOBAL: gl_24795
-int g_charViewOffsetY;
+static int g_charViewOffsetY;
 
 // OFFSET: 0x0092E570
 // FUNCTION: fn_12678
@@ -565,7 +487,9 @@ void UISelCharForUServerWnd::Paint() {
       continue;
     }
 
-    this->DrawRobeSprite(this->m_slots[index].job, g_session.GetCurrentSex(), this->m_slots[index].robe, this->m_slots[index].x, this->m_slots[index].y, false, 0, 0);
+    this->DrawRobeSprite(
+      this->m_slots[index].job, g_session.GetCurrentSex(), this->m_slots[index].robe, this->m_slots[index].x, this->m_slots[index].y, false, 0, 0
+    );
 
     SpriteAtlasRecord record{};
     for (int layer = 0; layer < 5; ++layer) {
@@ -611,7 +535,8 @@ void UISelCharForUServerWnd::Paint() {
       }
 
       if (layer == SPRITE_LAYER_HEAD) {
-        const ActionFrame* body = &static_cast<CActRes*>(ResourceMgr::Instance().Load(this->m_slots[index].actionNames[SPRITE_LAYER_BODY].c_str()))->Frame(this->m_slots[index].action, this->m_slots[index].frame);
+        const ActionFrame* body = &static_cast<CActRes*>(ResourceMgr::Instance().Load(this->m_slots[index].actionNames[SPRITE_LAYER_BODY].c_str()))
+                                     ->Frame(this->m_slots[index].action, this->m_slots[index].frame);
         if (frame->anchorCount != 0 && body->anchorCount != 0) {
           const ActionAnchor* base = body->anchors.data();
           const ActionAnchor* head = frame->anchors.data();
@@ -623,11 +548,13 @@ void UISelCharForUServerWnd::Paint() {
           }
         }
       } else if (layer == 2 || layer == 3 || layer == 4) {
-        const ActionFrame* head = &static_cast<CActRes*>(ResourceMgr::Instance().Load(this->m_slots[index].actionNames[1].c_str()))->Frame(this->m_slots[index].action, this->m_slots[index].frame);
+        const ActionFrame* head = &static_cast<CActRes*>(ResourceMgr::Instance().Load(this->m_slots[index].actionNames[1].c_str()))
+                                     ->Frame(this->m_slots[index].action, this->m_slots[index].frame);
         int syncedFrame = 0;
         const ActionFrame* synced = g_session.GetSyncedFrame(
           static_cast<CActRes*>(ResourceMgr::Instance().Load(this->m_slots[index].actionNames[1].c_str())),
-          static_cast<CActRes*>(ResourceMgr::Instance().Load(this->m_slots[index].actionNames[layer].c_str())), this->m_slots[index].action, this->m_slots[index].frame, this->m_startTime, &syncedFrame
+          static_cast<CActRes*>(ResourceMgr::Instance().Load(this->m_slots[index].actionNames[layer].c_str())), this->m_slots[index].action,
+          this->m_slots[index].frame, this->m_startTime, &syncedFrame
         );
         if (synced && syncedFrame != this->m_slots[index].frame) {
           frame = synced;
@@ -683,12 +610,12 @@ void UISelCharForUServerWnd::Paint() {
           texture = g_renderer->atlas.Insert(image, palette, record);
         }
       } else {
-        texture = static_cast<CTexture*>(const_cast<void*>(image->surface));
+        texture = image->surface;
       }
 
       this->geometry.surface->DrawSurface(
-        cell.x + offsetX + this->m_slots[index].x, cell.y + offsetY + this->m_slots[index].y, texture, static_cast<int>(record.u0 * 256.0f), static_cast<int>(record.v0 * 256.0f),
-        image->width, image->height, cell.mirrored, image->doubleWidth + 1, image->doubleHeight + 1, 0
+        cell.x + offsetX + this->m_slots[index].x, cell.y + offsetY + this->m_slots[index].y, texture, static_cast<int>(record.u0 * 256.0f),
+        static_cast<int>(record.v0 * 256.0f), image->width, image->height, cell.mirrored, image->doubleWidth + 1, image->doubleHeight + 1, 0
       );
     }
   }
@@ -719,7 +646,9 @@ void UISerachStoreInfoWnd::Paint() {
   this->DrawOutlinedText(273, 20, "Zeny", 0, 0x7F3CFF, 0xFFFFFF, 0, 11, 1, 0);
   this->DrawTextAt(353, 38, "~", 0, 0, 12, 0, 0, 0);
 
-  this->DrawRightAlignedText(this->geometry.width - 60, 60, FormatOwnedString(LookupMessage(MSI_SSI_REST_OF_NUMBER_OF_SEARCHES), g_session.storeSearchCount).c_str(), 0, 0, 12, 0, 0);
+  this->DrawRightAlignedText(
+    this->geometry.width - 60, 60, FormatOwnedString(LookupMessage(MSI_SSI_REST_OF_NUMBER_OF_SEARCHES), g_session.storeSearchCount).c_str(), 0, 0, 12, 0, 0
+  );
 
   this->FillRegion(5, 80, this->geometry.width - 10, 20, 0xDFFFFE);
   this->DrawRoundedOutline(5, 80, this->geometry.width - 10, this->m_rowHeight * 10 + 21, 0xC0C0C0);
@@ -799,3 +728,38 @@ void UISerachStoreInfoWnd::Paint() {
     this->geometry.height - 20, page, 0, 0, 12, 0, 0, 0
   );
 }
+
+// OFFSET: 0x00D415C0
+// FUNCTION: fn_21825
+void CGameMode::UpdateSkillCooldown(std::uint16_t skill, std::uint32_t remaining, std::uint32_t duration) {
+  ShortcutCooldownRecord value;
+  value.id = skill;
+  if (g_replayAnimationScaling == 1) {
+    value.end = Replay::Instance().elapsed + remaining;
+  } else {
+    value.end = timeGetTime() + remaining;
+  }
+  value.duration = duration;
+
+  for (auto iconIt = g_session.m_mainCooldownIcons.begin(); iconIt != g_session.m_mainCooldownIcons.end(); ++iconIt) {
+    const ShortcutCooldownIcon& icon = *iconIt;
+    if (icon.id == skill) {
+      value.main.push_back(CooldownState(icon.slot, icon.x, icon.y, value.duration, value.end - remaining, value.duration - remaining, 0));
+    }
+  }
+
+  for (auto iconIt = g_session.m_alternateCooldownIcons.begin(); iconIt != g_session.m_alternateCooldownIcons.end(); ++iconIt) {
+    const ShortcutCooldownIcon& icon = *iconIt;
+    if (icon.id == skill) {
+      value.alternate.push_back(CooldownState(icon.slot, icon.x, icon.y, value.duration, value.end - remaining, value.duration - remaining, 0));
+    }
+  }
+
+  const auto found = std::find_if(g_session.m_requestTimers.begin(), g_session.m_requestTimers.end(), [skill](const ShortcutCooldownRecord& timer) {
+    return skill == timer.id;
+  });
+  if (found == g_session.m_requestTimers.end()) {
+    g_session.m_requestTimers.push_back(value);
+  }
+}
+

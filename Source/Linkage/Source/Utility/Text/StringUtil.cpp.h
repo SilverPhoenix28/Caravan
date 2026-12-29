@@ -1,22 +1,9 @@
 #pragma once
-#include "Utility/Text/StringUtil.h"
-#include "Archive/GPak.h"
-#include "Archive/PakCipher.h"
-#include "Utility/Threading/NSyncObject.h"
-#include "Utility/Zlib.h"
-#include <algorithm>
-#include <cctype>
-#include <cmath>
-#include <cstring>
-#include <iomanip>
-#include <ranges>
-#include <sstream>
 
-#include <string>
+#include "Utility/Text/StringUtil.h"
 
 template std::string::basic_string(const std::string&);
-template __declspec(noinline) std::string::size_type std::string::find_last_of(const char* const, const std::string::size_type) const noexcept;
-template __declspec(noinline) std::string std::string::substr(const std::string::size_type, const std::string::size_type) const;
+extern template std::string& std::string::insert(std::string::size_type, const char*, std::string::size_type);
 
 
 template <>

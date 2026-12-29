@@ -4,14 +4,15 @@
 #include "Utility/Math/Vector3d.h"
 
 struct OrientedBounds {
-  /* 0098 */ float halfSize[3];
-  /* 00A4 */ float center[3];
+  /* 0098 */ vector3d halfSize;
+  /* 00A4 */ vector3d center;
   /* 00B0 */ vector3d u;
   /* 00BC */ vector3d v;
   /* 00C8 */ vector3d w;
+  /* 00D4 */ vector3d corners[8];
 };
 
-static_assert(sizeof(OrientedBounds) == 60);
+static_assert(sizeof(OrientedBounds) == 156);
 
 struct BoundingBox {
   /* 0000 */ vector3d minimum;
@@ -19,25 +20,5 @@ struct BoundingBox {
 };
 
 static_assert(sizeof(BoundingBox) == 24);
-
-struct BoundsCorner {
-  float values[3];
-
-  // INLINED
-  BoundsCorner() {
-    values[0] = 0.0f;
-    values[1] = 0.0f;
-    values[2] = 0.0f;
-  }
-
-  // INLINED
-  __forceinline void Set(float x, float y, float z) {
-    values[0] = x;
-    values[1] = y;
-    values[2] = z;
-  }
-};
-
-static_assert(sizeof(BoundsCorner) == 12);
 
 #endif

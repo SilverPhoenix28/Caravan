@@ -1,15 +1,14 @@
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Text/TextContext.h"
 #include "UI/Text/ColoredText.h"
 #include "UI/Text/UITransBalloonText.h"
-#include "UI/Window/WindowBorder.h"
-
-#include <cstring>
 
 // OFFSET: 0x00850810
 // FUNCTION: fn_10680
 UITransBalloonText::UITransBalloonText() : UIBalloonText(), m_borderColor(6052956) {
 }
+
+// OFFSET: 0x00851030
+// FUNCTION: fn_51318
+UIAchBalloonText::~UIAchBalloonText() = default;
 
 // OFFSET: 0x0084E8D0
 // FUNCTION: fn_10647
@@ -63,14 +62,14 @@ void UITransBalloonText::AddText(const char* text) {
 
 // OFFSET: 0x008534F0
 // FUNCTION: fn_10739
-void UITransBalloonText::AddLine(const char* text, std::uint32_t color) {
+void UITransBalloonText::AddLine(const char* text, unsigned long color) {
   this->AddText(text);
   this->m_lineColors.push_back(color);
 }
 
 // OFFSET: 0x00868280
 // FUNCTION: fn_10957
-void UITransBalloonText::SetLine(const char* text, std::uint32_t color) {
+void UITransBalloonText::SetLine(const char* text, unsigned long color) {
   this->m_lines.clear();
   this->m_lineColors.clear();
   this->AddText(text);
@@ -84,7 +83,8 @@ void UITransBalloonText::ChangeText(const char* text, int line) {
     return;
   }
 
-  if (line == -1) {
+  constexpr int lastLineSelector = -1;
+  if (line == lastLineSelector) {
     line = static_cast<int>(this->m_lines.size()) - 1;
   }
 
@@ -121,12 +121,13 @@ bool UITransBalloonText::GetTransBoxInfo(void* output) {
 // OFFSET: 0x0085AFB0
 // FUNCTION: fn_10790
 void UITransBalloonText::OnCreate(int, int) {
+  constexpr std::uint32_t defaultBackgroundColor = 0x66000000u;
   this->m_rectangle.x = this->geometry.x;
   this->m_rectangle.y = this->geometry.y;
   this->m_rectangle.width = this->geometry.width;
   this->m_rectangle.height = this->geometry.height;
   this->m_rectangle.borderStyle = 0;
-  this->m_rectangle.color = 1711276032u;
+  this->m_rectangle.color = defaultBackgroundColor;
   this->m_rectangle.flags = 0;
   this->m_fontMode = TEXT_FONT_STYLE_DEFAULT;
 }
@@ -140,6 +141,9 @@ void UITransBalloonText::SetBackground(std::uint32_t color) {
 // OFFSET: 0x0085E080
 // FUNCTION: fn_10823
 void UITransBalloonText::Paint() {
+  constexpr int horizontalTextPadding = 6;
+  constexpr int topTextPadding = 4;
+  constexpr int lineSpacing = 4;
   if (this->m_lines.empty()) {
     return;
   }
@@ -147,7 +151,7 @@ void UITransBalloonText::Paint() {
   this->ClearSurface(0xFFFF00FF);
   this->DrawRoundedOutline(0, 0, this->geometry.width, this->geometry.height, this->m_borderColor);
   std::uint32_t color = this->m_textColor;
-  int y = 4;
+  int y = topTextPadding;
   int height = this->m_fontHeight;
   int family = TEXT_FONT_FAMILY_DEFAULT;
   const std::int16_t mode = this->m_fontMode;
@@ -178,21 +182,23 @@ void UITransBalloonText::Paint() {
     color = index < this->m_lineColors.size() && this->m_lineColors[index] != 0 ? this->m_lineColors[index] : this->m_textColor;
 
     if (this->m_richText != 0) {
-      this->DrawColoredText(6, y, this->m_lines[index].c_str(), 0, color, family, height, true);
+      this->DrawColoredText(horizontalTextPadding, y, this->m_lines[index].c_str(), 0, color, family, height, true);
     } else {
-      this->DrawShadowedText(6, y, this->m_lines[index].c_str(), 0, color, this->m_outlineColor, family, height, 0);
+      this->DrawShadowedText(horizontalTextPadding, y, this->m_lines[index].c_str(), 0, color, this->m_outlineColor, family, height, 0);
     }
 
-    y += this->TextHeight(this->m_lines[index].c_str(), 0, 0, this->m_fontHeight, 0, 0) + 4;
+    y += this->TextHeight(this->m_lines[index].c_str(), 0, TEXT_FONT_FAMILY_DEFAULT, this->m_fontHeight, 0, 0) + lineSpacing;
   }
 }
 
 // OFFSET: 0x0085CBA0
 // FUNCTION: fn_10805
 void UIColorTransBalloonText::Paint() {
+  constexpr int horizontalTextPadding = 6;
+  constexpr int topTextPadding = 4;
   this->ClearSurface(0xFFFF00FF);
   std::uint32_t color = 0xFFFFFF;
-  this->DrawColoredText(6, 4, this->m_lines[0].c_str(), 0, color, 0, 12, false);
+  this->DrawColoredText(horizontalTextPadding, topTextPadding, this->m_lines[0].c_str(), 0, color, TEXT_FONT_FAMILY_DEFAULT, 12, false);
 }
 
 // OFFSET: 0x0085B010
@@ -203,12 +209,13 @@ void UIAchBalloonText::Paint() {
     return;
   }
 
+  constexpr int lineSpacing = 4;
   const int count = static_cast<int>(this->m_lines.size());
   const std::string& first = this->m_lines.front();
   const int textHeight =
     this->TextHeight(first.c_str(), static_cast<unsigned>(first.size()), this->m_fontFamily, this->m_fontHeight, 1, 0
     );
-  const int top = (this->geometry.height - (textHeight + 4) * count + 4) / 2;
+  const int top = (this->geometry.height - (textHeight + lineSpacing) * count + lineSpacing) / 2;
 
   for (int index = 0; index < count; ++index) {
     const std::string& line = this->m_lines[index];
@@ -218,7 +225,7 @@ void UIAchBalloonText::Paint() {
     if (index == 0) {
       y = top;
     } else {
-      y = top - 4 + (textHeight + 4) * index;
+      y = top - lineSpacing + (textHeight + lineSpacing) * index;
     }
     this->DrawShadowedText(
       (this->geometry.width - width) / 2, y, this->m_lines[index].c_str(), 0, this->m_textColor, this->m_outlineColor, this->m_fontFamily, this->m_fontHeight, 1

@@ -1,21 +1,10 @@
 #include "Client/Application/ErrorDialog.h"
 #include "Client/Session/Session.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Connection/ConnectionRuntime.h"
 #include "Network/Packets/PacketId.h"
-#include "Render/DeviceContext/DCSurface.h"
 #include "Security/ReassemblyPacketMgr.h"
 #include "Utility/Cipher/EncryptedName.h"
 #include "Utility/Cipher/Obfuscate.h"
-
-#include <algorithm>
-#include <cstdlib>
-#include <cstring>
-#include <intrin.h>
-#include <windows.h>
-#include <timeapi.h>
-#include <memory>
-#include <string>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
@@ -34,12 +23,16 @@ int CRagConnection::GetPacketSize(int id) {
   return std::max(g_packetLengths.Lookup(id).length, 2);
 }
 
+// OFFSET: 0x00C7C9E0
+// FUNCTION: fn_52279
+bool CRagConnection::IsFixedLengthPacket(int id) {
+  return g_packetLengths.Lookup(id).kind == 1;
+}
+
 // OFFSET: 0x00C7C110
 // FUNCTION: fn_20382
 CConnection::CConnection() : m_socket(INVALID_SOCKET), m_deferred(0), m_sendDeadline(0) {
-  this->m_input.Init(0xA000);
-  this->m_output.Init(0xA000);
-  this->m_pending.Init(0xA000);
+  this->ResetQueue();
 }
 
 // OFFSET: 0x00C7C280
@@ -48,10 +41,6 @@ CConnection::~CConnection() = default;
 // OFFSET: 0x00C7C1C0
 // FUNCTION: fn_20383
 CRagConnection::CRagConnection() : m_replayMode(0) {
-}
-
-// INLINED
-CRagConnection::~CRagConnection() {
 }
 
 namespace {
@@ -127,9 +116,7 @@ void Cleanup() {
 // FUNCTION: fn_20389
 bool CConnection::Connect(const ConnectionEndpoint& endpoint) {
   this->SetBlock(0);
-  this->m_input.Init(0xA000);
-  this->m_output.Init(0xA000);
-  this->m_pending.Init(0xA000);
+  this->ResetQueue();
   this->m_socket = socket(AF_INET, SOCK_STREAM, 0);
   if (this->m_socket == INVALID_SOCKET) {
     return false;
@@ -156,20 +143,6 @@ bool CConnection::Connect(const ConnectionEndpoint& endpoint) {
 
   ShowErrorDialog("Failed to setup select mode", 0);
   return false;
-}
-
-// OFFSET: 0x00C7C830
-// FUNCTION: fn_20390
-void CConnection::Close() {
-  if (this->m_socket != INVALID_SOCKET) {
-    closesocket(this->m_socket);
-    this->m_socket = INVALID_SOCKET;
-    this->m_output.Init(0xA000);
-    this->m_pending.Init(0xA000);
-  }
-
-  this->m_status = 0;
-  g_session.m_options.Values()[5] = 0;
 }
 
 // OFFSET: 0x00C7C9C0
@@ -275,12 +248,28 @@ int CConnection::Status() const {
 
 // OFFSET: 0x00C7CA20
 // FUNCTION: fn_20395
-void __stdcall Nullsub435() {
+void Nullsub435() {
 }
 
 // OFFSET: 0x00C7CA30
 // FUNCTION: fn_20396
-void __stdcall Nullsub436() {
+void Nullsub436() {
+}
+
+// OFFSET: 0x00C7CDF0
+// FUNCTION: fn_52107
+void CConnection::SendRaw(int bytes, const void* data) {
+  if (this->m_socket == INVALID_SOCKET) {
+    return;
+  }
+
+  if (this->m_deferred) {
+    this->m_pending.InsertData(bytes, data);
+    return;
+  }
+
+  this->m_output.InsertData(bytes, data);
+  this->Flush();
 }
 
 // OFFSET: 0x00C7CE30
@@ -322,7 +311,7 @@ int CConnection::Read(void* output, int bytes, unsigned char exact) {
 
 // OFFSET: 0x00C7CCE0
 // FUNCTION: fn_20402
-bool CConnection::ReadPacket(void* output, unsigned short* bytes) {
+bool CRagConnection::ReadPacket(void* output, unsigned short* bytes) {
   unsigned short id;
   if (!this->m_input.PeekData(2, &id)) {
     return false;
@@ -331,7 +320,7 @@ bool CConnection::ReadPacket(void* output, unsigned short* bytes) {
   unsigned short size;
   unsigned header;
   if (g_packetLengths.Lookup(id).kind == 1) {
-    size = static_cast<unsigned short>(static_cast<CRagConnection*>(this)->GetPacketSize(id));
+    size = static_cast<unsigned short>(this->GetPacketSize(id));
   } else {
     if (!this->m_input.PeekData(4, &header)) {
       return false;
@@ -429,52 +418,4 @@ CRagConnection& GetRagConnection() {
   // GLOBAL: gl_24490
   static CRagConnection connection;
   return connection;
-}
-
-struct ConnectionBlock {
-  /* 00000 */ ConnectionBlock* next;
-  /* 00004 */ unsigned char data[0x41004];
-};
-
-struct ConnectionBlockList {
-  /* 0000 */ ConnectionBlock* head;
-  /* 0004 */ int* count;
-};
-
-namespace {
-  // GLOBAL: gl_25135
-  constexpr unsigned char g_codeMarker[6] = {0x33, 0xC0, 0x33, 0xDB, 0x33, 0xC9};
-}
-
-// OFFSET: 0x00C7D930
-// FUNCTION: fn_20410
-void ReleaseConnectionBlocks(int, ConnectionBlockList& list) noexcept {
-  *list.count = 0;
-  ConnectionBlock* block = list.head;
-  while (block) {
-    ConnectionBlock* next = block->next;
-    std::allocator<ConnectionBlock>().deallocate(block, 1);
-    block = next;
-  }
-}
-
-// OFFSET: 0x00C7DF30
-// FUNCTION: fn_20411
-int PacketCodecStub(void* data, std::size_t size, std::size_t* outSize, int) {
-  unsigned char buffer[0x400];
-  volatile std::size_t* const volatile out = outSize;
-  _ReadWriteBarrier();
-  std::memcpy(buffer, data, size);
-  std::memcpy(data, buffer, size);
-  *out = size;
-  return 0;
-}
-
-// OFFSET: 0x00C7E030
-// FUNCTION: fn_20412
-const unsigned char* __stdcall FindCodeMarker(const unsigned char* code) {
-  while (std::memcmp(code, g_codeMarker, sizeof(g_codeMarker)) != 0) {
-    ++code;
-  }
-  return code;
 }

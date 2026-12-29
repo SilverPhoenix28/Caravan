@@ -1,8 +1,8 @@
 #ifndef RAGNAROK_SOURCE_FILE_FILE_H
 #define RAGNAROK_SOURCE_FILE_FILE_H
 
-#include <cstdint>
 #include <string>
+#include <vector>
 #include <windows.h>
 
 class CRenderSystemBase;
@@ -12,7 +12,6 @@ public:
   CFile();
   virtual ~CFile();
 
-  bool OpenWrite(const char* path, CRenderSystemBase* renderSystem);
   bool Open(const char* path, int mode, bool resourcePath, bool option);
   // INLINED
   bool Open(const char* path) {
@@ -45,7 +44,8 @@ public:
   bool Seek(std::uint32_t distance, DWORD origin);
   void* ReadPtr(std::uint32_t bytes);
   bool IsEOF() const;
-  __declspec(noinline) void Close();
+  std::vector<unsigned char> GetUtf8Text() const;
+  void Close();
 
 protected:
   /* 0004 */ HANDLE m_handle;

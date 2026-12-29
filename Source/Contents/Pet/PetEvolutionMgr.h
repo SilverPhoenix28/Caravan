@@ -1,10 +1,7 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_PET_PETEVOLUTIONMGR_H
 #define RAGNAROK_SOURCE_CONTENTS_PET_PETEVOLUTIONMGR_H
 
-#include <map>
-#include <string>
-#include <utility>
-#include <vector>
+#include "UI/Lists/UIListBoxID.h"
 
 struct lua_State;
 
@@ -20,18 +17,13 @@ struct PetEvolutionRecipe {
   /* 0004 */ std::vector<std::pair<int, int>> materials;
 };
 
-struct PetEvolutionNote {
-  /* 0000 */ int value;
-  /* 0004 */ std::string text;
-};
-
 // VTABLE: vt_00355
 class CPetEvolutionMgr {
 public:
   CPetEvolutionMgr();
   // OFFSET: 0x006729D0
   // FUNCTION: fn_46424
-  __declspec(noinline) virtual ~CPetEvolutionMgr() {
+  virtual ~CPetEvolutionMgr() {
     this->m_recipes.clear();
     this->m_notes.clear();
     this->m_autoFeeding.clear();
@@ -51,7 +43,7 @@ public:
 
   /* 0004 */ bool m_isValid;
   /* 0008 */ std::map<int, std::vector<PetEvolutionRecipe>> m_recipes;
-  /* 0010 */ std::map<int, PetEvolutionNote> m_notes;
+  /* 0010 */ std::map<int, IdListLine> m_notes;
   /* 0018 */ std::vector<int> m_autoFeeding;
 };
 

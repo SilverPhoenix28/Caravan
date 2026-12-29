@@ -4,10 +4,7 @@
 #include "UI/Cooldowns/CooldownClock.h"
 #include "UI/Cooldowns/CooldownState.h"
 
-#include <cstddef>
-#include <list>
-
-class CooldownOwner;
+class CCooltimerMgr;
 
 struct ShortcutCooldownIcon {
   // INLINED
@@ -33,6 +30,11 @@ struct ShortcutCooldownRecord {
   // OFFSET: 0x00D05200
   // FUNCTION: fn_21564
   ~ShortcutCooldownRecord() = default;
+
+  // INLINED
+  bool operator==(int id) const {
+    return this->id == id;
+  }
 };
 
 // INLINED
@@ -75,10 +77,6 @@ inline bool RotateCooldownRows(std::list<ShortcutCooldownRecord>& records, int a
 
   return true;
 }
-
-void PaintAlternateCooldowns(
-  std::list<ShortcutCooldownRecord>& records, const std::list<ShortcutCooldownIcon>& icons, int x, int y, CooldownOwner& owner
-);
 
 static_assert(sizeof(ShortcutCooldownIcon) == 16);
 #if defined(_WIN32) && !defined(_WIN64)

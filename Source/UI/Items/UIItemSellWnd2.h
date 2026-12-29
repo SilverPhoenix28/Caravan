@@ -4,14 +4,12 @@
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Items/UIItemBaseWnd.h"
 
-#include <cstddef>
-#include <vector>
-
 class UIStaticText;
 
 class UIItemSellWnd2 : public UIItemBaseWnd {
 public:
   UIItemSellWnd2();
+  ~UIItemSellWnd2() override;
   std::vector<unsigned char> GetReplayData() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void StoreInfo() override;

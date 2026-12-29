@@ -4,10 +4,7 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Core/EffectPoint.h"
-#include "Contents/Ground/GroundGeometry.h"
 #include "Contents/World/World.h"
-#include "Render/Primitives/AuxiliarySubmission.h"
-#include "Render/Projection/RendererViewport.h"
 #include "Render/Renderer.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 
@@ -19,7 +16,7 @@ CMultiTexParticle::CMultiTexParticle(vector3d position, int flags) : CParticle(p
 
 // OFFSET: 0x00707E80
 // FUNCTION: fn_46098
-__declspec(noinline) CMultiTexParticle::~CMultiTexParticle() {
+CMultiTexParticle::~CMultiTexParticle() {
 }
 
 // OFFSET: 0x00707F60
@@ -83,21 +80,19 @@ void CMultiTexParticle::AllocateVertices(int count) {
 }
 
 // INLINED
-static void SetTexCoord(LightmappedVertex& vertex, float u, float v) {
-  vertex.u = u;
-  vertex.v = v;
+static void SetTexCoord(LightmappedVertex* vertices, int index, float u, float v) {
+  reinterpret_cast<MultiTexVertex&>(vertices[index]).uv1 = vector2d(u, v);
 }
 
 // INLINED
-static void SetLightCoord(LightmappedVertex& vertex, float u, float v) {
-  vertex.lightU = u;
-  vertex.lightV = v;
+static void SetLightCoord(LightmappedVertex* vertices, int index, float u, float v) {
+  reinterpret_cast<MultiTexVertex&>(vertices[index]).uv2 = vector2d(u, v);
 }
 
 // OFFSET: 0x007080F0
 // FUNCTION: fn_07069
 void CMultiTexParticle::Render(int column, int row) {
-  GroundGeometry* ground = g_modeMgr.GetGameMode()->scene->ground;
+  C3dGround15* ground = g_modeMgr.GetGameMode()->scene->ground;
   if (!ground) {
     return;
   }
@@ -119,11 +114,12 @@ void CMultiTexParticle::Render(int column, int row) {
     this->command.vertices[i].z -= 0.000030517578125f;
     this->command.vertices[i].diffuse = 0xFFFFFFFF;
     auto [u, v] = this->uv1[i];
-    u += this->offsetU;
-    v += this->offsetV;
-    SetTexCoord(this->command.vertices[i], u, v);
+    const float du = this->offsetU;
+    const float dv = this->offsetV;
+    SetTexCoord(this->command.vertices, i, u + du, v + dv);
     auto [lightU, lightV] = this->uv2[i];
-    SetLightCoord(this->command.vertices[i], lightU, lightV);
+    __assume(i >= 0 && i < 4);
+    SetLightCoord(this->command.vertices, i, lightU, lightV);
   }
 
   g_renderer->SubmitAuxiliaryPrimitive(&this->command);
@@ -136,12 +132,12 @@ CNyanggrassEffect::CNyanggrassEffect() : CEffect(EF_NONE), gridSize(0) {
 
 // OFFSET: 0x007082F0
 // FUNCTION: fn_46099
-__declspec(noinline) CNyanggrassEffect::~CNyanggrassEffect() {
+CNyanggrassEffect::~CNyanggrassEffect() {
 }
 
 // OFFSET: 0x007083D0
 // FUNCTION: fn_46100
-__forceinline void CNyanggrassEffect::Init() {
+void CNyanggrassEffect::Init() {
   for (int row = 0; row < this->gridSize; ++row) {
     for (int column = 0; column < this->gridSize; ++column) {
       CEZ2STRParticle* effect = static_cast<CEZ2STRParticle*>(CreateEZ2STRParticle(&this->positionVector, 1));
@@ -215,7 +211,7 @@ void CNyanggrassEffect::OnProcess() {
 
 // OFFSET: 0x00708880
 // FUNCTION: fn_46101
-__forceinline void CNyanggrassEffect::UpdateParticle(CEZ2STRParticle* particle) {
+void CNyanggrassEffect::UpdateParticle(CEZ2STRParticle* particle) {
   if (particle) {
     particle->Process(0.0f, 0.0f, 0.0f);
   }

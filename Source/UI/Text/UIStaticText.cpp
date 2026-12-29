@@ -1,33 +1,8 @@
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Buttons/UIBmpTextButton.h"
 #include "UI/Text/UIStaticText.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
 
 #include <atlconv.h>
-#include <cstdio>
-
-// OFFSET: 0x00850550
-// FUNCTION: fn_10678
-__declspec(noinline) UIStaticText::UIStaticText() : UIWindow(0) {
-  this->fontHeight = 12;
-  this->fontFamily = 0;
-  this->bold = 0;
-  this->background = 0xFFFF00FFu;
-  static_cast<UIWindow*>(this)->Invalidate();
-
-  this->tooltipEnabled = 0;
-  this->shadow = 0;
-  this->outline = 0;
-  this->red = 0;
-  this->green = 0;
-  this->blue = 0;
-  this->text.clear();
-  this->outlineColor = 0x969696;
-  this->italic = 0;
-}
 
 // OFFSET: 0x00851E10
 // FUNCTION: fn_10699
@@ -102,48 +77,6 @@ void UIStaticText::SetColor(int redValue, int greenValue, int blueValue) {
   this->Invalidate();
 }
 
-// OFFSET: 0x00868880
-// FUNCTION: fn_10965
-void UIStaticText::SetTextFitted(const char* value) {
-  this->tooltip = value;
-  this->tooltipEnabled = 0;
-
-  if (this->geometry.surface != nullptr) {
-    int width = this->TextWidth(value, 0, this->fontFamily, this->fontHeight, this->bold, 0);
-    this->TextWidth("...", 0, this->fontFamily, this->fontHeight, this->bold, 0);
-
-    if (this->geometry.width >= width) {
-      this->text = value;
-    } else {
-      this->tooltipEnabled = 1;
-      this->text = value;
-      std::string truncated = value;
-      while (this->geometry.width < width) {
-        if (truncated.size() <= 1) {
-          this->text = truncated + "...";
-          break;
-        }
-
-        if (truncated.size() >= 2) {
-          const std::size_t size = truncated.size();
-          if (truncated[size - 2] < 0 && truncated[size - 1] < 0) {
-            truncated.resize(size - 2);
-          } else {
-            truncated.resize(size - 1);
-          }
-        }
-
-        this->text = truncated + "...";
-        width = this->TextWidth(this->text.c_str(), 0, this->fontFamily, this->fontHeight, this->bold, 0);
-      }
-    }
-  } else {
-    this->text = value;
-  }
-
-  this->Invalidate();
-}
-
 // OFFSET: 0x00868C00
 // FUNCTION: fn_10966
 void UIStaticText::SetTextFittedCodePage(const char* value) {
@@ -196,7 +129,7 @@ void UIStaticText::Paint() {
   }
 
   const unsigned color =
-    static_cast<unsigned char>(this->red) | (static_cast<unsigned char>(this->green) << 8) | (static_cast<unsigned char>(this->blue) << 16);
+    RGB(this->red, this->green, this->blue);
   this->DrawTextAt(0, 0, this->text.c_str(), 0, this->fontFamily, this->fontHeight, color, this->bold, this->italic);
 }
 
@@ -280,7 +213,7 @@ void UIStaticText2::Paint() {
   }
 
   const std::uint32_t color =
-    static_cast<unsigned char>(this->red) | (static_cast<unsigned char>(this->green) << 8) | (static_cast<unsigned char>(this->blue) << 16);
+    RGB(this->red, this->green, this->blue);
   this->DrawTextAt(1, 1, this->text.c_str(), 0, this->fontFamily, this->fontHeight, color, this->bold, this->italic);
 }
 
@@ -309,7 +242,7 @@ void UIStaticText3::Paint() {
   }
 
   const std::uint32_t color =
-    static_cast<unsigned char>(this->red) | (static_cast<unsigned char>(this->green) << 8) | (static_cast<unsigned char>(this->blue) << 16);
+    RGB(this->red, this->green, this->blue);
   this->DrawTextAt(this->textX + 1, 1, this->text.c_str(), 0, this->fontFamily, this->fontHeight, color, this->bold, this->italic);
 }
 
@@ -421,3 +354,7 @@ void UIStaticText::SetTextWithinWidth(const char* value, int outlineValue) {
 // FUNCTION: fn_10677
 UIStaticText3::UIStaticText3() : UIStaticText(), textX(0) {
 }
+
+// OFFSET: 0x00851D90
+// FUNCTION: fn_51313
+UIStaticText3::~UIStaticText3() = default;

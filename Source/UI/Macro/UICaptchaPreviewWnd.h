@@ -8,11 +8,13 @@ class UICaptchaImage;
 class UICaptchaPreviewWnd : public UIFrameWnd {
 public:
   UICaptchaPreviewWnd();
+  ~UICaptchaPreviewWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
 
   void AddImageData(const void* data, int size);
+  void DecodeImage();
   void ClearImageData();
   void InitImageData(unsigned short size);
 

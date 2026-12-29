@@ -1,11 +1,19 @@
 #include "UI/Dialogs/UITransMenuWnd.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Buttons/UIButton.h"
-#include <cstring>
+
+// OFFSET: 0x00947C80
+// FUNCTION: fn_51248
+UITransMenuWnd::~UITransMenuWnd() {
+  this->m_items.clear();
+}
 
 // OFFSET: 0x0094ED40
 // FUNCTION: fn_12916
 void UITransMenuWnd::Paint() {
+  constexpr std::uint32_t enabledTextColor = 0xFFFFFF;
+  constexpr std::uint32_t disabledTextColor = 0x646464;
+  constexpr std::uint32_t selectedTextColor = 0x282828;
+  constexpr std::uint32_t selectedFillColor = 0xC8C8C8;
   this->ClearSurface(0xFFFF00FF);
   if (this->m_items.begin() == this->m_items.end()) {
     return;
@@ -13,10 +21,12 @@ void UITransMenuWnd::Paint() {
 
   const int cellHeight = (this->geometry.height - 2 * this->m_margin) / this->m_items.size();
   for (unsigned i = 0; i < this->m_items.size(); ++i) {
-    std::uint32_t color = this->m_items[i].enabled ? 0xFFFFFF : 0x646464;
+    std::uint32_t color = this->m_items[i].enabled ? enabledTextColor : disabledTextColor;
     if (i == this->m_selected) {
-      color = 0x282828;
-      this->FillRegion(0, (i - 1) * (this->m_margin / 2) + cellHeight * i + this->m_margin, this->geometry.width, cellHeight + this->m_margin / 2, 0xC8C8C8);
+      color = selectedTextColor;
+      this->FillRegion(
+        0, (i - 1) * (this->m_margin / 2) + cellHeight * i + this->m_margin, this->geometry.width, cellHeight + this->m_margin / 2, selectedFillColor
+      );
     }
 
     const int margin = this->m_margin;
@@ -39,7 +49,7 @@ void UITransMenuWnd::OnLBtnDown(int x, int y) {
 
 // OFFSET: 0x00949A40
 // FUNCTION: fn_45703
-__forceinline int UITransMenuWnd::ItemIndexAt(const int& x, const int& y) const {
+int UITransMenuWnd::ItemIndexAt(const int& x, const int& y) const {
   const int margin = this->m_margin;
   if (margin <= y && (this->m_lineHeight + margin / 2) * this->m_items.size() + margin >= static_cast<unsigned>(y)) {
     const int cellHeight = (this->geometry.height - 2 * margin) / this->m_items.size();
@@ -64,26 +74,26 @@ void UITransMenuWnd::OnMouseMove(int x, int y) {
 // FUNCTION: fn_12937
 void UITransMenuWnd::Resize(int width, int height) {
   this->UIWindow::Resize(width, height);
-  this->m_width = this->geometry.width;
-  this->m_height = this->geometry.height;
+  this->m_rectangle.width = this->geometry.width;
+  this->m_rectangle.height = this->geometry.height;
 }
 
 // OFFSET: 0x0094CF00
 // FUNCTION: fn_12900
 void UITransMenuWnd::OnCreate(int width, int height) {
-  this->m_x = this->geometry.x;
-  this->m_y = this->geometry.y;
-  this->m_width = this->geometry.width;
-  this->m_rectangleReserved1 = 0;
-  this->m_height = this->geometry.height;
-  this->m_backgroundColor = 0x66000000;
-  this->m_rectangleReserved2 = 0;
+  this->m_rectangle.x = this->geometry.x;
+  this->m_rectangle.y = this->geometry.y;
+  this->m_rectangle.width = this->geometry.width;
+  this->m_rectangle.borderStyle = 0;
+  this->m_rectangle.height = this->geometry.height;
+  this->m_rectangle.color = 0x66000000;
+  this->m_rectangle.flags = 0;
 }
 
 // OFFSET: 0x00949B70
 // FUNCTION: fn_12884
 bool UITransMenuWnd::GetTransBoxInfo(void* output) {
-  std::memcpy(output, &this->m_x, 28);
+  std::memcpy(output, &this->m_rectangle, sizeof(this->m_rectangle));
   return true;
 }
 
@@ -91,8 +101,8 @@ bool UITransMenuWnd::GetTransBoxInfo(void* output) {
 // FUNCTION: fn_12889
 void UITransMenuWnd::Move(int x, int y) {
   this->UIWindow::Move(x, y);
-  this->m_x = this->geometry.x;
-  this->m_y = this->geometry.y;
+  this->m_rectangle.x = this->geometry.x;
+  this->m_rectangle.y = this->geometry.y;
 }
 
 // OFFSET: 0x00951440
@@ -114,8 +124,41 @@ UITransMenuWnd::UITransMenuWnd() : UIFrameWnd(0) {
   this->m_items.reserve(8);
 }
 
+// OFFSET: 0x00948640
+// FUNCTION: fn_52335
+void UITransMenuWnd::AddItem(const char* text, const int& command, const bool& enabled) {
+  if (std::strlen(text) < sizeof(TransMenuItem::text)) {
+    TransMenuItem item;
+    strcpy_s(item.text, sizeof(item.text), text);
+    item.command = command;
+    item.enabled = enabled;
+    this->m_items.push_back(item);
+
+    int maxWidth = 0;
+    for (unsigned i = 0; i < this->m_items.size(); ++i) {
+      const int width = this->TextWidth(this->m_items[i].text, 0, 0, this->m_lineHeight, 0, 0);
+      this->TextHeight(this->m_items[i].text, 0, 0, this->m_lineHeight, 0, 0);
+      if (maxWidth < width) {
+        maxWidth = width;
+      }
+    }
+
+    this->Resize(maxWidth + this->m_margin, (this->m_margin / 2 + this->m_lineHeight) * static_cast<int>(this->m_items.size()) + this->m_margin * 2);
+  }
+}
+
 // OFFSET: 0x009487A0
 // FUNCTION: fn_12879
 void UITransMenuWnd::ClearItems() {
   this->m_items.clear();
+}
+
+// OFFSET: 0x00951A20
+// FUNCTION: fn_48919
+void UITransMenuWnd::SetCommandEnabled(const int& command, const bool& enabled) {
+  for (unsigned i = 0; i < this->m_items.size(); ++i) {
+    if (command == this->m_items[i].command) {
+      this->m_items[i].enabled = enabled;
+    }
+  }
 }

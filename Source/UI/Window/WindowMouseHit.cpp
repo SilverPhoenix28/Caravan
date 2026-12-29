@@ -1,100 +1,24 @@
-#include "UI/Window/WindowId.h"
 #include "Client/Session/Session.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Browser/WebBrowser.h"
 #include "Client/Input/Mouse.h"
-#include "Client/Replay/Replay.h"
-#include "Contents/Messenger/MessengerMember.h"
 #include "UI/Chat/UINewChatWnd.h"
 #include "UI/Edit/UIEditCtrl.h"
-#include "UI/Window/InputFocus.h"
 #include "UI/Lists/UIDropDownBox.h"
-#include "UI/Party/UIMiniPartyWnd.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Layout/WindowCoordinates.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "UI/CashEmotion/UICashEmotionListWnd.h"
-#include "UI/Dialogs/UIMessageBox.h"
 #include "UI/Guild/UIGuildWnd.h"
 #include "UI/Items/UIEquipWnd.h"
 #include "UI/Items/UISecondCostumeWnd.h"
 #include "UI/Lists/UIComboBoxWnd.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Login/UISelCharForUServerWnd.h"
 #include "UI/Navigation/UINavigationV4Wnd.h"
 #include "UI/Shop/UInCash_CallWnd.h"
 #include "UI/Skill/UINewSkillListWnd.h"
-#include "UI/Text/UITextViewer.h"
-
-#include <algorithm>
 
 // INLINED
 static MessengerMember PartyMember(UIMiniPartyWnd* window) {
   return window->m_member;
-}
-
-// INLINED
-static __forceinline void PromoteWindowId(UIWindowMgr* manager, int id) {
-  for (auto entry = manager->rendered.begin(); entry != manager->rendered.end(); ++entry) {
-    if ((*entry)->geometry.id == id) {
-      UIWindow* value = *entry;
-      manager->rendered.erase(entry);
-      manager->rendered.push_back(value);
-      break;
-    }
-  }
-}
-
-// INLINED
-static std::list<UIWindow*>::iterator FindRendered(UIWindowMgr* manager, UIWindow* window) {
-  return std::find(manager->rendered.begin(), manager->rendered.end(), window);
-}
-
-// INLINED
-static __forceinline void PromoteWindow(UIWindowMgr* manager, UIWindow* window) {
-  if (!window || (manager->modal != nullptr && manager->navigationWnd != window)) {
-    return;
-  }
-
-  if (manager->LookupWindow(WID_NEWMAKECHARWND) || manager->LookupWindow(WID_MAKECHARWND) || manager->LookupWindow(WID_SECONDPASSWORDINPUTWND) || manager->LookupWindow(WID_SECONDPASSWORDEDITWND)) {
-    return;
-  }
-
-  int companion = -1;
-
-  if (window->geometry.id == WID_ITEMCOLLECTIONWND) {
-    companion = 234;
-  }
-  if (window->geometry.id == WID_COMBINEDCARDITEMCOLLECTIONWND) {
-    companion = 250;
-  }
-
-  if (companion != -1) {
-    PromoteWindowId(manager, companion);
-  }
-
-  const auto entry = FindRendered(manager, window);
-  if (entry != manager->rendered.end()) {
-    manager->rendered.erase(entry);
-    manager->rendered.push_back(window);
-  }
-}
-
-// OFFSET: 0x00A91B30
-// FUNCTION: fn_17168
-__declspec(noinline) UIWindow* UIWindowMgr::FindRenderedUid(std::uint32_t uid) {
-  for (UIWindow* window : this->rendered) {
-    if (uid == window->m_uid) {
-      return window;
-    }
-    if (UIWindow* found = window->FindUid(uid)) {
-      return found;
-    }
-  }
-
-  return nullptr;
 }
 
 // OFFSET: 0x00A91B70
@@ -120,59 +44,22 @@ void __stdcall WindowScreenBounds(const UIWindow* window, int& left, int& top, i
   top = 0;
   left = 0;
 
-  int horizontal = 0;
-  int vertical = 0;
-
-  for (const UIWindow* node = window; node; node = node->parent) {
-    horizontal = (horizontal + node->geometry.x);
-    vertical = (vertical + node->geometry.y);
-  }
-
-  left = horizontal;
-  top = vertical;
+  WindowScreenPosition(window, left, top);
   if (window) {
     right = (window->geometry.width + left);
     bottom = (window->geometry.height + top);
   }
 }
 
-// OFFSET: 0x00A91C70
-// FUNCTION: fn_17171
-__declspec(noinline) UIWindow* UIWindowMgr::HitTestWindows(int x, int y) {
-  for (auto entry = this->rendered.rbegin(); entry != this->rendered.rend(); ++entry) {
-    UIWindow* hit = (*entry)->HitTest(x, y);
-
-    if (hit && hit->geometry.visible != 0) {
-      this->previousHitUid = this->currentHitUid;
-      this->currentHitUid = hit->Uid();
-      if (this->previousHitUid != this->currentHitUid) {
-        hit->OnMouseEnter();
-
-        if (UIWindow* old = this->FindRenderedUid(this->previousHitUid)) {
-          old->OnMouseLeave();
-        }
-      }
-
-      return hit;
+// OFFSET: 0x00A90130
+// FUNCTION: fn_49567
+void UIWindowMgr::DeleteDeferredWindows() {
+  for (UIWindow* window : this->deferredDeletion) {
+    if (window) {
+      delete window;
     }
   }
-
-  for (auto entry = this->overlays.rbegin(); entry != this->overlays.rend(); ++entry) {
-    UIWindow* hit = entry->second->HitTest(x, y);
-    if (hit && hit->geometry.visible != 0) {
-      return hit;
-    }
-  }
-
-  this->previousHitUid = this->currentHitUid;
-  this->currentHitUid = 0;
-  if (this->previousHitUid != 0) {
-    if (UIWindow* old = this->FindRenderedUid(this->previousHitUid)) {
-      old->OnMouseLeave();
-    }
-  }
-
-  return nullptr;
+  this->deferredDeletion.clear();
 }
 
 // OFFSET: 0x00AA4730
@@ -182,7 +69,7 @@ int UIWindowMgr::ProcessMouse() {
   const int x = g_mouse.x;
   const int y = g_mouse.y;
 
-  if (this->modalWindows.empty() || !this->modalWindows.back()) {
+  if (!this->HasModalWindow()) {
     for (auto entry = this->retired.begin(); entry != this->retired.end(); ++entry) {
       UIWindow* window = *entry;
       if (this->replayMessageBoxWnd == window) {
@@ -202,12 +89,7 @@ int UIWindowMgr::ProcessMouse() {
     this->retired.erase(this->retired.begin(), this->retired.end());
   }
 
-  for (UIWindow* window : this->deferredDeletion) {
-    if (window) {
-      delete window;
-    }
-  }
-  this->deferredDeletion.clear();
+  this->DeleteDeferredWindows();
 
   for (auto account = this->closedMiniPartyIds.begin(); account != this->closedMiniPartyIds.end(); ++account) {
     for (auto entry = this->snapExcluded.begin(); entry != this->snapExcluded.end();) {
@@ -258,7 +140,43 @@ int UIWindowMgr::ProcessMouse() {
     if (g_mouse.buttons[0] == 1) {
       UIWindow* root = this->inputWindow->Root();
       if (root && root->IsFrameWnd()) {
-        PromoteWindow(this, root);
+        [](UIWindowMgr* manager, UIWindow* window) {
+    if (!window || (manager->roMapWnd != nullptr && manager->navigationWnd != window)) {
+      return;
+    }
+    if (
+      manager->LookupWindow(WID_NEWMAKECHARWND) || manager->LookupWindow(WID_MAKECHARWND) || manager->LookupWindow(WID_SECONDPASSWORDINPUTWND) ||
+      manager->LookupWindow(WID_SECONDPASSWORDEDITWND)
+    ) {
+      return;
+    }
+    int companion = -1;
+    if (window->geometry.id == WID_ITEMCOLLECTIONWND) {
+      companion = 234;
+    }
+    if (window->geometry.id == WID_COMBINEDCARDITEMCOLLECTIONWND) {
+      companion = 250;
+    }
+    if (companion != -1) {
+      [](UIWindowMgr* manager, int id) {
+        for (auto entry = manager->rendered.begin(); entry != manager->rendered.end(); ++entry) {
+          if ((*entry)->geometry.id == id) {
+            UIWindow* value = *entry;
+            manager->rendered.erase(entry);
+            manager->rendered.push_back(value);
+            break;
+          }
+        }
+      }(manager, companion);
+    }
+    for (auto entry = manager->rendered.begin(); entry != manager->rendered.end(); ++entry) {
+      if (*entry == window) {
+        manager->rendered.erase(entry);
+        manager->rendered.push_back(window);
+        break;
+      }
+    }
+  }(this, root);
       }
 
       this->inputWindow->OnLBtnDown(x - left, y - top);
@@ -286,8 +204,7 @@ int UIWindowMgr::ProcessMouse() {
   } else {
     UIWindow* window = this->HitTestWindows(x, y);
 
-    bool modalActive = !this->modalWindows.empty() && this->modalWindows.back() && window;
-    if (modalActive) {
+    if (this->HasModalWindow() && window) {
       UIWindow* modalWindow = this->modalWindows.back();
       if (modalWindow != window && !window->IsDescendantOf(modalWindow)) {
         window = nullptr;
@@ -313,8 +230,7 @@ int UIWindowMgr::ProcessMouse() {
       WindowScreenPosition(window, left, top);
 
       if (g_mouse.buttons[0] == 4 && (g_replayAnimationScaling == 0 || g_modeMgr.state == MT_LOGIN)) {
-        POINT local = {x - left, y - top};
-        window->OnLBtnDblClk(local.x, local.y);
+        window->OnLBtnDblClk(x - left, y - top);
       }
 
       if (g_mouse.buttons[1] == 4) {
@@ -324,7 +240,43 @@ int UIWindowMgr::ProcessMouse() {
       if (g_mouse.buttons[0] == 1) {
         UIWindow* root = window->Root();
         if (root && root->IsFrameWnd()) {
-          PromoteWindow(this, root);
+          [](UIWindowMgr* manager, UIWindow* window) {
+    if (!window || (manager->roMapWnd != nullptr && manager->navigationWnd != window)) {
+      return;
+    }
+    if (
+      manager->LookupWindow(WID_NEWMAKECHARWND) || manager->LookupWindow(WID_MAKECHARWND) || manager->LookupWindow(WID_SECONDPASSWORDINPUTWND) ||
+      manager->LookupWindow(WID_SECONDPASSWORDEDITWND)
+    ) {
+      return;
+    }
+    int companion = -1;
+    if (window->geometry.id == WID_ITEMCOLLECTIONWND) {
+      companion = 234;
+    }
+    if (window->geometry.id == WID_COMBINEDCARDITEMCOLLECTIONWND) {
+      companion = 250;
+    }
+    if (companion != -1) {
+      [](UIWindowMgr* manager, int id) {
+        for (auto entry = manager->rendered.begin(); entry != manager->rendered.end(); ++entry) {
+          if ((*entry)->geometry.id == id) {
+            UIWindow* value = *entry;
+            manager->rendered.erase(entry);
+            manager->rendered.push_back(value);
+            break;
+          }
+        }
+      }(manager, companion);
+    }
+    for (auto entry = manager->rendered.begin(); entry != manager->rendered.end(); ++entry) {
+      if (*entry == window) {
+        manager->rendered.erase(entry);
+        manager->rendered.push_back(window);
+        break;
+      }
+    }
+  }(this, root);
         }
 
         CUIDropDownBox* popup = this->dropDownBoxWnd;
@@ -338,7 +290,43 @@ int UIWindowMgr::ProcessMouse() {
       if (g_mouse.buttons[1] == 1) {
         UIWindow* root = window->Root();
         if (root && root->IsFrameWnd()) {
-          PromoteWindow(this, root);
+          [](UIWindowMgr* manager, UIWindow* window) {
+    if (!window || (manager->roMapWnd != nullptr && manager->navigationWnd != window)) {
+      return;
+    }
+    if (
+      manager->LookupWindow(WID_NEWMAKECHARWND) || manager->LookupWindow(WID_MAKECHARWND) || manager->LookupWindow(WID_SECONDPASSWORDINPUTWND) ||
+      manager->LookupWindow(WID_SECONDPASSWORDEDITWND)
+    ) {
+      return;
+    }
+    int companion = -1;
+    if (window->geometry.id == WID_ITEMCOLLECTIONWND) {
+      companion = 234;
+    }
+    if (window->geometry.id == WID_COMBINEDCARDITEMCOLLECTIONWND) {
+      companion = 250;
+    }
+    if (companion != -1) {
+      [](UIWindowMgr* manager, int id) {
+        for (auto entry = manager->rendered.begin(); entry != manager->rendered.end(); ++entry) {
+          if ((*entry)->geometry.id == id) {
+            UIWindow* value = *entry;
+            manager->rendered.erase(entry);
+            manager->rendered.push_back(value);
+            break;
+          }
+        }
+      }(manager, companion);
+    }
+    for (auto entry = manager->rendered.begin(); entry != manager->rendered.end(); ++entry) {
+      if (*entry == window) {
+        manager->rendered.erase(entry);
+        manager->rendered.push_back(window);
+        break;
+      }
+    }
+  }(this, root);
         }
 
         window->OnRBtnDown(x - left, y - top);
@@ -430,11 +418,11 @@ int UIWindowMgr::ProcessMouse() {
   this->previousMouseX = x;
   this->previousMouseY = y;
 
-  if (!this->modalWindows.empty()) {
-    handled = this->modalWindows.back() ? 1 : handled;
+  if (this->HasModalWindow()) {
+    handled = 1;
   }
 
-  for (auto entry = this->browsers.begin(); entry != this->browsers.end(); ++entry) {
+  for (auto entry = this->browsers.begin(); entry != this->browsers.end(); entry++) {
     auto* browser = entry->second;
     if (browser && browser->cursorState != 0) {
       handled = 1;
@@ -447,4 +435,362 @@ int UIWindowMgr::ProcessMouse() {
   }
 
   return handled;
+}
+
+// OFFSET: 0x00AA2510
+// FUNCTION: fn_17214
+void UIWindowMgr::ArrangeMiniPartyWindows() {
+  for (UIWindow* window : this->snapExcluded) {
+    const MiniPartyGridPoint position = CMiniPartyWndAreaMgr::GetInstance()
+      ->GetCellPosition(static_cast<UIMiniPartyWnd*>(window)->m_cell);
+    window->Move(position.x, position.y);
+  }
+}
+
+
+// OFFSET: 0x00A8AF20
+// FUNCTION: fn_17119
+void UIWindowMgr::AddMiniPartyWindow(UIWindow* window) {
+  UIWindow* added = window;
+  this->rendered.push_back(added);
+  this->snapExcluded.emplace_back(window);
+  this->ArrangeMiniPartyWindows();
+}
+
+// OFFSET: 0x00AAA310
+// FUNCTION: fn_17269
+bool UIWindowMgr::ShowWindowById(int id, int visible) {
+  switch (id) {
+  case WID_CHATWND: {
+    if (g_replayAnimationScaling && !Replay::Instance().header.options.recordRestricted) {
+      break;
+    }
+
+    this->chatWndVisible = visible;
+
+    if (!this->chatWnd) {
+      g_windowMgr.EnsureWindow(WID_CHATWND);
+    }
+
+    this->chatWnd->Show(visible);
+    UIWindow* window = this->chatWnd;
+
+    if (visible != 0) {
+      [&](UIWindowMgr& mgr, UIWindow* window) {
+        if (!window || (mgr.roMapWnd != nullptr && mgr.navigationWnd != window)) {
+          return;
+        }
+
+        if (mgr.LookupWindow(WID_NEWMAKECHARWND) || mgr.LookupWindow(WID_MAKECHARWND) || mgr.LookupWindow(WID_SECONDPASSWORDINPUTWND) || mgr.LookupWindow(WID_SECONDPASSWORDEDITWND)) {
+          return;
+        }
+
+        const int id = window->geometry.id;
+        int companion = -1;
+
+        if (id == WID_ITEMCOLLECTIONWND) {
+          companion = 234;
+        }
+        if (id == WID_COMBINEDCARDITEMCOLLECTIONWND) {
+          companion = 250;
+        }
+
+        if (companion != -1) {
+          for (auto it = mgr.rendered.begin(); it != mgr.rendered.end(); ++it) {
+            if ((*it)->geometry.id == companion) {
+              [&](UIWindowMgr& mgr, std::list<UIWindow*>::iterator entry) {
+
+                UIWindow* window = *entry;
+
+                mgr.rendered.erase(entry);
+
+                mgr.rendered.push_back(window);
+
+              }(mgr, it);
+              break;
+            }
+          }
+        }
+
+        const auto end = mgr.rendered.end();
+        const auto entry = std::find(mgr.rendered.begin(), end, window);
+
+        if (entry != end) {
+          mgr.rendered.erase(entry);
+          mgr.rendered.push_back(window);
+        }
+      }(g_windowMgr, window);
+    } else {
+      window->StoreInfo();
+    }
+
+    return true;
+  }
+
+  case WID_ITEMDROPCNTWND:
+    g_windowMgr.EnsureWindow(WID_ITEMDROPCNTWND);
+
+    if (this->itemDropCntWnd->geometry.visible != visible) {
+      this->itemDropCntWnd->Show(visible);
+    }
+
+    if (visible != 0) {
+      [&](UIWindowMgr& mgr, UIWindow* window) {
+        if (!window || (mgr.roMapWnd != nullptr && mgr.navigationWnd != window)) {
+          return;
+        }
+
+        if (mgr.LookupWindow(WID_NEWMAKECHARWND) || mgr.LookupWindow(WID_MAKECHARWND) || mgr.LookupWindow(WID_SECONDPASSWORDINPUTWND) || mgr.LookupWindow(WID_SECONDPASSWORDEDITWND)) {
+          return;
+        }
+
+        const int id = window->geometry.id;
+        int companion = -1;
+
+        if (id == WID_ITEMCOLLECTIONWND) {
+          companion = 234;
+        }
+        if (id == WID_COMBINEDCARDITEMCOLLECTIONWND) {
+          companion = 250;
+        }
+
+        if (companion != -1) {
+          for (auto it = mgr.rendered.begin(); it != mgr.rendered.end(); ++it) {
+            if ((*it)->geometry.id == companion) {
+              [&](UIWindowMgr& mgr, std::list<UIWindow*>::iterator entry) {
+
+                UIWindow* window = *entry;
+
+                mgr.rendered.erase(entry);
+
+                mgr.rendered.push_back(window);
+
+              }(mgr, it);
+              break;
+            }
+          }
+        }
+
+        const auto end = mgr.rendered.end();
+        const auto entry = std::find(mgr.rendered.begin(), end, window);
+
+        if (entry != end) {
+          mgr.rendered.erase(entry);
+          mgr.rendered.push_back(window);
+        }
+      }(g_windowMgr, this->itemDropCntWnd);
+    }
+
+    return false;
+
+  case WID_SHORTCUTWND:
+    if (g_replayAnimationScaling && !Replay::Instance().header.options.showItemSlots) {
+      break;
+    }
+
+    this->m_normalItemSlotWindow.show = visible;
+    g_windowMgr.EnsureWindow(WID_SHORTCUTWND);
+    this->shortCutWnd->Show(visible);
+
+    if (visible != 0) {
+      [&](UIWindowMgr& mgr, UIWindow* window) {
+        if (!window || (mgr.roMapWnd != nullptr && mgr.navigationWnd != window)) {
+          return;
+        }
+
+        if (mgr.LookupWindow(WID_NEWMAKECHARWND) || mgr.LookupWindow(WID_MAKECHARWND) || mgr.LookupWindow(WID_SECONDPASSWORDINPUTWND) || mgr.LookupWindow(WID_SECONDPASSWORDEDITWND)) {
+          return;
+        }
+
+        const int id = window->geometry.id;
+        int companion = -1;
+
+        if (id == WID_ITEMCOLLECTIONWND) {
+          companion = 234;
+        }
+        if (id == WID_COMBINEDCARDITEMCOLLECTIONWND) {
+          companion = 250;
+        }
+
+        if (companion != -1) {
+          for (auto it = mgr.rendered.begin(); it != mgr.rendered.end(); ++it) {
+            if ((*it)->geometry.id == companion) {
+              [&](UIWindowMgr& mgr, std::list<UIWindow*>::iterator entry) {
+
+                UIWindow* window = *entry;
+
+                mgr.rendered.erase(entry);
+
+                mgr.rendered.push_back(window);
+
+              }(mgr, it);
+              break;
+            }
+          }
+        }
+
+        const auto end = mgr.rendered.end();
+        const auto entry = std::find(mgr.rendered.begin(), end, window);
+
+        if (entry != end) {
+          mgr.rendered.erase(entry);
+          mgr.rendered.push_back(window);
+        }
+      }(g_windowMgr, this->shortCutWnd);
+    }
+
+    if (g_serviceOptions.Get(TT_QUICK_SLOT_ON_OFF)) {
+      g_windowMgr.EnsureWindow(WID_QUIKSLOTWND);
+    }
+
+    if (UIWindow* companion = g_windowMgr.LookupWindow(WID_QUIKSLOTWND)) {
+      companion->Show(visible);
+
+      if (visible != 0) {
+        [&](UIWindowMgr& mgr, UIWindow* window) {
+          if (!window || (mgr.roMapWnd != nullptr && mgr.navigationWnd != window)) {
+            return;
+          }
+
+          if (mgr.LookupWindow(WID_NEWMAKECHARWND) || mgr.LookupWindow(WID_MAKECHARWND) || mgr.LookupWindow(WID_SECONDPASSWORDINPUTWND) || mgr.LookupWindow(WID_SECONDPASSWORDEDITWND)) {
+            return;
+          }
+
+          const int id = window->geometry.id;
+          int companion = -1;
+
+          if (id == WID_ITEMCOLLECTIONWND) {
+            companion = 234;
+          }
+          if (id == WID_COMBINEDCARDITEMCOLLECTIONWND) {
+            companion = 250;
+          }
+
+          if (companion != -1) {
+            for (auto it = mgr.rendered.begin(); it != mgr.rendered.end(); ++it) {
+              if ((*it)->geometry.id == companion) {
+                [&](UIWindowMgr& mgr, std::list<UIWindow*>::iterator entry) {
+
+                  UIWindow* window = *entry;
+
+                  mgr.rendered.erase(entry);
+
+                  mgr.rendered.push_back(window);
+
+                }(mgr, it);
+                break;
+              }
+            }
+          }
+
+          const auto end = mgr.rendered.end();
+          const auto entry = std::find(mgr.rendered.begin(), end, window);
+
+          if (entry != end) {
+            mgr.rendered.erase(entry);
+            mgr.rendered.push_back(window);
+          }
+        }(g_windowMgr, companion);
+      }
+    }
+
+    return true;
+
+  case WID_SKILLDESCRIBEWND: {
+    this->skillDescriptionVisible = visible;
+
+    if (!this->skillDescribeWnd) {
+      if (visible == 0) {
+        return true;
+      }
+
+      g_windowMgr.EnsureWindow(WID_SKILLDESCRIBEWND);
+
+      if (!this->skillDescribeWnd) {
+        return true;
+      }
+    }
+
+    this->skillDescribeWnd->Show(visible);
+    UIWindow* window = this->skillDescribeWnd;
+
+    if (visible != 0) {
+      [&](UIWindowMgr& mgr, UIWindow* window) {
+        if (!window || (mgr.roMapWnd != nullptr && mgr.navigationWnd != window)) {
+          return;
+        }
+
+        if (mgr.LookupWindow(WID_NEWMAKECHARWND) || mgr.LookupWindow(WID_MAKECHARWND) || mgr.LookupWindow(WID_SECONDPASSWORDINPUTWND) || mgr.LookupWindow(WID_SECONDPASSWORDEDITWND)) {
+          return;
+        }
+
+        const int id = window->geometry.id;
+        int companion = -1;
+
+        if (id == WID_ITEMCOLLECTIONWND) {
+          companion = 234;
+        }
+        if (id == WID_COMBINEDCARDITEMCOLLECTIONWND) {
+          companion = 250;
+        }
+
+        if (companion != -1) {
+          for (auto it = mgr.rendered.begin(); it != mgr.rendered.end(); ++it) {
+            if ((*it)->geometry.id == companion) {
+              [&](UIWindowMgr& mgr, std::list<UIWindow*>::iterator entry) {
+
+                UIWindow* window = *entry;
+
+                mgr.rendered.erase(entry);
+
+                mgr.rendered.push_back(window);
+
+              }(mgr, it);
+              break;
+            }
+          }
+        }
+
+        const auto end = mgr.rendered.end();
+        const auto entry = std::find(mgr.rendered.begin(), end, window);
+
+        if (entry != end) {
+          mgr.rendered.erase(entry);
+          mgr.rendered.push_back(window);
+        }
+      }(g_windowMgr, window);
+    } else {
+      window->StoreInfo();
+    }
+
+    return true;
+  }
+
+  case WID_MINIMAPWND:
+    this->LookupWindow(WID_MINIMAPWND)->Show(visible);
+    return true;
+
+  case WID_ROUNDBOXTOOLTIPWND:
+    this->roundBoxTooltipVisible = visible;
+
+    if (!this->roundBoxTooltipWnd) {
+      if (visible == 0) {
+        return true;
+      }
+
+      g_windowMgr.EnsureWindow(WID_ROUNDBOXTOOLTIPWND);
+
+      if (!this->roundBoxTooltipWnd) {
+        return true;
+      }
+    }
+
+    this->roundBoxTooltipWnd->Show(visible);
+    return true;
+
+  default:
+    return false;
+  }
+
+  return false;
 }

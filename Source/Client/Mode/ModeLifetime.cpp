@@ -17,7 +17,10 @@ int CSession::SetServiceFlags(int first, int second) {
     return serviceType;
   }
 #endif
-  if (serviceType == ServiceKorea || serviceType == ServiceIndonesia || serviceType == ServiceGermany || serviceType == ServiceBrazil || serviceType == ServiceJapan) {
+  if (
+    serviceType == ServiceKorea || serviceType == ServiceIndonesia || serviceType == ServiceGermany || serviceType == ServiceBrazil ||
+    serviceType == ServiceJapan
+  ) {
     g_serviceFlag05 = first != 0;
     g_serviceFlag06 = second != 0;
   }
@@ -26,5 +29,5 @@ int CSession::SetServiceFlags(int first, int second) {
 
 // OFFSET: 0x00AD53C0
 // FUNCTION: fn_17822
-__declspec(noinline) CMode::~CMode() {
+CMode::~CMode() {
 }

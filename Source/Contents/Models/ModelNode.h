@@ -4,8 +4,6 @@
 #include "Contents/Models/ModelAnimation.h"
 #include "Contents/Models/ModelRendering.h"
 
-#include <array>
-
 enum ModelShade : int {
   MODEL_SHADE_UNLIT = 0,
   MODEL_SHADE_FLAT = 1,
@@ -26,13 +24,6 @@ struct ModelTextureTransform {
   /* 0000 */ float values[5];
 };
 
-class ModelTextureTransformTrack : public std::map<int, ModelTextureTransform> {
-public:
-  // OFFSET: 0x00AB62A0
-  // FUNCTION: fn_48622
-  ~ModelTextureTransformTrack() = default;
-};
-
 class C3dNode {
 public:
   C3dNode();
@@ -40,13 +31,13 @@ public:
   C3dNode(const C3dNode&) = delete;
   C3dNode& operator=(const C3dNode&) = delete;
 
-  virtual void Initialize(const ModelNode& resource);
+  virtual void Initialize(const C3dNodeRes& resource);
   virtual void Animate(double frame);
   virtual void Draw(const float* matrix, unsigned char reversed, bool clip, unsigned char commandMode);
   C3dNode* Find(const char* name);
   void OverrideColors();
   void Prepare(const float* matrix, const float* direction, const float* diffuse, const float* ambient, int shade);
-  void SampleGroundColors(const class CRenderer* renderer, const float* matrix, const class GroundGeometry& ground);
+  void SampleGroundColors(const class CRenderer* renderer, const float* matrix, const class C3dGround15& ground);
   void AccumulateBounds(float* bounds, const matrix& parent);
 
   /* 0004 */ std::string name;
@@ -64,9 +55,9 @@ public:
 
 class C3dNodeV1 : public C3dNode {
 public:
-  __declspec(noinline) C3dNodeV1();
+  C3dNodeV1();
   ~C3dNodeV1() override;
-  void Initialize(const ModelNode& resource) override;
+  void Initialize(const C3dNodeRes& resource) override;
   void Animate(double frame) override;
   void Draw(const float* matrix, unsigned char reversed, bool clip, unsigned char commandMode) override;
 
@@ -77,11 +68,12 @@ public:
 
 class C3dNodeV2 : public C3dNode {
 public:
-  __declspec(noinline) C3dNodeV2();
+  C3dNodeV2();
   ~C3dNodeV2() override;
-  void Initialize(const ModelNode& resource) override;
+  void Initialize(const C3dNodeRes& resource) override;
   void Animate(double frame) override;
   void Draw(const float* matrix, unsigned char reversed, bool clip, unsigned char commandMode) override;
+  bool TransformTexture(int texture, float& u, float& v);
 
   /* 008C */ matrix resourceTransform;
   /* 00BC */ matrix localTransform;
@@ -89,7 +81,7 @@ public:
   /* 00F8 */ ModelRotationTrack rotationKeys;
   /* 0104 */ ModelPositionTrack positionKeys;
   /* 0110 */ std::map<int, ModelTextureChannels> textureKeys;
-  /* 0118 */ ModelTextureTransformTrack textureTransforms;
+  /* 0118 */ std::map<int, ModelTextureTransform> textureTransforms;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

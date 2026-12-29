@@ -1,6 +1,5 @@
 #include "UI/Rodex/UIRodexInboxWnd.h"
 #include "Client/Mode/ModeMessage.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 
 #include "Contents/Tables/MessageTable.h"
@@ -8,10 +7,7 @@
 #include "Client/Mode/ModeMgr.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
-#include "Network/Packets/NoticeEnums.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/UIBasicButton.h"
@@ -20,30 +16,29 @@
 #include "UI/Buttons/UICheckBox.h"
 #include "UI/Buttons/UIRadioBtn.h"
 #include "UI/Buttons/UITextButton.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Navigation/NavigationLink.h"
 #include "UI/Edit/UIEditCtrl.h"
-#include "Contents/Map/MapSkyMgr.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include <algorithm>
-#include <cstring>
-#include <list>
 
 namespace {
 #pragma pack(push, 1)
 struct PACKET_CZ_OPEN_RODEXBOX {
   std::int16_t packetType;
-  std::int64_t lastMailId0;
-  std::int64_t lastMailId2;
-  std::int64_t lastMailId1;
+  std::int64_t lastNormalMailId;
+  std::int64_t lastReturnedMailId;
+  std::int64_t lastAccountMailId;
 };
 
 struct PACKET_CZ_REQ_REFRESH_RODEX {
   std::int16_t packetType;
-  std::int64_t lastMailId0;
-  std::int64_t lastMailId2;
-  std::int64_t lastMailId1;
+  std::int64_t lastNormalMailId;
+  std::int64_t lastReturnedMailId;
+  std::int64_t lastAccountMailId;
 };
 
 struct RodexMailRequestPacket {
@@ -64,7 +59,7 @@ struct PACKET_CZ_RODEX_RETURN {
 UIRodexInboxWnd::UIRodexInboxWnd()
     : UIItemWnd(), mailTab(0), accountTab(0), returnTab(0), refreshButton(nullptr), writeButton(nullptr),
       receiveButton(nullptr), deleteButton(nullptr), previousPageButton(nullptr), nextPageButton(nullptr), page(0), pageCount(0),
-      expired(0), searchEdit(nullptr), searchButton(0), searchTab(0), searchActive(0), searchResults(), mails0(), mails1(), mails2() {
+      expired(0), searchEdit(nullptr), searchButton(0), searchTab(0), searchActive(0), searchResults(), normalMails(), accountMails(), returnedMails() {
   SecureZeroMemory(this->senderButtons, sizeof(this->senderButtons));
   SecureZeroMemory(this->subjectButtons, sizeof(this->subjectButtons));
   SecureZeroMemory(this->checks, sizeof(this->checks));
@@ -72,17 +67,17 @@ UIRodexInboxWnd::UIRodexInboxWnd()
   g_rodexMailStore->isPageComplete = false;
   PACKET_CZ_OPEN_RODEXBOX packet;
   packet.packetType = ID_CZ_OPEN_ALL_RODEX;
-  packet.lastMailId0 = 0;
-  if (g_rodexMailStore->m_mails0.size() > 0) {
-    packet.lastMailId0 = g_rodexMailStore->m_mails0.rbegin()->first;
+  packet.lastNormalMailId = 0;
+  if (g_rodexMailStore->m_normalMails.size() > 0) {
+    packet.lastNormalMailId = g_rodexMailStore->m_normalMails.rbegin()->first;
   }
-  packet.lastMailId2 = 0;
-  if (g_rodexMailStore->m_mails2.size() > 0) {
-    packet.lastMailId2 = g_rodexMailStore->m_mails2.rbegin()->first;
+  packet.lastReturnedMailId = 0;
+  if (g_rodexMailStore->m_returnedMails.size() > 0) {
+    packet.lastReturnedMailId = g_rodexMailStore->m_returnedMails.rbegin()->first;
   }
-  packet.lastMailId1 = 0;
-  if (g_rodexMailStore->m_mails1.size() > 0) {
-    packet.lastMailId1 = g_rodexMailStore->m_mails1.rbegin()->first;
+  packet.lastAccountMailId = 0;
+  if (g_rodexMailStore->m_accountMails.size() > 0) {
+    packet.lastAccountMailId = g_rodexMailStore->m_accountMails.rbegin()->first;
   }
   GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
 }
@@ -121,14 +116,32 @@ void UIRodexInboxWnd::DrawMailIcons(int row, int attachmentType, unsigned char r
 
   const unsigned char attachments = static_cast<unsigned char>(attachmentType);
   if ((attachments & (MAIL_TYPE_ZENY | MAIL_TYPE_ITEM)) == (MAIL_TYPE_ZENY | MAIL_TYPE_ITEM)) {
-    this->DrawBitmap(216, y + 139, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\shadow_item_on.bmp"))), true);
-    this->DrawBitmap(219, y + 127, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\icon_zeny_n_item.bmp"))), true);
+    this->DrawBitmap(
+      216, y + 139,
+      static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\shadow_item_on.bmp"))), true
+    );
+    this->DrawBitmap(
+      219, y + 127,
+      static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\icon_zeny_n_item.bmp"))), true
+    );
   } else if ((attachments & MAIL_TYPE_ZENY) != 0) {
-    this->DrawBitmap(216, y + 139, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\shadow_item_on.bmp"))), true);
-    this->DrawBitmap(219, y + 127, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\icon_zeny.bmp"))), true);
+    this->DrawBitmap(
+      216, y + 139,
+      static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\shadow_item_on.bmp"))), true
+    );
+    this->DrawBitmap(
+      219, y + 127, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\icon_zeny.bmp"))),
+      true
+    );
   } else if ((attachments & MAIL_TYPE_ITEM) != 0) {
-    this->DrawBitmap(216, y + 139, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\shadow_item_on.bmp"))), true);
-    this->DrawBitmap(219, y + 127, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\icon_item.bmp"))), true);
+    this->DrawBitmap(
+      216, y + 139,
+      static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\shadow_item_on.bmp"))), true
+    );
+    this->DrawBitmap(
+      219, y + 127, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\icon_item.bmp"))),
+      true
+    );
   }
 }
 
@@ -146,13 +159,17 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
   this->AddCloseButton("", 0);
 
   this->returnTab = new UIBmpRadioBtn();
-  this->returnTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_out.bmp", 0);
-  this->returnTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_over.bmp", 1);
-  this->returnTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_press.bmp", 2);
+  this->returnTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_out.bmp", BUTTON_STATE_NORMAL);
+  this->returnTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_over.bmp", BUTTON_STATE_HOVER);
+  this->returnTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_press.bmp", BUTTON_STATE_PRESSED);
   this->returnTab->SetLabel(LookupMessage(MSI_RODEX_TAB_RETURN));
   {
-    const int textX = static_cast<int>(static_cast<float>(this->returnTab->geometry.width - this->TextWidth(LookupMessage(MSI_RODEX_TAB_RETURN), 0, 0, 12, 0, 0)) * g_depthAverageHalf);
-    const int textY = static_cast<int>(static_cast<float>(this->returnTab->geometry.height - this->TextHeight(LookupMessage(MSI_RODEX_TAB_RETURN), 0, 0, 12, 0, 0) - 3) * g_depthAverageHalf);
+    const int textX = static_cast<int>(
+      static_cast<float>(this->returnTab->geometry.width - this->TextWidth(LookupMessage(MSI_RODEX_TAB_RETURN), 0, 0, 12, 0, 0)) * 0.5f
+    );
+    const int textY = static_cast<int>(
+      static_cast<float>(this->returnTab->geometry.height - this->TextHeight(LookupMessage(MSI_RODEX_TAB_RETURN), 0, 0, 12, 0, 0) - 3) * 0.5f
+    );
     this->returnTab->AddText(0, 12, 0xCCB5AD, true, false, textX, textY);
     this->returnTab->AddText(1, 12, 0x9C3E1F, true, false, textX, textY);
     this->returnTab->AddText(2, 12, 0x9C3E1F, true, false, textX, textY);
@@ -162,13 +179,17 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
   this->returnTab->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
 
   this->accountTab = new UIBmpRadioBtn();
-  this->accountTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_out.bmp", 0);
-  this->accountTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_over.bmp", 1);
-  this->accountTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_press.bmp", 2);
+  this->accountTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_out.bmp", BUTTON_STATE_NORMAL);
+  this->accountTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_over.bmp", BUTTON_STATE_HOVER);
+  this->accountTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_press.bmp", BUTTON_STATE_PRESSED);
   this->accountTab->SetLabel(LookupMessage(MSI_RODEX_TAB_ADMIN));
   {
-    const int textX = static_cast<int>(static_cast<float>(this->accountTab->geometry.width - this->TextWidth(LookupMessage(MSI_RODEX_TAB_ADMIN), 0, 0, 12, 0, 0)) * g_depthAverageHalf);
-    const int textY = static_cast<int>(static_cast<float>(this->accountTab->geometry.height - this->TextHeight(LookupMessage(MSI_RODEX_TAB_ADMIN), 0, 0, 12, 0, 0) - 3) * g_depthAverageHalf);
+    const int textX = static_cast<int>(
+      static_cast<float>(this->accountTab->geometry.width - this->TextWidth(LookupMessage(MSI_RODEX_TAB_ADMIN), 0, 0, 12, 0, 0)) * 0.5f
+    );
+    const int textY = static_cast<int>(
+      static_cast<float>(this->accountTab->geometry.height - this->TextHeight(LookupMessage(MSI_RODEX_TAB_ADMIN), 0, 0, 12, 0, 0) - 3) * 0.5f
+    );
     this->accountTab->AddText(0, 12, 0xCCB5AD, true, false, textX, textY);
     this->accountTab->AddText(1, 12, 0x9C3E1F, true, false, textX, textY);
     this->accountTab->AddText(2, 12, 0x9C3E1F, true, false, textX, textY);
@@ -178,13 +199,17 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
   this->accountTab->SendMsg(this, UM_SETSTATE, 0, 0, 0, 0);
 
   this->mailTab = new UIBmpRadioBtn();
-  this->mailTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_out.bmp", 0);
-  this->mailTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_over.bmp", 1);
-  this->mailTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_press.bmp", 2);
+  this->mailTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_out.bmp", BUTTON_STATE_NORMAL);
+  this->mailTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_over.bmp", BUTTON_STATE_HOVER);
+  this->mailTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_press.bmp", BUTTON_STATE_PRESSED);
   this->mailTab->SetLabel(LookupMessage(MSI_RODEX_TAB_DEFAULT));
   {
-    const int textX = static_cast<int>(static_cast<float>(this->mailTab->geometry.width - this->TextWidth(LookupMessage(MSI_RODEX_TAB_DEFAULT), 0, 0, 12, 0, 0)) * g_depthAverageHalf);
-    const int textY = static_cast<int>(static_cast<float>(this->mailTab->geometry.height - this->TextHeight(LookupMessage(MSI_RODEX_TAB_DEFAULT), 0, 0, 12, 0, 0) - 3) * g_depthAverageHalf);
+    const int textX = static_cast<int>(
+      static_cast<float>(this->mailTab->geometry.width - this->TextWidth(LookupMessage(MSI_RODEX_TAB_DEFAULT), 0, 0, 12, 0, 0)) * 0.5f
+    );
+    const int textY = static_cast<int>(
+      static_cast<float>(this->mailTab->geometry.height - this->TextHeight(LookupMessage(MSI_RODEX_TAB_DEFAULT), 0, 0, 12, 0, 0) - 3) * 0.5f
+    );
     this->mailTab->AddText(0, 12, 0xCCB5AD, true, false, textX, textY);
     this->mailTab->AddText(1, 12, 0x9C3E1F, true, false, textX, textY);
     this->mailTab->AddText(2, 12, 0x9C3E1F, true, false, textX, textY);
@@ -206,9 +231,9 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
   }
 
   this->refreshButton = new UIBitmapButton();
-  this->refreshButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_refresh_out.bmp", 0, 0);
-  this->refreshButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_refresh_over.bmp", 1, 0);
-  this->refreshButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_refresh_press.bmp", 2, 0);
+  this->refreshButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_refresh_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->refreshButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_refresh_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->refreshButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_refresh_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->refreshButton->SetTooltip(LookupMessage(MSI_RODEX_REFRESH));
   this->refreshButton->SetSize(this->refreshButton->BitmapWidth(), this->refreshButton->BitmapHeight());
   this->refreshButton->Move(239, 20);
@@ -216,9 +241,9 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
   this->AddChild(this->refreshButton);
 
   this->writeButton = new UIBitmapButton();
-  this->writeButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_write_out.bmp", 0, 0);
-  this->writeButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_write_over.bmp", 1, 0);
-  this->writeButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_write_press.bmp", 2, 0);
+  this->writeButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_write_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->writeButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_write_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->writeButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_write_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->writeButton->SetTooltip(LookupMessage(MSI_MAIL_WRITE));
   this->writeButton->SetSize(this->writeButton->BitmapWidth(), this->writeButton->BitmapHeight());
   this->writeButton->Move(268, 18);
@@ -228,7 +253,9 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
   for (int row = 0; row < 6; ++row) {
     this->checks[row] = new UICheckBox();
     this->checks[row]->SetSize(14, 14);
-    this->checks[row]->SetBitmaps("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\checkbox_on.bmp", "유저인터페이스\\basic_interface\\rodexsystem\\renewal\\checkbox_off.bmp");
+    this->checks[row]->SetBitmaps(
+      "유저인터페이스\\basic_interface\\rodexsystem\\renewal\\checkbox_on.bmp", "유저인터페이스\\basic_interface\\rodexsystem\\renewal\\checkbox_off.bmp"
+    );
     this->checks[row]->Move(17, row * 44 + 108);
     this->checks[row]->SetChecked(CHECKBOX_UNCHECKED);
     this->checks[row]->m_message = 0;
@@ -254,9 +281,9 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
     this->AddChild(this->senderButtons[row]);
 
     this->returnButtons[row] = new UIBitmapButton();
-    this->returnButtons[row]->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_return_out.bmp", 0, 0);
-    this->returnButtons[row]->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_return_over.bmp", 1, 0);
-    this->returnButtons[row]->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_return_press.bmp", 2, 0);
+    this->returnButtons[row]->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_return_out.bmp", BUTTON_STATE_NORMAL, 0);
+    this->returnButtons[row]->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_return_over.bmp", BUTTON_STATE_HOVER, 0);
+    this->returnButtons[row]->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_return_press.bmp", BUTTON_STATE_PRESSED, 0);
     this->returnButtons[row]->SetSize(this->returnButtons[row]->BitmapWidth(), this->returnButtons[row]->BitmapHeight());
     this->returnButtons[row]->Move(186, row * 44 + 131);
     this->returnButtons[row]->SetTooltip(LookupMessage(MSI_RODEX_RETURN));
@@ -280,9 +307,9 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
   this->AddChild(this->deleteButton);
 
   this->previousPageButton = new UIBitmapButton();
-  this->previousPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_prev_out.bmp", 0, 0);
-  this->previousPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_prev_over.bmp", 1, 0);
-  this->previousPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_prev_press.bmp", 2, 0);
+  this->previousPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_prev_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->previousPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_prev_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->previousPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_prev_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->previousPageButton->SetTooltip(LookupMessage(MSI_BOOK_PREV));
   this->previousPageButton->SetSize(this->previousPageButton->BitmapWidth(), this->previousPageButton->BitmapHeight());
   this->previousPageButton->Move(246, 374);
@@ -290,9 +317,9 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
   this->AddChild(this->previousPageButton);
 
   this->nextPageButton = new UIBitmapButton();
-  this->nextPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_next_out.bmp", 0, 0);
-  this->nextPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_next_over.bmp", 1, 0);
-  this->nextPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_next_press.bmp", 2, 0);
+  this->nextPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_next_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->nextPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_next_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->nextPageButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_next_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->nextPageButton->SetTooltip(LookupMessage(MSI_BOOK_NEXT));
   this->nextPageButton->SetSize(this->nextPageButton->BitmapWidth(), this->nextPageButton->BitmapHeight());
   this->nextPageButton->Move(270, 374);
@@ -303,7 +330,10 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
   for (int index = 0; index < 2; ++index) {
     this->searchModeButtons[index] = new UIRadioBtn();
     this->searchModeButtons[index]->SetSize(51, 12);
-    this->searchModeButtons[index]->SetBitmaps("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\checkbox_search_on.bmp", "유저인터페이스\\basic_interface\\rodexsystem\\renewal\\checkbox_search_off.bmp");
+    this->searchModeButtons[index]->SetBitmaps(
+      "유저인터페이스\\basic_interface\\rodexsystem\\renewal\\checkbox_search_on.bmp",
+      "유저인터페이스\\basic_interface\\rodexsystem\\renewal\\checkbox_search_off.bmp"
+    );
     this->searchModeButtons[index]->SetText(LookupMessage(searchTexts[index]));
     this->searchModeButtons[index]->textColor = 0x654939;
     this->searchModeButtons[index]->Move(index * 51 + 22, 68);
@@ -322,22 +352,26 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
   this->AddChild(this->searchEdit);
 
   this->searchButton = new UIBitmapButton();
-  this->searchButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_search_out.bmp", 0, 0);
-  this->searchButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_search_over.bmp", 1, 0);
-  this->searchButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_search_press.bmp", 2, 0);
+  this->searchButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_search_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->searchButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_search_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->searchButton->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_search_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->searchButton->SetSize(this->searchButton->BitmapWidth(), this->searchButton->BitmapHeight());
   this->searchButton->Move(264, 65);
   this->searchButton->SetId(ID_SEARCH);
   this->AddChild(this->searchButton);
 
   this->searchTab = new UIBmpRadioBtn();
-  this->searchTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_out.bmp", 0);
-  this->searchTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_over.bmp", 1);
-  this->searchTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_press.bmp", 2);
+  this->searchTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_out.bmp", BUTTON_STATE_NORMAL);
+  this->searchTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_over.bmp", BUTTON_STATE_HOVER);
+  this->searchTab->SetBitmap("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\btn_listtab_empty_press.bmp", BUTTON_STATE_PRESSED);
   this->searchTab->SetLabel(LookupMessage(MSI_RODEX_TAB_SEARCH));
   {
-    const int textX = static_cast<int>(static_cast<float>(this->searchTab->geometry.width - this->TextWidth(LookupMessage(MSI_RODEX_TAB_SEARCH), 0, 0, 12, 0, 0)) * g_depthAverageHalf);
-    const int textY = static_cast<int>(static_cast<float>(this->searchTab->geometry.height - this->TextHeight(LookupMessage(MSI_RODEX_TAB_SEARCH), 0, 0, 12, 0, 0) - 3) * g_depthAverageHalf);
+    const int textX = static_cast<int>(
+      static_cast<float>(this->searchTab->geometry.width - this->TextWidth(LookupMessage(MSI_RODEX_TAB_SEARCH), 0, 0, 12, 0, 0)) * 0.5f
+    );
+    const int textY = static_cast<int>(
+      static_cast<float>(this->searchTab->geometry.height - this->TextHeight(LookupMessage(MSI_RODEX_TAB_SEARCH), 0, 0, 12, 0, 0) - 3) * 0.5f
+    );
     this->searchTab->AddText(0, 12, 0xCCB5AD, true, false, textX, textY);
     this->searchTab->AddText(1, 12, 0x9C3E1F, true, false, textX, textY);
     this->searchTab->AddText(2, 12, 0x9C3E1F, true, false, textX, textY);
@@ -368,13 +402,17 @@ void UIRodexInboxWnd::OnCreate(int width, int height) {
 // FUNCTION: fn_10048
 void UIRodexInboxWnd::Paint() {
   this->ClearSurface(0xFF00FF);
-  this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\bg_rodex_list.bmp"))), false);
+  this->DrawBitmap(
+    0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\bg_rodex_list.bmp"))), false
+  );
   for (int i = 0; i < 6; ++i) {
     this->returnButtons[i]->Enable(0);
   }
 
   if (!g_rodexMailStore->isPageComplete) {
-    this->DrawBitmap(31, 154, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\img_notice.bmp"))), true);
+    this->DrawBitmap(
+      31, 154, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\basic_interface\\rodexsystem\\renewal\\img_notice.bmp"))), true
+    );
     this->DrawWrappedFormattedText(31, 229, std::string(LookupMessage(MSI_RODEX_DOWNLOADING)), 248, 3, 6, 0, 12, 0, 0);
     this->DrawCenteredText(31, 270, LookupMessage(MSI_RODEX_NOW_LOADING), 248, 0, 18, 0xC89482, 1);
     return;
@@ -415,14 +453,14 @@ void UIRodexInboxWnd::Paint() {
       this->subjectButtons[row]->Enable(0);
       switch (g_rodexMailStore->inboxType) {
         case MAIL_INBOX_ACCOUNT:
-          if (index < this->mails1.size()) {
-            RodexMailMap::iterator it = g_rodexMailStore->m_mails1.find(this->mails1[index].second);
-            if (it != g_rodexMailStore->m_mails1.end()) {
+          if (index < this->accountMails.size()) {
+            RodexMailMap::iterator it = g_rodexMailStore->m_accountMails.find(this->accountMails[index].second);
+            if (it != g_rodexMailStore->m_accountMails.end()) {
               this->DrawMailIcons(row, it->second.type, it->second.isRead, 0);
               this->DrawExpireTime(row, it->second.sentAt, it->second.expiresAt, 0);
               if (this->expired == 1) {
                 this->expired = 0;
-                g_rodexMailStore->m_mails1.erase(it);
+                g_rodexMailStore->m_accountMails.erase(it);
               } else {
                 this->checks[row]->Show(WINDOW_VISIBLE);
                 this->senderButtons[row]->Enable(1);
@@ -433,14 +471,14 @@ void UIRodexInboxWnd::Paint() {
           }
           break;
         case MAIL_INBOX_RETURNED:
-          if (index < this->mails2.size()) {
-            RodexMailMap::iterator it = g_rodexMailStore->m_mails2.find(this->mails2[index].second);
-            if (it != g_rodexMailStore->m_mails2.end()) {
+          if (index < this->returnedMails.size()) {
+            RodexMailMap::iterator it = g_rodexMailStore->m_returnedMails.find(this->returnedMails[index].second);
+            if (it != g_rodexMailStore->m_returnedMails.end()) {
               this->DrawMailIcons(row, it->second.type, it->second.isRead, 0);
               this->DrawExpireTime(row, it->second.sentAt, it->second.expiresAt, 0);
               if (this->expired == 1) {
                 this->expired = 0;
-                g_rodexMailStore->m_mails2.erase(it);
+                g_rodexMailStore->m_returnedMails.erase(it);
               } else {
                 this->checks[row]->Show(WINDOW_VISIBLE);
                 this->senderButtons[row]->Enable(1);
@@ -453,14 +491,14 @@ void UIRodexInboxWnd::Paint() {
         default:
           this->senderButtons[row]->Enable(0);
           this->subjectButtons[row]->Enable(0);
-          if (index < this->mails0.size()) {
-            RodexMailMap::iterator it = g_rodexMailStore->m_mails0.find(this->mails0[index].second);
-            if (it != g_rodexMailStore->m_mails0.end()) {
+          if (index < this->normalMails.size()) {
+            RodexMailMap::iterator it = g_rodexMailStore->m_normalMails.find(this->normalMails[index].second);
+            if (it != g_rodexMailStore->m_normalMails.end()) {
               this->DrawMailIcons(row, it->second.type, it->second.isRead, 0);
               this->DrawExpireTime(row, it->second.sentAt, it->second.expiresAt, 0);
               if (this->expired == 1) {
                 this->expired = 0;
-                g_rodexMailStore->m_mails0.erase(it);
+                g_rodexMailStore->m_normalMails.erase(it);
               } else {
                 this->SetMailRow(row, it->first, it->second.sender, it->second.title, it->second.isRead, it->second.isReturned,
                                  it->second.isKnownSender);
@@ -513,7 +551,9 @@ void UIRodexInboxWnd::SetButtonsDisabled(unsigned char disabled) {
 
 // OFFSET: 0x008090C0
 // FUNCTION: fn_10057
-void UIRodexInboxWnd::SetMailRow(int row, std::int64_t mailId, std::string name, std::string subject, unsigned char read, unsigned char returned, int noAttachment) {
+void UIRodexInboxWnd::SetMailRow(
+  int row, std::int64_t mailId, std::string name, std::string subject, unsigned char read, unsigned char returned, int noAttachment
+) {
   std::string nameText = name;
   std::string subjectText = subject;
   const std::pair<bool, std::string> stripped = GetNavigationLinkParser()->RemoveLineBreakTag(subjectText);
@@ -609,35 +649,35 @@ void UIRodexInboxWnd::ClearChecks() {
 // OFFSET: 0x00809990
 // FUNCTION: fn_10061
 void UIRodexInboxWnd::RefreshMailLists() {
-  this->mails0.clear();
-  this->mails2.clear();
-  this->mails1.clear();
+  this->normalMails.clear();
+  this->returnedMails.clear();
+  this->accountMails.clear();
 
-  for (RodexMailMap::iterator it = g_rodexMailStore->m_mails0.begin(); it != g_rodexMailStore->m_mails0.end(); ++it) {
+  for (RodexMailMap::iterator it = g_rodexMailStore->m_normalMails.begin(); it != g_rodexMailStore->m_normalMails.end(); ++it) {
     std::int64_t id = it->first;
-    this->mails0.push_back(RodexMailEntry(0, id));
+    this->normalMails.push_back(RodexMailEntry(0, id));
   }
-  std::sort(this->mails0.begin(), this->mails0.end(), RodexMailEntryLess());
+  std::sort(this->normalMails.begin(), this->normalMails.end(), RodexMailEntryLess());
 
-  for (RodexMailMap::iterator it = g_rodexMailStore->m_mails2.begin(); it != g_rodexMailStore->m_mails2.end(); ++it) {
+  for (RodexMailMap::iterator it = g_rodexMailStore->m_returnedMails.begin(); it != g_rodexMailStore->m_returnedMails.end(); ++it) {
     std::int64_t id = it->first;
-    this->mails2.push_back(RodexMailEntry(2, id));
+    this->returnedMails.push_back(RodexMailEntry(2, id));
   }
-  std::sort(this->mails2.begin(), this->mails2.end(), RodexMailEntryLess());
+  std::sort(this->returnedMails.begin(), this->returnedMails.end(), RodexMailEntryLess());
 
-  for (RodexMailMap::iterator it = g_rodexMailStore->m_mails1.begin(); it != g_rodexMailStore->m_mails1.end(); ++it) {
+  for (RodexMailMap::iterator it = g_rodexMailStore->m_accountMails.begin(); it != g_rodexMailStore->m_accountMails.end(); ++it) {
     std::int64_t id = it->first;
-    this->mails1.push_back(RodexMailEntry(1, id));
+    this->accountMails.push_back(RodexMailEntry(1, id));
   }
-  std::sort(this->mails1.begin(), this->mails1.end(), RodexMailEntryLess());
+  std::sort(this->accountMails.begin(), this->accountMails.end(), RodexMailEntryLess());
 }
 
 // OFFSET: 0x00809B60
 // FUNCTION: fn_10062
 void UIRodexInboxWnd::RemoveInboxMail(int id) {
-  for (std::vector<RodexMailEntry>::iterator it = this->mails0.begin(); it != this->mails0.end(); ++it) {
+  for (std::vector<RodexMailEntry>::iterator it = this->normalMails.begin(); it != this->normalMails.end(); ++it) {
     if (id == it->second) {
-      this->mails0.erase(it);
+      this->normalMails.erase(it);
       return;
     }
   }
@@ -649,21 +689,29 @@ void UIRodexInboxWnd::SearchBySender(const std::string keyword) {
   this->searchResults.clear();
 
   std::vector<RodexMailEntry>& results = this->searchResults;
-  std::for_each(g_rodexMailStore->m_mails0.begin(), g_rodexMailStore->m_mails0.end(), [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
-    if (mail.second.sender.find(keyword, 0) != std::string::npos) {
-      results.push_back(RodexMailEntry(0, mail.first));
+  std::for_each(
+    g_rodexMailStore->m_normalMails.begin(), g_rodexMailStore->m_normalMails.end(), [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
+      if (mail.second.sender.find(keyword, 0) != std::string::npos) {
+        results.push_back(RodexMailEntry(0, mail.first));
+      }
     }
-  });
-  std::for_each(g_rodexMailStore->m_mails1.begin(), g_rodexMailStore->m_mails1.end(), [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
-    if (mail.second.sender.find(keyword, 0) != std::string::npos) {
-      results.push_back(RodexMailEntry(1, mail.first));
+  );
+  std::for_each(
+    g_rodexMailStore->m_accountMails.begin(), g_rodexMailStore->m_accountMails.end(),
+    [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
+      if (mail.second.sender.find(keyword, 0) != std::string::npos) {
+        results.push_back(RodexMailEntry(1, mail.first));
+      }
     }
-  });
-  std::for_each(g_rodexMailStore->m_mails2.begin(), g_rodexMailStore->m_mails2.end(), [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
-    if (mail.second.sender.find(keyword, 0) != std::string::npos) {
-      results.push_back(RodexMailEntry(2, mail.first));
+  );
+  std::for_each(
+    g_rodexMailStore->m_returnedMails.begin(), g_rodexMailStore->m_returnedMails.end(),
+    [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
+      if (mail.second.sender.find(keyword, 0) != std::string::npos) {
+        results.push_back(RodexMailEntry(2, mail.first));
+      }
     }
-  });
+  );
 
   std::sort(this->searchResults.begin(), this->searchResults.end(), RodexMailEntryLess());
 }
@@ -674,21 +722,29 @@ void UIRodexInboxWnd::SearchByTitle(const std::string keyword) {
   this->searchResults.clear();
 
   std::vector<RodexMailEntry>& results = this->searchResults;
-  std::for_each(g_rodexMailStore->m_mails0.begin(), g_rodexMailStore->m_mails0.end(), [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
-    if (mail.second.title.find(keyword, 0) != std::string::npos) {
-      results.push_back(RodexMailEntry(0, mail.first));
+  std::for_each(
+    g_rodexMailStore->m_normalMails.begin(), g_rodexMailStore->m_normalMails.end(), [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
+      if (mail.second.title.find(keyword, 0) != std::string::npos) {
+        results.push_back(RodexMailEntry(0, mail.first));
+      }
     }
-  });
-  std::for_each(g_rodexMailStore->m_mails1.begin(), g_rodexMailStore->m_mails1.end(), [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
-    if (mail.second.title.find(keyword, 0) != std::string::npos) {
-      results.push_back(RodexMailEntry(1, mail.first));
+  );
+  std::for_each(
+    g_rodexMailStore->m_accountMails.begin(), g_rodexMailStore->m_accountMails.end(),
+    [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
+      if (mail.second.title.find(keyword, 0) != std::string::npos) {
+        results.push_back(RodexMailEntry(1, mail.first));
+      }
     }
-  });
-  std::for_each(g_rodexMailStore->m_mails2.begin(), g_rodexMailStore->m_mails2.end(), [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
-    if (mail.second.title.find(keyword, 0) != std::string::npos) {
-      results.push_back(RodexMailEntry(2, mail.first));
+  );
+  std::for_each(
+    g_rodexMailStore->m_returnedMails.begin(), g_rodexMailStore->m_returnedMails.end(),
+    [&results, keyword](const std::pair<const std::int64_t, RodexMail>& mail) {
+      if (mail.second.title.find(keyword, 0) != std::string::npos) {
+        results.push_back(RodexMailEntry(2, mail.first));
+      }
     }
-  });
+  );
 
   std::sort(this->searchResults.begin(), this->searchResults.end(), RodexMailEntryLess());
 }
@@ -709,11 +765,11 @@ void UIRodexInboxWnd::RequestMailAttachments(int type, std::int64_t mailId) {
 
   RodexMailMap* mails = nullptr;
   if (type == MAIL_INBOX_NORMAL) {
-    mails = &g_rodexMailStore->m_mails0;
+    mails = &g_rodexMailStore->m_normalMails;
   } else if (type == MAIL_INBOX_ACCOUNT) {
-    mails = &g_rodexMailStore->m_mails1;
+    mails = &g_rodexMailStore->m_accountMails;
   } else if (type == MAIL_INBOX_RETURNED) {
-    mails = &g_rodexMailStore->m_mails2;
+    mails = &g_rodexMailStore->m_returnedMails;
   }
   unsigned char flags = 0;
   if (mails != nullptr) {
@@ -783,26 +839,6 @@ bool RodexMailEntryLess::operator()(const RodexMailEntry& left, const RodexMailE
   return leftMail->second.sentAt > rightMail->second.sentAt;
 }
 
-// OFFSET: 0x008054D0
-// FUNCTION: fn_10043
-__declspec(noinline) bool UIRodexInboxWnd::RequestMailAction(int type, std::int64_t mailId) {
-  RodexMailMap* mails = RodexMailsOfType(type);
-  if (mails == nullptr) {
-    return false;
-  }
-
-  RodexMailMap::iterator mail = mails->find(mailId);
-  if (mail == mails->end() || (mail->second.type & (MAIL_TYPE_ZENY | MAIL_TYPE_ITEM)) != 0) {
-    return false;
-  }
-
-  g_modeMgr.GetGameMode()->SendMsg(MM_DELETE_MAIL, static_cast<int>(mailId), type, 0, 0);
-  if (g_windowMgr.rodexContentsWnd != 0) {
-    g_windowMgr.CloseWindow(WID_RODEXCONTENTSWND);
-  }
-  return true;
-}
-
 // OFFSET: 0x00805570
 // FUNCTION: fn_10044
 void UIRodexInboxWnd::RequestAllMailActions() {
@@ -852,17 +888,19 @@ void UIRodexInboxWnd::RequestAllMailActions() {
   }
 }
 
-// INLINED
-static void RequestAllAttachments(UIRodexInboxWnd* window) {
-  if (window->searchActive == 1) {
-    for (std::vector<RodexMailEntry>::iterator entry = window->searchResults.begin(); entry != window->searchResults.end(); ++entry) {
+// OFFSET: 0x008077C0
+// FUNCTION: fn_48969
+void UIRodexInboxWnd::RequestAllAttachments() {
+  if (this->searchActive == 1) {
+    for (std::vector<RodexMailEntry>::iterator entry = this->searchResults.begin(); entry != this->searchResults.end(); ++entry) {
       if (entry->first == 0) {
-        RodexMailMap::iterator mail = g_rodexMailStore->m_mails0.find(entry->second);
-        if (mail != g_rodexMailStore->m_mails0.end() && mail->second.isKnownSender <= 0) {
+        RodexMailMap& mails = g_rodexMailStore->m_normalMails;
+        RodexMailMap::iterator mail = mails.find(entry->second);
+        if (mail != mails.end() && mail->second.isKnownSender <= 0) {
           continue;
         }
       }
-      window->RequestMailAttachments(entry->first, entry->second);
+      this->RequestMailAttachments(entry->first, entry->second);
     }
   } else {
     const int mailType = g_rodexMailStore->inboxType;
@@ -870,7 +908,7 @@ static void RequestAllAttachments(UIRodexInboxWnd* window) {
     if (mails != nullptr) {
       for (RodexMailMap::iterator mail = mails->begin(); mail != mails->end(); ++mail) {
         if (mail->second.isKnownSender > 0) {
-          window->RequestMailAttachments(mailType, mail->first);
+          this->RequestMailAttachments(mailType, mail->first);
         }
       }
     }
@@ -879,7 +917,9 @@ static void RequestAllAttachments(UIRodexInboxWnd* window) {
 
 // OFFSET: 0x00807AA0
 // FUNCTION: fn_10055
-int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIRodexInboxWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (g_windowMgr.rodexComposeWnd != nullptr || g_windowMgr.rodexContentsWnd != nullptr) {
     return 0;
   }
@@ -948,11 +988,11 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
       } else {
         RodexMailMap* mails;
         if (g_rodexMailStore->inboxType == MAIL_INBOX_NORMAL) {
-          mails = &g_rodexMailStore->m_mails0;
+          mails = &g_rodexMailStore->m_normalMails;
         } else if (g_rodexMailStore->inboxType == MAIL_INBOX_ACCOUNT) {
-          mails = &g_rodexMailStore->m_mails1;
+          mails = &g_rodexMailStore->m_accountMails;
         } else if (g_rodexMailStore->inboxType == MAIL_INBOX_RETURNED) {
-          mails = &g_rodexMailStore->m_mails2;
+          mails = &g_rodexMailStore->m_returnedMails;
         }
         if (mails->size() > static_cast<std::size_t>((this->page + 1) * 6)) {
           this->ClearChecks();
@@ -971,17 +1011,17 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
 
       PACKET_CZ_REQ_REFRESH_RODEX packet;
       packet.packetType = ID_CZ_UPDATE_ALL_RODEX;
-      packet.lastMailId0 = 0;
-      if (g_rodexMailStore->m_mails0.size() > 0) {
-        packet.lastMailId0 = g_rodexMailStore->m_mails0.rbegin()->first;
+      packet.lastNormalMailId = 0;
+      if (g_rodexMailStore->m_normalMails.size() > 0) {
+        packet.lastNormalMailId = g_rodexMailStore->m_normalMails.rbegin()->first;
       }
-      packet.lastMailId2 = 0;
-      if (g_rodexMailStore->m_mails2.size() > 0) {
-        packet.lastMailId2 = g_rodexMailStore->m_mails2.rbegin()->first;
+      packet.lastReturnedMailId = 0;
+      if (g_rodexMailStore->m_returnedMails.size() > 0) {
+        packet.lastReturnedMailId = g_rodexMailStore->m_returnedMails.rbegin()->first;
       }
-      packet.lastMailId1 = 0;
-      if (g_rodexMailStore->m_mails1.size() > 0) {
-        packet.lastMailId1 = g_rodexMailStore->m_mails1.rbegin()->first;
+      packet.lastAccountMailId = 0;
+      if (g_rodexMailStore->m_accountMails.size() > 0) {
+        packet.lastAccountMailId = g_rodexMailStore->m_accountMails.rbegin()->first;
       }
       GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.packetType), &packet);
       this->SetButtonsDisabled(1);
@@ -1013,7 +1053,7 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
         if (selected.size() == 0) {
           break;
         }
-        if (g_windowMgr.Confirm(LookupMessage(MSI_RODEX_DELETE_SELECT_MAIL), 2, false, false, 0, "메시지", 280, 120, 0) != ID_YES) {
+        if (g_windowMgr.Confirm(LookupMessage(MSI_RODEX_DELETE_SELECT_MAIL), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) != ID_YES) {
           break;
         }
         for (int i = 0; i < 6; ++i) {
@@ -1043,7 +1083,7 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
         if (selected.size() == 0) {
           break;
         }
-        if (g_windowMgr.Confirm(LookupMessage(MSI_RODEX_DELETE_SELECT_MAIL), 2, false, false, 0, "메시지", 280, 120, 0) != ID_YES) {
+        if (g_windowMgr.Confirm(LookupMessage(MSI_RODEX_DELETE_SELECT_MAIL), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) != ID_YES) {
           break;
         }
         for (int i = 0; i < 6; ++i) {
@@ -1074,7 +1114,7 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
     case ID_CHECK: {
       int checked = 0;
       for (int i = 0; i < 6; ++i) {
-        if (static_cast<int>(this->checks[i]->geometry.state) > static_cast<int>(CHECKBOX_UNCHECKED)) {
+        if (this->checks[i]->geometry.state > CHECKBOX_UNCHECKED) {
           ++checked;
         }
       }
@@ -1096,8 +1136,8 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
     case ID_REPORT_RODEX:
       if (g_rodexMailStore->inboxType == MAIL_INBOX_NORMAL) {
         PACKET_CZ_RODEX_RETURN returnPacket;
-        RodexMailMap::iterator mail = g_rodexMailStore->m_mails0.find(argument2);
-        if (mail != g_rodexMailStore->m_mails0.end()) {
+        RodexMailMap::iterator mail = g_rodexMailStore->m_normalMails.find(argument2);
+        if (mail != g_rodexMailStore->m_normalMails.end()) {
           returnPacket.packetType = ID_CZ_RODEX_RETURN;
           returnPacket.mailId = static_cast<std::uint32_t>(mail->first);
           GetRagConnection().Send(GetRagConnection().GetPacketSize(returnPacket.packetType), &returnPacket);
@@ -1124,7 +1164,7 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
       }
 
       const std::string confirmation = FormatOwnedString(LookupMessage(MSI_RODEX_MESSAGE_DELETE_ALL), type.c_str());
-      if (g_windowMgr.Confirm(confirmation.c_str(), 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+      if (g_windowMgr.Confirm(confirmation.c_str(), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
         this->RequestAllMailActions();
       }
       break;
@@ -1143,7 +1183,7 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
         }
 
         if (selected.size() > 0 &&
-            g_windowMgr.Confirm(LookupMessage(MSI_RODEX_MESSAGE_RECEIVE_SELECTED), 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+            g_windowMgr.Confirm(LookupMessage(MSI_RODEX_MESSAGE_RECEIVE_SELECTED), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
           for (std::vector<RodexMailEntry>::iterator entry = selected.begin(); entry != selected.end(); ++entry) {
             this->RequestMailAttachments(entry->first, entry->second);
           }
@@ -1165,7 +1205,7 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
         }
 
         if (selected.size() > 0 &&
-            g_windowMgr.Confirm(LookupMessage(MSI_RODEX_MESSAGE_RECEIVE_SELECTED), 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+            g_windowMgr.Confirm(LookupMessage(MSI_RODEX_MESSAGE_RECEIVE_SELECTED), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
           for (std::vector<int>::iterator id = selected.begin(); id != selected.end(); ++id) {
             this->RequestMailAttachments(g_rodexMailStore->inboxType, *id);
           }
@@ -1197,8 +1237,8 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
       }
 
       const std::string confirmation = FormatOwnedString(LookupMessage(MSI_RODEX_MESSAGE_RECEIVE_ALL), type.c_str());
-      if (g_windowMgr.Confirm(confirmation.c_str(), 2, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
-        RequestAllAttachments(this);
+      if (g_windowMgr.Confirm(confirmation.c_str(), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) == ID_YES) {
+        this->RequestAllAttachments();
       }
       break;
     }
@@ -1215,8 +1255,8 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
       if (g_rodexMailStore->inboxType != MAIL_INBOX_NORMAL) {
         break;
       }
-      RodexMailMap::iterator mail = g_rodexMailStore->m_mails0.find(argument2);
-      if (mail == g_rodexMailStore->m_mails0.end() || (mail->second.type & MAIL_TYPE_NPC) != 0 || mail->second.sender.size() == 0) {
+      RodexMailMap::iterator mail = g_rodexMailStore->m_normalMails.find(argument2);
+      if (mail == g_rodexMailStore->m_normalMails.end() || (mail->second.type & MAIL_TYPE_NPC) != 0 || mail->second.sender.size() == 0) {
         break;
       }
       const auto stripped = GetNavigationLinkParser()->RemoveLineBreakTag(mail->second.title);
@@ -1226,10 +1266,10 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
       break;
     }
     case RODEX_BUTTON_SUBJECT: {
-      RodexMailMap::iterator mail = g_rodexMailStore->m_mails0.find(argument2);
-      if (mail != g_rodexMailStore->m_mails0.end() && mail->second.isKnownSender == 0) {
+      RodexMailMap::iterator mail = g_rodexMailStore->m_normalMails.find(argument2);
+      if (mail != g_rodexMailStore->m_normalMails.end() && mail->second.isKnownSender == 0) {
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(LookupMessage(MSI_RODEX_SPAMOPTION_WARNING)), 0xFF, 0, 0, 0);
-        if (g_windowMgr.Confirm(LookupMessage(MSI_RODEX_SPAMOPTION_WARNING), 2, false, false, 0, "메시지", 280, 120, 0) == ID_NO) {
+        if (g_windowMgr.Confirm(LookupMessage(MSI_RODEX_SPAMOPTION_WARNING), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0) == ID_NO) {
           break;
         }
       }
@@ -1258,3 +1298,7 @@ int UIRodexInboxWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argume
 
   return 0;
 }
+
+// OFFSET: 0x00805260
+// FUNCTION: fn_51294
+UIRodexInboxWnd::~UIRodexInboxWnd() = default;

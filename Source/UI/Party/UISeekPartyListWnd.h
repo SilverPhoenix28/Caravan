@@ -1,14 +1,8 @@
 #ifndef RAGNAROK_SOURCE_UI_PARTY_UISEEKPARTYLISTWND_H
 #define RAGNAROK_SOURCE_UI_PARTY_UISEEKPARTYLISTWND_H
 
-#include "Contents/Party/PartyBookingInfo.h"
 #include "Contents/Party/PartyBookingMgr.h"
 #include "UI/Party/UIMiniPartyWnd.h"
-#include "UI/Window/UIFrameWnd.h"
-
-#include <map>
-#include <string>
-#include <vector>
 
 enum SeekPartyListButtonId : int {
   SEEKPARTY_BUTTON_OPEN_RECRUIT = 378,
@@ -34,11 +28,6 @@ struct PACKET_CZ_PARTY_BOOKING_REQ_SEARCH {
   /* 000C */ short pageSize;
 };
 #pragma pack(pop)
-
-struct SeekPartyMapEntry {
-  /* 0000 */ std::string name;
-  /* 0018 */ unsigned int color;
-};
 
 class UISeekPartyListWnd : public UIFrameWnd {
 public:
@@ -66,10 +55,10 @@ protected:
   /* 00B8 */ UIStaticText* m_levelLabel;
   /* 00BC */ UIStaticText* m_mapLabel;
   /* 00C0 */ UIStaticText* m_jobLabel;
-  /* 00C4 */ UIStaticText* m_filterLabel0;
-  /* 00C8 */ UIStaticText* m_filterLabel1;
-  /* 00CC */ UIStaticText* m_filterLabel2;
-  /* 00D0 */ UIStaticText* m_filterLabel3;
+  /* 00C4 */ UIStaticText* m_timeHeader;
+  /* 00C8 */ UIStaticText* m_nameHeader;
+  /* 00CC */ UIStaticText* m_levelHeader;
+  /* 00D0 */ UIStaticText* m_mapHeader;
   /* 00D4 */ UIWindow* unknown_00D4;
   /* 00D8 */ UIStaticText* m_footerText;
   /* 00DC */ UIEditCtrl* m_searchEdit;
@@ -90,7 +79,7 @@ protected:
   /* 0184 */ int m_region;
   /* 0188 */ int m_mapIndex;
   /* 018C */ int m_jobCategory;
-  /* 0190 */ int m_jobCategoryChanged;
+  /* 0190 */ int m_jobIndex;
   /* 0194 */ int unknown_0194;
   /* 0198 */ std::vector<MiniPartyInfoEntry> m_menuItems;
   /* 01A4 */ int m_firstRow;

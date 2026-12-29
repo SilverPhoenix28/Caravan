@@ -1,7 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_MESSENGER_MESSENGERMEMBER_H
 #define RAGNAROK_SOURCE_CONTENTS_MESSENGER_MESSENGERMEMBER_H
 
-#include <cstdint>
 #include <list>
 #include <string>
 #include <vector>
@@ -35,15 +34,9 @@ struct MessengerMember {
   explicit MessengerMember(int) : valid(0), dead(0) {
   }
 
-
   // OFFSET: 0x00739AB0
   // FUNCTION: fn_07695
-#ifdef RAGNAROK_FORCE_INLINE_MEMBER_COPY
-  __forceinline MessengerMember(const MessengerMember& other) = default;
-#else
   MessengerMember(const MessengerMember& other) = default;
-#endif
-
 
   // OFFSET: 0x00DC6FA0
   // FUNCTION: fn_22785
@@ -70,7 +63,6 @@ struct MessengerMember {
 };
 
 int ReadMessengerMembers(std::list<MessengerMember>& members, int offset, int size, const std::vector<unsigned char>& data);
-
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(MessengerMember) == 80);

@@ -4,15 +4,12 @@
 #include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectPoint.h"
 
-#include <cstddef>
-#include <vector>
-
 class CParticle;
 
 class CFortuneKiss : public CEffect {
 public:
   CFortuneKiss();
-  __declspec(noinline) ~CFortuneKiss() override;
+  ~CFortuneKiss() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;

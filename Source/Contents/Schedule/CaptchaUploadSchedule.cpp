@@ -4,10 +4,6 @@
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
 
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-
 struct CaptchaUploadHeader {
   /* 0000 */ std::int16_t packetType;
   /* 0002 */ std::int16_t length;
@@ -32,11 +28,6 @@ CCaptchaUploadSchedule::~CCaptchaUploadSchedule() {
     delete[] static_cast<char*>(this->buffer);
     this->buffer = nullptr;
   }
-}
-
-// OFFSET: 0x00636920
-// FUNCTION: fn_04711
-CSchedule::~CSchedule() {
 }
 
 // OFFSET: 0x006369E0

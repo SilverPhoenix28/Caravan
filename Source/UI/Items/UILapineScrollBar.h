@@ -1,17 +1,9 @@
 #ifndef RAGNAROK_SOURCE_UI_ITEMS_UILAPINESCROLLBAR_H
 #define RAGNAROK_SOURCE_UI_ITEMS_UILAPINESCROLLBAR_H
 
-#include "Contents/Items/ItemInfo.h"
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Items/UIIngredientInfoWnd.h"
 #include "UI/Lists/UIScrollWnd.h"
-#include "UI/Window/UIFrameWnd.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <string>
-#include <utility>
-#include <vector>
 
 class UIBitmapButton;
 class UILapineUpgradeBox_IngredientInfoWnd;
@@ -29,14 +21,15 @@ public:
   // FUNCTION: fn_46541
   UILapineUpgradeBox_IngredientListWnd(int width, int height)
       : UIScrollWnd(width, height, 0), minRefine(0), maxRefine(20) {
-    this->UIWindow::Resize(width, height);
-    static_cast<UIWindow*>(this)->OnCreate(width, height);
+    this->Create(width, height);
   }
+  ~UILapineUpgradeBox_IngredientListWnd() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void OnCreate(int width, int height) override;
   void Paint() override;
-  void OnWheel(int argument) override;
+  void OnWheel(int delta) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
+  void Create(int width, int height);
   UILapineUpgradeBox_IngredientInfoWnd* FindSelected();
   bool AddIngredient(std::uint32_t identity);
   bool CanUseIngredient(std::uint32_t identity);
@@ -61,12 +54,15 @@ class UILapineBox_IngredientListWnd : public UIScrollWnd {
 
 public:
   UILapineBox_IngredientListWnd(int width, int height);
+  ~UILapineBox_IngredientListWnd() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void OnCreate(int width, int height) override;
-  void OnWheel(int argument) override;
+  void OnWheel(int delta) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
   unsigned char AddIngredient(std::uint32_t id);
+  void Create(int width, int height);
+  UIIngredientInfoWnd* FindSelected();
   bool TransferIngredient(std::uint32_t id, int quantity);
   bool CanUseIngredient(std::uint32_t identity);
 
@@ -102,10 +98,9 @@ public:
   void OnRBtnDown(int x, int y) override;
   void SetIngredient(int id);
   void AddMaterial(int id, int quantity);
-  __declspec(noinline) ITEM_INFO ReadMaterial(int x, int y);
-  __declspec(noinline) std::pair<int, int> MaterialPosition(int index);
+  ITEM_INFO ReadMaterial(int x, int y);
+  std::pair<int, int> MaterialPosition(int index);
   void SetWaiting(unsigned char waiting);
-  // INLINED
 
   /* 00B4 */ UIBitmapButton* cancelButton;
   /* 00B8 */ UIBitmapButton* makeButton;
@@ -114,7 +109,7 @@ public:
   /* 00C4 */ int ingredientId;
   /* 00C8 */ std::string title;
   /* 00E0 */ std::vector<ITEM_INFO> items;
-  /* 00EC */ int maxItems;
+  /* 00EC */ int needItemCount;
   /* 00F0 */ std::string description;
   /* 0108 */ std::string notice;
   /* 0120 */ std::uint32_t noticeTick;

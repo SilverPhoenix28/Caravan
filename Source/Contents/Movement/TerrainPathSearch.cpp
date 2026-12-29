@@ -1,7 +1,6 @@
 #include "Contents/Movement/TerrainPathSearch.h"
-#include "Resource/World/TerrainResource.h"
+#include "Utility/Math/AffineMatrix.h"
 #include <algorithm>
-#include <cstdlib>
 
 namespace {
   enum PathNodeState : int {
@@ -69,7 +68,8 @@ bool CPathFinder::FindPath(
       const int nextY = current->y + dy;
       const int nextX = current->x + dx;
       const int cost = dx != 0 && dy != 0 ? 14 : 10;
-      return !this->CanMove(current->x, current->y, nextX, nextY, flag) || this->AddNeighbor(current, cost, nextX, nextY, direction);
+      auto addNeighbor = &CPathFinder::AddNeighbor;
+      return !this->CanMove(current->x, current->y, nextX, nextY, flag) || (this->*addNeighbor)(current, cost, nextX, nextY, direction);
     };
 
     if (!tryNeighbor(1, -1, 5) || !tryNeighbor(1, 0, 6) || !tryNeighbor(1, 1, 7) || !tryNeighbor(0, 1, 0) ||
@@ -83,6 +83,23 @@ bool CPathFinder::FindPath(
   return false;
 }
 
+// OFFSET: 0x00AD8DD0
+// FUNCTION: fn_49179
+PathNode* CPathFinder::AllocateNode() {
+  if (this->useNodePool) {
+    const int count = static_cast<int>(this->nodePool.size());
+    if (this->nodeCount >= count - 1) {
+      this->nodePool.resize(this->attr->height * this->attr->width + 1);
+    }
+    return &this->nodePool[this->nodeCount++];
+  }
+
+  if (this->nodeCount >= 149) {
+    return nullptr;
+  }
+  return &this->nodes[this->nodeCount++];
+}
+
 // OFFSET: 0x00AD9030
 // FUNCTION: fn_17875
 PathNode* CPathFinder::FindOrCreateNode(int x, int y) {
@@ -93,20 +110,7 @@ PathNode* CPathFinder::FindOrCreateNode(int x, int y) {
     return found->second;
   }
 
-  PathNode* node;
-  if (this->useNodePool) {
-    const int count = static_cast<int>(this->nodePool.size());
-    if (this->nodeCount >= count - 1) {
-      this->nodePool.resize(this->attr->height * width + 1);
-    }
-    node = &this->nodePool[this->nodeCount++];
-  } else {
-    if (this->nodeCount >= 149) {
-      return nullptr;
-    }
-    node = &this->nodes[this->nodeCount++];
-  }
-
+  PathNode* node = this->AllocateNode();
   if (!node) {
     return nullptr;
   }
@@ -180,17 +184,16 @@ void CPathFinder::Clear() {
   this->attrCache.clear();
 }
 
-// OFFSET: 0x00AD9840
-// FUNCTION: fn_17885
-void CPathFinder::Reset() {
-  this->nodePool.erase(this->nodePool.begin(), this->nodePool.end());
-  this->nodeMap.erase(this->nodeMap.begin(), this->nodeMap.end());
-  std::vector<PathNode*>& open = this->openList.Nodes();
-  open.erase(open.begin(), open.end());
-}
-
 // OFFSET: 0x00AD9920
 // FUNCTION: fn_17888
 void CPathFinder::SetAttr(C3dAttr* attr) {
   this->attr = attr;
+}
+
+// OFFSET: 0x00AD94A0
+// FUNCTION: fn_52075
+std::uint32_t CPathFinder::FirstStepTick(std::uint32_t tick, const MovementRouteInterpolation& route, int stepDuration) const {
+  const float deltaX = static_cast<float>(route.points[1].x) - route.startX;
+  const float deltaY = static_cast<float>(route.points[1].y) - route.startY;
+  return tick + static_cast<std::uint32_t>(SquareRoot(deltaX * deltaX + deltaY * deltaY) * static_cast<float>(stepDuration));
 }

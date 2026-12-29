@@ -1,17 +1,9 @@
 #pragma once
 
-#include <map>
-
 #include "Client/Session/Session.h"
-#include "Contents/Jobs/JobNames.h"
-#include "Contents/Jobs/JobId.h"
-#include "Script/LuaScript.h"
-#include <cstring>
-#include <list>
-#include <vector>
+template int* std::allocator<int>::allocate(const std::size_t);
+template void std::vector<int>::_Change_array(int* const, const std::size_t, const std::size_t);
 
-template __declspec(noinline) std::_Tree_find_result<std::map<unsigned, const char*>::_Mybase::_Nodeptr>
-std::map<unsigned, const char*>::_Mybase::_Find_lower_bound<unsigned>(const unsigned&) const;
 template <>
 // OFFSET: 0x00CA2FA0
 // FUNCTION: fn_20917
@@ -19,8 +11,8 @@ constexpr void std::vector<int,std::allocator<int> >::resize(const size_type _Ne
   _Resize(_Newsize, _Val);
 }
 
-template __declspec(noinline) const char** std::allocator<const char*>::allocate(const std::size_t);
-template __declspec(noinline) void std::vector<const char*>::_Change_array(const char** const, const std::size_t, const std::size_t);
+extern template const char** std::allocator<const char*>::allocate(const std::size_t);
+extern template void std::vector<const char*>::_Change_array(const char** const, const std::size_t, const std::size_t);
 
 
 template <>

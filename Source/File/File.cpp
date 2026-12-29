@@ -2,25 +2,8 @@
 #include "File/File.h"
 #include "File/ResourcePath.h"
 #include "Archive/PakRegistry.h"
+#include "Network/TextEncoding.h"
 #include "Render/DeviceContext/DCSurface.h"
-
-#include <cstring>
-
-// INLINED
-bool CFile::OpenWrite(const char* path, CRenderSystemBase* renderSystem) {
-  this->m_path = path;
-  this->m_handle = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-  if (this->m_handle == INVALID_HANDLE_VALUE) {
-    ShowErrorDialog(renderSystem, this->m_path.c_str(), 0);
-    return false;
-  }
-
-  LARGE_INTEGER size;
-  GetFileSizeEx(this->m_handle, &size);
-  this->m_size = size.LowPart;
-
-  return true;
-}
 
 // OFFSET: 0x0057C030
 // FUNCTION: fn_02597
@@ -152,6 +135,16 @@ void CFile::Close() {
     g_pakRegistry.Free(this->m_data);
     this->m_data = nullptr;
   }
+}
+
+// OFFSET: 0x0057B980
+// FUNCTION: fn_51807
+std::vector<unsigned char> CFile::GetUtf8Text() const {
+  std::vector<unsigned char> result;
+  std::string text = ToUtf8(std::string(static_cast<const char*>(this->m_data), this->m_size), g_textCodePage);
+  result.assign(text.begin(), text.end());
+  result.push_back(0);
+  return result;
 }
 
 // OFFSET: 0x0057BB20

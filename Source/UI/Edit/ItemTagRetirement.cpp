@@ -1,27 +1,13 @@
+#include "UI/Lists/UIChatHisBox.h"
 #include "Client/Input/InputCharset.h"
-#include "Client/Input/Language.h"
-#include "Contents/Items/ItemInfo.h"
 #include "Contents/Items/ItemLink.h"
-#include "Contents/Items/ItemNaming.h"
 #include "Resource/Json/JsonCppLoader.h"
 #include "UI/Buttons/UIItemTagButton.h"
-#include "UI/Chat/UINewChatWnd.h"
 #include "UI/Dialogs/UINpcEditDialogWnd.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Edit/ItemTagRetirement.h"
 #include "UI/Edit/UIItemTagCtrl.h"
 #include "UI/Rodex/UIRodexComposeWnd.h"
-#include "UI/Text/UITextViewer.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
-
-#include <algorithm>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <string>
 
 // OFFSET: 0x00896EB0
 // FUNCTION: fn_11519
@@ -87,6 +73,20 @@ UIItemTagCtrl::~UIItemTagCtrl() {
 // OFFSET: 0x00870EB0
 // FUNCTION: fn_48615
 UIItemTagOnChat::~UIItemTagOnChat() = default;
+
+// OFFSET: 0x00870F00
+// FUNCTION: fn_49335
+// OFFSET: 0x00873500
+// FUNCTION: fn_11153
+UIItemTagOnMail::~UIItemTagOnMail() {
+  this->ClearTags();
+}
+
+// OFFSET: 0x00870F70
+// FUNCTION: fn_49334
+UIItemTagOnMegaPhone::~UIItemTagOnMegaPhone() {
+  this->ClearTags();
+}
 
 // OFFSET: 0x00879830
 // FUNCTION: fn_11218
@@ -265,7 +265,7 @@ void UIItemTagCtrl::AddItemTag(const ITEM_INFO& item, unsigned int color) {
     slots = 4;
   }
 
-  const std::uint32_t* cards = item.cards;
+  const int* cards = item.cards;
   for (int index = 0; index < 4; ++index) {
     if (item.cards[index] != 0) {
       slots = 4;
@@ -441,6 +441,26 @@ bool UIItemTagCtrl::RemoveInvalidTag(std::list<ItemTagRecord>::iterator& entry) 
   return false;
 }
 
+// OFFSET: 0x0087DE90
+// FUNCTION: fn_51889
+void UIItemTagCtrl::SnapTagSelection(const std::string& prefix, const int& bytes, int) {
+  if (g_windowMgr.rodexComposeWnd && g_windowMgr.rodexComposeWnd->m_contents != g_windowMgr.GetHoverWindow()) {
+    return;
+  }
+
+  const int start = static_cast<int>(prefix.size());
+  const int end = start + 2 + bytes;
+  const int cursor = g_serverLanguage->cursor;
+
+  if (cursor > start && cursor < end) {
+    if (start + bytes / 2 + 1 > cursor) {
+      g_serverLanguage->Select(end, end);
+    } else {
+      g_serverLanguage->Select(start, start);
+    }
+  }
+}
+
 // OFFSET: 0x008962C0
 // FUNCTION: fn_11517
 void UIItemTagCtrl::UpdateItemTags() {
@@ -506,5 +526,57 @@ void UIItemTagCtrl::UpdateItemTags() {
     }
 
     this->linkedText += remaining;
+  }
+}
+
+// OFFSET: 0x00894DC0
+// FUNCTION: fn_52127
+void UIChatHisBox::JoinSplitLinkLines(std::vector<std::string>& lines) {
+  std::string remaining = "";
+  for (unsigned int line = 0; line < lines.size(); ++line) {
+    remaining = lines[line];
+    int offset = 0;
+    std::size_t position = remaining.find(g_itemLinkTagEnd);
+    while (position != std::string::npos) {
+      offset += position + g_itemLinkTagEnd.size();
+      remaining = remaining.substr(position + g_itemLinkTagEnd.size());
+      position = remaining.find(g_itemLinkTagEnd);
+    }
+
+    const std::size_t begin = remaining.find(g_itemLinkTagBegin.substr(0, 2));
+    if (begin != std::string::npos) {
+      offset += begin;
+      remaining = remaining.substr(begin);
+      if (line + 1 < lines.size()) {
+        remaining.append(lines[line + 1]);
+        lines[line + 1].swap(remaining);
+        lines[line] = lines[line].substr(0, offset);
+      }
+    }
+  }
+
+  remaining.clear();
+  const std::string open = "<";
+  const std::string close = ">";
+  for (unsigned int line = 0; line < lines.size(); ++line) {
+    remaining = lines[line];
+    int offset = 0;
+    std::size_t position = remaining.find(close);
+    while (position != std::string::npos) {
+      offset += position + close.size();
+      remaining = remaining.substr(position + close.size());
+      position = remaining.find(close);
+    }
+
+    const std::size_t begin = remaining.find(open);
+    if (begin != std::string::npos) {
+      offset += begin;
+      remaining = remaining.substr(begin);
+      if (line + 1 < lines.size()) {
+        remaining.append(lines[line + 1]);
+        lines[line + 1].swap(remaining);
+        lines[line] = lines[line].substr(0, offset);
+      }
+    }
   }
 }

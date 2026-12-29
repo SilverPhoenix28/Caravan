@@ -6,14 +6,11 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Skills/NyanggrassEffect.h"
-#include "Contents/Effects/Particles/Particle.h"
-#include "Contents/Ground/TerrainHeight.h"
 #include "Contents/World/World.h"
-#include "Resource/World/TerrainResource.h"
 
 namespace {
 // INLINED
-__forceinline bool IsParticleActive(const CParticle* particle) {
+inline bool IsParticleActive(const CParticle* particle) {
   if (0.0f == particle->life) {
     return true;
   }
@@ -31,7 +28,7 @@ void CNyanggrassEffect::Render() {
 
 // OFFSET: 0x00708900
 // FUNCTION: fn_46133
-__forceinline void CNyanggrassEffect::RenderParticle(CEZ2STRParticle* particle) {
+inline void CNyanggrassEffect::RenderParticle(CEZ2STRParticle* particle) {
   if (particle != nullptr) {
     CGameMode* mode = g_modeMgr.GetGameMode();
     particle->DrawScreen(mode->camera->frame.view);
@@ -45,7 +42,7 @@ CCompetentia::CCompetentia() : CEffect(EF_COMPETENTIA_EFFECT) {
 
 // OFFSET: 0x007089B0
 // FUNCTION: fn_46134
-__declspec(noinline) CCompetentia::~CCompetentia() {
+CCompetentia::~CCompetentia() {
 }
 
 // OFFSET: 0x00708A90
@@ -102,7 +99,7 @@ void CCompetentia::OnProcess() {
 
 // OFFSET: 0x00708D80
 // FUNCTION: fn_46135
-__forceinline void CCompetentia::UpdateParticle(CEZ2STRParticle* particle) {
+inline void CCompetentia::UpdateParticle(CEZ2STRParticle* particle) {
   if (particle) {
     particle->Process(0.0f, -80.0f, 0.0f);
   }
@@ -118,7 +115,7 @@ void CCompetentia::Render() {
 
 // OFFSET: 0x00708E00
 // FUNCTION: fn_46136
-__forceinline void CCompetentia::RenderParticle(CEZ2STRParticle* particle) {
+inline void CCompetentia::RenderParticle(CEZ2STRParticle* particle) {
   if (particle) {
     CGameMode* mode = g_modeMgr.GetGameMode();
     particle->DrawScreen(mode->camera->frame.view);
@@ -127,11 +124,11 @@ __forceinline void CCompetentia::RenderParticle(CEZ2STRParticle* particle) {
 
 // OFFSET: 0x00708E30
 // FUNCTION: fn_07084
-void CCompetentia::SetLifeTime(int argument) {
+void CCompetentia::SetLifeTime(int lifeTime) {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CEZ2STRParticle* particle = *it;
     if (particle) {
-      particle->m_lifeTime = argument;
+      particle->m_lifeTime = lifeTime;
     }
   }
 }

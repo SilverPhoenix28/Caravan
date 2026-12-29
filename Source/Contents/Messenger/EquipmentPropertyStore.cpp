@@ -1,78 +1,37 @@
-#include "Network/Packets/NoticeEnums.h"
-#include "Client/Mode/ModeDragState.h"
-#include "Contents/Effects/Core/EffectTypes.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Contents/Items/ItemType.h"
-#include "Contents/CombatTypes.h"
-#include "Contents/Messenger/ClientMessenger.h"
-#include "Utility/Cipher/EncryptedName.h"
-#include "Contents/Effects/Core/EffectActor.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Mode/CGameMode.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/ActorStateFlags.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/ClientState.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Jobs/JobId.h"
-#include "Script/LuaInstance.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Party/UIMiniPartyWnd.h"
 #include "UI/Buttons/UITextButton.h"
-#include "Resource/World/TerrainResource.h"
-#include "Contents/Actors/Pc.h"
-#include "Client/Application/ErrorDialog.h"
-#include "UI/CashShop/UIMileageWnd.h"
-#include "UI/Gauges/UIPcGage.h"
 #include "Network/TextEncoding.h"
-#include "Utility/Text/StringUtil.h"
-#include "Contents/World/World.h"
-#include "Contents/RuneSystem/RuneSystem.h"
-#include "Contents/Skills/SkillInfo.h"
-#include "Contents/Tables/SimpleStringMgr.h"
-#include "Contents/Configuration/GameSettingsMgr.h"
-#include "Contents/CashEmotion/CashEmotionMgr.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Items/ItemInfoMgr.h"
-#include "Contents/Map/MapInfoMgr.h"
-#include "Contents/Events/SpecialPopupMgr.h"
-#include "Contents/Tables/TipBoxTitles.h"
-#include "Render/Text/EmbedFont.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "Utility/Cipher/CryptName.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include "Contents/Messenger/MessengerWindows.h"
-#include "Contents/Messenger/EquipmentPropertyStore.h"
-#include "Contents/Messenger/EquipmentPropertiesMgr.h"
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <cstdlib>
-#include <ctime>
-#include <format>
-#include <fmt/format.h>
 #include <fmt/xchar.h>
-#include <list>
-#include <map>
-#include <new>
-#include <set>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <utility>
-#include <vector>
 
 extern "C" {
-#include <lualib.h>
 }
 #include "Contents/Messenger/EquipmentProperties.h"
+
+#if !defined(RODECOMP_PORT)
+template <>
+constexpr std::_Alloc_construct_ptr<std::allocator<
+// OFFSET: 0x0068AB10
+// FUNCTION: fn_49444
+  std::_Tree_node<std::pair<const unsigned int, std::map<unsigned int, EquipmentProperties::CEquipmentProperties*>>, void*>>>::~_Alloc_construct_ptr() {
+  if (_Ptr) {
+    _Al.deallocate(_Ptr, 1);
+  }
+}
+
+template <>
+inline std::_Tree_temp_node<std::allocator<
+// OFFSET: 0x00696390
+// FUNCTION: fn_49225
+  std::_Tree_node<std::pair<const unsigned int, std::map<unsigned int, EquipmentProperties::CEquipmentProperties*>>, void*>>>::~_Tree_temp_node() {
+  if (this->_Ptr) {
+    std::_Destroy_in_place(this->_Ptr->_Left);
+    std::_Destroy_in_place(this->_Ptr->_Parent);
+    std::_Destroy_in_place(this->_Ptr->_Right);
+    _Alnode_traits::destroy(this->_Al, std::addressof(this->_Ptr->_Myval));
+  }
+}
+#endif
 
 // OFFSET: 0x00696120
 // FUNCTION: fn_05739
@@ -89,7 +48,6 @@ EquipmentProperties::CEquipmentProperties1Dim::CEquipmentProperties1Dim(Equipmen
 // FUNCTION: fn_05737
 EquipmentProperties::CEquipmentProperties2Dim::CEquipmentProperties2Dim(EquipmentPropertyDefinition* definition) : CEquipmentProperties(definition) {
 }
-
 
 // OFFSET: 0x00698550
 // FUNCTION: fn_05768
@@ -121,7 +79,7 @@ EquipmentProperties::CEquipmentProperties* EquipmentProperties::CEquipmentProper
 
 // OFFSET: 0x00699070
 // FUNCTION: fn_05778
-__declspec(noinline) void EquipmentProperties::CEquipmentProperties1Dim::SetValue(const int& value, const unsigned int& key) {
+void EquipmentProperties::CEquipmentProperties1Dim::SetValue(const int& value, const unsigned int& key) {
   this->m_value = value;
   if (key != -1) {
     this->m_keys.insert(key);
@@ -130,7 +88,7 @@ __declspec(noinline) void EquipmentProperties::CEquipmentProperties1Dim::SetValu
 
 // OFFSET: 0x006990A0
 // FUNCTION: fn_05779
-__declspec(noinline) void EquipmentProperties::CEquipmentProperties2Dim::SetValue(const int& index, const int& value, const unsigned int& key) {
+void EquipmentProperties::CEquipmentProperties2Dim::SetValue(const int& index, const int& value, const unsigned int& key) {
   this->m_values[index] = value;
   if (key != -1) {
     this->m_keys.insert(key);
@@ -214,7 +172,7 @@ EquipmentPropertyStore::~EquipmentPropertyStore() {
 
 // OFFSET: 0x00699040
 // FUNCTION: fn_05775
-__declspec(noinline) std::map<unsigned int, std::map<unsigned int, EquipmentProperty*>>& EquipmentPropertyStore::GetProperties() {
+std::map<unsigned int, std::map<unsigned int, EquipmentProperty*>>& EquipmentPropertyStore::GetProperties() {
   return this->properties;
 }
 
@@ -232,7 +190,7 @@ std::unordered_map<std::string, std::string>& EquipmentPropertyStore::GetNames()
 
 // OFFSET: 0x0069B9F0
 // FUNCTION: fn_05805
-__declspec(noinline) EquipmentPropertyGroup::EquipmentPropertyGroup(const char* name) : name(name) {
+EquipmentPropertyGroup::EquipmentPropertyGroup(const char* name) : name(name) {
 }
 
 // OFFSET: 0x0069BB80
@@ -251,13 +209,13 @@ std::string& EquipmentPropertyGroup::GetName() {
 
 // OFFSET: 0x0069BD00
 // FUNCTION: fn_05809
-__declspec(noinline) std::map<std::uint64_t, EquipmentPropertyDefinition*>& EquipmentPropertyGroup::GetDefinitions() {
+std::map<std::uint64_t, EquipmentPropertyDefinition*>& EquipmentPropertyGroup::GetDefinitions() {
   return this->definitions;
 }
 
 // OFFSET: 0x00698560
 // FUNCTION: fn_05769
-__declspec(noinline) EquipmentPropertyStore& EquipmentPropertyStore::operator+=(EquipmentPropertyStore& other) {
+EquipmentPropertyStore& EquipmentPropertyStore::operator+=(EquipmentPropertyStore& other) {
   for (const auto& group : std::as_const(other.properties)) {
     for (const auto& entry : group.second) {
       EquipmentPropertyDefinition* definition = entry.second->m_definition;
@@ -279,7 +237,7 @@ __declspec(noinline) EquipmentPropertyStore& EquipmentPropertyStore::operator+=(
 
 // OFFSET: 0x00698C30
 // FUNCTION: fn_05770
-__declspec(noinline) EquipmentPropertyStore& EquipmentPropertyStore::operator+=(EquipmentProperty* property) {
+EquipmentPropertyStore& EquipmentPropertyStore::operator+=(EquipmentProperty* property) {
   EquipmentPropertyDefinition* definition = property->m_definition;
   if (definition == nullptr) {
     return *this;
@@ -554,4 +512,3 @@ EquipmentProperties::CEquipmentProperties* EquipmentProperties::CEquipmentProper
   }
   return this;
 }
-

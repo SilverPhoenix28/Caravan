@@ -4,15 +4,13 @@
 #include "Contents/Items/ItemInfo.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-#include <string>
-
 class UIBitmapButton;
 class UILapineUpgradeBox_IngredientListWnd;
 
 class UILapineUpgradeBox_IngredientInfoWnd : public UIFrameWnd {
 public:
   UILapineUpgradeBox_IngredientInfoWnd();
+  ~UILapineUpgradeBox_IngredientInfoWnd() override;
 
   void Move(int x, int y) override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
@@ -22,7 +20,7 @@ public:
   void OnMouseHover(int x, int y) override;
   void OnLBtnUp(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
-  void OnWheel(int argument) override;
+  void OnWheel(int delta) override;
   void SetItem(std::uint32_t identity);
 
   /* 00B8 */ ITEM_INFO item;
@@ -50,7 +48,10 @@ public:
   UILapineUpgradeBox_IngredientInfoWnd* FindSelected();
   void SetIngredient(int id);
   void AddMaterial(int id);
-  // INLINED
+  __forceinline bool SelectItem(std::uint32_t identity);
+  bool RemoveItem(int itemIndex);
+  template <int Site>
+  bool RemoveItemPiece(int itemIndex);
 
   /* 00B4 */ UIBitmapButton* closeButton;
   /* 00B8 */ UIBitmapButton* upgradeButton;

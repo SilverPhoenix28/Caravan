@@ -4,13 +4,6 @@
 #include "Contents/Effects/Primitives/EffectPrim.h"
 
 #include "Client/Mode/ModeMgr.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Render/Projection/RenderProjection.h"
-
-#include <windows.h>
-#include <timeapi.h>
 
 // OFFSET: 0x00E4A1A0
 // FUNCTION: fn_24250
@@ -18,15 +11,19 @@ CArrowEffect::CArrowEffect() : startPos({0.0f, 0.0f, 0.0f}), velocity({0.0f, 0.0
   this->Reset();
 }
 
+// OFFSET: 0x00E4A850
+// FUNCTION: fn_49388
+// OFFSET: 0x00E4AB10
+// FUNCTION: fn_24260
+CArrowEffect::~CArrowEffect() = default;
+
 // OFFSET: 0x00E4BA20
 // FUNCTION: fn_24277
 void CArrowEffect::Reset() {
   this->render.animation = 0;
   this->startPos = this->placement.position;
   this->startFrame = 0.0f;
-  this->velocity.x = 0.0f;
-  this->velocity.y = 0.0f;
-  this->velocity.z = 0.0f;
+  this->velocity = vector3d{};
   this->render.curMotion = 0;
   this->frameCount = 0;
 }
@@ -34,9 +31,8 @@ void CArrowEffect::Reset() {
 // OFFSET: 0x00E4BE60
 // FUNCTION: fn_24280
 __declspec(safebuffers) bool CArrowEffect::OnProcess() {
-  float frame = static_cast<float>(static_cast<double>(timeGetTime() - this->render.motionStartTime) / 24.0);
-  const volatile float& startFrame = this->startFrame;
-  if (startFrame > frame) {
+  float frame = this->GetElapsedFrames();
+  if (this->startFrame > frame) {
     return true;
   }
 
@@ -47,13 +43,15 @@ __declspec(safebuffers) bool CArrowEffect::OnProcess() {
     target.x = 0.0f;
     target.y = 0.0f;
     target.z = 0.0f;
-    if (this->targetAid == 0 || !this->GetTargetPos(this->targetAid, target)) {
-      target.z = this->targetPos.z;
-      target.x = this->targetPos.x;
-      target.y = this->targetPos.y;
+    if (this->targetAid != 0) {
+      if (!this->GetTargetPos(this->targetAid, target)) {
+        target = this->targetPos;
+      }
+    } else {
+      target = this->targetPos;
     }
 
-    target.y -= g_projectionDepthOffset;
+    target.y -= 10.0f;
     vector3d delta{target.x - this->placement.position.x, target.y - this->placement.position.y, target.z - this->placement.position.z};
     this->velocity.x = delta.x;
     this->velocity.y = delta.y;
@@ -61,8 +59,8 @@ __declspec(safebuffers) bool CArrowEffect::OnProcess() {
     this->velocity *= 0.125f;
 
     float distance = this->CalcDist(target.x, target.y, target.z);
-    if (distance < g_fogDepthOffset) {
-      this->speedScale = g_fogDepthOffset / distance;
+    if (distance < 40.0f) {
+      this->speedScale = 40.0f / distance;
       this->velocity *= this->speedScale;
     }
 
@@ -80,8 +78,8 @@ __declspec(safebuffers) bool CArrowEffect::OnProcess() {
   this->render.previousAnimation = this->render.animation;
   if (this->frameCount > 8) {
     ++this->render.curMotion;
-    if (this->render.curMotion >= static_cast<int>(this->GetActRes()->FrameCount(this->render.previousAnimation))) {
-      this->render.curMotion = static_cast<int>(this->GetActRes()->FrameCount(this->render.previousAnimation)) - 1;
+    if (this->render.curMotion >= this->GetActRes()->FrameCount(this->render.previousAnimation)) {
+      this->render.curMotion = this->GetActRes()->FrameCount(this->render.previousAnimation) - 1;
     }
   }
 
@@ -99,11 +97,13 @@ __declspec(safebuffers) bool CArrowEffect::OnProcess() {
 
 // OFFSET: 0x00E50500
 // FUNCTION: fn_24295
-void CArrowEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
+void CArrowEffect::SendMsg(
+  CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
+) {
   if (message == AM_SETPOS) {
     const char* sprite;
     const char* action;
-    switch (static_cast<std::int64_t>(static_cast<std::uint64_t>(e))) {
+    switch (e) {
       case JT_PARASITE:
       case JT_G_PARASITE:
         action = "몬스터\\PARASITE_BULLET.act";
@@ -245,7 +245,7 @@ void CArrowEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64
     this->SetSpriteName(sprite);
     this->SetActionName(action);
     this->speedScale = 1.0f;
-    this->placement.position = *reinterpret_cast<const vector3d*>(static_cast<std::intptr_t>(b));
+    this->placement.position = *reinterpret_cast<const vector3d*>(b);
     this->placement.position.y -= 10.0f;
     this->startPos = this->placement.position;
     this->targetAid = static_cast<std::uint32_t>(c);
@@ -256,10 +256,10 @@ void CArrowEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64
     this->SetSpriteName("몬스터\\skel_archer_arrow.spr");
     this->SetActionName("몬스터\\skel_archer_arrow.act");
     this->speedScale = 1.0f;
-    this->placement.position = *reinterpret_cast<const vector3d*>(static_cast<std::intptr_t>(b));
+    this->placement.position = *reinterpret_cast<const vector3d*>(b);
     this->placement.position.y -= 10.0f;
     this->startPos = this->placement.position;
-    this->targetPos = *reinterpret_cast<const vector3d*>(static_cast<std::intptr_t>(c));
+    this->targetPos = *reinterpret_cast<const vector3d*>(c);
     this->targetPos.y -= 10.0f;
     this->render.visible = 0;
     this->targetAid = 0;

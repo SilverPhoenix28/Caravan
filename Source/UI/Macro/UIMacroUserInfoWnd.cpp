@@ -1,46 +1,28 @@
 #include "UI/Macro/UIMacroUserInfoWnd.h"
 #include "Contents/Actors/ActorPickNode.h"
-#include "UI/Window/WindowId.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Window/UIEnums.h"
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
 #include "Contents/Actors/GameActor.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Session/Session.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/Map/MapInfoMgr.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/World/World.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "Contents/World/World.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Buttons/UICheckBox.h"
 #include "UI/Buttons/UIRadioBtn.h"
 #include "UI/Buttons/UITextButton.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Edit/UIEditCtrl.h"
 #include "UI/Layout/SnapMgr.h"
-#include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Lists/UIScrollBar.h"
-#include "UI/Window/InputFocus.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowBorder.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
-#include <algorithm>
 #include <atlconv.h>
-#include <cstdlib>
-#include <cstring>
-#include <timeapi.h>
-#include <vector>
 
 // OFFSET: 0x007EE980
 // FUNCTION: fn_09831
@@ -51,7 +33,7 @@ MacroReporterEntry::MacroReporterEntry(std::string name, int id, short reportVal
 // FUNCTION: fn_09832
 UIMacroReporterWnd::UIMacroReporterWnd()
     : UIFrameWnd(0), m_scrollBar(nullptr), m_scrollable(false), scrollBarWidth(13), m_firstRow(0), m_visibleRows(10), activeCheckBox(nullptr),
-      m_reportButton(nullptr), m_mode(MACRO_REPORT_MODE_CHARACTER), m_edit(nullptr), reportCount(1), maxReportCount(5), m_state(nullptr), activeOnly(false) {
+      m_reportButton(nullptr), m_mode(MACRO_REPORT_MODE_CHARACTER), m_edit(nullptr), radius(1), maxRadius(5), m_state(nullptr), activeOnly(false) {
   this->m_tabs[MACRO_REPORT_MODE_CHARACTER] = nullptr;
   this->m_tabs[MACRO_REPORT_MODE_CELL] = nullptr;
   this->m_tabs[MACRO_REPORT_MODE_MAP] = nullptr;
@@ -65,6 +47,28 @@ UIMacroReporterWnd::UIMacroReporterWnd()
 // FUNCTION: fn_09833
 UIMacroUserInfoWnd::UIMacroUserInfoWnd()
     : UIFrameWnd(0) {
+}
+
+// OFFSET: 0x007EF080
+// FUNCTION: fn_51285
+UIMacroUserInfoWnd::~UIMacroUserInfoWnd() = default;
+
+// OFFSET: 0x007EEF60
+// FUNCTION: fn_49328
+// OFFSET: 0x007EF0F0
+// FUNCTION: fn_09837
+UIMacroReporterWnd::~UIMacroReporterWnd() {
+  for (auto it = this->m_rows.begin(); it != this->m_rows.end(); ++it) {
+    this->RemoveChild(it->first, 1);
+    this->RemoveChild(it->second, 1);
+  }
+  this->m_rows.clear();
+
+  for (auto it = this->m_removedRows.begin(); it != this->m_removedRows.end(); ++it) {
+    this->RemoveChild(*it, 1);
+  }
+  this->m_removedRows.clear();
+  this->m_entries.clear();
 }
 
 // OFFSET: 0x007EF2C0
@@ -108,9 +112,9 @@ void UIMacroReporterWnd::AddActorRow(int aid, std::string name) {
   }
 
   auto* btn1 = new UIBitmapButton();
-  btn1->SetBitmap("유저인터페이스\\basic_interface\\que_close_on.bmp", 0, 0);
-  btn1->SetBitmap("유저인터페이스\\basic_interface\\que_close_off.bmp", 1, 0);
-  btn1->SetBitmap("유저인터페이스\\basic_interface\\que_close_off.bmp", 2, 0);
+  btn1->SetBitmap("유저인터페이스\\basic_interface\\que_close_on.bmp", BUTTON_STATE_NORMAL, 0);
+  btn1->SetBitmap("유저인터페이스\\basic_interface\\que_close_off.bmp", BUTTON_STATE_HOVER, 0);
+  btn1->SetBitmap("유저인터페이스\\basic_interface\\que_close_off.bmp", BUTTON_STATE_PRESSED, 0);
   btn1->SetSize(btn1->BitmapWidth(), btn1->BitmapHeight());
   btn1->SetId(ID_DELETE);
   btn1->m_argument = aid;
@@ -352,7 +356,7 @@ bool UIMacroReporterWnd::ValidateNames(unsigned char notify) {
     if (nowhereMapName.compare(displayName) == 0) {
       if (notify == 1) {
         g_windowMgr.SendNotice(
-          1,
+          UIM_PUSHINTOCHATHISTORY,
           reinterpret_cast<std::intptr_t>(FormatOwnedString("%d번 %s", i + 1, LookupMessage(MSI_MACRO_REPORTER_UNKNWON_MAP)).c_str()),
           0xFF,
           0,
@@ -379,7 +383,9 @@ bool UIMacroReporterWnd::ValidateTarget(unsigned char notify) {
   std::string text = this->m_target;
   if (text.empty() || text.size() - 4 > 4) {
     if (notify == 1) {
-      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%s", LookupMessage(MSI_MACRO_REPORTER_WRONG_NUMBER)).c_str()), 0xFF, 0, 0, 0);
+      g_windowMgr.SendNotice(
+        UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%s", LookupMessage(MSI_MACRO_REPORTER_WRONG_NUMBER)).c_str()), 0xFF, 0, 0, 0
+      );
     }
     return false;
   }
@@ -392,7 +398,9 @@ bool UIMacroReporterWnd::ValidateTarget(unsigned char notify) {
 
   if (value == 0 && text.compare(buffer) != 0) {
     if (notify == 1) {
-      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%s", LookupMessage(MSI_MACRO_REPORTER_WRONG_NUMBER)).c_str()), 0xFF, 0, 0, 0);
+      g_windowMgr.SendNotice(
+        UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%s", LookupMessage(MSI_MACRO_REPORTER_WRONG_NUMBER)).c_str()), 0xFF, 0, 0, 0
+      );
     }
     return false;
   }
@@ -407,7 +415,9 @@ bool UIMacroReporterWnd::ValidateTarget(unsigned char notify) {
 
   if (text.compare(buffer) != 0) {
     if (notify == 1) {
-      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%s", LookupMessage(MSI_MACRO_REPORTER_WRONG_NUMBER)).c_str()), 0xFF, 0, 0, 0);
+      g_windowMgr.SendNotice(
+        UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(FormatOwnedString("%s", LookupMessage(MSI_MACRO_REPORTER_WRONG_NUMBER)).c_str()), 0xFF, 0, 0, 0
+      );
     }
     return false;
   }
@@ -424,6 +434,14 @@ int UIMacroUserInfoWnd::SendMsg(
     g_windowMgr.CloseWindow(WID_MACROUSERINFOWND);
   }
   return this->UIFrameWnd::SendMsg(sender, message, argument1, argument2, argument3, argument4);
+}
+
+// OFFSET: 0x007F2610
+// FUNCTION: fn_50871
+void UIMacroUserInfoWnd::SetUser(std::string name, unsigned short job) {
+  this->m_name = name;
+  this->m_message = g_session.GetJobName(job, -1);
+  this->Invalidate();
 }
 
 // OFFSET: 0x007F26C0
@@ -447,13 +465,13 @@ void UIMacroReporterWnd::StoreInfo() {
 
 // OFFSET: 0x007F13C0
 // FUNCTION: fn_09855
-void UIMacroReporterWnd::SendMacroUserInfoPacket(std::uint16_t first, std::uint16_t second, std::uint8_t third) {
+void UIMacroReporterWnd::SendMacroUserInfoPacket(std::uint16_t x, std::uint16_t y, std::uint8_t radius) {
   struct Packet {
     std::int16_t id;
-    std::uint16_t first;
-    std::uint16_t second;
-    std::uint8_t third;
-  } packet{ID_CZ_REQ_PLAYER_AID_IN_RANGE, first, second, third};
+    std::uint16_t x;
+    std::uint16_t y;
+    std::uint8_t radius;
+  } packet{ID_CZ_REQ_PLAYER_AID_IN_RANGE, x, y, radius};
 
   CRagConnection* connection = &GetRagConnection();
   const int length = GetRagConnection().GetPacketSize(packet.id);
@@ -467,28 +485,34 @@ void UIMacroReporterWnd::OnCreate(int, int) {
   this->AddCloseButton("", 0);
 
   this->m_scrollBar = new UIScrollBar();
-  this->m_scrollBar->Configure(186, 56, 1, 216);
+  this->m_scrollBar->Configure(186, 56, SCROLLBAR_VERTICAL, 216);
   this->AddChild(this->m_scrollBar);
 
   this->activeCheckBox = new UICheckBox();
   this->activeCheckBox->SetSize(42, 20);
   this->activeCheckBox->SetBitmaps("유저인터페이스\\btn_q_active_a.bmp", "유저인터페이스\\btn_q_active.bmp");
   this->activeCheckBox->Move(202, 27);
-  this->activeCheckBox->SetChecked(0);
+  this->activeCheckBox->SetChecked(CHECKBOX_UNCHECKED);
   this->AddChild(this->activeCheckBox);
 
   this->m_reportButton = new UIBitmapButton();
-  this->m_reportButton->SetBitmap("유저인터페이스\\btn_ok.bmp", 0, 0);
-  this->m_reportButton->SetBitmap("유저인터페이스\\btn_ok_a.bmp", 1, 0);
-  this->m_reportButton->SetBitmap("유저인터페이스\\btn_ok_b.bmp", 2, 0);
-  this->m_reportButton->SetBitmap("유저인터페이스\\btn_ok_c.bmp", 3, 0);
+  this->m_reportButton->SetBitmap("유저인터페이스\\btn_ok.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_reportButton->SetBitmap("유저인터페이스\\btn_ok_a.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_reportButton->SetBitmap("유저인터페이스\\btn_ok_b.bmp", BUTTON_STATE_PRESSED, 0);
+  this->m_reportButton->SetBitmap("유저인터페이스\\btn_ok_c.bmp", BUTTON_STATE_DISABLED, 0);
   this->m_reportButton->SetSize(this->m_reportButton->BitmapWidth(), this->m_reportButton->BitmapHeight());
   this->m_reportButton->Move(202, 285);
   this->m_reportButton->SetId(ID_SEND);
   this->AddChild(this->m_reportButton);
 
-  std::string labels[4] = {LookupMessage(MSI_MACRO_REPORTER_SELECT_MODE_CHAR), LookupMessage(MSI_MACRO_REPORTER_SELECT_MODE_CELL), LookupMessage(MSI_MACRO_REPORTER_SELECT_MODE_MAP), LookupMessage(MSI_MACRO_REPORTER_SELECT_MODE_QUIZ)};
-  std::string tooltips[4] = {LookupMessage(MSI_MACRO_REPORTER_TOOLTIP_CHAR), LookupMessage(MSI_MACRO_REPORTER_TOOLTIP_CELL), LookupMessage(MSI_MACRO_REPORTER_TOOLTIP_MAP), LookupMessage(MSI_MACRO_REPORTER_TOOLTIP_QUIZ)};
+  std::string labels[4] = {
+    LookupMessage(MSI_MACRO_REPORTER_SELECT_MODE_CHAR), LookupMessage(MSI_MACRO_REPORTER_SELECT_MODE_CELL), LookupMessage(MSI_MACRO_REPORTER_SELECT_MODE_MAP),
+    LookupMessage(MSI_MACRO_REPORTER_SELECT_MODE_QUIZ)
+  };
+  std::string tooltips[4] = {
+    LookupMessage(MSI_MACRO_REPORTER_TOOLTIP_CHAR), LookupMessage(MSI_MACRO_REPORTER_TOOLTIP_CELL), LookupMessage(MSI_MACRO_REPORTER_TOOLTIP_MAP),
+    LookupMessage(MSI_MACRO_REPORTER_TOOLTIP_QUIZ)
+  };
 
   int index = 0;
   for (; index < 2; ++index) {
@@ -539,7 +563,7 @@ void UIMacroReporterWnd::OnCreate(int, int) {
   this->m_edit->maximum = 1;
   this->m_edit->preserveInput = 1;
   this->m_edit->invalidatesParent = 1;
-  this->m_edit->SetText(IntToString(this->reportCount, 0).c_str());
+  this->m_edit->SetText(IntToString(this->radius, 0).c_str());
   this->m_edit->SetTooltip(LookupMessage(MSI_MACRO_REPORTER_TOOLTIP_RANGE));
   this->AddChild(this->m_edit);
   if (this->m_mode != MACRO_REPORT_MODE_CELL) {
@@ -626,7 +650,9 @@ int UIMacroReporterWnd::SendMsg(
       if (entry != this->m_entries.end()) {
         this->m_entries.erase(entry);
       }
-      auto row = std::find_if(this->m_rows.begin(), this->m_rows.end(), [sender](const std::pair<UIBitmapButton*, UITextButton*>& item) { return sender == item.first; });
+      auto row = std::find_if(this->m_rows.begin(), this->m_rows.end(), [sender](const std::pair<UIBitmapButton*, UITextButton*>& item) {
+        return sender == item.first;
+      });
       if (row != this->m_rows.end()) {
         SetDisabledState(row->first, 1);
         UIButton* first = row->first;
@@ -686,14 +712,15 @@ int UIMacroReporterWnd::SendMsg(
           GetRagConnection().Send(length, buffer);
         }
       } else {
-        std::vector<unsigned int> accounts;
+        std::vector<unsigned long> accounts;
         for (auto it = this->m_entries.begin(); it != this->m_entries.end(); ++it) {
           if (accounts.end() == std::find(accounts.begin(), accounts.end(), it->id)) {
             accounts.push_back(it->id);
           }
         }
-        const int result = g_windowMgr
-                             .Confirm(FormatOwnedString(LookupMessage(MSI_MACRO_REPORTER), accounts.size()).c_str(), 2, false, false, 0, "메시지", 280, 120, 0);
+        const int result = g_windowMgr.Confirm(
+          FormatOwnedString(LookupMessage(MSI_MACRO_REPORTER), accounts.size()).c_str(), MESSAGE_BOX_YES_NO, false, false, 0, "메시지", 280, 120, 0
+        );
         if (result == ID_NO) {
           break;
         }
@@ -720,11 +747,11 @@ int UIMacroReporterWnd::SendMsg(
       if (this->activeOnly == 1) {
         if (this->m_mode == MACRO_REPORT_MODE_CHARACTER || this->m_mode == MACRO_REPORT_MODE_CELL) {
           if (argument2 == MACRO_REPORT_MODE_MAP || argument2 == MACRO_REPORT_MODE_QUIZ) {
-            this->activeCheckBox->SetChecked(0);
+            this->activeCheckBox->SetChecked(CHECKBOX_UNCHECKED);
           }
         } else if (this->m_mode == MACRO_REPORT_MODE_MAP || this->m_mode == MACRO_REPORT_MODE_QUIZ) {
           if (argument2 == MACRO_REPORT_MODE_CHARACTER || argument2 == MACRO_REPORT_MODE_CELL) {
-            this->activeCheckBox->SetChecked(0);
+            this->activeCheckBox->SetChecked(CHECKBOX_UNCHECKED);
           }
         }
       }
@@ -801,17 +828,17 @@ int UIMacroReporterWnd::SendMsg(
     } else if (sender == this->m_edit) {
       std::string text = this->m_edit->Text();
       if (text.size() > 1) {
-        this->m_edit->SetText(IntToString(this->reportCount, 0).c_str());
+        this->m_edit->SetText(IntToString(this->radius, 0).c_str());
         break;
       }
 
       if (text.c_str()[0] < '0' || text.c_str()[0] > '9') {
-        this->m_edit->SetText(IntToString(this->reportCount, 0).c_str());
+        this->m_edit->SetText(IntToString(this->radius, 0).c_str());
       } else {
-        this->reportCount = std::atoi(text.c_str());
-        if (this->reportCount > this->maxReportCount) {
-          this->reportCount = this->maxReportCount;
-          this->m_edit->SetText(IntToString(this->maxReportCount, 0).c_str());
+        this->radius = std::atoi(text.c_str());
+        if (this->radius > this->maxRadius) {
+          this->radius = this->maxRadius;
+          this->m_edit->SetText(IntToString(this->maxRadius, 0).c_str());
         }
       }
     }
@@ -833,11 +860,7 @@ int UIMacroReporterWnd::SendMsg(
     if (!g_windowMgr.CloseWindow(WID_MACROUSERINFOWND)) {
       UIMacroUserInfoWnd* info = static_cast<UIMacroUserInfoWnd*>(g_windowMgr.EnsureWindow(WID_MACROUSERINFOWND));
       info->Move(this->geometry.x + 15, this->geometry.y + row * 22 + 78);
-      const unsigned short job = entry->reportValue;
-      std::string name = entry->name;
-      info->m_name = name;
-      info->m_message = g_session.GetJobName(job, -1);
-      info->Invalidate();
+      info->SetUser(entry->name, entry->reportValue);
     }
     break;
   }

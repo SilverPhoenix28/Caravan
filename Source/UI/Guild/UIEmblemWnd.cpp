@@ -2,17 +2,14 @@
 #include "Contents/Actors/GameActor.h"
 #include "UI/GameSettings/TalkType.h"
 #include "UI/Window/UIEnums.h"
-#include "Contents/Actors/RenderObject.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Guild/GuildMgr.h"
-#include "Render/Renderer.h"
-#include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/Bitmap/EmblemResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Guild/UIEmblemWnd.h"
 
-#include <string>
+#include "UI/Window/WindowManagerWindows.h"
 
 // OFFSET: 0x00851910
 // FUNCTION: fn_45641
@@ -66,8 +63,8 @@ void UIEmblemWnd::OnProcess() {
       this->screenY = screenY;
       this->screenX = screenX;
       const float scale = actor->render.distanceScale;
-      const int x = static_cast<int>(screenX - static_cast<float>(g_renderer->viewport.width * 10 / 640) * scale);
-      const int y = static_cast<int>(screenY - static_cast<float>(g_renderer->viewport.height * 100 / 480) * scale);
+      const int x = static_cast<int>(screenX - static_cast<float>(UIWindowMgr::ScaleToViewportWidth(10)) * scale);
+      const int y = static_cast<int>(screenY - static_cast<float>(ScaleByScreenHeight(100)) * scale);
       this->Move(x, y);
     }
   } else {

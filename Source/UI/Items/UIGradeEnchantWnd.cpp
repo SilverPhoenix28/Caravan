@@ -1,40 +1,26 @@
 #include "UI/Window/UIEnums.h"
 #include "Client/Mode/ModeMessage.h"
-#include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Resource/Bitmap/BitmapResource.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "UI/Shop/ItemDrawing.h"
 #include "UI/Items/UIGradeEnchantWnd.h"
-#include "Client/Mode/CMode.h"
 
 #include "Client/Application/ApplicationWindow.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeDragState.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Network/Packets/ModeResultEnums.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/Json/JsonCppLoader.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Buttons/ButtonState.h"
 #include "UI/Buttons/UIBasicButton.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Utility/Text/FormatString.h"
 
-#include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
-#include <cstring>
 
-#include <windows.h>
 #include <shellapi.h>
-#include <timeapi.h>
 
 #pragma pack(push, 1)
 struct GradeEnchantSelectPacket {
@@ -56,27 +42,9 @@ struct GradeEnchantClosePacket {
 };
 #pragma pack(pop)
 
-// INLINED
-static inline int MaterialRowAt(int x, int y) {
-  if (x < 158 || x > 393) {
-    return -1;
-  }
-
-  if (y < 102 || y > 219) {
-    return -1;
-  }
-
-  const int row = (y - 102) / 40;
-  if (y > row * 40 + 139) {
-    return -1;
-  }
-
-  if (row >= 3) {
-    return -1;
-  }
-
-  return row;
-}
+// OFFSET: 0x007E6CC0
+// FUNCTION: fn_51264
+UIGradeEnchantWnd::~UIGradeEnchantWnd() = default;
 
 // OFFSET: 0x007E68F0
 // FUNCTION: fn_09738
@@ -161,6 +129,29 @@ int UIGradeEnchantWnd::SelectedMaterialZeny() {
   return 0;
 }
 
+// OFFSET: 0x007E76F0
+// FUNCTION: fn_48893
+int UIGradeEnchantWnd::MaterialRowAt(int x, int y) {
+  if (x < 158 || x > 393) {
+    return -1;
+  }
+
+  if (y < 102 || y > 219) {
+    return -1;
+  }
+
+  const int row = (y - 102) / 40;
+  if (y > row * 40 + 139) {
+    return -1;
+  }
+
+  if (row >= 3) {
+    return -1;
+  }
+
+  return row;
+}
+
 // OFFSET: 0x007E7740
 // FUNCTION: fn_09752
 int UIGradeEnchantWnd::SuccessRate() {
@@ -183,28 +174,28 @@ int UIGradeEnchantWnd::SuccessRate() {
 // OFFSET: 0x007E7400
 // FUNCTION: fn_46576
 inline void UIGradeEnchant_BtnEnhancedDown::InitializeBitmaps() {
-  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_down.bmp", 0, 0);
-  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_down_over.bmp", 1, 0);
-  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_down_pick.bmp", 2, 0);
+  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_down.bmp", BUTTON_STATE_NORMAL, 0);
+  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_down_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_down_pick.bmp", BUTTON_STATE_PRESSED, 0);
   this->Resize(this->BitmapWidth(), this->BitmapHeight());
 }
 
 // OFFSET: 0x007E7450
 // FUNCTION: fn_46577
 inline void UIGradeEnchant_BtnEnhancedUp::InitializeBitmaps() {
-  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_up.bmp", 0, 0);
-  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_up_over.bmp", 1, 0);
-  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_up_pick.bmp", 2, 0);
+  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_up.bmp", BUTTON_STATE_NORMAL, 0);
+  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_up_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_chance_up_pick.bmp", BUTTON_STATE_PRESSED, 0);
   this->Resize(this->BitmapWidth(), this->BitmapHeight());
 }
 
 // OFFSET: 0x007E74A0
 // FUNCTION: fn_46578
 inline void UIGradeEnchant_BtnStart::InitializeBitmaps() {
-  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_start.bmp", 0, 0);
-  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_start_over.bmp", 1, 0);
-  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_start_press.bmp", 2, 0);
-  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_start_disable.bmp", 3, 0);
+  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_start.bmp", BUTTON_STATE_NORMAL, 0);
+  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_start_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_start_press.bmp", BUTTON_STATE_PRESSED, 0);
+  this->SetBitmap("유저인터페이스\\grade_enchant\\btn_start_disable.bmp", BUTTON_STATE_DISABLED, 0);
   this->Resize(this->BitmapWidth(), this->BitmapHeight());
 }
 
@@ -258,10 +249,10 @@ void UIGradeEnchantWnd::OnCreate(int, int) {
   this->AddChild(this->enhancedDownButton);
 
   auto* help = new UIBitmapButton();
-  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_normal.bmp", 0, 0);
-  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_over.bmp", 1, 0);
-  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_pressed.bmp", 2, 0);
-  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_disabled.bmp", 3, 0);
+  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_normal.bmp", BUTTON_STATE_NORMAL, 0);
+  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_over.bmp", BUTTON_STATE_HOVER, 0);
+  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_pressed.bmp", BUTTON_STATE_PRESSED, 0);
+  help->SetBitmap("유저인터페이스\\basic_interface\\btn_help_disabled.bmp", BUTTON_STATE_DISABLED, 0);
   help->SetSize(help->BitmapWidth(), help->BitmapHeight());
   help->Move(140, 100);
   help->SetTooltip(LookupMessage(MSI_CHECK_PROBABILITY));
@@ -275,14 +266,29 @@ void UIGradeEnchantWnd::Paint() {
   this->ClearSurface(0xFFFF00FF);
   this->DrawBitmap(0, 0, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve("유저인터페이스\\grade_enchant\\bg_grade_enchant.bmp"))), false);
 
-  this->DrawBitmap(158, 142, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_material.bmp").c_str()))), false);
-  this->DrawBitmap(158, 182, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_material.bmp").c_str()))), false);
-  this->DrawBitmap(158, 102, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_material.bmp").c_str()))), false);
+  this->DrawBitmap(
+    158, 142, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_material.bmp").c_str()))),
+    false
+  );
+  this->DrawBitmap(
+    158, 182, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_material.bmp").c_str()))),
+    false
+  );
+  this->DrawBitmap(
+    158, 102, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_material.bmp").c_str()))),
+    false
+  );
 
   if (this->state == GRADEENCHANT_STATE_EMPTY) {
-    this->DrawBitmap(152, 46, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\caution.bmp").c_str()))), true);
-    this->DrawBitmap(152, 62, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\caution.bmp").c_str()))), true);
-    this->DrawBitmap(152, 78, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\caution.bmp").c_str()))), true);
+    this->DrawBitmap(
+      152, 46, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\caution.bmp").c_str()))), true
+    );
+    this->DrawBitmap(
+      152, 62, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\caution.bmp").c_str()))), true
+    );
+    this->DrawBitmap(
+      152, 78, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\caution.bmp").c_str()))), true
+    );
 
     this->DrawAlignedText(166, 46, LookupMessage(MSI_GRADE_ENCHANT_SUCCESS_REFINING_LEVEL_DISAPPEAR), 228, 0, 0x00A0ADC, 0, 0, 11, 1, 0);
     this->DrawAlignedText(166, 62, LookupMessage(MSI_GRADE_ENCHANT_SUCCESS_RANDOM_OPT_ENCHANT_KEEP), 228, 0, 0x5AEB00, 0, 0, 11, 1, 0);
@@ -290,15 +296,32 @@ void UIGradeEnchantWnd::Paint() {
   }
 
   if (this->state == GRADEENCHANT_STATE_READY || this->state == GRADEENCHANT_STATE_RESULT) {
-    this->DrawBitmap(192, 225, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_unbroken.bmp").c_str()))), false);
-    this->DrawBitmap(24, 54, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\bg_gradeitem%d.bmp", this->itemFrame).c_str()))), false);
+    this->DrawBitmap(
+      192, 225, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_unbroken.bmp").c_str()))),
+      false
+    );
+    this->DrawBitmap(
+      24, 54,
+      static_cast<CBitmapRes*>(
+        ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\bg_gradeitem%d.bmp", this->itemFrame).c_str()))
+      ),
+      false
+    );
 
     if (this->hoverMaterial >= 0 && this->hoverMaterial != this->selectedMaterial) {
-      this->DrawBitmap(158, this->hoverMaterial * 40 + 102, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_material_over.bmp").c_str()))), false);
+      this->DrawBitmap(
+        158, this->hoverMaterial * 40 + 102,
+        static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_material_over.bmp").c_str()))),
+        false
+      );
     }
 
     if (this->selectedMaterial >= 0) {
-      this->DrawBitmap(158, this->selectedMaterial * 40 + 102, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_material_pick.bmp").c_str()))), false);
+      this->DrawBitmap(
+        158, this->selectedMaterial * 40 + 102,
+        static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\btn_material_pick.bmp").c_str()))),
+        false
+      );
     }
 
     char description[260];
@@ -332,7 +355,10 @@ void UIGradeEnchantWnd::Paint() {
       for (int i = 0; i < 3; ++i) {
         if (i < count) {
           const int itemY = 46 + i * 16;
-          this->DrawBitmap(152, itemY, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\caution.bmp").c_str()))), true);
+          this->DrawBitmap(
+            152, itemY,
+            static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\caution.bmp").c_str()))), true
+          );
           const int msgId = this->messageIds[i];
           if (msgId == MSI_GRADE_ENCHANT_ITEM_PROTECT || msgId == MSI_GRADE_ENCHANT_ITEM_UNBREAKABLE) {
             this->DrawAlignedText(166, itemY, LookupMessage(msgId), 228, 0, 0x5AEB00, 0, 0, 11, 1, 0);
@@ -348,15 +374,30 @@ void UIGradeEnchantWnd::Paint() {
   }
 
   if (this->state == GRADEENCHANT_STATE_RESULT) {
-    this->DrawBitmap(56, 268, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\gradewheel%d.bmp", this->wheelFrame).c_str()))), true);
+    this->DrawBitmap(
+      56, 268,
+      static_cast<CBitmapRes*>(
+        ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\gradewheel%d.bmp", this->wheelFrame).c_str()))
+      ),
+      true
+    );
   } else {
-    this->DrawBitmap(56, 268, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\gradewheel%d.bmp", 1).c_str()))), true);
+    this->DrawBitmap(
+      56, 268, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\gradewheel%d.bmp", 1).c_str()))),
+      true
+    );
   }
 
   if (this->item.itemIndex > 0) {
     this->DrawItemIcon(64, 125, this->item, 0);
     if (0 < this->item.grade) {
-      this->DrawBitmap(64, 137, static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", this->item.grade).c_str()))), true);
+      this->DrawBitmap(
+        64, 137,
+        static_cast<CBitmapRes*>(
+          ResourceMgr::Instance().Load(Resolve(FormatOwnedString("유저인터페이스\\grade_enchant\\grade_icon%d.bmp", this->item.grade).c_str()))
+        ),
+        true
+      );
     }
   }
 
@@ -417,14 +458,14 @@ void UIGradeEnchantWnd::OnLBtnUp(int x, int y) {
     return;
   }
 
-  const int row = MaterialRowAt(x, y);
+  const int row = this->MaterialRowAt(x, y);
   if (row < 0 || static_cast<unsigned>(row) >= this->materials.size()) {
     return;
   }
 
   if (this->selectedMaterial != row) {
     if (this->blessingAmount > 0) {
-      g_windowMgr.Confirm(LookupMessage(MSI_GRADE_ENCHANT_ADDITIONAL_SOURCE_RESET), 0, true, false, 0, "메시지", 280, 120, 0);
+      g_windowMgr.Confirm(LookupMessage(MSI_GRADE_ENCHANT_ADDITIONAL_SOURCE_RESET), MESSAGE_BOX_OK, true, false, 0, "메시지", 280, 120, 0);
     }
 
     this->selectedMaterial = row;
@@ -438,7 +479,7 @@ void UIGradeEnchantWnd::OnLBtnUp(int x, int y) {
 // OFFSET: 0x007E8B30
 // FUNCTION: fn_09761
 void UIGradeEnchantWnd::OnMouseHover(int x, int y) {
-  this->hoverMaterial = MaterialRowAt(x, y);
+  this->hoverMaterial = this->MaterialRowAt(x, y);
 }
 
 // OFFSET: 0x007E8BB0
@@ -549,7 +590,7 @@ void UIGradeEnchantWnd::OnRBtnUp(int x, int y) {
   }
 
   if (this->state == GRADEENCHANT_STATE_READY) {
-    const int row = MaterialRowAt(x, y);
+    const int row = this->MaterialRowAt(x, y);
     if (row >= 0 && static_cast<unsigned>(row) < this->materials.size()) {
       UIWindow* window = g_windowMgr.EnsureWindow(WID_ITEMCOLLECTIONWND);
       if (window) {
@@ -588,8 +629,11 @@ int UIGradeEnchantWnd::SendMsg(
       if (this->requestPending != 1 && this->item.itemIndex > 0 && this->selectedMaterial != -1) {
         if (g_session.LookupClientItem(this->materials[this->selectedMaterial].itemId, 0).quantity >= this->materials[this->selectedMaterial].amount) {
           if (g_session.m_zeny >= this->SelectedMaterialZeny()) {
-            if (this->protect != 0 || this->blessingAmount != 0 ||
-                g_windowMgr.Confirm(LookupMessage(MSI_GRADE_ENCHANT_ADDITIONAL_SOURCE_NOT_SELECT), 2, true, false, 0, "메시지", 280, 120, 0) != ID_NO) {
+            if (
+              this->protect != 0 || this->blessingAmount != 0 ||
+              g_windowMgr.Confirm(LookupMessage(MSI_GRADE_ENCHANT_ADDITIONAL_SOURCE_NOT_SELECT), MESSAGE_BOX_YES_NO, true, false, 0, "메시지", 280, 120, 0) !=
+                ID_NO
+            ) {
               this->requestPending = 1;
 
               GradeEnchantRequestPacket packet;
@@ -631,7 +675,7 @@ int UIGradeEnchantWnd::SendMsg(
     break;
   case UM_REFRESHITEM:
     if (this->state == GRADEENCHANT_STATE_EMPTY || this->state == GRADEENCHANT_STATE_READY) {
-      const int identity = static_cast<int>(argument1);
+      const int identity = argument1;
       const ITEM_INFO dropped = g_session.LookupClientItemByIdentity(identity);
       if (g_session.HasSwapEquipmentItem(dropped.itemIndex) == 1) {
         g_modeMgr.GetGameMode()->SendMsg(MM_CANCEL_DRAG, 0, 0, 0, 0);
@@ -654,7 +698,7 @@ int UIGradeEnchantWnd::SendMsg(
 // OFFSET: 0x007E9650
 // FUNCTION: fn_09767
 void UIGradeEnchantWnd::SetEnchantInfo(
-  short index, int value, int materialCount, GradeEnchantInfo info, int enchantOption, int enchantOptionCount, const GradeEnchantMaterial* materials
+  short index, int successRate, int materialCount, GradeEnchantInfo info, int enchantOption, int enchantOptionCount, const GradeEnchantMaterial* materials
 ) {
   switch (this->state) {
   case GRADEENCHANT_STATE_EMPTY:
@@ -674,7 +718,7 @@ void UIGradeEnchantWnd::SetEnchantInfo(
     this->materials.assign(materials, materials + materialCount);
     this->selectedMaterial = -1;
     this->blessingAmount = 0;
-    this->baseSuccessRate = value;
+    this->baseSuccessRate = successRate;
 
     this->state = GRADEENCHANT_STATE_READY;
     this->result = -1;
@@ -743,7 +787,6 @@ void UIGradeEnchantWnd::SetResult(int state, int result) {
 
   this->Invalidate();
 }
-
 
 // OFFSET: 0x007E7050
 // FUNCTION: fn_09748

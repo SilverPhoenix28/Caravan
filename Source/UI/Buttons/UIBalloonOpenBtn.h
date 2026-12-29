@@ -3,15 +3,13 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-
 class UIBitmapButton;
 class UITransBalloonText;
 
 class UIBalloonOpenBtn : public UIFrameWnd {
 public:
   UIBalloonOpenBtn();
-  __declspec(noinline) ~UIBalloonOpenBtn() override;
+  ~UIBalloonOpenBtn() override;
   void Paint() override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
@@ -25,6 +23,5 @@ protected:
   /* 00CC */ UITransBalloonText* m_balloon;
   /* 00D0 */ UIBitmapButton* m_button;
 };
-
 
 #endif

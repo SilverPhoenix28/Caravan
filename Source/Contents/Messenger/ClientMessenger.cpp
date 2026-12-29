@@ -1,91 +1,107 @@
 #include "Network/Packets/NoticeEnums.h"
-#include "Client/Mode/ModeDragState.h"
+#include "Client/Mode/GameModeEnums.h"
+#include "Client/Mode/ModeMessage.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "Contents/Items/ItemType.h"
 #include "Contents/CombatTypes.h"
 #include "Contents/Messenger/ClientMessenger.h"
 #include "Utility/Cipher/EncryptedName.h"
-#include "Contents/Effects/Core/EffectActor.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Mode/CGameMode.h"
 #include "Client/Session/Session.h"
 #include "Contents/Actors/ActorStateFlags.h"
-#include "Contents/Actors/GameActor.h"
-#include "Contents/ClientState.h"
-#include "Contents/Items/ItemInfo.h"
 #include "Contents/Jobs/JobId.h"
-#include "Script/LuaInstance.h"
-#include "UI/Window/UIWindow.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Party/UIMiniPartyWnd.h"
-#include "UI/Buttons/UITextButton.h"
-#include "Resource/World/TerrainResource.h"
 #include "Contents/Actors/Pc.h"
 #include "Client/Application/ErrorDialog.h"
-#include "UI/CashShop/UIMileageWnd.h"
 #include "UI/Gauges/UIPcGage.h"
 #include "Network/TextEncoding.h"
 #include "Utility/Text/StringUtil.h"
 #include "Contents/World/World.h"
 #include "Contents/RuneSystem/RuneSystem.h"
-#include "Contents/Skills/SkillInfo.h"
 #include "Contents/Tables/SimpleStringMgr.h"
 #include "Contents/Configuration/GameSettingsMgr.h"
 #include "Contents/CashEmotion/CashEmotionMgr.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
-#include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Items/ItemInfoMgr.h"
 #include "Contents/Map/MapInfoMgr.h"
 #include "Contents/Events/SpecialPopupMgr.h"
 #include "Contents/Tables/TipBoxTitles.h"
 #include "Render/Text/EmbedFont.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
 #include "Contents/Messenger/MessengerWindows.h"
-#include "Contents/Messenger/EquipmentPropertyStore.h"
-#include "Contents/Messenger/EquipmentPropertiesMgr.h"
 #include "Contents/Messenger/EquipmentProperties.h"
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <cstdlib>
-#include <ctime>
-#include <format>
+#define FMT_HEADER_ONLY
 #include <fmt/format.h>
-#include <fmt/xchar.h>
-#include <list>
-#include <map>
-#include <new>
-#include <set>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <utility>
-#include <vector>
+namespace fmt {
+namespace v9 {
+namespace detail {
+// INLINED
+template <>
+__forceinline auto count_digits<3, unsigned __int64>(unsigned __int64 n) -> int {
+  int num_digits = 0;
+  do {
+    ++num_digits;
+  } while ((n >>= 3) != 0);
+  return num_digits;
+}
+}
+}
+}
+#include <fmt/format-inl.h>
+namespace fmt {
+namespace v9 {
+namespace detail {
+template auto decimal_point_impl<char>(locale_ref) -> char;
+template auto thousands_sep_impl<char>(locale_ref) -> thousands_sep_result<char>;
+template auto decimal_point_impl<wchar_t>(locale_ref) -> wchar_t;
+template auto thousands_sep_impl<wchar_t>(locale_ref) -> thousands_sep_result<wchar_t>;
+}
+}
+}
 
 extern "C" {
 #include <lualib.h>
 }
 
-
-
-
 // GLOBAL: gl_24724
-EquipmentProperties::CEquipmentPropertiesMgr* g_equipmentPropertiesMgr;
+template <>
+EquipmentProperties::CEquipmentPropertiesMgr* Singleton<EquipmentProperties::CEquipmentPropertiesMgr>::s_instance = nullptr;
+
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x006A21D0
+// FUNCTION: fn_49438
+constexpr std::_Alloc_construct_ptr<std::allocator<std::_List_node<std::pair<const int, EquipmentValueC>, void*>>>::~_Alloc_construct_ptr() {
+  if (_Ptr) {
+    _Al.deallocate(_Ptr, 1);
+  }
+}
+
+template <>
+// OFFSET: 0x006A39F0
+// FUNCTION: fn_49439
+inline std::_List_node_emplace_op2<std::allocator<std::_List_node<std::pair<const int, EquipmentValueC>, void*>>>::~_List_node_emplace_op2() {
+  if (this->_Ptr != pointer{}) {
+    _Alnode_traits::destroy(this->_Al, std::addressof(this->_Ptr->_Myval));
+  }
+}
+#endif
 
 // OFFSET: 0x006BF770
 // FUNCTION: fn_06293
-__declspec(noinline) bool EquipmentPropertyDefinition::IsTwoDimensional() const {
+bool EquipmentPropertyDefinition::IsTwoDimensional() const {
   return this->separatorMode != 0;
 }
 
+// OFFSET: 0x006BF780
+// FUNCTION: fn_52099
+bool EquipmentPropertyDefinition::IsValid() const {
+  return this->group != 0 && this->group != -1 && this->id != 0 && this->id != -1;
+}
 
 // OFFSET: 0x006A1AA0
 // FUNCTION: fn_06013
@@ -93,44 +109,55 @@ EquipmentProperties::CEquipmentPropertiesMgr::CEquipmentPropertiesMgr()
     : loadValid(1), unknown_0010(-1), shopId(-1), store(new EquipmentPropertyStore), currentEquipment(0), notifyWindow(0) {
 }
 
-// INLINED
-static __forceinline void ClearEquipment(EquipmentProperties::CEquipmentPropertiesMgr* manager) {
-  manager->currentEquipment = 0;
-  manager->activeItems.clear();
-  for (auto& property : manager->properties1) {
-    delete property.second;
-  }
-  manager->properties1.clear();
-  for (auto& property : manager->properties2) {
-    delete property.second;
-  }
-  manager->properties2.clear();
-  for (auto& property : manager->properties3) {
-    delete property.second;
-  }
-  manager->properties3.clear();
-  manager->store->Clear();
-}
-
 // OFFSET: 0x006ABE90
 // FUNCTION: fn_06170
-__declspec(noinline) void EquipmentProperties::CEquipmentPropertiesMgr::Clear() {
-  ClearEquipment(this);
+void EquipmentProperties::CEquipmentPropertiesMgr::Clear() {
+  [](EquipmentProperties::CEquipmentPropertiesMgr* manager) {
+    manager->currentEquipment = 0;
+    manager->activeItems.clear();
+    for (auto& property : manager->wearables) {
+      delete property.second;
+    }
+    manager->wearables.clear();
+    for (auto& property : manager->expansions) {
+      delete property.second;
+    }
+    manager->expansions.clear();
+    for (auto& property : manager->combinations) {
+      delete property.second;
+    }
+    manager->combinations.clear();
+    manager->store->Clear();
+  }(this);
 }
 
 // OFFSET: 0x006A56C0
 // FUNCTION: fn_06044
 EquipmentProperties::CEquipmentPropertiesMgr::~CEquipmentPropertiesMgr() {
-  ClearEquipment(this);
+  [](EquipmentProperties::CEquipmentPropertiesMgr* manager) {
+    manager->currentEquipment = 0;
+    manager->activeItems.clear();
+    for (auto& property : manager->wearables) {
+      delete property.second;
+    }
+    manager->wearables.clear();
+    for (auto& property : manager->expansions) {
+      delete property.second;
+    }
+    manager->expansions.clear();
+    for (auto& property : manager->combinations) {
+      delete property.second;
+    }
+    manager->combinations.clear();
+    manager->store->Clear();
+  }(this);
   this->store->Clear();
   delete this->store;
 }
 
-
-
 // OFFSET: 0x00DDE720
 // FUNCTION: fn_23398
-__declspec(noinline) SessionShop* CSession::FindShop(const int& shopId) {
+SessionShop* CSession::FindShop(const int& shopId) {
   const auto found = this->m_shops.find(shopId);
   if (found == this->m_shops.end()) {
     return nullptr;
@@ -138,26 +165,9 @@ __declspec(noinline) SessionShop* CSession::FindShop(const int& shopId) {
   return &found->second;
 }
 
-// OFFSET: 0x00DE3B10
-// FUNCTION: fn_23485
-int CSession::FindShopId(std::string name) {
-  std::string mapName = name;
-  if (mapName.empty()) {
-    mapName = this->m_navigationPlayerMap;
-  }
-
-  const auto found = this->m_nameToId.find(mapName);
-  if (found == this->m_nameToId.end()) {
-    return -1;
-  }
-  return found->second;
-}
-
-
-
 // OFFSET: 0x006AC2A0
 // FUNCTION: fn_06172
-__declspec(noinline) const unsigned int& EquipmentProperties::CEquipmentPropertiesMgr::GetConstantValue(const unsigned int& key) {
+const unsigned int& EquipmentProperties::CEquipmentPropertiesMgr::GetConstantValue(const unsigned int& key) {
   auto found = this->constantValues.find(key);
   if (this->constantValues.end() == found) {
     return key;
@@ -174,8 +184,8 @@ EquipmentProperties::CEquipment* EquipmentProperties::CEquipmentPropertiesMgr::G
 // OFFSET: 0x006AC3C0
 // FUNCTION: fn_06175
 EquipmentProperties::CEquipmentWearable* EquipmentProperties::CEquipmentPropertiesMgr::FindProperty1(const int& key) {
-  auto found = this->properties1.find(key);
-  if (this->properties1.end() == found) {
+  auto found = this->wearables.find(key);
+  if (this->wearables.end() == found) {
     return nullptr;
   }
   return found->second;
@@ -183,7 +193,7 @@ EquipmentProperties::CEquipmentWearable* EquipmentProperties::CEquipmentProperti
 
 // OFFSET: 0x006AC440
 // FUNCTION: fn_06176
-__declspec(noinline) EquipmentProperties::CEquipmentInfo* EquipmentProperties::CEquipmentPropertiesMgr::FindEquipmentInfo(const unsigned int& key) {
+EquipmentProperties::CEquipmentInfo* EquipmentProperties::CEquipmentPropertiesMgr::FindEquipmentInfo(const unsigned int& key) {
   auto found = this->equipmentInfo.find(key);
   if (this->equipmentInfo.end() == found) {
     return nullptr;
@@ -193,7 +203,7 @@ __declspec(noinline) EquipmentProperties::CEquipmentInfo* EquipmentProperties::C
 
 // OFFSET: 0x006AC4C0
 // FUNCTION: fn_06177
-int GetEquipLocationMask(const unsigned int& location) {
+int GetEquipLocationMask(const int& location) {
   int mask = 0;
   switch (location) {
   case EQUIP_LOCATION_HEAD_LOW:
@@ -262,7 +272,7 @@ int GetEquipLocationMask(const unsigned int& location) {
 
 // OFFSET: 0x006AC610
 // FUNCTION: fn_06178
-__declspec(noinline) CLuaInstance& EquipmentProperties::CEquipmentPropertiesMgr::GetScript() {
+CLuaInstance& EquipmentProperties::CEquipmentPropertiesMgr::GetScript() {
   return this->script;
 }
 
@@ -846,7 +856,7 @@ int GetNormalThirdJob(int job) {
 
 // OFFSET: 0x006AD500
 // FUNCTION: fn_06184
-__declspec(noinline) EquipmentPropertyDefinition* EquipmentProperties::CEquipmentPropertiesMgr::FindRandomOptionDefinition(const int& key) {
+EquipmentPropertyDefinition* EquipmentProperties::CEquipmentPropertiesMgr::FindRandomOptionDefinition(const int& key) {
   auto found = this->randomOptionDefinitions.find(key);
   if (this->randomOptionDefinitions.end() == found) {
     return nullptr;
@@ -912,8 +922,6 @@ int GetEquipLocationIndex(const int& mask) {
     index = EQUIP_LOCATION_COSTUME_HEAD_MID;
     break;
   case (EQP_COSTUME_HEAD_TOP | EQP_COSTUME_HEAD_MID):
-    index = EQUIP_LOCATION_COSTUME_HEAD_TOP;
-    break;
   case (EQP_COSTUME_HEAD_TOP | EQP_COSTUME_HEAD_LOW):
     index = EQUIP_LOCATION_COSTUME_HEAD_TOP;
     break;
@@ -953,7 +961,7 @@ int GetEquipLocationIndex(const int& mask) {
 
 // OFFSET: 0x006AD880
 // FUNCTION: fn_06187
-__declspec(noinline) std::list<unsigned int>* EquipmentProperties::CEquipmentPropertiesMgr::FindSkillGroup(const unsigned int& key) {
+std::list<unsigned int>* EquipmentProperties::CEquipmentPropertiesMgr::FindSkillGroup(const unsigned int& key) {
   auto found = this->skillGroups.find(key);
   if (this->skillGroups.end() == found) {
     return nullptr;
@@ -969,7 +977,7 @@ std::unordered_map<int, EquipmentValueC>& EquipmentProperties::CEquipmentPropert
 
 // OFFSET: 0x006B0120
 // FUNCTION: fn_06190
-__declspec(noinline) bool EquipmentProperties::CEquipmentPropertiesMgr::HasFunctionPair(const std::uint64_t& key) {
+bool EquipmentProperties::CEquipmentPropertiesMgr::HasFunctionPair(const std::uint64_t& key) {
   return this->functionPairs.contains(key);
 }
 
@@ -1027,23 +1035,13 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadADSkill() {
 }
 
 // INLINED
-static int ReadSigned(const CLuaInstance& script, int& value, int index) {
-  const int type = lua_type(script.GetState(), index);
-  if (type == LUA_TNUMBER) {
-    value = static_cast<int>(lua_tonumber(script.GetState(), index));
-    return 0;
-  }
-  return (type != LUA_TNIL) + 1;
-}
-
-// INLINED
 static int ReadUnsigned(const CLuaInstance& script, unsigned int& value, int index) {
   const int type = lua_type(script.GetState(), index);
-  if (type == LUA_TNUMBER) {
+  const int result = type == LUA_TNUMBER ? 0 : type != LUA_TNIL ? 2 : 1;
+  if (result == 0) {
     value = static_cast<unsigned int>(lua_tonumber(script.GetState(), index));
-    return 0;
   }
-  return (type != LUA_TNIL) + 1;
+  return result;
 }
 
 // OFFSET: 0x006B05A0
@@ -1090,13 +1088,10 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadCombiitem() {
 
 // INLINED
 static int ReadString(const CLuaInstance& script, std::string& value, int index) {
-  int result;
   const int type = lua_type(script.GetState(), index);
-  if (type == LUA_TSTRING) {
-    result = 0;
+  const int result = type == LUA_TSTRING ? 0 : type != LUA_TNIL ? 2 : 1;
+  if (result == 0) {
     value = lua_tolstring(script.GetState(), index, nullptr);
-  } else {
-    result = (type != LUA_TNIL) + 1;
   }
   return result;
 }
@@ -1121,7 +1116,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadEnumVar() {
       if (!this->loadValid) {
         continue;
       }
-      std::vector<unsigned int> values;
+      std::vector<int> values;
       if (lua_type(state, -1) == LUA_TTABLE) {
         lua_pushnil(state);
         while (lua_next(state, -2) != 0) {
@@ -1651,1160 +1646,6 @@ void EquipmentProperties::CEquipmentPropertiesMgr::SetWindow(UIWindow* window) {
   this->notifyWindow = window;
 }
 
-// OFFSET: 0x006A6490
-// FUNCTION: fn_06059
-int __stdcall subspconsumption(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("subspconsumption", state, 2, 1, 2, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6550
-// FUNCTION: fn_06060
-int __stdcall SubSPdrain(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubSPdrain", state, 2, 1, 2, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6610
-// FUNCTION: fn_06061
-int __stdcall SubSkillDelay(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubSkillDelay", state, 2, 2, 1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A66D0
-// FUNCTION: fn_06062
-int __stdcall SubSkillMDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubSkillMDamage", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6790
-// FUNCTION: fn_06063
-int __stdcall SubSkillSP(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubSkillSP", state, 2, 2, 1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6850
-// FUNCTION: fn_06064
-int __stdcall SubSpecificSpellCastTime(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubSpecificSpellCastTime", state, 2, 2, 1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6910
-// FUNCTION: fn_06065
-int __stdcall SubSpellCastTime(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubSpellCastTime", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A69D0
-// FUNCTION: fn_06066
-int __stdcall SubSpellDelay(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubSpellDelay", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6A90
-// FUNCTION: fn_06067
-int __stdcall AddEXPPercent_KillRace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddEXPPercent_KillRace", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6B50
-// FUNCTION: fn_06068
-int __stdcall AddExtParam(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddExtParam", state, 3, 3, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6C10
-// FUNCTION: fn_06069
-int __stdcall AddGuideAttack(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddGuideAttack", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6CD0
-// FUNCTION: fn_06070
-int __stdcall AddHPdrain(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddHPdrain", state, 2, 1, 2, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6D90
-// FUNCTION: fn_06071
-int __stdcall AddHealModifyPercent(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddHealModifyPercent", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6E50
-// FUNCTION: fn_06072
-int __stdcall AddHealValue(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddHealValue", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6F10
-// FUNCTION: fn_06073
-int __stdcall AddIgnore_MRES_RacePercent(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddIgnore_MRES_RacePercent", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A6FD0
-// FUNCTION: fn_06074
-int __stdcall AddIgnore_RES_RacePercent(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddIgnore_RES_RacePercent", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7090
-// FUNCTION: fn_06075
-int __stdcall AddMDamage_Property(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddMDamage_Property", state, 3, 3, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7150
-// FUNCTION: fn_06076
-int __stdcall AddMDamage_Size(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddMDamage_Size", state, 3, 3, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7210
-// FUNCTION: fn_06077
-int __stdcall AddAttrTolerace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddAttrTolerace", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A72D0
-// FUNCTION: fn_06078
-int __stdcall AddMdamage_Class(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddMdamage_Class", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7390
-// FUNCTION: fn_06079
-int __stdcall AddMdamage_Race(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddMdamage_Race", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7450
-// FUNCTION: fn_06080
-int __stdcall AddMeleeAttackDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddMeleeAttackDamage", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7510
-// FUNCTION: fn_06081
-int __stdcall AddMeleeAttackReflect(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddMeleeAttackReflect", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A75D0
-// FUNCTION: fn_06082
-int __stdcall AddNeverknockback(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddNeverknockback", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7690
-// FUNCTION: fn_06083
-int __stdcall AddRaceTolerace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddRaceTolerace", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7750
-// FUNCTION: fn_06084
-int __stdcall AddRangeAttackDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddRangeAttackDamage", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7810
-// FUNCTION: fn_06085
-int __stdcall AddReceiveItem_Equip(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddReceiveItem_Equip", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A78D0
-// FUNCTION: fn_06086
-int __stdcall AddReflectMagic(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddReflectMagic", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7990
-// FUNCTION: fn_06087
-int __stdcall AddReflectTolerace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddReflectTolerace", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7A50
-// FUNCTION: fn_06088
-int __stdcall addattrtolerace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("addattrtolerace", state, 3, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7B10
-// FUNCTION: fn_06089
-int __stdcall AddSFCTEquipAmount(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddSFCTEquipAmount", state, 3, 2, 3, 1);
-  return 0;
-}
-
-// OFFSET: 0x006A7BD0
-// FUNCTION: fn_06090
-int __stdcall AddSFCTEquipPermill(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddSFCTEquipPermill", state, 3, 3, 3, 1);
-  return 0;
-}
-
-// OFFSET: 0x006A7C90
-// FUNCTION: fn_06091
-int __stdcall AddSPconsumption(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddSPconsumption", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7D50
-// FUNCTION: fn_06092
-int __stdcall addspconsumption(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("addspconsumption", state, 2, 1, 2, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7E10
-// FUNCTION: fn_06093
-int __stdcall AddSPdrain(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddSPdrain", state, 2, 1, 2, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7ED0
-// FUNCTION: fn_06094
-int __stdcall AddSkillDelay(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddSkillDelay", state, 2, 2, 1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A7F90
-// FUNCTION: fn_06095
-int __stdcall AddSkillMDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddSkillMDamage", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8050
-// FUNCTION: fn_06096
-int __stdcall AddSkillSP(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddSkillSP", state, 2, 2, 1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8110
-// FUNCTION: fn_06097
-int __stdcall AddSpecificSpellCastTime(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddSpecificSpellCastTime", state, 2, 2, 1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A81D0
-// FUNCTION: fn_06098
-int __stdcall AddSpellCastTime(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddSpellCastTime", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8290
-// FUNCTION: fn_06099
-int __stdcall AddBowAttackDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddBowAttackDamage", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8350
-// FUNCTION: fn_06100
-int __stdcall AddSpellDelay(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddSpellDelay", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A84D0
-// FUNCTION: fn_06102
-int __stdcall Clairvoyance(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("Clairvoyance", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8590
-// FUNCTION: fn_06103
-int __stdcall ClassAddDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("ClassAddDamage", state, 3, 3, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8650
-// FUNCTION: fn_06104
-int __stdcall ClassSubDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("ClassSubDamage", state, 3, 3, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A87D0
-// FUNCTION: fn_06106
-int __stdcall DisableSkill(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("DisableSkill", state, 2, 2, 1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8890
-// FUNCTION: fn_06107
-int __stdcall EnableSkill(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("EnableSkill", state, 2, 2, 1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8950
-// FUNCTION: fn_06108
-int __stdcall IndestructibleArmor(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("IndestructibleArmor", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8A10
-// FUNCTION: fn_06109
-int __stdcall IndestructibleWeapon(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("IndestructibleWeapon", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8AD0
-// FUNCTION: fn_06110
-int __stdcall AddCRIPercent_Race(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddCRIPercent_Race", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8B90
-// FUNCTION: fn_06111
-int __stdcall Magicimmune(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("Magicimmune", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8C50
-// FUNCTION: fn_06112
-int __stdcall NoDispell(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("NoDispell", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8D10
-// FUNCTION: fn_06113
-int __stdcall NoJamstone(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("NoJamstone", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8DD0
-// FUNCTION: fn_06114
-int __stdcall NoMadogearfuel(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("NoMadogearfuel", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8E90
-// FUNCTION: fn_06115
-int __stdcall PerfectDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("PerfectDamage", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8F50
-// FUNCTION: fn_06116
-int __stdcall RaceAddDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("RaceAddDamage", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A9010
-// FUNCTION: fn_06117
-int __stdcall RaceAddDamageSelf(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("RaceAddDamageSelf", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A90D0
-// FUNCTION: fn_06118
-int __stdcall RaceSubDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("RaceSubDamage", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A9190
-// FUNCTION: fn_06119
-int __stdcall RaceSubDamageSelf(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("RaceSubDamageSelf", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A9250
-// FUNCTION: fn_06120
-int __stdcall Reincarnation(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("Reincarnation", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A9310
-// FUNCTION: fn_06121
-int __stdcall AddDamage_CRI(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddDamage_CRI", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A93D0
-// FUNCTION: fn_06122
-int __stdcall SetIgnoreDEFClass(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SetIgnoreDEFClass", state, 1, -1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A9490
-// FUNCTION: fn_06123
-int __stdcall SetIgnoreDEFRace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SetIgnoreDEFRace", state, 1, -1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A9550
-// FUNCTION: fn_06124
-int __stdcall SetIgnoreDefClass_Percent(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SetIgnoreDefClass_Percent", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A9610
-// FUNCTION: fn_06125
-int __stdcall SetIgnoreDefRace_Percent(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SetIgnoreDefRace_Percent", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A96D0
-// FUNCTION: fn_06126
-int __stdcall SetIgnoreMdefClass(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SetIgnoreMdefClass", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A9790
-// FUNCTION: fn_06127
-int __stdcall SetIgnoreMdefRace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SetIgnoreMdefRace", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A9850
-// FUNCTION: fn_06128
-int __stdcall SetInvestigate(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SetInvestigate", state, 0, -1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8410
-// FUNCTION: fn_06101
-int __stdcall BodyAttribute(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("BodyAttribute", state, 1, -1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A8710
-// FUNCTION: fn_06105
-int __stdcall Condition(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("Condition", state, 3, -1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006A9910
-// FUNCTION: fn_06129
-int __stdcall SplashAttack(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int count;
-  int valuePosition;
-  int indexPosition;
-  int keyPosition;
-  keyPosition = -1;
-  indexPosition = -1;
-  valuePosition = 1;
-  count = 1;
-  g_equipmentPropertiesMgr->ApplyProperty("SplashAttack", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006A99D0
-// FUNCTION: fn_06130
-int __stdcall SubAttrTolerace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 2;
-  int count = 2;
-  g_equipmentPropertiesMgr->ApplyProperty("SubAttrTolerace", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006A9A90
-// FUNCTION: fn_06131
-int __stdcall subattrtolerace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 2;
-  int count = 3;
-  g_equipmentPropertiesMgr->ApplyProperty("subattrtolerace", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006A9B50
-// FUNCTION: fn_06132
-int __stdcall AddDamage_HIT(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 2;
-  int count = 2;
-  g_equipmentPropertiesMgr->ApplyProperty("AddDamage_HIT", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006A9C10
-// FUNCTION: fn_06133
-int __stdcall SubBowAttackDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 2;
-  int count = 2;
-  g_equipmentPropertiesMgr->ApplyProperty("SubBowAttackDamage", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006A9CD0
-// FUNCTION: fn_06134
-int __stdcall SubCRIPercent_Race(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 2;
-  int count = 2;
-  g_equipmentPropertiesMgr->ApplyProperty("SubCRIPercent_Race", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006A9D90
-// FUNCTION: fn_06135
-int __stdcall SubDamage_CRI(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 2;
-  int count = 2;
-  g_equipmentPropertiesMgr->ApplyProperty("SubDamage_CRI", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006A9E50
-// FUNCTION: fn_06136
-int __stdcall SubDamage_HIT(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 2;
-  int count = 2;
-  g_equipmentPropertiesMgr->ApplyProperty("SubDamage_HIT", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006A9F10
-// FUNCTION: fn_06137
-int __stdcall SubDamage_Property(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 3;
-  int count = 3;
-  g_equipmentPropertiesMgr->ApplyProperty("SubDamage_Property", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006A9FD0
-// FUNCTION: fn_06138
-int __stdcall SubDamage_SKID(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = 2;
-  int valuePosition = 3;
-  int count = 3;
-  g_equipmentPropertiesMgr->ApplyProperty("SubDamage_SKID", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA090
-// FUNCTION: fn_06139
-int __stdcall SubDamage_Size(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 3;
-  int count = 3;
-  g_equipmentPropertiesMgr->ApplyProperty("SubDamage_Size", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA150
-// FUNCTION: fn_06140
-int __stdcall SubEXPPercent_KillRace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 2;
-  int count = 2;
-  g_equipmentPropertiesMgr->ApplyProperty("SubEXPPercent_KillRace", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA210
-// FUNCTION: fn_06141
-int __stdcall SubExtParam(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 3;
-  int count = 3;
-  g_equipmentPropertiesMgr->ApplyProperty("SubExtParam", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA2D0
-// FUNCTION: fn_06142
-int __stdcall SubGuideAttack(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 1;
-  int count = 1;
-  g_equipmentPropertiesMgr->ApplyProperty("SubGuideAttack", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA390
-// FUNCTION: fn_06143
-int __stdcall AddDamage_Property(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 3;
-  int count = 3;
-  g_equipmentPropertiesMgr->ApplyProperty("AddDamage_Property", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA450
-// FUNCTION: fn_06144
-int __stdcall SubHPdrain(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = 2;
-  int valuePosition = 1;
-  int count = 2;
-  g_equipmentPropertiesMgr->ApplyProperty("SubHPdrain", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA510
-// FUNCTION: fn_06145
-int __stdcall SubHealModifyPercent(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 1;
-  int count = 1;
-  g_equipmentPropertiesMgr->ApplyProperty("SubHealModifyPercent", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA5D0
-// FUNCTION: fn_06146
-int __stdcall SubHealValue(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 1;
-  int count = 1;
-  g_equipmentPropertiesMgr->ApplyProperty("SubHealValue", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA690
-// FUNCTION: fn_06147
-int __stdcall SubIgnore_MRES_RacePercent(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 2;
-  int count = 2;
-  g_equipmentPropertiesMgr->ApplyProperty("SubIgnore_MRES_RacePercent", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA750
-// FUNCTION: fn_06148
-int __stdcall SubIgnore_RES_RacePercent(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  int keyPosition = -1;
-  int indexPosition = -1;
-  int valuePosition = 2;
-  int count = 2;
-  g_equipmentPropertiesMgr->ApplyProperty("SubIgnore_RES_RacePercent", state, count, valuePosition, indexPosition, keyPosition);
-  return 0;
-}
-
-// OFFSET: 0x006AA810
-// FUNCTION: fn_06149
-int __stdcall SubMDamage_Property(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubMDamage_Property", state, 3, 3, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AA8D0
-// FUNCTION: fn_06150
-int __stdcall SubMDamage_Size(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubMDamage_Size", state, 3, 3, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AA990
-// FUNCTION: fn_06151
-int __stdcall SubMdamage_Class(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubMdamage_Class", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AAA50
-// FUNCTION: fn_06152
-int __stdcall SubMdamage_Race(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubMdamage_Race", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AAB10
-// FUNCTION: fn_06153
-int __stdcall SubMeleeAttackDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubMeleeAttackDamage", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AABD0
-// FUNCTION: fn_06154
-int __stdcall AddDamage_SKID(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddDamage_SKID", state, 3, 3, 2, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AAC90
-// FUNCTION: fn_06155
-int __stdcall SubMeleeAttackReflect(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubMeleeAttackReflect", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AAD50
-// FUNCTION: fn_06156
-int __stdcall SubNeverknockback(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubNeverknockback", state, 0, -1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AAE10
-// FUNCTION: fn_06157
-int __stdcall SubRaceTolerace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubRaceTolerace", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AAED0
-// FUNCTION: fn_06158
-int __stdcall SubRangeAttackDamage(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubRangeAttackDamage", state, 2, 2, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AAF90
-// FUNCTION: fn_06159
-int __stdcall SubReceiveItem_Equip(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubReceiveItem_Equip", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AB050
-// FUNCTION: fn_06160
-int __stdcall SubReflectMagic(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubReflectMagic", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AB110
-// FUNCTION: fn_06161
-int __stdcall SubReflectTolerace(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubReflectTolerace", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AB1D0
-// FUNCTION: fn_06162
-int __stdcall SubSFCTEquipAmount(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubSFCTEquipAmount", state, 3, 2, 3, 1);
-  return 0;
-}
-
-// OFFSET: 0x006AB290
-// FUNCTION: fn_06163
-int __stdcall SubSFCTEquipPermill(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubSFCTEquipPermill", state, 3, 2, 3, 1);
-  return 0;
-}
-
-// OFFSET: 0x006AB350
-// FUNCTION: fn_06164
-int __stdcall SubSPconsumption(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("SubSPconsumption", state, 1, 1, -1, -1);
-  return 0;
-}
-
-// OFFSET: 0x006AB410
-// FUNCTION: fn_06165
-int __stdcall AddDamage_Size(lua_State* state) {
-  if (g_equipmentPropertiesMgr == nullptr) {
-    g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-  }
-  g_equipmentPropertiesMgr->ApplyProperty("AddDamage_Size", state, 3, 3, -1, -1);
-  return 0;
-}
-
 // OFFSET: 0x006AB520
 // FUNCTION: fn_06168
 void EquipmentProperties::CEquipmentPropertiesMgr::ApplyProperty(const char* name, lua_State* state, const int& count, const int& valuePosition,
@@ -2866,10 +1707,10 @@ void EquipmentProperties::CEquipmentPropertiesMgr::EquipItem(const int& itemId, 
       continue;
     }
 
-    auto combination = this->properties3.find(combinationId);
-    if (this->properties3.end() == combination) {
-      this->properties3.emplace(combinationId, new CEquipmentCombiitem(combinationId));
-      this->properties3[combinationId]->Load(notify);
+    auto combination = this->combinations.find(combinationId);
+    if (this->combinations.end() == combination) {
+      this->combinations.emplace(combinationId, new CEquipmentCombiitem(combinationId));
+      this->combinations[combinationId]->Load(notify);
     }
   }
 }
@@ -2895,15 +1736,15 @@ void EquipmentProperties::CEquipmentPropertiesMgr::UnequipItem(const int& itemId
         continue;
       }
 
-      auto combination = this->properties3.find(combinationId);
-      if (this->properties3.end() != combination) {
+      auto combination = this->combinations.find(combinationId);
+      if (this->combinations.end() != combination) {
         if (notify == true) {
           combination->second->Clear();
         } else {
           combination->second->CEquipment::Clear();
         }
         delete combination->second;
-        this->properties3.erase(combination);
+        this->combinations.erase(combination);
       }
       break;
     }
@@ -2933,7 +1774,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::GetDescriptions(const int& gr
 
 // OFFSET: 0x006AD4A0
 // FUNCTION: fn_06183
-__declspec(noinline) EquipmentPropertyDefinition* EquipmentProperties::CEquipmentPropertiesMgr::FindDefinition(const std::uint64_t& key) {
+EquipmentPropertyDefinition* EquipmentProperties::CEquipmentPropertiesMgr::FindDefinition(const std::uint64_t& key) {
   auto found = this->m_definitionsByName.find(key);
   if (this->m_definitionsByName.end() == found) {
     return nullptr;
@@ -2949,10 +1790,7 @@ int EquipmentProperties::CEquipmentPropertiesMgr::GetRefiningBonus(const int& fi
     return 0;
   }
   auto middle = outer->second.find(second);
-  if (outer->second.end() == middle) {
-    return 0;
-  }
-  if (third == 0 || third > middle->second.size()) {
+  if (outer->second.end() == middle || third == 0 || third > middle->second.size()) {
     return 0;
   }
   auto inner = middle->second.find(third);
@@ -2975,13 +1813,13 @@ void EquipmentProperties::CEquipmentPropertiesMgr::AddExpansion(const int& kind,
     break;
   }
 
-  auto found = this->properties2.find(key);
-  if (this->properties2.end() != found) {
+  auto found = this->expansions.find(key);
+  if (this->expansions.end() != found) {
     delete found->second;
-    this->properties2.erase(found);
+    this->expansions.erase(found);
   }
 
-  CEquipment* equipment = this->properties2.insert({key, new CEquipmentExpansion(itemId, kind)}).first->second;
+  CEquipment* equipment = this->expansions.insert({key, new CEquipmentExpansion(itemId, kind)}).first->second;
   bool load = notify;
   switch (kind) {
   case EQUIP_EXPANSION_RUNE:
@@ -2991,9 +1829,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::AddExpansion(const int& kind,
   equipment->Load(load);
   this->EquipItem(equipment->GetId(), load);
 
-  if (this->notifyWindow != nullptr) {
-    this->notifyWindow->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
-  }
+  this->NotifyWindow();
 }
 
 // OFFSET: 0x006B6E10
@@ -3009,8 +1845,8 @@ void EquipmentProperties::CEquipmentPropertiesMgr::RemoveExpansion(const int& ki
     break;
   }
 
-  auto found = this->properties2.find(key);
-  auto& expansions = this->properties2;
+  auto found = this->expansions.find(key);
+  auto& expansions = this->expansions;
   if (expansions.end() != found) {
     this->UnequipItem(found->second->GetId(), true);
     found->second->Clear();
@@ -3018,9 +1854,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::RemoveExpansion(const int& ki
     expansions.erase(found);
   }
 
-  if (this->notifyWindow != nullptr) {
-    this->notifyWindow->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
-  }
+  this->NotifyWindow();
 }
 
 // OFFSET: 0x006B7020
@@ -3034,25 +1868,23 @@ void EquipmentProperties::CEquipmentPropertiesMgr::RefreshExpansion(const int& k
     break;
   }
 
-  auto found = this->properties2.find(key);
-  if (this->properties2.end() == found) {
+  auto found = this->expansions.find(key);
+  if (this->expansions.end() == found) {
     return;
   }
 
   this->m_dirty |= found->second->IsPretend();
   auto combinations = this->m_itemCombinations.find(found->second->GetId());
   if (this->m_itemCombinations.end() != combinations) {
-    auto& properties = this->properties3;
+    auto& properties = this->combinations;
     for (const unsigned int& combinationId : combinations->second) {
-      if (properties.end() != this->properties3.find(combinationId)) {
-        this->properties3[combinationId]->IsPretend();
+      if (properties.end() != this->combinations.find(combinationId)) {
+        this->combinations[combinationId]->IsPretend();
       }
     }
   }
 
-  if (this->notifyWindow != nullptr) {
-    this->notifyWindow->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
-  }
+  this->NotifyWindow();
 }
 
 // OFFSET: 0x006B7390
@@ -3060,7 +1892,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::RefreshExpansion(const int& k
 void EquipmentProperties::CEquipmentPropertiesMgr::RefreshShop() {
   const int shopId = g_session.FindShopId("");
   if (this->shopId != shopId) {
-    for (auto& entry : this->properties1) {
+    for (auto& entry : this->wearables) {
       const bool previous = entry.second->IsActive();
       this->m_dirty |= entry.second->UpdateActive();
       if (previous != entry.second->IsActive()) {
@@ -3079,28 +1911,32 @@ void EquipmentProperties::CEquipmentPropertiesMgr::RefreshShop() {
     }
   }
   this->shopId = shopId;
-  if (this->notifyWindow != nullptr) {
-    this->notifyWindow->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
-  }
+  this->NotifyWindow();
 }
 
 // OFFSET: 0x006B7530
 // FUNCTION: fn_06207
 void EquipmentProperties::CEquipmentPropertiesMgr::Rebuild() {
   this->store->Clear();
-  for (auto& entry : this->properties1) {
+  for (auto& entry : this->wearables) {
     if (entry.second->IsActive() == true) {
       *this->store += entry.second->GetProperties();
     }
   }
-  for (auto& entry : this->properties2) {
+  for (auto& entry : this->expansions) {
     *this->store += entry.second->GetProperties();
   }
-  for (auto& entry : this->properties3) {
+  for (auto& entry : this->combinations) {
     *this->store += entry.second->GetProperties();
   }
   this->store->RemoveDuplicateNames();
   this->m_dirty = false;
+}
+
+// OFFSET: 0x006B75E0
+// FUNCTION: fn_48876
+void EquipmentProperties::CEquipmentPropertiesMgr::SetDisplayValue(const int& key, const unsigned int& value) {
+  this->displayValues[key].value = value;
 }
 
 // OFFSET: 0x006B75C0
@@ -3113,16 +1949,22 @@ void EquipmentProperties::CEquipmentPropertiesMgr::SetCurrentEquipment(CEquipmen
 // OFFSET: 0x006B7770
 // FUNCTION: fn_06211
 void EquipmentProperties::CEquipmentPropertiesMgr::RefreshPretend() {
-  for (auto& entry : this->properties1) {
+  for (auto& entry : this->wearables) {
     this->m_dirty |= entry.second->IsPretend();
   }
-  for (auto& entry : this->properties2) {
+  for (auto& entry : this->expansions) {
     this->m_dirty |= entry.second->IsPretend();
   }
-  for (auto& entry : this->properties3) {
+  for (auto& entry : this->combinations) {
     this->m_dirty |= entry.second->IsPretend();
   }
 
+  this->NotifyWindow();
+}
+
+// OFFSET: 0x006B77F0
+// FUNCTION: fn_52216
+void EquipmentProperties::CEquipmentPropertiesMgr::NotifyWindow() {
   if (this->notifyWindow != nullptr) {
     this->notifyWindow->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
   }
@@ -3324,7 +2166,7 @@ int CheckJobGroup2(lua_State* state) {
 // OFFSET: 0x006BCE30
 // FUNCTION: fn_06276
 int GetCategoryJob(lua_State* state) {
-  std::vector<unsigned int> args;
+  std::vector<int> args;
   int count = 0;
   for (int index = -1; index < 0; ++index) {
     if (!lua_isnumber(state, index)) {
@@ -3567,7 +2409,7 @@ int GetCategoryJob(lua_State* state) {
 // OFFSET: 0x006BD3C0
 // FUNCTION: fn_06277
 int GetEquipArmorLv(lua_State* state) {
-  std::vector<unsigned int> args;
+  std::vector<int> args;
   int number = 0;
   for (int index = -1; index < 0; ++index) {
     if (!lua_isnumber(state, index)) {
@@ -3590,7 +2432,7 @@ int GetEquipArmorLv(lua_State* state) {
 // OFFSET: 0x006BDCE0
 // FUNCTION: fn_06280
 int GetEquipWeaponLv(lua_State* state) {
-  std::vector<unsigned int> args;
+  std::vector<int> args;
   int number = 0;
   for (int index = -1; index < 0; ++index) {
     if (!lua_isnumber(state, index)) {
@@ -3654,16 +2496,23 @@ int GetPureJob(lua_State* state) {
   return 1;
 }
 
-// OFFSET: 0x00E16510
-// FUNCTION: fn_23832
-__declspec(noinline) CSkillInfo* CSession::FindGroupedSkill(std::uint32_t id) {
-  return this->m_skillBundle.FindGrouped(id);
+
+// OFFSET: 0x00E16520
+// FUNCTION: fn_52095
+SkillTreePosition* CSession::FindSkillTreePosition(std::string jobName, int skillId) {
+  for (auto it = this->m_skillTreePositions.begin(); it != this->m_skillTreePositions.end(); ++it) {
+    if (it->first == jobName && it->second.skillId == skillId) {
+      return &it->second;
+    }
+  }
+
+  return nullptr;
 }
 
 // OFFSET: 0x006BEA40
 // FUNCTION: fn_06287
 int GetSkillLevel(lua_State* state) {
-  std::vector<unsigned int> args;
+  std::vector<int> args;
   int number = 0;
   for (int index = -1; index < 0; ++index) {
     if (!lua_isnumber(state, index)) {
@@ -3683,7 +2532,7 @@ int GetSkillLevel(lua_State* state) {
 // OFFSET: 0x006BEC30
 // FUNCTION: fn_06288
 int GetPlayerValue(lua_State* state) {
-  std::vector<unsigned int> args;
+  std::vector<int> args;
   int number = 0;
   for (int index = -1; index < 0; ++index) {
     if (!lua_isnumber(state, index)) {
@@ -3697,7 +2546,7 @@ int GetPlayerValue(lua_State* state) {
 
   std::map<int, int>& traitStats = g_session.m_traitStats;
   int value = 0;
-  switch (static_cast<int>(args[0])) {
+  switch (args[0]) {
   case SP_BASELEVEL:
     value = g_session.m_level;
     break;
@@ -3767,7 +2616,7 @@ int GetPlayerValue(lua_State* state) {
 // OFFSET: 0x006BEFA0
 // FUNCTION: fn_06289
 int GetWeaponClass(lua_State* state) {
-  std::vector<unsigned int> args;
+  std::vector<int> args;
   int number = 0;
   for (int index = -1; index < 0; ++index) {
     if (!lua_isnumber(state, index)) {
@@ -3780,7 +2629,8 @@ int GetWeaponClass(lua_State* state) {
   }
 
   EquipmentProperties::CEquipmentPropertiesMgr* mgr = EquipmentProperties::CEquipmentPropertiesMgr::GetInstance();
-  EquipmentProperties::CEquipmentWearable* wearable = mgr->FindProperty1(args[0]);
+  const int itemId = args[0];
+  EquipmentProperties::CEquipmentWearable* wearable = mgr->FindProperty1(itemId);
   int value;
   if (wearable != nullptr) {
     const int result = wearable->GetValue(1);
@@ -3897,17 +2747,11 @@ void CSession::AddPartyMember(MessengerMember& member) {
 
   CGameMode* mode = g_modeMgr.GetGameMode();
   if (mode && (mode->scene->isPKZone != 0 || mode->scene->isEventPVPMode != 0)) {
-    EffectActor* actor = static_cast<EffectActor*>(mode->scene->GetGameActorByAID(member.accountId));
+    CAbleToMakeEffect* actor = mode->scene->GetGameActorByAID(member.accountId);
     if (actor && !actor->HasId(EF_PARTY)) {
       actor->LaunchEffect(EF_PARTY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
     }
   }
-}
-
-// OFFSET: 0x00DD87C0
-// FUNCTION: fn_48665
-void CSession::ClearSellItems() {
-  this->m_sellItems.erase(this->m_sellItems.begin(), this->m_sellItems.end());
 }
 
 // OFFSET: 0x00DD87E0
@@ -3976,6 +2820,14 @@ MessengerMember CSession::PartyAt(int index) const {
   return MessengerMember(0);
 }
 
+// OFFSET: 0x00DE05F0
+// FUNCTION: fn_52044
+MessengerMember* CSession::FindPartyMember(std::uint32_t accountId) {
+  const auto member =
+    std::find_if(this->m_partyMembers.begin(), this->m_partyMembers.end(), [accountId](const MessengerMember& value) { return accountId == value.accountId; });
+  return member == this->m_partyMembers.end() ? nullptr : &*member;
+}
+
 // OFFSET: 0x00DE00D0
 // FUNCTION: fn_23452
 MessengerMember CSession::PartyByAccount(std::uint32_t accountId) const {
@@ -4006,40 +2858,6 @@ MessengerMember CSession::PartyByName(const char* name) const {
   }
 
   return MessengerMember(0);
-}
-
-// OFFSET: 0x00DD8000
-// FUNCTION: fn_23301
-void CSession::SetPartyDead(std::uint32_t accountId, int dead) {
-  for (MessengerMember& member : this->m_partyMembers) {
-    if (member.accountId == accountId) {
-      member.dead = dead;
-      return;
-    }
-  }
-}
-
-// OFFSET: 0x00DD8030
-// FUNCTION: fn_23302
-void CSession::SetPartyJobLevel(std::uint32_t accountId, std::uint16_t job, std::uint16_t level) {
-  for (MessengerMember& member : this->m_partyMembers) {
-    if (member.accountId == accountId) {
-      member.job = job;
-      member.level = level;
-      return;
-    }
-  }
-}
-
-// OFFSET: 0x00DD8070
-// FUNCTION: fn_23303
-void CSession::SetPartyLeader(std::uint32_t accountId, int leader) {
-  for (MessengerMember& member : this->m_partyMembers) {
-    if (member.accountId == accountId) {
-      member.leader = leader;
-      return;
-    }
-  }
 }
 
 // OFFSET: 0x00CD3780
@@ -4106,9 +2924,9 @@ bool CGameMode::GetClosestValidCell(int* x, int* y) {
 
 // OFFSET: 0x00CD6E40
 // FUNCTION: fn_21290
-__declspec(noinline) void CGameMode::NotifyItemBounds() {
-  if (this->itemWindow) {
-    this->itemWindow->Invalidate();
+void CGameMode::NotifyItemBounds() {
+  if (this->playerGaugeWindow) {
+    this->playerGaugeWindow->Invalidate();
   }
   if (g_windowMgr.messengerGroupWnd) {
     g_windowMgr.messengerGroupWnd->SendMsg(nullptr, UM_COMMAND, ID_UPDATE_MEMBER_HP, g_session.m_aid, 0, 0);
@@ -4219,26 +3037,23 @@ int CLuaInstance::GetFieldIntMap(std::map<int, int>& values, const char* name) {
   lua_pushstring(this->m_state, name);
   lua_gettable(this->m_state, -2);
   const int type = lua_type(this->m_state, -1);
-  int result;
-  if (type == LUA_TTABLE) {
+  int result = type == LUA_TTABLE ? 0 : type == LUA_TNIL ? 1 : 2;
+  if (result == 0) {
     lua_pushnil(this->m_state);
-    result = 0;
     while (lua_next(this->m_state, -2) != 0) {
       int key;
-      result = ReadSigned(*this, key, -2);
+      result = this->GetInt(key, -2);
       if (result != 0) {
         break;
       }
       int value;
-      result = ReadSigned(*this, value, -1);
+      result = this->GetInt(value, -1);
       if (result != 0) {
         break;
       }
       values[key] = value;
       lua_settop(this->m_state, -2);
     }
-  } else {
-    result = (type != LUA_TNIL) + 1;
   }
   lua_settop(this->m_state, -2);
   return result;
@@ -4265,7 +3080,7 @@ int CLuaInstance::GetFieldUIntMap(std::map<unsigned int, unsigned int>& values, 
       if (result != 0) {
         break;
       }
-      values[static_cast<unsigned int>(key)] = value;
+      values[key] = value;
       lua_settop(this->m_state, -2);
     }
   } else {
@@ -4296,7 +3111,7 @@ int CLuaInstance::GetFieldStringMap(std::map<unsigned int, std::string>& values,
       if (result != 0) {
         break;
       }
-      values[static_cast<unsigned int>(key)] = value;
+      values[key] = value;
     }
   } else {
     result = (type != LUA_TNIL) + 1;
@@ -4314,6 +3129,68 @@ int CLuaInstance::GetInt(int& value, int index) {
     return 0;
   }
   return (type != LUA_TNIL) + 1;
+}
+
+// OFFSET: 0x0069D3D0
+// FUNCTION: fn_52067
+int CLuaInstance::GetUInt(unsigned int& value, int index) {
+  const int type = lua_type(this->m_state, index);
+  if (type == LUA_TNUMBER) {
+    value = static_cast<unsigned int>(lua_tonumber(this->m_state, index));
+    return 0;
+  }
+  return (type != LUA_TNIL) + 1;
+}
+
+// OFFSET: 0x00CD6EA0
+// FUNCTION: fn_51441
+bool CGameMode::IsCellClear(int x, int y) {
+  const TerrainHeightCell* cell = this->scene->terrain->CellAt(x, y);
+  return cell == nullptr || cell->type == TERRAIN_CELL_CLIFF || cell->type != TERRAIN_CELL_BLOCKED;
+}
+
+// OFFSET: 0x00CD6F00
+// FUNCTION: fn_51443
+bool CGameMode::IsLineClear(int x1, int y1, int x2, int y2, bool walkableOnly) {
+  const int distanceX = std::abs(x2 - x1);
+  const int distanceY = std::abs(y2 - y1);
+  if (distanceX < 2 && distanceY < 2) {
+    return true;
+  }
+
+  if (distanceX > distanceY) {
+    if (x1 > x2) {
+      std::swap(x1, x2);
+      std::swap(y1, y2);
+    }
+
+    const int length = x2 - x1;
+    const float slope = static_cast<float>(y2 - y1) / static_cast<float>(length);
+    for (int i = 1; i < length; ++i) {
+      const int x = x1 + i;
+      const int y = static_cast<int>(static_cast<float>(i) * slope + static_cast<float>(y1));
+      if (!this->IsCellClear(x, y) || (walkableOnly && this->IsUnwalkableCell(x, y))) {
+        return false;
+      }
+    }
+  } else {
+    if (y1 > y2) {
+      std::swap(x1, x2);
+      std::swap(y1, y2);
+    }
+
+    const int length = y2 - y1;
+    const float slope = static_cast<float>(x2 - x1) / static_cast<float>(length);
+    for (int i = 1; i < length; ++i) {
+      const int x = static_cast<int>(static_cast<float>(i) * slope + static_cast<float>(x1));
+      const int y = y1 + i;
+      if (!this->IsCellClear(x, y) || (walkableOnly && this->IsUnwalkableCell(x, y))) {
+        return false;
+      }
+    }
+  }
+
+  return true;
 }
 
 // OFFSET: 0x00CD7180
@@ -4393,16 +3270,27 @@ bool CGameMode::IsWithinRange(const int& x1, const int& y1, const int& x2, const
   return std::abs(x1 - x2) <= range && std::abs(y1 - y2) <= range;
 }
 
+// OFFSET: 0x00CD73F0
+// FUNCTION: fn_51445
+bool CGameMode::IsWalkableCell(int x, int y) {
+  const TerrainHeightCell* cell = this->scene->terrain->CellAt(x, y);
+  return !(cell == nullptr || cell->type == TERRAIN_CELL_BLOCKED || cell->type == TERRAIN_CELL_CLIFF);
+}
+
+// OFFSET: 0x00CD7450
+// FUNCTION: fn_51448
+bool CGameMode::IsUnwalkableCell(int x, int y) {
+  const TerrainHeightCell* cell = this->scene->terrain->CellAt(x, y);
+  return cell == nullptr || cell->type == TERRAIN_CELL_BLOCKED || cell->type == TERRAIN_CELL_CLIFF;
+}
+
 // OFFSET: 0x00CD74B0
 // FUNCTION: fn_21293
 bool CGameMode::IsRegisterCell(int x, int y) {
   for (auto it = this->actorPosList.begin(); it != this->actorPosList.end(); ++it) {
     if (it->second.first == x && it->second.second == y) {
       CGameActor* actor = this->scene->GetGameActorByAID(it->first);
-      if (actor == nullptr) {
-        return true;
-      }
-      if (!IsHiding(actor->GetStateFlags())) {
+      if (actor == nullptr || !IsHiding(actor->GetStateFlags())) {
         return true;
       }
     }
@@ -4419,6 +3307,12 @@ bool CGameMode::HasPendingItemPickup(int value) {
     }
   }
   return false;
+}
+
+// OFFSET: 0x00CD7590
+// FUNCTION: fn_51450
+bool CGameMode::IsReplayMessage(int message, int value) {
+  return message == MM_USE_SKILL && value == TARGET_SELECTION_SKILL_CAPTURE;
 }
 
 // OFFSET: 0x00CD75B0
@@ -4440,38 +3334,6 @@ bool CGameMode::IsValidCell(int x, int y) {
   return this->CanFindPath(column, row, subColumn, subRow, x, y) && !this->IsRegisterCell(x, y);
 }
 
-// OFFSET: 0x00DD85A0
-// FUNCTION: fn_23308
-void ClearMemberFlags(std::uint32_t* flags) {
-  *flags &= ~0x40u;
-}
-
-// OFFSET: 0x00DD85B0
-// FUNCTION: fn_23309
-void CSession::ResetEquipment() {
-  for (int index = 0; index < 10; ++index) {
-    this->equippedItems[index].Reset();
-  }
-  this->RequestBasicInfoRefresh();
-  EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->Clear();
-  g_windowMgr.InvalidateFrames();
-}
-
-// OFFSET: 0x00DD8750
-// FUNCTION: fn_23311
-void CSession::ResetSlots() {
-  this->exchangeMoney = 0;
-  this->m_exchangeItems[0].quantity = 0;
-  this->m_exchangeItems[1].quantity = 0;
-  this->m_exchangeItems[2].quantity = 0;
-  this->m_exchangeItems[3].quantity = 0;
-  this->m_exchangeItems[4].quantity = 0;
-  this->m_exchangeItems[5].quantity = 0;
-  this->m_exchangeItems[6].quantity = 0;
-  this->m_exchangeItems[7].quantity = 0;
-  this->m_exchangeItems[8].quantity = 0;
-  this->m_exchangeItems[9].quantity = 0;
-}
 
 // OFFSET: 0x00DDF8B0
 // FUNCTION: fn_23428
@@ -4518,10 +3380,7 @@ int CSession::GetNumMerchantMirrorItems() const {
 // OFFSET: 0x00DDF920
 // FUNCTION: fn_23435
 int CSession::GetInventoryCategorySize(int index) const {
-  if (index < 0) {
-    return 0;
-  }
-  if (index >= std::size(this->inventoryCategories)) {
+  if (index < 0 || index >= std::size(this->inventoryCategories)) {
     return 0;
   }
   return static_cast<int>(this->inventoryCategories[index].size());
@@ -4549,181 +3408,6 @@ int CSession::GetNumShopItems() const {
 // FUNCTION: fn_23440
 int CSession::GetNumCartItems() const {
   return static_cast<int>(this->m_cartItems.size());
-}
-
-// OFFSET: 0x00DD8380
-// FUNCTION: fn_23305
-void CSession::ClearAllInventoryCategories() {
-  for (int index = 0; index < 11; ++index) {
-    this->inventoryCategories[index].erase(this->inventoryCategories[index].begin(), this->inventoryCategories[index].end());
-  }
-}
-
-// OFFSET: 0x00DD8450
-// FUNCTION: fn_23306
-void CSession::KeepEquipment() {
-  for (auto entry = this->m_inventoryItems.begin(); entry != this->m_inventoryItems.end();) {
-    switch (entry->itemType) {
-    case TYPE_ARMOR:
-    case TYPE_WEAPON:
-    case TYPE_BOW:
-    case TYPE_BOTHHAND:
-    case TYPE_ARMORTM:
-    case TYPE_ARMORTB:
-    case TYPE_ARMORMB:
-    case TYPE_ARMORTMB:
-    case TYPE_GUN:
-      ++entry;
-      break;
-    default:
-      entry = this->m_inventoryItems.erase(entry);
-      break;
-    }
-  }
-
-  RefreshItemWindows(&g_windowMgr);
-}
-
-// OFFSET: 0x00DD8540
-// FUNCTION: fn_23307
-void CSession::ClearTradeItems() {
-  this->m_purchaseItems.erase(this->m_purchaseItems.begin(), this->m_purchaseItems.end());
-  this->m_storageItems.erase(this->m_storageItems.begin(), this->m_storageItems.end());
-  this->m_shopItems.erase(this->m_shopItems.begin(), this->m_shopItems.end());
-}
-
-// OFFSET: 0x00DD8660
-// FUNCTION: fn_23310
-void CSession::RemoveEquipment() {
-  for (auto entry = this->m_inventoryItems.begin(); entry != this->m_inventoryItems.end();) {
-    switch (entry->itemType) {
-    case TYPE_ARMOR:
-    case TYPE_WEAPON:
-    case TYPE_BOW:
-    case TYPE_BOTHHAND:
-    case TYPE_ARMORTM:
-    case TYPE_ARMORTB:
-    case TYPE_ARMORMB:
-    case TYPE_ARMORTMB:
-    case TYPE_GUN:
-      entry = this->m_inventoryItems.erase(entry);
-      break;
-    default:
-      ++entry;
-      break;
-    }
-  }
-
-  RefreshItemWindows(&g_windowMgr);
-}
-
-
-struct MessengerLinkNode {
-  /* 0000 */ MessengerLinkNode* m_next;
-  /* 0004 */ MessengerLinkNode* m_prev;
-};
-
-struct MessengerIntrusiveLink {
-  /* 0000 */ unsigned int padding_0000;
-  /* 0004 */ MessengerLinkNode* m_prev;
-  /* 0008 */ MessengerLinkNode* m_next;
-
-  void Unlink68B6A0();
-  void Unlink6A6100();
-  void Unlink6A6120();
-  void Unlink6A6140();
-  void Unlink6A6160();
-  void Unlink6A6180();
-  void Unlink6A61A0();
-  void Unlink6A61C0();
-  void Unlink6A61E0();
-  void Unlink6A6200();
-  void Unlink6A6220();
-  void Unlink6A6240();
-};
-
-// OFFSET: 0x0068B6A0
-// FUNCTION: fn_05611
-void MessengerIntrusiveLink::Unlink68B6A0() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A6100
-// FUNCTION: fn_06045
-void MessengerIntrusiveLink::Unlink6A6100() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A6120
-// FUNCTION: fn_06046
-void MessengerIntrusiveLink::Unlink6A6120() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A6140
-// FUNCTION: fn_06047
-void MessengerIntrusiveLink::Unlink6A6140() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A6160
-// FUNCTION: fn_06048
-void MessengerIntrusiveLink::Unlink6A6160() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A6180
-// FUNCTION: fn_06049
-void MessengerIntrusiveLink::Unlink6A6180() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A61A0
-// FUNCTION: fn_06050
-void MessengerIntrusiveLink::Unlink6A61A0() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A61C0
-// FUNCTION: fn_06051
-void MessengerIntrusiveLink::Unlink6A61C0() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A61E0
-// FUNCTION: fn_06052
-void MessengerIntrusiveLink::Unlink6A61E0() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A6200
-// FUNCTION: fn_06053
-void MessengerIntrusiveLink::Unlink6A6200() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A6220
-// FUNCTION: fn_06054
-void MessengerIntrusiveLink::Unlink6A6220() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
-}
-
-// OFFSET: 0x006A6240
-// FUNCTION: fn_06055
-void MessengerIntrusiveLink::Unlink6A6240() {
-  this->m_prev->m_next = this->m_next;
-  this->m_next->m_prev = this->m_prev;
 }
 
 struct ClientMessengerSelf {
@@ -4760,7 +3444,7 @@ ClientMessengerSelf* ClientMessengerSelf::Self69ACC0() {
 // OFFSET: 0x006BD660
 // FUNCTION: fn_06278
 int GetEquipGrade(lua_State* state) {
-  std::vector<unsigned int> args;
+  std::vector<int> args;
   int number = 0;
   for (int index = -1; index < 0; ++index) {
     if (!lua_isnumber(state, index)) {
@@ -4790,7 +3474,7 @@ int GetEquipGrade(lua_State* state) {
 // OFFSET: 0x006BDF80
 // FUNCTION: fn_06281
 int GetEquipItemId(lua_State* state) {
-  std::vector<unsigned int> args;
+  std::vector<int> args;
   int number = 0;
   for (int index = -1; index < 0; ++index) {
     if (!lua_isnumber(state, index)) {
@@ -4815,7 +3499,7 @@ int GetEquipItemId(lua_State* state) {
 // OFFSET: 0x006BE6F0
 // FUNCTION: fn_06286
 int GetEquipRefine(lua_State* state) {
-  std::vector<unsigned int> args;
+  std::vector<int> args;
   int number = 0;
   for (int index = -1; index < 0; ++index) {
     if (!lua_isnumber(state, index)) {
@@ -4863,7 +3547,7 @@ static_assert(offsetof(ShopItemListPacket, entries) == 5);
 // FUNCTION: fn_22148
 void CGameMode::ReceiveShopItemList(const unsigned char* data) {
   const ShopItemListPacket* packet = reinterpret_cast<const ShopItemListPacket*>(data);
-  const int count = (packet->length - 5) / sizeof(ShopItemPacketEntry);
+  const int count = (packet->length - offsetof(ShopItemListPacket, entries)) / sizeof(ShopItemPacketEntry);
   const int shopId = g_session.FindShopId("");
   if (shopId != -1) {
     g_session.SetShopFlag(shopId, packet->flag != 0);
@@ -4871,10 +3555,7 @@ void CGameMode::ReceiveShopItemList(const unsigned char* data) {
       const ShopItemPacketEntry& entry = packet->entries[i];
       g_session.SetShopItem(shopId, entry.index, entry.itemId, entry.first, entry.second);
     }
-    if (g_equipmentPropertiesMgr == nullptr) {
-      g_equipmentPropertiesMgr = new (std::nothrow) EquipmentProperties::CEquipmentPropertiesMgr;
-    }
-    g_equipmentPropertiesMgr->RefreshShop();
+    EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->RefreshShop();
   }
 }
 
@@ -4897,7 +3578,7 @@ int EquipmentProperties::CEquipmentPropertiesMgr::GetGradeBonus(const int& first
 // OFFSET: 0x006BD9D0
 // FUNCTION: fn_06279
 int GetEquipTempValue(lua_State* state) {
-  std::vector<unsigned int> args;
+  std::vector<int> args;
   int number = 0;
   for (int index = -1; index < 0; ++index) {
     if (!lua_isnumber(state, index)) {
@@ -4910,7 +3591,8 @@ int GetEquipTempValue(lua_State* state) {
   }
 
   std::unordered_map<int, EquipmentValueC> values = EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->GetDisplayValues();
-  auto found = values.find(args[0]);
+  const int variable = args[0];
+  auto found = values.find(variable);
   lua_pushnumber(state, (values.end() != found ? found->second : EquipmentValueC{}).value);
   return 1;
 }
@@ -4919,21 +3601,17 @@ int GetEquipTempValue(lua_State* state) {
 // FUNCTION: fn_06292
 int SetEquipTempValue(lua_State* state) {
   std::vector<unsigned int> args;
-  int number = 0;
-  for (int index = -2; index < 0; ++index) {
+  for (int number = 0; number < 2; ++number) {
+    const int index = number - 2;
     if (!lua_isnumber(state, index)) {
       lua_pushboolean(state, 0);
       lua_pushstring(state, fmt::format("arg{0} is must number", number + 1).c_str());
       return 2;
     }
     args.push_back(static_cast<int>(lua_tonumber(state, index)));
-    ++number;
   }
 
-  EquipmentProperties::CEquipmentPropertiesMgr* mgr = EquipmentProperties::CEquipmentPropertiesMgr::GetInstance();
-  const std::pair<int, int> entry{args[0], args[1]};
-  std::unordered_map<int, EquipmentValueC>& displayValues = mgr->GetDisplayValues();
-  displayValues[entry.first] = EquipmentValueC{entry.second};
+  EquipmentProperties::CEquipmentPropertiesMgr::GetInstance()->SetDisplayValue(args[0], args[1]);
   return 0;
 }
 
@@ -4971,14 +3649,9 @@ void CGameMode::Zc_Mer_Init(const unsigned char* data) {
     g_session.m_mercenaryClass = static_cast<CGameActor*>(actor)->GetEffectiveJob(-1);
   }
   sprintf(g_session.m_mercenaryName, packet->name);
-  g_session.m_mercenaryStats[0] = packet->stats[0];
-  g_session.m_mercenaryStats[1] = packet->stats[1];
-  g_session.m_mercenaryStats[2] = packet->stats[2];
-  g_session.m_mercenaryStats[3] = packet->stats[3];
-  g_session.m_mercenaryStats[4] = packet->stats[4];
-  g_session.m_mercenaryStats[5] = packet->stats[5];
-  g_session.m_mercenaryStats[6] = packet->stats[6];
-  g_session.m_mercenaryStats[7] = packet->stats[7];
+  for (int i = 0; i < 8; ++i) {
+    g_session.m_mercenaryStats[i] = packet->stats[i];
+  }
   g_session.m_mercenaryLevel = packet->level;
   g_session.m_mercenaryHp = packet->hp;
   g_session.RefreshMercenaryInfo();
@@ -5058,7 +3731,7 @@ HANDLE g_embedFontFiles;
 // FUNCTION: fn_23337
 void CSession::InitClientData() {
   if (!g_itemInfoMgr->Load()) {
-    const char* caption = OBFUSCATE_TEXT("Error", 0xCD8F077123FB7D6FULL);
+    const char* caption = OBFUSCATE_KEY_TEXT("Error", 0xCD8F077123FB7D6FULL);
     const char* message = []() {
       constexpr auto crypted = OBFUSCATE_SOURCE("ItemInfo file Init", 0x23BBD58F8B5FF5C9ULL);
       constexpr std::array<char, sizeof(crypted.data)> source = crypted;
@@ -5069,21 +3742,21 @@ void CSession::InitClientData() {
   }
 
   if (!g_specialPopupMgr->Init()) {
-    const char* caption = OBFUSCATE_TEXT("Error", 0x17A9E5BF39AD4737ULL);
-    const char* message = OBFUSCATE_TEXT("SPECIALPOPUP file Init", 0x9949BFD527532943ULL);
+    const char* caption = OBFUSCATE_KEY_TEXT("Error", 0x17A9E5BF39AD4737ULL);
+    const char* message = OBFUSCATE_KEY_TEXT("SPECIALPOPUP file Init", 0x9949BFD527532943ULL);
     MessageBoxA(nullptr, message, caption, 0);
   }
 
   if (!g_runeSystemMgr->LoadScripts()) {
-    const char* caption = OBFUSCATE_TEXT("Error", 0xCFF3899D95AF355FULL);
-    const char* message = OBFUSCATE_TEXT("CRuneSystemMgr file Init", 0x13E33FA1A591AB67ULL);
+    const char* caption = OBFUSCATE_KEY_TEXT("Error", 0xCFF3899D95AF355FULL);
+    const char* message = OBFUSCATE_KEY_TEXT("CRuneSystemMgr file Init", 0x13E33FA1A591AB67ULL);
     MessageBoxA(nullptr, message, caption, 0);
   }
 
   static_cast<void>(CTipBoxMgr::Create());
   if (!g_itemTagOwner->RegisterLuaFunctions()) {
-    const char* caption = OBFUSCATE_TEXT("Error", 0x4F99DF03C3EF31B7ULL);
-    const char* message = OBFUSCATE_TEXT("TipBox file Init", 0xE52DF30DCBAF7125ULL);
+    const char* caption = OBFUSCATE_KEY_TEXT("Error", 0x4F99DF03C3EF31B7ULL);
+    const char* message = OBFUSCATE_KEY_TEXT("TipBox file Init", 0xE52DF30DCBAF7125ULL);
     MessageBoxA(nullptr, message, caption, 0);
   }
 
@@ -5118,7 +3791,7 @@ void CSession::InitClientData() {
 // FUNCTION: fn_06203
 void EquipmentProperties::CEquipmentPropertiesMgr::UnequipWearable(const int& mask) {
   this->m_dirty = true;
-  auto& wearables = this->properties1;
+  auto& wearables = this->wearables;
   auto found = wearables.find(GetEquipLocationIndex(mask));
   if (wearables.end() != found) {
     auto& wearable = found->second;
@@ -5130,34 +3803,30 @@ void EquipmentProperties::CEquipmentPropertiesMgr::UnequipWearable(const int& ma
     delete wearable;
     wearables.erase(found);
   }
-  if (this->notifyWindow != nullptr) {
-    this->notifyWindow->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
-  }
+  this->NotifyWindow();
 }
 
 // OFFSET: 0x006B71F0
 // FUNCTION: fn_06205
 void EquipmentProperties::CEquipmentPropertiesMgr::RefreshWearable(const std::uint32_t& key) {
   const int index = key;
-  auto found = this->properties1.find(index);
-  if (this->properties1.end() == found) {
+  auto found = this->wearables.find(index);
+  if (this->wearables.end() == found) {
     return;
   }
 
   found->second->IsPretend();
   auto combinations = this->m_itemCombinations.find(found->second->GetId());
   if (this->m_itemCombinations.end() != combinations) {
-    auto& properties = this->properties3;
+    auto& properties = this->combinations;
     for (const unsigned int& combinationId : combinations->second) {
-      if (properties.end() != this->properties3.find(combinationId)) {
-        this->properties3[combinationId]->IsPretend();
+      if (properties.end() != this->combinations.find(combinationId)) {
+        this->combinations[combinationId]->IsPretend();
       }
     }
   }
 
-  if (this->notifyWindow != nullptr) {
-    this->notifyWindow->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
-  }
+  this->NotifyWindow();
 }
 
 // OFFSET: 0x006B1000
@@ -5177,14 +3846,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadEquipmentPropertiesOrder(
     for (; lua_next(state, -2) != 0; lua_settop(state, -2)) {
       CLuaInstance* script = &this->script;
       unsigned int category;
-      int result;
-      int type = lua_type(this->script.GetState(), -2);
-      if (type == LUA_TNUMBER) {
-        category = static_cast<unsigned int>(lua_tonumber(this->script.GetState(), -2));
-        result = 0;
-      } else {
-        result = (type != LUA_TNIL) + 1;
-      }
+      int result = ReadUnsigned(this->script, category, -2);
       this->loadValid &= result == 0;
       if (result != 0) {
         ShowErrorDialog(fmt::format("{0} table has invalid entry key({1})", name, static_cast<int>(result)), 0);
@@ -5212,13 +3874,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadEquipmentPropertiesOrder(
             lua_pushnil(state);
             for (; lua_next(state, -2) != 0; lua_settop(state, -2)) {
               unsigned int order;
-              type = lua_type(this->script.GetState(), -2);
-              if (type == LUA_TNUMBER) {
-                order = static_cast<unsigned int>(lua_tonumber(this->script.GetState(), -2));
-                result = 0;
-              } else {
-                result = (type != LUA_TNIL) + 1;
-              }
+              result = ReadUnsigned(this->script, order, -2);
               this->loadValid &= result == 0;
               if (result != 0) {
                 ShowErrorDialog(fmt::format("Category table has invalid entry key({0})", static_cast<int>(result)), 0);
@@ -5230,7 +3886,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadEquipmentPropertiesOrder(
               EquipmentPropertyDefinition* definition = new EquipmentPropertyDefinition;
               definition->group = category;
               definition->id = order;
-              definitions.emplace(order, definition);
+              definitions.insert(std::make_pair(order, definition));
 
               std::string orderName;
               result = script->GetFieldString(orderName, "name");
@@ -5263,212 +3919,187 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadEquipmentPropertiesOrder(
                 break;
               }
 
-              const bool hasFunctions = definition->functions.size() != 0;
-              this->loadValid &= hasFunctions;
-              if (hasFunctions == false) {
+              bool valid = definition->functions.size() != 0;
+              this->loadValid &= valid;
+              if (!valid) {
                 ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'func' table has 0 value", categoryName, order), 0);
               }
-              if (this->loadValid) {
-                const bool fewFunctions = definition->functions.size() <= 2;
-                this->loadValid &= fewFunctions;
-                if (fewFunctions == false) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'func' table has more than 2 values", categoryName, order), 0);
-                }
-                if (!this->loadValid) {
-                  break;
-                }
+              if (!this->loadValid) {
+                break;
+              }
 
-                std::map<unsigned int, unsigned int> values;
-                result = script->GetFieldUIntMap(values, "val");
-                this->loadValid &= result == 0;
-                if (result != 0) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s has invalid 'val' table({2})", categoryName, order, static_cast<int>(result)), 0);
-                }
-                if (!this->loadValid) {
-                  break;
-                }
+              valid = definition->functions.size() <= 2;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'func' table has more than 2 values", categoryName, order), 0);
+              }
+              if (!this->loadValid) {
+                break;
+              }
 
-                const bool singleValue = values.size() == 1;
-                this->loadValid &= singleValue;
-                if (singleValue == false) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'val' table has too many key-value pair", categoryName, order), 0);
-                }
-                if (!this->loadValid) {
-                  break;
-                }
+              std::map<unsigned int, unsigned int> values;
+              result = script->GetFieldUIntMap(values, "val");
+              this->loadValid &= result == 0;
+              if (result != 0) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s has invalid 'val' table({2})", categoryName, order, static_cast<int>(result)), 0);
+              }
+              if (!this->loadValid) {
+                break;
+              }
 
-                for (const auto& value : values) {
-                  definition->functionMode = value.first;
-                  definition->mode = value.second;
-                  if (!hasValue) {
-                    this->loadValid &= definition->mode == EQUIP_PROPERTY_ONE;
-                    if (definition->mode != EQUIP_PROPERTY_ONE) {
-                      ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'val' table must have 'ONE' type", categoryName, order), 0);
-                    }
-                    if (!this->loadValid) {
-                      break;
-                    }
-                  }
-                }
+              valid = values.size() == 1;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'val' table has too many key-value pair", categoryName, order), 0);
+              }
+              if (!this->loadValid) {
+                break;
+              }
 
-                std::map<unsigned int, unsigned int> conditions;
-                result = script->GetFieldUIntMap(conditions, "cond");
-                bool valid = result == 0 || result == 1;
-                this->loadValid &= valid;
-                if (!valid) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s has invalid 'cond' table({2})", categoryName, order, static_cast<int>(result)), 0);
-                }
-                if (!this->loadValid) {
-                  break;
-                }
-
-                for (auto it = definition->functions.cbegin(); it != definition->functions.cend(); ++it) {
-                  std::string text = fmt::format("{0}", *it);
-                  for (auto condition = conditions.cbegin(); condition != conditions.cend(); ++condition) {
-                    text = fmt::format("{0} arg{1}:{2}", text, condition->first, condition->second);
-                  }
-                  const std::uint64_t nameKey = HashName(text.c_str());
-                  valid = this->m_definitionsByName.end() == this->m_definitionsByName.find(nameKey);
-                  this->loadValid &= valid;
-                  if (!valid) {
-                    ShowErrorDialog(fmt::format("string:{0} cause hash collision", static_cast<const std::string&>(text)), 0);
+              for (const auto& value : values) {
+                definition->functionMode = value.first;
+                definition->mode = value.second;
+                if (!hasValue) {
+                  this->loadValid &= definition->mode == EQUIP_PROPERTY_ONE;
+                  if (definition->mode != EQUIP_PROPERTY_ONE) {
+                    ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'val' table must have 'ONE' type", categoryName, order), 0);
                   }
                   if (!this->loadValid) {
                     break;
                   }
-                  this->m_definitionsByName.insert({nameKey, definition});
                 }
+              }
 
+              std::map<unsigned int, unsigned int> conditions;
+              result = script->GetFieldUIntMap(conditions, "cond");
+              valid = result == 0 || result == 1;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s has invalid 'cond' table({2})", categoryName, order, static_cast<int>(result)), 0);
+              }
+              if (!this->loadValid) {
+                break;
+              }
+
+              for (auto it = definition->functions.cbegin(); it != definition->functions.cend(); ++it) {
+                std::string text = fmt::format("{0}", *it);
+                for (auto condition = conditions.cbegin(); condition != conditions.cend(); ++condition) {
+                  text = fmt::format("{0} arg{1}:{2}", text, condition->first, condition->second);
+                }
+                const std::uint64_t nameKey = HashName(text.c_str());
+                valid = this->m_definitionsByName.end() == this->m_definitionsByName.find(nameKey);
                 this->loadValid &= valid;
                 if (!valid) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'cond' table has some error", categoryName, order), 0);
+                  ShowErrorDialog(fmt::format("string:{0} cause hash collision", static_cast<const std::string&>(text)), 0);
                 }
                 if (!this->loadValid) {
                   break;
                 }
+                this->m_definitionsByName.insert({nameKey, definition});
+              }
 
-                result = script->GetFieldStringArray(definition->signLabels, "sym");
-                valid = result == 0 || result == 1;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'cond' table has some error", categoryName, order), 0);
+              }
+              if (!this->loadValid) {
+                break;
+              }
+
+              result = script->GetFieldStringArray(definition->signLabels, "sym");
+              valid = result == 0 || result == 1;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s value table has invaild 'sym' field", categoryName, order), 0);
+              }
+              valid = definition->signLabels.size() == 0 || definition->signLabels.size() == 2;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s value table has invaild 'sym' field", categoryName, order), 0);
+              }
+              for (std::string& symbolText : definition->signLabels) {
+                symbolText = static_cast<const std::string&>(FromUtf8(symbolText, g_textCodePage));
+              }
+
+              std::map<unsigned int, std::string> separators;
+              result = script->GetFieldStringMap(separators, "sep");
+              valid = result == 0 || result == 1;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s has invalid 'sep' table({2})", categoryName, order, static_cast<int>(result)), 0);
+              }
+              if (!this->loadValid) {
+                break;
+              }
+
+              if (result == 0) {
+                valid = separators.size() == 1;
                 this->loadValid &= valid;
                 if (!valid) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s value table has invaild 'sym' field", categoryName, order), 0);
-                }
-                const bool validSignLabels = definition->signLabels.size() == 0 || definition->signLabels.size() == 2;
-                this->loadValid &= validSignLabels;
-                if (!validSignLabels) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s value table has invaild 'sym' field", categoryName, order), 0);
-                }
-                for (std::string& symbolText : definition->signLabels) {
-                  symbolText = static_cast<const std::string&>(FromUtf8(symbolText, g_textCodePage));
-                }
-
-                std::map<unsigned int, std::string> separators;
-                result = script->GetFieldStringMap(separators, "sep");
-                valid = result == 0 || result == 1;
-                this->loadValid &= valid;
-                if (!valid) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s has invalid 'sep' table({2})", categoryName, order, static_cast<int>(result)), 0);
+                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'sep' table has too many key-value pair", categoryName, order), 0);
                 }
                 if (!this->loadValid) {
                   break;
                 }
-
-                if (result == 0) {
-                  const bool singleSeparator = separators.size() == 1;
-                  this->loadValid &= singleSeparator;
-                  if (singleSeparator == false) {
-                    ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s 'sep' table has too many key-value pair", categoryName, order), 0);
-                  }
-                  if (!this->loadValid) {
-                    break;
-                  }
-                  for (auto separatorIt = separators.begin(); separatorIt != separators.end(); ++separatorIt) {
-                    const auto& separator = *separatorIt;
-                    definition->separatorMode = separator.first;
-                    definition->separator = separator.second;
-                  }
+                for (const auto& [mode, separator] : separators) {
+                  definition->separatorMode = mode;
+                  definition->separator = separator;
                 }
+              }
 
-                int randomOption;
-                result = script->GetFieldInt(randomOption, "rndOpt");
-                valid = result == 0 || result == 1;
+              int randomOption;
+              result = script->GetFieldInt(randomOption, "rndOpt");
+              valid = result == 0 || result == 1;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}] has invaild 'rndOpt' field({2})", categoryName, order, static_cast<int>(result)), 0);
+              }
+              if (!this->loadValid) {
+                break;
+              }
+
+              if (result == 0) {
+                const std::unordered_map<int, EquipmentPropertyDefinition*>& options = this->randomOptionDefinitions;
+                valid = options.end() == options.find(randomOption);
                 this->loadValid &= valid;
                 if (!valid) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}] has invaild 'rndOpt' field({2})", categoryName, order, static_cast<int>(result)), 0);
+                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s rndOpt value is already defined: {2}", category, order,
+                                              reinterpret_cast<const unsigned int&>(randomOption)),
+                                  0);
                 }
                 if (!this->loadValid) {
-                  break;
+                  continue;
                 }
+                this->randomOptionDefinitions[randomOption] = definition;
+              }
 
-                if (result == 0) {
-                  const std::unordered_map<int, EquipmentPropertyDefinition*>& options = this->randomOptionDefinitions;
-                  valid = options.end() == options.find(randomOption);
-                  this->loadValid &= valid;
-                  if (!valid) {
-                    ShowErrorDialog(fmt::format("Category({0})'s order[{1}]'s rndOpt value is already defined: {2}", category, order,
-                                                static_cast<unsigned int>(randomOption)),
-                                    0);
-                  }
-                  if (!this->loadValid) {
-                    continue;
-                  }
-                  this->randomOptionDefinitions[randomOption] = definition;
-                }
+              result = script->GetFieldString(definition->uniqueGroup, "uniq1");
+              valid = result == 0 || result == 1;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}] has invaild 'uniq1' field({2})", categoryName, order, static_cast<int>(result)), 0);
+              }
+              if (!this->loadValid) {
+                break;
+              }
 
-                result = script->GetFieldString(definition->uniqueGroup, "uniq1");
-                valid = result == 0 || result == 1;
-                this->loadValid &= valid;
-                if (!valid) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}] has invaild 'uniq1' field({2})", categoryName, order, static_cast<int>(result)), 0);
-                }
-                if (!this->loadValid) {
-                  break;
-                }
+              result = script->GetFieldInt(definition->uniqueKeyMode, "uniq2");
+              valid = result == 0 || result == 1;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}] has invaild 'uniq2' field({2})", categoryName, order, static_cast<int>(result)), 0);
+              }
+              if (!this->loadValid) {
+                break;
+              }
 
-                result = script->GetFieldInt(definition->uniqueKeyMode, "uniq2");
-                valid = result == 0 || result == 1;
-                this->loadValid &= valid;
-                if (!valid) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}] has invaild 'uniq2' field({2})", categoryName, order, static_cast<int>(result)), 0);
-                }
-                if (!this->loadValid) {
-                  break;
-                }
-
-                std::map<int, int>& formatOptions = definition->formatOptions;
-                lua_pushstring(this->script.GetState(), "valOpt");
-                lua_gettable(this->script.GetState(), -2);
-                type = lua_type(this->script.GetState(), -1);
-                if (type == LUA_TTABLE) {
-                  result = 0;
-                  lua_pushnil(this->script.GetState());
-                  while (lua_next(this->script.GetState(), -2) != 0) {
-                    int optionKey;
-                    int optionValue;
-                    result = script->GetInt(optionKey, -2);
-                    if (result != 0) {
-                      break;
-                    }
-                    result = script->GetInt(optionValue, -1);
-                    if (result != 0) {
-                      break;
-                    }
-                    formatOptions[optionKey] = optionValue;
-                    lua_settop(this->script.GetState(), -2);
-                  }
-                } else {
-                  result = (type != LUA_TNIL) + 1;
-                }
-                lua_settop(this->script.GetState(), -2);
-                valid = result == 0 || result == 1;
-                this->loadValid &= valid;
-                if (!valid) {
-                  ShowErrorDialog(fmt::format("Category({0})'s order[{1}] has invaild 'rndOpt' field({2})", categoryName, order, static_cast<int>(result)), 0);
-                }
-                if (!this->loadValid) {
-                  break;
-                }
-              } else {
+              result = script->GetFieldIntMap(definition->formatOptions, "valOpt");
+              valid = result == 0 || result == 1;
+              this->loadValid &= valid;
+              if (!valid) {
+                ShowErrorDialog(fmt::format("Category({0})'s order[{1}] has invaild 'rndOpt' field({2})", categoryName, order, static_cast<int>(result)), 0);
+              }
+              if (!this->loadValid) {
                 break;
               }
             }
@@ -5488,7 +4119,6 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadEquipmentPropertiesOrder(
   }
 }
 
-
 // OFFSET: 0x006B6C70
 // FUNCTION: fn_06201
 void EquipmentProperties::CEquipmentPropertiesMgr::EquipWearable(const ITEM_INFO* item, bool notify) {
@@ -5498,12 +4128,12 @@ void EquipmentProperties::CEquipmentPropertiesMgr::EquipWearable(const ITEM_INFO
 
   this->m_dirty = true;
   const unsigned int key = GetEquipLocationIndex(reinterpret_cast<const int&>(item->wearLocation));
-  const auto found = this->properties1.find(static_cast<int>(key));
-  if (this->properties1.end() != found) {
+  const auto found = this->wearables.find(static_cast<int>(key));
+  if (this->wearables.end() != found) {
     delete found->second;
-    this->properties1.erase(found);
+    this->wearables.erase(found);
   }
-  CEquipmentWearable* wearable = this->properties1.insert(std::pair<unsigned int, CEquipmentWearable*>(key, new CEquipmentWearable(item))).first->second;
+  CEquipmentWearable* wearable = this->wearables.insert(std::pair<unsigned int, CEquipmentWearable*>(key, new CEquipmentWearable(item))).first->second;
   wearable->UpdateActive();
   if (!wearable->IsActive()) {
     wearable->Load(false);
@@ -5514,9 +4144,7 @@ void EquipmentProperties::CEquipmentPropertiesMgr::EquipWearable(const ITEM_INFO
       this->EquipItem(attachable.GetId(), notify);
     }
   }
-  if (this->notifyWindow != nullptr) {
-    this->notifyWindow->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
-  }
+  this->NotifyWindow();
 }
 
 // OFFSET: 0x006AD910
@@ -5541,113 +4169,648 @@ bool EquipmentProperties::CEquipmentPropertiesMgr::InitializeLua() {
   this->script.SetGlobal("IsPremiumPcCafe", ::IsPremiumPcCafe);
   this->script.SetGlobal("CheckJobGroup2", ::CheckJobGroup2);
   this->script.SetGlobal("GetCategoryJob", ::GetCategoryJob);
-  this->script.SetGlobal("AddAttrTolerace", +[](lua_State* state) { return ::AddAttrTolerace(state); });
-  this->script.SetGlobal("addattrtolerace", +[](lua_State* state) { return ::addattrtolerace(state); });
-  this->script.SetGlobal("AddBowAttackDamage", +[](lua_State* state) { return ::AddBowAttackDamage(state); });
-  this->script.SetGlobal("AddCRIPercent_Race", +[](lua_State* state) { return ::AddCRIPercent_Race(state); });
-  this->script.SetGlobal("AddDamage_CRI", +[](lua_State* state) { return ::AddDamage_CRI(state); });
-  this->script.SetGlobal("AddDamage_HIT", +[](lua_State* state) { return ::AddDamage_HIT(state); });
-  this->script.SetGlobal("AddDamage_Property", +[](lua_State* state) { return ::AddDamage_Property(state); });
-  this->script.SetGlobal("AddDamage_SKID", +[](lua_State* state) { return ::AddDamage_SKID(state); });
-  this->script.SetGlobal("AddDamage_Size", +[](lua_State* state) { return ::AddDamage_Size(state); });
-  this->script.SetGlobal("AddEXPPercent_KillRace", +[](lua_State* state) { return ::AddEXPPercent_KillRace(state); });
-  this->script.SetGlobal("AddExtParam", +[](lua_State* state) { return ::AddExtParam(state); });
-  this->script.SetGlobal("AddGuideAttack", +[](lua_State* state) { return ::AddGuideAttack(state); });
-  this->script.SetGlobal("AddHPdrain", +[](lua_State* state) { return ::AddHPdrain(state); });
-  this->script.SetGlobal("AddHealModifyPercent", +[](lua_State* state) { return ::AddHealModifyPercent(state); });
-  this->script.SetGlobal("AddHealValue", +[](lua_State* state) { return ::AddHealValue(state); });
-  this->script.SetGlobal("AddIgnore_MRES_RacePercent", +[](lua_State* state) { return ::AddIgnore_MRES_RacePercent(state); });
-  this->script.SetGlobal("AddIgnore_RES_RacePercent", +[](lua_State* state) { return ::AddIgnore_RES_RacePercent(state); });
-  this->script.SetGlobal("AddMDamage_Property", +[](lua_State* state) { return ::AddMDamage_Property(state); });
-  this->script.SetGlobal("AddMDamage_Size", +[](lua_State* state) { return ::AddMDamage_Size(state); });
-  this->script.SetGlobal("AddMdamage_Class", +[](lua_State* state) { return ::AddMdamage_Class(state); });
-  this->script.SetGlobal("AddMdamage_Race", +[](lua_State* state) { return ::AddMdamage_Race(state); });
-  this->script.SetGlobal("AddMeleeAttackDamage", +[](lua_State* state) { return ::AddMeleeAttackDamage(state); });
-  this->script.SetGlobal("AddMeleeAttackReflect", +[](lua_State* state) { return ::AddMeleeAttackReflect(state); });
-  this->script.SetGlobal("AddNeverknockback", +[](lua_State* state) { return ::AddNeverknockback(state); });
-  this->script.SetGlobal("AddRaceTolerace", +[](lua_State* state) { return ::AddRaceTolerace(state); });
-  this->script.SetGlobal("AddRangeAttackDamage", +[](lua_State* state) { return ::AddRangeAttackDamage(state); });
-  this->script.SetGlobal("AddReceiveItem_Equip", +[](lua_State* state) { return ::AddReceiveItem_Equip(state); });
-  this->script.SetGlobal("AddReflectMagic", +[](lua_State* state) { return ::AddReflectMagic(state); });
-  this->script.SetGlobal("AddReflectTolerace", +[](lua_State* state) { return ::AddReflectTolerace(state); });
-  this->script.SetGlobal("AddSFCTEquipAmount", +[](lua_State* state) { return ::AddSFCTEquipAmount(state); });
-  this->script.SetGlobal("AddSFCTEquipPermill", +[](lua_State* state) { return ::AddSFCTEquipPermill(state); });
-  this->script.SetGlobal("AddSPconsumption", +[](lua_State* state) { return ::AddSPconsumption(state); });
-  this->script.SetGlobal("addspconsumption", +[](lua_State* state) { return ::addspconsumption(state); });
-  this->script.SetGlobal("AddSPdrain", +[](lua_State* state) { return ::AddSPdrain(state); });
-  this->script.SetGlobal("AddSkillDelay", +[](lua_State* state) { return ::AddSkillDelay(state); });
-  this->script.SetGlobal("AddSkillMDamage", +[](lua_State* state) { return ::AddSkillMDamage(state); });
-  this->script.SetGlobal("AddSkillSP", +[](lua_State* state) { return ::AddSkillSP(state); });
-  this->script.SetGlobal("AddSpecificSpellCastTime", +[](lua_State* state) { return ::AddSpecificSpellCastTime(state); });
-  this->script.SetGlobal("AddSpellCastTime", +[](lua_State* state) { return ::AddSpellCastTime(state); });
-  this->script.SetGlobal("AddSpellDelay", +[](lua_State* state) { return ::AddSpellDelay(state); });
-  this->script.SetGlobal("BodyAttribute", +[](lua_State* state) { return ::BodyAttribute(state); });
-  this->script.SetGlobal("Clairvoyance", +[](lua_State* state) { return ::Clairvoyance(state); });
-  this->script.SetGlobal("ClassAddDamage", +[](lua_State* state) { return ::ClassAddDamage(state); });
-  this->script.SetGlobal("ClassSubDamage", +[](lua_State* state) { return ::ClassSubDamage(state); });
-  this->script.SetGlobal("Condition", +[](lua_State* state) { return ::Condition(state); });
-  this->script.SetGlobal("DisableSkill", +[](lua_State* state) { return ::DisableSkill(state); });
-  this->script.SetGlobal("EnableSkill", +[](lua_State* state) { return ::EnableSkill(state); });
-  this->script.SetGlobal("IndestructibleArmor", +[](lua_State* state) { return ::IndestructibleArmor(state); });
-  this->script.SetGlobal("IndestructibleWeapon", +[](lua_State* state) { return ::IndestructibleWeapon(state); });
-  this->script.SetGlobal("Magicimmune", +[](lua_State* state) { return ::Magicimmune(state); });
-  this->script.SetGlobal("NoDispell", +[](lua_State* state) { return ::NoDispell(state); });
-  this->script.SetGlobal("NoJamstone", +[](lua_State* state) { return ::NoJamstone(state); });
-  this->script.SetGlobal("NoMadogearfuel", +[](lua_State* state) { return ::NoMadogearfuel(state); });
-  this->script.SetGlobal("PerfectDamage", +[](lua_State* state) { return ::PerfectDamage(state); });
-  this->script.SetGlobal("RaceAddDamage", +[](lua_State* state) { return ::RaceAddDamage(state); });
-  this->script.SetGlobal("RaceAddDamageSelf", +[](lua_State* state) { return ::RaceAddDamageSelf(state); });
-  this->script.SetGlobal("RaceSubDamage", +[](lua_State* state) { return ::RaceSubDamage(state); });
-  this->script.SetGlobal("RaceSubDamageSelf", +[](lua_State* state) { return ::RaceSubDamageSelf(state); });
-  this->script.SetGlobal("Reincarnation", +[](lua_State* state) { return ::Reincarnation(state); });
-  this->script.SetGlobal("SetIgnoreDEFClass", +[](lua_State* state) { return ::SetIgnoreDEFClass(state); });
-  this->script.SetGlobal("SetIgnoreDEFRace", +[](lua_State* state) { return ::SetIgnoreDEFRace(state); });
-  this->script.SetGlobal("SetIgnoreDefClass_Percent", +[](lua_State* state) { return ::SetIgnoreDefClass_Percent(state); });
-  this->script.SetGlobal("SetIgnoreDefRace_Percent", +[](lua_State* state) { return ::SetIgnoreDefRace_Percent(state); });
-  this->script.SetGlobal("SetIgnoreMdefClass", +[](lua_State* state) { return ::SetIgnoreMdefClass(state); });
-  this->script.SetGlobal("SetIgnoreMdefRace", +[](lua_State* state) { return ::SetIgnoreMdefRace(state); });
-  this->script.SetGlobal("SetInvestigate", +[](lua_State* state) { return ::SetInvestigate(state); });
-  this->script.SetGlobal("SplashAttack", +[](lua_State* state) { return ::SplashAttack(state); });
-  this->script.SetGlobal("SubAttrTolerace", +[](lua_State* state) { return ::SubAttrTolerace(state); });
-  this->script.SetGlobal("subattrtolerace", +[](lua_State* state) { return ::subattrtolerace(state); });
-  this->script.SetGlobal("SubBowAttackDamage", +[](lua_State* state) { return ::SubBowAttackDamage(state); });
-  this->script.SetGlobal("SubCRIPercent_Race", +[](lua_State* state) { return ::SubCRIPercent_Race(state); });
-  this->script.SetGlobal("SubDamage_CRI", +[](lua_State* state) { return ::SubDamage_CRI(state); });
-  this->script.SetGlobal("SubDamage_HIT", +[](lua_State* state) { return ::SubDamage_HIT(state); });
-  this->script.SetGlobal("SubDamage_Property", +[](lua_State* state) { return ::SubDamage_Property(state); });
-  this->script.SetGlobal("SubDamage_SKID", +[](lua_State* state) { return ::SubDamage_SKID(state); });
-  this->script.SetGlobal("SubDamage_Size", +[](lua_State* state) { return ::SubDamage_Size(state); });
-  this->script.SetGlobal("SubEXPPercent_KillRace", +[](lua_State* state) { return ::SubEXPPercent_KillRace(state); });
-  this->script.SetGlobal("SubExtParam", +[](lua_State* state) { return ::SubExtParam(state); });
-  this->script.SetGlobal("SubGuideAttack", +[](lua_State* state) { return ::SubGuideAttack(state); });
-  this->script.SetGlobal("SubHPdrain", +[](lua_State* state) { return ::SubHPdrain(state); });
-  this->script.SetGlobal("SubHealModifyPercent", +[](lua_State* state) { return ::SubHealModifyPercent(state); });
-  this->script.SetGlobal("SubHealValue", +[](lua_State* state) { return ::SubHealValue(state); });
-  this->script.SetGlobal("SubIgnore_MRES_RacePercent", +[](lua_State* state) { return ::SubIgnore_MRES_RacePercent(state); });
-  this->script.SetGlobal("SubIgnore_RES_RacePercent", +[](lua_State* state) { return ::SubIgnore_RES_RacePercent(state); });
-  this->script.SetGlobal("SubMDamage_Property", +[](lua_State* state) { return ::SubMDamage_Property(state); });
-  this->script.SetGlobal("SubMDamage_Size", +[](lua_State* state) { return ::SubMDamage_Size(state); });
-  this->script.SetGlobal("SubMdamage_Class", +[](lua_State* state) { return ::SubMdamage_Class(state); });
-  this->script.SetGlobal("SubMdamage_Race", +[](lua_State* state) { return ::SubMdamage_Race(state); });
-  this->script.SetGlobal("SubMeleeAttackDamage", +[](lua_State* state) { return ::SubMeleeAttackDamage(state); });
-  this->script.SetGlobal("SubMeleeAttackReflect", +[](lua_State* state) { return ::SubMeleeAttackReflect(state); });
-  this->script.SetGlobal("SubNeverknockback", +[](lua_State* state) { return ::SubNeverknockback(state); });
-  this->script.SetGlobal("SubRaceTolerace", +[](lua_State* state) { return ::SubRaceTolerace(state); });
-  this->script.SetGlobal("SubRangeAttackDamage", +[](lua_State* state) { return ::SubRangeAttackDamage(state); });
-  this->script.SetGlobal("SubReceiveItem_Equip", +[](lua_State* state) { return ::SubReceiveItem_Equip(state); });
-  this->script.SetGlobal("SubReflectMagic", +[](lua_State* state) { return ::SubReflectMagic(state); });
-  this->script.SetGlobal("SubReflectTolerace", +[](lua_State* state) { return ::SubReflectTolerace(state); });
-  this->script.SetGlobal("SubSFCTEquipAmount", +[](lua_State* state) { return ::SubSFCTEquipAmount(state); });
-  this->script.SetGlobal("SubSFCTEquipPermill", +[](lua_State* state) { return ::SubSFCTEquipPermill(state); });
-  this->script.SetGlobal("SubSPconsumption", +[](lua_State* state) { return ::SubSPconsumption(state); });
-  this->script.SetGlobal("subspconsumption", +[](lua_State* state) { return ::subspconsumption(state); });
-  this->script.SetGlobal("SubSPdrain", +[](lua_State* state) { return ::SubSPdrain(state); });
-  this->script.SetGlobal("SubSkillDelay", +[](lua_State* state) { return ::SubSkillDelay(state); });
-  this->script.SetGlobal("SubSkillMDamage", +[](lua_State* state) { return ::SubSkillMDamage(state); });
-  this->script.SetGlobal("SubSkillSP", +[](lua_State* state) { return ::SubSkillSP(state); });
-  this->script.SetGlobal("SubSpecificSpellCastTime", +[](lua_State* state) { return ::SubSpecificSpellCastTime(state); });
-  this->script.SetGlobal("SubSpellCastTime", +[](lua_State* state) { return ::SubSpellCastTime(state); });
-  this->script.SetGlobal("SubSpellDelay", +[](lua_State* state) { return ::SubSpellDelay(state); });
+  // OFFSET: 0x006A7210
+  // FUNCTION: fn_06077
+  this->script.SetGlobal("AddAttrTolerace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddAttrTolerace", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7A50
+  // FUNCTION: fn_06088
+  this->script.SetGlobal("addattrtolerace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("addattrtolerace", state, 3, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8290
+  // FUNCTION: fn_06099
+  this->script.SetGlobal("AddBowAttackDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddBowAttackDamage", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8AD0
+  // FUNCTION: fn_06110
+  this->script.SetGlobal("AddCRIPercent_Race", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddCRIPercent_Race", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9310
+  // FUNCTION: fn_06121
+  this->script.SetGlobal("AddDamage_CRI", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddDamage_CRI", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9B50
+  // FUNCTION: fn_06132
+  this->script.SetGlobal("AddDamage_HIT", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddDamage_HIT", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA390
+  // FUNCTION: fn_06143
+  this->script.SetGlobal("AddDamage_Property", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddDamage_Property", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AABD0
+  // FUNCTION: fn_06154
+  this->script.SetGlobal("AddDamage_SKID", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddDamage_SKID", state, 3, 3, 2, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AB410
+  // FUNCTION: fn_06165
+  this->script.SetGlobal("AddDamage_Size", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddDamage_Size", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6A90
+  // FUNCTION: fn_06067
+  this->script.SetGlobal("AddEXPPercent_KillRace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddEXPPercent_KillRace", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6B50
+  // FUNCTION: fn_06068
+  this->script.SetGlobal("AddExtParam", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddExtParam", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6C10
+  // FUNCTION: fn_06069
+  this->script.SetGlobal("AddGuideAttack", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddGuideAttack", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6CD0
+  // FUNCTION: fn_06070
+  this->script.SetGlobal("AddHPdrain", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddHPdrain", state, 2, 1, 2, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6D90
+  // FUNCTION: fn_06071
+  this->script.SetGlobal("AddHealModifyPercent", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddHealModifyPercent", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6E50
+  // FUNCTION: fn_06072
+  this->script.SetGlobal("AddHealValue", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddHealValue", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6F10
+  // FUNCTION: fn_06073
+  this->script.SetGlobal("AddIgnore_MRES_RacePercent", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddIgnore_MRES_RacePercent", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6FD0
+  // FUNCTION: fn_06074
+  this->script.SetGlobal("AddIgnore_RES_RacePercent", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddIgnore_RES_RacePercent", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7090
+  // FUNCTION: fn_06075
+  this->script.SetGlobal("AddMDamage_Property", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddMDamage_Property", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7150
+  // FUNCTION: fn_06076
+  this->script.SetGlobal("AddMDamage_Size", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddMDamage_Size", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A72D0
+  // FUNCTION: fn_06078
+  this->script.SetGlobal("AddMdamage_Class", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddMdamage_Class", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7390
+  // FUNCTION: fn_06079
+  this->script.SetGlobal("AddMdamage_Race", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddMdamage_Race", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7450
+  // FUNCTION: fn_06080
+  this->script.SetGlobal("AddMeleeAttackDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddMeleeAttackDamage", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7510
+  // FUNCTION: fn_06081
+  this->script.SetGlobal("AddMeleeAttackReflect", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddMeleeAttackReflect", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A75D0
+  // FUNCTION: fn_06082
+  this->script.SetGlobal("AddNeverknockback", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddNeverknockback", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7690
+  // FUNCTION: fn_06083
+  this->script.SetGlobal("AddRaceTolerace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddRaceTolerace", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7750
+  // FUNCTION: fn_06084
+  this->script.SetGlobal("AddRangeAttackDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddRangeAttackDamage", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7810
+  // FUNCTION: fn_06085
+  this->script.SetGlobal("AddReceiveItem_Equip", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddReceiveItem_Equip", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A78D0
+  // FUNCTION: fn_06086
+  this->script.SetGlobal("AddReflectMagic", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddReflectMagic", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7990
+  // FUNCTION: fn_06087
+  this->script.SetGlobal("AddReflectTolerace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddReflectTolerace", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7B10
+  // FUNCTION: fn_06089
+  this->script.SetGlobal("AddSFCTEquipAmount", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddSFCTEquipAmount", state, 3, 2, 3, 1);
+    return 0;
+  });
+  // OFFSET: 0x006A7BD0
+  // FUNCTION: fn_06090
+  this->script.SetGlobal("AddSFCTEquipPermill", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddSFCTEquipPermill", state, 3, 3, 3, 1);
+    return 0;
+  });
+  // OFFSET: 0x006A7C90
+  // FUNCTION: fn_06091
+  this->script.SetGlobal("AddSPconsumption", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddSPconsumption", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7D50
+  // FUNCTION: fn_06092
+  this->script.SetGlobal("addspconsumption", [](lua_State* state) {
+    GetInstance()->ApplyProperty("addspconsumption", state, 2, 1, 2, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7E10
+  // FUNCTION: fn_06093
+  this->script.SetGlobal("AddSPdrain", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddSPdrain", state, 2, 1, 2, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7ED0
+  // FUNCTION: fn_06094
+  this->script.SetGlobal("AddSkillDelay", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddSkillDelay", state, 2, 2, 1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A7F90
+  // FUNCTION: fn_06095
+  this->script.SetGlobal("AddSkillMDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddSkillMDamage", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8050
+  // FUNCTION: fn_06096
+  this->script.SetGlobal("AddSkillSP", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddSkillSP", state, 2, 2, 1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8110
+  // FUNCTION: fn_06097
+  this->script.SetGlobal("AddSpecificSpellCastTime", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddSpecificSpellCastTime", state, 2, 2, 1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A81D0
+  // FUNCTION: fn_06098
+  this->script.SetGlobal("AddSpellCastTime", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddSpellCastTime", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8350
+  // FUNCTION: fn_06100
+  this->script.SetGlobal("AddSpellDelay", [](lua_State* state) {
+    GetInstance()->ApplyProperty("AddSpellDelay", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8410
+  // FUNCTION: fn_06101
+  this->script.SetGlobal("BodyAttribute", [](lua_State* state) {
+    GetInstance()->ApplyProperty("BodyAttribute", state, 1, -1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A84D0
+  // FUNCTION: fn_06102
+  this->script.SetGlobal("Clairvoyance", [](lua_State* state) {
+    GetInstance()->ApplyProperty("Clairvoyance", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8590
+  // FUNCTION: fn_06103
+  this->script.SetGlobal("ClassAddDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("ClassAddDamage", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8650
+  // FUNCTION: fn_06104
+  this->script.SetGlobal("ClassSubDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("ClassSubDamage", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8710
+  // FUNCTION: fn_06105
+  this->script.SetGlobal("Condition", [](lua_State* state) {
+    GetInstance()->ApplyProperty("Condition", state, 3, -1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A87D0
+  // FUNCTION: fn_06106
+  this->script.SetGlobal("DisableSkill", [](lua_State* state) {
+    GetInstance()->ApplyProperty("DisableSkill", state, 2, 2, 1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8890
+  // FUNCTION: fn_06107
+  this->script.SetGlobal("EnableSkill", [](lua_State* state) {
+    GetInstance()->ApplyProperty("EnableSkill", state, 2, 2, 1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8950
+  // FUNCTION: fn_06108
+  this->script.SetGlobal("IndestructibleArmor", [](lua_State* state) {
+    GetInstance()->ApplyProperty("IndestructibleArmor", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8A10
+  // FUNCTION: fn_06109
+  this->script.SetGlobal("IndestructibleWeapon", [](lua_State* state) {
+    GetInstance()->ApplyProperty("IndestructibleWeapon", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8B90
+  // FUNCTION: fn_06111
+  this->script.SetGlobal("Magicimmune", [](lua_State* state) {
+    GetInstance()->ApplyProperty("Magicimmune", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8C50
+  // FUNCTION: fn_06112
+  this->script.SetGlobal("NoDispell", [](lua_State* state) {
+    GetInstance()->ApplyProperty("NoDispell", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8D10
+  // FUNCTION: fn_06113
+  this->script.SetGlobal("NoJamstone", [](lua_State* state) {
+    GetInstance()->ApplyProperty("NoJamstone", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8DD0
+  // FUNCTION: fn_06114
+  this->script.SetGlobal("NoMadogearfuel", [](lua_State* state) {
+    GetInstance()->ApplyProperty("NoMadogearfuel", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8E90
+  // FUNCTION: fn_06115
+  this->script.SetGlobal("PerfectDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("PerfectDamage", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A8F50
+  // FUNCTION: fn_06116
+  this->script.SetGlobal("RaceAddDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("RaceAddDamage", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9010
+  // FUNCTION: fn_06117
+  this->script.SetGlobal("RaceAddDamageSelf", [](lua_State* state) {
+    GetInstance()->ApplyProperty("RaceAddDamageSelf", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A90D0
+  // FUNCTION: fn_06118
+  this->script.SetGlobal("RaceSubDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("RaceSubDamage", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9190
+  // FUNCTION: fn_06119
+  this->script.SetGlobal("RaceSubDamageSelf", [](lua_State* state) {
+    GetInstance()->ApplyProperty("RaceSubDamageSelf", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9250
+  // FUNCTION: fn_06120
+  this->script.SetGlobal("Reincarnation", [](lua_State* state) {
+    GetInstance()->ApplyProperty("Reincarnation", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A93D0
+  // FUNCTION: fn_06122
+  this->script.SetGlobal("SetIgnoreDEFClass", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SetIgnoreDEFClass", state, 1, -1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9490
+  // FUNCTION: fn_06123
+  this->script.SetGlobal("SetIgnoreDEFRace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SetIgnoreDEFRace", state, 1, -1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9550
+  // FUNCTION: fn_06124
+  this->script.SetGlobal("SetIgnoreDefClass_Percent", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SetIgnoreDefClass_Percent", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9610
+  // FUNCTION: fn_06125
+  this->script.SetGlobal("SetIgnoreDefRace_Percent", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SetIgnoreDefRace_Percent", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A96D0
+  // FUNCTION: fn_06126
+  this->script.SetGlobal("SetIgnoreMdefClass", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SetIgnoreMdefClass", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9790
+  // FUNCTION: fn_06127
+  this->script.SetGlobal("SetIgnoreMdefRace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SetIgnoreMdefRace", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9850
+  // FUNCTION: fn_06128
+  this->script.SetGlobal("SetInvestigate", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SetInvestigate", state, 0, -1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9910
+  // FUNCTION: fn_06129
+  this->script.SetGlobal("SplashAttack", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SplashAttack", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A99D0
+  // FUNCTION: fn_06130
+  this->script.SetGlobal("SubAttrTolerace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubAttrTolerace", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9A90
+  // FUNCTION: fn_06131
+  this->script.SetGlobal("subattrtolerace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("subattrtolerace", state, 3, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9C10
+  // FUNCTION: fn_06133
+  this->script.SetGlobal("SubBowAttackDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubBowAttackDamage", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9CD0
+  // FUNCTION: fn_06134
+  this->script.SetGlobal("SubCRIPercent_Race", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubCRIPercent_Race", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9D90
+  // FUNCTION: fn_06135
+  this->script.SetGlobal("SubDamage_CRI", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubDamage_CRI", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9E50
+  // FUNCTION: fn_06136
+  this->script.SetGlobal("SubDamage_HIT", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubDamage_HIT", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9F10
+  // FUNCTION: fn_06137
+  this->script.SetGlobal("SubDamage_Property", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubDamage_Property", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A9FD0
+  // FUNCTION: fn_06138
+  this->script.SetGlobal("SubDamage_SKID", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubDamage_SKID", state, 3, 3, 2, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA090
+  // FUNCTION: fn_06139
+  this->script.SetGlobal("SubDamage_Size", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubDamage_Size", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA150
+  // FUNCTION: fn_06140
+  this->script.SetGlobal("SubEXPPercent_KillRace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubEXPPercent_KillRace", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA210
+  // FUNCTION: fn_06141
+  this->script.SetGlobal("SubExtParam", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubExtParam", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA2D0
+  // FUNCTION: fn_06142
+  this->script.SetGlobal("SubGuideAttack", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubGuideAttack", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA450
+  // FUNCTION: fn_06144
+  this->script.SetGlobal("SubHPdrain", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubHPdrain", state, 2, 1, 2, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA510
+  // FUNCTION: fn_06145
+  this->script.SetGlobal("SubHealModifyPercent", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubHealModifyPercent", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA5D0
+  // FUNCTION: fn_06146
+  this->script.SetGlobal("SubHealValue", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubHealValue", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA690
+  // FUNCTION: fn_06147
+  this->script.SetGlobal("SubIgnore_MRES_RacePercent", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubIgnore_MRES_RacePercent", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA750
+  // FUNCTION: fn_06148
+  this->script.SetGlobal("SubIgnore_RES_RacePercent", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubIgnore_RES_RacePercent", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA810
+  // FUNCTION: fn_06149
+  this->script.SetGlobal("SubMDamage_Property", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubMDamage_Property", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA8D0
+  // FUNCTION: fn_06150
+  this->script.SetGlobal("SubMDamage_Size", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubMDamage_Size", state, 3, 3, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AA990
+  // FUNCTION: fn_06151
+  this->script.SetGlobal("SubMdamage_Class", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubMdamage_Class", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AAA50
+  // FUNCTION: fn_06152
+  this->script.SetGlobal("SubMdamage_Race", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubMdamage_Race", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AAB10
+  // FUNCTION: fn_06153
+  this->script.SetGlobal("SubMeleeAttackDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubMeleeAttackDamage", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AAC90
+  // FUNCTION: fn_06155
+  this->script.SetGlobal("SubMeleeAttackReflect", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubMeleeAttackReflect", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AAD50
+  // FUNCTION: fn_06156
+  this->script.SetGlobal("SubNeverknockback", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubNeverknockback", state, 0, -1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AAE10
+  // FUNCTION: fn_06157
+  this->script.SetGlobal("SubRaceTolerace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubRaceTolerace", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AAED0
+  // FUNCTION: fn_06158
+  this->script.SetGlobal("SubRangeAttackDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubRangeAttackDamage", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AAF90
+  // FUNCTION: fn_06159
+  this->script.SetGlobal("SubReceiveItem_Equip", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubReceiveItem_Equip", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AB050
+  // FUNCTION: fn_06160
+  this->script.SetGlobal("SubReflectMagic", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubReflectMagic", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AB110
+  // FUNCTION: fn_06161
+  this->script.SetGlobal("SubReflectTolerace", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubReflectTolerace", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006AB1D0
+  // FUNCTION: fn_06162
+  this->script.SetGlobal("SubSFCTEquipAmount", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubSFCTEquipAmount", state, 3, 2, 3, 1);
+    return 0;
+  });
+  // OFFSET: 0x006AB290
+  // FUNCTION: fn_06163
+  this->script.SetGlobal("SubSFCTEquipPermill", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubSFCTEquipPermill", state, 3, 2, 3, 1);
+    return 0;
+  });
+  // OFFSET: 0x006AB350
+  // FUNCTION: fn_06164
+  this->script.SetGlobal("SubSPconsumption", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubSPconsumption", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6490
+  // FUNCTION: fn_06059
+  this->script.SetGlobal("subspconsumption", [](lua_State* state) {
+    GetInstance()->ApplyProperty("subspconsumption", state, 2, 1, 2, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6550
+  // FUNCTION: fn_06060
+  this->script.SetGlobal("SubSPdrain", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubSPdrain", state, 2, 1, 2, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6610
+  // FUNCTION: fn_06061
+  this->script.SetGlobal("SubSkillDelay", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubSkillDelay", state, 2, 2, 1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A66D0
+  // FUNCTION: fn_06062
+  this->script.SetGlobal("SubSkillMDamage", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubSkillMDamage", state, 2, 2, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6790
+  // FUNCTION: fn_06063
+  this->script.SetGlobal("SubSkillSP", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubSkillSP", state, 2, 2, 1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6850
+  // FUNCTION: fn_06064
+  this->script.SetGlobal("SubSpecificSpellCastTime", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubSpecificSpellCastTime", state, 2, 2, 1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A6910
+  // FUNCTION: fn_06065
+  this->script.SetGlobal("SubSpellCastTime", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubSpellCastTime", state, 1, 1, -1, -1);
+    return 0;
+  });
+  // OFFSET: 0x006A69D0
+  // FUNCTION: fn_06066
+  this->script.SetGlobal("SubSpellDelay", [](lua_State* state) {
+    GetInstance()->ApplyProperty("SubSpellDelay", state, 1, 1, -1, -1);
+    return 0;
+  });
   this->script.SetGlobal("SetEquipTempValue", ::SetEquipTempValue);
 
   if (!this->script.LoadFile("LuaFiles514\\Lua Files\\EquipmentProperties\\EquipmentProperties.lub")) {
@@ -5795,7 +4958,8 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadItems() {
       switch (hash) {
       case HASH_ARMOR:
         for (int index = 0; index < count; ++index) {
-          if (stats[index].value == 0) {
+          EquipmentValueC& stat = stats[index];
+          if (stat.value == 0) {
             continue;
           }
           int variable;
@@ -5849,25 +5013,26 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadItems() {
             variable = SP_CRT;
             break;
           case 10:
-            info.values.try_emplace(2, stats[index].value);
+            info.values.try_emplace(2, stat.value);
             continue;
           default:
             continue;
           }
           auto found = this->statVariables.find(variable);
           if (this->statVariables.end() == found) {
-            ShowErrorDialog(fmt::format("Not available stat type: {0}", static_cast<int>(variable)), 0);
+            ShowErrorDialog(fmt::format("Not available stat type: {0}", variable), 0);
           } else {
-            info.statProperties.try_emplace(std::move(reinterpret_cast<int&>(found->second)), std::move(stats[index]));
+            info.statProperties.try_emplace(std::move(reinterpret_cast<int&>(found->second)), std::move(stat));
           }
         }
         break;
       case HASH_MWEAPON:
         for (int index = 0; index < count; ++index) {
-          if (stats[index].value == 0) {
+          EquipmentValueC& stat = stats[index];
+          if (stat.value == 0) {
             continue;
           }
-          unsigned int variable;
+          int variable;
           switch (index) {
           case 2:
             variable = SP_ATK1;
@@ -5912,28 +5077,29 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadItems() {
             variable = SP_CRT;
             break;
           case 0:
-            info.values.try_emplace(0, stats[index].value);
+            info.values.try_emplace(0, stat.value);
             continue;
           case 1:
-            info.values.try_emplace(1, stats[index].value);
+            info.values.try_emplace(1, stat.value);
             continue;
           case 10:
-            info.values.try_emplace(2, stats[index].value);
+            info.values.try_emplace(2, stat.value);
             continue;
           default:
             continue;
           }
           auto found = this->statVariables.find(variable);
           if (this->statVariables.end() == found) {
-            ShowErrorDialog(fmt::format("Not available stat type: {0}", static_cast<int>(variable)), 0);
+            ShowErrorDialog(fmt::format("Not available stat type: {0}", variable), 0);
           } else {
-            info.statProperties.try_emplace(found->second, std::move(stats[index]));
+            info.statProperties.try_emplace(std::move(reinterpret_cast<int&>(found->second)), std::move(stat));
           }
         }
         break;
       case HASH_RWEAPON:
         for (int index = 0; index < count; ++index) {
-          if (stats[index].value == 0) {
+          EquipmentValueC& stat = stats[index];
+          if (stat.value == 0) {
             continue;
           }
           int variable;
@@ -5978,10 +5144,10 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadItems() {
             variable = SP_CRT;
             break;
           case 0:
-            info.values.try_emplace(1, stats[index].value);
+            info.values.try_emplace(1, stat.value);
             continue;
           case 8:
-            info.values.try_emplace(2, stats[index].value);
+            info.values.try_emplace(2, stat.value);
             continue;
           default:
             continue;
@@ -5990,26 +5156,27 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadItems() {
           if (this->statVariables.end() == found) {
             ShowErrorDialog(fmt::format("Not available stat type: {0}", variable), 0);
           } else {
-            info.statProperties.try_emplace(std::move(reinterpret_cast<int&>(found->second)), std::move(stats[index]));
+            info.statProperties.try_emplace(std::move(reinterpret_cast<int&>(found->second)), std::move(stat));
           }
         }
         break;
       case HASH_AMMO:
         for (int index = 0; index < count; ++index) {
-          if (stats[index].value == 0) {
+          EquipmentValueC& stat = stats[index];
+          if (stat.value == 0) {
             continue;
           }
           switch (index) {
           case 0:
-            info.values.try_emplace(0, stats[index].value);
+            info.values.try_emplace(0, stat.value);
             break;
           case 1: {
             const int variable = SP_ATK1;
             auto found = this->statVariables.find(variable);
             if (this->statVariables.end() == found) {
-              ShowErrorDialog(fmt::format("Not available stat type: {0}", static_cast<int>(variable)), 0);
+              ShowErrorDialog(fmt::format("Not available stat type: {0}", variable), 0);
             } else {
-              info.statProperties.try_emplace(std::move(reinterpret_cast<int&>(found->second)), std::move(stats[index]));
+              info.statProperties.try_emplace(std::move(reinterpret_cast<int&>(found->second)), std::move(stat));
             }
             break;
           }
@@ -6049,12 +5216,14 @@ void EquipmentProperties::CEquipmentPropertiesMgr::LoadItems() {
 
 #if !defined(RODECOMP_PORT)
 template <>
+inline std::_Tree_head_scoped_ptr<
 // OFFSET: 0x006962B0
 // FUNCTION: fn_48402
-inline std::_Tree_head_scoped_ptr<std::allocator<std::_Tree_node<unsigned int, void*>>, std::_Tree_val<std::_Tree_simple_types<unsigned int>>>::~_Tree_head_scoped_ptr() {
+  std::allocator<std::_Tree_node<unsigned int, void*>>, std::_Tree_val<std::_Tree_simple_types<unsigned int>>>::~_Tree_head_scoped_ptr() {
   if (this->_Mycont) {
     this->_Mycont->_Erase_head(this->_Al);
   }
 }
-template __declspec(noinline) std::_Tree_head_scoped_ptr<std::allocator<std::_Tree_node<unsigned int, void*>>, std::_Tree_val<std::_Tree_simple_types<unsigned int>>>::~_Tree_head_scoped_ptr();
+template std::_Tree_head_scoped_ptr<
+  std::allocator<std::_Tree_node<unsigned int, void*>>, std::_Tree_val<std::_Tree_simple_types<unsigned int>>>::~_Tree_head_scoped_ptr();
 #endif

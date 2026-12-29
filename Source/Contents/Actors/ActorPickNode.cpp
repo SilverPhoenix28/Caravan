@@ -1,20 +1,8 @@
 #include "Contents/Actors/ActorPickNode.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Movement/TerrainPathSearch.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Contents/Actors/Pc.h"
-#include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Effects/Particles/Particle.h"
 #include "Contents/World/SkyBox.h"
-#include "Contents/World/World.h"
-#include "Render/Projection/RendererViewport.h"
-#include "Render/Renderer.h"
-#include "Render/Drawing/SpriteGeometry.h"
-#include "Resource/World/TerrainResource.h"
-
-#include <map>
-#include <string>
 
 // OFFSET: 0x00AD9530
 // FUNCTION: fn_17878
@@ -34,39 +22,10 @@ bool CPathFinder::Walkable(int column, int row) const {
   return this->attr->Walkable(column, row);
 }
 
-// OFFSET: 0x00ADA4F0
-// FUNCTION: fn_45894
-CActorPickNode::CActorPickNode() {
-  for (int index = 0; index < 4; ++index) {
-    this->children[index] = nullptr;
-  }
-}
-
 // OFFSET: 0x00ADA690
 // FUNCTION: fn_17906
-__declspec(noinline) CActorPickNode::~CActorPickNode() {
+CActorPickNode::~CActorPickNode() {
   this->Clear();
-}
-
-// OFFSET: 0x00AD9980
-// FUNCTION: fn_17889
-bool CPathFinder::LoadAttr(std::string name) {
-  C3dAttr* attr;
-  const auto found = this->attrCache.find(name);
-  if (found != this->attrCache.end()) {
-    attr = found->second;
-  } else {
-    attr = new C3dAttr;
-    if (attr == nullptr) {
-      return false;
-    }
-
-    this->attrCache[name] = attr;
-    name += ".gat";
-    attr->Load(name.c_str());
-  }
-  this->attr = attr;
-  return true;
 }
 
 // OFFSET: 0x00ADA750
@@ -210,7 +169,7 @@ int g_worldViewDrawn;
 
 // OFFSET: 0x00ADAEA0
 // FUNCTION: fn_45884
-__declspec(noinline) CView::~CView() {
+CView::~CView() {
   if (this->skyBox) {
     delete this->skyBox;
   }

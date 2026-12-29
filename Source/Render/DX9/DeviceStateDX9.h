@@ -1,7 +1,6 @@
 #ifndef RAGNAROK_SOURCE_RENDER_DX9_DEVICESTATEDX9_H
 #define RAGNAROK_SOURCE_RENDER_DX9_DEVICESTATEDX9_H
 
-#include <cstddef>
 #include <d3d9.h>
 
 struct DeviceStateDX9 {
@@ -16,6 +15,11 @@ struct DeviceStateDX9 {
   void Initialize(IDirect3DDevice9* device);
   void Begin();
   void End();
+  HRESULT GetFVF(DWORD* value) const;
+  HRESULT GetRenderState(D3DRENDERSTATETYPE state, DWORD* value) const;
+  HRESULT GetSamplerState(UINT stage, D3DSAMPLERSTATETYPE state, DWORD* value) const;
+  HRESULT GetTextureStageState(UINT stage, D3DTEXTURESTAGESTATETYPE state, DWORD* value) const;
+  void Refresh();
   HRESULT SetFVF(DWORD value);
   HRESULT SetRenderState(D3DRENDERSTATETYPE state, DWORD value);
   HRESULT SetSamplerState(UINT stage, D3DSAMPLERSTATETYPE state, DWORD value);

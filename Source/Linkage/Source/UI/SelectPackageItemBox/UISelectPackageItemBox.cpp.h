@@ -1,39 +1,6 @@
 #pragma once
 
 #include "UI/SelectPackageItemBox/SelectPackageItemBox.h"
-#include "Client/Mode/ModeMessage.h"
-#include "UI/Window/WindowId.h"
-#include "Client/Input/InputCharset.h"
-#include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeMgr.h"
-#include "Client/Session/Session.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemNaming.h"
-#include "Contents/Items/SelectPackageItemMgr.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Contents/Actors/PlayerNameDictionary.h"
-#include "Render/Renderer.h"
-#include "UI/Items/UIGameItem.h"
-#include "UI/Text/UIStaticTextControl.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Cipher/XorBytes.h"
-#include "Utility/Text/FormatString.h"
-#include "UI/Window/UIRegisterMgr.h"
-#include "Resource/MSGSTRINGID.h"
-#include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
-#include "Utility/Cipher/Obfuscate.h"
-#include <algorithm>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <iterator>
-#include <new>
-
-#include <functional>
-#include "UI/Window/UIEnums.h"
-#include <vector>
 
 extern template std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > > > >::_Insert_node(std::_Tree_id<std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> *>,std::_Tree_node<std::pair<int const ,std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,void *> * const) noexcept;
 template <>
@@ -52,11 +19,10 @@ inline std::function<void __cdecl(SelectPackageItemBox::CUITabInfo *,SelectPacka
   return *this;
 }
 
-template __declspec(noinline) std::string::basic_string(const std::string&);
+extern template std::string::basic_string(const std::string&);
 template std::function<void(CUIListItem*)>&
 std::function<void(CUIListItem*)>::operator=(const std::function<void(CUIListItem*)>&);
 template __declspec(noinline) std::list<ITEM_INFO>::~list() noexcept;
-template __declspec(noinline) std::list<SelectPackageItemBox::CTabInfoData>::~list() noexcept;
 
 
 // OFFSET: 0x00A68CD0
@@ -77,15 +43,7 @@ constexpr std::vector<SelectPackageItemBox::CUITabInfo *, std::allocator<SelectP
 // FUNCTION: fn_16770
 template <>
 template <>
-inline void std::_List_node<SelectPackageItemBox::CTabInfoData,void *>::_Free_non_head<std::allocator<std::_List_node<SelectPackageItemBox::CTabInfoData,void *> > >(std::allocator<std::_List_node<SelectPackageItemBox::CTabInfoData,void *> > & _Al, _Nodeptr _Head) noexcept {
-  _Head->_Prev->_Next = nullptr;
-
-  auto _Pnode = _Head->_Next;
-  for (_Nodeptr _Pnext; _Pnode; _Pnode = _Pnext) {
-    _Pnext = _Pnode->_Next;
-    _Freenode(_Al, _Pnode);
-  }
-}
+void std::_List_node<SelectPackageItemBox::CTabInfoData,void *>::_Free_non_head<std::allocator<std::_List_node<SelectPackageItemBox::CTabInfoData,void *> > >(std::allocator<std::_List_node<SelectPackageItemBox::CTabInfoData,void *> > & _Al, _Nodeptr _Head) noexcept;
 
 template <>
 template <>
@@ -201,7 +159,18 @@ template <>
 // OFFSET: 0x00A68C40
 // FUNCTION: fn_16650
 inline std::list<SelectPackageItemBox::CTabInfoData,std::allocator<SelectPackageItemBox::CTabInfoData> >::~list() noexcept {
-  this->_Tidy();
+  auto& _Al = this->_Getal();
+  auto& _My_data = this->_Mypair._Myval2;
+  _My_data._Orphan_all();
+  auto* _Head = _My_data._Myhead;
+  _Head->_Prev->_Next = nullptr;
+
+  _Node* _Pnode = _Head->_Next;
+  for (_Node* _Pnext; _Pnode; _Pnode = _Pnext) {
+    _Pnext = _Pnode->_Next;
+    _Node::_Freenode(_Al, _Pnode);
+  }
+  _Node::_Freenode0(_Al, _My_data._Myhead);
 }
 
 template <>
@@ -235,3 +204,6 @@ inline void std::_Func_class<void,SelectPackageItemBox::CUITabInfo *,SelectPacka
     _Right._Reset_move(std::move(_Temp));
   }
 }
+
+template void CUIListBoxEx<SelectPackageItemBox::CUIItemInfo, ITEM_INFO>::ClearItems();
+template void CUIListBoxEx<SelectPackageItemBox::CUITabInfo, SelectPackageItemBox::CTabInfoData>::ClearItems();

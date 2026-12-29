@@ -1,6 +1,5 @@
 #include "Resource/Bitmap/BitmapResource.h"
 
-#include <cstdlib>
 #include <cstring>
 #include <windows.h>
 
@@ -16,13 +15,6 @@ namespace {
     BITMAP_AUXILIARY_GREEN_TINT = 3,
     BITMAP_AUXILIARY_BLUE_TINT = 4,
   };
-
-  // INLINED
-  std::uint16_t Read16(const unsigned char* data) {
-    std::uint16_t value;
-    std::memcpy(&value, data, sizeof(value));
-    return value;
-  }
 
   // INLINED
   std::uint32_t Read32(const unsigned char* data) {
@@ -55,7 +47,9 @@ bool CBitmapRes::CreateAuxiliary(int mode) {
       unsigned blue = value & 255;
       if (red != 255 || blue != 255 || green != 0) {
         int intensity = (red + green + blue) / 3;
-        const int minimum = mode != BITMAP_AUXILIARY_GRAYSCALE ? 100 : 120;
+        constexpr int tintMinimum = 100;
+        constexpr int grayscaleMinimum = 120;
+        const int minimum = mode != BITMAP_AUXILIARY_GRAYSCALE ? tintMinimum : grayscaleMinimum;
         if (intensity < minimum) {
           intensity = minimum;
         }
@@ -70,7 +64,7 @@ bool CBitmapRes::CreateAuxiliary(int mode) {
           blue = 200;
         }
       }
-      static_cast<std::uint32_t*>(this->image.auxiliary)[this->image.width * y + x] = Color(alpha, red, green, blue);
+      this->image.auxiliary[this->image.width * y + x] = Color(alpha, red, green, blue);
     }
   }
   return true;
@@ -80,7 +74,8 @@ bool CBitmapRes::CreateAuxiliary(int mode) {
 // FUNCTION: fn_07867
 std::uint32_t CBitmapRes::Pixel(int x, int y) const {
   if (x < 0 || x >= this->image.width || y < 0 || y >= this->image.height) {
-    return 0x00FF0000;
+    constexpr std::uint32_t outOfBoundsColor = 0x00FF0000u;
+    return outOfBoundsColor;
   }
   return this->image.pixels[x + y * this->image.width];
 }
@@ -89,7 +84,7 @@ std::uint32_t CBitmapRes::Pixel(int x, int y) const {
 // FUNCTION: fn_07874
 void CBitmapRes::ClearAuxiliary() {
   if (this->image.auxiliary) {
-    delete[] static_cast<std::uint32_t*>(this->image.auxiliary);
+    delete[] this->image.auxiliary;
     this->image.auxiliary = nullptr;
   }
 }
@@ -353,7 +348,9 @@ bool CBitmapRes::DecodeTga(const void* input, int) {
   TgaHeader header;
   std::memcpy(&header, source, sizeof(header));
   source += sizeof(header);
-  if (header.colorMapType != 0 || (header.imageType != 10 && header.imageType != 2)) {
+  constexpr std::uint8_t uncompressedTrueColor = 2;
+  constexpr std::uint8_t runLengthTrueColor = 10;
+  if (header.colorMapType != 0 || (header.imageType != runLengthTrueColor && header.imageType != uncompressedTrueColor)) {
     return false;
   }
 
@@ -372,7 +369,7 @@ bool CBitmapRes::DecodeTga(const void* input, int) {
 
   for (int y = 0; y < this->image.height; ++y) {
     for (int x = 0; x < this->image.width;) {
-      if (header.imageType == 10) {
+      if (header.imageType == runLengthTrueColor) {
         const unsigned char packet = *source++;
         std::uint16_t count = (packet & 127) + 1;
         if (packet & 128) {

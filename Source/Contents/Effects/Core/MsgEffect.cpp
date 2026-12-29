@@ -2,13 +2,11 @@
 #include "UI/GameSettings/TalkType.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Client/Mode/GameModeEnums.h"
-#include "Contents/Actors/ActorEnums.h"
 #include "Contents/Effects/Core/MsgEffect.h"
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/GameActor.h"
 #include "Contents/Actors/GroundScope.h"
 #include "Contents/Actors/Skill.h"
 #include "Contents/Actors/Pc.h"
@@ -18,20 +16,9 @@
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Contents/Effects/Particles/Particle.h"
 #include "Contents/Effects/Core/RagEffect.h"
-#include "Contents/Map/MapSkyMgr.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Contents/World/World.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Sprites/ActionResource.h"
-#include "Resource/World/TerrainResource.h"
-#include "Utility/Math/AffineMatrix.h"
 #include "Utility/Text/FormatString.h"
-
-#include <cstdint>
-#include <cstdlib>
-#include <windows.h>
-#include <timeapi.h>
-
 
 // GLOBAL: gl_24975
 bool g_msgEffectShowSpecial = true;
@@ -46,13 +33,12 @@ static void ClearVector(vector3d& vector) {
 // OFFSET: 0x00E4A550
 // FUNCTION: fn_24255
 CMsgEffect::CMsgEffect() {
-  this->m_drift.x = 0.0f;
-  this->m_drift.y = 0.0f;
-  this->m_drift.z = 0.0f;
-  this->origin.x = 0.0f;
-  this->origin.y = 0.0f;
-  this->origin.z = 0.0f;
-  this->m_velocity.x = 0.0f;
+  this->Initialize();
+}
+
+// OFFSET: 0x00E4BCF0
+// FUNCTION: fn_51887
+void CMsgEffect::Initialize() {
   this->m_owner = nullptr;
   this->render.animation = 0;
   this->render.curMotion = 0;
@@ -70,7 +56,9 @@ CMsgEffect::CMsgEffect() {
   this->m_digit = 0;
   this->activeMotion = 0;
   this->motionInitialized = 1;
-  ClearVector(this->m_drift);
+  this->m_drift.x = 0.0f;
+  this->m_drift.y = 0.0f;
+  this->m_drift.z = 0.0f;
   ClearVector(this->m_velocity);
   this->m_visible = true;
 }
@@ -78,9 +66,21 @@ CMsgEffect::CMsgEffect() {
 // OFFSET: 0x00E4A9B0
 // FUNCTION: fn_24258
 CMsgEffect::~CMsgEffect() {
+  this->NotifyOwner();
+}
+
+// OFFSET: 0x00E4B960
+// FUNCTION: fn_52246
+void CMsgEffect::NotifyOwner() {
   if (this->m_owner != nullptr) {
     this->m_owner->SendMsg(this, AM_MSGEFFECT_DEAD, 0, 0, 0, 0, 0, 0);
   }
+}
+
+// OFFSET: 0x00E4B680
+// FUNCTION: fn_52247
+bool CMsgEffect::HidesSummon() {
+  return g_serviceOptions.Get(TT_HIDE_SUMMON_ON_OFF);
 }
 
 // OFFSET: 0x00E4B8B0
@@ -111,11 +111,6 @@ static void MatrixMult(vector3d& result, const vector3d& v, const float* m) {
   result.x = v.x * m[0] + v.y * m[3] + v.z * m[6] + m[9];
   result.y = v.x * m[1] + v.y * m[4] + v.z * m[7] + m[10];
   result.z = v.x * m[2] + v.y * m[5] + v.z * m[8] + m[11];
-}
-
-// INLINED
-static float MsgEffectElapsedFrames(CMsgEffect* effect) {
-  return effect->GetElapsedFrames();
 }
 
 enum DamageDriftDirection : int {
@@ -199,7 +194,7 @@ __forceinline static float MsgEffectDriftDirection(CMsgEffect* effect) {
 }
 
 // INLINED
-__forceinline static void MsgEffectDriftHeight(CMsgEffect* effect, float elapsed) {
+static void MsgEffectDriftHeight(CMsgEffect* effect, float elapsed) {
   float height = effect->m_baseY + 8.0f - (2.0f - elapsed / 30.0f) * elapsed + effect->m_drift.y;
   effect->placement.position.y = height;
   if (height > 0.0f) {
@@ -270,7 +265,7 @@ bool CMsgEffect::OnProcess() {
   float elapsed;
   switch (this->m_type) {
     case MET_NUMBER_CRITICAL:
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       this->render.previousAnimation = this->render.animation;
       MsgEffectDrift(this, elapsed);
       if (this->render.scale > 1.3f) {
@@ -287,12 +282,12 @@ bool CMsgEffect::OnProcess() {
     case MET_WARG:
     case MET_BABY_WARG: {
       CActRes* action = this->GetActRes();
-      const int frames = static_cast<int>(action->FrameCount(this->render.previousAnimation));
+      const int frames = action->FrameCount(this->render.previousAnimation);
       if (frames == 0) {
         return true;
       }
       const int tick = this->processTick;
-      this->render.curMotion = static_cast<int>(static_cast<float>(tick) / this->render.speed) % frames;
+      this->render.curMotion = static_cast<int>(tick / this->render.speed) % frames;
       if (this->activeMotion == 1) {
         if (this->render.curMotion >= frames - 1) {
           this->activeMotion = 0;
@@ -309,7 +304,7 @@ bool CMsgEffect::OnProcess() {
 
     case MET_NUMBER:
     case MET_NUMBER_HALF:
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       this->render.previousAnimation = this->render.animation;
       MsgEffectDriftStepped(this, elapsed);
       if (this->render.scale > 1.2f) {
@@ -324,7 +319,7 @@ bool CMsgEffect::OnProcess() {
       return true;
 
     case MET_GUARD: {
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       this->render.previousAnimation = this->render.animation;
       if (this->render.curMotion == 0) {
         CPlayer* player = g_modeMgr.GetGameMode()->scene->player;
@@ -332,8 +327,8 @@ bool CMsgEffect::OnProcess() {
                              this->placement.position.z - player->placement.position.z, 250, 40, 1.0f, 0);
       }
       ++this->render.curMotion;
-      if (this->render.curMotion >= static_cast<int>(this->GetActRes()->FrameCount(this->render.previousAnimation))) {
-        this->render.curMotion = static_cast<int>(this->GetActRes()->FrameCount(this->render.previousAnimation)) - 1;
+      if (this->render.curMotion >= this->GetActRes()->FrameCount(this->render.previousAnimation)) {
+        this->render.curMotion = this->GetActRes()->FrameCount(this->render.previousAnimation) - 1;
       }
       this->SetColor(250, -1, -1, -1);
       this->render.scale = 1.2f;
@@ -345,7 +340,7 @@ bool CMsgEffect::OnProcess() {
     }
 
     case MET_MISS:
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       this->render.previousAnimation = this->render.animation;
       this->placement.position.y = this->m_baseY - elapsed * 0.54f;
       this->SetColor(static_cast<int>(250.0f - elapsed * 3.0f), -1, -1, -1);
@@ -357,7 +352,7 @@ bool CMsgEffect::OnProcess() {
       return true;
 
     case MET_NUMBER_TOTAL: {
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       this->render.previousAnimation = this->render.animation;
       this->placement.position.y = this->m_baseY - elapsed * 0.1f;
       int fade = 0;
@@ -377,7 +372,7 @@ bool CMsgEffect::OnProcess() {
     }
 
     case MET_BLUE_EFFECT: {
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       this->render.previousAnimation = this->render.animation;
       int fade = 0;
       this->render.curMotion = 0;
@@ -401,7 +396,7 @@ bool CMsgEffect::OnProcess() {
     }
 
     case MET_CRITICAL_EFFECT: {
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       this->render.previousAnimation = this->render.animation;
       MsgEffectDriftStepped(this, elapsed);
       if (this->render.scale > 1.0f) {
@@ -410,9 +405,9 @@ bool CMsgEffect::OnProcess() {
         this->render.scale = 1.0f;
       }
       CActRes* action = this->GetActRes();
-      if (this->render.curMotion < static_cast<int>(action->FrameCount(this->render.previousAnimation)) - 1) {
-        const int frames = static_cast<int>(action->FrameCount(this->render.previousAnimation));
-        this->render.curMotion = static_cast<int>(elapsed * g_depthAverageHalf) % frames;
+      if (this->render.curMotion < action->FrameCount(this->render.previousAnimation) - 1) {
+        const int frames = action->FrameCount(this->render.previousAnimation);
+        this->render.curMotion = static_cast<int>(elapsed * 0.5f) % frames;
       }
       this->SetColor(static_cast<int>(255.0f - elapsed * 3.45f), -1, -1, -1);
       if (elapsed > 70.0f) {
@@ -430,8 +425,8 @@ bool CMsgEffect::OnProcess() {
     case MET_QUEST_MARKER_7:
     case MET_QUEST_MARKER_10: {
       CActRes* action = this->GetActRes();
-      elapsed = MsgEffectElapsedFrames(this);
-      const int frames = static_cast<int>(action->FrameCount(this->render.previousAnimation));
+      elapsed = this->GetElapsedFrames();
+      const int frames = action->FrameCount(this->render.previousAnimation);
       if (frames == 0) {
         return true;
       }
@@ -444,8 +439,8 @@ bool CMsgEffect::OnProcess() {
     case MET_MVP:
     case MET_LUCKY_EFFECT: {
       CActRes* action = this->GetActRes();
-      elapsed = MsgEffectElapsedFrames(this);
-      const int frames = static_cast<int>(action->FrameCount(this->render.previousAnimation));
+      elapsed = this->GetElapsedFrames();
+      const int frames = action->FrameCount(this->render.previousAnimation);
       if (frames == 0) {
         return true;
       }
@@ -471,9 +466,9 @@ bool CMsgEffect::OnProcess() {
     }
 
     case MET_ICEBREAKEFFECT: {
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       CActRes* action = this->GetActRes();
-      const int frames = static_cast<int>(action->FrameCount(this->render.previousAnimation));
+      const int frames = action->FrameCount(this->render.previousAnimation);
       const float motion = elapsed * 1.2f;
       this->render.curMotion = static_cast<int>(motion) % frames;
       if (motion / static_cast<float>(frames) >= 1.0f) {
@@ -491,9 +486,9 @@ bool CMsgEffect::OnProcess() {
     case MET_CURSOR_EFFECT:
     case MET_LASSITUDE_EFFECT:
     case MET_MISFORTUNE_EFFECT: {
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       CActRes* action = this->GetActRes();
-      const int frames = static_cast<int>(action->FrameCount(this->render.previousAnimation));
+      const int frames = action->FrameCount(this->render.previousAnimation);
       this->render.curMotion = static_cast<int>(elapsed / this->render.speed) % frames;
       return true;
     }
@@ -503,7 +498,7 @@ bool CMsgEffect::OnProcess() {
       if (this->m_owner == nullptr) {
         return true;
       }
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       {
         const int frame = static_cast<int>(elapsed);
         if (frame % 34 == 0) {
@@ -542,7 +537,7 @@ bool CMsgEffect::OnProcess() {
       }
       {
         CActRes* action = this->GetActRes();
-        const int frames = static_cast<int>(action->FrameCount(this->render.previousAnimation));
+        const int frames = action->FrameCount(this->render.previousAnimation);
         int tick = this->processTick;
         if (tick % static_cast<int>(this->render.speed) == 0) {
           if (this->motionInitialized != 0) {
@@ -562,7 +557,7 @@ bool CMsgEffect::OnProcess() {
       if (this->m_type != MET_NUMBER_HEAL) {
         return true;
       }
-      elapsed = MsgEffectElapsedFrames(this);
+      elapsed = this->GetElapsedFrames();
       this->render.previousAnimation = this->render.animation;
       this->placement.position.y = this->m_baseY - elapsed * 0.18f;
       this->SetColor(static_cast<int>(250.0f - elapsed * 2.0f), -1, -1, -1);
@@ -792,7 +787,7 @@ bool CSkill::OnProcess() {
 
   case UNT_EVILLAND:
     if (!this->m_hasEffect) {
-      EffectLists* effects = g_effectMgr;
+      CEffectMgr* effects = g_effectMgr;
       if (effects->Spawn(this->skillAid, EF_EVILLAND, this->placement.position, 0, this->range * 2, 0, 0)) {
         this->m_hasEffect = true;
       }
@@ -831,7 +826,7 @@ bool CSkill::OnProcess() {
 
   case UNT_CLOUD_KILL:
     if (!this->m_hasEffect) {
-      EffectLists* effects = g_effectMgr;
+      CEffectMgr* effects = g_effectMgr;
       if (effects->Spawn(this->skillAid, EF_CLOUD_KILL, this->placement.position, 0, -1, 0, 0)) {
         this->m_hasEffect = true;
         this->m_effectId = EF_CLOUD_KILL;
@@ -1190,9 +1185,9 @@ bool CSkill::OnProcess() {
       CRagEffect* effect = this->LaunchEffect(EF_DEMONICFIRE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       g_soundMgr->PlayWave("effect\\EF_FireWall.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
       if (effect) {
-        effect->scene.colorChannels[0] = 20;
-        effect->scene.colorChannels[1] = 20;
-        effect->scene.colorChannels[2] = 180;
+        effect->colorChannels[0] = 20;
+        effect->colorChannels[1] = 20;
+        effect->colorChannels[2] = 180;
       }
     }
     break;
@@ -1203,9 +1198,9 @@ bool CSkill::OnProcess() {
       CRagEffect* effect = this->LaunchEffect(EF_DEMONICFIRE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       g_soundMgr->PlayWave("effect\\EF_FireWall.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
       if (effect) {
-        effect->scene.colorChannels[0] = 20;
-        effect->scene.colorChannels[1] = 180;
-        effect->scene.colorChannels[2] = 20;
+        effect->colorChannels[0] = 20;
+        effect->colorChannels[1] = 180;
+        effect->colorChannels[2] = 20;
       }
     }
     break;
@@ -1216,9 +1211,9 @@ bool CSkill::OnProcess() {
       CRagEffect* effect = this->LaunchEffect(EF_DEMONICFIRE, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
       g_soundMgr->PlayWave("effect\\EF_FireWall.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f, 0);
       if (effect) {
-        effect->scene.colorChannels[0] = 40;
-        effect->scene.colorChannels[1] = 40;
-        effect->scene.colorChannels[2] = 40;
+        for (int i = 0; i < 3; ++i) {
+          effect->colorChannels[i] = 40;
+        }
       }
     }
     break;
@@ -1446,7 +1441,7 @@ void CMsgEffect::FollowOwner() {
             this->render.depthLayer = 3;
             break;
           default:
-            this->render.depthLayer = static_cast<std::uint32_t>(-3);
+            this->render.depthLayer = -3;
             break;
         }
       }
@@ -1603,12 +1598,18 @@ void CMsgEffect::FollowOwner() {
   }
 }
 
+// OFFSET: 0x00E4F320
+// FUNCTION: fn_50912
+void CSummonActorEffect::UpdateAlpha() {
+  const int alpha = g_serviceOptions.Get(TT_HIDE_SUMMON_ON_OFF) != 0 ? 0x32 : 0xFF;
+  this->SetColor(alpha, this->render.colorChannels.red, this->render.colorChannels.green, this->render.colorChannels.blue);
+}
+
 // OFFSET: 0x00E4F2D0
 // FUNCTION: fn_24288
 bool CSummonActorEffect::OnProcess() {
   const bool result = this->CMsgEffect::OnProcess();
-  const int alpha = g_serviceOptions.Get(TT_HIDE_SUMMON_ON_OFF) != 0 ? 0x32 : 0xFF;
-  this->SetColor(alpha, this->render.colorChannels.red, this->render.colorChannels.green, this->render.colorChannels.blue);
+  this->UpdateAlpha();
   return result;
 }
 
@@ -1636,8 +1637,10 @@ void CMsgEffect::Render(std::intptr_t argument) {
 
 // OFFSET: 0x00E512B0
 // FUNCTION: fn_24301
-void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
-  const vector3d* position = reinterpret_cast<const vector3d*>(static_cast<std::intptr_t>(b));
+void CMsgEffect::SendMsg(
+  CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
+) {
+  const vector3d* position = reinterpret_cast<const vector3d*>(b);
   switch (message) {
     case AM_REQ_ATTACK:
       if (this->m_type == MET_BIRD) {
@@ -1653,7 +1656,7 @@ void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
         this->activeMotion = 1;
         this->processTick = 0;
       } else {
-        this->EffectActor::SendMsg(sender, message, b, c, d, e, 0, 0);
+        this->CAbleToMakeEffect::SendMsg(sender, message, b, c, d, e, 0, 0);
       }
       return;
 
@@ -1768,7 +1771,7 @@ void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
           }
           this->m_digit = this->render.spriteOffsetX = static_cast<int>(d);
           this->m_scale = this->render.scale = 5.0f;
-          this->render.depthLayer = static_cast<std::uint32_t>(-2);
+          this->render.depthLayer = -2;
           this->render.motionStartTime = timeGetTime();
           break;
 
@@ -1793,7 +1796,7 @@ void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
             }
             this->m_digit = this->render.spriteOffsetX = static_cast<int>(d);
             this->m_scale = this->render.scale = 5.0f;
-            this->render.depthLayer = static_cast<std::uint32_t>(-2);
+            this->render.depthLayer = -2;
             this->render.motionStartTime = timeGetTime();
           }
           break;
@@ -1805,7 +1808,7 @@ void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
       this->render.visible = 1;
       this->render.motionStartTime = timeGetTime();
       if (c != 0) {
-        const std::string* names = reinterpret_cast<const std::string*>(static_cast<std::intptr_t>(c));
+        const std::string* names = reinterpret_cast<const std::string*>(c);
         this->SetSpriteName(names[0].c_str());
         this->SetActionName(names[1].c_str());
       }
@@ -1815,7 +1818,7 @@ void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
         this->render.state = MSGEFFECT_STATE_RED_EMOTION;
         this->render.color = 0xFFFF0000;
       } else {
-        this->SetAction(static_cast<unsigned>(d), 4, MT_ONETIME);
+        this->SetAction(static_cast<int>(d), 4, MT_ONETIME);
       }
 
       switch (this->m_type) {
@@ -1834,7 +1837,7 @@ void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
           this->m_baseY = this->placement.position.y;
           this->render.curMotion = 0;
           this->m_scale = this->render.scale = 1.0f;
-          this->render.depthLayer = static_cast<std::uint32_t>(-5);
+          this->render.depthLayer = -5;
           break;
 
         case MET_MISS:
@@ -1844,7 +1847,7 @@ void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
           this->m_baseX = this->placement.position.x;
           this->render.curMotion = 0;
           this->m_scale = this->render.scale = 5.0f;
-          this->render.depthLayer = static_cast<std::uint32_t>(-5);
+          this->render.depthLayer = -5;
           break;
 
         case MET_CRITICAL_EFFECT:
@@ -1854,7 +1857,7 @@ void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
           this->m_baseY = this->placement.position.y;
           this->render.curMotion = 1;
           this->m_scale = this->render.scale = 3.0f;
-          this->render.depthLayer = static_cast<std::uint32_t>(-5);
+          this->render.depthLayer = -5;
           this->render.color = 0xFFAAAAAA;
           break;
 
@@ -1869,7 +1872,7 @@ void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
           this->placement.position.y -= 12.0f;
           this->m_baseY = this->placement.position.y;
           this->render.curMotion = 0;
-          this->render.depthLayer = static_cast<std::uint32_t>(-5);
+          this->render.depthLayer = -5;
           break;
 
         default:
@@ -1881,5 +1884,5 @@ void CMsgEffect::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t
     }
   }
 
-  this->EffectActor::SendMsg(sender, message, b, c, d, e, 0, 0);
+  this->CAbleToMakeEffect::SendMsg(sender, message, b, c, d, e, 0, 0);
 }

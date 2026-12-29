@@ -2,10 +2,6 @@
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_MAPPILLAREFFECT_H
 
 #include "Contents/Effects/Core/Effect.h"
-#include "Contents/Effects/Core/EffectPoint.h"
-
-#include <cstddef>
-#include <vector>
 
 class CParticle;
 
@@ -23,7 +19,7 @@ public:
   void UpdateParticleTransform(CParticle* particle);
   void RenderParticle(CParticle* particle);
 
-  /* 00CC */ EffectPoint lastPoints[2];
+  /* 00CC */ vector3d lastPoints[2];
   /* 00E4 */ std::vector<CParticle*> particles;
 };
 

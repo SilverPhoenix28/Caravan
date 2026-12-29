@@ -1,14 +1,8 @@
 #pragma once
 
-#include "UI/Window/UIEnums.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/TextureNames.h"
 #include "UI/Window/UIBitmapTab.h"
-#include "Utility/Text/FormatString.h"
-#include <vector>
 
-template __declspec(noinline) void std::vector<BitmapTabEntry>::clear() noexcept;
+template void std::vector<BitmapTabEntry>::clear() noexcept;
 
 
 template <>
@@ -23,13 +17,6 @@ constexpr void std::vector<BitmapTabEntry,std::allocator<BitmapTabEntry> >::clea
   _Destroy(_Myfirst, _Mylast);
   _Mylast = _Myfirst;
 }
-
-#include "UI/Window/UIEnums.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/TextureNames.h"
-#include "UI/Window/UIBitmapTab.h"
-#include "Utility/Text/FormatString.h"
 
 template <>
 template <>

@@ -357,6 +357,10 @@ int lstrlenA(LPCSTR text) {
   return text != nullptr ? static_cast<int>(std::strlen(text)) : 0;
 }
 
+int lstrlenW(LPCWSTR text) {
+  return text != nullptr ? static_cast<int>(std::wcslen(text)) : 0;
+}
+
 int lstrcmpiA(LPCSTR a, LPCSTR b) {
   // Windows compares with the user locale; ASCII case folding is what the
   // client's uses (file extensions, keywords) need.
@@ -454,6 +458,33 @@ int _mbsbtype(const unsigned char* text, std::size_t count) {
     }
   }
   return type;
+}
+
+unsigned char* _mbsnbcpy(unsigned char* dest, const unsigned char* source, std::size_t count) {
+  std::size_t index = 0;
+  while (index < count && source[index] != '\0') {
+    if (IsLeadByte(CP_ACP, source[index])) {
+      if (index + 1 >= count || source[index + 1] == '\0') {
+        break;  // half a character: MSVC stores a terminator instead
+      }
+      dest[index] = source[index];
+      ++index;
+    }
+    dest[index] = source[index];
+    ++index;
+  }
+  // Pads with zeros like strncpy; no terminator when `count` bytes were copied.
+  while (index < count) {
+    dest[index++] = '\0';
+  }
+  return dest;
+}
+
+unsigned char* _mbsnbcat(unsigned char* dest, const unsigned char* source, std::size_t count) {
+  unsigned char* end = dest + std::strlen(reinterpret_cast<const char*>(dest));
+  _mbsnbcpy(end, source, count);
+  end[count] = '\0';
+  return dest;
 }
 
 int _ismbblead(unsigned int byte) {

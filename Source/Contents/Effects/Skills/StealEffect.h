@@ -3,9 +3,7 @@
 
 #include "Contents/Effects/Core/Effect.h"
 #include "Contents/Effects/Core/EffectPoint.h"
-#include "Utility/Math/Vector3d.h"
 
-#include <cstddef>
 #include <list>
 
 class CSpriteParticle;
@@ -27,7 +25,7 @@ public:
 
 private:
   void UpdateParticle(CSpriteParticle* particle);
-  __declspec(noinline) void RenderParticle(CSpriteParticle* particle);
+  void RenderParticle(CSpriteParticle* particle);
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

@@ -3,10 +3,9 @@
 
 #include "UI/Lists/UIListBox.h"
 
-#include <cstdint>
-
 class UIComboBox : public UIListBox {
 public:
+  ~UIComboBox() override;
   UIComboBox();
   void Resize(int width, int height) override;
   void OnCreate(int width, int height) override;
@@ -21,6 +20,5 @@ public:
 
   /* 00D4 */ int targetId;
 };
-
 
 #endif

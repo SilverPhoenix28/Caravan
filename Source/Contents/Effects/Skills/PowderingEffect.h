@@ -3,16 +3,13 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-#include <vector>
-
 class CParticle;
 class CSpriteParticle;
 
 class CPowderingEffect : public CEffect {
 public:
   CPowderingEffect();
-  __declspec(noinline) ~CPowderingEffect() override;
+  ~CPowderingEffect() override;
 
   void Open() override;
   void OnProcess() override;
@@ -23,8 +20,8 @@ public:
 
   void InitSpriteParticle(CParticle* particle);
   void InitSmokeParticle(CParticle* particle);
-  __forceinline void CreateSpriteParticles();
-  __forceinline void CreateSmokeParticles();
+  inline void CreateSpriteParticles();
+  inline void CreateSmokeParticles();
   void UpdateParticle(CParticle* particle);
   void UpdateSmokeParticle(CParticle* particle);
   void RenderSmokeParticle(CParticle* particle);

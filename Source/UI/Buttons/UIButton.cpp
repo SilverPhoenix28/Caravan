@@ -4,25 +4,17 @@
 #include "UI/Buttons/UINoneVisibleButton.h"
 #include "UI/Window/UIEnums.h"
 #include "Client/Mode/ModeMessage.h"
-#include "Client/Replay/Replay.h"
 #include "Client/Session/Session.h"
-#include "UI/Window/WindowPolicy.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "Contents/Tables/MessageTable.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Client/Mode/ModeEvents.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "Script/LuaScript.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Buttons/UISpriteButton.h"
+#include "UI/Buttons/UITextureButton.h"
 
-#include "Resource/MSGSTRINGID.h"
 #include "UI/Status/UIBasicInfoWnd.h"
-#include <cstring>
 
 // OFFSET: 0x0084EDD0
 // FUNCTION: fn_10653
@@ -36,6 +28,10 @@ UIButton::UIButton() : UIWindow(0) {
 // FUNCTION: fn_10690
 UIButton::~UIButton() = default;
 
+// OFFSET: 0x00851E80
+// FUNCTION: fn_51349
+UITextureButton::~UITextureButton() = default;
+
 // OFFSET: 0x00851560
 // FUNCTION: fn_45636
 UIColorButton::~UIColorButton() = default;
@@ -47,6 +43,12 @@ UIBitmapButton::~UIBitmapButton() = default;
 // OFFSET: 0x00851C70
 // FUNCTION: fn_10698
 UISpriteButton::~UISpriteButton() = default;
+
+// OFFSET: 0x00851C10
+// FUNCTION: fn_10697
+UISpriteButton2::~UISpriteButton2() {
+  this->m_target = nullptr;
+}
 
 // OFFSET: 0x00851A80
 // FUNCTION: fn_45650
@@ -247,4 +249,17 @@ void UIButton::OnLBtnUp(int x, int y) {
 void UIButton::SetState(int state) {
   this->geometry.state = state;
   this->Invalidate();
+}
+
+// OFFSET: 0x00867AD0
+// FUNCTION: fn_10946
+void UISpriteButton::SetSprite(const char* name) {
+  char baseName[256];
+  std::size_t length = std::strlen(name);
+  std::strcpy(baseName, name);
+  baseName[length - 3] = '\0';
+  this->spriteName = baseName;
+  this->spriteName += "spr";
+  this->actionName = baseName;
+  this->actionName += "act";
 }

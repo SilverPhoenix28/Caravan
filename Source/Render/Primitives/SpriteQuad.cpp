@@ -1,36 +1,15 @@
 #include "Contents/Actors/CharacterRender.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
 #include "Render/Renderer.h"
 #include "Render/Primitives/SpriteQuad.h"
 #include "Render/Primitives/TextureQuad.h"
-#include "Render/Textures/SpriteAtlas.h"
 #include "Render/Textures/Texture.h"
-#include "Resource/ResourceMgr.h"
 #include "Utility/Math/AffineMatrix.h"
-
-namespace {
-  struct PrimitivePoolAccess : RenderPrimitivePool {
-    // INLINED
-  inline RenderPrimitive* AcquireLocal() {
-    if (this->m_commands.end() == this->m_current) {
-      this->m_commands.emplace_back();
-      this->m_current = this->m_commands.end();
-      return &this->m_commands.back();
-    }
-
-    RenderPrimitive* command = &*this->m_current;
-    ++this->m_current;
-    new (command) RenderPrimitive;
-    return command;
-  }
-  };
-}
 
 // OFFSET: 0x00811FC0
 // FUNCTION: fn_10110
 RenderPrimitive* CCharacterRender::BuildSpriteQuad(const SpriteQuad& quad, const std::uint32_t* palette, int blend, float offsetX, float offsetY) const {
   SpriteAtlasRecord record{};
-  CTexture* texture = static_cast<CTexture*>(const_cast<void*>(quad.image->surface));
+  CTexture* texture = quad.image->surface;
   const SpriteRleImage* image = quad.image;
   if (!texture) {
     texture = g_renderer->atlas.Find(image, palette, record);
@@ -40,15 +19,15 @@ RenderPrimitive* CCharacterRender::BuildSpriteQuad(const SpriteQuad& quad, const
   } else {
     record.u0 = 0.0f;
     record.v0 = 0.0f;
-    record.u1 = static_cast<float>(static_cast<const CTexture*>(image->surface)->ImageWidth()) /
-                static_cast<float>(static_cast<const CTexture*>(image->surface)->TextureWidth());
-    record.v1 = static_cast<float>(static_cast<const CTexture*>(image->surface)->ImageHeight()) /
-                static_cast<float>(static_cast<const CTexture*>(image->surface)->TextureHeight());
+    record.u1 = static_cast<float>(image->surface->ImageWidth()) /
+                static_cast<float>(image->surface->TextureWidth());
+    record.v1 = static_cast<float>(image->surface->ImageHeight()) /
+                static_cast<float>(image->surface->TextureHeight());
   }
 
   const float bottomZ = RhwToDepth(quad.bottomRhw);
   const float topZ = RhwToDepth(quad.topRhw);
-  RenderPrimitive* primitive = static_cast<PrimitivePoolAccess&>(g_renderer->primitives).AcquireLocal();
+  RenderPrimitive* primitive = g_renderer->primitives.Acquire();
   RenderVertex* vertices = primitive->vertices;
   primitive->texture = texture;
 

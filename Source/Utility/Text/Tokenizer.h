@@ -3,15 +3,16 @@
 
 #include "Client/Application/ErrorDialog.h"
 
-#include <istream>
-#include <string>
 #include <vector>
 
 class CTokenizer {
 public:
   std::string& operator[](int index);
+  int TokenCount() const;
   void Parse(std::istream& input);
   void Parse(const std::string& text);
+  void LowercaseTokens();
+  void UppercaseTokens();
 
   /* 0000 */ std::vector<std::string> tokens;
 };

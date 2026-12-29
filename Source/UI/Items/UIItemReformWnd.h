@@ -6,15 +6,12 @@
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-#include <string>
-#include <vector>
-
 class UIBasicButton;
 
 class UIItemReformWnd_List : public UIFrameWnd {
 public:
   UIItemReformWnd_List();
+  ~UIItemReformWnd_List() override;
   void Move(int x, int y) override;
   void OnCreate(int width, int height) override;
   void Paint() override;
@@ -24,6 +21,7 @@ public:
   void OnMouseMove(int, int) override {}
   void OnMouseHover(int x, int y) override;
   void OnLBtnUp(int x, int y) override;
+  void OnRBtnDown(int x, int y) override;
   void OnRBtnUp(int x, int y) override;
   void OnWheel(int delta) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
@@ -36,11 +34,15 @@ public:
   /* 00C8 */ UIScrollBar* scrollBar;
   /* 00CC */ std::vector<ITEM_INFO> items;
 
+  unsigned int IndexAt(int y) const;
   void UpdateScrollBar();
 };
 
 class UIItemReformWnd_Item : public UIWindow {
 public:
+  // INLINED
+  ~UIItemReformWnd_Item() override {
+  }
   // INLINED
   explicit UIItemReformWnd_Item() : UIWindow(0), item(nullptr) {
   }
@@ -48,11 +50,16 @@ public:
   void OnMouseHover(int x, int y) override;
   void OnRBtnDown(int x, int y) override;
 
+  void SetItem(ITEM_INFO* item);
+
   /* 007C */ ITEM_INFO* item;
 };
 
 class UIItemReformWnd_DetailBtn : public UIButton {
 public:
+  // INLINED
+  ~UIItemReformWnd_DetailBtn() override {
+  }
   // INLINED
   UIItemReformWnd_DetailBtn() : UIButton() {
   }
@@ -64,6 +71,9 @@ public:
 class UIItemReformWnd_DetailMsg : public UIWindow {
 public:
   // INLINED
+  ~UIItemReformWnd_DetailMsg() override {
+  }
+  // INLINED
   explicit UIItemReformWnd_DetailMsg() : UIWindow(0) {
   }
   void Paint() override;
@@ -72,6 +82,7 @@ public:
 
 class UIItemReformWnd : public UIFrameWnd {
 public:
+  ~UIItemReformWnd() override;
   UIItemReformWnd();
 
   void OnCreate(int width, int height) override;

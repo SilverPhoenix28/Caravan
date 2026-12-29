@@ -4,14 +4,13 @@
 #include "Render/Primitives/RenderPrimitive.h"
 
 #include <deque>
-#include <new>
 
 class RenderCommandPool {
   friend class CRenderer;
 
 public:
   // INLINED
-  __forceinline RenderCommandPool() {
+  RenderCommandPool() {
     this->m_current = this->m_commands.begin();
   }
 

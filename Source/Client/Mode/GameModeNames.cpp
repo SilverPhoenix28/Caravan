@@ -1,18 +1,12 @@
 #include "Client/Application/Launcher.h"
-#include "Contents/CombatTypes.h"
 #include "Contents/Jobs/JobId.h"
-#include "Network/Packets/NoticeEnums.h"
 #include "Client/Mode/CGameMode.h"
+#include "Contents/Actors/ActorEnums.h"
+#include "Contents/Actors/MousePointer.h"
+#include "Client/Mode/ModeMessage.h"
 #include "Client/Session/Session.h"
-#include "Contents/Actors/GameActor.h"
 #include "Contents/Guild/GuildMgr.h"
 #include "File/File.h"
-
-#include <cstdio>
-#include <cstring>
-
-// GLOBAL: gl_24759
-std::vector<int> g_monsterJobs;
 
 struct SelectionTraceText {
   char text[8];
@@ -24,7 +18,7 @@ inline void WriteSelectionTrace(SelectionTraceText trace) {
 
 // OFFSET: 0x00AD1C50
 // FUNCTION: fn_17815
-__declspec(noinline) void TraceSelectionRange(int first, int last) {
+void TraceSelectionRange(int first, int last) {
   SelectionTraceText trace;
   trace.text[0] = 0;
   WriteSelectionTrace(trace);
@@ -32,26 +26,10 @@ __declspec(noinline) void TraceSelectionRange(int first, int last) {
 
 // OFFSET: 0x00AD1C70
 // FUNCTION: fn_17816
-__declspec(noinline) void TraceSelection(int selection) {
+void TraceSelection(int selection) {
   SelectionTraceText trace;
   trace.text[0] = 0;
   WriteSelectionTrace(trace);
-}
-
-// OFFSET: 0x00E3D290
-// FUNCTION: fn_24184
-__declspec(noinline) unsigned char CSession::IsAllyActor(std::uint32_t aid, int job) {
-  CGameActor* actor = this->FindGameActor(aid);
-  if (actor) {
-    switch (actor->objectType) {
-    case NPC_TYPE:
-    case NPC_EVT_TYPE:
-    case NPC_DISGUISED_TYPE:
-      return 1;
-    }
-  }
-
-  return this->IsNpcJob(job);
 }
 
 // OFFSET: 0x00CD3400
@@ -87,11 +65,17 @@ std::uint32_t CGameMode::ActorNameColor(int job, std::uint32_t aid) {
   }
 
   if ((job > JT_MON_BEGIN && job < JT_MONSTER_LAST) ||
-      static_cast<unsigned int>(job - JT_EXTENDED_JOB_NAME_START) <= JT_EXTENDED_JOB_NAME_END - JT_EXTENDED_JOB_NAME_START - 1u) {
+      (job >= JT_EXTENDED_JOB_NAME_START && job < JT_EXTENDED_JOB_NAME_END)) {
     return 0xC3C3FF;
   }
 
   return 0xFFFFFF;
+}
+
+// OFFSET: 0x00CD3560
+// FUNCTION: fn_52382
+std::size_t CGameMode::SaveNameCards(std::vector<char>& output) {
+  return this->nameCard.Save(output);
 }
 
 // OFFSET: 0x00CD3570
@@ -151,4 +135,38 @@ bool CGameMode::AppendGuildEmblem(std::vector<char>& output, std::vector<std::st
   file.Close();
   names.push_back(name);
   return true;
+}
+
+// OFFSET: 0x00CCFCF0
+// FUNCTION: fn_21247
+void CGameMode::CompleteGuildMemberStatusLookup(std::uint32_t id, const std::string& text) {
+  auto it = this->guildMemberStatusCache.find(id);
+  if (it != this->guildMemberStatusCache.end()) {
+    this->SendMsg(MM_GUILD_MEMBER_STATUS_CHANGE, reinterpret_cast<std::intptr_t>(text.c_str()), it->second, 0, 0);
+    this->guildMemberStatusCache.erase(it);
+  }
+}
+
+// OFFSET: 0x00CD5CD0
+// FUNCTION: fn_21287
+void CGameMode::SendMousePointerState(int value) {
+  if (this->mousePointer) {
+    this->mousePointer->SendMsg(nullptr, AM_HIDEMOUSE, value, 0, 0, 0, 0, 0);
+  }
+}
+
+// OFFSET: 0x00D07720
+// FUNCTION: fn_21582
+int CGameMode::IsExcludedSkillEffectId(std::uint32_t id) {
+  return id == 0x28 || id == 0x2A;
+}
+
+// OFFSET: 0x00CED2E0
+// FUNCTION: fn_21365
+void CGameMode::SendMousePointerPosition(float x, float y, int value) {
+  float position[2];
+  position[0] = x;
+  position[1] = y;
+  const std::intptr_t address = reinterpret_cast<std::intptr_t>(position);
+  this->mousePointer->SendMsg(nullptr, AM_SETPOSMOUSE, address, value, 0, 0, 0, 0);
 }

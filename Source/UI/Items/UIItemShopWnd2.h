@@ -4,15 +4,13 @@
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Items/UIItemBaseWnd.h"
 
-#include <cstddef>
-#include <cstdint>
-
 class UICheckBox;
 class UIStaticText;
 
 class UIItemShopWnd2 : public UIItemBaseWnd {
 public:
   UIItemShopWnd2();
+  ~UIItemShopWnd2() override;
   void StoreInfo() override;
   void Paint() override;
   void OnMouseHover(int x, int y) override;

@@ -14,6 +14,7 @@ public:
   void Add(UIWindow* window);
   void Remove(UIWindow* window);
   void Clear();
+  bool IsRoot(const SnapObject* object) const;
   bool IsRoot(const UIWindow* window) const;
   bool Contains(const UIWindow* window) const;
   bool Connected(UIWindow* from, UIWindow* to);
@@ -22,8 +23,12 @@ public:
   void Refresh(UIWindow* window);
   void CaptureOrigins(UIWindow* window);
   void ConstrainGroup(UIWindow* window, int& dx, int& dy);
+  bool RootContainsAbove(SnapObject* target);
   void MoveConnected(UIWindow* window, int dx, int dy);
   void MoveEdge(UIWindow* window, int dx, int dy, int side);
+  void MoveGroup(UIWindow* window, int dx, int dy);
+  bool AtTop(SnapObject* object);
+  bool AtBottom(SnapObject* object, int dy);
 
   /* 0004 */ SnapObject* root;
   /* 0008 */ std::list<SnapObject*> objects;
@@ -35,9 +40,8 @@ private:
   CSnapMgr& operator=(const CSnapMgr&) = delete;
 };
 
-extern const int g_snapOppositeSide[4];
+extern int g_snapOppositeSide[4];
 extern bool g_snapEnabled;
-extern int g_snapDirection;
 extern CSnapMgr g_snapMgr;
 
 #if defined(_WIN32) && !defined(_WIN64)

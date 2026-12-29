@@ -1,15 +1,8 @@
 #include "Client/Application/ErrorDialog.h"
 #include "File/File.h"
-#include "Render/DeviceContext/DCSurface.h"
 #include "Resource/Sprites/ActionResource.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceByteReader.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Sprites/SpriteResource.h"
-
-#include "Utility/Math/ScalarConversion.h"
-#include <algorithm>
-#include <cstring>
 
 namespace {
   // INLINED
@@ -20,8 +13,6 @@ namespace {
   }
 }
 
-// INLINED
-CActRes::~CActRes() = default;
 // OFFSET: 0x00745FB0
 // FUNCTION: fn_07767
 CActRes::CActRes() {
@@ -36,7 +27,7 @@ CActRes* CActRes::Create() {
 
 // OFFSET: 0x007474A0
 // FUNCTION: fn_45820
-__forceinline void CActRes::ReCalcClipXY(SpriteFrameCell* cell, int width, int height, int doubleWidth,
+void CActRes::ReCalcClipXY(SpriteFrameCell* cell, int width, int height, int doubleWidth,
                                                int doubleHeight) {
   if (!cell) {
     this->Unload();
@@ -99,8 +90,8 @@ bool CActRes::Load(const char* name) {
       file.Read(&cellCount, sizeof(cellCount));
       ActionFrame& frame = animation[frameIndex];
       frame.InitializeCells(cellCount);
-      std::memcpy(frame.rangeBounds, &range1, sizeof(range1));
-      std::memcpy(frame.rangeBounds + 4, &range2, sizeof(range2));
+      frame.range1 = range1;
+      frame.range2 = range2;
       if (this->maximumCells < cellCount) {
         this->maximumCells = cellCount;
       }
@@ -250,14 +241,14 @@ void ActionFrame::InitializeCells(unsigned cellCount) {
 
 // OFFSET: 0x00746F80
 // FUNCTION: fn_07783
-const std::vector<ActionFrame>& CActRes::Animation(unsigned index) const {
+const ActionAnimation& CActRes::Animation(unsigned index) const {
   if (index < this->animations.size()) {
-    return this->animations[index].frames;
+    return this->animations[index];
   }
 
   // STATIC: 0x0138D700
   // GLOBAL: gl_25519
-  static const std::vector<ActionFrame> missingAnimation;
+  static const ActionAnimation missingAnimation;
   return missingAnimation;
 }
 
@@ -269,7 +260,8 @@ const SpriteFrameCell& ActionFrame::Cell(unsigned index) const {
   }
 
   // STATIC: 0x0132A1A8
-  static const SpriteFrameCell missing{0, 0, -1, 0, 0xFFFFFFFFu, 1.0f, 1.0f, 0, 0};
+  // GLOBAL: gl_25448
+  static SpriteFrameCell missing{0, 0, -1, 0, 0xFFFFFFFFu, 1.0f, 1.0f, 0, 0};
   return missing;
 }
 
@@ -292,23 +284,28 @@ const char* CActRes::Sound(unsigned index) const {
 // OFFSET: 0x00747170
 // FUNCTION: fn_07787
 const ActionFrame& CActRes::Frame(unsigned animation, unsigned frame) const {
-  const auto& frames = this->Animation(animation);
-  if (frame < frames.size()) {
-    return frames[frame];
+  return this->Animation(animation).Frame(frame);
+}
+
+// OFFSET: 0x00747270
+// FUNCTION: fn_49508
+const ActionFrame& ActionAnimation::Frame(unsigned frame) const {
+  if (frame < this->frames.size()) {
+    return this->frames[frame];
   }
-  if (!frames.empty()) {
-    return frames.front();
+  if (!this->frames.empty()) {
+    return this->frames.front();
   }
 
   // GLOBAL: gl_24507
-  static const ActionFrame missing;
+  static ActionFrame missing;
   return missing;
 }
 
 // OFFSET: 0x00747370
 // FUNCTION: fn_07788
-unsigned CActRes::FrameCount(unsigned animation) const {
-  const auto& frames = this->Animation(animation);
+int CActRes::FrameCount(unsigned animation) const {
+  const auto& frames = this->Animation(animation).frames;
   return (std::max)(static_cast<unsigned>(frames.size()), 1u);
 }
 
@@ -317,5 +314,7 @@ CActRes::CActRes(const char* extension, const char* prefix) {
   ResourceMgr::Instance().Register(extension, prefix, this);
 }
 
+// OFFSET: 0x0044BEC0
+// FUNCTION: fn_49044
 // GLOBAL: gl_25546
 CActRes g_actPrototype("act", "sprite\\");

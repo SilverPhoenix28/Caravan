@@ -7,9 +7,6 @@
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
 #include "Render/Renderer.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cmath>
 
 // OFFSET: 0x0070AAD0
 // FUNCTION: fn_07106
@@ -18,7 +15,7 @@ CCresciveBolt::CCresciveBolt() : CEffect(EF_CRESCIVEBOLT), particle(nullptr) {
 
 // OFFSET: 0x0070AB40
 // FUNCTION: fn_46196
-__declspec(noinline) CCresciveBolt::~CCresciveBolt() {
+CCresciveBolt::~CCresciveBolt() {
 }
 
 // OFFSET: 0x0070AC00
@@ -82,9 +79,9 @@ void CCresciveBolt::OnProcess() {
     return;
   }
 
-  const float x = this->position[0];
-  const float y = this->position[1];
-  const float z = this->position[2];
+  const float x = this->positionVector.x;
+  const float y = this->positionVector.y;
+  const float z = this->positionVector.z;
   particle->position.x = x + 0.0f;
   particle->position.y = y - 3.0f;
   particle->position.z = z + 0.0f;

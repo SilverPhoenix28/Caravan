@@ -1,18 +1,11 @@
 #include "Client/Session/Session.h"
-#include "Contents/Ground/GroundGeometry.h"
-#include "Contents/Ground/GroundGeometry.h"
-#include "Contents/Map/MapSkyMgr.h"
 #include "Contents/Models/ModelActor.h"
-#include "Contents/Movies/BinkMovies.h"
 #include "Contents/World/World.h"
-#include "Contents/World/WorldSpatialTree.h"
-#include "File/File.h"
-#include "Resource/World/TerrainResource.h"
 
 // OFFSET: 0x00AC64F0
 // FUNCTION: fn_17651
 CWorld::CWorld() {
-  this->partyRestricted = false;
+  this->isPvpMap = false;
   this->serializedSpatial = nullptr;
   this->pending = 0;
   this->ground = nullptr;
@@ -41,7 +34,7 @@ CWorld::~CWorld() {
 
 // OFFSET: 0x00AC66F0
 // FUNCTION: fn_17652
-WorldSpatialTree::WorldSpatialTree() : minimum{0.0f, 0.0f, 0.0f}, maximum{0.0f, 0.0f, 0.0f}, center{0.0f, 0.0f, 0.0f}, halfSize{0.0f, 0.0f, 0.0f} {
+WorldSpatialTree::WorldSpatialTree() {
   this->parent = nullptr;
   for (unsigned index = 0; index < 4; ++index) {
     this->children[index] = nullptr;
@@ -71,44 +64,82 @@ void CWorld::ClearChildren() {
   }
 }
 
+// OFFSET: 0x00AC7460
+// FUNCTION: fn_52048
+void CWorld::MoveToCellEdge(vector3d& position) {
+  const float size = static_cast<float>(this->terrain->cellSize);
+  float offsetX = std::fmod(position.x + 10000.0f, size);
+  float offsetZ = std::fmod(position.z + 10000.0f, size);
+  const float half = size * 0.5f;
+  offsetX = half > offsetX ? -offsetX : size - offsetX;
+  offsetZ = half > offsetZ ? -offsetZ : size - offsetZ;
+
+  const vector3d origin = position;
+  if (std::fabs(offsetX) > std::fabs(offsetZ)) {
+    offsetX = 0.0f;
+    offsetZ = 0.0f > offsetZ ? offsetZ - 0.5f : offsetZ + 0.5f;
+  } else {
+    offsetZ = 0.0f;
+    offsetX = 0.0f > offsetX ? offsetX - 0.5f : offsetX + 0.5f;
+  }
+  position.x += offsetX;
+  position.z += offsetZ;
+  if (this->terrain->CellType(position.x, position.z) == TERRAIN_CELL_BLOCKED) {
+    position = origin;
+    offsetX = std::fmod(position.x + 10000.0f, size);
+    offsetZ = std::fmod(position.z + 10000.0f, size);
+    offsetX = half > offsetX ? -offsetX : size - offsetX;
+    offsetZ = half > offsetZ ? -offsetZ : size - offsetZ;
+    if (std::fabs(offsetX) < std::fabs(offsetZ)) {
+      offsetX = 0.0f;
+      offsetZ = 0.0f > offsetZ ? offsetZ - 0.5f : offsetZ + 0.5f;
+    } else {
+      offsetZ = 0.0f;
+      offsetX = 0.0f > offsetX ? offsetX - 0.5f : offsetX + 0.5f;
+    }
+    position.x += offsetX;
+    position.z += offsetZ;
+  }
+}
+
 // OFFSET: 0x00AC77D0
 // FUNCTION: fn_17659
 void WorldSpatialTree::Subdivide(int depth) {
-  const float sumX = this->minimum[0] + this->maximum[0];
-  this->center[1] = 0;
-  this->minimum[1] = -999999.0f;
-  this->maximum[1] = 999999.0f;
-  this->center[0] = sumX * 0.5f;
-  this->center[2] = (this->minimum[2] + this->maximum[2]) * 0.5f;
+  const float sumX = this->minimum.x + this->maximum.x;
+  this->center.y = 0;
+  this->minimum.y = -999999.0f;
+  this->maximum.y = 999999.0f;
+  this->center.x = sumX * 0.5f;
+  this->center.z = (this->minimum.z + this->maximum.z) * 0.5f;
 
   if (depth != 5) {
     this->children[0] = new WorldSpatialTree;
     this->children[0]->parent = this;
-    this->children[0]->minimum[0] = this->minimum[0];
-    this->children[0]->maximum[0] = this->center[0];
-    this->children[0]->minimum[2] = this->minimum[2];
-    this->children[0]->maximum[2] = this->center[2];
+    this->children[0]->minimum.x = this->minimum.x;
+    this->children[0]->maximum.x = this->center.x;
+    this->children[0]->minimum.z = this->minimum.z;
+    this->children[0]->maximum.z = this->center.z;
 
     this->children[1] = new WorldSpatialTree;
     this->children[1]->parent = this;
-    this->children[1]->minimum[0] = this->center[0];
-    this->children[1]->maximum[0] = this->maximum[0];
-    this->children[1]->minimum[2] = this->minimum[2];
-    this->children[1]->maximum[2] = this->center[2];
+    this->children[1]->minimum.x = this->center.x;
+    this->children[1]->maximum.x = this->maximum.x;
+    this->children[1]->minimum.z = this->minimum.z;
+    this->children[1]->maximum.z = this->center.z;
 
     this->children[2] = new WorldSpatialTree;
     this->children[2]->parent = this;
-    this->children[2]->minimum[0] = this->minimum[0];
-    this->children[2]->maximum[0] = this->center[0];
-    this->children[2]->minimum[2] = this->center[2];
-    this->children[2]->maximum[2] = this->maximum[2];
+    this->children[2]->minimum.x = this->minimum.x;
+    this->children[2]->maximum.x = this->center.x;
+    this->children[2]->minimum.z = this->center.z;
+    this->children[2]->maximum.z = this->maximum.z;
 
     this->children[3] = new WorldSpatialTree;
     this->children[3]->parent = this;
-    this->children[3]->minimum[0] = this->center[0];
-    this->children[3]->maximum[0] = this->maximum[0];
-    this->children[3]->minimum[2] = this->center[2];
-    this->children[3]->maximum[2] = this->maximum[2];
+    this->children[3]->minimum.x = this->center.x;
+    this->children[3]->maximum.x = this->maximum.x;
+    this->children[3]->minimum.z = this->center.z;
+    this->children[3]->maximum.z = this->maximum.z;
 
     for (int index = 0; index < 4; ++index) {
       this->children[index]->Subdivide(depth + 1);
@@ -119,18 +150,18 @@ void WorldSpatialTree::Subdivide(int depth) {
 // OFFSET: 0x00AC8F60
 // FUNCTION: fn_17681
 void WorldSpatialTree::ReadBounds(CFile& input, int depth) {
-  input.Read(&this->maximum[0], sizeof(float));
-  input.Read(&this->maximum[1], sizeof(float));
-  input.Read(&this->maximum[2], sizeof(float));
-  input.Read(&this->minimum[0], sizeof(float));
-  input.Read(&this->minimum[1], sizeof(float));
-  input.Read(&this->minimum[2], sizeof(float));
-  input.Read(&this->halfSize[0], sizeof(float));
-  input.Read(&this->halfSize[1], sizeof(float));
-  input.Read(&this->halfSize[2], sizeof(float));
-  input.Read(&this->center[0], sizeof(float));
-  input.Read(&this->center[1], sizeof(float));
-  input.Read(&this->center[2], sizeof(float));
+  input.Read(&this->maximum.x, sizeof(float));
+  input.Read(&this->maximum.y, sizeof(float));
+  input.Read(&this->maximum.z, sizeof(float));
+  input.Read(&this->minimum.x, sizeof(float));
+  input.Read(&this->minimum.y, sizeof(float));
+  input.Read(&this->minimum.z, sizeof(float));
+  input.Read(&this->halfSize.x, sizeof(float));
+  input.Read(&this->halfSize.y, sizeof(float));
+  input.Read(&this->halfSize.z, sizeof(float));
+  input.Read(&this->center.x, sizeof(float));
+  input.Read(&this->center.y, sizeof(float));
+  input.Read(&this->center.z, sizeof(float));
 
   if (depth != 5) {
     for (unsigned index = 0; index < 4; ++index) {
@@ -144,21 +175,18 @@ void WorldSpatialTree::ReadBounds(CFile& input, int depth) {
 void WorldSpatialTree::CopyBounds(int depth, const WorldSpatialTree& source) {
   this->dirty = 0;
 
-  for (unsigned index = 0; index < 3; ++index) {
-    this->maximum[index] = source.maximum[index];
-  }
-
-  for (unsigned index = 0; index < 3; ++index) {
-    this->minimum[index] = source.minimum[index];
-  }
-
-  for (unsigned index = 0; index < 3; ++index) {
-    this->halfSize[index] = source.halfSize[index];
-  }
-
-  for (unsigned index = 0; index < 3; ++index) {
-    this->center[index] = source.center[index];
-  }
+  this->maximum.x = source.maximum.x;
+  this->maximum.y = source.maximum.y;
+  this->maximum.z = source.maximum.z;
+  this->minimum.x = source.minimum.x;
+  this->minimum.y = source.minimum.y;
+  this->minimum.z = source.minimum.z;
+  this->halfSize.x = source.halfSize.x;
+  this->halfSize.y = source.halfSize.y;
+  this->halfSize.z = source.halfSize.z;
+  this->center.x = source.center.x;
+  this->center.y = source.center.y;
+  this->center.z = source.center.z;
 
   if (depth != 5) {
     for (unsigned index = 0; index < 4; ++index) {
@@ -207,13 +235,13 @@ std::vector<C3dActor*>& WorldSpatialTree::ModelsAt(float x, float z, int depth) 
   const int next = depth + 1;
   WorldSpatialTree* child;
 
-  if (this->center[0] > x) {
-    if (this->center[2] > z) {
+  if (this->center.x > x) {
+    if (this->center.z > z) {
       child = this->children[0];
     } else {
       child = this->children[2];
     }
-  } else if (this->center[2] > z) {
+  } else if (this->center.z > z) {
     child = this->children[1];
   } else {
     child = this->children[3];
@@ -233,34 +261,34 @@ void WorldSpatialTree::RefreshModelBounds(int depth) {
     float terrainMaximum;
     this->ground->HeightBounds(this->groundCells, groundMinimum, groundMaximum);
     this->terrain->HeightBounds(this->terrainCells, terrainMinimum, terrainMaximum);
-    this->maximum[1] = terrainMaximum > groundMaximum ? terrainMaximum : groundMaximum;
-    this->minimum[1] = terrainMinimum < groundMinimum ? terrainMinimum : groundMinimum;
+    this->maximum.y = terrainMaximum > groundMaximum ? terrainMaximum : groundMaximum;
+    this->minimum.y = terrainMinimum < groundMinimum ? terrainMinimum : groundMinimum;
 
     std::vector<C3dActor*>::iterator object = this->objects.begin();
     while (object != this->objects.end()) {
-      if (this->minimum[1] > (*object)->minimum[1]) {
-        this->minimum[1] = (*object)->minimum[1];
+      if (this->minimum.y > (*object)->bounds.minimum.y) {
+        this->minimum.y = (*object)->bounds.minimum.y;
       }
-      if (this->maximum[1] < (*object)->maximum[1]) {
-        this->maximum[1] = (*object)->maximum[1];
+      if (this->maximum.y < (*object)->bounds.maximum.y) {
+        this->maximum.y = (*object)->bounds.maximum.y;
       }
       ++object;
     }
 
     WorldSpatialTree* node;
     for (node = this; node; node = node->parent) {
-      if (node->minimum[1] > this->minimum[1]) {
-        node->minimum[1] = this->minimum[1];
+      if (node->minimum.y > this->minimum.y) {
+        node->minimum.y = this->minimum.y;
       }
-      if (node->maximum[1] < this->maximum[1]) {
-        node->maximum[1] = this->maximum[1];
+      if (node->maximum.y < this->maximum.y) {
+        node->maximum.y = this->maximum.y;
       }
-      const float low = node->minimum[1];
-      const float high = node->maximum[1];
-      node->center[1] = (low + high) / 2;
-      node->halfSize[0] = node->maximum[0] - node->center[0];
-      node->halfSize[1] = high - node->center[1];
-      node->halfSize[2] = node->maximum[2] - node->center[2];
+      const float low = node->minimum.y;
+      const float high = node->maximum.y;
+      node->center.y = (low + high) / 2;
+      node->halfSize.x = node->maximum.x - node->center.x;
+      node->halfSize.y = high - node->center.y;
+      node->halfSize.z = node->maximum.z - node->center.z;
     }
     return;
   }

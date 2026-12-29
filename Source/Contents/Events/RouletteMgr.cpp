@@ -1,23 +1,19 @@
+#include "Resource/Json/JsonCppLoader.h"
 #include "UI/Window/UIEnums.h"
 #include "Contents/Events/RouletteMgr.h"
-#include "Render/Renderer.h"
-#include "Render/Primitives/TextureQuad.h"
 #include "Render/Textures/TextureCache.h"
 #include "UI/Events/UIRoulletteWnd.h"
 #include "UI/Window/UIWindowMgr.h"
 
-#include <cstring>
-#include <new>
-#include <utility>
-#include <windows.h>
 #include <timeapi.h>
 
 // GLOBAL: gl_24688
-RouletteMgr* g_rouletteMgr = nullptr;
+CRoulletteMgr* g_rouletteMgr = nullptr;
 
 // OFFSET: 0x0080A310
 // FUNCTION: fn_10070
-RouletteMgr::RouletteMgr() {
+CRoulletteMgr::CRoulletteMgr()
+    : m_currentQuad(RouletteQuadTag<0>()), m_startQuad(RouletteQuadTag<1>()), m_targetQuad(RouletteQuadTag<2>()) {
   this->m_valid = 0;
   RouletteVertex* current = this->m_currentQuad.vertices;
   std::memset(current, 0, sizeof(RouletteVertex) * 6);
@@ -47,11 +43,11 @@ RouletteMgr::RouletteMgr() {
 
 // OFFSET: 0x0080A7E0
 // FUNCTION: fn_46715
-RouletteMgr::~RouletteMgr() = default;
+CRoulletteMgr::~CRoulletteMgr() = default;
 
 // OFFSET: 0x0080A980
 // FUNCTION: fn_10072
-void RouletteMgr::AddItem(RouletteSlot slot) {
+void CRoulletteMgr::AddItem(RouletteSlot slot) {
   ITEM_INFO item;
   item.SetItemId(slot.itemId);
   item.quantity = slot.count;
@@ -61,7 +57,7 @@ void RouletteMgr::AddItem(RouletteSlot slot) {
 
 // OFFSET: 0x0080ABA0
 // FUNCTION: fn_10073
-void RouletteMgr::Reset() {
+void CRoulletteMgr::Reset() {
   std::memset(&this->m_currentQuad, 0, sizeof(RouletteQuad) * 3);
   this->m_frame = 0;
   this->m_cycle = 0;
@@ -74,9 +70,9 @@ void RouletteMgr::Reset() {
 
 // OFFSET: 0x0080ABF0
 // FUNCTION: fn_10074
-bool RouletteMgr::Create() {
+bool CRoulletteMgr::Create() {
   if (g_rouletteMgr == nullptr) {
-    g_rouletteMgr = new (std::nothrow) RouletteMgr;
+    g_rouletteMgr = new (std::nothrow) CRoulletteMgr;
     if (g_rouletteMgr != nullptr) {
       if (g_rouletteMgr->m_valid == 0) {
         delete g_rouletteMgr;
@@ -93,7 +89,7 @@ bool RouletteMgr::Create() {
 
 // OFFSET: 0x0080ACA0
 // FUNCTION: fn_10075
-void RouletteMgr::Destroy() {
+void CRoulletteMgr::Destroy() {
   if (g_rouletteMgr != nullptr) {
     delete g_rouletteMgr;
     g_rouletteMgr = nullptr;
@@ -102,19 +98,19 @@ void RouletteMgr::Destroy() {
 
 // OFFSET: 0x0080ACC0
 // FUNCTION: fn_10076
-void RouletteMgr::Draw() {
+void CRoulletteMgr::Draw() {
   RenderCommand* command = g_renderer->AcquireCommand();
   command->texture = g_texMgr.Default();
   command->vertices = this->m_currentQuad.vertices;
   command->vertexCount = 6;
-  g_renderer->Submit(command, 0x201);
+  g_renderer->Submit(command, RSF_ALPHA | RSF_NO_DEPTH);
 
   this->Update();
 }
 
 // OFFSET: 0x0080B1D0
 // FUNCTION: fn_10078
-void RouletteMgr::SetAdditionItem(int itemId) {
+void CRoulletteMgr::SetAdditionItem(int itemId) {
   if (itemId == -1) {
     this->m_additionItem.Reset();
     return;
@@ -131,7 +127,7 @@ void RouletteMgr::SetAdditionItem(int itemId) {
 
 // OFFSET: 0x0080B270
 // FUNCTION: fn_10079
-void RouletteMgr::StartSpin(int x, int y, int originX, int originY) {
+void CRoulletteMgr::StartSpin(int x, int y, int originX, int originY) {
   this->SetQuad(x, y, originX, originY);
   for (int i = 0; i < 6; ++i) {
     this->m_startQuad.vertices[i] = this->m_currentQuad.vertices[i];
@@ -157,7 +153,7 @@ void RouletteMgr::StartSpin(int x, int y, int originX, int originY) {
 
 // OFFSET: 0x0080B490
 // FUNCTION: fn_10080
-void RouletteMgr::SetQuad(int x, int y, int originX, int originY) {
+void CRoulletteMgr::SetQuad(int x, int y, int originX, int originY) {
   if (g_renderer->viewport.width == 800 && g_renderer->viewport.height == 600) {
     y += 3;
     originY += 3;
@@ -187,7 +183,7 @@ void RouletteMgr::SetQuad(int x, int y, int originX, int originY) {
 
 // OFFSET: 0x0080B680
 // FUNCTION: fn_10081
-void RouletteMgr::SetResult(unsigned short index, unsigned char shown, unsigned char bonus) {
+void CRoulletteMgr::SetResult(unsigned short index, unsigned char shown, unsigned char bonus) {
   this->m_index = index;
   this->m_resultShown = shown;
   this->m_bonus = bonus;
@@ -199,22 +195,9 @@ void RouletteMgr::SetResult(unsigned short index, unsigned char shown, unsigned 
   }
 }
 
-// INLINED
-static __forceinline void AdvanceRouletteFrame(RouletteMgr& roulette) {
-  for (int index = 0; index < 6; ++index) {
-    if (roulette.m_currentQuad.vertices[index].x > roulette.m_targetQuad.vertices[index].x) {
-      roulette.m_currentQuad.vertices[index].x -= 36.0f;
-    }
-  }
-
-  const DWORD now = timeGetTime();
-  ++roulette.m_frame;
-  roulette.m_lastTick = now;
-}
-
 // OFFSET: 0x0080B050
 // FUNCTION: fn_46716
-__forceinline void RouletteMgr::UpdateFinalCycle() {
+void CRoulletteMgr::UpdateFinalCycle() {
   if (8 - this->m_stage - this->m_index <= this->m_frame) {
     this->m_resultShown = 1;
     const int originY = static_cast<int>(g_renderer->viewport.height * 0.5 - 240.0);
@@ -230,12 +213,20 @@ __forceinline void RouletteMgr::UpdateFinalCycle() {
     return;
   }
 
-  AdvanceRouletteFrame(*this);
+  for (int index = 0; index < 6; ++index) {
+    if (this->m_currentQuad.vertices[index].x > this->m_targetQuad.vertices[index].x) {
+      this->m_currentQuad.vertices[index].x -= 36.0f;
+    }
+  }
+
+  const DWORD now = timeGetTime();
+  ++this->m_frame;
+  this->m_lastTick = now;
 }
 
 // OFFSET: 0x0080ADC0
 // FUNCTION: fn_10077
-void RouletteMgr::Update() {
+void CRoulletteMgr::Update() {
   if (this->m_spinning != 1) {
     return;
   }
@@ -260,5 +251,13 @@ void RouletteMgr::Update() {
     return;
   }
 
-  AdvanceRouletteFrame(*this);
+  for (int index = 0; index < 6; ++index) {
+    if (this->m_currentQuad.vertices[index].x > this->m_targetQuad.vertices[index].x) {
+      this->m_currentQuad.vertices[index].x -= 36.0f;
+    }
+  }
+
+  const DWORD now = timeGetTime();
+  ++this->m_frame;
+  this->m_lastTick = now;
 }

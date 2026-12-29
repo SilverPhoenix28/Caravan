@@ -4,9 +4,6 @@
 #include "Contents/Items/ItemInfo.h"
 #include "UI/Window/UIControl.h"
 
-#include <functional>
-#include <string>
-
 class CUIGameItem : public CUIControl {
 public:
   inline CUIGameItem();
@@ -48,6 +45,7 @@ inline CUIGameItem::CUIGameItem()
 
 class CUIGameItemWithNum : public CUIGameItem {
 public:
+  ~CUIGameItemWithNum() override;
   void Paint() override;
   void SetMode(int mode) override;
 };

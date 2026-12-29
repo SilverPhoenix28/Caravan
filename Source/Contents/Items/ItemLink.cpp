@@ -1,13 +1,10 @@
 #include "Contents/Items/ItemDescriptionCopy.h"
 #include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemLink.h"
+#include "Contents/Items/ItemType.h"
 #include "Network/TextEncoding.h"
 #include "UI/Edit/UIItemTagCtrl.h"
 #include "UI/Lists/UIChatHisBox.h"
 #include "UI/Navigation/NavigationLink.h"
-#include "UI/Text/UITextViewer.h"
-
-#include <cstring>
 
 // OFFSET: 0x0087A700
 // FUNCTION: fn_11236
@@ -46,7 +43,7 @@ int UIChatHisBox::Number(std::string text) {
 int UIChatHisBox::DecodeCards(std::vector<std::int32_t>& fields, const char* text, int& position, const char& delimiter, const int& length, int field) {
   std::string value("");
   int count = 1;
-  std::vector<unsigned int> cards;
+  std::vector<int> cards;
   bool done = false;
 
   while (++position < length + 1) {
@@ -81,7 +78,7 @@ int UIChatHisBox::DecodeCards(std::vector<std::int32_t>& fields, const char* tex
 
 // OFFSET: 0x00893720
 // FUNCTION: fn_11506
-void UIChatHisBox::DecodeOptions(std::vector<unsigned int>& options, const char* text, int& position, const int& length, const char& separator,
+void UIChatHisBox::DecodeOptions(std::vector<int>& options, const char* text, int& position, const int& length, const char& separator,
                                  const char& recordSeparator) {
   std::string value("");
 
@@ -100,7 +97,6 @@ void UIChatHisBox::DecodeOptions(std::vector<unsigned int>& options, const char*
     }
   }
 }
-
 
 // OFFSET: 0x0087A810
 // FUNCTION: fn_11237
@@ -138,7 +134,7 @@ void UIChatHisBox::DecodeItemLinkFields(const std::string& text, std::vector<std
   strcpy_s(buffer, size, text.c_str());
   std::string value("");
   int optionCount = 0;
-  std::vector<unsigned int> options;
+  std::vector<int> options;
   int cardCount = 0;
   fields.resize(260);
   fields[6] = -1;
@@ -230,7 +226,7 @@ bool UIChatHisBox::ItemFromLinkFields(const std::vector<std::int32_t>& fields, I
   item.SetItemId(fields[2]);
 
   if (fields[1] != 0) {
-    item.itemType = 4;
+    item.itemType = TYPE_ARMOR;
   }
 
   item.refiningLevel = fields[3];
@@ -272,7 +268,7 @@ int ItemLinkMessageId(const std::string& text) {
 
 // OFFSET: 0x008345F0
 // FUNCTION: fn_10416
-int NavigationLinkParser::ItemLinkMessageId(const std::string& text) {
+int CTagMgr::ItemLinkMessageId(const std::string& text) {
   char delimiters[] = "!#$%&'()*+,-/";
   const std::size_t size = text.size() + 1;
   char* buffer = new char[size];
@@ -297,4 +293,36 @@ int NavigationLinkParser::ItemLinkMessageId(const std::string& text) {
   }
 
   return -1;
+}
+
+// OFFSET: 0x006D8810
+// FUNCTION: fn_06597
+bool ITEM_INFO::IsEquipment() const {
+  switch (this->itemType) {
+  case TYPE_ARMOR:
+  case TYPE_WEAPON:
+  case TYPE_BOW:
+  case TYPE_BOTHHAND:
+  case TYPE_ARMORTM:
+  case TYPE_ARMORTB:
+  case TYPE_ARMORMB:
+  case TYPE_ARMORTMB:
+  case TYPE_GUN:
+  case TYPE_UNKNOWN_21:
+    return true;
+  default:
+    return false;
+  }
+}
+
+// OFFSET: 0x006D8980
+// FUNCTION: fn_06602
+bool IsNumericText(const char* text) {
+  for (unsigned index = 0; index < std::strlen(text); ++index) {
+    if (!g_digitCharacters[static_cast<unsigned char>(text[index])]) {
+      return false;
+    }
+  }
+
+  return true;
 }

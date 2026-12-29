@@ -3,14 +3,11 @@
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "Contents/Actors/RenderObject.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
-#include "Contents/Effects/Core/EffectPoint.h"
 #include "Contents/Effects/Particles/Particle.h"
 #include "Contents/Sound/SoundMgr.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/World/World.h"
-#include "Utility/Math/AffineMatrix.h"
 
 // OFFSET: 0x00B74DD0
 // FUNCTION: fn_46163
@@ -19,12 +16,12 @@ CSaintCastingEffect::CSaintCastingEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x00B74E70
 // FUNCTION: fn_46160
-__declspec(noinline) CSaintCastingEffect::~CSaintCastingEffect() {
+CSaintCastingEffect::~CSaintCastingEffect() {
 }
 
 // OFFSET: 0x00B754F0
 // FUNCTION: fn_46266
-__forceinline void __stdcall CSaintCastingEffect::SetRingColor(CParticle* particle, int effectId) {
+void CSaintCastingEffect::SetRingColor(CParticle* particle, int effectId) {
   switch (effectId) {
   case EF_BEGINSPELL:
     particle->SetColor(255, 255, 170);
@@ -48,7 +45,7 @@ __forceinline void __stdcall CSaintCastingEffect::SetRingColor(CParticle* partic
 
 // OFFSET: 0x00B755A0
 // FUNCTION: fn_46267
-__forceinline void __stdcall CSaintCastingEffect::InitializeRing(CParticle* particle, int effectId) {
+void CSaintCastingEffect::InitializeRing(CParticle* particle, int effectId) {
   particle->angleParameter = 360;
   particle->scale = 4.1f;
   particle->phaseParameter = 80;
@@ -96,9 +93,9 @@ void CSaintCastingEffect::AddRing(const char* texture, int alpha) {
       particle->groupIndex = 1;
       particle->SetTexture(texture);
       particle->alpha = alpha;
-      InitializeRing(particle, this->id);
+      this->InitializeRing(particle, this->id);
 
-      SetRingColor(particle, this->id);
+      this->SetRingColor(particle, this->id);
 
       particle->InitParticleQuad(particle->vertices);
       this->particles.push_back(particle);
@@ -116,24 +113,9 @@ void CSaintCastingEffect::Close() {
   this->particles.clear();
 }
 
-// OFFSET: 0x00B752B0
-// FUNCTION: fn_19163
-void CSaintCastingEffect::Open() {
-  CWorld* world = g_modeMgr.GetGameMode()->scene;
-  const vector3d& player = world->player->placement.position;
-
-  switch (this->id) {
-  case EF_BEGINSPELL:
-  case EF_BEGINSPELL6:
-  case EF_COUPLECASTING:
-  case EF_BLUECASTING:
-  case EF_DARKCASTING:
-  case EF_HOMUNCASTING:
-  case EF_GREENCASTING:
-    g_soundMgr->PlayWave("effect\\EF_BeginSpell.wav", this->position[0] - player.x, 0.0f, this->position[2] - player.z, 250, 40, 1.0f, 0);
-    break;
-  }
-
+// OFFSET: 0x00B75170
+// FUNCTION: fn_51855
+void CSaintCastingEffect::AddRings() {
   switch (this->id) {
   case EF_BEGINSPELL:
     this->AddRing("effect\\ring_yellow.tga", 0);
@@ -163,7 +145,11 @@ void CSaintCastingEffect::Open() {
     this->AddRing("effect\\ring_white.tga", 0);
     break;
   }
+}
 
+// OFFSET: 0x00B75490
+// FUNCTION: fn_51856
+void CSaintCastingEffect::SetEffectLifetime() {
   switch (this->id) {
   case EF_BEGINSPELL:
   case EF_BEGINSPELL6:
@@ -182,10 +168,108 @@ void CSaintCastingEffect::Open() {
   }
 }
 
+// OFFSET: 0x00B752B0
+// FUNCTION: fn_19163
+void CSaintCastingEffect::Open() {
+  CWorld* world = g_modeMgr.GetGameMode()->scene;
+  const vector3d& player = world->player->placement.position;
+
+  switch (this->id) {
+  case EF_BEGINSPELL:
+  case EF_BEGINSPELL6:
+  case EF_COUPLECASTING:
+  case EF_BLUECASTING:
+  case EF_DARKCASTING:
+  case EF_HOMUNCASTING:
+  case EF_GREENCASTING:
+    g_soundMgr->PlayWave("effect\\EF_BeginSpell.wav", this->positionVector.x - player.x, 0.0f, this->positionVector.z - player.z, 250, 40, 1.0f, 0);
+    break;
+  }
+
+  this->AddRings();
+  this->SetEffectLifetime();
+}
+
 // OFFSET: 0x00B756A0
 // FUNCTION: fn_19164
 bool CSaintCastingEffect::IsAlive() {
   return !this->IsFinished();
+}
+
+// INLINED
+template <int Site>
+static inline int UpdateSaintState(CSaintCastingEffect* self, CParticle* particle) {
+int tilt = particle->phaseParameter - 1;
+float scale = particle->scale + 0.07f;
+int alpha = particle->alpha;
+if (tilt < 10) {
+  tilt = 10;
+  alpha = 0;
+}
+
+if (scale >= 4.0f) {
+  alpha -= 3;
+  if (alpha <= 0) {
+    alpha = 0;
+    if (self->effectLifetime - 30 > particle->elapsedFrames) {
+      tilt = self->id == EF_AURABLADE ? 64 : 74;
+      scale = 3.37f;
+    }
+  }
+} else if (self->id == EF_AURABLADE) {
+  alpha += 5;
+} else {
+  alpha += 10;
+}
+
+particle->scale = scale;
+particle->phaseParameter = tilt;
+particle->alpha = alpha;
+
+  return tilt;
+}
+
+// INLINED
+template <int Site>
+static inline void BuildSaintVertices(CSaintCastingEffect* self, CParticle* particle, int tilt) {
+const int ring = particle->rowIndex;
+const int wave =
+  ring < 2 ? (ring * 90 + particle->elapsedFrames) % 360 : (ring * 45 + particle->elapsedFrames) * 2 % 360;
+const int segment = particle->columnIndex;
+const float radius =
+  particle->speedParameter * g_sinTable[segment * 9] * 0.3f * g_sinTable[wave] + particle->speedParameter;
+const int angle = static_cast<int>(static_cast<int>(particle->angleParameter / 20.0f) * segment + particle->angle) % 360;
+const float offsetX = radius * g_cosTable[tilt] * g_cosTable[angle];
+const float height = radius * g_sinTable[tilt];
+const float offsetZ = radius * g_cosTable[tilt] * g_sinTable[angle];
+
+vector3d points[2];
+vector3d& inner = points[0];
+vector3d& outer = points[1];
+RenderVertex& vertex0 = particle->vertices[0];
+RenderVertex& vertex1 = particle->vertices[1];
+RenderVertex& vertex2 = particle->vertices[2];
+RenderVertex& vertex3 = particle->vertices[3];
+const vector3d start(g_cosTable[angle] * particle->scale, 0.0f, g_sinTable[angle] * particle->scale);
+inner = start;
+vertex3.x = inner.x;
+vertex3.y = inner.y;
+vertex3.z = inner.z;
+outer = vector3d(start.x + offsetX, start.y - height, start.z + offsetZ);
+vertex1.x = outer.x;
+vertex1.y = outer.y;
+vertex1.z = outer.z;
+if (segment != 0) {
+  vertex0.x = self->lastPoints[1].x;
+  vertex0.y = self->lastPoints[1].y;
+  vertex0.z = self->lastPoints[1].z;
+  vertex2.x = self->lastPoints[0].x;
+  vertex2.y = self->lastPoints[0].y;
+  vertex2.z = self->lastPoints[0].z;
+}
+
+self->lastPoints[0] = inner;
+self->lastPoints[1] = outer;
 }
 
 // OFFSET: 0x00B75960
@@ -195,159 +279,8 @@ void CSaintCastingEffect::UpdateParticle(CParticle* particle) {
     return;
   }
 
-  int tilt = particle->phaseParameter - 1;
-  float scale = particle->scale + 0.07f;
-  int alpha = particle->alpha;
-  if (tilt < 10) {
-    tilt = 10;
-    alpha = 0;
-  }
-
-  if (scale >= 4.0f) {
-    alpha -= 3;
-    if (alpha <= 0) {
-      alpha = 0;
-      if (this->effectLifetime - 30 > particle->elapsedFrames) {
-        tilt = this->id == EF_AURABLADE ? 64 : 74;
-        scale = 3.37f;
-      }
-    }
-  } else if (this->id == EF_AURABLADE) {
-    alpha += 5;
-  } else {
-    alpha += 10;
-  }
-
-  particle->scale = scale;
-  particle->phaseParameter = tilt;
-  particle->alpha = alpha;
-
-  const int ring = particle->rowIndex;
-  const int wave =
-    ring < 2 ? (ring * 90 + particle->elapsedFrames) % 360 : (ring * 45 + particle->elapsedFrames) * 2 % 360;
-  const int segment = particle->columnIndex;
-  const float radius =
-    particle->speedParameter * g_sinTable[segment * 9] * 0.3f * g_sinTable[wave] + particle->speedParameter;
-  const int angle =
-    static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f) * segment) +
-                     particle->angle) %
-    360;
-  const float spread = radius * g_cosTable[tilt];
-  const float height = radius * g_sinTable[tilt];
-  const float cosine = g_cosTable[angle];
-  const float sine = g_sinTable[angle];
-  const float offsetX = spread * cosine;
-  const float offsetZ = spread * sine;
-
-  EffectPoint points[2];
-  points[0].x = cosine * particle->scale;
-  points[0].y = 0.0f;
-  points[0].z = sine * particle->scale;
-  points[1].x = points[0].x + offsetX;
-  points[1].y = points[0].y - height;
-  points[1].z = points[0].z + offsetZ;
-
-  particle->vertices[3].x = points[0].x;
-  particle->vertices[3].y = points[0].y;
-  particle->vertices[3].z = points[0].z;
-  particle->vertices[1].x = points[1].x;
-  particle->vertices[1].y = points[1].y;
-  particle->vertices[1].z = points[1].z;
-
-  if (segment != 0) {
-    particle->vertices[0].x = this->lastPoints[1].x;
-    particle->vertices[0].y = this->lastPoints[1].y;
-    particle->vertices[0].z = this->lastPoints[1].z;
-    particle->vertices[2].x = this->lastPoints[0].x;
-    particle->vertices[2].y = this->lastPoints[0].y;
-    particle->vertices[2].z = this->lastPoints[0].z;
-  }
-
-  this->lastPoints[0].x = points[0].x;
-  this->lastPoints[0].y = points[0].y;
-  this->lastPoints[0].z = points[0].z;
-  this->lastPoints[1].x = points[1].x;
-  this->lastPoints[1].y = points[1].y;
-  this->lastPoints[1].z = points[1].z;
-}
-
-// INLINED
-static __forceinline void UpdateParticleInlined(CSaintCastingEffect* effect, CParticle* particle) {
-  if (!particle || particle->elapsedFrames <= 0) {
-    return;
-  }
-
-  int tilt = particle->phaseParameter - 1;
-  float scale = particle->scale + 0.07f;
-  int alpha = particle->alpha;
-  if (tilt < 10) {
-    tilt = 10;
-    alpha = 0;
-  }
-
-  if (scale >= 4.0f) {
-    alpha -= 3;
-    if (alpha <= 0) {
-      alpha = 0;
-      if (effect->effectLifetime - 30 > particle->elapsedFrames) {
-        tilt = effect->id == EF_AURABLADE ? 64 : 74;
-        scale = 3.37f;
-      }
-    }
-  } else if (effect->id == EF_AURABLADE) {
-    alpha += 5;
-  } else {
-    alpha += 10;
-  }
-
-  particle->scale = scale;
-  particle->phaseParameter = tilt;
-  particle->alpha = alpha;
-
-  const int ring = particle->rowIndex;
-  const int wave =
-    ring < 2 ? (ring * 90 + particle->elapsedFrames) % 360 : (ring * 45 + particle->elapsedFrames) * 2 % 360;
-  const int segment = particle->columnIndex;
-  const float radius =
-    particle->speedParameter * g_sinTable[segment * 9] * 0.3f * g_sinTable[wave] + particle->speedParameter;
-  const int angle =
-    static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(particle->angleParameter) / 20.0f) * segment) +
-                     particle->angle) %
-    360;
-  const float offsetX = radius * g_cosTable[tilt] * g_cosTable[angle];
-  const float height = radius * g_sinTable[tilt];
-  const float offsetZ = radius * g_cosTable[tilt] * g_sinTable[angle];
-
-  EffectPoint points[2];
-  points[0].x = g_cosTable[angle] * particle->scale;
-  points[0].y = 0.0f;
-  points[0].z = g_sinTable[angle] * particle->scale;
-  points[1].x = points[0].x + offsetX;
-  points[1].y = points[0].y - height;
-  points[1].z = points[0].z + offsetZ;
-
-  particle->vertices[3].x = points[0].x;
-  particle->vertices[3].y = points[0].y;
-  particle->vertices[3].z = points[0].z;
-  particle->vertices[1].x = points[1].x;
-  particle->vertices[1].y = points[1].y;
-  particle->vertices[1].z = points[1].z;
-
-  if (segment != 0) {
-    particle->vertices[0].x = effect->lastPoints[1].x;
-    particle->vertices[0].y = effect->lastPoints[1].y;
-    particle->vertices[0].z = effect->lastPoints[1].z;
-    particle->vertices[2].x = effect->lastPoints[0].x;
-    particle->vertices[2].y = effect->lastPoints[0].y;
-    particle->vertices[2].z = effect->lastPoints[0].z;
-  }
-
-  effect->lastPoints[0].x = points[0].x;
-  effect->lastPoints[0].y = points[0].y;
-  effect->lastPoints[0].z = points[0].z;
-  effect->lastPoints[1].x = points[1].x;
-  effect->lastPoints[1].y = points[1].y;
-  effect->lastPoints[1].z = points[1].z;
+  const int tilt = UpdateSaintState<1>(this, particle);
+  BuildSaintVertices<1>(this, particle, tilt);
 }
 
 // OFFSET: 0x00B756B0
@@ -356,10 +289,11 @@ void CSaintCastingEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
     vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
-    UpdateParticleInlined(this, particle);
+    position = this->positionVector;
+    if (particle && particle->elapsedFrames > 0) {
+      const int tilt = UpdateSaintState<0>(this, particle);
+      BuildSaintVertices<0>(this, particle, tilt);
+    }
 
     ++particle->elapsedFrames;
   }
@@ -367,7 +301,7 @@ void CSaintCastingEffect::OnProcess() {
 
 // OFFSET: 0x00B75C70
 // FUNCTION: fn_46269
-__forceinline void CSaintCastingEffect::RenderParticle(CParticle* particle) {
+void CSaintCastingEffect::RenderParticle(CParticle* particle) {
   if (!particle || particle->columnIndex <= 0) {
     return;
   }

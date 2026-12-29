@@ -1,26 +1,15 @@
 #include "UI/Window/UIEnums.h"
 #include "Contents/Skin/SkinMgr.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Text/UIRoundBoxTooltipWnd.h"
 
 #include "Client/Input/Mouse.h"
-#include "Contents/Items/ItemDescription.h"
 #include "Contents/Items/ItemNaming.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
-#include "UI/Buttons/UITextButton.h"
 #include "UI/Text/ColoredText.h"
 #include "UI/Text/TextWrapping.h"
-#include "UI/Window/WindowBorder.h"
 #include "UI/Window/WindowManagerWindows.h"
-#include "UI/Window/UIWindowMgr.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <algorithm>
-#include <cstring>
-#include <string>
-#include <vector>
 
 // OFFSET: 0x00999FF0
 // FUNCTION: fn_13536
@@ -76,20 +65,26 @@ void UIColoringTextViewer::Paint() {
   }
 
   for (int index = first; index < static_cast<int>(end); ++index) {
-    this->DrawColoredText(3, this->lineHeight * (index - first) + 4, this->lines[index].c_str(), static_cast<unsigned>(this->lines[index].size()), this->color, 0, 12, false);
+    this->DrawColoredText(
+      3, this->lineHeight * (index - first) + 4, this->lines[index].c_str(), static_cast<unsigned>(this->lines[index].size()), this->color,
+      TEXT_FONT_FAMILY_DEFAULT, 12, false
+    );
   }
 }
 
 // OFFSET: 0x0099A3F0
 // FUNCTION: fn_13542
 void UIRoundBoxTooltipWnd::Paint() {
+  constexpr int borderInset = 1;
   this->DrawFilledRoundedOutline(0, 0, this->geometry.width, this->geometry.height, 0xEFB8B8);
-  this->DrawFilledRoundedOutline(1, 1, this->geometry.width - 2, this->geometry.height - 2, 0xEFE7E7);
+  this->DrawFilledRoundedOutline(borderInset, borderInset, this->geometry.width - 2 * borderInset, this->geometry.height - 2 * borderInset, 0xEFE7E7);
 }
 
 // OFFSET: 0x0099A430
 // FUNCTION: fn_13543
-int UIColoringTextViewer::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIColoringTextViewer::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message != UM_SETTEXT) {
     return UIListBox::SendMsg(sender, message, argument1, argument2, argument3, argument4);
   }
@@ -106,7 +101,9 @@ int UIColoringTextViewer::SendMsg(UIWindow* sender, int message, std::intptr_t a
 
 // OFFSET: 0x0099A5E0
 // FUNCTION: fn_13544
-int UIRoundBoxTooltipWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIRoundBoxTooltipWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   switch (message) {
   case UM_COMMAND:
     if (argument1 == ID_CLOSE) {

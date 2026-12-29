@@ -1,62 +1,53 @@
 #include "Client/Session/Session.h"
+#include "Contents/Items/ItemType.h"
+#include "Resource/ResourcePreload.h"
+#include "Contents/Skin/SkinMgr.h"
+#include "UI/Events/UIRoulletteWnd.h"
+#include "Render/Textures/TextureCache.h"
+#include "UI/GameSettings/GameSettingsUI.h"
+#include "Render/DX7/RenderSystemDX7.h"
+#include "File/ResourcePath.h"
+#include "Contents/Configuration/GameSettingsMgr.h"
+#include "Contents/Camera/Camera.h"
+#include "Client/Input/Language.h"
 #include "Client/Session/MemorialDungeonState.h"
-#include "Contents/Items/ItemId.h"
-#include "UI/GameSettings/TalkType.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Effects/Core/EffectTypes.h"
 #include "Client/Mode/GameModeEnums.h"
 #include "Client/Mode/ModeMessage.h"
-#include "Contents/Actors/ActorEnums.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Contents/CombatTypes.h"
-#include "Contents/Actors/Resources/BodyResources.h"
 #include "Client/Mode/CGameMode.h"
-#include "Contents/Actors/RenderObject.h"
-#include "Contents/Effects/Core/EffectActor.h"
 #include "Contents/Actors/Resources/EquipmentResourceMgr.h"
 #include "Contents/Guild/GuildInfo.h"
-#include "Contents/Guild/GuildMgr.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Jobs/JobId.h"
 #include "Contents/Skills/SkillId.h"
 #include "Contents/World/World.h"
-#include "Contents/Actors/GameActor.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/Effects/Core/RagEffect.h"
 #include "Contents/Skills/ClientSkills.h"
-#include "UI/Login/UINewSelectCharWnd.h"
-#include "Contents/Messenger/ClientMessenger.h"
 #include "Contents/Messenger/EquipmentPropertiesMgr.h"
-#include "File/File.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/NoticeEnums.h"
 #include "Network/Packets/PacketId.h"
 #include "Network/TextEncoding.h"
 #include "Contents/Sound/SoundMgr.h"
-#include "Contents/Jobs/JobInheritance.h"
 #include "UI/Status/UIBasicInfoWnd.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/UIWindow.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
-#include "Client/Application/ErrorDialog.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Actors/PlayerNameDictionary.h"
 #include "Utility/Text/FormatString.h"
-#include "Utility/Cipher/XorBytes.h"
+#include "Render/Text/EmbedFont.h"
 #include "Script/LuaScript.h"
 #include "Contents/Map/MapPropertyMgr.h"
 #include "Contents/Tables/ForbiddenWords.h"
 #include "Contents/Items/ItemNaming.h"
-#include "Contents/Skills/SkillInfo.h"
 #include "Client/Application/ApplicationWindow.h"
-#include "Contents/CashEmotion/CashEmotionMgr.h"
-#include "Contents/Jobs/JobInheritance.h"
-#include "Contents/Jobs/JobNames.h"
+#include "Client/Session/SessionOptionId.h"
 #include "Contents/Tables/SimpleStringMgr.h"
-#include "File/CommonObject.h"
-#include "Contents/World/WorldViewData.h"
+#include "Contents/Tables/TipBoxTitles.h"
 #include "UI/Navigation/UIRoMapWnd.h"
 #include "Contents/Achievement/AchievementMgr.h"
 #include "Contents/Events/CheckAttendanceMgr.h"
@@ -68,24 +59,13 @@
 #include "Contents/Pet/PetEvolutionMgr.h"
 #include "Contents/Map/PrivateAirplaneMgr.h"
 #include "Contents/Events/SpecialPopupMgr.h"
-#include "Resource/MSGSTRINGID.h"
 #include <algorithm>
-#include <cmath>
-#include <cstdio>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <initializer_list>
 #include <mbstring.h>
-#include <list>
-#include <string>
-#include <vector>
-#include <windows.h>
-#include <timeapi.h>
-#include "Utility/Math/AffineMatrix.h"
 #include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
+#include "Contents/Hotkeys/UserHotkeyMgr.h"
 #include "Contents/Messenger/MessengerWindows.h"
+#include "Utility/Text/Tokenizer.h"
 #include "UI/Items/UIEquipWnd.h"
 #include "UI/Items/UIItemStoreWnd.h"
 #include "UI/Shop/UIMerchantItemWnd.h"
@@ -93,10 +73,31 @@
 #include "UI/Skill/UINewSkillListWnd.h"
 #include "UI/Status/UIHomunInfoWnd.h"
 #include "UI/Status/UIMerInfoWnd.h"
+#include <istream>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
 
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x00B15E70
+// FUNCTION: fn_49487
+inline std::map<int, PartyBookingEntry>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+
+template <>
+// OFFSET: 0x00DC4BF0
+// FUNCTION: fn_49418
+inline std::map<int, SessionShop>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+#endif
+
+// OFFSET: 0x004D0740
+// FUNCTION: fn_49098
 // STATIC: 0x01732638
 // GLOBAL: gl_24474
 CSession g_session;
@@ -104,16 +105,286 @@ CSession g_session;
 // GLOBAL: gl_24723
 int g_resetMessengerRandomStats = 1;
 
+// OFFSET: 0x004D02C0
+// FUNCTION: fn_49097
 // GLOBAL: gl_25140
 static std::string s_messageEndTag = "</MSG>";
 
-class CTokenizer {
-public:
-  std::string& operator[](int index);
-  int TokenCount() const;
-  void Parse(const std::string& text);
-  /* 0000 */ std::vector<std::string> tokens;
-};
+// OFFSET: 0x00DD8000
+// FUNCTION: fn_23301
+void CSession::SetPartyDead(std::uint32_t accountId, int dead) {
+  for (MessengerMember& member : this->m_partyMembers) {
+    if (member.accountId == accountId) {
+      member.dead = dead;
+      return;
+    }
+  }
+}
+
+// OFFSET: 0x00DD8030
+// FUNCTION: fn_23302
+void CSession::SetPartyJobLevel(std::uint32_t accountId, std::uint16_t job, std::uint16_t level) {
+  for (MessengerMember& member : this->m_partyMembers) {
+    if (member.accountId == accountId) {
+      member.job = job;
+      member.level = level;
+      return;
+    }
+  }
+}
+
+// OFFSET: 0x00DD8070
+// FUNCTION: fn_23303
+void CSession::SetPartyLeader(std::uint32_t accountId, int leader) {
+  for (MessengerMember& member : this->m_partyMembers) {
+    if (member.accountId == accountId) {
+      member.leader = leader;
+      return;
+    }
+  }
+}
+
+// OFFSET: 0x00DD8380
+// FUNCTION: fn_23305
+void CSession::ClearAllInventoryCategories() {
+  for (int index = 0; index < 11; ++index) {
+    this->inventoryCategories[index].erase(this->inventoryCategories[index].begin(), this->inventoryCategories[index].end());
+  }
+}
+
+// OFFSET: 0x00DD8450
+// FUNCTION: fn_23306
+void CSession::KeepEquipment() {
+  for (auto entry = this->m_inventoryItems.begin(); entry != this->m_inventoryItems.end();) {
+    switch (entry->itemType) {
+    case TYPE_ARMOR:
+    case TYPE_WEAPON:
+    case TYPE_BOW:
+    case TYPE_BOTHHAND:
+    case TYPE_ARMORTM:
+    case TYPE_ARMORTB:
+    case TYPE_ARMORMB:
+    case TYPE_ARMORTMB:
+    case TYPE_GUN:
+      ++entry;
+      break;
+    default:
+      entry = this->m_inventoryItems.erase(entry);
+      break;
+    }
+  }
+
+  g_windowMgr.RefreshItemWindows();
+}
+
+// OFFSET: 0x00DD8540
+// FUNCTION: fn_23307
+void CSession::ClearTradeItems() {
+  this->m_purchaseItems.erase(this->m_purchaseItems.begin(), this->m_purchaseItems.end());
+  this->m_storageItems.erase(this->m_storageItems.begin(), this->m_storageItems.end());
+  this->m_shopItems.erase(this->m_shopItems.begin(), this->m_shopItems.end());
+}
+
+// OFFSET: 0x00DD85A0
+// FUNCTION: fn_23308
+void ClearMemberFlags(std::uint32_t* flags) {
+  *flags &= ~0x40u;
+}
+
+// OFFSET: 0x00DD8660
+// FUNCTION: fn_23310
+void CSession::RemoveEquipment() {
+  for (auto entry = this->m_inventoryItems.begin(); entry != this->m_inventoryItems.end();) {
+    switch (entry->itemType) {
+    case TYPE_ARMOR:
+    case TYPE_WEAPON:
+    case TYPE_BOW:
+    case TYPE_BOTHHAND:
+    case TYPE_ARMORTM:
+    case TYPE_ARMORTB:
+    case TYPE_ARMORMB:
+    case TYPE_ARMORTMB:
+    case TYPE_GUN:
+      entry = this->m_inventoryItems.erase(entry);
+      break;
+    default:
+      ++entry;
+      break;
+    }
+  }
+
+  g_windowMgr.RefreshItemWindows();
+}
+
+// OFFSET: 0x00DD8750
+// FUNCTION: fn_23311
+void CSession::ResetSlots() {
+  this->exchangeMoney = 0;
+  for (int i = 0; i < 10; ++i) {
+    this->m_exchangeItems[i].quantity = 0;
+  }
+}
+
+// OFFSET: 0x00DD87C0
+// FUNCTION: fn_48665
+void CSession::ClearSellItems() {
+  this->m_sellItems.erase(this->m_sellItems.begin(), this->m_sellItems.end());
+}
+
+namespace {
+// INLINED
+bool IsSameItem(const ITEM_INFO& value, const ITEM_INFO& item) {
+  const auto* valueCards = value.cards;
+  const auto* itemCards = item.cards;
+
+  if (value.itemId != item.itemId || valueCards[0] != itemCards[0] || valueCards[1] != itemCards[1] ||
+      valueCards[2] != itemCards[2] || valueCards[3] != itemCards[3] || value.identified != item.identified ||
+      value.refiningLevel != item.refiningLevel || value.grade != item.grade) {
+    return false;
+  }
+
+  const int count = item.optionCount;
+
+  if (value.optionCount != count || value.optionCount >= 5) {
+    return false;
+  }
+
+  if (value.optionCount != 0) {
+    for (int index = 0; index < count; ++index) {
+      if (value.options[index].id != item.options[index].id || value.options[index].value != item.options[index].value ||
+          value.options[index].parameter != item.options[index].parameter) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+}
+
+// OFFSET: 0x00DD8EA0
+// FUNCTION: fn_23332
+std::pair<bool, ITEM_INFO> CSession::FindMerchantMyShopItem(const ITEM_INFO& item, unsigned char) {
+  auto found = this->m_merchantMyShopItems.begin();
+  for (; found != this->m_merchantMyShopItems.end(); ++found) {
+    const ITEM_INFO& value = *found;
+    if (IsSameItem(value, item)) {
+      break;
+    }
+  }
+
+  return found != this->m_merchantMyShopItems.end() ? std::make_pair(true, *found) : std::make_pair(false, ITEM_INFO());
+}
+
+// OFFSET: 0x00DDAB30
+// FUNCTION: fn_23348
+void CSession::RemovePurchaseItem(const ITEM_INFO& item) {
+  for (auto it = this->m_purchaseItems.begin(); it != this->m_purchaseItems.end(); ++it) {
+    ITEM_INFO& owned = *it;
+    bool same = owned.itemIndex == item.itemIndex;
+    if (item.uniqueItem == 0) {
+      same = owned.itemId == item.itemId;
+    }
+    if (same == true) {
+      owned.quantity -= item.quantity;
+      if (owned.quantity <= 0) {
+        this->m_purchaseItems.erase(it);
+      }
+      return;
+    }
+  }
+}
+
+// OFFSET: 0x00DDD190
+// FUNCTION: fn_23381
+std::string CSession::GetBodyImfName(int job, int sex, int head, int costumeJob) {
+  return g_equipmentResourceMgr->GetBodyImfName(job, sex, head, costumeJob);
+}
+
+// OFFSET: 0x00DDD280
+// FUNCTION: fn_23382
+void CSession::IconPath(const char* id, char* output, int identified) {
+  const ITEM_DESC& value = FindItemDescription(std::atoi(id));
+  const char* resource = identified != 0 ? value.identifiedResource : value.unidentifiedResource;
+  std::sprintf(output, "유저인터페이스\\item\\%s.bmp", resource);
+}
+
+// OFFSET: 0x00DDD4E0
+// FUNCTION: fn_23386
+ITEM_INFO CSession::LookupClientItem(int id, unsigned char requireIdentified) const {
+  const std::list<ITEM_INFO>& values = this->m_inventoryItems;
+  if (values.empty()) {
+    return ITEM_INFO(0);
+  }
+
+  for (auto it = values.begin(); it != values.end(); ++it) {
+    if (std::atoi(it->itemId.c_str()) == id && (!requireIdentified || it->identified != 0)) {
+      return *it;
+    }
+  }
+
+  return ITEM_INFO(0);
+}
+
+// OFFSET: 0x00DDD5A0
+// FUNCTION: fn_23387
+ITEM_INFO CSession::LookupClientItemByIdentity(std::uint32_t id) const {
+  const std::list<ITEM_INFO>& values = this->m_inventoryItems;
+  if (values.empty()) {
+    return ITEM_INFO(0);
+  }
+
+  auto it = values.begin();
+  for (; it != values.end(); ++it) {
+    if (it->itemIndex == id) {
+      break;
+    }
+  }
+
+  return it != values.end() ? *it : ITEM_INFO(0);
+}
+
+// OFFSET: 0x00DDE340
+// FUNCTION: fn_23394
+std::string CSession::GetBodyActionResourceName(int job, int sex, int costumeJob, int costume) {
+  return g_equipmentResourceMgr->GetBodyResourceName(0, job, sex, costumeJob, costume);
+}
+
+// OFFSET: 0x00DE0E40
+// FUNCTION: fn_23474
+int CSession::UseLevel(int id) const {
+  const auto key = static_cast<std::uint32_t>(id);
+
+  if (key >= 1 && key <= 0x1F3E) {
+    return this->m_skillBundle.skillValues[key];
+  }
+
+  if (id > 10000) {
+    return this->extendedSkillLevels[key - 10000u];
+  }
+
+  if (this->IsHomunculusSkill(key)) {
+    return this->HomunSkillLevel(id);
+  }
+
+  return 0;
+}
+
+// OFFSET: 0x00DFA380
+// FUNCTION: fn_52040
+BOOL CSession::IsDefaultService() const {
+  return g_serviceType == 0;
+}
+
+// OFFSET: 0x00DFA390
+// FUNCTION: fn_23572
+int CSession::IsAdminSubMode(int subMode) {
+  if (IsAdminAccount(this->m_aid) && subMode == ADMIN_SUBMODE_PRIVILEGED) {
+    return 1;
+  }
+
+  return 0;
+}
 
 // OFFSET: 0x00DFCD80
 // FUNCTION: fn_23601
@@ -121,13 +392,26 @@ int CTokenizer::TokenCount() const {
   return static_cast<int>(this->tokens.size());
 }
 
-class CUserHotkeyMgr {
-public:
-  static bool Initialize();
-};
-
 // GLOBAL: gl_25445
 int g_sessionTableLoadCount;
+
+// OFFSET: 0x00DDE3B0
+// FUNCTION: fn_52125
+int CSession::GetShapeShiftJob() {
+  return ShapeShiftJob(this->shapeShift, this->m_job);
+}
+
+// OFFSET: 0x00DDE800
+// FUNCTION: fn_23400
+std::uint32_t CSession::GetPartyMemberAid(const char* name) {
+  for (const MessengerMember& member : this->m_partyMembers) {
+    if (member.name == name) {
+      return member.accountId;
+    }
+  }
+
+  return 0;
+}
 
 // OFFSET: 0x00DDE860
 // FUNCTION: fn_23401
@@ -138,6 +422,177 @@ int CSession::MercSkillLevel(int skillId) const {
   }
 
   return 0;
+}
+
+// OFFSET: 0x00DFE4E0
+// FUNCTION: fn_23604
+void CSession::LoadOptionInfo() {
+  g_session.m_hotkeyScript->Call("SetCmdOnOffList", "");
+  ResourceExists("OptionInfo.lua", 1);
+  g_textureFiltering = this->GetOptionInteger("Trilinear", 0);
+
+  const int effectVolume = this->GetOptionInteger("Effect_Volume", 100);
+  CSoundMgr* soundMgr = g_soundMgr;
+  soundMgr->SetVolume(this->GetOptionInteger("Bgm_Volume", 100));
+  soundMgr = g_soundMgr;
+  soundMgr->SetTargetVolume(soundMgr->Volume());
+  g_soundMgr->SetSampleVolume(effectVolume);
+  g_soundMgr->Set3DVolume(effectVolume);
+
+  this->m_autoOpenWhisperWindow = this->GetOptionInteger("AutoOpen1to1Window", 1);
+  this->m_autoOpenFriendWhisperWindow = this->GetOptionInteger("AutoOpen1to1Window_Friend", 1);
+  this->m_whisperOpenSound = this->GetOptionInteger("PlaySound_Open1to1Window", 1);
+  this->m_simplifiedSkillList = this->GetOptionInteger("Simplicity_SkillList", 0);
+  this->m_showSkillDescription = this->GetOptionInteger("Show_SkillDescript", 0);
+  g_windowMgr.chatModeChanged = this->GetOptionInteger("ChangeChatMode", 1) != 0;
+  this->m_lockMouse = this->GetOptionInteger("LockMouse", 0) != 0;
+  this->m_channelCopId = this->GetOptionInteger("ChannelCopID", CHANNEL_COP_GRAVITY);
+
+  g_outdoorCameraPitch = this->GetOptionFloat("Outdoor_ViewLatitude", -45.0f);
+  g_outdoorCameraDistance = this->GetOptionFloat("Outdoor_ViewDistance", 300.0f);
+  g_indoorCameraPitch = this->GetOptionFloat("Indoor_ViewLatitude", -45.0f);
+  g_indoorCameraDistance = this->GetOptionFloat("Indoor_ViewDistance", 300.0f);
+  const float maxIndoorDistance = g_cameraBaseDistance;
+
+  if (g_indoorCameraPitch < -55.0f) {
+    g_indoorCameraPitch = -55.0f;
+  } else if (g_indoorCameraPitch > -35.0f) {
+    g_indoorCameraPitch = -35.0f;
+  }
+
+  if (g_indoorCameraDistance < g_cameraMinDistance) {
+    g_indoorCameraDistance = g_cameraMinDistance;
+  }
+
+  if (g_indoorCameraDistance > maxIndoorDistance) {
+    g_indoorCameraDistance = maxIndoorDistance;
+  }
+
+  Singleton<CGameSettingsMgr>::GetInstance();
+  ::SetOption(LookupMessage(MSI_EXPAND_SIGHT), this->GetOptionInteger(LookupMessage(MSI_EXPAND_SIGHT), 0) != 0);
+  g_serviceOptionJitterScale = g_serviceOptions.Get(TT_EXPAND_SIGHT_ON_OFF) ? 480.0f : 400.0f;
+
+  if (g_outdoorCameraPitch < -65.0f) {
+    g_outdoorCameraPitch = -65.0f;
+  } else if (g_outdoorCameraPitch > -25.0f) {
+    g_outdoorCameraPitch = -25.0f;
+  }
+
+  if (g_outdoorCameraDistance < g_cameraMinDistance) {
+    g_outdoorCameraDistance = g_cameraMinDistance;
+  }
+
+  if (g_outdoorCameraDistance > g_serviceOptionJitterScale) {
+    g_outdoorCameraDistance = g_serviceOptionJitterScale;
+  }
+
+  g_skinInfo.m_name = this->GetOptionString("SkinName", "<Basic Skin>");
+  this->monsterInfoEnabled = g_serviceOptions.Get(TT_ATTACK_SNAP_ON_OFF);
+  g_session.m_showBattleFieldIcon = this->GetOptionInteger("ShowBattleFieldIcon", 1) != 0;
+  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(ConfineCursor, "MouseExclusive");
+
+  const int resetPolicy = this->RenderSystemResetPolicy();
+  const int defaultBackend = this->DefaultRenderBackend();
+  g_renderSystemReset = this->GetOptionInteger("RenderSystemReset", 1);
+
+  if (resetPolicy != g_renderSystemReset) {
+    g_configuredRenderBackend = defaultBackend;
+    g_renderSystemReset = resetPolicy;
+    g_configuredDeviceGuid = this->GetOptionGuid("DX9DEVICEID", g_defaultDrawGuidDX7);
+  } else {
+    g_configuredRenderBackend = this->GetOptionInteger("RENDERSYSTEM", defaultBackend);
+    g_configuredDeviceGuid = this->GetOptionGuid("DX9DEVICEID", g_defaultDrawGuidDX7);
+  }
+  strncpy_s(g_configuredDeviceName, sizeof(g_configuredDeviceName), this->GetOptionString("DX9DEVICENAME", "").c_str(), _TRUNCATE);
+
+  g_configuredFullscreen = this->GetOptionInteger("ISFULLSCREENMODE", 0);
+  g_configuredScreenWidth = this->GetOptionInteger("WIDTH", 1024);
+  g_configuredScreenHeight = this->GetOptionInteger("HEIGHT", 768);
+  g_configuredOldWidth = this->GetOptionInteger("OLD_WIDTH", 0);
+  g_configuredOldHeight = this->GetOptionInteger("OLD_HEIGHT", 0);
+
+  if (static_cast<unsigned int>(g_configuredScreenHeight) < 664) {
+    g_configuredScreenWidth = 1024;
+    g_configuredScreenHeight = 768;
+  }
+
+  g_viewportWidth = g_configuredScreenWidth;
+  g_viewportHeight = g_configuredScreenHeight;
+  g_configuredBitsPerPixel = this->GetOptionInteger("BITPERPIXEL", 16);
+
+  OSVERSIONINFOA version = {};
+  version.dwOSVersionInfoSize = sizeof(version);
+  GetVersionExA(&version);
+
+  if (version.dwMajorVersion >= 6 && version.dwMinorVersion >= 2) {
+    g_configuredBitsPerPixel = 32;
+  }
+
+  g_configuredDeviceCount = this->GetOptionInteger("DEVICECNT", 0);
+  g_configuredModeCount = this->GetOptionInteger("MODECNT", 0);
+
+  g_effectDetailLevel = this->GetOptionInteger("SPRITEMODE", SPRITE_QUALITY_HIGH);
+  switch (g_effectDetailLevel) {
+  case SPRITE_QUALITY_LOW:
+    g_spriteHalfWidth = 1;
+    g_spriteHalfHeight = 1;
+    break;
+  case SPRITE_QUALITY_MEDIUM:
+    g_spriteHalfHeight = 1;
+    break;
+  default:
+    g_spriteHalfWidth = 0;
+    g_spriteHalfHeight = 0;
+    break;
+  }
+
+  g_textureDetailLevel = this->GetOptionInteger("TEXTUREMODE", TEXTURE_QUALITY_HIGH);
+  switch (g_textureDetailLevel) {
+  case TEXTURE_QUALITY_LOW:
+    g_textureReduction = 4;
+    break;
+  case TEXTURE_QUALITY_MEDIUM:
+    g_textureReduction = 2;
+    break;
+  default:
+    g_textureReduction = 1;
+    break;
+  }
+
+  this->m_lockItemDrop = this->GetOptionInteger("bLockItemDropFromItemWnd", 0) != 0;
+  this->m_skipPriceWarning = this->GetOptionInteger("bWarningPriceCheck", 0) == 0;
+  this->m_muteSellSound = this->GetOptionInteger("bSoundEffectInItemSellWnd", 0) == 0;
+  this->m_guildMemberListSort = this->GetOptionInteger("bGuildMemberListSort", 1) != 0;
+  this->m_blockPrivateTab = this->GetOptionInteger("bBlockPrivateTab", 0) != 0;
+  this->m_itemDefaultSort = this->GetOptionInteger("bItemDefaultSort", 0) != 0;
+  this->m_itemAscendingOrder = this->GetOptionInteger("bItemAscendingOrder", 0) != 0;
+  this->m_itemDescendingOrder = this->GetOptionInteger("bItemDescendingOrder", 0) != 0;
+  this->m_showMenuIcon = this->GetOptionInteger("bShowMenuIcon", 1) != 0;
+
+  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0xF3, LookupMessage(MSI_EMBLEM_FRAME));
+  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x10B, "bExtendDamage");
+  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x10C, "bShowMapName");
+  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x10D, "bShowOnlyMineFootprint");
+
+  this->m_damageSkinIndex = this->GetOptionInteger("DamageSkin", 0);
+  this->m_damageSkinMode = this->GetOptionInteger("DamageDir", 0);
+  this->m_priorityClass = this->GetOptionInteger("PriorityClass", 32);
+
+  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x10A, "bSummonTranslucent");
+  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x109, "bHidePlayer");
+  Singleton<CGameSettingsMgr>::GetInstance()->ApplyScriptOption(0x10E, "bQuickSlot");
+}
+
+// OFFSET: 0x00E0A3A0
+// FUNCTION: fn_23795
+std::string CSession::GetBodyJobName(int job) {
+  return this->m_bodyJobNames[job];
+}
+
+// OFFSET: 0x00E0A430
+// FUNCTION: fn_23796
+std::string CSession::GetSexName(int sex) {
+  return this->m_sexNames[sex];
 }
 
 // OFFSET: 0x00E13B00
@@ -164,6 +619,55 @@ void CSession::ClearItemSelection() {
       it->selected = 0;
     }
   }
+}
+
+// OFFSET: 0x00E2F9F0
+// FUNCTION: fn_24162
+int CSession::GetMaxBaseLevel(int job) const {
+  if (g_session.IsTreeGroupThree(job) == true) {
+    return g_session.m_maxBaseLevel4th;
+  }
+  if (g_session.IsTreeGroupTwo(job)) {
+    return g_session.m_maxLevel;
+  }
+  if (g_session.IsSuperNovice2Job(job)) {
+    return g_session.m_maxBaseLevelExtend2;
+  }
+  if (g_session.IsExpandedJob(job)) {
+    return g_session.m_maxBaseLevelUpperJob;
+  }
+  return g_session.IsDoramJob(job) == true ? g_session.m_maxBaseLevelDoram
+                                           : g_session.m_maxBaseLevel;
+}
+
+// OFFSET: 0x00E2FA80
+// FUNCTION: fn_24163
+int CSession::GetMaxJobLevel(int job) const {
+  if (g_session.IsSuperNoviceJob(job)) {
+    return g_session.m_maxJobLevelSuperNovice;
+  }
+  if ((job >= JT_KNIGHT_H && job < JT_NOVICE_B) || job == JT_GUNSLINGER || job == JT_NINJA || job == JT_GUNSLINGER_B || job == JT_NINJA_B ||
+      job == JT_DRUID || job == JT_DRUID_B) {
+    return g_session.m_maxJobLevel2nd;
+  }
+  if (job == JT_NOVICE || job == JT_NOVICE_B || job == JT_NOVICE_H) {
+    return g_session.m_maxJobLevelNovice;
+  }
+  if (g_session.IsTreeGroupThree(job) == true) {
+    return g_session.m_maxJobLevel4th;
+  }
+  if (g_session.IsTreeGroupTwo(job)) {
+    return g_session.m_maxJobLevel3rd;
+  }
+  if (!g_session.IsExpandedJob(job)) {
+    if (g_session.IsDoramJob(job) == true) {
+      return g_session.m_maxJobLevelDoram;
+    }
+    if (!g_session.IsSuperNovice2Job(job)) {
+      return g_session.m_maxJobLevelBase;
+    }
+  }
+  return g_session.m_maxJobLevelUpperJob;
 }
 
 // OFFSET: 0x00E3CFF0
@@ -246,6 +750,22 @@ bool CSession::IsSpecialMonsterJob(int job) const {
   }
 }
 
+// OFFSET: 0x00E3D290
+// FUNCTION: fn_24184
+unsigned char CSession::IsAllyActor(std::uint32_t aid, int job) {
+  CGameActor* actor = this->FindGameActor(aid);
+  if (actor) {
+    switch (actor->objectType) {
+    case NPC_TYPE:
+    case NPC_EVT_TYPE:
+    case NPC_DISGUISED_TYPE:
+      return 1;
+    }
+  }
+
+  return this->IsNpcJob(job);
+}
+
 // OFFSET: 0x00E3D320
 // FUNCTION: fn_24187
 bool CSession::IsRestrictedCharacterSlot(int value) const {
@@ -256,30 +776,14 @@ bool CSession::IsRestrictedCharacterSlot(int value) const {
   return this->m_normalSlotCount - this->restrictedCharacterSlots <= value;
 }
 
-// OFFSET: 0x00E3D390
-// FUNCTION: fn_24189
-__declspec(noinline) int CSession::HasSwapEquipmentItem(std::uint32_t id) const {
-  if (id == 0) {
-    return 0;
-  }
-
-  for (int i = 0; i < 10; ++i) {
-    if (id == this->swapCostumeItems[i].itemIndex || id == this->swapEquippedItems[i].itemIndex) {
-      return 1;
-    }
-  }
-
-  return 0;
-}
-
 // OFFSET: 0x00E3DB20
 // FUNCTION: fn_24194
 bool CSession::ResetCharacterSlotState() {
   this->m_normalSlotCount = 1;
   this->m_premiumSlotCount = 1;
   this->m_billingSlotCount = 1;
-  this->m_producibleSlotCount = 1;
   this->m_validSlotCount = 1;
+  this->m_producibleSlotCount = 1;
   this->characterSlotState = 1;
   this->characterCount = 1;
   this->petJob = -1;
@@ -552,7 +1056,7 @@ ITEM_INFO CSession::FindFilteredInventoryItem(std::uint32_t id) const {
 long long CSession::GetMerchantHopeToSellItemTotalPrice() const {
   long long total = 0;
   for (auto it = this->m_merchantHopeToSellItems.begin(); it != this->m_merchantHopeToSellItems.end(); ++it) {
-    total += static_cast<long long>(static_cast<int>(it->realPrice)) * it->quantity;
+    total += static_cast<long long>(it->realPrice) * it->quantity;
   }
 
   return total;
@@ -734,6 +1238,42 @@ int CSession::GetSiegeMode() const {
   return g_modeMgr.GetGameMode()->scene->isSiegeMode;
 }
 
+// OFFSET: 0x00E24D10
+// FUNCTION: fn_23900
+bool CSession::HasEmotionHotkeyChanges() const {
+  auto saved = this->m_savedEmotionHotkeys.begin();
+  if (saved == this->m_savedEmotionHotkeys.end()) {
+    return true;
+  }
+
+  for (int i = 0; i < 10; ++i) {
+    if (saved[i] != this->m_emotionHotkeys[i]) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// OFFSET: 0x00E26430
+// FUNCTION: fn_23914
+void CSession::SetHotkeyDescription(const char* description, std::uint32_t skillLevel, int index) {
+  for (int slot = 9 * this->m_hotkeyPage; slot < 9 * (this->m_hotkeyPage + 1); ++slot) {
+    if (this->m_hotkeyDescriptions[slot] == description && this->hotkeySkillLevels[slot] == skillLevel) {
+      this->m_hotkeyDescriptions[slot] = "nothing";
+      this->hotkeySkillLevels[slot] = 0;
+    }
+  }
+
+  if (std::strlen(description) == 0) {
+    this->m_hotkeyDescriptions[index] = "nothing";
+    this->hotkeySkillLevels[index] = 0;
+  } else {
+    this->m_hotkeyDescriptions[index] = description;
+    this->hotkeySkillLevels[index] = skillLevel;
+  }
+}
+
 // OFFSET: 0x00DDB4D0
 // FUNCTION: fn_23352
 bool CSession::IsNumberWithCommas(char* text) {
@@ -819,6 +1359,18 @@ const char* CSession::GetAttrWaveName(int element) {
   default:
     return "_enemy_hit_normal4.wav";
   }
+}
+
+// OFFSET: 0x00DDC240
+// FUNCTION: fn_50889
+std::string CSession::GetBodyPalName() {
+  return g_equipmentResourceMgr->GetBodyPalName(this->m_job, this->cachedSex, this->m_bodyStyle, 0, 0, 0);
+}
+
+// OFFSET: 0x00DDD200
+// FUNCTION: fn_50890
+std::string CSession::GetBodyImfName() {
+  return g_equipmentResourceMgr->GetBodyImfName(this->m_job, this->cachedSex, this->m_head, this->m_bodyCostume);
 }
 
 // OFFSET: 0x00DDC1D0
@@ -979,6 +1531,26 @@ ITEM_INFO CSession::GetExchangeItem(int index) const {
   return this->m_exchangeItems[index];
 }
 
+// OFFSET: 0x00DDC930
+// FUNCTION: fn_52036
+ITEM_INFO CSession::GetSellItemAt(int index) const {
+  if (this->m_sellItems.size() == 0) {
+    return ITEM_INFO(0);
+  }
+
+  std::list<ITEM_INFO>::const_iterator it = this->m_sellItems.begin();
+  int position = 0;
+  while (it != this->m_sellItems.end()) {
+    if (position == index) {
+      return *it;
+    }
+    ++position;
+    ++it;
+  }
+
+  return ITEM_INFO(0);
+}
+
 // OFFSET: 0x00DDD300
 // FUNCTION: fn_23384
 std::uint16_t CSession::FindInventoryIndexByItemId(int itemId) {
@@ -1038,7 +1610,7 @@ ITEM_INFO CSession::GetInventoryItemAt(int index) const {
 }
 
 // INLINED
-static __forceinline ITEM_INFO* FindItemInListByItemId(std::list<ITEM_INFO>& items, int itemId, bool identifiedOnly) {
+static ITEM_INFO* FindItemInListByItemId(std::list<ITEM_INFO>& items, int itemId, bool identifiedOnly) {
   if (items.size() == 0) {
     return nullptr;
   }
@@ -1058,6 +1630,104 @@ ITEM_INFO* CSession::FindInventoryItemByItemId(int itemId, bool identifiedOnly) 
   return FindItemInListByItemId(this->m_inventoryItems, itemId, identifiedOnly);
 }
 
+// OFFSET: 0x00DDD850
+// FUNCTION: fn_51674
+ITEM_INFO* CSession::LookupInventoryItemByItemId(int itemId, bool identifiedOnly) {
+  if (this->m_inventoryItems.size() != 0) {
+    for (ITEM_INFO& item : this->m_inventoryItems) {
+      if (std::atoi(item.itemId.c_str()) == itemId && (!identifiedOnly || item.identified != 0)) {
+        return &item;
+      }
+    }
+  }
+
+  return nullptr;
+}
+
+// OFFSET: 0x00DDD8B0
+// FUNCTION: fn_51076
+const char* CSession::GetItemIdText(std::uint32_t id) {
+  const ITEM_INFO item = this->LookupClientItemByIdentity(id);
+  if (item.itemIndex > 0) {
+    return item.itemId.c_str();
+  }
+
+  for (int index = 0; index < 10; ++index) {
+    if (this->equippedItems[index].quantity == 1 && this->equippedItems[index].itemIndex == id) {
+      return this->equippedItems[index].itemId.c_str();
+    }
+  }
+
+  return "검은물약";
+}
+
+// OFFSET: 0x00DDC610
+// FUNCTION: fn_51300
+int CSession::GetHpPercent() const {
+  if (this->maxHp <= 0) {
+    return 0;
+  }
+
+  return static_cast<int>(static_cast<std::int64_t>(this->hp) * 100 / this->maxHp);
+}
+
+// OFFSET: 0x00DDC640
+// FUNCTION: fn_51301
+int CSession::GetSpPercent() const {
+  if (this->m_maxSp <= 0) {
+    return 0;
+  }
+
+  return static_cast<int>(static_cast<std::int64_t>(this->m_sp) * 100 / this->m_maxSp);
+}
+
+// OFFSET: 0x00DDD810
+// FUNCTION: fn_51305
+ITEM_INFO* CSession::FindInventoryItem(int id) {
+  if (this->m_inventoryItems.size() == 0 || id <= 0) {
+    return nullptr;
+  }
+
+  auto found = std::find_if(this->m_inventoryItems.begin(), this->m_inventoryItems.end(), [id](const ITEM_INFO& item) { return item.itemIndex == id; });
+  if (found != this->m_inventoryItems.end() && found->itemIndex > 0) {
+    return &*found;
+  }
+
+  return nullptr;
+}
+
+// OFFSET: 0x00DDF540
+// FUNCTION: fn_51307
+ITEM_INFO* CSession::FindInventoryCategoryItem(int list, int itemId) {
+  if (list < 0) {
+    return nullptr;
+  }
+
+  if (static_cast<unsigned int>(list) < 11 && this->inventoryCategories[list].size() != 0) {
+    for (std::list<ITEM_INFO>::iterator it = this->inventoryCategories[list].begin(); it != this->inventoryCategories[list].end(); ++it) {
+      if (std::atoi(it->itemId.c_str()) == itemId) {
+        return &*it;
+      }
+    }
+  }
+
+  return nullptr;
+}
+
+// OFFSET: 0x00DF9AC0
+// FUNCTION: fn_51309
+bool CSession::IsMapObjectLightEnabled(const char* name) const {
+  auto found =
+    std::lower_bound(this->m_mapObjectLights.begin(), this->m_mapObjectLights.end(), name, [](const std::pair<const char*, bool>& entry, const char* value) {
+      return std::strcmp(entry.first, value) < 0;
+    });
+  if (found != this->m_mapObjectLights.end() && std::strcmp(found->first, name) == 0) {
+    return found->second;
+  }
+
+  return true;
+}
+
 // OFFSET: 0x00DDD9A0
 // FUNCTION: fn_23390
 int CSession::GetInventoryItemCount(int itemId) const {
@@ -1069,6 +1739,13 @@ int CSession::GetInventoryItemCount(int itemId) const {
   });
 
   return count;
+}
+
+// OFFSET: 0x00DDD9F0
+// FUNCTION: fn_52038
+const char* CSession::GetItemResource(const char* itemId, int identified) const {
+  const ITEM_DESC& description = FindItemDescription(std::atoi(itemId));
+  return identified ? description.identifiedResource : description.unidentifiedResource;
 }
 
 // OFFSET: 0x00DDF5B0
@@ -1093,6 +1770,15 @@ ITEM_INFO CSession::GetInventoryCategoryItemInfoBySequence(int list, int index) 
   return ITEM_INFO(0);
 }
 
+// OFFSET: 0x00DDF660
+// FUNCTION: fn_51077
+const char* CSession::GetNavigationMapSubName() {
+  std::string map(this->m_navigationPlayerMap);
+  map += ".rsw";
+  CMapInfoMgr* manager = g_mapInfoMgr;
+  return manager->GetSignSubName(map.c_str());
+}
+
 // OFFSET: 0x00DDF7B0
 // FUNCTION: fn_23425
 int CSession::GetCommandId(const char* name) const {
@@ -1104,14 +1790,6 @@ int CSession::GetCommandId(const char* name) const {
   }
 
   return 3;
-}
-
-// INLINED
-template <std::array Command>
-static bool IsTalkCommand(const std::string& token) {
-  const char* const text = token.data();
-  const std::size_t length = token.size();
-  return length == Command.size() && std::memcmp(text, Command.data(), Command.size()) == 0;
 }
 
 // OFFSET: 0x00DE1010
@@ -1201,11 +1879,19 @@ int CSession::GetTalkType(const char* text, int* talkType, std::string* parts) {
     offset = -1;
   } else if ((tokenizer[0] == "/ex" || tokenizer[0] == "/\xC2\xF7\xB4\xDC") && tokenizer.TokenCount() >= 2) {
     *talkType = TT_REQ_WHISPER_PC_EX;
-    out[0] = text + (tokenizer[0] == "/ex" ? 4 : 6);
+    if (tokenizer[0] == "/ex") {
+      out[0] = text + 4;
+    } else {
+      out[0] = text + 6;
+    }
     offset = -1;
   } else if ((tokenizer[0] == "/in" || tokenizer[0] == "/\xC7\xD8\xC1\xA6") && tokenizer.TokenCount() >= 2) {
     *talkType = TT_REQ_WHISPER_PC_IN;
-    out[0] = text + (tokenizer[0] == "/in" ? 4 : 6);
+    if (tokenizer[0] == "/in") {
+      out[0] = text + 4;
+    } else {
+      out[0] = text + 6;
+    }
     offset = -1;
   } else if (tokenizer[0] == "/red") {
     *talkType = TT_IS_REDCELL;
@@ -1548,6 +2234,18 @@ ITEM_INFO CSession::GetItemSlot(int index) const {
   return this->m_itemSlots[index];
 }
 
+// OFFSET: 0x00DDF940
+// FUNCTION: fn_52381
+int CSession::ItemSlotCount() const {
+  int count = 0;
+  for (int index = 0; index < 10; ++index) {
+    if (this->m_itemSlots[index].quantity != 0) {
+      ++count;
+    }
+  }
+  return count;
+}
+
 // OFFSET: 0x00DDFAC0
 // FUNCTION: fn_23443
 ITEM_INFO CSession::GetAlternateEquippedItemAt(int index) const {
@@ -1560,6 +2258,18 @@ ITEM_INFO CSession::GetAlternateEquippedItemAt(int index) const {
   }
 
   return ITEM_INFO(0);
+}
+
+// OFFSET: 0x00DDFD00
+// FUNCTION: fn_52039
+unsigned char CSession::IsUniqueShopItem(const ITEM_INFO& item) const {
+  for (auto it = this->m_shopItems.begin(); it != this->m_shopItems.end(); ++it) {
+    if (it->itemIndex == item.itemIndex) {
+      return it->uniqueItem;
+    }
+  }
+
+  return false;
 }
 
 // OFFSET: 0x00DDFD30
@@ -1923,6 +2633,57 @@ bool CSession::IsIndoorMapName(const char* name) const {
   return found != this->m_indoorRswNames.end() && std::strcmp(*found, value.c_str()) == 0;
 }
 
+// OFFSET: 0x00DDAD90
+// FUNCTION: fn_52126
+int CSession::UnscrambleValue(int value, int key) {
+  int result = value;
+  for (int round = key % 6 * 2 + 1; round >= 0; --round) {
+    result = result ^ (((key & 0xF0000000) >> (round % 28 + 1)) + ((key & 0xF0000) >> (round % 16 + 1)) + ((key & 0xF000) << (round % 16 + 1)) +
+             ((key & 0xF) << (round % 28 + 1)) + ((key & 0xF00000) >> (round % 20 + 1)) + ((key & 0xF00) << (round % 20 + 1)) +
+             ((key & 0xF0) << (round % 24 + 1)) + ((key & 0xF000000) >> (round % 24 + 1)));
+    result = ((result & 0xFF00) << 8) + ((result & 0xFF) << 8) + ((result & 0xFF0000) << 8) + ((result & 0xFF000000) >> 24);
+  }
+
+  return result;
+}
+
+// OFFSET: 0x00DDB660
+// FUNCTION: fn_51675
+int CSession::ScrambleValue(int value, int key) {
+  const int rounds = key % 6 * 2 + 2;
+  int result = value;
+  for (int round = 0; round < rounds; ++round) {
+    const unsigned int mask = ((key & 0xF0000000) >> (round % 28 + 1)) + ((key & 0xF0000) >> (round % 16 + 1)) + ((key & 0xF000) << (round % 16 + 1)) +
+                              ((key & 0xF) << (round % 28 + 1)) + ((key & 0xF00000) >> (round % 20 + 1)) + ((key & 0xF00) << (round % 20 + 1)) +
+                              ((key & 0xF0) << (round % 24 + 1)) + ((key & 0xF000000) >> (round % 24 + 1));
+    result = (((result & 0xFF00) >> 8) + ((result & 0xFF000000) >> 8) + ((result & 0xFF0000) >> 8) + ((result & 0xFF) << 24)) ^ mask;
+  }
+
+  return result;
+}
+
+// OFFSET: 0x00DDAF00
+// FUNCTION: fn_52124
+int CSession::DecodeDigits(const std::string& text) {
+  std::string value = text;
+  value.erase(value.size() - 4, 1);
+
+  std::map<char, char> digits;
+  digits['0'] = '4';
+  digits['1'] = '5';
+  digits['2'] = '6';
+  digits['3'] = '0';
+  digits['4'] = '7';
+  digits['5'] = '9';
+  digits['6'] = '2';
+  digits['7'] = '3';
+  digits['8'] = '1';
+  digits['9'] = '8';
+  std::transform(value.begin(), value.end(), value.begin(), [&](char digit) { return digits[digit]; });
+
+  return std::atoi(value.c_str());
+}
+
 // OFFSET: 0x00DDB580
 // FUNCTION: fn_23354
 void CSession::RemovePartyMemberByName(const char* name) {
@@ -1938,7 +2699,7 @@ void CSession::RemovePartyMemberByName(const char* name) {
     }
 
     CRenderObject* actor = mode->scene->GetGameActorByAidIncludeMe(it->accountId);
-    if (actor != nullptr && static_cast<EffectActor*>(actor)->HasId(EF_PARTY) == true) {
+    if (actor != nullptr && static_cast<CAbleToMakeEffect*>(actor)->HasId(EF_PARTY) == true) {
       actor->SendMsg(nullptr, AM_DELETE_EFFECT, EF_PARTY, 0, 0, 0, 0, 0);
     }
 
@@ -1963,14 +2724,14 @@ static_assert(sizeof(PACKET_CZ_USE_SKILL_END) == 4);
 
 // OFFSET: 0x00E2ED90
 // FUNCTION: fn_24151
-void CSession::AddPendingActorName(std::uint32_t id) {
-  this->pendingActorNames.ids.insert(static_cast<std::uint32_t>(id));
+void CSession::AddPendingActorName(unsigned long id) {
+  this->pendingActorNames.ids.insert(id);
 }
 
 // OFFSET: 0x00E2F3B0
 // FUNCTION: fn_24153
 void CSession::EndSkillOption() {
-  if (static_cast<int>(this->m_options.Get(2)) != 0) {
+  if (static_cast<int>(this->m_options.Get(SESSION_OPTION_ROLLINGCUTTER_ACTIVE)) != 0) {
     this->automaticSkillHotkey = 0;
     PACKET_CZ_USE_SKILL_END packet;
     packet.packetType = ID_CZ_USE_SKILL_END;
@@ -1993,7 +2754,7 @@ void CSession::ResetSwapEquippedItems() {
     this->swapEquippedItems[index].Reset();
   }
 
-  RefreshItemWindows(&g_windowMgr);
+  g_windowMgr.RefreshItemWindows();
 }
 
 // OFFSET: 0x00E2F570
@@ -2003,7 +2764,7 @@ void CSession::ResetSwapCostumeItems() {
     this->swapCostumeItems[index].Reset();
   }
 
-  RefreshItemWindows(&g_windowMgr);
+  g_windowMgr.RefreshItemWindows();
 }
 
 // OFFSET: 0x00E2F5A0
@@ -2023,22 +2784,19 @@ bool CSession::IsPartyRecommendTarget(std::uint32_t aid) {
     return false;
   }
 
-  return 50 >= static_cast<std::int16_t>(actor->characterLevel) && g_session.IsBabyJob(aid) != true && static_cast<unsigned>(aid - JT_NOVICE_H) > 20;
-}
-
-// OFFSET: 0x00E2F710
-// FUNCTION: fn_24158
-int CSession::GetBodyStyle(int job, int style, int renderJob) {
-  int bodyStyle = style;
-  if (style < 2 && static_cast<unsigned>(renderJob - JT_RUNE_KNIGHT_2ND) > JT_SECOND_JOB_END - JT_RUNE_KNIGHT_2ND - 1) {
-    if (job >= JT_NOVICE_H && job <= JT_CHICKEN2_H) {
-      bodyStyle = job >= JT_NOVICE_H && job <= JT_THIEF_H;
-    } else {
-      const int bodyJob = g_session.GetBodyStyleJob(job);
-      bodyStyle = bodyJob >= JT_NOVICE_H && bodyJob <= JT_THIEF_H;
-    }
+  if (50 < actor->characterLevel) {
+    return false;
   }
-  return bodyStyle;
+
+  if (g_session.IsBabyJob(aid) == true) {
+    return false;
+  }
+
+  if (aid >= JT_NOVICE_H && aid <= JT_DANCER_H) {
+    return false;
+  }
+
+  return true;
 }
 
 // INLINED
@@ -2074,15 +2832,15 @@ void CSession::RefreshMessengerGroupWindow() {
 
 // OFFSET: 0x00DFF080
 // FUNCTION: fn_23607
-void CSession::RefreshItem1740Window() {
-  if (UIWindow* window = static_cast<UIWindow*>(g_windowMgr.merchantItemWnd)) {
+void CSession::RefreshMerchantItemWindow() {
+  if (UIWindow* window = g_windowMgr.merchantItemWnd) {
     window->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
   }
 }
 
 // OFFSET: 0x00DFF0A0
 // FUNCTION: fn_23608
-void CSession::RefreshItem1750Window(int type) {
+void CSession::RefreshMerchantMirrorItemWindow(int type) {
   UIWindow* window;
   if (type == MERCHANT_MIRROR_BUYING) {
     window = g_windowMgr.buyingShopMirrorItemWnd;
@@ -2103,16 +2861,14 @@ void CSession::UpdateMonsterInfoEnabled(int enabled) {
 
 // OFFSET: 0x00DFF150
 // FUNCTION: fn_23611
-void __fastcall RefreshPartyWindows(CSession*) {
-  if (UIWindow* window = g_windowMgr.messengerGroupWnd) {
-    window->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
-  }
+void CSession::RefreshPartyWindows() {
+  this->RefreshMessengerGroupWindow();
   g_windowMgr.RebuildMiniPartyWindows();
 }
 
 // OFFSET: 0x00DFF180
 // FUNCTION: fn_23612
-void CSession::RefreshItem1738Window() {
+void CSession::RefreshItemStoreWindow() {
   if (UIWindow* window = g_windowMgr.itemStoreWnd) {
     window->SendMsg(nullptr, UM_REFRESHITEM, 0, 0, 0, 0);
   }
@@ -2155,7 +2911,7 @@ void CSession::SaveMiniPartyInfo() {
 
 // OFFSET: 0x00DFF480
 // FUNCTION: fn_23617
-void CSession::SetItem1768Quantity(int index, int quantity) {
+void CSession::SetMerchantPurchaseSavedItemQuantity(int index, int quantity) {
   int position = 0;
   for (ITEM_INFO& item : this->m_merchantPurchaseSavedItems) {
     if (position == index) {
@@ -2169,7 +2925,7 @@ void CSession::SetItem1768Quantity(int index, int quantity) {
 // OFFSET: 0x00DFF4B0
 // FUNCTION: fn_23618
 void CSession::SetReplayPacketMode(int value) {
-  this->replayPacketMode = value;
+  this->cartType = value;
   if (UIWindow* window = g_windowMgr.equipWnd) {
     window->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
   }
@@ -2245,7 +3001,7 @@ void CSession::SetEquippedArrowIndex(std::uint32_t value) {
   }
 
   if (mode->scene && mode->scene->player && mode->scene->player->skillEffect) {
-    mode->scene->player->skillEffect->SendMsg(nullptr, AM_SETCOUNT, 0, 1, 0, 0, 0, 0);
+    mode->scene->player->skillEffect->SendMsg(nullptr, AM_SETCOUNT, 1, 0, 0);
   }
 }
 
@@ -2266,7 +3022,7 @@ int CSession::SetFriendOffline(std::uint32_t accountId, std::uint32_t characterI
       member.offline = offline;
       if (g_serviceOptions.Get(TT_LOGINOUT_ON_OFF)) {
         if (member.name.empty() && g_modeMgr.GetGameMode()) {
-          member.name = LookupPlayerName(member.characterId);
+          member.name.assign(LookupPlayerName(member.characterId));
         }
 
         char message[256];
@@ -2313,7 +3069,7 @@ void CSession::UpdateInventoryItem(const ITEM_INFO& item, unsigned char refresh)
   if (it == this->m_inventoryItems.end()) {
     this->m_inventoryItems.push_back(item);
     if (refresh) {
-      RefreshItemWindows(&g_windowMgr);
+      g_windowMgr.RefreshItemWindows();
     }
     return;
   }
@@ -2325,7 +3081,7 @@ void CSession::UpdateInventoryItem(const ITEM_INFO& item, unsigned char refresh)
   }
 
   if (refresh) {
-    RefreshItemWindows(&g_windowMgr);
+    g_windowMgr.RefreshItemWindows();
   }
 }
 
@@ -2380,6 +3136,104 @@ void CSession::SetOtherExchangeMoney(int value) {
   }
 }
 
+// OFFSET: 0x00DFFD60
+// FUNCTION: fn_51078
+void CSession::SetPlayerInfo(int job, int flag, const char* playerNameKey, int moveSpeed) {
+  this->m_job = job;
+  switch (job) {
+  case JT_CHICKEN2:
+    this->m_job = JT_CRUSADER;
+    break;
+  case JT_CHICKEN:
+    this->m_job = JT_KNIGHT;
+    break;
+  case JT_CHICKEN_H:
+    this->m_job = JT_KNIGHT_H;
+    break;
+  case JT_CHICKEN_B:
+    this->m_job = JT_KNIGHT_B;
+    break;
+  case JT_STAR2:
+    this->m_job = JT_STAR;
+    break;
+  case JT_CHICKEN2_H:
+    this->m_job = JT_CRUSADER_H;
+    break;
+  case JT_CHICKEN2_B:
+    this->m_job = JT_CRUSADER_B;
+    break;
+  case JT_ROYAL_CHICKEN_H:
+    this->m_job = JT_ROYAL_GUARD_H;
+    break;
+  case JT_ROYAL_CHICKEN_B:
+    this->m_job = JT_ROYAL_GUARD_B;
+    break;
+  case JT_ROYAL_CHICKEN:
+    this->m_job = JT_ROYAL_GUARD;
+    break;
+  case JT_RUNE_CHICKEN_B:
+    this->m_job = JT_RUNE_KNIGHT_B;
+    break;
+  case JT_RUNE_CHICKEN:
+  case JT_RUNE_CHICKEN2:
+  case JT_RUNE_CHICKEN3:
+  case JT_RUNE_CHICKEN4:
+  case JT_RUNE_CHICKEN5:
+    this->m_job = JT_RUNE_KNIGHT;
+    break;
+  case JT_RUNE_CHICKEN_H:
+  case JT_RUNE_CHICKEN2_H:
+  case JT_RUNE_CHICKEN3_H:
+  case JT_RUNE_CHICKEN4_H:
+  case JT_RUNE_CHICKEN5_H:
+    this->m_job = JT_RUNE_KNIGHT_H;
+    break;
+  case JT_WOLF_RANGER:
+    this->m_job = JT_RANGER;
+    break;
+  case JT_WOLF_RANGER_H:
+    this->m_job = JT_RANGER_H;
+    break;
+  case JT_WOLF_RANGER_B:
+    this->m_job = JT_RANGER_B;
+    break;
+  case JT_MADOGEAR:
+    this->m_job = JT_MECHANIC;
+    break;
+  case JT_MADOGEAR_H:
+    this->m_job = JT_MECHANIC_H;
+    break;
+  case JT_MADOGEAR_B:
+    this->m_job = JT_MECHANIC_B;
+    break;
+  case JT_STAR2_B:
+    this->m_job = JT_STAR_B;
+    break;
+  case JT_STAR2_EMPEROR_B:
+    this->m_job = JT_STAR_EMPEROR_B;
+    break;
+  case JT_WOLF_WINDHAWK:
+    this->m_job = JT_WINDHAWK;
+    break;
+  case JT_MEISTER_MADOGEAR:
+    this->m_job = JT_MEISTER;
+    break;
+  case JT_DRAGON_KNIGHT_CHICKEN:
+    this->m_job = JT_DRAGON_KNIGHT;
+    break;
+  case JT_IMPERIAL_GUARD_CHICKEN:
+    this->m_job = JT_IMPERIAL_GUARD;
+    break;
+  case JT_SKY_EMPEROR2:
+    this->m_job = JT_SKY_EMPEROR;
+    break;
+  }
+
+  this->SetFlag(flag);
+  this->m_moveSpeed = moveSpeed;
+  std::strcpy(reinterpret_cast<char*>(this->m_playerNameKey), playerNameKey);
+}
+
 // OFFSET: 0x00E000D0
 // FUNCTION: fn_23635
 void CSession::SetPlayerPosition(int x, int y, int direction) {
@@ -2396,6 +3250,22 @@ void CSession::SetRecord0734Value(int id, std::uint32_t value) {
       record.cell = value;
       return;
     }
+  }
+}
+
+// OFFSET: 0x00E00160
+// FUNCTION: fn_23638
+void CSession::SetHotkeyDescription(const char* description, int index) {
+  for (int slot = 9 * this->m_hotkeyPage; slot < 9 * (this->m_hotkeyPage + 1); ++slot) {
+    if (this->m_hotkeyDescriptions[slot] == description) {
+      this->m_hotkeyDescriptions[slot] = "nothing";
+    }
+  }
+
+  if (std::strlen(description) == 0) {
+    this->m_hotkeyDescriptions[index] = "nothing";
+  } else {
+    this->m_hotkeyDescriptions[index] = description;
   }
 }
 
@@ -2451,7 +3321,8 @@ ITEM_INFO CSession::GetCardItemAt(std::size_t index) const {
 // OFFSET: 0x00E31DE0
 // FUNCTION: fn_24177
 bool CSession::IsRequestReady(int requestId) {
-  std::list<ShortcutCooldownRecord>::iterator it = std::find_if(this->m_requestTimers.begin(), this->m_requestTimers.end(), [requestId](const ShortcutCooldownRecord& record) {
+  std::list<ShortcutCooldownRecord>::iterator it =
+    std::find_if(this->m_requestTimers.begin(), this->m_requestTimers.end(), [requestId](const ShortcutCooldownRecord& record) {
       return requestId == record.id || record.id == 0x241;
     });
   if (it != this->m_requestTimers.end() && it->end - 100 > timeGetTime()) {
@@ -2481,7 +3352,7 @@ void CSession::RefreshHpSpWindows() {
 
 // OFFSET: 0x00DD80A0
 // FUNCTION: fn_23304
-__declspec(noinline) void CSession::UpdateRandomStats() {
+void CSession::UpdateRandomStats() {
   if (g_resetMessengerRandomStats != 0) {
     g_resetMessengerRandomStats = 0;
     this->randomStatIndexC = std::ranges::max(std::rand() % 12, 0);
@@ -2544,15 +3415,7 @@ void CSession::RefreshMercenaryInfo() {
 // FUNCTION: fn_23519
 bool CSession::IsBlankString(const char* text) const {
   const std::size_t length = std::strlen(text);
-  if (length == 0) {
-    return true;
-  }
-
-  if (text[0] == ' ') {
-    return true;
-  }
-
-  if (text[length - 1] == ' ') {
+  if (length == 0 || text[0] == ' ' || text[length - 1] == ' ') {
     return true;
   }
 
@@ -2573,7 +3436,7 @@ bool CSession::AreInventoryCategoriesEmpty() const {
 
 // OFFSET: 0x00DFA3C0
 // FUNCTION: fn_23573
-bool CSession::HasItem1740Number(int value) const {
+bool CSession::HasMerchantShopItemId(int value) const {
   std::list<ITEM_INFO>::const_iterator it = std::find_if(this->m_merchantShopItems.begin(), this->m_merchantShopItems.end(), [value](const ITEM_INFO& item) {
     return value == std::atoi(item.itemId.c_str());
   });
@@ -2608,11 +3471,7 @@ bool CSession::IsKnownName(std::string name) const {
   }
 
   GuildInfo* guildInfo = &g_guildInfo;
-  if (guildInfo->GetMemberAccountId(name.c_str()) != -1) {
-    return true;
-  }
-
-  if (name.find(s_messageEndTag) != std::string::npos) {
+  if (guildInfo->GetMemberAccountId(name.c_str()) != -1 || name.find(s_messageEndTag) != std::string::npos) {
     return true;
   }
 
@@ -2625,7 +3484,7 @@ void CSession::FlagInventoryItem(std::uint32_t id) {
   for (ITEM_INFO& item : this->m_inventoryItems) {
     if (item.itemIndex == id) {
       item.flagged = 1;
-      RefreshItemWindows(&g_windowMgr);
+      g_windowMgr.RefreshItemWindows();
       return;
     }
   }
@@ -2637,7 +3496,7 @@ void CSession::FlagMerchantShopItem(std::uint32_t id) {
   for (ITEM_INFO& item : this->m_merchantShopItems) {
     if (item.itemIndex == id) {
       item.flagged = 1;
-      RefreshItemWindows(&g_windowMgr);
+      g_windowMgr.RefreshItemWindows();
       return;
     }
   }
@@ -2649,10 +3508,22 @@ void CSession::FlagCartItem(std::uint32_t id) {
   for (ITEM_INFO& item : this->m_cartItems) {
     if (item.itemIndex == id) {
       item.flagged = 1;
-      RefreshItemWindows(&g_windowMgr);
+      g_windowMgr.RefreshItemWindows();
       return;
     }
   }
+}
+
+// OFFSET: 0x00DFBD10
+// FUNCTION: fn_48987
+BOOL CSession::IsBuyingStoreItem(int itemId) {
+  for (auto it = this->inventoryFilterIds.begin(); it != this->inventoryFilterIds.end(); ++it) {
+    if (*it == itemId) {
+      return TRUE;
+    }
+  }
+
+  return FALSE;
 }
 
 // OFFSET: 0x00DFC170
@@ -2664,16 +3535,17 @@ void CSession::CollectFilteredMerchantMyShopItems() {
     ITEM_INFO item = this->GetInventoryItemAt(i);
     if (item.itemIndex > 0) {
       const int itemId = std::atoi(item.itemId.c_str());
-      if (std::find(this->inventoryFilterIds.begin(), this->inventoryFilterIds.end(), itemId) != this->inventoryFilterIds.end()) {
+      if (this->IsBuyingStoreItem(itemId)) {
         this->m_merchantMyShopItems.push_back(item);
       }
     }
   }
 }
 
-// INLINED
-static std::uint32_t FindListedPrice(const std::list<ITEM_INFO>& items, int itemId) {
-  for (auto it = items.begin(); it != items.end(); ++it) {
+// OFFSET: 0x00DFBD40
+// FUNCTION: fn_48988
+std::uint32_t CSession::GetMerchantMirrorItemPrice(int itemId) {
+  for (auto it = this->m_merchantMirrorItems.begin(); it != this->m_merchantMirrorItems.end(); ++it) {
     if (std::atoi(it->itemId.c_str()) == itemId) {
       return it->price;
     }
@@ -2688,7 +3560,7 @@ void CSession::RefreshMerchantMyShopItems() {
   this->CollectFilteredMerchantMyShopItems();
   for (auto it = this->m_merchantMyShopItems.begin(); it != this->m_merchantMyShopItems.end();) {
     const int itemId = std::atoi(it->itemId.c_str());
-    const std::uint32_t value = FindListedPrice(this->m_merchantMirrorItems, itemId);
+    const std::uint32_t value = this->GetMerchantMirrorItemPrice(itemId);
     if (value == 0xFFFFFFFF) {
       it = this->m_merchantMyShopItems.erase(it);
     } else {
@@ -2708,7 +3580,7 @@ void CSession::RefreshMerchantMyShopItems() {
 // FUNCTION: fn_23383
 std::uint32_t CSession::GetItemNameColor(const ITEM_INFO& item) const {
   if (item.identified) {
-    const std::uint32_t color = ItemCardColor(&item);
+    const std::uint32_t color = item.CardColor();
     if (color != 0) {
       return color;
     }
@@ -2724,9 +3596,9 @@ std::uint32_t CSession::GetItemNameColor(const ITEM_INFO& item) const {
 // FUNCTION: fn_24166
 int CSession::CountDistinctCostumeItems() const {
   int count = 0;
-  std::vector<std::uint32_t> itemIds;
+  std::vector<int> itemIds;
   for (int i = 0; i < 10; ++i) {
-    const int itemId = this->costumeItems[i].itemIndex;
+    const std::uint32_t itemId = this->costumeItems[i].itemIndex;
     if (itemId != ITEMID_NONE && std::find(itemIds.begin(), itemIds.end(), itemId) == itemIds.end()) {
       itemIds.push_back(itemId);
       ++count;
@@ -2740,9 +3612,9 @@ int CSession::CountDistinctCostumeItems() const {
 // FUNCTION: fn_24167
 int CSession::CountDistinctEquippedItems() const {
   int count = 0;
-  std::vector<std::uint32_t> itemIds;
+  std::vector<int> itemIds;
   for (int i = 0; i < 10; ++i) {
-    const int itemId = this->equippedItems[i].itemIndex;
+    const std::uint32_t itemId = this->equippedItems[i].itemIndex;
     if (itemId != ITEMID_NONE && std::find(itemIds.begin(), itemIds.end(), itemId) == itemIds.end()) {
       itemIds.push_back(itemId);
       ++count;
@@ -2760,8 +3632,7 @@ void CSession::RefreshSkillTree() {
     g_windowMgr.skillListWnd->SendMsg(nullptr, UM_REFRESH, 0, 0, 0, 0);
   }
 
-  if (g_windowMgr.basicInfoWnd) {
-    UIBasicInfoWnd* info = g_windowMgr.basicInfoWnd;
+  if (UIBasicInfoWnd* info = g_windowMgr.basicInfoWnd) {
     info->SetHeight(info->geometry.height);
   }
 }
@@ -2775,7 +3646,7 @@ void CSession::InvalidateWindowFrames() {
 // OFFSET: 0x00DF9510
 // FUNCTION: fn_48658
 bool CSession::IsPlayerSkillMode() const {
-  return this->playerSkillMode != 0;
+  return this->shapeShift != 0;
 }
 
 // OFFSET: 0x00DE3670
@@ -2853,7 +3724,7 @@ void CSession::HiFriends(char* text) {
   }
 
   for (auto it = this->m_friends.begin(); it != this->m_friends.end(); ++it) {
-    g_windowMgr.chatInputText = greeting.c_str();
+    g_windowMgr.SetChatInputText(greeting.c_str());
     g_modeMgr.currentMode->SendMsg(MM_WHISPERMSG, reinterpret_cast<std::intptr_t>(it->name.c_str()), 0, 0, 0);
     if (++g_pendingWhisperCount > 40) {
       g_pendingWhisperCount = 40;
@@ -2942,14 +3813,15 @@ void CSession::LoadExternalSettings() {
   case ServiceKorea:
     switch (g_serviceMode) {
     case ServerSakray: {
-        const char* fileName = std::strstr(g_launchServerName, "QmSakray") != nullptr ? "Lua Files\\service_korea\\ExternalSettings_kr_sak_qm" : "Lua Files\\service_korea\\ExternalSettings_kr_sak";
+      const char* fileName = std::strstr(g_session.m_launchServerName, "QmSakray") != nullptr ? "Lua Files\\service_korea\\ExternalSettings_kr_sak_qm"
+                                                                                              : "Lua Files\\service_korea\\ExternalSettings_kr_sak";
       this->m_hotkeyScript->Load(fileName, true, false);
     } break;
     case ServerLocal:
       this->m_hotkeyScript->Load("Lua Files\\service_korea\\ExternalSettings_kr_indoor", true, false);
       break;
     default:
-      if (g_serviceMode == ServerPrimary && std::strstr(g_launchServerName, "Dev") != nullptr) {
+      if (g_serviceMode == ServerPrimary && std::strstr(g_session.m_launchServerName, "Dev") != nullptr) {
         this->m_hotkeyScript->Load("Lua Files\\service_korea\\ExternalSettings_kr_qm", true, false);
       } else {
         this->m_hotkeyScript->Load("Lua Files\\service_korea\\ExternalSettings_kr", true, false);
@@ -3140,8 +4012,9 @@ void CSession::LoadExternalSettings() {
 #endif
 }
 
-// INLINED
-static int GetSystemMilliseconds() {
+// OFFSET: 0x00DDC670
+// FUNCTION: fn_51303
+int GetSystemMilliseconds() {
   SYSTEMTIME systemTime;
   GetSystemTime(&systemTime);
   return ((systemTime.wYear & 0xff) * 32140800 + systemTime.wMonth * 2678400 + systemTime.wDay * 86400 + (systemTime.wHour + 9) * 3600 +
@@ -3160,7 +4033,12 @@ void CSession::Init() {
   GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
   const char* fileName = std::strrchr(modulePath, '\\') + 1;
   std::strncpy(directory, modulePath, std::strlen(modulePath) - std::strlen(fileName));
-  if (HKEY key; RegCreateKeyExA(HKEY_CURRENT_USER, OBFUSCATE_ARRAY_TEXT("Software\\Gravity\\RagnarokOnline", 0x2FE993D1DDE1F197ULL, char), 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &key, nullptr) == ERROR_SUCCESS) {
+  if (
+    HKEY key; RegCreateKeyExA(
+                HKEY_CURRENT_USER, OBFUSCATE_ARRAY_TEXT("Software\\Gravity\\RagnarokOnline", 0x2FE993D1DDE1F197ULL, char), 0, nullptr, 0, KEY_ALL_ACCESS,
+                nullptr, &key, nullptr
+              ) == ERROR_SUCCESS
+  ) {
     std::string valueName = OBFUSCATE_ARRAY_TEXT("RagPath", 0xE7978FB5A94DD7FDULL, char);
     if (g_serviceMode == ServerSakray) {
       std::string sakrayValueName = OBFUSCATE_ARRAY_TEXT("SakrayPath", 0xB7FD8F670FC7B96BULL, char);
@@ -3186,7 +4064,7 @@ void CSession::Init() {
   this->partyBlocked = 0;
   this->m_timeAttackMode = TIME_ATTACK_STATIC;
   this->m_hotkeyPage = 0;
-  this->m_whisperRecord = 0;
+  this->m_autoSaveChat = 0;
   this->mapPropertyId = 0;
   g_mapPropertyMgr->Clear();
   g_activeSkillEffects.clear();
@@ -3261,7 +4139,7 @@ void CSession::Init() {
   this->m_itemSendTick = GetTickCount();
   this->m_renameGid = 0;
   std::sprintf(this->m_renameName, "");
-  this->replaySessionFlag = 0;
+  this->refusePartyInvite = 0;
   this->memorialWindowOpen = 0;
   this->memorialWindowX = -1;
   this->memorialWindowY = -1;
@@ -3277,9 +4155,9 @@ void CSession::Init() {
   this->m_normalSlotCount = 0;
   this->m_premiumSlotCount = 0;
   this->m_billingSlotCount = 0;
-  this->m_producibleSlotCount = 0;
-  this->blockedCharacterCount = 0;
   this->m_validSlotCount = 0;
+  this->blockedCharacterCount = 0;
+  this->m_producibleSlotCount = 0;
   this->m_noSubChatWnds.clear();
   this->m_subChatWnds.clear();
   this->m_hotkeyScript = nullptr;
@@ -3292,19 +4170,19 @@ void CSession::Init() {
     this->inventoryCategories[index].erase(this->inventoryCategories[index].begin(), this->inventoryCategories[index].end());
   }
 
-  this->replayPacketMode = 0;
+  this->cartType = 0;
   this->m_monsterInfoActorId = 0;
   this->m_skipPriceWarning = true;
-  this->m_buyingStoreMode = 0;
-  this->m_buyingStoreDbNumber = 0;
-  this->m_buyingStoreNoPermission = 0;
+  this->m_guildStorageOpen = 0;
+  this->m_guildStoragePermission = 0;
+  this->m_guildStorageInUse = 0;
   this->mainShortcutRow = 0;
   this->alternateShortcutRow = 0;
   for (int index = 0; index < 5; ++index) {
     this->selectionItems[index].Reset();
   }
 
-  this->achievementResult = 0;
+  this->rodexAttachedWeight = 0;
   this->m_mileageWndActive = 0;
   this->m_mileageWndPoint = 0;
   this->m_mileageWndElapsed = 0;
@@ -3319,7 +4197,7 @@ void CSession::Init() {
   this->achievementIds.clear();
   this->jobTitle = 0;
   this->trackedAchievements.clear();
-  this->playerAppearanceState = 0;
+  this->dressUpState = 0;
   this->m_bodyCostume = 0;
   this->m_lastIntervalTime = timeGetTime();
   this->automaticSkillHotkey = 0;
@@ -3395,7 +4273,7 @@ void CSession::InitVariables() {
   this->m_flee2 = 0;
   this->m_critical = 0;
   this->m_aspd = 0;
-  this->m_sp36 = 0;
+  this->m_plusAspd = 0;
 
   this->m_exp = 0;
   this->m_jobExp = 0;
@@ -3412,7 +4290,7 @@ void CSession::InitVariables() {
   this->m_score1 = -1;
   this->m_score2 = -1;
   this->chatFont = 0;
-  this->storeItemLimit = 20;
+  this->attackRange = 20;
   this->selectedCharacterSlot = 0;
 
   this->equippedArrowIndex = 0;
@@ -3438,7 +4316,7 @@ void CSession::InitVariables() {
   this->lowMemory = memoryStatus.dwTotalPhys < 0x9B72EC0 ? 1 : 0;
 
   std::memset(this->m_blockedCharacters, 0, sizeof(this->m_blockedCharacters));
-  this->replayPacketMode = 0;
+  this->cartType = 0;
 
   std::map<int, int>& traitStats = this->m_traitStats;
   traitStats[0xE7] = 0;
@@ -3491,7 +4369,7 @@ void CSession::ClearItemContainers() {
   if (mode != nullptr) {
     for (std::list<MessengerMember>::iterator it = this->m_partyMembers.begin(); it != this->m_partyMembers.end(); ++it) {
       CRenderObject* actor = mode->scene->GetGameActorByAidIncludeMe(it->accountId);
-      if (actor != nullptr && static_cast<EffectActor*>(actor)->HasId(EF_PARTY) == true) {
+      if (actor != nullptr && static_cast<CAbleToMakeEffect*>(actor)->HasId(EF_PARTY) == true) {
         actor->SendMsg(nullptr, AM_DELETE_EFFECT, EF_PARTY, 0, 0, 0, 0, 0);
       }
     }
@@ -3527,7 +4405,10 @@ namespace {
 template <>
 // OFFSET: 0x00DC22F0
 // FUNCTION: fn_22751
-constexpr auto std::lower_bound<std::vector<std::pair<std::string, std::vector<std::string>>>::iterator, const char*, ParameterNameLess>(std::vector<std::pair<std::string, std::vector<std::string>>>::iterator _First, const std::vector<std::pair<std::string, std::vector<std::string>>>::iterator _Last, const char* const& _Val, ParameterNameLess _Pred) -> std::vector<std::pair<std::string, std::vector<std::string>>>::iterator {
+constexpr auto std::lower_bound<std::vector<std::pair<std::string, std::vector<std::string>>>::iterator, const char*, ParameterNameLess>(
+  std::vector<std::pair<std::string, std::vector<std::string>>>::iterator _First,
+  const std::vector<std::pair<std::string, std::vector<std::string>>>::iterator _Last, const char* const& _Val, ParameterNameLess _Pred
+) -> std::vector<std::pair<std::string, std::vector<std::string>>>::iterator {
   std::_Adl_verify_range(_First, _Last);
   auto _UFirst = std::_Get_unwrapped(_First);
   std::_Iter_diff_t<std::vector<std::pair<std::string, std::vector<std::string>>>::iterator> _Count = std::distance(_UFirst, std::_Get_unwrapped(_Last));
@@ -3567,6 +4448,17 @@ const std::vector<std::string>* CSession::GetFogParameters(const char* rswName, 
   }
 
   return &s_defaultFogParameters;
+}
+
+// OFFSET: 0x00DDCD20
+// FUNCTION: fn_52037
+int CSession::GetExtendedSkillLevel(int skillId) const {
+  skillId -= GD_APPROVAL;
+  if (skillId > -1) {
+    return this->extendedSkillLevels[skillId];
+  }
+
+  return 0;
 }
 
 // OFFSET: 0x00DE3410
@@ -3826,6 +4718,13 @@ std::vector<unsigned char> SerializeMessengerMembers(const std::list<MessengerMe
   }
   return records;
 }
+
+struct CommandNameLess {
+  // INLINED
+  bool operator()(const std::pair<const char*, int>& left, const std::pair<const char*, int>& right) const {
+    return std::strcmp(left.first, right.first) < 0;
+  }
+};
 
 // OFFSET: 0x00DF3850
 // FUNCTION: fn_23507
@@ -4131,9 +5030,7 @@ void CSession::InitCommandTables() {
   this->m_commandIds.push_back(std::pair<const char*, int>("/mable", 240));
   this->m_commandIds.push_back(std::pair<const char*, int>(LookupMessage(MSI_EXPAND_SIGHT), 241));
   this->m_commandIds.push_back(std::pair<const char*, int>(LookupMessage(MSI_DRAW_EMBLEM_FRAME_ONOFF), 243));
-  std::stable_sort(this->m_commandIds.begin(), this->m_commandIds.end(), [](const std::pair<const char*, int>& left, const std::pair<const char*, int>& right) {
-    return std::strcmp(left.first, right.first) < 0;
-  });
+  std::stable_sort(this->m_commandIds.begin(), this->m_commandIds.end(), CommandNameLess());
   this->m_chatCommands.push_back(std::pair<const char*, int>("/taekwon", 152));
   this->m_chatCommands.push_back(std::pair<const char*, int>("/hi", 151));
   this->m_chatCommands.push_back(std::pair<const char*, int>("/blacksmith", 146));
@@ -4190,42 +5087,31 @@ void CSession::InitCommandTables() {
     this->m_windowCommands.push_back(std::pair<const char*, int>("EmotionList", 76));
     this->m_windowCommands.push_back(std::pair<const char*, int>("PetInfo", 74));
   }
-  this->m_shortcutCommands.push_back("Alt + C");
-  this->m_shortcutCommands.push_back("Alt + A");
-  this->m_shortcutCommands.push_back("Alt + D");
-  this->m_shortcutCommands.push_back("Alt + O");
-  this->m_shortcutCommands.push_back("Alt + E");
-  this->m_shortcutCommands.push_back("Alt + W");
-  this->m_shortcutCommands.push_back("Alt + S");
-  this->m_shortcutCommands.push_back("Alt + Q");
-  this->m_shortcutCommands.push_back("Alt + V");
-  this->m_shortcutCommands.push_back("Alt + G");
-  this->m_shortcutCommands.push_back("Alt + P");
-  this->m_shortcutCommands.push_back("Alt + I");
-  this->m_shortcutCommands.push_back("Alt + Z");
-  this->m_shortcutCommands.push_back("Alt + H");
-  this->m_shortcutCommands.push_back("Alt + M");
-  this->m_shortcutCommands.push_back("Alt + L");
-  this->m_shortcutCommands.push_back("Alt + J");
-}
-
-union SessionShopMapDtor {
-  /* 0000 */ std::map<int, SessionShop> m_shops;
-  ~SessionShopMapDtor();
-};
-
-// OFFSET: 0x00DC5750
-// FUNCTION: fn_48403
-SessionShopMapDtor::~SessionShopMapDtor() {
-  this->m_shops.~map();
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + C"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + A"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + D"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + O"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + E"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + W"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + S"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + Q"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + V"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + G"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + P"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + I"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + Z"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + H"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + M"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + L"));
+  this->m_shortcutCommands.push_back(const_cast<char*>("Alt + J"));
 }
 
 // OFFSET: 0x00DC2B20
 // FUNCTION: fn_22763
 CSession::CSession()
   : m_launchPassCommandLine(false), m_channelCopId(CHANNEL_COP_GRAVITY), showCameraInfo(0), m_priorityClass(32), m_pingLiveSchedule(0),
-    m_lastReceiveTick(0), m_lastSendTick(0), m_gameOptionFlag(false), m_genderChangeBlocked(false), m_itemSlotActive(true),
-    playerSkillMode(0), m_startTimeTicks(0), m_loginTimeTicks(0), sessionIndex(-1) {
+    m_lastReceiveTick(0), m_lastSendTick(0), m_rodexSpamFilter(false), m_genderChangeBlocked(false), m_itemSlotActive(true),
+    shapeShift(0), m_startTimeTicks(0), m_loginTimeTicks(0), sessionIndex(-1) {
   this->skyMapNames.clear();
   CItemInfoMgr::Create();
   CSpecialPopupMgr::Create();
@@ -4271,6 +5157,112 @@ CSession::CSession()
   this->m_damageSkinMode = DAMAGE_SKIN_DRIFT_OWNER_FACING;
   this->m_damageMillionUnit = 0;
   this->m_navigationPlayerMap[0] = '\0';
+}
+
+// OFFSET: 0x00DC61D0
+// FUNCTION: fn_50447
+CSession::~CSession() {
+  CChangeMaterialMgr::DestroyInstance();
+  CUserHotkeyMgr::Shutdown();
+  CBarterMarketItemMgr::DestroyInstance();
+  CExpandedBarterMarketItemMgr::DestroyInstance();
+  this->m_prohibitionLog.clear();
+  if (this->m_hotkeyScript != nullptr) {
+    this->m_hotkeyScript->Close();
+    delete this->m_hotkeyScript;
+  }
+
+  const int listCount = static_cast<int>(this->m_mapPosBounds.size());
+  for (int i = 0; i < listCount; ++i) {
+    this->m_mapPosLists[i].clear();
+  }
+  delete[] this->m_mapPosLists;
+
+  if (g_serviceType == 0) {
+    FreeEmbedFont();
+  }
+  CItemInfoMgr::Destroy();
+  CPetEvolutionMgr::Destroy();
+  CAchievementMgr::DestroyInstance();
+  this->m_robeAlpha.clear();
+  this->m_maxBaseLevel = 0;
+  this->m_maxLevel = 0;
+  this->m_maxBaseLevelExtend2 = 0;
+  this->m_maxBaseLevelUpperJob = 0;
+  this->m_maxBaseLevelHomun = 0;
+  this->m_maxJobLevelNovice = 0;
+  this->m_maxJobLevelSuperNovice = 0;
+  this->m_maxJobLevelBase = 0;
+  this->m_maxJobLevel2nd = 0;
+  this->m_maxJobLevel3rd = 0;
+  this->m_maxJobLevelExtend2 = 0;
+  this->m_maxJobLevelUpperJob = 0;
+  this->m_maxBaseLevelDoram = 0;
+  this->m_maxJobLevelDoram = 0;
+  CPrivateAirplaneMgr::Destroy();
+  CCheckAttendanceMgr::Destroy();
+  CTipBoxMgr::Destroy();
+  this->m_default185LvAura = 0;
+  this->m_default185LvAuraSub = 0;
+  CSpecialPopupMgr::Destroy();
+  CRuneSystemMgr::Destroy();
+}
+
+// OFFSET: 0x00DD6E90
+// FUNCTION: fn_52050
+void CSession::AddSellItem(const ITEM_INFO& item) {
+  for (auto it = this->m_sellItems.begin(); it != this->m_sellItems.end(); ++it) {
+    if (it->itemId == item.itemId) {
+      it->quantity += item.quantity;
+      return;
+    }
+  }
+
+  this->m_sellItems.push_back(item);
+}
+
+// OFFSET: 0x00DD76D0
+// FUNCTION: fn_23293
+void CSession::MergeShopItemByName(const ITEM_INFO& item) {
+  for (auto it = this->m_shopItems.begin(); it != this->m_shopItems.end(); ++it) {
+    if (it->itemId == item.itemId) {
+      it->quantity = it->quantity == -1 ? -1 : it->quantity + item.quantity;
+      return;
+    }
+  }
+
+  this->m_shopItems.push_back(item);
+}
+
+// OFFSET: 0x00DD7770
+// FUNCTION: fn_23294
+void CSession::MergePurchaseItemByName(const ITEM_INFO& item) {
+  for (auto it = this->m_purchaseItems.begin(); it != this->m_purchaseItems.end(); ++it) {
+    if (it->itemId == item.itemId) {
+      it->quantity += item.quantity;
+      return;
+    }
+  }
+
+  this->m_purchaseItems.push_back(item);
+}
+
+// OFFSET: 0x00DD77F0
+// FUNCTION: fn_23295
+void CSession::MergePurchaseItem(const ITEM_INFO& item) {
+  for (auto it = this->m_purchaseItems.begin(); it != this->m_purchaseItems.end(); ++it) {
+    ITEM_INFO& value = *it;
+    bool same = value.itemIndex == item.itemIndex;
+    if (!item.uniqueItem) {
+      same = value.itemId == item.itemId;
+    }
+    if (same == true) {
+      value.quantity += item.quantity;
+      return;
+    }
+  }
+
+  this->m_purchaseItems.push_back(item);
 }
 
 // OFFSET: 0x00DE7290
@@ -4427,670 +5419,670 @@ void CSession::LoadLuaDataFiles() {
 // FUNCTION: fn_23502
 void CSession::InitResourceNameTables() {
   this->m_bodyJobNames.resize(28053, "초보자");
-  this->m_bodyJobNames[0] = "초보자";
-  this->m_bodyJobNames[26] = "산타";
-  this->m_bodyJobNames[27] = "여름";
-  this->m_bodyJobNames[28] = "한복";
-  this->m_bodyJobNames[29] = "옥토버패스트";
-  this->m_bodyJobNames[30] = "여름2";
-  this->m_bodyJobNames[1] = "검사";
-  this->m_bodyJobNames[2] = "마법사";
-  this->m_bodyJobNames[3] = "궁수";
-  this->m_bodyJobNames[4] = "성직자";
-  this->m_bodyJobNames[5] = "상인";
-  this->m_bodyJobNames[6] = "도둑";
-  this->m_bodyJobNames[7] = "기사";
-  this->m_bodyJobNames[8] = "프리스트";
-  this->m_bodyJobNames[9] = "위저드";
-  this->m_bodyJobNames[10] = "제철공";
-  this->m_bodyJobNames[11] = "헌터";
-  this->m_bodyJobNames[12] = "어세신";
-  this->m_bodyJobNames[13] = "페코페코_기사";
-  this->m_bodyJobNames[14] = "크루세이더";
-  this->m_bodyJobNames[15] = "몽크";
-  this->m_bodyJobNames[16] = "세이지";
-  this->m_bodyJobNames[17] = "로그";
-  this->m_bodyJobNames[18] = "연금술사";
-  this->m_bodyJobNames[19] = "바드";
-  this->m_bodyJobNames[20] = "무희";
-  this->m_bodyJobNames[21] = "신페코크루세이더";
-  this->m_bodyJobNames[23] = "슈퍼노비스";
-  this->m_bodyJobNames[22] = "결혼";
-  this->m_bodyJobNames[24] = "건너";
-  this->m_bodyJobNames[25] = "닌자";
-  this->m_bodyJobNames[164] = "두꺼비닌자";
-  this->m_bodyJobNames[167] = "두꺼비소울링커";
-  this->m_bodyJobNames[165] = "페코건너";
-  this->m_bodyJobNames[166] = "페코검사";
-  this->m_bodyJobNames[168] = "화이트스미스멧돼지";
-  this->m_bodyJobNames[169] = "상인멧돼지";
-  this->m_bodyJobNames[170] = "제네릭멧돼지";
-  this->m_bodyJobNames[171] = "크리에이터멧돼지";
-  this->m_bodyJobNames[172] = "타조궁수";
-  this->m_bodyJobNames[173] = "권성포링";
-  this->m_bodyJobNames[174] = "노비스포링";
-  this->m_bodyJobNames[175] = "몽크알파카";
-  this->m_bodyJobNames[176] = "복사알파카";
-  this->m_bodyJobNames[177] = "슈라알파카";
-  this->m_bodyJobNames[178] = "슈퍼노비스포링";
-  this->m_bodyJobNames[179] = "아크비숍알파카";
-  this->m_bodyJobNames[180] = "여우마법사";
-  this->m_bodyJobNames[181] = "여우세이지";
-  this->m_bodyJobNames[182] = "여우소서러";
-  this->m_bodyJobNames[183] = "여우워록";
-  this->m_bodyJobNames[184] = "여우위저드";
-  this->m_bodyJobNames[185] = "여우프로페서";
-  this->m_bodyJobNames[186] = "여우하이위저드";
-  this->m_bodyJobNames[187] = "연금술사멧돼지";
-  this->m_bodyJobNames[188] = "제철공멧돼지";
-  this->m_bodyJobNames[189] = "챔피온알파카";
-  this->m_bodyJobNames[190] = "켈베로스길로틴크로스";
-  this->m_bodyJobNames[191] = "켈베로스도둑";
-  this->m_bodyJobNames[192] = "켈베로스로그";
-  this->m_bodyJobNames[193] = "켈베로스쉐도우체이서";
-  this->m_bodyJobNames[194] = "켈베로스스토커";
-  this->m_bodyJobNames[195] = "켈베로스어쎄신";
-  this->m_bodyJobNames[196] = "켈베로스어쎄신크로스";
-  this->m_bodyJobNames[197] = "타조무희";
-  this->m_bodyJobNames[198] = "타조민스트럴";
-  this->m_bodyJobNames[199] = "타조바드";
-  this->m_bodyJobNames[200] = "타조스나이퍼";
-  this->m_bodyJobNames[201] = "타조원더러";
-  this->m_bodyJobNames[202] = "타조짚시";
-  this->m_bodyJobNames[203] = "타조크라운";
-  this->m_bodyJobNames[204] = "타조헌터";
-  this->m_bodyJobNames[205] = "태권소년포링";
-  this->m_bodyJobNames[206] = "프리스트알파카";
-  this->m_bodyJobNames[207] = "하이프리스트알파카";
-  this->m_bodyJobNames[208] = "노비스포링";
-  this->m_bodyJobNames[209] = "페코검사";
-  this->m_bodyJobNames[210] = "여우마법사";
-  this->m_bodyJobNames[211] = "타조궁수";
-  this->m_bodyJobNames[212] = "복사알파카";
-  this->m_bodyJobNames[213] = "상인멧돼지";
-  this->m_bodyJobNames[214] = "타조헌터";
-  this->m_bodyJobNames[215] = "켈베로스어쎄신";
-  this->m_bodyJobNames[216] = "몽크알파카";
-  this->m_bodyJobNames[217] = "여우세이지";
-  this->m_bodyJobNames[218] = "켈베로스로그";
-  this->m_bodyJobNames[219] = "연금술사멧돼지";
-  this->m_bodyJobNames[220] = "타조바드";
-  this->m_bodyJobNames[221] = "타조무희";
-  this->m_bodyJobNames[222] = "슈퍼노비스포링";
-  this->m_bodyJobNames[223] = "여우워록";
-  this->m_bodyJobNames[224] = "아크비숍알파카";
-  this->m_bodyJobNames[225] = "켈베로스길로틴크로스";
-  this->m_bodyJobNames[226] = "여우소서러";
-  this->m_bodyJobNames[227] = "타조민스트럴";
-  this->m_bodyJobNames[228] = "타조원더러";
-  this->m_bodyJobNames[229] = "슈라알파카";
-  this->m_bodyJobNames[230] = "제네릭멧돼지";
-  this->m_bodyJobNames[232] = "켈베로스쉐도우체이서";
-  this->m_bodyJobNames[233] = "노비스포링";
-  this->m_bodyJobNames[234] = "페코검사";
-  this->m_bodyJobNames[235] = "여우마법사";
-  this->m_bodyJobNames[236] = "타조궁수";
-  this->m_bodyJobNames[237] = "복사알파카";
-  this->m_bodyJobNames[238] = "상인멧돼지";
-  this->m_bodyJobNames[239] = "켈베로스도둑";
-  this->m_bodyJobNames[231] = "켈베로스도둑";
-  this->m_bodyJobNames[51] = "초보자";
-  this->m_bodyJobNames[52] = "검사";
-  this->m_bodyJobNames[53] = "마법사";
-  this->m_bodyJobNames[54] = "궁수";
-  this->m_bodyJobNames[55] = "성직자";
-  this->m_bodyJobNames[56] = "상인";
-  this->m_bodyJobNames[57] = "도둑";
-  this->m_bodyJobNames[58] = "로드나이트";
-  this->m_bodyJobNames[64] = "로드페코";
-  this->m_bodyJobNames[60] = "하이위저드";
-  this->m_bodyJobNames[61] = "화이트스미스";
-  this->m_bodyJobNames[63] = "어쌔신크로스";
-  this->m_bodyJobNames[59] = "하이프리";
-  this->m_bodyJobNames[62] = "스나이퍼";
-  this->m_bodyJobNames[68] = "스토커";
-  this->m_bodyJobNames[67] = "프로페서";
-  this->m_bodyJobNames[69] = "크리에이터";
-  this->m_bodyJobNames[66] = "챔피온";
-  this->m_bodyJobNames[70] = "클라운";
-  this->m_bodyJobNames[71] = "집시";
-  this->m_bodyJobNames[65] = "팔라딘";
-  this->m_bodyJobNames[72] = "페코팔라딘";
-  this->m_bodyJobNames[73] = "초보자";
-  this->m_bodyJobNames[100] = "성직자";
-  this->m_bodyJobNames[101] = "기사";
-  this->m_bodyJobNames[102] = "세이지";
-  this->m_bodyJobNames[74] = "검사";
-  this->m_bodyJobNames[75] = "마법사";
-  this->m_bodyJobNames[76] = "궁수";
-  this->m_bodyJobNames[77] = "성직자";
-  this->m_bodyJobNames[78] = "상인";
-  this->m_bodyJobNames[79] = "도둑";
-  this->m_bodyJobNames[80] = "기사";
-  this->m_bodyJobNames[81] = "프리스트";
-  this->m_bodyJobNames[82] = "위저드";
-  this->m_bodyJobNames[83] = "제철공";
-  this->m_bodyJobNames[84] = "헌터";
-  this->m_bodyJobNames[85] = "어세신";
-  this->m_bodyJobNames[86] = "페코페코_기사";
-  this->m_bodyJobNames[87] = "크루세이더";
-  this->m_bodyJobNames[88] = "몽크";
-  this->m_bodyJobNames[89] = "세이지";
-  this->m_bodyJobNames[90] = "로그";
-  this->m_bodyJobNames[91] = "연금술사";
-  this->m_bodyJobNames[92] = "바드";
-  this->m_bodyJobNames[93] = "무희바지";
-  this->m_bodyJobNames[94] = "구페코크루세이더";
-  this->m_bodyJobNames[95] = "슈퍼노비스";
-  this->m_bodyJobNames[96] = "태권소년";
-  this->m_bodyJobNames[97] = "권성";
-  this->m_bodyJobNames[98] = "권성융합";
-  this->m_bodyJobNames[99] = "소울링커";
-  this->m_bodyJobNames[104] = "룬나이트";
-  this->m_bodyJobNames[110] = "룬나이트";
-  this->m_bodyJobNames[130] = "룬나이트쁘띠";
-  this->m_bodyJobNames[131] = "룬나이트쁘띠";
-  this->m_bodyJobNames[159] = "룬나이트쁘띠";
-  this->m_bodyJobNames[138] = "룬나이트쁘띠2";
-  this->m_bodyJobNames[139] = "룬나이트쁘띠2";
-  this->m_bodyJobNames[140] = "룬나이트쁘띠3";
-  this->m_bodyJobNames[141] = "룬나이트쁘띠3";
-  this->m_bodyJobNames[142] = "룬나이트쁘띠4";
-  this->m_bodyJobNames[143] = "룬나이트쁘띠4";
-  this->m_bodyJobNames[144] = "룬나이트쁘띠5";
-  this->m_bodyJobNames[145] = "룬나이트쁘띠5";
-  this->m_bodyJobNames[105] = "워록";
-  this->m_bodyJobNames[111] = "워록";
-  this->m_bodyJobNames[106] = "레인져";
-  this->m_bodyJobNames[112] = "레인져";
-  this->m_bodyJobNames[134] = "레인져늑대";
-  this->m_bodyJobNames[135] = "레인져늑대";
-  this->m_bodyJobNames[161] = "레인져늑대";
-  this->m_bodyJobNames[107] = "아크비숍";
-  this->m_bodyJobNames[113] = "아크비숍";
-  this->m_bodyJobNames[108] = "미케닉";
-  this->m_bodyJobNames[114] = "미케닉";
-  this->m_bodyJobNames[136] = "마도기어";
-  this->m_bodyJobNames[137] = "마도기어";
-  this->m_bodyJobNames[162] = "마도기어";
-  this->m_bodyJobNames[109] = "길로틴크로스";
-  this->m_bodyJobNames[115] = "길로틴크로스";
-  this->m_bodyJobNames[116] = "가드";
-  this->m_bodyJobNames[123] = "가드";
-  this->m_bodyJobNames[132] = "그리폰가드";
-  this->m_bodyJobNames[133] = "그리폰가드";
-  this->m_bodyJobNames[160] = "그리폰가드";
-  this->m_bodyJobNames[117] = "소서러";
-  this->m_bodyJobNames[124] = "소서러";
-  this->m_bodyJobNames[118] = "민스트럴";
-  this->m_bodyJobNames[125] = "민스트럴";
-  this->m_bodyJobNames[119] = "원더러";
-  this->m_bodyJobNames[126] = "원더러";
-  this->m_bodyJobNames[120] = "슈라";
-  this->m_bodyJobNames[127] = "슈라";
-  this->m_bodyJobNames[121] = "제네릭";
-  this->m_bodyJobNames[128] = "제네릭";
-  this->m_bodyJobNames[122] = "쉐도우체이서";
-  this->m_bodyJobNames[129] = "쉐도우체이서";
-  this->m_bodyJobNames[146] = "룬나이트";
-  this->m_bodyJobNames[147] = "워록";
-  this->m_bodyJobNames[148] = "레인져";
-  this->m_bodyJobNames[149] = "아크비숍";
-  this->m_bodyJobNames[150] = "미케닉";
-  this->m_bodyJobNames[151] = "길로틴크로스";
-  this->m_bodyJobNames[152] = "가드";
-  this->m_bodyJobNames[153] = "소서러";
-  this->m_bodyJobNames[154] = "민스트럴";
-  this->m_bodyJobNames[155] = "원더러";
-  this->m_bodyJobNames[156] = "슈라";
-  this->m_bodyJobNames[157] = "제네릭";
-  this->m_bodyJobNames[158] = "쉐도우체이서";
-  this->m_bodyJobNames[240] = "슈퍼노비스";
-  this->m_bodyJobNames[241] = "슈퍼노비스";
-  this->m_bodyJobNames[242] = "슈퍼노비스포링";
-  this->m_bodyJobNames[243] = "슈퍼노비스포링";
-  this->m_bodyJobNames[244] = "프리스트알파카";
-  this->m_bodyJobNames[245] = "여우위저드";
-  this->m_bodyJobNames[246] = "제철공멧돼지";
-  this->m_bodyJobNames[247] = "미케닉멧돼지";
-  this->m_bodyJobNames[255] = "미케닉멧돼지";
-  this->m_bodyJobNames[248] = "타조레인져";
-  this->m_bodyJobNames[256] = "타조레인져";
-  this->m_bodyJobNames[249] = "사자기사";
-  this->m_bodyJobNames[257] = "사자기사";
-  this->m_bodyJobNames[250] = "사자로드나이트";
-  this->m_bodyJobNames[251] = "사자로얄가드";
-  this->m_bodyJobNames[258] = "사자로얄가드";
-  this->m_bodyJobNames[252] = "사자룬나이트";
-  this->m_bodyJobNames[259] = "사자룬나이트";
-  this->m_bodyJobNames[253] = "사자크루세이더";
-  this->m_bodyJobNames[260] = "사자크루세이더";
-  this->m_bodyJobNames[254] = "사자팔라딘";
-  this->m_bodyJobNames[261] = "kagerou";
-  this->m_bodyJobNames[262] = "oboro";
-  this->m_bodyJobNames[263] = "frog_kagerou";
-  this->m_bodyJobNames[264] = "frog_oboro";
-  this->m_bodyJobNames[265] = "rebellion";
-  this->m_bodyJobNames[266] = "peco_rebellion";
-  this->m_bodyJobNames[268] = "summoner";
-  this->m_bodyJobNames[269] = "cart_summoner";
-  this->m_bodyJobNames[270] = "summoner";
-  this->m_bodyJobNames[271] = "cart_summoner";
-  this->m_bodyJobNames[272] = "닌자";
-  this->m_bodyJobNames[280] = "두꺼비닌자";
-  this->m_bodyJobNames[273] = "kagerou";
-  this->m_bodyJobNames[281] = "frog_kagerou";
-  this->m_bodyJobNames[274] = "oboro";
-  this->m_bodyJobNames[282] = "frog_oboro";
-  this->m_bodyJobNames[275] = "태권소년";
-  this->m_bodyJobNames[283] = "태권소년포링";
-  this->m_bodyJobNames[276] = "권성";
-  this->m_bodyJobNames[288] = "권성융합";
-  this->m_bodyJobNames[284] = "권성포링";
-  this->m_bodyJobNames[277] = "소울링커";
-  this->m_bodyJobNames[285] = "두꺼비소울링커";
-  this->m_bodyJobNames[278] = "건너";
-  this->m_bodyJobNames[286] = "페코건너";
-  this->m_bodyJobNames[279] = "rebellion";
-  this->m_bodyJobNames[287] = "peco_rebellion";
-  this->m_bodyJobNames[289] = "성제";
-  this->m_bodyJobNames[290] = "소울리퍼";
-  this->m_bodyJobNames[291] = "성제";
-  this->m_bodyJobNames[292] = "소울리퍼";
-  this->m_bodyJobNames[293] = "성제융합";
-  this->m_bodyJobNames[294] = "성제융합";
-  this->m_bodyJobNames[295] = "해태성제";
-  this->m_bodyJobNames[296] = "해태소울리퍼";
-  this->m_bodyJobNames[297] = "해태성제";
-  this->m_bodyJobNames[298] = "해태소울리퍼";
-  this->m_bodyJobNames[302] = "DRAGON_KNIGHT";
-  this->m_bodyJobNames[315] = "DRAGON_KNIGHT_RIDING";
-  this->m_bodyJobNames[330] = "DRAGON_KNIGHT_CHICKEN";
-  this->m_bodyJobNames[308] = "IMPERIAL_GUARD";
-  this->m_bodyJobNames[321] = "IMPERIAL_GUARD_RIDING";
+  this->m_bodyJobNames[JT_NOVICE] = "초보자";
+  this->m_bodyJobNames[JT_SANTA] = "산타";
+  this->m_bodyJobNames[JT_SUMMER] = "여름";
+  this->m_bodyJobNames[JT_HANBOK] = "한복";
+  this->m_bodyJobNames[JT_OKTOBERFEST] = "옥토버패스트";
+  this->m_bodyJobNames[JT_SUMMER2] = "여름2";
+  this->m_bodyJobNames[JT_SWORDMAN] = "검사";
+  this->m_bodyJobNames[JT_MAGICIAN] = "마법사";
+  this->m_bodyJobNames[JT_ARCHER] = "궁수";
+  this->m_bodyJobNames[JT_ACOLYTE] = "성직자";
+  this->m_bodyJobNames[JT_MERCHANT] = "상인";
+  this->m_bodyJobNames[JT_THIEF] = "도둑";
+  this->m_bodyJobNames[JT_KNIGHT] = "기사";
+  this->m_bodyJobNames[JT_PRIEST] = "프리스트";
+  this->m_bodyJobNames[JT_WIZARD] = "위저드";
+  this->m_bodyJobNames[JT_BLACKSMITH] = "제철공";
+  this->m_bodyJobNames[JT_HUNTER] = "헌터";
+  this->m_bodyJobNames[JT_ASSASSIN] = "어세신";
+  this->m_bodyJobNames[JT_CHICKEN] = "페코페코_기사";
+  this->m_bodyJobNames[JT_CRUSADER] = "크루세이더";
+  this->m_bodyJobNames[JT_MONK] = "몽크";
+  this->m_bodyJobNames[JT_SAGE] = "세이지";
+  this->m_bodyJobNames[JT_ROGUE] = "로그";
+  this->m_bodyJobNames[JT_ALCHEMIST] = "연금술사";
+  this->m_bodyJobNames[JT_BARD] = "바드";
+  this->m_bodyJobNames[JT_DANCER] = "무희";
+  this->m_bodyJobNames[JT_CHICKEN2] = "신페코크루세이더";
+  this->m_bodyJobNames[JT_SUPERNOVICE] = "슈퍼노비스";
+  this->m_bodyJobNames[JT_MARRIED] = "결혼";
+  this->m_bodyJobNames[JT_GUNSLINGER] = "건너";
+  this->m_bodyJobNames[JT_NINJA] = "닌자";
+  this->m_bodyJobNames[JT_FROG_NINJA - JOB_SPRITE_INDEX_OFFSET] = "두꺼비닌자";
+  this->m_bodyJobNames[JT_FROG_LINKER - JOB_SPRITE_INDEX_OFFSET] = "두꺼비소울링커";
+  this->m_bodyJobNames[JT_PECO_GUNNER - JOB_SPRITE_INDEX_OFFSET] = "페코건너";
+  this->m_bodyJobNames[JT_PECO_SWORD - JOB_SPRITE_INDEX_OFFSET] = "페코검사";
+  this->m_bodyJobNames[JT_PIG_WHITESMITH - JOB_SPRITE_INDEX_OFFSET] = "화이트스미스멧돼지";
+  this->m_bodyJobNames[JT_PIG_MERCHANT - JOB_SPRITE_INDEX_OFFSET] = "상인멧돼지";
+  this->m_bodyJobNames[JT_PIG_GENETIC - JOB_SPRITE_INDEX_OFFSET] = "제네릭멧돼지";
+  this->m_bodyJobNames[JT_PIG_CREATOR - JOB_SPRITE_INDEX_OFFSET] = "크리에이터멧돼지";
+  this->m_bodyJobNames[JT_OSTRICH_ARCHER - JOB_SPRITE_INDEX_OFFSET] = "타조궁수";
+  this->m_bodyJobNames[JT_PORING_STAR - JOB_SPRITE_INDEX_OFFSET] = "권성포링";
+  this->m_bodyJobNames[JT_PORING_NOVICE - JOB_SPRITE_INDEX_OFFSET] = "노비스포링";
+  this->m_bodyJobNames[JT_SHEEP_MONK - JOB_SPRITE_INDEX_OFFSET] = "몽크알파카";
+  this->m_bodyJobNames[JT_SHEEP_ACO - JOB_SPRITE_INDEX_OFFSET] = "복사알파카";
+  this->m_bodyJobNames[JT_SHEEP_SURA - JOB_SPRITE_INDEX_OFFSET] = "슈라알파카";
+  this->m_bodyJobNames[JT_PORING_SNOVICE - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스포링";
+  this->m_bodyJobNames[JT_SHEEP_ARCB - JOB_SPRITE_INDEX_OFFSET] = "아크비숍알파카";
+  this->m_bodyJobNames[JT_FOX_MAGICIAN - JOB_SPRITE_INDEX_OFFSET] = "여우마법사";
+  this->m_bodyJobNames[JT_FOX_SAGE - JOB_SPRITE_INDEX_OFFSET] = "여우세이지";
+  this->m_bodyJobNames[JT_FOX_SORCERER - JOB_SPRITE_INDEX_OFFSET] = "여우소서러";
+  this->m_bodyJobNames[JT_FOX_WARLOCK - JOB_SPRITE_INDEX_OFFSET] = "여우워록";
+  this->m_bodyJobNames[JT_FOX_WIZ - JOB_SPRITE_INDEX_OFFSET] = "여우위저드";
+  this->m_bodyJobNames[JT_FOX_PROF - JOB_SPRITE_INDEX_OFFSET] = "여우프로페서";
+  this->m_bodyJobNames[JT_FOX_HWIZ - JOB_SPRITE_INDEX_OFFSET] = "여우하이위저드";
+  this->m_bodyJobNames[JT_PIG_ALCHE - JOB_SPRITE_INDEX_OFFSET] = "연금술사멧돼지";
+  this->m_bodyJobNames[JT_PIG_BLACKSMITH - JOB_SPRITE_INDEX_OFFSET] = "제철공멧돼지";
+  this->m_bodyJobNames[JT_SHEEP_CHAMP - JOB_SPRITE_INDEX_OFFSET] = "챔피온알파카";
+  this->m_bodyJobNames[JT_DOG_G_CROSS - JOB_SPRITE_INDEX_OFFSET] = "켈베로스길로틴크로스";
+  this->m_bodyJobNames[JT_DOG_THIEF - JOB_SPRITE_INDEX_OFFSET] = "켈베로스도둑";
+  this->m_bodyJobNames[JT_DOG_ROGUE - JOB_SPRITE_INDEX_OFFSET] = "켈베로스로그";
+  this->m_bodyJobNames[JT_DOG_CHASER - JOB_SPRITE_INDEX_OFFSET] = "켈베로스쉐도우체이서";
+  this->m_bodyJobNames[JT_DOG_STALKER - JOB_SPRITE_INDEX_OFFSET] = "켈베로스스토커";
+  this->m_bodyJobNames[JT_DOG_ASSASSIN - JOB_SPRITE_INDEX_OFFSET] = "켈베로스어쎄신";
+  this->m_bodyJobNames[JT_DOG_ASSA_X - JOB_SPRITE_INDEX_OFFSET] = "켈베로스어쎄신크로스";
+  this->m_bodyJobNames[JT_OSTRICH_DANCER - JOB_SPRITE_INDEX_OFFSET] = "타조무희";
+  this->m_bodyJobNames[JT_OSTRICH_MINSTREL - JOB_SPRITE_INDEX_OFFSET] = "타조민스트럴";
+  this->m_bodyJobNames[JT_OSTRICH_BARD - JOB_SPRITE_INDEX_OFFSET] = "타조바드";
+  this->m_bodyJobNames[JT_OSTRICH_SNIPER - JOB_SPRITE_INDEX_OFFSET] = "타조스나이퍼";
+  this->m_bodyJobNames[JT_OSTRICH_WANDER - JOB_SPRITE_INDEX_OFFSET] = "타조원더러";
+  this->m_bodyJobNames[JT_OSTRICH_ZIPSI - JOB_SPRITE_INDEX_OFFSET] = "타조짚시";
+  this->m_bodyJobNames[JT_OSTRICH_CROWN - JOB_SPRITE_INDEX_OFFSET] = "타조크라운";
+  this->m_bodyJobNames[JT_OSTRICH_HUNTER - JOB_SPRITE_INDEX_OFFSET] = "타조헌터";
+  this->m_bodyJobNames[JT_PORING_TAEKWON - JOB_SPRITE_INDEX_OFFSET] = "태권소년포링";
+  this->m_bodyJobNames[JT_SHEEP_PRIEST - JOB_SPRITE_INDEX_OFFSET] = "프리스트알파카";
+  this->m_bodyJobNames[JT_SHEEP_HPRIEST - JOB_SPRITE_INDEX_OFFSET] = "하이프리스트알파카";
+  this->m_bodyJobNames[JT_PORING_NOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "노비스포링";
+  this->m_bodyJobNames[JT_PECO_SWORD_B - JOB_SPRITE_INDEX_OFFSET] = "페코검사";
+  this->m_bodyJobNames[JT_FOX_MAGICIAN_B - JOB_SPRITE_INDEX_OFFSET] = "여우마법사";
+  this->m_bodyJobNames[JT_OSTRICH_ARCHER_B - JOB_SPRITE_INDEX_OFFSET] = "타조궁수";
+  this->m_bodyJobNames[JT_SHEEP_ACO_B - JOB_SPRITE_INDEX_OFFSET] = "복사알파카";
+  this->m_bodyJobNames[JT_PIG_MERCHANT_B - JOB_SPRITE_INDEX_OFFSET] = "상인멧돼지";
+  this->m_bodyJobNames[JT_OSTRICH_HUNTER_B - JOB_SPRITE_INDEX_OFFSET] = "타조헌터";
+  this->m_bodyJobNames[JT_DOG_ASSASSIN_B - JOB_SPRITE_INDEX_OFFSET] = "켈베로스어쎄신";
+  this->m_bodyJobNames[JT_SHEEP_MONK_B - JOB_SPRITE_INDEX_OFFSET] = "몽크알파카";
+  this->m_bodyJobNames[JT_FOX_SAGE_B - JOB_SPRITE_INDEX_OFFSET] = "여우세이지";
+  this->m_bodyJobNames[JT_DOG_ROGUE_B - JOB_SPRITE_INDEX_OFFSET] = "켈베로스로그";
+  this->m_bodyJobNames[JT_PIG_ALCHE_B - JOB_SPRITE_INDEX_OFFSET] = "연금술사멧돼지";
+  this->m_bodyJobNames[JT_OSTRICH_BARD_B - JOB_SPRITE_INDEX_OFFSET] = "타조바드";
+  this->m_bodyJobNames[JT_OSTRICH_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = "타조무희";
+  this->m_bodyJobNames[JT_PORING_SNOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스포링";
+  this->m_bodyJobNames[JT_FOX_WARLOCK_B - JOB_SPRITE_INDEX_OFFSET] = "여우워록";
+  this->m_bodyJobNames[JT_SHEEP_ARCB_B - JOB_SPRITE_INDEX_OFFSET] = "아크비숍알파카";
+  this->m_bodyJobNames[JT_DOG_G_CROSS_B - JOB_SPRITE_INDEX_OFFSET] = "켈베로스길로틴크로스";
+  this->m_bodyJobNames[JT_FOX_SORCERER_B - JOB_SPRITE_INDEX_OFFSET] = "여우소서러";
+  this->m_bodyJobNames[JT_OSTRICH_MINSTREL_B - JOB_SPRITE_INDEX_OFFSET] = "타조민스트럴";
+  this->m_bodyJobNames[JT_OSTRICH_WANDER_B - JOB_SPRITE_INDEX_OFFSET] = "타조원더러";
+  this->m_bodyJobNames[JT_SHEEP_SURA_B - JOB_SPRITE_INDEX_OFFSET] = "슈라알파카";
+  this->m_bodyJobNames[JT_PIG_GENETIC_B - JOB_SPRITE_INDEX_OFFSET] = "제네릭멧돼지";
+  this->m_bodyJobNames[JT_DOG_CHASER_B - JOB_SPRITE_INDEX_OFFSET] = "켈베로스쉐도우체이서";
+  this->m_bodyJobNames[JT_PORING_NOVICE_H - JOB_SPRITE_INDEX_OFFSET] = "노비스포링";
+  this->m_bodyJobNames[JT_PECO_SWORD_H - JOB_SPRITE_INDEX_OFFSET] = "페코검사";
+  this->m_bodyJobNames[JT_FOX_MAGICIAN_H - JOB_SPRITE_INDEX_OFFSET] = "여우마법사";
+  this->m_bodyJobNames[JT_OSTRICH_ARCHER_H - JOB_SPRITE_INDEX_OFFSET] = "타조궁수";
+  this->m_bodyJobNames[JT_SHEEP_ACO_H - JOB_SPRITE_INDEX_OFFSET] = "복사알파카";
+  this->m_bodyJobNames[JT_PIG_MERCHANT_H - JOB_SPRITE_INDEX_OFFSET] = "상인멧돼지";
+  this->m_bodyJobNames[JT_DOG_THIEF_H - JOB_SPRITE_INDEX_OFFSET] = "켈베로스도둑";
+  this->m_bodyJobNames[JT_DOG_THIEF_B - JOB_SPRITE_INDEX_OFFSET] = "켈베로스도둑";
+  this->m_bodyJobNames[JT_NOVICE_H - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_bodyJobNames[JT_SWORDMAN_H - JOB_SPRITE_INDEX_OFFSET] = "검사";
+  this->m_bodyJobNames[JT_MAGICIAN_H - JOB_SPRITE_INDEX_OFFSET] = "마법사";
+  this->m_bodyJobNames[JT_ARCHER_H - JOB_SPRITE_INDEX_OFFSET] = "궁수";
+  this->m_bodyJobNames[JT_ACOLYTE_H - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_bodyJobNames[JT_MERCHANT_H - JOB_SPRITE_INDEX_OFFSET] = "상인";
+  this->m_bodyJobNames[JT_THIEF_H - JOB_SPRITE_INDEX_OFFSET] = "도둑";
+  this->m_bodyJobNames[JT_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "로드나이트";
+  this->m_bodyJobNames[JT_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "로드페코";
+  this->m_bodyJobNames[JT_WIZARD_H - JOB_SPRITE_INDEX_OFFSET] = "하이위저드";
+  this->m_bodyJobNames[JT_BLACKSMITH_H - JOB_SPRITE_INDEX_OFFSET] = "화이트스미스";
+  this->m_bodyJobNames[JT_ASSASSIN_H - JOB_SPRITE_INDEX_OFFSET] = "어쌔신크로스";
+  this->m_bodyJobNames[JT_PRIEST_H - JOB_SPRITE_INDEX_OFFSET] = "하이프리";
+  this->m_bodyJobNames[JT_HUNTER_H - JOB_SPRITE_INDEX_OFFSET] = "스나이퍼";
+  this->m_bodyJobNames[JT_ROGUE_H - JOB_SPRITE_INDEX_OFFSET] = "스토커";
+  this->m_bodyJobNames[JT_SAGE_H - JOB_SPRITE_INDEX_OFFSET] = "프로페서";
+  this->m_bodyJobNames[JT_ALCHEMIST_H - JOB_SPRITE_INDEX_OFFSET] = "크리에이터";
+  this->m_bodyJobNames[JT_MONK_H - JOB_SPRITE_INDEX_OFFSET] = "챔피온";
+  this->m_bodyJobNames[JT_BARD_H - JOB_SPRITE_INDEX_OFFSET] = "클라운";
+  this->m_bodyJobNames[JT_DANCER_H - JOB_SPRITE_INDEX_OFFSET] = "집시";
+  this->m_bodyJobNames[JT_CRUSADER_H - JOB_SPRITE_INDEX_OFFSET] = "팔라딘";
+  this->m_bodyJobNames[JT_CHICKEN2_H - JOB_SPRITE_INDEX_OFFSET] = "페코팔라딘";
+  this->m_bodyJobNames[JT_NOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_bodyJobNames[JT_GANGSI - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_bodyJobNames[JT_DEATHKNIGHT - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_bodyJobNames[JT_COLLECTOR - JOB_SPRITE_INDEX_OFFSET] = "세이지";
+  this->m_bodyJobNames[JT_SWORDMAN_B - JOB_SPRITE_INDEX_OFFSET] = "검사";
+  this->m_bodyJobNames[JT_MAGICIAN_B - JOB_SPRITE_INDEX_OFFSET] = "마법사";
+  this->m_bodyJobNames[JT_ARCHER_B - JOB_SPRITE_INDEX_OFFSET] = "궁수";
+  this->m_bodyJobNames[JT_ACOLYTE_B - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_bodyJobNames[JT_MERCHANT_B - JOB_SPRITE_INDEX_OFFSET] = "상인";
+  this->m_bodyJobNames[JT_THIEF_B - JOB_SPRITE_INDEX_OFFSET] = "도둑";
+  this->m_bodyJobNames[JT_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_bodyJobNames[JT_PRIEST_B - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+  this->m_bodyJobNames[JT_WIZARD_B - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_bodyJobNames[JT_BLACKSMITH_B - JOB_SPRITE_INDEX_OFFSET] = "제철공";
+  this->m_bodyJobNames[JT_HUNTER_B - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+  this->m_bodyJobNames[JT_ASSASSIN_B - JOB_SPRITE_INDEX_OFFSET] = "어세신";
+  this->m_bodyJobNames[JT_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_bodyJobNames[JT_CRUSADER_B - JOB_SPRITE_INDEX_OFFSET] = "크루세이더";
+  this->m_bodyJobNames[JT_MONK_B - JOB_SPRITE_INDEX_OFFSET] = "몽크";
+  this->m_bodyJobNames[JT_SAGE_B - JOB_SPRITE_INDEX_OFFSET] = "세이지";
+  this->m_bodyJobNames[JT_ROGUE_B - JOB_SPRITE_INDEX_OFFSET] = "로그";
+  this->m_bodyJobNames[JT_ALCHEMIST_B - JOB_SPRITE_INDEX_OFFSET] = "연금술사";
+  this->m_bodyJobNames[JT_BARD_B - JOB_SPRITE_INDEX_OFFSET] = "바드";
+  this->m_bodyJobNames[JT_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = "무희바지";
+  this->m_bodyJobNames[JT_CHICKEN2_B - JOB_SPRITE_INDEX_OFFSET] = "구페코크루세이더";
+  this->m_bodyJobNames[JT_SUPERNOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스";
+  this->m_bodyJobNames[JT_TAEKWON - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_bodyJobNames[JT_STAR - JOB_SPRITE_INDEX_OFFSET] = "권성";
+  this->m_bodyJobNames[JT_STAR2 - JOB_SPRITE_INDEX_OFFSET] = "권성융합";
+  this->m_bodyJobNames[JT_LINKER - JOB_SPRITE_INDEX_OFFSET] = "소울링커";
+  this->m_bodyJobNames[JT_RUNE_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "룬나이트";
+  this->m_bodyJobNames[JT_RUNE_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "룬나이트";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN2 - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠2";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN2_H - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠2";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN3 - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠3";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN3_H - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠3";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN4 - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠4";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN4_H - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠4";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN5 - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠5";
+  this->m_bodyJobNames[JT_RUNE_CHICKEN5_H - JOB_SPRITE_INDEX_OFFSET] = "룬나이트쁘띠5";
+  this->m_bodyJobNames[JT_WARLOCK - JOB_SPRITE_INDEX_OFFSET] = "워록";
+  this->m_bodyJobNames[JT_WARLOCK_H - JOB_SPRITE_INDEX_OFFSET] = "워록";
+  this->m_bodyJobNames[JT_RANGER - JOB_SPRITE_INDEX_OFFSET] = "레인져";
+  this->m_bodyJobNames[JT_RANGER_H - JOB_SPRITE_INDEX_OFFSET] = "레인져";
+  this->m_bodyJobNames[JT_WOLF_RANGER - JOB_SPRITE_INDEX_OFFSET] = "레인져늑대";
+  this->m_bodyJobNames[JT_WOLF_RANGER_H - JOB_SPRITE_INDEX_OFFSET] = "레인져늑대";
+  this->m_bodyJobNames[JT_WOLF_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = "레인져늑대";
+  this->m_bodyJobNames[JT_ARCHBISHOP - JOB_SPRITE_INDEX_OFFSET] = "아크비숍";
+  this->m_bodyJobNames[JT_ARCHBISHOP_H - JOB_SPRITE_INDEX_OFFSET] = "아크비숍";
+  this->m_bodyJobNames[JT_MECHANIC - JOB_SPRITE_INDEX_OFFSET] = "미케닉";
+  this->m_bodyJobNames[JT_MECHANIC_H - JOB_SPRITE_INDEX_OFFSET] = "미케닉";
+  this->m_bodyJobNames[JT_MADOGEAR - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_bodyJobNames[JT_MADOGEAR_H - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_bodyJobNames[JT_MADOGEAR_B - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_bodyJobNames[JT_GUILLOTINE_CROSS - JOB_SPRITE_INDEX_OFFSET] = "길로틴크로스";
+  this->m_bodyJobNames[JT_GUILLOTINE_CROSS_H - JOB_SPRITE_INDEX_OFFSET] = "길로틴크로스";
+  this->m_bodyJobNames[JT_ROYAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = "가드";
+  this->m_bodyJobNames[JT_ROYAL_GUARD_H - JOB_SPRITE_INDEX_OFFSET] = "가드";
+  this->m_bodyJobNames[JT_ROYAL_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = "그리폰가드";
+  this->m_bodyJobNames[JT_ROYAL_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "그리폰가드";
+  this->m_bodyJobNames[JT_ROYAL_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = "그리폰가드";
+  this->m_bodyJobNames[JT_SORCERER - JOB_SPRITE_INDEX_OFFSET] = "소서러";
+  this->m_bodyJobNames[JT_SORCERER_H - JOB_SPRITE_INDEX_OFFSET] = "소서러";
+  this->m_bodyJobNames[JT_MINSTREL - JOB_SPRITE_INDEX_OFFSET] = "민스트럴";
+  this->m_bodyJobNames[JT_MINSTREL_H - JOB_SPRITE_INDEX_OFFSET] = "민스트럴";
+  this->m_bodyJobNames[JT_WANDERER - JOB_SPRITE_INDEX_OFFSET] = "원더러";
+  this->m_bodyJobNames[JT_WANDERER_H - JOB_SPRITE_INDEX_OFFSET] = "원더러";
+  this->m_bodyJobNames[JT_SURA - JOB_SPRITE_INDEX_OFFSET] = "슈라";
+  this->m_bodyJobNames[JT_SURA_H - JOB_SPRITE_INDEX_OFFSET] = "슈라";
+  this->m_bodyJobNames[JT_GENETIC - JOB_SPRITE_INDEX_OFFSET] = "제네릭";
+  this->m_bodyJobNames[JT_GENETIC_H - JOB_SPRITE_INDEX_OFFSET] = "제네릭";
+  this->m_bodyJobNames[JT_SHADOW_CHASER - JOB_SPRITE_INDEX_OFFSET] = "쉐도우체이서";
+  this->m_bodyJobNames[JT_SHADOW_CHASER_H - JOB_SPRITE_INDEX_OFFSET] = "쉐도우체이서";
+  this->m_bodyJobNames[JT_RUNE_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "룬나이트";
+  this->m_bodyJobNames[JT_WARLOCK_B - JOB_SPRITE_INDEX_OFFSET] = "워록";
+  this->m_bodyJobNames[JT_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = "레인져";
+  this->m_bodyJobNames[JT_ARCHBISHOP_B - JOB_SPRITE_INDEX_OFFSET] = "아크비숍";
+  this->m_bodyJobNames[JT_MECHANIC_B - JOB_SPRITE_INDEX_OFFSET] = "미케닉";
+  this->m_bodyJobNames[JT_GUILLOTINE_CROSS_B - JOB_SPRITE_INDEX_OFFSET] = "길로틴크로스";
+  this->m_bodyJobNames[JT_ROYAL_GUARD_B - JOB_SPRITE_INDEX_OFFSET] = "가드";
+  this->m_bodyJobNames[JT_SORCERER_B - JOB_SPRITE_INDEX_OFFSET] = "소서러";
+  this->m_bodyJobNames[JT_MINSTREL_B - JOB_SPRITE_INDEX_OFFSET] = "민스트럴";
+  this->m_bodyJobNames[JT_WANDERER_B - JOB_SPRITE_INDEX_OFFSET] = "원더러";
+  this->m_bodyJobNames[JT_SURA_B - JOB_SPRITE_INDEX_OFFSET] = "슈라";
+  this->m_bodyJobNames[JT_GENETIC_B - JOB_SPRITE_INDEX_OFFSET] = "제네릭";
+  this->m_bodyJobNames[JT_SHADOW_CHASER_B - JOB_SPRITE_INDEX_OFFSET] = "쉐도우체이서";
+  this->m_bodyJobNames[JT_SUPERNOVICE2 - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스";
+  this->m_bodyJobNames[JT_SUPERNOVICE2_B - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스";
+  this->m_bodyJobNames[JT_PORING_SNOVICE2 - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스포링";
+  this->m_bodyJobNames[JT_PORING_SNOVICE2_B - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스포링";
+  this->m_bodyJobNames[JT_SHEEP_PRIEST_B - JOB_SPRITE_INDEX_OFFSET] = "프리스트알파카";
+  this->m_bodyJobNames[JT_FOX_WIZ_B - JOB_SPRITE_INDEX_OFFSET] = "여우위저드";
+  this->m_bodyJobNames[JT_PIG_BLACKSMITH_B - JOB_SPRITE_INDEX_OFFSET] = "제철공멧돼지";
+  this->m_bodyJobNames[JT_PIG_MECHANIC - JOB_SPRITE_INDEX_OFFSET] = "미케닉멧돼지";
+  this->m_bodyJobNames[JT_PIG_MECHANIC_B - JOB_SPRITE_INDEX_OFFSET] = "미케닉멧돼지";
+  this->m_bodyJobNames[JT_OSTRICH_RANGER - JOB_SPRITE_INDEX_OFFSET] = "타조레인져";
+  this->m_bodyJobNames[JT_OSTRICH_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = "타조레인져";
+  this->m_bodyJobNames[JT_LION_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "사자기사";
+  this->m_bodyJobNames[JT_LION_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "사자기사";
+  this->m_bodyJobNames[JT_LION_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "사자로드나이트";
+  this->m_bodyJobNames[JT_LION_ROYAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = "사자로얄가드";
+  this->m_bodyJobNames[JT_LION_ROYAL_GUARD_B - JOB_SPRITE_INDEX_OFFSET] = "사자로얄가드";
+  this->m_bodyJobNames[JT_LION_RUNE_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "사자룬나이트";
+  this->m_bodyJobNames[JT_LION_RUNE_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "사자룬나이트";
+  this->m_bodyJobNames[JT_LION_CRUSADER - JOB_SPRITE_INDEX_OFFSET] = "사자크루세이더";
+  this->m_bodyJobNames[JT_LION_CRUSADER_B - JOB_SPRITE_INDEX_OFFSET] = "사자크루세이더";
+  this->m_bodyJobNames[JT_LION_CRUSADER_H - JOB_SPRITE_INDEX_OFFSET] = "사자팔라딘";
+  this->m_bodyJobNames[JT_KAGEROU - JOB_SPRITE_INDEX_OFFSET] = "kagerou";
+  this->m_bodyJobNames[JT_OBORO - JOB_SPRITE_INDEX_OFFSET] = "oboro";
+  this->m_bodyJobNames[JT_FROG_KAGEROU - JOB_SPRITE_INDEX_OFFSET] = "frog_kagerou";
+  this->m_bodyJobNames[JT_FROG_OBORO - JOB_SPRITE_INDEX_OFFSET] = "frog_oboro";
+  this->m_bodyJobNames[JT_REBELLION - JOB_SPRITE_INDEX_OFFSET] = "rebellion";
+  this->m_bodyJobNames[JT_PECO_REBELLION - JOB_SPRITE_INDEX_OFFSET] = "peco_rebellion";
+  this->m_bodyJobNames[JT_DO_SUMMONER - JOB_SPRITE_INDEX_OFFSET] = "summoner";
+  this->m_bodyJobNames[JT_DO_CART_SUMMONER - JOB_SPRITE_INDEX_OFFSET] = "cart_summoner";
+  this->m_bodyJobNames[JT_DO_SUMMONER_B - JOB_SPRITE_INDEX_OFFSET] = "summoner";
+  this->m_bodyJobNames[JT_DO_CART_SUMMONER_B - JOB_SPRITE_INDEX_OFFSET] = "cart_summoner";
+  this->m_bodyJobNames[JT_NINJA_B - JOB_SPRITE_INDEX_OFFSET] = "닌자";
+  this->m_bodyJobNames[JT_FROG_NINJA_B - JOB_SPRITE_INDEX_OFFSET] = "두꺼비닌자";
+  this->m_bodyJobNames[JT_KAGEROU_B - JOB_SPRITE_INDEX_OFFSET] = "kagerou";
+  this->m_bodyJobNames[JT_FROG_KAGEROU_B - JOB_SPRITE_INDEX_OFFSET] = "frog_kagerou";
+  this->m_bodyJobNames[JT_OBORO_B - JOB_SPRITE_INDEX_OFFSET] = "oboro";
+  this->m_bodyJobNames[JT_FROG_OBORO_B - JOB_SPRITE_INDEX_OFFSET] = "frog_oboro";
+  this->m_bodyJobNames[JT_TAEKWON_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_bodyJobNames[JT_PORING_TAEKWON_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년포링";
+  this->m_bodyJobNames[JT_STAR_B - JOB_SPRITE_INDEX_OFFSET] = "권성";
+  this->m_bodyJobNames[JT_STAR2_B - JOB_SPRITE_INDEX_OFFSET] = "권성융합";
+  this->m_bodyJobNames[JT_PORING_STAR_B - JOB_SPRITE_INDEX_OFFSET] = "권성포링";
+  this->m_bodyJobNames[JT_LINKER_B - JOB_SPRITE_INDEX_OFFSET] = "소울링커";
+  this->m_bodyJobNames[JT_FROG_LINKER_B - JOB_SPRITE_INDEX_OFFSET] = "두꺼비소울링커";
+  this->m_bodyJobNames[JT_GUNSLINGER_B - JOB_SPRITE_INDEX_OFFSET] = "건너";
+  this->m_bodyJobNames[JT_PECO_GUNNER_B - JOB_SPRITE_INDEX_OFFSET] = "페코건너";
+  this->m_bodyJobNames[JT_REBELLION_B - JOB_SPRITE_INDEX_OFFSET] = "rebellion";
+  this->m_bodyJobNames[JT_PECO_REBELLION_B - JOB_SPRITE_INDEX_OFFSET] = "peco_rebellion";
+  this->m_bodyJobNames[JT_STAR_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "성제";
+  this->m_bodyJobNames[JT_SOUL_REAPER - JOB_SPRITE_INDEX_OFFSET] = "소울리퍼";
+  this->m_bodyJobNames[JT_STAR_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = "성제";
+  this->m_bodyJobNames[JT_SOUL_REAPER_B - JOB_SPRITE_INDEX_OFFSET] = "소울리퍼";
+  this->m_bodyJobNames[JT_STAR2_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "성제융합";
+  this->m_bodyJobNames[JT_STAR2_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = "성제융합";
+  this->m_bodyJobNames[JT_HAETAE_STAR_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "해태성제";
+  this->m_bodyJobNames[JT_HAETAE_SOUL_REAPER - JOB_SPRITE_INDEX_OFFSET] = "해태소울리퍼";
+  this->m_bodyJobNames[JT_HAETAE_STAR_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = "해태성제";
+  this->m_bodyJobNames[JT_HAETAE_SOUL_REAPER_B - JOB_SPRITE_INDEX_OFFSET] = "해태소울리퍼";
+  this->m_bodyJobNames[JT_DRAGON_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "DRAGON_KNIGHT";
+  this->m_bodyJobNames[JT_DRAGON_KNIGHT_RIDING - JOB_SPRITE_INDEX_OFFSET] = "DRAGON_KNIGHT_RIDING";
+  this->m_bodyJobNames[JT_DRAGON_KNIGHT_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = "DRAGON_KNIGHT_CHICKEN";
+  this->m_bodyJobNames[JT_IMPERIAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = "IMPERIAL_GUARD";
+  this->m_bodyJobNames[JT_IMPERIAL_GUARD_RIDING - JOB_SPRITE_INDEX_OFFSET] = "IMPERIAL_GUARD_RIDING";
   this->m_bodyJobNames[JT_IMPERIAL_GUARD_CHICKEN_SPRITE] = "IMPERIAL_GUARD_CHICKEN";
-  this->m_bodyJobNames[305] = "ARCH_MAGE";
-  this->m_bodyJobNames[318] = "ARCH_MAGE_RIDING";
-  this->m_bodyJobNames[311] = "ELEMETAL_MASTER";
-  this->m_bodyJobNames[324] = "ELEMETAL_MASTER_RIDING";
-  this->m_bodyJobNames[307] = "WINDHAWK";
-  this->m_bodyJobNames[328] = "WOLF_WINDHAWK";
-  this->m_bodyJobNames[320] = "WINDHAWK_RIDING";
-  this->m_bodyJobNames[313] = "TROUBADOUR";
-  this->m_bodyJobNames[326] = "TROUBADOUR_RIDING";
-  this->m_bodyJobNames[314] = "TROUVERE";
-  this->m_bodyJobNames[327] = "TROUVERE_RIDING";
-  this->m_bodyJobNames[306] = "CARDINAL";
-  this->m_bodyJobNames[319] = "CARDINAL_RIDING";
-  this->m_bodyJobNames[312] = "INQUISITOR";
-  this->m_bodyJobNames[325] = "INQUISITOR_RIDING";
-  this->m_bodyJobNames[309] = "BIOLO";
-  this->m_bodyJobNames[322] = "BIOLO_RIDING";
-  this->m_bodyJobNames[303] = "MEISTER";
-  this->m_bodyJobNames[316] = "MEISTER_RIDING";
-  this->m_bodyJobNames[329] = "MEISTER_MADOGEAR1";
-  this->m_bodyJobNames[304] = "SHADOW_CROSS";
-  this->m_bodyJobNames[317] = "SHADOW_CROSS_RIDING";
-  this->m_bodyJobNames[310] = "ABYSS_CHASER";
-  this->m_bodyJobNames[323] = "ABYSS_CHASER_RIDING";
-  this->m_bodyJobNames[352] = "SKY_EMPEROR";
-  this->m_bodyJobNames[366] = "SKY_EMPEROR2";
-  this->m_bodyJobNames[359] = "SKY_EMPEROR_RIDING";
-  this->m_bodyJobNames[353] = "SOUL_ASCETIC";
-  this->m_bodyJobNames[360] = "SOUL_ASCETIC_RIDING";
-  this->m_bodyJobNames[354] = "SHINKIRO";
-  this->m_bodyJobNames[361] = "SHINKIRO_RIDING";
-  this->m_bodyJobNames[355] = "SHIRANUI";
-  this->m_bodyJobNames[362] = "SHIRANUI_RIDING";
-  this->m_bodyJobNames[356] = "NIGHT_WATCH";
-  this->m_bodyJobNames[363] = "NIGHT_WATCH_RIDING";
-  this->m_bodyJobNames[357] = "HYPER_NOVICE";
-  this->m_bodyJobNames[364] = "HYPER_NOVICE_RIDING";
-  this->m_bodyJobNames[358] = "SPIRIT_HANDLER";
-  this->m_bodyJobNames[365] = "SPIRIT_HANDLER_RIDING";
-  this->m_bodyJobNames[401] = OBFUSCATE_ARRAY("DRUID", 0xB39FA7917BCFBB8DULL, char).Text();
-  this->m_bodyJobNames[402] = OBFUSCATE_ARRAY("DRUID", 0x8D1D0FF1AF2B13F7ULL, char).Text();
-  this->m_bodyJobNames[403] = OBFUSCATE_ARRAY("KARNOS", 0x4F637DC51307B759ULL, char).Text();
-  this->m_bodyJobNames[404] = OBFUSCATE_ARRAY("KARNOS", 0x2DCB7567394DC1ABULL, char).Text();
-  this->m_bodyJobNames[405] = OBFUSCATE_ARRAY("ALITEA", 0x6BA1C1132F033B75ULL, char).Text();
-  this->m_bodyJobNames[406] = OBFUSCATE_ARRAY("WEREWOLF", 0xA12DAB392545D72FULL, char).Text();
-  this->m_bodyJobNames[407] = OBFUSCATE_ARRAY("WERERAPTOR", 0x33133B977BCD03CDULL, char).Text();
-  this->m_bodyJobNames[408] = OBFUSCATE_ARRAY("DRUID_RIDING", 0x2FEB8739E5975BD1ULL, char).Text();
-  this->m_bodyJobNames[409] = OBFUSCATE_ARRAY("KARNOS_RIDING", 0x39A39F87DD5F535BULL, char).Text();
-  this->m_bodyJobNames[410] = OBFUSCATE_ARRAY("ALITEA_RIDING", 0x6FE153231D879777ULL, char).Text();
+  this->m_bodyJobNames[JT_ARCH_MAGE - JOB_SPRITE_INDEX_OFFSET] = "ARCH_MAGE";
+  this->m_bodyJobNames[JT_ARCH_MAGE_RIDING - JOB_SPRITE_INDEX_OFFSET] = "ARCH_MAGE_RIDING";
+  this->m_bodyJobNames[JT_ELEMENTAL_MASTER - JOB_SPRITE_INDEX_OFFSET] = "ELEMETAL_MASTER";
+  this->m_bodyJobNames[JT_ELEMENTAL_MASTER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "ELEMETAL_MASTER_RIDING";
+  this->m_bodyJobNames[JT_WINDHAWK - JOB_SPRITE_INDEX_OFFSET] = "WINDHAWK";
+  this->m_bodyJobNames[JT_WOLF_WINDHAWK - JOB_SPRITE_INDEX_OFFSET] = "WOLF_WINDHAWK";
+  this->m_bodyJobNames[JT_WINDHAWK_RIDING - JOB_SPRITE_INDEX_OFFSET] = "WINDHAWK_RIDING";
+  this->m_bodyJobNames[JT_TROUBADOUR - JOB_SPRITE_INDEX_OFFSET] = "TROUBADOUR";
+  this->m_bodyJobNames[JT_TROUBADOUR_RIDING - JOB_SPRITE_INDEX_OFFSET] = "TROUBADOUR_RIDING";
+  this->m_bodyJobNames[JT_TROUVERE - JOB_SPRITE_INDEX_OFFSET] = "TROUVERE";
+  this->m_bodyJobNames[JT_TROUVERE_RIDING - JOB_SPRITE_INDEX_OFFSET] = "TROUVERE_RIDING";
+  this->m_bodyJobNames[JT_CARDINAL - JOB_SPRITE_INDEX_OFFSET] = "CARDINAL";
+  this->m_bodyJobNames[JT_CARDINAL_RIDING - JOB_SPRITE_INDEX_OFFSET] = "CARDINAL_RIDING";
+  this->m_bodyJobNames[JT_INQUISITOR - JOB_SPRITE_INDEX_OFFSET] = "INQUISITOR";
+  this->m_bodyJobNames[JT_INQUISITOR_RIDING - JOB_SPRITE_INDEX_OFFSET] = "INQUISITOR_RIDING";
+  this->m_bodyJobNames[JT_BIOLO - JOB_SPRITE_INDEX_OFFSET] = "BIOLO";
+  this->m_bodyJobNames[JT_BIOLO_RIDING - JOB_SPRITE_INDEX_OFFSET] = "BIOLO_RIDING";
+  this->m_bodyJobNames[JT_MEISTER - JOB_SPRITE_INDEX_OFFSET] = "MEISTER";
+  this->m_bodyJobNames[JT_MEISTER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "MEISTER_RIDING";
+  this->m_bodyJobNames[JT_MEISTER_MADOGEAR - JOB_SPRITE_INDEX_OFFSET] = "MEISTER_MADOGEAR1";
+  this->m_bodyJobNames[JT_SHADOW_CROSS - JOB_SPRITE_INDEX_OFFSET] = "SHADOW_CROSS";
+  this->m_bodyJobNames[JT_SHADOW_CROSS_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SHADOW_CROSS_RIDING";
+  this->m_bodyJobNames[JT_ABYSS_CHASER - JOB_SPRITE_INDEX_OFFSET] = "ABYSS_CHASER";
+  this->m_bodyJobNames[JT_ABYSS_CHASER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "ABYSS_CHASER_RIDING";
+  this->m_bodyJobNames[JT_SKY_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "SKY_EMPEROR";
+  this->m_bodyJobNames[JT_SKY_EMPEROR2 - JOB_SPRITE_INDEX_OFFSET] = "SKY_EMPEROR2";
+  this->m_bodyJobNames[JT_SKY_EMPEROR_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SKY_EMPEROR_RIDING";
+  this->m_bodyJobNames[JT_SOUL_ASCETIC - JOB_SPRITE_INDEX_OFFSET] = "SOUL_ASCETIC";
+  this->m_bodyJobNames[JT_SOUL_ASCETIC_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SOUL_ASCETIC_RIDING";
+  this->m_bodyJobNames[JT_SHINKIRO - JOB_SPRITE_INDEX_OFFSET] = "SHINKIRO";
+  this->m_bodyJobNames[JT_SHINKIRO_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SHINKIRO_RIDING";
+  this->m_bodyJobNames[JT_SHIRANUI - JOB_SPRITE_INDEX_OFFSET] = "SHIRANUI";
+  this->m_bodyJobNames[JT_SHIRANUI_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SHIRANUI_RIDING";
+  this->m_bodyJobNames[JT_NIGHT_WATCH - JOB_SPRITE_INDEX_OFFSET] = "NIGHT_WATCH";
+  this->m_bodyJobNames[JT_NIGHT_WATCH_RIDING - JOB_SPRITE_INDEX_OFFSET] = "NIGHT_WATCH_RIDING";
+  this->m_bodyJobNames[JT_HYPER_NOVICE - JOB_SPRITE_INDEX_OFFSET] = "HYPER_NOVICE";
+  this->m_bodyJobNames[JT_HYPER_NOVICE_RIDING - JOB_SPRITE_INDEX_OFFSET] = "HYPER_NOVICE_RIDING";
+  this->m_bodyJobNames[JT_SPIRIT_HANDLER - JOB_SPRITE_INDEX_OFFSET] = "SPIRIT_HANDLER";
+  this->m_bodyJobNames[JT_SPIRIT_HANDLER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SPIRIT_HANDLER_RIDING";
+  this->m_bodyJobNames[JT_DRUID - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("DRUID", 0xB39FA7917BCFBB8DULL).Text();
+  this->m_bodyJobNames[JT_DRUID_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("DRUID", 0x8D1D0FF1AF2B13F7ULL).Text();
+  this->m_bodyJobNames[JT_KARNOS - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("KARNOS", 0x4F637DC51307B759ULL).Text();
+  this->m_bodyJobNames[JT_KARNOS_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("KARNOS", 0x2DCB7567394DC1ABULL).Text();
+  this->m_bodyJobNames[JT_ALITEA - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("ALITEA", 0x6BA1C1132F033B75ULL).Text();
+  this->m_bodyJobNames[JT_WEREWOLF - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("WEREWOLF", 0xA12DAB392545D72FULL).Text();
+  this->m_bodyJobNames[JT_WERERAPTOR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("WERERAPTOR", 0x33133B977BCD03CDULL).Text();
+  this->m_bodyJobNames[JT_DRUID_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("DRUID_RIDING", 0x2FEB8739E5975BD1ULL).Text();
+  this->m_bodyJobNames[JT_KARNOS_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("KARNOS_RIDING", 0x39A39F87DD5F535BULL).Text();
+  this->m_bodyJobNames[JT_ALITEA_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("ALITEA_RIDING", 0x6FE153231D879777ULL).Text();
   this->m_imfNames.resize(28053, "초보자");
-  this->m_imfNames[1] = "검사";
-  this->m_imfNames[2] = "마법사";
-  this->m_imfNames[3] = "궁수";
-  this->m_imfNames[4] = "성직자";
-  this->m_imfNames[5] = "상인";
-  this->m_imfNames[6] = "도둑";
-  this->m_imfNames[7] = "기사";
-  this->m_imfNames[8] = "프리스트";
-  this->m_imfNames[9] = "위저드";
-  this->m_imfNames[10] = "제철공";
-  this->m_imfNames[11] = "헌터";
-  this->m_imfNames[12] = "어세신";
-  this->m_imfNames[13] = "페코페코_기사";
-  this->m_imfNames[14] = "크루세이더";
-  this->m_imfNames[15] = "몽크";
-  this->m_imfNames[16] = "세이지";
-  this->m_imfNames[17] = "로그";
-  this->m_imfNames[18] = "연금술사";
-  this->m_imfNames[19] = "바드";
-  this->m_imfNames[20] = "무희";
-  this->m_imfNames[21] = "신페코크루세이더";
-  this->m_imfNames[23] = "초보자";
-  this->m_imfNames[22] = "결혼";
-  this->m_imfNames[26] = "결혼";
-  this->m_imfNames[27] = "결혼";
-  this->m_imfNames[28] = "결혼";
-  this->m_imfNames[29] = "결혼";
-  this->m_imfNames[30] = "결혼";
-  this->m_imfNames[24] = "건너";
-  this->m_imfNames[25] = "닌자";
-  this->m_imfNames[164] = "두꺼비닌자";
-  this->m_imfNames[167] = "두꺼비소울링커";
-  this->m_imfNames[165] = "페코건너";
-  this->m_imfNames[166] = "페코페코_기사";
-  this->m_imfNames[168] = "화이트스미스멧돼지";
-  this->m_imfNames[169] = "상인멧돼지";
-  this->m_imfNames[170] = "제네릭멧돼지";
-  this->m_imfNames[171] = "크리에이터멧돼지";
-  this->m_imfNames[172] = "타조궁수";
-  this->m_imfNames[173] = "권성포링";
-  this->m_imfNames[174] = "노비스포링";
-  this->m_imfNames[175] = "몽크알파카";
-  this->m_imfNames[176] = "복사알파카";
-  this->m_imfNames[177] = "슈라알파카";
-  this->m_imfNames[178] = "슈퍼노비스포링";
-  this->m_imfNames[179] = "아크비숍알파카";
-  this->m_imfNames[180] = "여우마법사";
-  this->m_imfNames[181] = "여우세이지";
-  this->m_imfNames[182] = "여우소서러";
-  this->m_imfNames[183] = "여우워록";
-  this->m_imfNames[184] = "여우위저드";
-  this->m_imfNames[185] = "여우프로페서";
-  this->m_imfNames[186] = "여우하이위저드";
-  this->m_imfNames[187] = "연금술사멧돼지";
-  this->m_imfNames[188] = "제철공멧돼지";
-  this->m_imfNames[189] = "챔피온알파카";
-  this->m_imfNames[190] = "켈베로스길로틴크로스";
-  this->m_imfNames[191] = "켈베로스도둑";
-  this->m_imfNames[192] = "켈베로스로그";
-  this->m_imfNames[193] = "켈베로스쉐도우체이서";
-  this->m_imfNames[194] = "켈베로스스토커";
-  this->m_imfNames[195] = "켈베로스어쎄신";
-  this->m_imfNames[196] = "켈베로스어쎄신크로스";
-  this->m_imfNames[197] = "타조무희";
-  this->m_imfNames[198] = "타조민스트럴";
-  this->m_imfNames[199] = "타조바드";
-  this->m_imfNames[200] = "타조스나이퍼";
-  this->m_imfNames[201] = "타조원더러";
-  this->m_imfNames[202] = "타조짚시";
-  this->m_imfNames[203] = "타조크라운";
-  this->m_imfNames[204] = "타조헌터";
-  this->m_imfNames[205] = "태권소년포링";
-  this->m_imfNames[206] = "프리스트알파카";
-  this->m_imfNames[207] = "하이프리스트알파카";
-  this->m_imfNames[208] = "노비스포링";
-  this->m_imfNames[209] = "페코페코_기사";
-  this->m_imfNames[210] = "여우마법사";
-  this->m_imfNames[211] = "타조궁수";
-  this->m_imfNames[212] = "복사알파카";
-  this->m_imfNames[213] = "상인멧돼지";
-  this->m_imfNames[214] = "타조헌터";
-  this->m_imfNames[215] = "켈베로스어쎄신";
-  this->m_imfNames[216] = "몽크알파카";
-  this->m_imfNames[217] = "여우세이지";
-  this->m_imfNames[218] = "켈베로스로그";
-  this->m_imfNames[219] = "연금술사멧돼지";
-  this->m_imfNames[220] = "타조바드";
-  this->m_imfNames[221] = "타조무희";
-  this->m_imfNames[222] = "슈퍼노비스포링";
-  this->m_imfNames[223] = "여우워록";
-  this->m_imfNames[224] = "아크비숍알파카";
-  this->m_imfNames[225] = "켈베로스길로틴크로스";
-  this->m_imfNames[226] = "여우소서러";
-  this->m_imfNames[227] = "타조민스트럴";
-  this->m_imfNames[228] = "타조원더러";
-  this->m_imfNames[229] = "슈라알파카";
-  this->m_imfNames[230] = "제네릭멧돼지";
-  this->m_imfNames[232] = "켈베로스쉐도우체이서";
-  this->m_imfNames[233] = "노비스포링";
-  this->m_imfNames[234] = "페코페코_기사";
-  this->m_imfNames[235] = "여우마법사";
-  this->m_imfNames[236] = "타조궁수";
-  this->m_imfNames[237] = "복사알파카";
-  this->m_imfNames[238] = "상인멧돼지";
-  this->m_imfNames[239] = "켈베로스도둑";
-  this->m_imfNames[231] = "켈베로스도둑";
-  this->m_imfNames[51] = "초보자";
-  this->m_imfNames[52] = "검사";
-  this->m_imfNames[53] = "마법사";
-  this->m_imfNames[54] = "궁수";
-  this->m_imfNames[55] = "성직자";
-  this->m_imfNames[56] = "상인";
-  this->m_imfNames[57] = "도둑";
-  this->m_imfNames[58] = "기사";
-  this->m_imfNames[59] = "프리스트";
-  this->m_imfNames[60] = "하이위저드";
-  this->m_imfNames[61] = "제철공";
-  this->m_imfNames[62] = "헌터";
-  this->m_imfNames[63] = "어세신크로스";
-  this->m_imfNames[64] = "페코페코_기사";
-  this->m_imfNames[65] = "크루세이더";
-  this->m_imfNames[66] = "몽크";
-  this->m_imfNames[67] = "세이지";
-  this->m_imfNames[68] = "로그";
-  this->m_imfNames[69] = "연금술사";
-  this->m_imfNames[70] = "바드";
-  this->m_imfNames[71] = "무희";
-  this->m_imfNames[72] = "신페코크루세이더";
-  this->m_imfNames[73] = "초보자";
-  this->m_imfNames[74] = "검사";
-  this->m_imfNames[75] = "마법사";
-  this->m_imfNames[76] = "궁수";
-  this->m_imfNames[77] = "성직자";
-  this->m_imfNames[78] = "상인";
-  this->m_imfNames[79] = "도둑";
-  this->m_imfNames[80] = "기사";
-  this->m_imfNames[81] = "프리스트";
-  this->m_imfNames[82] = "위저드";
-  this->m_imfNames[83] = "제철공";
-  this->m_imfNames[84] = "헌터";
-  this->m_imfNames[85] = "어세신";
-  this->m_imfNames[86] = "페코페코_기사";
-  this->m_imfNames[87] = "크루세이더";
-  this->m_imfNames[88] = "몽크";
-  this->m_imfNames[89] = "세이지";
-  this->m_imfNames[90] = "로그";
-  this->m_imfNames[91] = "연금술사";
-  this->m_imfNames[92] = "바드";
-  this->m_imfNames[93] = "무희";
-  this->m_imfNames[94] = "신페코크루세이더";
-  this->m_imfNames[95] = "초보자";
-  this->m_imfNames[96] = "태권소년";
-  this->m_imfNames[97] = "태권소년";
-  this->m_imfNames[98] = "태권소년";
-  this->m_imfNames[99] = "위저드";
-  this->m_imfNames[100] = "성직자";
-  this->m_imfNames[101] = "기사";
-  this->m_imfNames[102] = "세이지";
-  this->m_imfNames[104] = "기사";
-  this->m_imfNames[110] = "기사";
-  this->m_imfNames[130] = "페코페코_기사";
-  this->m_imfNames[131] = "페코페코_기사";
-  this->m_imfNames[159] = "페코페코_기사";
-  this->m_imfNames[138] = "페코페코_기사";
-  this->m_imfNames[139] = "페코페코_기사";
-  this->m_imfNames[140] = "페코페코_기사";
-  this->m_imfNames[141] = "페코페코_기사";
-  this->m_imfNames[142] = "페코페코_기사";
-  this->m_imfNames[143] = "페코페코_기사";
-  this->m_imfNames[144] = "페코페코_기사";
-  this->m_imfNames[145] = "페코페코_기사";
-  this->m_imfNames[107] = "프리스트";
-  this->m_imfNames[113] = "프리스트";
-  this->m_imfNames[105] = "워록";
-  this->m_imfNames[111] = "워록";
-  this->m_imfNames[108] = "마도기어";
-  this->m_imfNames[114] = "마도기어";
-  this->m_imfNames[136] = "마도기어";
-  this->m_imfNames[137] = "마도기어";
-  this->m_imfNames[162] = "마도기어";
-  this->m_imfNames[106] = "헌터";
-  this->m_imfNames[112] = "헌터";
-  this->m_imfNames[134] = "레인져늑대";
-  this->m_imfNames[135] = "레인져늑대";
-  this->m_imfNames[161] = "레인져늑대";
-  this->m_imfNames[109] = "어세신크로스";
-  this->m_imfNames[115] = "어세신크로스";
-  this->m_imfNames[123] = "가드";
-  this->m_imfNames[116] = "크루세이더";
-  this->m_imfNames[120] = "몽크";
-  this->m_imfNames[127] = "몽크";
-  this->m_imfNames[117] = "프로페서";
-  this->m_imfNames[124] = "프로페서";
-  this->m_imfNames[122] = "로그";
-  this->m_imfNames[129] = "로그";
-  this->m_imfNames[121] = "연금술사";
-  this->m_imfNames[128] = "연금술사";
-  this->m_imfNames[119] = "무희";
-  this->m_imfNames[126] = "무희";
-  this->m_imfNames[118] = "바드";
-  this->m_imfNames[125] = "바드";
-  this->m_imfNames[132] = "신페코크루세이더";
-  this->m_imfNames[133] = "신페코크루세이더";
-  this->m_imfNames[160] = "신페코크루세이더";
-  this->m_imfNames[146] = "기사";
-  this->m_imfNames[147] = "위저드";
-  this->m_imfNames[148] = "헌터";
-  this->m_imfNames[149] = "프리스트";
-  this->m_imfNames[150] = "마도기어";
-  this->m_imfNames[151] = "어세신크로스";
-  this->m_imfNames[152] = "가드";
-  this->m_imfNames[153] = "프로페서";
-  this->m_imfNames[154] = "바드";
-  this->m_imfNames[155] = "무희";
-  this->m_imfNames[156] = "몽크";
-  this->m_imfNames[157] = "연금술사";
-  this->m_imfNames[158] = "로그";
-  this->m_imfNames[240] = "초보자";
-  this->m_imfNames[241] = "초보자";
-  this->m_imfNames[242] = "슈퍼노비스포링";
-  this->m_imfNames[243] = "슈퍼노비스포링";
-  this->m_imfNames[244] = "프리스트알파카";
-  this->m_imfNames[245] = "여우위저드";
-  this->m_imfNames[246] = "제철공멧돼지";
-  this->m_imfNames[247] = "마도기어";
-  this->m_imfNames[255] = "마도기어";
-  this->m_imfNames[248] = "타조레인져";
-  this->m_imfNames[256] = "타조레인져";
-  this->m_imfNames[249] = "사자기사";
-  this->m_imfNames[257] = "사자기사";
-  this->m_imfNames[250] = "사자로드나이트";
-  this->m_imfNames[251] = "사자로얄가드";
-  this->m_imfNames[258] = "사자로얄가드";
-  this->m_imfNames[252] = "사자룬나이트";
-  this->m_imfNames[259] = "사자룬나이트";
-  this->m_imfNames[253] = "사자크루세이더";
-  this->m_imfNames[260] = "사자크루세이더";
-  this->m_imfNames[254] = "사자팔라딘";
-  this->m_imfNames[261] = "닌자";
-  this->m_imfNames[262] = "닌자";
-  this->m_imfNames[263] = "frog_kagerou";
-  this->m_imfNames[264] = "frog_oboro";
-  this->m_imfNames[265] = "rebellion";
-  this->m_imfNames[266] = "peco_rebellion";
-  this->m_imfNames[268] = "summoner";
-  this->m_imfNames[269] = "cart_summoner";
-  this->m_imfNames[270] = "summoner";
-  this->m_imfNames[271] = "cart_summoner";
-  this->m_imfNames[272] = "닌자";
-  this->m_imfNames[280] = "두꺼비닌자";
-  this->m_imfNames[273] = "닌자";
-  this->m_imfNames[281] = "frog_kagerou";
-  this->m_imfNames[274] = "닌자";
-  this->m_imfNames[282] = "frog_oboro";
-  this->m_imfNames[275] = "태권소년";
-  this->m_imfNames[283] = "태권소년포링";
-  this->m_imfNames[276] = "태권소년";
-  this->m_imfNames[288] = "태권소년";
-  this->m_imfNames[284] = "권성포링";
-  this->m_imfNames[277] = "위저드";
-  this->m_imfNames[285] = "두꺼비소울링커";
-  this->m_imfNames[278] = "건너";
-  this->m_imfNames[286] = "페코건너";
-  this->m_imfNames[279] = "rebellion";
-  this->m_imfNames[287] = "peco_rebellion";
-  this->m_imfNames[289] = "태권소년";
-  this->m_imfNames[290] = "위저드";
-  this->m_imfNames[291] = "태권소년";
-  this->m_imfNames[292] = "위저드";
-  this->m_imfNames[293] = "태권소년";
-  this->m_imfNames[294] = "태권소년";
-  this->m_imfNames[295] = "태권소년";
-  this->m_imfNames[296] = "태권소년";
-  this->m_imfNames[297] = "태권소년";
-  this->m_imfNames[298] = "태권소년";
-  this->m_imfNames[302] = "기사";
-  this->m_imfNames[308] = "크루세이더";
-  this->m_imfNames[305] = "워록";
-  this->m_imfNames[318] = "워록";
-  this->m_imfNames[311] = "프로페서";
-  this->m_imfNames[324] = "프로페서";
-  this->m_imfNames[307] = "WINDHAWK";
-  this->m_imfNames[328] = "WOLF_WINDHAWK";
-  this->m_imfNames[320] = "WINDHAWK_RIDING";
-  this->m_imfNames[313] = "TROUBADOUR";
-  this->m_imfNames[326] = "TROUBADOUR_RIDING";
-  this->m_imfNames[314] = "TROUVERE";
-  this->m_imfNames[327] = "TROUVERE_RIDING";
-  this->m_imfNames[306] = "CARDINAL";
-  this->m_imfNames[319] = "CARDINAL_RIDING";
-  this->m_imfNames[312] = "INQUISITOR";
-  this->m_imfNames[325] = "INQUISITOR_RIDING";
-  this->m_imfNames[309] = "BIOLO";
-  this->m_imfNames[322] = "BIOLO_RIDING";
-  this->m_imfNames[303] = "MEISTER";
-  this->m_imfNames[316] = "MEISTER_RIDING";
-  this->m_imfNames[329] = "MEISTER_MADOGEAR1";
-  this->m_imfNames[302] = "DRAGON_KNIGHT";
-  this->m_imfNames[315] = "DRAGON_KNIGHT_RIDING";
-  this->m_imfNames[330] = "DRAGON_KNIGHT_CHICKEN";
-  this->m_imfNames[308] = "IMPERIAL_GUARD";
-  this->m_imfNames[321] = "IMPERIAL_GUARD_RIDING";
+  this->m_imfNames[JT_SWORDMAN] = "검사";
+  this->m_imfNames[JT_MAGICIAN] = "마법사";
+  this->m_imfNames[JT_ARCHER] = "궁수";
+  this->m_imfNames[JT_ACOLYTE] = "성직자";
+  this->m_imfNames[JT_MERCHANT] = "상인";
+  this->m_imfNames[JT_THIEF] = "도둑";
+  this->m_imfNames[JT_KNIGHT] = "기사";
+  this->m_imfNames[JT_PRIEST] = "프리스트";
+  this->m_imfNames[JT_WIZARD] = "위저드";
+  this->m_imfNames[JT_BLACKSMITH] = "제철공";
+  this->m_imfNames[JT_HUNTER] = "헌터";
+  this->m_imfNames[JT_ASSASSIN] = "어세신";
+  this->m_imfNames[JT_CHICKEN] = "페코페코_기사";
+  this->m_imfNames[JT_CRUSADER] = "크루세이더";
+  this->m_imfNames[JT_MONK] = "몽크";
+  this->m_imfNames[JT_SAGE] = "세이지";
+  this->m_imfNames[JT_ROGUE] = "로그";
+  this->m_imfNames[JT_ALCHEMIST] = "연금술사";
+  this->m_imfNames[JT_BARD] = "바드";
+  this->m_imfNames[JT_DANCER] = "무희";
+  this->m_imfNames[JT_CHICKEN2] = "신페코크루세이더";
+  this->m_imfNames[JT_SUPERNOVICE] = "초보자";
+  this->m_imfNames[JT_MARRIED] = "결혼";
+  this->m_imfNames[JT_SANTA] = "결혼";
+  this->m_imfNames[JT_SUMMER] = "결혼";
+  this->m_imfNames[JT_HANBOK] = "결혼";
+  this->m_imfNames[JT_OKTOBERFEST] = "결혼";
+  this->m_imfNames[JT_SUMMER2] = "결혼";
+  this->m_imfNames[JT_GUNSLINGER] = "건너";
+  this->m_imfNames[JT_NINJA] = "닌자";
+  this->m_imfNames[JT_FROG_NINJA - JOB_SPRITE_INDEX_OFFSET] = "두꺼비닌자";
+  this->m_imfNames[JT_FROG_LINKER - JOB_SPRITE_INDEX_OFFSET] = "두꺼비소울링커";
+  this->m_imfNames[JT_PECO_GUNNER - JOB_SPRITE_INDEX_OFFSET] = "페코건너";
+  this->m_imfNames[JT_PECO_SWORD - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_PIG_WHITESMITH - JOB_SPRITE_INDEX_OFFSET] = "화이트스미스멧돼지";
+  this->m_imfNames[JT_PIG_MERCHANT - JOB_SPRITE_INDEX_OFFSET] = "상인멧돼지";
+  this->m_imfNames[JT_PIG_GENETIC - JOB_SPRITE_INDEX_OFFSET] = "제네릭멧돼지";
+  this->m_imfNames[JT_PIG_CREATOR - JOB_SPRITE_INDEX_OFFSET] = "크리에이터멧돼지";
+  this->m_imfNames[JT_OSTRICH_ARCHER - JOB_SPRITE_INDEX_OFFSET] = "타조궁수";
+  this->m_imfNames[JT_PORING_STAR - JOB_SPRITE_INDEX_OFFSET] = "권성포링";
+  this->m_imfNames[JT_PORING_NOVICE - JOB_SPRITE_INDEX_OFFSET] = "노비스포링";
+  this->m_imfNames[JT_SHEEP_MONK - JOB_SPRITE_INDEX_OFFSET] = "몽크알파카";
+  this->m_imfNames[JT_SHEEP_ACO - JOB_SPRITE_INDEX_OFFSET] = "복사알파카";
+  this->m_imfNames[JT_SHEEP_SURA - JOB_SPRITE_INDEX_OFFSET] = "슈라알파카";
+  this->m_imfNames[JT_PORING_SNOVICE - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스포링";
+  this->m_imfNames[JT_SHEEP_ARCB - JOB_SPRITE_INDEX_OFFSET] = "아크비숍알파카";
+  this->m_imfNames[JT_FOX_MAGICIAN - JOB_SPRITE_INDEX_OFFSET] = "여우마법사";
+  this->m_imfNames[JT_FOX_SAGE - JOB_SPRITE_INDEX_OFFSET] = "여우세이지";
+  this->m_imfNames[JT_FOX_SORCERER - JOB_SPRITE_INDEX_OFFSET] = "여우소서러";
+  this->m_imfNames[JT_FOX_WARLOCK - JOB_SPRITE_INDEX_OFFSET] = "여우워록";
+  this->m_imfNames[JT_FOX_WIZ - JOB_SPRITE_INDEX_OFFSET] = "여우위저드";
+  this->m_imfNames[JT_FOX_PROF - JOB_SPRITE_INDEX_OFFSET] = "여우프로페서";
+  this->m_imfNames[JT_FOX_HWIZ - JOB_SPRITE_INDEX_OFFSET] = "여우하이위저드";
+  this->m_imfNames[JT_PIG_ALCHE - JOB_SPRITE_INDEX_OFFSET] = "연금술사멧돼지";
+  this->m_imfNames[JT_PIG_BLACKSMITH - JOB_SPRITE_INDEX_OFFSET] = "제철공멧돼지";
+  this->m_imfNames[JT_SHEEP_CHAMP - JOB_SPRITE_INDEX_OFFSET] = "챔피온알파카";
+  this->m_imfNames[JT_DOG_G_CROSS - JOB_SPRITE_INDEX_OFFSET] = "켈베로스길로틴크로스";
+  this->m_imfNames[JT_DOG_THIEF - JOB_SPRITE_INDEX_OFFSET] = "켈베로스도둑";
+  this->m_imfNames[JT_DOG_ROGUE - JOB_SPRITE_INDEX_OFFSET] = "켈베로스로그";
+  this->m_imfNames[JT_DOG_CHASER - JOB_SPRITE_INDEX_OFFSET] = "켈베로스쉐도우체이서";
+  this->m_imfNames[JT_DOG_STALKER - JOB_SPRITE_INDEX_OFFSET] = "켈베로스스토커";
+  this->m_imfNames[JT_DOG_ASSASSIN - JOB_SPRITE_INDEX_OFFSET] = "켈베로스어쎄신";
+  this->m_imfNames[JT_DOG_ASSA_X - JOB_SPRITE_INDEX_OFFSET] = "켈베로스어쎄신크로스";
+  this->m_imfNames[JT_OSTRICH_DANCER - JOB_SPRITE_INDEX_OFFSET] = "타조무희";
+  this->m_imfNames[JT_OSTRICH_MINSTREL - JOB_SPRITE_INDEX_OFFSET] = "타조민스트럴";
+  this->m_imfNames[JT_OSTRICH_BARD - JOB_SPRITE_INDEX_OFFSET] = "타조바드";
+  this->m_imfNames[JT_OSTRICH_SNIPER - JOB_SPRITE_INDEX_OFFSET] = "타조스나이퍼";
+  this->m_imfNames[JT_OSTRICH_WANDER - JOB_SPRITE_INDEX_OFFSET] = "타조원더러";
+  this->m_imfNames[JT_OSTRICH_ZIPSI - JOB_SPRITE_INDEX_OFFSET] = "타조짚시";
+  this->m_imfNames[JT_OSTRICH_CROWN - JOB_SPRITE_INDEX_OFFSET] = "타조크라운";
+  this->m_imfNames[JT_OSTRICH_HUNTER - JOB_SPRITE_INDEX_OFFSET] = "타조헌터";
+  this->m_imfNames[JT_PORING_TAEKWON - JOB_SPRITE_INDEX_OFFSET] = "태권소년포링";
+  this->m_imfNames[JT_SHEEP_PRIEST - JOB_SPRITE_INDEX_OFFSET] = "프리스트알파카";
+  this->m_imfNames[JT_SHEEP_HPRIEST - JOB_SPRITE_INDEX_OFFSET] = "하이프리스트알파카";
+  this->m_imfNames[JT_PORING_NOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "노비스포링";
+  this->m_imfNames[JT_PECO_SWORD_B - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_FOX_MAGICIAN_B - JOB_SPRITE_INDEX_OFFSET] = "여우마법사";
+  this->m_imfNames[JT_OSTRICH_ARCHER_B - JOB_SPRITE_INDEX_OFFSET] = "타조궁수";
+  this->m_imfNames[JT_SHEEP_ACO_B - JOB_SPRITE_INDEX_OFFSET] = "복사알파카";
+  this->m_imfNames[JT_PIG_MERCHANT_B - JOB_SPRITE_INDEX_OFFSET] = "상인멧돼지";
+  this->m_imfNames[JT_OSTRICH_HUNTER_B - JOB_SPRITE_INDEX_OFFSET] = "타조헌터";
+  this->m_imfNames[JT_DOG_ASSASSIN_B - JOB_SPRITE_INDEX_OFFSET] = "켈베로스어쎄신";
+  this->m_imfNames[JT_SHEEP_MONK_B - JOB_SPRITE_INDEX_OFFSET] = "몽크알파카";
+  this->m_imfNames[JT_FOX_SAGE_B - JOB_SPRITE_INDEX_OFFSET] = "여우세이지";
+  this->m_imfNames[JT_DOG_ROGUE_B - JOB_SPRITE_INDEX_OFFSET] = "켈베로스로그";
+  this->m_imfNames[JT_PIG_ALCHE_B - JOB_SPRITE_INDEX_OFFSET] = "연금술사멧돼지";
+  this->m_imfNames[JT_OSTRICH_BARD_B - JOB_SPRITE_INDEX_OFFSET] = "타조바드";
+  this->m_imfNames[JT_OSTRICH_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = "타조무희";
+  this->m_imfNames[JT_PORING_SNOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스포링";
+  this->m_imfNames[JT_FOX_WARLOCK_B - JOB_SPRITE_INDEX_OFFSET] = "여우워록";
+  this->m_imfNames[JT_SHEEP_ARCB_B - JOB_SPRITE_INDEX_OFFSET] = "아크비숍알파카";
+  this->m_imfNames[JT_DOG_G_CROSS_B - JOB_SPRITE_INDEX_OFFSET] = "켈베로스길로틴크로스";
+  this->m_imfNames[JT_FOX_SORCERER_B - JOB_SPRITE_INDEX_OFFSET] = "여우소서러";
+  this->m_imfNames[JT_OSTRICH_MINSTREL_B - JOB_SPRITE_INDEX_OFFSET] = "타조민스트럴";
+  this->m_imfNames[JT_OSTRICH_WANDER_B - JOB_SPRITE_INDEX_OFFSET] = "타조원더러";
+  this->m_imfNames[JT_SHEEP_SURA_B - JOB_SPRITE_INDEX_OFFSET] = "슈라알파카";
+  this->m_imfNames[JT_PIG_GENETIC_B - JOB_SPRITE_INDEX_OFFSET] = "제네릭멧돼지";
+  this->m_imfNames[JT_DOG_CHASER_B - JOB_SPRITE_INDEX_OFFSET] = "켈베로스쉐도우체이서";
+  this->m_imfNames[JT_PORING_NOVICE_H - JOB_SPRITE_INDEX_OFFSET] = "노비스포링";
+  this->m_imfNames[JT_PECO_SWORD_H - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_FOX_MAGICIAN_H - JOB_SPRITE_INDEX_OFFSET] = "여우마법사";
+  this->m_imfNames[JT_OSTRICH_ARCHER_H - JOB_SPRITE_INDEX_OFFSET] = "타조궁수";
+  this->m_imfNames[JT_SHEEP_ACO_H - JOB_SPRITE_INDEX_OFFSET] = "복사알파카";
+  this->m_imfNames[JT_PIG_MERCHANT_H - JOB_SPRITE_INDEX_OFFSET] = "상인멧돼지";
+  this->m_imfNames[JT_DOG_THIEF_H - JOB_SPRITE_INDEX_OFFSET] = "켈베로스도둑";
+  this->m_imfNames[JT_DOG_THIEF_B - JOB_SPRITE_INDEX_OFFSET] = "켈베로스도둑";
+  this->m_imfNames[JT_NOVICE_H - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_imfNames[JT_SWORDMAN_H - JOB_SPRITE_INDEX_OFFSET] = "검사";
+  this->m_imfNames[JT_MAGICIAN_H - JOB_SPRITE_INDEX_OFFSET] = "마법사";
+  this->m_imfNames[JT_ARCHER_H - JOB_SPRITE_INDEX_OFFSET] = "궁수";
+  this->m_imfNames[JT_ACOLYTE_H - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_imfNames[JT_MERCHANT_H - JOB_SPRITE_INDEX_OFFSET] = "상인";
+  this->m_imfNames[JT_THIEF_H - JOB_SPRITE_INDEX_OFFSET] = "도둑";
+  this->m_imfNames[JT_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_imfNames[JT_PRIEST_H - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+  this->m_imfNames[JT_WIZARD_H - JOB_SPRITE_INDEX_OFFSET] = "하이위저드";
+  this->m_imfNames[JT_BLACKSMITH_H - JOB_SPRITE_INDEX_OFFSET] = "제철공";
+  this->m_imfNames[JT_HUNTER_H - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+  this->m_imfNames[JT_ASSASSIN_H - JOB_SPRITE_INDEX_OFFSET] = "어세신크로스";
+  this->m_imfNames[JT_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_CRUSADER_H - JOB_SPRITE_INDEX_OFFSET] = "크루세이더";
+  this->m_imfNames[JT_MONK_H - JOB_SPRITE_INDEX_OFFSET] = "몽크";
+  this->m_imfNames[JT_SAGE_H - JOB_SPRITE_INDEX_OFFSET] = "세이지";
+  this->m_imfNames[JT_ROGUE_H - JOB_SPRITE_INDEX_OFFSET] = "로그";
+  this->m_imfNames[JT_ALCHEMIST_H - JOB_SPRITE_INDEX_OFFSET] = "연금술사";
+  this->m_imfNames[JT_BARD_H - JOB_SPRITE_INDEX_OFFSET] = "바드";
+  this->m_imfNames[JT_DANCER_H - JOB_SPRITE_INDEX_OFFSET] = "무희";
+  this->m_imfNames[JT_CHICKEN2_H - JOB_SPRITE_INDEX_OFFSET] = "신페코크루세이더";
+  this->m_imfNames[JT_NOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_imfNames[JT_SWORDMAN_B - JOB_SPRITE_INDEX_OFFSET] = "검사";
+  this->m_imfNames[JT_MAGICIAN_B - JOB_SPRITE_INDEX_OFFSET] = "마법사";
+  this->m_imfNames[JT_ARCHER_B - JOB_SPRITE_INDEX_OFFSET] = "궁수";
+  this->m_imfNames[JT_ACOLYTE_B - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_imfNames[JT_MERCHANT_B - JOB_SPRITE_INDEX_OFFSET] = "상인";
+  this->m_imfNames[JT_THIEF_B - JOB_SPRITE_INDEX_OFFSET] = "도둑";
+  this->m_imfNames[JT_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_imfNames[JT_PRIEST_B - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+  this->m_imfNames[JT_WIZARD_B - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_imfNames[JT_BLACKSMITH_B - JOB_SPRITE_INDEX_OFFSET] = "제철공";
+  this->m_imfNames[JT_HUNTER_B - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+  this->m_imfNames[JT_ASSASSIN_B - JOB_SPRITE_INDEX_OFFSET] = "어세신";
+  this->m_imfNames[JT_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_CRUSADER_B - JOB_SPRITE_INDEX_OFFSET] = "크루세이더";
+  this->m_imfNames[JT_MONK_B - JOB_SPRITE_INDEX_OFFSET] = "몽크";
+  this->m_imfNames[JT_SAGE_B - JOB_SPRITE_INDEX_OFFSET] = "세이지";
+  this->m_imfNames[JT_ROGUE_B - JOB_SPRITE_INDEX_OFFSET] = "로그";
+  this->m_imfNames[JT_ALCHEMIST_B - JOB_SPRITE_INDEX_OFFSET] = "연금술사";
+  this->m_imfNames[JT_BARD_B - JOB_SPRITE_INDEX_OFFSET] = "바드";
+  this->m_imfNames[JT_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = "무희";
+  this->m_imfNames[JT_CHICKEN2_B - JOB_SPRITE_INDEX_OFFSET] = "신페코크루세이더";
+  this->m_imfNames[JT_SUPERNOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_imfNames[JT_TAEKWON - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_STAR - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_STAR2 - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_LINKER - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_imfNames[JT_GANGSI - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_imfNames[JT_DEATHKNIGHT - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_imfNames[JT_COLLECTOR - JOB_SPRITE_INDEX_OFFSET] = "세이지";
+  this->m_imfNames[JT_RUNE_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_imfNames[JT_RUNE_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_imfNames[JT_RUNE_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_RUNE_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_RUNE_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_RUNE_CHICKEN2 - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_RUNE_CHICKEN2_H - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_RUNE_CHICKEN3 - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_RUNE_CHICKEN3_H - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_RUNE_CHICKEN4 - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_RUNE_CHICKEN4_H - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_RUNE_CHICKEN5 - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_RUNE_CHICKEN5_H - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_imfNames[JT_ARCHBISHOP - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+  this->m_imfNames[JT_ARCHBISHOP_H - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+  this->m_imfNames[JT_WARLOCK - JOB_SPRITE_INDEX_OFFSET] = "워록";
+  this->m_imfNames[JT_WARLOCK_H - JOB_SPRITE_INDEX_OFFSET] = "워록";
+  this->m_imfNames[JT_MECHANIC - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_imfNames[JT_MECHANIC_H - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_imfNames[JT_MADOGEAR - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_imfNames[JT_MADOGEAR_H - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_imfNames[JT_MADOGEAR_B - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_imfNames[JT_RANGER - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+  this->m_imfNames[JT_RANGER_H - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+  this->m_imfNames[JT_WOLF_RANGER - JOB_SPRITE_INDEX_OFFSET] = "레인져늑대";
+  this->m_imfNames[JT_WOLF_RANGER_H - JOB_SPRITE_INDEX_OFFSET] = "레인져늑대";
+  this->m_imfNames[JT_WOLF_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = "레인져늑대";
+  this->m_imfNames[JT_GUILLOTINE_CROSS - JOB_SPRITE_INDEX_OFFSET] = "어세신크로스";
+  this->m_imfNames[JT_GUILLOTINE_CROSS_H - JOB_SPRITE_INDEX_OFFSET] = "어세신크로스";
+  this->m_imfNames[JT_ROYAL_GUARD_H - JOB_SPRITE_INDEX_OFFSET] = "가드";
+  this->m_imfNames[JT_ROYAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = "크루세이더";
+  this->m_imfNames[JT_SURA - JOB_SPRITE_INDEX_OFFSET] = "몽크";
+  this->m_imfNames[JT_SURA_H - JOB_SPRITE_INDEX_OFFSET] = "몽크";
+  this->m_imfNames[JT_SORCERER - JOB_SPRITE_INDEX_OFFSET] = "프로페서";
+  this->m_imfNames[JT_SORCERER_H - JOB_SPRITE_INDEX_OFFSET] = "프로페서";
+  this->m_imfNames[JT_SHADOW_CHASER - JOB_SPRITE_INDEX_OFFSET] = "로그";
+  this->m_imfNames[JT_SHADOW_CHASER_H - JOB_SPRITE_INDEX_OFFSET] = "로그";
+  this->m_imfNames[JT_GENETIC - JOB_SPRITE_INDEX_OFFSET] = "연금술사";
+  this->m_imfNames[JT_GENETIC_H - JOB_SPRITE_INDEX_OFFSET] = "연금술사";
+  this->m_imfNames[JT_WANDERER - JOB_SPRITE_INDEX_OFFSET] = "무희";
+  this->m_imfNames[JT_WANDERER_H - JOB_SPRITE_INDEX_OFFSET] = "무희";
+  this->m_imfNames[JT_MINSTREL - JOB_SPRITE_INDEX_OFFSET] = "바드";
+  this->m_imfNames[JT_MINSTREL_H - JOB_SPRITE_INDEX_OFFSET] = "바드";
+  this->m_imfNames[JT_ROYAL_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = "신페코크루세이더";
+  this->m_imfNames[JT_ROYAL_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "신페코크루세이더";
+  this->m_imfNames[JT_ROYAL_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = "신페코크루세이더";
+  this->m_imfNames[JT_RUNE_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_imfNames[JT_WARLOCK_B - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_imfNames[JT_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+  this->m_imfNames[JT_ARCHBISHOP_B - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+  this->m_imfNames[JT_MECHANIC_B - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_imfNames[JT_GUILLOTINE_CROSS_B - JOB_SPRITE_INDEX_OFFSET] = "어세신크로스";
+  this->m_imfNames[JT_ROYAL_GUARD_B - JOB_SPRITE_INDEX_OFFSET] = "가드";
+  this->m_imfNames[JT_SORCERER_B - JOB_SPRITE_INDEX_OFFSET] = "프로페서";
+  this->m_imfNames[JT_MINSTREL_B - JOB_SPRITE_INDEX_OFFSET] = "바드";
+  this->m_imfNames[JT_WANDERER_B - JOB_SPRITE_INDEX_OFFSET] = "무희";
+  this->m_imfNames[JT_SURA_B - JOB_SPRITE_INDEX_OFFSET] = "몽크";
+  this->m_imfNames[JT_GENETIC_B - JOB_SPRITE_INDEX_OFFSET] = "연금술사";
+  this->m_imfNames[JT_SHADOW_CHASER_B - JOB_SPRITE_INDEX_OFFSET] = "로그";
+  this->m_imfNames[JT_SUPERNOVICE2 - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_imfNames[JT_SUPERNOVICE2_B - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_imfNames[JT_PORING_SNOVICE2 - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스포링";
+  this->m_imfNames[JT_PORING_SNOVICE2_B - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스포링";
+  this->m_imfNames[JT_SHEEP_PRIEST_B - JOB_SPRITE_INDEX_OFFSET] = "프리스트알파카";
+  this->m_imfNames[JT_FOX_WIZ_B - JOB_SPRITE_INDEX_OFFSET] = "여우위저드";
+  this->m_imfNames[JT_PIG_BLACKSMITH_B - JOB_SPRITE_INDEX_OFFSET] = "제철공멧돼지";
+  this->m_imfNames[JT_PIG_MECHANIC - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_imfNames[JT_PIG_MECHANIC_B - JOB_SPRITE_INDEX_OFFSET] = "마도기어";
+  this->m_imfNames[JT_OSTRICH_RANGER - JOB_SPRITE_INDEX_OFFSET] = "타조레인져";
+  this->m_imfNames[JT_OSTRICH_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = "타조레인져";
+  this->m_imfNames[JT_LION_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "사자기사";
+  this->m_imfNames[JT_LION_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "사자기사";
+  this->m_imfNames[JT_LION_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "사자로드나이트";
+  this->m_imfNames[JT_LION_ROYAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = "사자로얄가드";
+  this->m_imfNames[JT_LION_ROYAL_GUARD_B - JOB_SPRITE_INDEX_OFFSET] = "사자로얄가드";
+  this->m_imfNames[JT_LION_RUNE_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "사자룬나이트";
+  this->m_imfNames[JT_LION_RUNE_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "사자룬나이트";
+  this->m_imfNames[JT_LION_CRUSADER - JOB_SPRITE_INDEX_OFFSET] = "사자크루세이더";
+  this->m_imfNames[JT_LION_CRUSADER_B - JOB_SPRITE_INDEX_OFFSET] = "사자크루세이더";
+  this->m_imfNames[JT_LION_CRUSADER_H - JOB_SPRITE_INDEX_OFFSET] = "사자팔라딘";
+  this->m_imfNames[JT_KAGEROU - JOB_SPRITE_INDEX_OFFSET] = "닌자";
+  this->m_imfNames[JT_OBORO - JOB_SPRITE_INDEX_OFFSET] = "닌자";
+  this->m_imfNames[JT_FROG_KAGEROU - JOB_SPRITE_INDEX_OFFSET] = "frog_kagerou";
+  this->m_imfNames[JT_FROG_OBORO - JOB_SPRITE_INDEX_OFFSET] = "frog_oboro";
+  this->m_imfNames[JT_REBELLION - JOB_SPRITE_INDEX_OFFSET] = "rebellion";
+  this->m_imfNames[JT_PECO_REBELLION - JOB_SPRITE_INDEX_OFFSET] = "peco_rebellion";
+  this->m_imfNames[JT_DO_SUMMONER - JOB_SPRITE_INDEX_OFFSET] = "summoner";
+  this->m_imfNames[JT_DO_CART_SUMMONER - JOB_SPRITE_INDEX_OFFSET] = "cart_summoner";
+  this->m_imfNames[JT_DO_SUMMONER_B - JOB_SPRITE_INDEX_OFFSET] = "summoner";
+  this->m_imfNames[JT_DO_CART_SUMMONER_B - JOB_SPRITE_INDEX_OFFSET] = "cart_summoner";
+  this->m_imfNames[JT_NINJA_B - JOB_SPRITE_INDEX_OFFSET] = "닌자";
+  this->m_imfNames[JT_FROG_NINJA_B - JOB_SPRITE_INDEX_OFFSET] = "두꺼비닌자";
+  this->m_imfNames[JT_KAGEROU_B - JOB_SPRITE_INDEX_OFFSET] = "닌자";
+  this->m_imfNames[JT_FROG_KAGEROU_B - JOB_SPRITE_INDEX_OFFSET] = "frog_kagerou";
+  this->m_imfNames[JT_OBORO_B - JOB_SPRITE_INDEX_OFFSET] = "닌자";
+  this->m_imfNames[JT_FROG_OBORO_B - JOB_SPRITE_INDEX_OFFSET] = "frog_oboro";
+  this->m_imfNames[JT_TAEKWON_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_PORING_TAEKWON_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년포링";
+  this->m_imfNames[JT_STAR_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_STAR2_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_PORING_STAR_B - JOB_SPRITE_INDEX_OFFSET] = "권성포링";
+  this->m_imfNames[JT_LINKER_B - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_imfNames[JT_FROG_LINKER_B - JOB_SPRITE_INDEX_OFFSET] = "두꺼비소울링커";
+  this->m_imfNames[JT_GUNSLINGER_B - JOB_SPRITE_INDEX_OFFSET] = "건너";
+  this->m_imfNames[JT_PECO_GUNNER_B - JOB_SPRITE_INDEX_OFFSET] = "페코건너";
+  this->m_imfNames[JT_REBELLION_B - JOB_SPRITE_INDEX_OFFSET] = "rebellion";
+  this->m_imfNames[JT_PECO_REBELLION_B - JOB_SPRITE_INDEX_OFFSET] = "peco_rebellion";
+  this->m_imfNames[JT_STAR_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_SOUL_REAPER - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_imfNames[JT_STAR_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_SOUL_REAPER_B - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_imfNames[JT_STAR2_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_STAR2_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_HAETAE_STAR_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_HAETAE_SOUL_REAPER - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_HAETAE_STAR_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_HAETAE_SOUL_REAPER_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_imfNames[JT_DRAGON_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_imfNames[JT_IMPERIAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = "크루세이더";
+  this->m_imfNames[JT_ARCH_MAGE - JOB_SPRITE_INDEX_OFFSET] = "워록";
+  this->m_imfNames[JT_ARCH_MAGE_RIDING - JOB_SPRITE_INDEX_OFFSET] = "워록";
+  this->m_imfNames[JT_ELEMENTAL_MASTER - JOB_SPRITE_INDEX_OFFSET] = "프로페서";
+  this->m_imfNames[JT_ELEMENTAL_MASTER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "프로페서";
+  this->m_imfNames[JT_WINDHAWK - JOB_SPRITE_INDEX_OFFSET] = "WINDHAWK";
+  this->m_imfNames[JT_WOLF_WINDHAWK - JOB_SPRITE_INDEX_OFFSET] = "WOLF_WINDHAWK";
+  this->m_imfNames[JT_WINDHAWK_RIDING - JOB_SPRITE_INDEX_OFFSET] = "WINDHAWK_RIDING";
+  this->m_imfNames[JT_TROUBADOUR - JOB_SPRITE_INDEX_OFFSET] = "TROUBADOUR";
+  this->m_imfNames[JT_TROUBADOUR_RIDING - JOB_SPRITE_INDEX_OFFSET] = "TROUBADOUR_RIDING";
+  this->m_imfNames[JT_TROUVERE - JOB_SPRITE_INDEX_OFFSET] = "TROUVERE";
+  this->m_imfNames[JT_TROUVERE_RIDING - JOB_SPRITE_INDEX_OFFSET] = "TROUVERE_RIDING";
+  this->m_imfNames[JT_CARDINAL - JOB_SPRITE_INDEX_OFFSET] = "CARDINAL";
+  this->m_imfNames[JT_CARDINAL_RIDING - JOB_SPRITE_INDEX_OFFSET] = "CARDINAL_RIDING";
+  this->m_imfNames[JT_INQUISITOR - JOB_SPRITE_INDEX_OFFSET] = "INQUISITOR";
+  this->m_imfNames[JT_INQUISITOR_RIDING - JOB_SPRITE_INDEX_OFFSET] = "INQUISITOR_RIDING";
+  this->m_imfNames[JT_BIOLO - JOB_SPRITE_INDEX_OFFSET] = "BIOLO";
+  this->m_imfNames[JT_BIOLO_RIDING - JOB_SPRITE_INDEX_OFFSET] = "BIOLO_RIDING";
+  this->m_imfNames[JT_MEISTER - JOB_SPRITE_INDEX_OFFSET] = "MEISTER";
+  this->m_imfNames[JT_MEISTER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "MEISTER_RIDING";
+  this->m_imfNames[JT_MEISTER_MADOGEAR - JOB_SPRITE_INDEX_OFFSET] = "MEISTER_MADOGEAR1";
+  this->m_imfNames[JT_DRAGON_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "DRAGON_KNIGHT";
+  this->m_imfNames[JT_DRAGON_KNIGHT_RIDING - JOB_SPRITE_INDEX_OFFSET] = "DRAGON_KNIGHT_RIDING";
+  this->m_imfNames[JT_DRAGON_KNIGHT_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = "DRAGON_KNIGHT_CHICKEN";
+  this->m_imfNames[JT_IMPERIAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = "IMPERIAL_GUARD";
+  this->m_imfNames[JT_IMPERIAL_GUARD_RIDING - JOB_SPRITE_INDEX_OFFSET] = "IMPERIAL_GUARD_RIDING";
   this->m_imfNames[JT_IMPERIAL_GUARD_CHICKEN_SPRITE] = "IMPERIAL_GUARD_CHICKEN";
-  this->m_imfNames[304] = "SHADOW_CROSS";
-  this->m_imfNames[317] = "SHADOW_CROSS_RIDING";
-  this->m_imfNames[310] = "ABYSS_CHASER";
-  this->m_imfNames[323] = "ABYSS_CHASER_RIDING";
-  this->m_imfNames[352] = "SKY_EMPEROR";
-  this->m_imfNames[366] = "SKY_EMPEROR2";
-  this->m_imfNames[359] = "SKY_EMPEROR_RIDING";
-  this->m_imfNames[353] = "SOUL_ASCETIC";
-  this->m_imfNames[360] = "SOUL_ASCETIC_RIDING";
-  this->m_imfNames[354] = "SHINKIRO";
-  this->m_imfNames[361] = "SHINKIRO_RIDING";
-  this->m_imfNames[355] = "SHIRANUI";
-  this->m_imfNames[362] = "SHIRANUI_RIDING";
-  this->m_imfNames[356] = "NIGHT_WATCH";
-  this->m_imfNames[363] = "NIGHT_WATCH_RIDING";
-  this->m_imfNames[357] = "HYPER_NOVICE";
-  this->m_imfNames[364] = "HYPER_NOVICE_RIDING";
-  this->m_imfNames[358] = "SPIRIT_HANDLER";
-  this->m_imfNames[365] = "SPIRIT_HANDLER_RIDING";
-  this->m_imfNames[401] = "DRUID";
-  this->m_imfNames[402] = "DRUID";
-  this->m_imfNames[403] = "KARNOS";
-  this->m_imfNames[404] = "KARNOS";
-  this->m_imfNames[405] = "ALITEA";
-  this->m_imfNames[406] = "WEREWOLF";
-  this->m_imfNames[407] = "WERERAPTOR";
-  this->m_imfNames[408] = "DRUID_RIDING";
-  this->m_imfNames[409] = "KARNOS_RIDING";
-  this->m_imfNames[410] = "ALITEA_RIDING";
+  this->m_imfNames[JT_SHADOW_CROSS - JOB_SPRITE_INDEX_OFFSET] = "SHADOW_CROSS";
+  this->m_imfNames[JT_SHADOW_CROSS_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SHADOW_CROSS_RIDING";
+  this->m_imfNames[JT_ABYSS_CHASER - JOB_SPRITE_INDEX_OFFSET] = "ABYSS_CHASER";
+  this->m_imfNames[JT_ABYSS_CHASER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "ABYSS_CHASER_RIDING";
+  this->m_imfNames[JT_SKY_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "SKY_EMPEROR";
+  this->m_imfNames[JT_SKY_EMPEROR2 - JOB_SPRITE_INDEX_OFFSET] = "SKY_EMPEROR2";
+  this->m_imfNames[JT_SKY_EMPEROR_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SKY_EMPEROR_RIDING";
+  this->m_imfNames[JT_SOUL_ASCETIC - JOB_SPRITE_INDEX_OFFSET] = "SOUL_ASCETIC";
+  this->m_imfNames[JT_SOUL_ASCETIC_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SOUL_ASCETIC_RIDING";
+  this->m_imfNames[JT_SHINKIRO - JOB_SPRITE_INDEX_OFFSET] = "SHINKIRO";
+  this->m_imfNames[JT_SHINKIRO_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SHINKIRO_RIDING";
+  this->m_imfNames[JT_SHIRANUI - JOB_SPRITE_INDEX_OFFSET] = "SHIRANUI";
+  this->m_imfNames[JT_SHIRANUI_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SHIRANUI_RIDING";
+  this->m_imfNames[JT_NIGHT_WATCH - JOB_SPRITE_INDEX_OFFSET] = "NIGHT_WATCH";
+  this->m_imfNames[JT_NIGHT_WATCH_RIDING - JOB_SPRITE_INDEX_OFFSET] = "NIGHT_WATCH_RIDING";
+  this->m_imfNames[JT_HYPER_NOVICE - JOB_SPRITE_INDEX_OFFSET] = "HYPER_NOVICE";
+  this->m_imfNames[JT_HYPER_NOVICE_RIDING - JOB_SPRITE_INDEX_OFFSET] = "HYPER_NOVICE_RIDING";
+  this->m_imfNames[JT_SPIRIT_HANDLER - JOB_SPRITE_INDEX_OFFSET] = "SPIRIT_HANDLER";
+  this->m_imfNames[JT_SPIRIT_HANDLER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SPIRIT_HANDLER_RIDING";
+  this->m_imfNames[JT_DRUID - JOB_SPRITE_INDEX_OFFSET] = "DRUID";
+  this->m_imfNames[JT_DRUID_B - JOB_SPRITE_INDEX_OFFSET] = "DRUID";
+  this->m_imfNames[JT_KARNOS - JOB_SPRITE_INDEX_OFFSET] = "KARNOS";
+  this->m_imfNames[JT_KARNOS_B - JOB_SPRITE_INDEX_OFFSET] = "KARNOS";
+  this->m_imfNames[JT_ALITEA - JOB_SPRITE_INDEX_OFFSET] = "ALITEA";
+  this->m_imfNames[JT_WEREWOLF - JOB_SPRITE_INDEX_OFFSET] = "WEREWOLF";
+  this->m_imfNames[JT_WERERAPTOR - JOB_SPRITE_INDEX_OFFSET] = "WERERAPTOR";
+  this->m_imfNames[JT_DRUID_RIDING - JOB_SPRITE_INDEX_OFFSET] = "DRUID_RIDING";
+  this->m_imfNames[JT_KARNOS_RIDING - JOB_SPRITE_INDEX_OFFSET] = "KARNOS_RIDING";
+  this->m_imfNames[JT_ALITEA_RIDING - JOB_SPRITE_INDEX_OFFSET] = "ALITEA_RIDING";
   this->m_sexNames.resize(2, "여");
   this->m_sexNames[0] = "여";
   this->m_sexNames[1] = "남";
@@ -5221,332 +6213,806 @@ void CSession::InitResourceNameTables() {
 #if defined(RODECOMP_PORT)
   CaravanAccessoryNamesLoaded(*this);
 #endif
-  this->m_shieldJobNames.resize(28053, OBFUSCATE_ARRAY("초보자\\초보자", 0x234977DDB54BC71DULL, char).Text());
-  this->m_shieldJobNames[0] = OBFUSCATE_ARRAY("초보자\\초보자", 0xEF6D1D893F2B2DC5ULL, char).Text();
-  this->m_shieldJobNames[1] = OBFUSCATE_ARRAY("검사\\검사", 0xE55723712993051DULL, char).Text();
-  this->m_shieldJobNames[2] = OBFUSCATE_ARRAY("마법사\\마법사", 0x793F370985ED674FULL, char).Text();
-  this->m_shieldJobNames[3] = OBFUSCATE_ARRAY("궁수\\궁수", 0xCB1D253B7FE1F563ULL, char).Text();
-  this->m_shieldJobNames[4] = OBFUSCATE_ARRAY("성직자\\성직자", 0x7115D9F973F913C9ULL, char).Text();
-  this->m_shieldJobNames[5] = OBFUSCATE_ARRAY("상인\\상인", 0x7321C3814F8799E1ULL, char).Text();
-  this->m_shieldJobNames[6] = OBFUSCATE_ARRAY("도둑\\도둑", 0x7941D76335CFA14FULL, char).Text();
-  this->m_shieldJobNames[7] = OBFUSCATE_ARRAY("기사\\기사", 0x0F15B16B5BAFD57FULL, char).Text();
-  this->m_shieldJobNames[8] = OBFUSCATE_ARRAY("프리스트\\프리스트", 0x7DE349D717D7F123ULL, char).Text();
-  this->m_shieldJobNames[9] = OBFUSCATE_ARRAY("위저드\\위저드", 0x9FED7DA189490D5DULL, char).Text();
-  this->m_shieldJobNames[10] = OBFUSCATE_ARRAY("제철공\\제철공", 0x452FEF0D7FC95565ULL, char).Text();
-  this->m_shieldJobNames[11] = OBFUSCATE_ARRAY("헌터\\헌터", 0xF3CB6F7711A71B6DULL, char).Text();
-  this->m_shieldJobNames[12] = OBFUSCATE_ARRAY("어세신\\어세신", 0x839B27DF8F5967B3ULL, char).Text();
-  this->m_shieldJobNames[13] = OBFUSCATE_ARRAY("페코페코_기사\\페코페코_기사", 0x0F41EBBDA32D1B17ULL, char).Text();
-  this->m_shieldJobNames[14] = OBFUSCATE_ARRAY("크루세이더\\크루세이더", 0x2D51E3B7236175EDULL, char).Text();
-  this->m_shieldJobNames[15] = OBFUSCATE_ARRAY("몽크\\몽크", 0x176F138D5DD7F365ULL, char).Text();
-  this->m_shieldJobNames[16] = OBFUSCATE_ARRAY("세이지\\세이지", 0xFBD599E117C547C1ULL, char).Text();
-  this->m_shieldJobNames[17] = OBFUSCATE_ARRAY("로그\\로그", 0x192D654D29337BE5ULL, char).Text();
-  this->m_shieldJobNames[18] = OBFUSCATE_ARRAY("연금술사\\연금술사", 0xB3E307A5F753D5E3ULL, char).Text();
-  this->m_shieldJobNames[19] = OBFUSCATE_ARRAY("바드\\바드", 0x79E915E9AF6F55DDULL, char).Text();
-  this->m_shieldJobNames[20] = OBFUSCATE_ARRAY("무희\\무희", 0xB7AFBD2FD9FD7501ULL, char).Text();
-  this->m_shieldJobNames[21] = OBFUSCATE_ARRAY("신페코크루세이더\\신페코크루세이더", 0x6BDF334F2BFDAD51ULL, char).Text();
-  this->m_shieldJobNames[23] = OBFUSCATE_ARRAY("초보자\\초보자", 0x674D9F3975573D41ULL, char).Text();
-  this->m_shieldJobNames[22] = OBFUSCATE_ARRAY("결혼\\결혼", 0x0B23D10F2F49D72BULL, char).Text();
-  this->m_shieldJobNames[26] = OBFUSCATE_ARRAY("결혼\\결혼", 0x136F2F9915D1DBCFULL, char).Text();
-  this->m_shieldJobNames[27] = OBFUSCATE_ARRAY("결혼\\결혼", 0x114901C7E37F6D49ULL, char).Text();
-  this->m_shieldJobNames[28] = OBFUSCATE_ARRAY("결혼\\결혼", 0x7D5D0F110B6B8371ULL, char).Text();
-  this->m_shieldJobNames[29] = OBFUSCATE_ARRAY("결혼\\결혼", 0xADC51BF9C98B413DULL, char).Text();
-  this->m_shieldJobNames[30] = OBFUSCATE_ARRAY("결혼\\결혼", 0xDF8117FF49CFF551ULL, char).Text();
-  this->m_shieldJobNames[24] = OBFUSCATE_ARRAY("건너\\건너", 0x87E3D1C50D572DEFULL, char).Text();
-  this->m_shieldJobNames[25] = OBFUSCATE_ARRAY("닌자\\닌자", 0x51BB39B763BBBD8DULL, char).Text();
-  this->m_shieldJobNames[164] = OBFUSCATE_ARRAY("닌자\\닌자", 0xDB27CB557D038759ULL, char).Text();
-  this->m_shieldJobNames[167] = OBFUSCATE_ARRAY("위저드\\위저드", 0x3FA3AFA7035DE3FFULL, char).Text();
-  this->m_shieldJobNames[165] = OBFUSCATE_ARRAY("건너\\건너", 0x0399459DAF454F0FULL, char).Text();
-  this->m_shieldJobNames[166] = OBFUSCATE_ARRAY("검사\\검사", 0xD5A78DB38D8DAFABULL, char).Text();
-  this->m_shieldJobNames[168] = OBFUSCATE_ARRAY("제철공\\제철공", 0xA597A7E7492B39D5ULL, char).Text();
-  this->m_shieldJobNames[169] = OBFUSCATE_ARRAY("상인\\상인", 0xFFABE3D5D1BBEF73ULL, char).Text();
-  this->m_shieldJobNames[170] = OBFUSCATE_ARRAY("연금술사\\연금술사", 0xC70319B5EB61598FULL, char).Text();
-  this->m_shieldJobNames[171] = OBFUSCATE_ARRAY("연금술사\\연금술사", 0x0B8745519B1F95D7ULL, char).Text();
-  this->m_shieldJobNames[172] = OBFUSCATE_ARRAY("궁수\\궁수", 0x8783C33941E15117ULL, char).Text();
-  this->m_shieldJobNames[173] = OBFUSCATE_ARRAY("태권소년\\태권소년", 0x271B45771F83DD9FULL, char).Text();
-  this->m_shieldJobNames[174] = OBFUSCATE_ARRAY("초보자\\초보자", 0xC1BB8111EDD183E1ULL, char).Text();
-  this->m_shieldJobNames[175] = OBFUSCATE_ARRAY("몽크\\몽크", 0x1767DDE18D779D8BULL, char).Text();
-  this->m_shieldJobNames[176] = OBFUSCATE_ARRAY("성직자\\성직자", 0x01CB4F1DF9D3F931ULL, char).Text();
-  this->m_shieldJobNames[177] = OBFUSCATE_ARRAY("몽크\\몽크", 0xC5B1BBCD9BC9C997ULL, char).Text();
-  this->m_shieldJobNames[178] = OBFUSCATE_ARRAY("초보자\\초보자", 0x792FFD1325418FB5ULL, char).Text();
-  this->m_shieldJobNames[179] = OBFUSCATE_ARRAY("프리스트\\프리스트", 0x49D33529F1556333ULL, char).Text();
-  this->m_shieldJobNames[180] = OBFUSCATE_ARRAY("마법사\\마법사", 0xE33F2FF779878559ULL, char).Text();
-  this->m_shieldJobNames[181] = OBFUSCATE_ARRAY("세이지\\세이지", 0xF15F8785CDE369BFULL, char).Text();
-  this->m_shieldJobNames[182] = OBFUSCATE_ARRAY("세이지\\세이지", 0x81F58DED5D470D01ULL, char).Text();
-  this->m_shieldJobNames[183] = OBFUSCATE_ARRAY("위저드\\위저드", 0x454D31872BB3EDCBULL, char).Text();
-  this->m_shieldJobNames[184] = OBFUSCATE_ARRAY("위저드\\위저드", 0x41CFCB831F6B6B91ULL, char).Text();
-  this->m_shieldJobNames[185] = OBFUSCATE_ARRAY("세이지\\세이지", 0x5DE7712FAB613F75ULL, char).Text();
-  this->m_shieldJobNames[186] = OBFUSCATE_ARRAY("위저드\\위저드", 0x0F97E779A933D917ULL, char).Text();
-  this->m_shieldJobNames[187] = OBFUSCATE_ARRAY("연금술사\\연금술사", 0x3789496BE3E1D141ULL, char).Text();
-  this->m_shieldJobNames[188] = OBFUSCATE_ARRAY("제철공\\제철공", 0x4331A17F33095FEBULL, char).Text();
-  this->m_shieldJobNames[189] = OBFUSCATE_ARRAY("몽크\\몽크", 0xD1056FF94D4D2773ULL, char).Text();
-  this->m_shieldJobNames[190] = OBFUSCATE_ARRAY("어세신\\어세신", 0xB127A19D775BF751ULL, char).Text();
-  this->m_shieldJobNames[191] = OBFUSCATE_ARRAY("도둑\\도둑", 0x0F61499B4973EB5DULL, char).Text();
-  this->m_shieldJobNames[192] = OBFUSCATE_ARRAY("로그\\로그", 0xB7A96F8701BB4B6BULL, char).Text();
-  this->m_shieldJobNames[193] = OBFUSCATE_ARRAY("로그\\로그", 0xA31F69E7EFED01C9ULL, char).Text();
-  this->m_shieldJobNames[194] = OBFUSCATE_ARRAY("로그\\로그", 0xBFF5C517A1A77F59ULL, char).Text();
-  this->m_shieldJobNames[195] = OBFUSCATE_ARRAY("어세신\\어세신", 0x659975C121557D3DULL, char).Text();
-  this->m_shieldJobNames[196] = OBFUSCATE_ARRAY("어세신\\어세신", 0x85E1F5A7A5755B7FULL, char).Text();
-  this->m_shieldJobNames[197] = OBFUSCATE_ARRAY("무희\\무희", 0xAD6153019F93A527ULL, char).Text();
-  this->m_shieldJobNames[198] = OBFUSCATE_ARRAY("바드\\바드", 0xADADEB4DF7813B55ULL, char).Text();
-  this->m_shieldJobNames[199] = OBFUSCATE_ARRAY("바드\\바드", 0xD9452D81E5CD99C1ULL, char).Text();
-  this->m_shieldJobNames[200] = OBFUSCATE_ARRAY("헌터\\헌터", 0xD7A749EB27D5BF6DULL, char).Text();
-  this->m_shieldJobNames[201] = OBFUSCATE_ARRAY("무희\\무희", 0xB195637DAFCB0D59ULL, char).Text();
-  this->m_shieldJobNames[202] = OBFUSCATE_ARRAY("무희\\무희", 0xB19D1FA9116F39D3ULL, char).Text();
-  this->m_shieldJobNames[203] = OBFUSCATE_ARRAY("바드\\바드", 0x9569C9C7E70909AFULL, char).Text();
-  this->m_shieldJobNames[204] = OBFUSCATE_ARRAY("헌터\\헌터", 0xF715514F5961B75BULL, char).Text();
-  this->m_shieldJobNames[205] = OBFUSCATE_ARRAY("태권소년\\태권소년", 0x4191BB5531FD3999ULL, char).Text();
-  this->m_shieldJobNames[206] = OBFUSCATE_ARRAY("프리스트\\프리스트", 0xBD2BA1C11B01E73BULL, char).Text();
-  this->m_shieldJobNames[207] = OBFUSCATE_ARRAY("프리스트\\프리스트", 0x4B755DB19953E311ULL, char).Text();
-  this->m_shieldJobNames[208] = OBFUSCATE_ARRAY("초보자\\초보자", 0xC9712D676B5B3943ULL, char).Text();
-  this->m_shieldJobNames[209] = OBFUSCATE_ARRAY("검사\\검사", 0xED15938D333D2DB9ULL, char).Text();
-  this->m_shieldJobNames[210] = OBFUSCATE_ARRAY("마법사\\마법사", 0xD98F5345098D630DULL, char).Text();
-  this->m_shieldJobNames[211] = OBFUSCATE_ARRAY("궁수\\궁수", 0x9B0F234DEFDF7593ULL, char).Text();
-  this->m_shieldJobNames[212] = OBFUSCATE_ARRAY("성직자\\성직자", 0xFD69A9B3F311818DULL, char).Text();
-  this->m_shieldJobNames[213] = OBFUSCATE_ARRAY("상인\\상인", 0x7F2DFFC1ABE91F2BULL, char).Text();
-  this->m_shieldJobNames[214] = OBFUSCATE_ARRAY("헌터\\헌터", 0x1F1D51274373C1FDULL, char).Text();
-  this->m_shieldJobNames[215] = OBFUSCATE_ARRAY("어세신\\어세신", 0x5DAD2D25D9259B93ULL, char).Text();
-  this->m_shieldJobNames[216] = OBFUSCATE_ARRAY("몽크\\몽크", 0x6BF729E30729CF29ULL, char).Text();
-  this->m_shieldJobNames[217] = OBFUSCATE_ARRAY("세이지\\세이지", 0x3D371F5B0F7F9327ULL, char).Text();
-  this->m_shieldJobNames[218] = OBFUSCATE_ARRAY("로그\\로그", 0x610F7DD1EFC1C91BULL, char).Text();
-  this->m_shieldJobNames[219] = OBFUSCATE_ARRAY("연금술사\\연금술사", 0xC5995F4B9FE96B89ULL, char).Text();
-  this->m_shieldJobNames[220] = OBFUSCATE_ARRAY("바드\\바드", 0x097389157345A787ULL, char).Text();
-  this->m_shieldJobNames[221] = OBFUSCATE_ARRAY("무희\\무희", 0x5F93A1C3A7AD7537ULL, char).Text();
-  this->m_shieldJobNames[222] = OBFUSCATE_ARRAY("초보자\\초보자", 0x875FCDF1E7A1795FULL, char).Text();
-  this->m_shieldJobNames[223] = WizardBodyPath1().Text();
-  this->m_shieldJobNames[224] = PriestBodyPath1().Text();
-  this->m_shieldJobNames[225] = AssassinBodyPath1().Text();
-  this->m_shieldJobNames[226] = SageBodyPath1().Text();
-  this->m_shieldJobNames[227] = BardBodyPath1().Text();
-  this->m_shieldJobNames[228] = DancerBodyPath1().Text();
-  this->m_shieldJobNames[229] = MonkBodyPath1().Text();
-  this->m_shieldJobNames[230] = AlchemistBodyPath1().Text();
-  this->m_shieldJobNames[232] = RogueBodyPath1().Text();
-  this->m_shieldJobNames[233] = NoviceBodyPath1().Text();
-  this->m_shieldJobNames[234] = SwordmanBodyPath1().Text();
-  this->m_shieldJobNames[235] = MagicianBodyPath1().Text();
-  this->m_shieldJobNames[236] = ArcherBodyPath1().Text();
-  this->m_shieldJobNames[237] = AcolyteBodyPath1().Text();
-  this->m_shieldJobNames[238] = MerchantBodyPath1().Text();
-  this->m_shieldJobNames[239] = ThiefBodyPath1().Text();
-  this->m_shieldJobNames[231] = ThiefBodyPath2().Text();
-  this->m_shieldJobNames[51] = NoviceBodyPath2().Text();
-  this->m_shieldJobNames[52] = SwordmanBodyPath2().Text();
-  this->m_shieldJobNames[53] = MagicianBodyPath2().Text();
-  this->m_shieldJobNames[54] = ArcherBodyPath2().Text();
-  this->m_shieldJobNames[55] = AcolyteBodyPath2().Text();
-  this->m_shieldJobNames[56] = MerchantBodyPath2().Text();
-  this->m_shieldJobNames[57] = ThiefBodyPath3().Text();
-  this->m_shieldJobNames[58] = KnightBodyPath1().Text();
-  this->m_shieldJobNames[59] = PriestBodyPath2().Text();
-  this->m_shieldJobNames[60] = WizardBodyPath2().Text();
-  this->m_shieldJobNames[61] = BlacksmithBodyPath1().Text();
-  this->m_shieldJobNames[62] = HunterBodyPath1().Text();
-  this->m_shieldJobNames[63] = AssassinBodyPath2().Text();
-  this->m_shieldJobNames[64] = PecoKnightBodyPath1().Text();
-  this->m_shieldJobNames[65] = CrusaderBodyPath1().Text();
-  this->m_shieldJobNames[66] = MonkBodyPath2().Text();
-  this->m_shieldJobNames[67] = SageBodyPath2().Text();
-  this->m_shieldJobNames[68] = RogueBodyPath2().Text();
-  this->m_shieldJobNames[69] = AlchemistBodyPath2().Text();
-  this->m_shieldJobNames[70] = BardBodyPath2().Text();
-  this->m_shieldJobNames[71] = DancerBodyPath2().Text();
-  this->m_shieldJobNames[72] = NewPecoCrusaderBodyPath1().Text();
-  this->m_shieldJobNames[73] = NoviceBodyPath3().Text();
-  this->m_shieldJobNames[74] = SwordmanBodyPath3().Text();
-  this->m_shieldJobNames[75] = MagicianBodyPath3().Text();
-  this->m_shieldJobNames[76] = ArcherBodyPath3().Text();
-  this->m_shieldJobNames[77] = AcolyteBodyPath3Encrypted().Text();
-  this->m_shieldJobNames[78] = MerchantBodyPath3().Text();
-  this->m_shieldJobNames[79] = ThiefBodyPath4().Text();
-  this->m_shieldJobNames[80] = KnightBodyPath2().Text();
-  this->m_shieldJobNames[81] = PriestBodyPath3().Text();
-  this->m_shieldJobNames[82] = WizardBodyPath3().Text();
-  this->m_shieldJobNames[83] = BlacksmithBodyPath2().Text();
-  this->m_shieldJobNames[84] = HunterBodyPath2().Text();
-  this->m_shieldJobNames[85] = AssassinBodyPath3().Text();
-  this->m_shieldJobNames[86] = PecoKnightBodyPath2().Text();
-  this->m_shieldJobNames[87] = CrusaderBodyPath2().Text();
-  this->m_shieldJobNames[88] = MonkBodyPath3().Text();
-  this->m_shieldJobNames[89] = SageBodyPath3().Text();
-  this->m_shieldJobNames[90] = RogueBodyPath3().Text();
-  this->m_shieldJobNames[91] = AlchemistBodyPath3().Text();
-  this->m_shieldJobNames[92] = BardBodyPath3().Text();
-  this->m_shieldJobNames[93] = DancerBodyPath3().Text();
-  this->m_shieldJobNames[94] = OldPecoCrusaderBodyPath1().Text();
-  this->m_shieldJobNames[95] = NoviceBodyPath4().Text();
-  this->m_shieldJobNames[96] = TaekwonBodyPath1().Text();
-  this->m_shieldJobNames[97] = TaekwonBodyPath2().Text();
-  this->m_shieldJobNames[98] = TaekwonBodyPath3().Text();
-  this->m_shieldJobNames[99] = WizardBodyPath4().Text();
-  this->m_shieldJobNames[100] = AcolyteBodyPath3().Text();
-  this->m_shieldJobNames[101] = KnightBodyPath3().Text();
-  this->m_shieldJobNames[102] = SageBodyPath4().Text();
-  this->m_shieldJobNames[104] = KnightBodyPath4().Text();
-  this->m_shieldJobNames[110] = KnightBodyPath5().Text();
-  this->m_shieldJobNames[130] = PecoKnightBodyPath3().Text();
-  this->m_shieldJobNames[131] = PecoKnightBodyPath4().Text();
-  this->m_shieldJobNames[159] = PecoKnightBodyPath5().Text();
-  this->m_shieldJobNames[138] = PecoKnightBodyPath6().Text();
-  this->m_shieldJobNames[139] = PecoKnightBodyPath7().Text();
-  this->m_shieldJobNames[140] = PecoKnightBodyPath8().Text();
-  this->m_shieldJobNames[141] = PecoKnightBodyPath9().Text();
-  this->m_shieldJobNames[142] = PecoKnightBodyPath10().Text();
-  this->m_shieldJobNames[143] = PecoKnightBodyPath11().Text();
-  this->m_shieldJobNames[144] = PecoKnightBodyPath12().Text();
-  this->m_shieldJobNames[145] = PecoKnightBodyPath13().Text();
-  this->m_shieldJobNames[107] = PriestBodyPath4().Text();
-  this->m_shieldJobNames[113] = PriestBodyPath5().Text();
-  this->m_shieldJobNames[105] = WizardBodyPath5().Text();
-  this->m_shieldJobNames[111] = WizardBodyPath6().Text();
-  this->m_shieldJobNames[108] = BlacksmithBodyPath3().Text();
-  this->m_shieldJobNames[114] = BlacksmithBodyPath4().Text();
-  this->m_shieldJobNames[136] = MadogearBodyPath1().Text();
-  this->m_shieldJobNames[137] = MadogearBodyPath2().Text();
-  this->m_shieldJobNames[162] = MadogearBodyPath3().Text();
-  this->m_shieldJobNames[106] = HunterBodyPath3().Text();
-  this->m_shieldJobNames[112] = HunterBodyPath4().Text();
-  this->m_shieldJobNames[134] = RangerWolfBodyPath1().Text();
-  this->m_shieldJobNames[135] = RangerWolfBodyPath2().Text();
-  this->m_shieldJobNames[161] = RangerWolfBodyPath3().Text();
-  this->m_shieldJobNames[109] = AssassinBodyPath4().Text();
-  this->m_shieldJobNames[115] = AssassinBodyPath5().Text();
-  this->m_shieldJobNames[116] = CrusaderBodyPath3().Text();
-  this->m_shieldJobNames[123] = CrusaderBodyPath4().Text();
-  this->m_shieldJobNames[132] = NewPecoCrusaderBodyPath2().Text();
-  this->m_shieldJobNames[133] = NewPecoCrusaderBodyPath3().Text();
-  this->m_shieldJobNames[160] = NewPecoCrusaderBodyPath4().Text();
-  this->m_shieldJobNames[120] = MonkBodyPath4().Text();
-  this->m_shieldJobNames[127] = MonkBodyPath5().Text();
-  this->m_shieldJobNames[117] = SageBodyPath5().Text();
-  this->m_shieldJobNames[124] = SageBodyPath6().Text();
-  this->m_shieldJobNames[122] = RogueBodyPath4().Text();
-  this->m_shieldJobNames[129] = RogueBodyPath5().Text();
-  this->m_shieldJobNames[121] = AlchemistBodyPath4().Text();
-  this->m_shieldJobNames[128] = AlchemistBodyPath5().Text();
-  this->m_shieldJobNames[119] = DancerBodyPath4().Text();
-  this->m_shieldJobNames[126] = DancerBodyPath5().Text();
-  this->m_shieldJobNames[118] = BardBodyPath4().Text();
-  this->m_shieldJobNames[125] = BardBodyPath5().Text();
-  this->m_shieldJobNames[146] = KnightBodyPath6().Text();
-  this->m_shieldJobNames[147] = WizardBodyPath7().Text();
-  this->m_shieldJobNames[148] = HunterBodyPath5().Text();
-  this->m_shieldJobNames[149] = PriestBodyPath6().Text();
-  this->m_shieldJobNames[150] = BlacksmithBodyPath5().Text();
-  this->m_shieldJobNames[151] = AssassinBodyPath6().Text();
-  this->m_shieldJobNames[152] = CrusaderBodyPath5().Text();
-  this->m_shieldJobNames[153] = SageBodyPath7().Text();
-  this->m_shieldJobNames[154] = BardBodyPath6().Text();
-  this->m_shieldJobNames[155] = DancerBodyPath6().Text();
-  this->m_shieldJobNames[156] = MonkBodyPath6().Text();
-  this->m_shieldJobNames[157] = AlchemistBodyPath6().Text();
-  this->m_shieldJobNames[158] = RogueBodyPath6().Text();
-  this->m_shieldJobNames[240] = NoviceBodyPath5().Text();
-  this->m_shieldJobNames[241] = NoviceBodyPath6().Text();
-  this->m_shieldJobNames[242] = NoviceBodyPath7().Text();
-  this->m_shieldJobNames[243] = NoviceBodyPath8().Text();
-  this->m_shieldJobNames[244] = PriestBodyPath7().Text();
-  this->m_shieldJobNames[245] = WizardBodyPath8().Text();
-  this->m_shieldJobNames[246] = BlacksmithBodyPath6().Text();
-  this->m_shieldJobNames[247] = BlacksmithBodyPath7().Text();
-  this->m_shieldJobNames[255] = BlacksmithBodyPath8().Text();
-  this->m_shieldJobNames[248] = HunterBodyPath6().Text();
-  this->m_shieldJobNames[256] = HunterBodyPath7().Text();
-  this->m_shieldJobNames[249] = KnightBodyPath7().Text();
-  this->m_shieldJobNames[257] = KnightBodyPath8().Text();
-  this->m_shieldJobNames[250] = KnightBodyPath9().Text();
-  this->m_shieldJobNames[251] = CrusaderBodyPath6().Text();
-  this->m_shieldJobNames[258] = CrusaderBodyPath7().Text();
-  this->m_shieldJobNames[252] = KnightBodyPath10().Text();
-  this->m_shieldJobNames[259] = KnightBodyPath11().Text();
-  this->m_shieldJobNames[253] = CrusaderBodyPath8().Text();
-  this->m_shieldJobNames[260] = CrusaderBodyPath9().Text();
-  this->m_shieldJobNames[254] = CrusaderBodyPath10().Text();
-  this->m_shieldJobNames[261] = KagerouBodyPath1().Text();
-  this->m_shieldJobNames[262] = OboroBodyPath1().Text();
-  this->m_shieldJobNames[263] = KagerouBodyPath2().Text();
-  this->m_shieldJobNames[264] = OboroBodyPath2().Text();
-  this->m_shieldJobNames[265] = RebellionBodyPath1().Text();
-  this->m_shieldJobNames[268] = SummonerBodyPath1().Text();
-  this->m_shieldJobNames[269] = SummonerCartBodyPath1().Text();
-  this->m_shieldJobNames[270] = SummonerBodyPath2().Text();
-  this->m_shieldJobNames[271] = SummonerCartBodyPath2().Text();
-  this->m_shieldJobNames[272] = NinjaBodyPath1().Text();
-  this->m_shieldJobNames[280] = NinjaBodyPath2().Text();
-  this->m_shieldJobNames[273] = KagerouBodyPath3().Text();
-  this->m_shieldJobNames[274] = OboroBodyPath3().Text();
-  this->m_shieldJobNames[281] = KagerouBodyPath4().Text();
-  this->m_shieldJobNames[282] = OboroBodyPath4().Text();
-  this->m_shieldJobNames[275] = TaekwonBodyPath4().Text();
-  this->m_shieldJobNames[283] = TaekwonBodyPath5().Text();
-  this->m_shieldJobNames[276] = TaekwonBodyPath6().Text();
-  this->m_shieldJobNames[288] = TaekwonBodyPath7().Text();
-  this->m_shieldJobNames[284] = TaekwonBodyPath8().Text();
-  this->m_shieldJobNames[277] = WizardBodyPath9().Text();
-  this->m_shieldJobNames[285] = WizardBodyPath10().Text();
-  this->m_shieldJobNames[278] = GunslingerBodyPath1().Text();
-  this->m_shieldJobNames[286] = GunslingerBodyPath2().Text();
-  this->m_shieldJobNames[279] = RebellionBodyPath2().Text();
-  this->m_shieldJobNames[287] = RebellionBodyPath3().Text();
-  this->m_shieldJobNames[289] = TaekwonBodyPath9().Text();
-  this->m_shieldJobNames[290] = WizardBodyPath11().Text();
-  this->m_shieldJobNames[291] = TaekwonBodyPath10().Text();
-  this->m_shieldJobNames[292] = WizardBodyPath12().Text();
-  this->m_shieldJobNames[293] = TaekwonBodyPath11().Text();
-  this->m_shieldJobNames[294] = TaekwonBodyPath12().Text();
-  this->m_shieldJobNames[295] = TaekwonBodyPath13().Text();
-  this->m_shieldJobNames[296] = WizardBodyPath13().Text();
-  this->m_shieldJobNames[297] = TaekwonBodyPath14().Text();
-  this->m_shieldJobNames[298] = WizardBodyPath14().Text();
-  this->m_shieldJobNames[305] = WizardBodyPath15().Text();
-  this->m_shieldJobNames[318] = WizardBodyPath16().Text();
-  this->m_shieldJobNames[311] = SageBodyPath8().Text();
-  this->m_shieldJobNames[324] = SageBodyPath9().Text();
-  this->m_shieldJobNames[307] = WindhawkBodyPath1().Text();
-  this->m_shieldJobNames[328] = WolfWindhawkBodyPath1().Text();
-  this->m_shieldJobNames[320] = WindhawkRidingBodyPath1().Text();
-  this->m_shieldJobNames[313] = TroubadourBodyPath1().Text();
-  this->m_shieldJobNames[326] = TroubadourRidingBodyPath1().Text();
-  this->m_shieldJobNames[314] = TrouvereBodyPath1().Text();
-  this->m_shieldJobNames[327] = TrouvereRidingBodyPath1().Text();
-  this->m_shieldJobNames[306] = CardinalBodyPath1().Text();
-  this->m_shieldJobNames[319] = CardinalRidingBodyPath1().Text();
-  this->m_shieldJobNames[312] = InquisitorBodyPath1().Text();
-  this->m_shieldJobNames[325] = InquisitorRidingBodyPath1().Text();
-  this->m_shieldJobNames[309] = BioloBodyPath1().Text();
-  this->m_shieldJobNames[322] = BioloRidingBodyPath1().Text();
-  this->m_shieldJobNames[303] = MeisterBodyPath1().Text();
-  this->m_shieldJobNames[316] = MeisterRidingBodyPath1().Text();
-  this->m_shieldJobNames[329] = MeisterMadogear1BodyPath1().Text();
-  this->m_shieldJobNames[302] = DragonKnightBodyPath1().Text();
-  this->m_shieldJobNames[315] = DragonKnightRidingBodyPath1().Text();
-  this->m_shieldJobNames[330] = DragonKnightChickenBodyPath1().Text();
-  this->m_shieldJobNames[308] = ImperialGuardBodyPath1().Text();
-  this->m_shieldJobNames[321] = ImperialGuardRidingBodyPath1().Text();
-  this->m_shieldJobNames[JT_IMPERIAL_GUARD_CHICKEN_SPRITE] = ImperialGuardChickenBodyPath1().Text();
-  this->m_shieldJobNames[304] = ShadowCrossBodyPath1().Text();
-  this->m_shieldJobNames[317] = ShadowCrossRidingBodyPath1().Text();
-  this->m_shieldJobNames[310] = AbyssChaserBodyPath1().Text();
-  this->m_shieldJobNames[323] = AbyssChaserRidingBodyPath1().Text();
-  this->m_shieldJobNames[352] = SkyEmperorBodyPath1().Text();
-  this->m_shieldJobNames[366] = SkyEmperor2BodyPath1().Text();
-  this->m_shieldJobNames[359] = SkyEmperorRidingBodyPath1().Text();
-  this->m_shieldJobNames[353] = SoulAsceticBodyPath1().Text();
-  this->m_shieldJobNames[360] = SoulAsceticRidingBodyPath1().Text();
-  this->m_shieldJobNames[354] = ShinkiroBodyPath1().Text();
-  this->m_shieldJobNames[361] = ShinkiroRidingBodyPath1().Text();
-  this->m_shieldJobNames[355] = ShiranuiBodyPath1().Text();
-  this->m_shieldJobNames[362] = ShiranuiRidingBodyPath1().Text();
-  this->m_shieldJobNames[356] = NightWatchBodyPath1().Text();
-  this->m_shieldJobNames[363] = NightWatchRidingBodyPath1().Text();
-  this->m_shieldJobNames[357] = HyperNoviceBodyPath1().Text();
-  this->m_shieldJobNames[364] = HyperNoviceRidingBodyPath1().Text();
-  this->m_shieldJobNames[358] = SpiritHandlerBodyPath1().Text();
-  this->m_shieldJobNames[365] = SpiritHandlerRidingBodyPath1().Text();
-  this->m_shieldJobNames[401] = DruidBodyPath1().Text();
-  this->m_shieldJobNames[402] = DruidBodyPath2().Text();
-  this->m_shieldJobNames[403] = KarnosBodyPath1().Text();
-  this->m_shieldJobNames[404] = KarnosBodyPath2().Text();
-  this->m_shieldJobNames[405] = AliteaBodyPath1().Text();
+  this->m_shieldJobNames.resize(28053, OBFUSCATE_KEY("초보자\\초보자", 0x234977DDB54BC71DULL).Text());
+  this->m_shieldJobNames[JT_NOVICE] = OBFUSCATE_KEY("초보자\\초보자", 0xEF6D1D893F2B2DC5ULL).Text();
+  this->m_shieldJobNames[JT_SWORDMAN] = OBFUSCATE_KEY("검사\\검사", 0xE55723712993051DULL).Text();
+  this->m_shieldJobNames[JT_MAGICIAN] = OBFUSCATE_KEY("마법사\\마법사", 0x793F370985ED674FULL).Text();
+  this->m_shieldJobNames[JT_ARCHER] = OBFUSCATE_KEY("궁수\\궁수", 0xCB1D253B7FE1F563ULL).Text();
+  this->m_shieldJobNames[JT_ACOLYTE] = OBFUSCATE_KEY("성직자\\성직자", 0x7115D9F973F913C9ULL).Text();
+  this->m_shieldJobNames[JT_MERCHANT] = OBFUSCATE_KEY("상인\\상인", 0x7321C3814F8799E1ULL).Text();
+  this->m_shieldJobNames[JT_THIEF] = OBFUSCATE_KEY("도둑\\도둑", 0x7941D76335CFA14FULL).Text();
+  this->m_shieldJobNames[JT_KNIGHT] = OBFUSCATE_KEY("기사\\기사", 0x0F15B16B5BAFD57FULL).Text();
+  this->m_shieldJobNames[JT_PRIEST] = OBFUSCATE_KEY("프리스트\\프리스트", 0x7DE349D717D7F123ULL).Text();
+  this->m_shieldJobNames[JT_WIZARD] = OBFUSCATE_KEY("위저드\\위저드", 0x9FED7DA189490D5DULL).Text();
+  this->m_shieldJobNames[JT_BLACKSMITH] = OBFUSCATE_KEY("제철공\\제철공", 0x452FEF0D7FC95565ULL).Text();
+  this->m_shieldJobNames[JT_HUNTER] = OBFUSCATE_KEY("헌터\\헌터", 0xF3CB6F7711A71B6DULL).Text();
+  this->m_shieldJobNames[JT_ASSASSIN] = OBFUSCATE_KEY("어세신\\어세신", 0x839B27DF8F5967B3ULL).Text();
+  this->m_shieldJobNames[JT_CHICKEN] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x0F41EBBDA32D1B17ULL).Text();
+  this->m_shieldJobNames[JT_CRUSADER] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0x2D51E3B7236175EDULL).Text();
+  this->m_shieldJobNames[JT_MONK] = OBFUSCATE_KEY("몽크\\몽크", 0x176F138D5DD7F365ULL).Text();
+  this->m_shieldJobNames[JT_SAGE] = OBFUSCATE_KEY("세이지\\세이지", 0xFBD599E117C547C1ULL).Text();
+  this->m_shieldJobNames[JT_ROGUE] = OBFUSCATE_KEY("로그\\로그", 0x192D654D29337BE5ULL).Text();
+  this->m_shieldJobNames[JT_ALCHEMIST] = OBFUSCATE_KEY("연금술사\\연금술사", 0xB3E307A5F753D5E3ULL).Text();
+  this->m_shieldJobNames[JT_BARD] = OBFUSCATE_KEY("바드\\바드", 0x79E915E9AF6F55DDULL).Text();
+  this->m_shieldJobNames[JT_DANCER] = OBFUSCATE_KEY("무희\\무희", 0xB7AFBD2FD9FD7501ULL).Text();
+  this->m_shieldJobNames[JT_CHICKEN2] = OBFUSCATE_KEY("신페코크루세이더\\신페코크루세이더", 0x6BDF334F2BFDAD51ULL).Text();
+  this->m_shieldJobNames[JT_SUPERNOVICE] = OBFUSCATE_KEY("초보자\\초보자", 0x674D9F3975573D41ULL).Text();
+  this->m_shieldJobNames[JT_MARRIED] = OBFUSCATE_KEY("결혼\\결혼", 0x0B23D10F2F49D72BULL).Text();
+  this->m_shieldJobNames[JT_SANTA] = OBFUSCATE_KEY("결혼\\결혼", 0x136F2F9915D1DBCFULL).Text();
+  this->m_shieldJobNames[JT_SUMMER] = OBFUSCATE_KEY("결혼\\결혼", 0x114901C7E37F6D49ULL).Text();
+  this->m_shieldJobNames[JT_HANBOK] = OBFUSCATE_KEY("결혼\\결혼", 0x7D5D0F110B6B8371ULL).Text();
+  this->m_shieldJobNames[JT_OKTOBERFEST] = OBFUSCATE_KEY("결혼\\결혼", 0xADC51BF9C98B413DULL).Text();
+  this->m_shieldJobNames[JT_SUMMER2] = OBFUSCATE_KEY("결혼\\결혼", 0xDF8117FF49CFF551ULL).Text();
+  this->m_shieldJobNames[JT_GUNSLINGER] = OBFUSCATE_KEY("건너\\건너", 0x87E3D1C50D572DEFULL).Text();
+  this->m_shieldJobNames[JT_NINJA] = OBFUSCATE_KEY("닌자\\닌자", 0x51BB39B763BBBD8DULL).Text();
+  this->m_shieldJobNames[JT_FROG_NINJA - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("닌자\\닌자", 0xDB27CB557D038759ULL).Text();
+  this->m_shieldJobNames[JT_FROG_LINKER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x3FA3AFA7035DE3FFULL).Text();
+  this->m_shieldJobNames[JT_PECO_GUNNER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("건너\\건너", 0x0399459DAF454F0FULL).Text();
+  this->m_shieldJobNames[JT_PECO_SWORD - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("검사\\검사", 0xD5A78DB38D8DAFABULL).Text();
+  this->m_shieldJobNames[JT_PIG_WHITESMITH - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("제철공\\제철공", 0xA597A7E7492B39D5ULL).Text();
+  this->m_shieldJobNames[JT_PIG_MERCHANT - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("상인\\상인", 0xFFABE3D5D1BBEF73ULL).Text();
+  this->m_shieldJobNames[JT_PIG_GENETIC - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("연금술사\\연금술사", 0xC70319B5EB61598FULL).Text();
+  this->m_shieldJobNames[JT_PIG_CREATOR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("연금술사\\연금술사", 0x0B8745519B1F95D7ULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_ARCHER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("궁수\\궁수", 0x8783C33941E15117ULL).Text();
+  this->m_shieldJobNames[JT_PORING_STAR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x271B45771F83DD9FULL).Text();
+  this->m_shieldJobNames[JT_PORING_NOVICE - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0xC1BB8111EDD183E1ULL).Text();
+  this->m_shieldJobNames[JT_SHEEP_MONK - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("몽크\\몽크", 0x1767DDE18D779D8BULL).Text();
+  this->m_shieldJobNames[JT_SHEEP_ACO - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("성직자\\성직자", 0x01CB4F1DF9D3F931ULL).Text();
+  this->m_shieldJobNames[JT_SHEEP_SURA - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("몽크\\몽크", 0xC5B1BBCD9BC9C997ULL).Text();
+  this->m_shieldJobNames[JT_PORING_SNOVICE - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0x792FFD1325418FB5ULL).Text();
+  this->m_shieldJobNames[JT_SHEEP_ARCB - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("프리스트\\프리스트", 0x49D33529F1556333ULL).Text();
+  this->m_shieldJobNames[JT_FOX_MAGICIAN - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("마법사\\마법사", 0xE33F2FF779878559ULL).Text();
+  this->m_shieldJobNames[JT_FOX_SAGE - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0xF15F8785CDE369BFULL).Text();
+  this->m_shieldJobNames[JT_FOX_SORCERER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0x81F58DED5D470D01ULL).Text();
+  this->m_shieldJobNames[JT_FOX_WARLOCK - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x454D31872BB3EDCBULL).Text();
+  this->m_shieldJobNames[JT_FOX_WIZ - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x41CFCB831F6B6B91ULL).Text();
+  this->m_shieldJobNames[JT_FOX_PROF - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0x5DE7712FAB613F75ULL).Text();
+  this->m_shieldJobNames[JT_FOX_HWIZ - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x0F97E779A933D917ULL).Text();
+  this->m_shieldJobNames[JT_PIG_ALCHE - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("연금술사\\연금술사", 0x3789496BE3E1D141ULL).Text();
+  this->m_shieldJobNames[JT_PIG_BLACKSMITH - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("제철공\\제철공", 0x4331A17F33095FEBULL).Text();
+  this->m_shieldJobNames[JT_SHEEP_CHAMP - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("몽크\\몽크", 0xD1056FF94D4D2773ULL).Text();
+  this->m_shieldJobNames[JT_DOG_G_CROSS - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("어세신\\어세신", 0xB127A19D775BF751ULL).Text();
+  this->m_shieldJobNames[JT_DOG_THIEF - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("도둑\\도둑", 0x0F61499B4973EB5DULL).Text();
+  this->m_shieldJobNames[JT_DOG_ROGUE - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("로그\\로그", 0xB7A96F8701BB4B6BULL).Text();
+  this->m_shieldJobNames[JT_DOG_CHASER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("로그\\로그", 0xA31F69E7EFED01C9ULL).Text();
+  this->m_shieldJobNames[JT_DOG_STALKER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("로그\\로그", 0xBFF5C517A1A77F59ULL).Text();
+  this->m_shieldJobNames[JT_DOG_ASSASSIN - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("어세신\\어세신", 0x659975C121557D3DULL).Text();
+  this->m_shieldJobNames[JT_DOG_ASSA_X - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("어세신\\어세신", 0x85E1F5A7A5755B7FULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_DANCER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("무희\\무희", 0xAD6153019F93A527ULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_MINSTREL - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("바드\\바드", 0xADADEB4DF7813B55ULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_BARD - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("바드\\바드", 0xD9452D81E5CD99C1ULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_SNIPER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("헌터\\헌터", 0xD7A749EB27D5BF6DULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_WANDER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("무희\\무희", 0xB195637DAFCB0D59ULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_ZIPSI - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("무희\\무희", 0xB19D1FA9116F39D3ULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_CROWN - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("바드\\바드", 0x9569C9C7E70909AFULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_HUNTER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("헌터\\헌터", 0xF715514F5961B75BULL).Text();
+  this->m_shieldJobNames[JT_PORING_TAEKWON - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x4191BB5531FD3999ULL).Text();
+  this->m_shieldJobNames[JT_SHEEP_PRIEST - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("프리스트\\프리스트", 0xBD2BA1C11B01E73BULL).Text();
+  this->m_shieldJobNames[JT_SHEEP_HPRIEST - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("프리스트\\프리스트", 0x4B755DB19953E311ULL).Text();
+  this->m_shieldJobNames[JT_PORING_NOVICE_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0xC9712D676B5B3943ULL).Text();
+  this->m_shieldJobNames[JT_PECO_SWORD_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("검사\\검사", 0xED15938D333D2DB9ULL).Text();
+  this->m_shieldJobNames[JT_FOX_MAGICIAN_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("마법사\\마법사", 0xD98F5345098D630DULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_ARCHER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("궁수\\궁수", 0x9B0F234DEFDF7593ULL).Text();
+  this->m_shieldJobNames[JT_SHEEP_ACO_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("성직자\\성직자", 0xFD69A9B3F311818DULL).Text();
+  this->m_shieldJobNames[JT_PIG_MERCHANT_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("상인\\상인", 0x7F2DFFC1ABE91F2BULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_HUNTER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("헌터\\헌터", 0x1F1D51274373C1FDULL).Text();
+  this->m_shieldJobNames[JT_DOG_ASSASSIN_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("어세신\\어세신", 0x5DAD2D25D9259B93ULL).Text();
+  this->m_shieldJobNames[JT_SHEEP_MONK_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("몽크\\몽크", 0x6BF729E30729CF29ULL).Text();
+  this->m_shieldJobNames[JT_FOX_SAGE_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0x3D371F5B0F7F9327ULL).Text();
+  this->m_shieldJobNames[JT_DOG_ROGUE_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("로그\\로그", 0x610F7DD1EFC1C91BULL).Text();
+  this->m_shieldJobNames[JT_PIG_ALCHE_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("연금술사\\연금술사", 0xC5995F4B9FE96B89ULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_BARD_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("바드\\바드", 0x097389157345A787ULL).Text();
+  this->m_shieldJobNames[JT_OSTRICH_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("무희\\무희", 0x5F93A1C3A7AD7537ULL).Text();
+  this->m_shieldJobNames[JT_PORING_SNOVICE_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0x875FCDF1E7A1795FULL).Text();
+  // OFFSET: 0x00DCA170
+  // FUNCTION: fn_23035
+  this->m_shieldJobNames[JT_FOX_WARLOCK_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x072D2D872D259D5BULL).Text();
+  // OFFSET: 0x00DCA240
+  // FUNCTION: fn_23036
+  this->m_shieldJobNames[JT_SHEEP_ARCB_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("프리스트\\프리스트", 0x9BE3EF737387AD79ULL).Text();
+  // OFFSET: 0x00DCA310
+  // FUNCTION: fn_23037
+  this->m_shieldJobNames[JT_DOG_G_CROSS_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("어세신\\어세신", 0xB96B77B7255F8569ULL).Text();
+  // OFFSET: 0x00DCA3E0
+  // FUNCTION: fn_23038
+  this->m_shieldJobNames[JT_FOX_SORCERER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0x11CB35636377DD07ULL).Text();
+  // OFFSET: 0x00DCA4B0
+  // FUNCTION: fn_23039
+  this->m_shieldJobNames[JT_OSTRICH_MINSTREL_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("바드\\바드", 0x4755C1355575FD37ULL).Text();
+  // OFFSET: 0x00DCA580
+  // FUNCTION: fn_23040
+  this->m_shieldJobNames[JT_OSTRICH_WANDER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("무희\\무희", 0x9D8F2D37BFFD61B7ULL).Text();
+  // OFFSET: 0x00DCA650
+  // FUNCTION: fn_23041
+  this->m_shieldJobNames[JT_SHEEP_SURA_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("몽크\\몽크", 0x79DF094DD9616575ULL).Text();
+  // OFFSET: 0x00DCA720
+  // FUNCTION: fn_23042
+  this->m_shieldJobNames[JT_PIG_GENETIC_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("연금술사\\연금술사", 0x038535BB092533B7ULL).Text();
+  // OFFSET: 0x00DCA7F0
+  // FUNCTION: fn_23043
+  this->m_shieldJobNames[JT_DOG_CHASER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("로그\\로그", 0xFB2BC75769E777D3ULL).Text();
+  // OFFSET: 0x00DCA8C0
+  // FUNCTION: fn_23044
+  this->m_shieldJobNames[JT_PORING_NOVICE_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0xB5D7B5AF4FEDFF57ULL).Text();
+  // OFFSET: 0x00DCA990
+  // FUNCTION: fn_23045
+  this->m_shieldJobNames[JT_PECO_SWORD_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("검사\\검사", 0x9B9D51AD3515F779ULL).Text();
+  this->m_shieldJobNames[JT_FOX_MAGICIAN_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("마법사\\마법사", 0xB5F3F779237315F3ULL).Text();
+  // OFFSET: 0x00DCAB30
+  // FUNCTION: fn_23047
+  this->m_shieldJobNames[JT_OSTRICH_ARCHER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("궁수\\궁수", 0x67DD5BAB1919D9D1ULL).Text();
+  // OFFSET: 0x00DCAC00
+  // FUNCTION: fn_23048
+  this->m_shieldJobNames[JT_SHEEP_ACO_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("성직자\\성직자", 0x91493751EF33B5FDULL).Text();
+  // OFFSET: 0x00DCACD0
+  // FUNCTION: fn_23049
+  this->m_shieldJobNames[JT_PIG_MERCHANT_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("상인\\상인", 0x6BC977B3B5993503ULL).Text();
+  // OFFSET: 0x00DCADA0
+  // FUNCTION: fn_23050
+  this->m_shieldJobNames[JT_DOG_THIEF_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("도둑\\도둑", 0xB7A76BF9CD41F99FULL).Text();
+  // OFFSET: 0x00DCAE70
+  // FUNCTION: fn_23051
+  this->m_shieldJobNames[JT_DOG_THIEF_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("도둑\\도둑", 0x732B390D63FD47D7ULL).Text();
+  // OFFSET: 0x00DCAF40
+  // FUNCTION: fn_23052
+  this->m_shieldJobNames[JT_NOVICE_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0x1FDB81175D1557E3ULL).Text();
+  // OFFSET: 0x00DCB010
+  // FUNCTION: fn_23053
+  this->m_shieldJobNames[JT_SWORDMAN_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("검사\\검사", 0xE3FB23537D2785BFULL).Text();
+  // OFFSET: 0x00DCB0E0
+  // FUNCTION: fn_23054
+  this->m_shieldJobNames[JT_MAGICIAN_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("마법사\\마법사", 0x8BBF792B47E72173ULL).Text();
+  // OFFSET: 0x00DCB1B0
+  // FUNCTION: fn_23055
+  this->m_shieldJobNames[JT_ARCHER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("궁수\\궁수", 0xB3CF9BEB7963DB89ULL).Text();
+  // OFFSET: 0x00DCB280
+  // FUNCTION: fn_23056
+  this->m_shieldJobNames[JT_ACOLYTE_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("성직자\\성직자", 0x71A509DB43792991ULL).Text();
+  // OFFSET: 0x00DCB350
+  // FUNCTION: fn_23057
+  this->m_shieldJobNames[JT_MERCHANT_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("상인\\상인", 0xDD69EDFFA18F537DULL).Text();
+  // OFFSET: 0x00DCB420
+  // FUNCTION: fn_23058
+  this->m_shieldJobNames[JT_THIEF_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("도둑\\도둑", 0xFFBF43D1FFD5FF49ULL).Text();
+  // OFFSET: 0x00DCB4F0
+  // FUNCTION: fn_23059
+  this->m_shieldJobNames[JT_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0xEB3D4FAB0FC183DBULL).Text();
+  // OFFSET: 0x00DCB5C0
+  // FUNCTION: fn_23060
+  this->m_shieldJobNames[JT_PRIEST_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("프리스트\\프리스트", 0x8F3F2FA959977F9FULL).Text();
+  // OFFSET: 0x00DCB690
+  // FUNCTION: fn_23061
+  this->m_shieldJobNames[JT_WIZARD_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0xE51B29334D353B81ULL).Text();
+  // OFFSET: 0x00DCB760
+  // FUNCTION: fn_23062
+  this->m_shieldJobNames[JT_BLACKSMITH_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("제철공\\제철공", 0x8B3FA35B5BDDDF89ULL).Text();
+  // OFFSET: 0x00DCB830
+  // FUNCTION: fn_23063
+  this->m_shieldJobNames[JT_HUNTER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("헌터\\헌터", 0x7FE563BD3FB7F925ULL).Text();
+  // OFFSET: 0x00DCB900
+  // FUNCTION: fn_23064
+  this->m_shieldJobNames[JT_ASSASSIN_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("어세신\\어세신", 0x5D6B3B1DEB2397B1ULL).Text();
+  // OFFSET: 0x00DCB9D0
+  // FUNCTION: fn_23065
+  this->m_shieldJobNames[JT_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x7DB1050779034DE7ULL).Text();
+  // OFFSET: 0x00DCBAB0
+  // FUNCTION: fn_23066
+  this->m_shieldJobNames[JT_CRUSADER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0x01E7898D9D235DDFULL).Text();
+  // OFFSET: 0x00DCBB80
+  // FUNCTION: fn_23067
+  this->m_shieldJobNames[JT_MONK_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("몽크\\몽크", 0x0DF5B33D9F21EB79ULL).Text();
+  // OFFSET: 0x00DCBC50
+  // FUNCTION: fn_23068
+  this->m_shieldJobNames[JT_SAGE_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0x9DEFC105A1EB2F71ULL).Text();
+  // OFFSET: 0x00DCBD20
+  // FUNCTION: fn_23069
+  this->m_shieldJobNames[JT_ROGUE_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("로그\\로그", 0x6961FF056999A303ULL).Text();
+  // OFFSET: 0x00DCBDF0
+  // FUNCTION: fn_23070
+  this->m_shieldJobNames[JT_ALCHEMIST_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("연금술사\\연금술사", 0xBD3F430159B551FDULL).Text();
+  // OFFSET: 0x00DCBEC0
+  // FUNCTION: fn_23071
+  this->m_shieldJobNames[JT_BARD_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("바드\\바드", 0xC7FB6DF18577D34BULL).Text();
+  // OFFSET: 0x00DCBF90
+  // FUNCTION: fn_23072
+  this->m_shieldJobNames[JT_DANCER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("무희\\무희", 0x5B832361BDA77197ULL).Text();
+  // OFFSET: 0x00DCC060
+  // FUNCTION: fn_23073
+  this->m_shieldJobNames[JT_CHICKEN2_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("신페코크루세이더\\신페코크루세이더", 0x2B477F9B5B39B301ULL).Text();
+  // OFFSET: 0x00DCC140
+  // FUNCTION: fn_23074
+  this->m_shieldJobNames[JT_NOVICE_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0x2B8725D7E95325F5ULL).Text();
+  // OFFSET: 0x00DCC210
+  // FUNCTION: fn_23075
+  this->m_shieldJobNames[JT_SWORDMAN_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("검사\\검사", 0x899D11BB83695B0DULL).Text();
+  // OFFSET: 0x00DCC2E0
+  // FUNCTION: fn_23076
+  this->m_shieldJobNames[JT_MAGICIAN_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("마법사\\마법사", 0xBDADDD87C5A50B6BULL).Text();
+  // OFFSET: 0x00DCC3B0
+  // FUNCTION: fn_23077
+  this->m_shieldJobNames[JT_ARCHER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("궁수\\궁수", 0x7989830DE73B9DBDULL).Text();
+  this->m_shieldJobNames[JT_ACOLYTE_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("성직자\\성직자", 0x5FFD7FABB5D1EF57ULL).Text();
+  // OFFSET: 0x00DCC550
+  // FUNCTION: fn_23078
+  this->m_shieldJobNames[JT_MERCHANT_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("상인\\상인", 0xA7471985F93F9BDFULL).Text();
+  // OFFSET: 0x00DCC620
+  // FUNCTION: fn_23079
+  this->m_shieldJobNames[JT_THIEF_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("도둑\\도둑", 0xF535E561137F138DULL).Text();
+  // OFFSET: 0x00DCC6F0
+  // FUNCTION: fn_23080
+  this->m_shieldJobNames[JT_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0xD3E5516F89F161D1ULL).Text();
+  // OFFSET: 0x00DCC7C0
+  // FUNCTION: fn_23081
+  this->m_shieldJobNames[JT_PRIEST_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("프리스트\\프리스트", 0x45E3F103CBB5F157ULL).Text();
+  // OFFSET: 0x00DCC890
+  // FUNCTION: fn_23082
+  this->m_shieldJobNames[JT_WIZARD_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x07112F85A39F4FABULL).Text();
+  // OFFSET: 0x00DCC960
+  // FUNCTION: fn_23083
+  this->m_shieldJobNames[JT_BLACKSMITH_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("제철공\\제철공", 0x2D33791F67AD47DFULL).Text();
+  // OFFSET: 0x00DCCA30
+  // FUNCTION: fn_23084
+  this->m_shieldJobNames[JT_HUNTER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("헌터\\헌터", 0x936F3D2FFDFD87F5ULL).Text();
+  // OFFSET: 0x00DCCB00
+  // FUNCTION: fn_23085
+  this->m_shieldJobNames[JT_ASSASSIN_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("어세신\\어세신", 0x2F2701A7E56D3D89ULL).Text();
+  // OFFSET: 0x00DCCBD0
+  // FUNCTION: fn_23086
+  this->m_shieldJobNames[JT_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x6B3301E1A3079125ULL).Text();
+  // OFFSET: 0x00DCCCB0
+  // FUNCTION: fn_23087
+  this->m_shieldJobNames[JT_CRUSADER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0x71B7691737C5A1AFULL).Text();
+  // OFFSET: 0x00DCCD80
+  // FUNCTION: fn_23088
+  this->m_shieldJobNames[JT_MONK_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("몽크\\몽크", 0xC39FB559A17D3963ULL).Text();
+  // OFFSET: 0x00DCCE50
+  // FUNCTION: fn_23089
+  this->m_shieldJobNames[JT_SAGE_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0xFF7D83CB791339D9ULL).Text();
+  // OFFSET: 0x00DCCF20
+  // FUNCTION: fn_23090
+  this->m_shieldJobNames[JT_ROGUE_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("로그\\로그", 0xED5143E7C1B39315ULL).Text();
+  // OFFSET: 0x00DCCFF0
+  // FUNCTION: fn_23091
+  this->m_shieldJobNames[JT_ALCHEMIST_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("연금술사\\연금술사", 0x393D916561BDC391ULL).Text();
+  // OFFSET: 0x00DCD0C0
+  // FUNCTION: fn_23092
+  this->m_shieldJobNames[JT_BARD_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("바드\\바드", 0x31956551B311FD95ULL).Text();
+  // OFFSET: 0x00DCD190
+  // FUNCTION: fn_23093
+  this->m_shieldJobNames[JT_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("무희\\무희", 0x8741152D8FB34B4FULL).Text();
+  // OFFSET: 0x00DCD260
+  // FUNCTION: fn_23094
+  this->m_shieldJobNames[JT_CHICKEN2_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("구페코크루세이더\\구페코크루세이더", 0x955D4DF94DE9BB07ULL).Text();
+  // OFFSET: 0x00DCD340
+  // FUNCTION: fn_23095
+  this->m_shieldJobNames[JT_SUPERNOVICE_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0xC399B7091589B50BULL).Text();
+  // OFFSET: 0x00DCD410
+  // FUNCTION: fn_23096
+  this->m_shieldJobNames[JT_TAEKWON - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0xB739073FE921AD6FULL).Text();
+  // OFFSET: 0x00DCD4E0
+  // FUNCTION: fn_23097
+  this->m_shieldJobNames[JT_STAR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x17FFC98B398FAF61ULL).Text();
+  // OFFSET: 0x00DCD5B0
+  // FUNCTION: fn_23098
+  this->m_shieldJobNames[JT_STAR2 - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x9B5B959B954D9333ULL).Text();
+  // OFFSET: 0x00DCD680
+  // FUNCTION: fn_23099
+  this->m_shieldJobNames[JT_LINKER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0xAFA5617F178B6185ULL).Text();
+  // OFFSET: 0x00DCD750
+  // FUNCTION: fn_23100
+  this->m_shieldJobNames[JT_GANGSI - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("성직자\\성직자", 0x078143534999254DULL).Text();
+  // OFFSET: 0x00DCD820
+  // FUNCTION: fn_23101
+  this->m_shieldJobNames[JT_DEATHKNIGHT - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0x3F5315DFE32B4FAFULL).Text();
+  // OFFSET: 0x00DCD8F0
+  // FUNCTION: fn_23102
+  this->m_shieldJobNames[JT_COLLECTOR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0xE50B2935073DD3E9ULL).Text();
+  // OFFSET: 0x00DCD9C0
+  // FUNCTION: fn_23103
+  this->m_shieldJobNames[JT_RUNE_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0x7D750DADBDE9C3F1ULL).Text();
+  // OFFSET: 0x00DCDA90
+  // FUNCTION: fn_23104
+  this->m_shieldJobNames[JT_RUNE_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0x33832D4D3FDFBDBFULL).Text();
+  // OFFSET: 0x00DCDB60
+  // FUNCTION: fn_23105
+  this->m_shieldJobNames[JT_RUNE_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x1BF915E1F37DFDFDULL).Text();
+  // OFFSET: 0x00DCDC40
+  // FUNCTION: fn_23106
+  this->m_shieldJobNames[JT_RUNE_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x01FF9313695DD9DFULL).Text();
+  // OFFSET: 0x00DCDD20
+  // FUNCTION: fn_23107
+  this->m_shieldJobNames[JT_RUNE_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x6DED3DD1CF75AD9BULL).Text();
+  // OFFSET: 0x00DCDE00
+  // FUNCTION: fn_23108
+  this->m_shieldJobNames[JT_RUNE_CHICKEN2 - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x49C3759B77DBD3C1ULL).Text();
+  // OFFSET: 0x00DCDEE0
+  // FUNCTION: fn_23109
+  this->m_shieldJobNames[JT_RUNE_CHICKEN2_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0xD1538513DF975701ULL).Text();
+  // OFFSET: 0x00DCDFC0
+  // FUNCTION: fn_23110
+  this->m_shieldJobNames[JT_RUNE_CHICKEN3 - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x91E147EBBD47C39FULL).Text();
+  // OFFSET: 0x00DCE0A0
+  // FUNCTION: fn_23111
+  this->m_shieldJobNames[JT_RUNE_CHICKEN3_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x4F1791FB1503C713ULL).Text();
+  // OFFSET: 0x00DCE180
+  // FUNCTION: fn_23112
+  this->m_shieldJobNames[JT_RUNE_CHICKEN4 - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0xA1A55B4D1597EDD3ULL).Text();
+  // OFFSET: 0x00DCE260
+  // FUNCTION: fn_23113
+  this->m_shieldJobNames[JT_RUNE_CHICKEN4_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x0753A7E1EFA9E139ULL).Text();
+  // OFFSET: 0x00DCE340
+  // FUNCTION: fn_23114
+  this->m_shieldJobNames[JT_RUNE_CHICKEN5 - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0x7FC1015DFFCF6D19ULL).Text();
+  // OFFSET: 0x00DCE420
+  // FUNCTION: fn_23115
+  this->m_shieldJobNames[JT_RUNE_CHICKEN5_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("페코페코_기사\\페코페코_기사", 0xCB3FBD4183DB8323ULL).Text();
+  // OFFSET: 0x00DCE500
+  // FUNCTION: fn_23116
+  this->m_shieldJobNames[JT_ARCHBISHOP - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("프리스트\\프리스트", 0x7FCD77F9C7CBD14DULL).Text();
+  // OFFSET: 0x00DCE5D0
+  // FUNCTION: fn_23117
+  this->m_shieldJobNames[JT_ARCHBISHOP_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("프리스트\\프리스트", 0x5B8F49AF09390D1BULL).Text();
+  // OFFSET: 0x00DCE6A0
+  // FUNCTION: fn_23118
+  this->m_shieldJobNames[JT_WARLOCK - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x3B915119EFD523EFULL).Text();
+  // OFFSET: 0x00DCE770
+  // FUNCTION: fn_23119
+  this->m_shieldJobNames[JT_WARLOCK_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x474DC581D5E98357ULL).Text();
+  // OFFSET: 0x00DCE840
+  // FUNCTION: fn_23120
+  this->m_shieldJobNames[JT_MECHANIC - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("제철공\\제철공", 0x3F557BE333F95F6DULL).Text();
+  // OFFSET: 0x00DCE910
+  // FUNCTION: fn_23121
+  this->m_shieldJobNames[JT_MECHANIC_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("제철공\\제철공", 0x8B3FEB5B8BD5C3C3ULL).Text();
+  // OFFSET: 0x00DCE9E0
+  // FUNCTION: fn_23122
+  this->m_shieldJobNames[JT_MADOGEAR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("마도기어\\마도기어", 0x0BEB63A5C905B3A7ULL).Text();
+  // OFFSET: 0x00DCEAB0
+  // FUNCTION: fn_23123
+  this->m_shieldJobNames[JT_MADOGEAR_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("마도기어\\마도기어", 0x078333BB9725B7C9ULL).Text();
+  // OFFSET: 0x00DCEB80
+  // FUNCTION: fn_23124
+  this->m_shieldJobNames[JT_MADOGEAR_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("마도기어\\마도기어", 0x8F1B5BFD5F6175B5ULL).Text();
+  // OFFSET: 0x00DCEC50
+  // FUNCTION: fn_23125
+  this->m_shieldJobNames[JT_RANGER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("헌터\\헌터", 0x69FD1D9733D3CFC1ULL).Text();
+  // OFFSET: 0x00DCED20
+  // FUNCTION: fn_23126
+  this->m_shieldJobNames[JT_RANGER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("헌터\\헌터", 0xF5657D1F3DE5CDC7ULL).Text();
+  // OFFSET: 0x00DCEDF0
+  // FUNCTION: fn_23127
+  this->m_shieldJobNames[JT_WOLF_RANGER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("레인져늑대\\레인져늑대", 0x8B65CD61012B5931ULL).Text();
+  // OFFSET: 0x00DCEEC0
+  // FUNCTION: fn_23128
+  this->m_shieldJobNames[JT_WOLF_RANGER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("레인져늑대\\레인져늑대", 0xF7530137154D8FE5ULL).Text();
+  // OFFSET: 0x00DCEF90
+  // FUNCTION: fn_23129
+  this->m_shieldJobNames[JT_WOLF_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("레인져늑대\\레인져늑대", 0x61FF87ED7BF39BE1ULL).Text();
+  // OFFSET: 0x00DCF060
+  // FUNCTION: fn_23130
+  this->m_shieldJobNames[JT_GUILLOTINE_CROSS - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("어세신\\어세신", 0x7D993F650D2785FFULL).Text();
+  // OFFSET: 0x00DCF130
+  // FUNCTION: fn_23131
+  this->m_shieldJobNames[JT_GUILLOTINE_CROSS_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("어세신\\어세신", 0x2D394DBD0F332733ULL).Text();
+  // OFFSET: 0x00DCF200
+  // FUNCTION: fn_23132
+  this->m_shieldJobNames[JT_ROYAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0x151F77EBEBBB2147ULL).Text();
+  // OFFSET: 0x00DCF2D0
+  // FUNCTION: fn_23133
+  this->m_shieldJobNames[JT_ROYAL_GUARD_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0xC7912587FFF31B71ULL).Text();
+  // OFFSET: 0x00DCF3A0
+  // FUNCTION: fn_23134
+  this->m_shieldJobNames[JT_ROYAL_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("신페코크루세이더\\신페코크루세이더", 0x69D345DB950F336DULL).Text();
+  // OFFSET: 0x00DCF480
+  // FUNCTION: fn_23135
+  this->m_shieldJobNames[JT_ROYAL_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("신페코크루세이더\\신페코크루세이더", 0x9B17C9EFDBB39F2FULL).Text();
+  // OFFSET: 0x00DCF560
+  // FUNCTION: fn_23136
+  this->m_shieldJobNames[JT_ROYAL_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("신페코크루세이더\\신페코크루세이더", 0x2D3B15774149D5DDULL).Text();
+  // OFFSET: 0x00DCF640
+  // FUNCTION: fn_23137
+  this->m_shieldJobNames[JT_SURA - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("몽크\\몽크", 0xD98F03A52D35636DULL).Text();
+  // OFFSET: 0x00DCF710
+  // FUNCTION: fn_23138
+  this->m_shieldJobNames[JT_SURA_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("몽크\\몽크", 0x0F0F8B6B8F9D19D1ULL).Text();
+  // OFFSET: 0x00DCF7E0
+  // FUNCTION: fn_23139
+  this->m_shieldJobNames[JT_SORCERER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0xD3755DD95F47A909ULL).Text();
+  // OFFSET: 0x00DCF8B0
+  // FUNCTION: fn_23140
+  this->m_shieldJobNames[JT_SORCERER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0x31D7C1EDA345E36DULL).Text();
+  // OFFSET: 0x00DCF980
+  // FUNCTION: fn_23141
+  this->m_shieldJobNames[JT_SHADOW_CHASER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("로그\\로그", 0x3FAF85D995034FD7ULL).Text();
+  // OFFSET: 0x00DCFA50
+  // FUNCTION: fn_23142
+  this->m_shieldJobNames[JT_SHADOW_CHASER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("로그\\로그", 0x490FFB43A12F0DB9ULL).Text();
+  // OFFSET: 0x00DCFB20
+  // FUNCTION: fn_23143
+  this->m_shieldJobNames[JT_GENETIC - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("연금술사\\연금술사", 0x91651D81F559F971ULL).Text();
+  // OFFSET: 0x00DCFBF0
+  // FUNCTION: fn_23144
+  this->m_shieldJobNames[JT_GENETIC_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("연금술사\\연금술사", 0x73D1674B61DF7B0BULL).Text();
+  // OFFSET: 0x00DCFCC0
+  // FUNCTION: fn_23145
+  this->m_shieldJobNames[JT_WANDERER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("무희\\무희", 0x2FF3C5036D070127ULL).Text();
+  // OFFSET: 0x00DCFD90
+  // FUNCTION: fn_23146
+  this->m_shieldJobNames[JT_WANDERER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("무희\\무희", 0x17359BF953C367B3ULL).Text();
+  // OFFSET: 0x00DCFE60
+  // FUNCTION: fn_23147
+  this->m_shieldJobNames[JT_MINSTREL - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("바드\\바드", 0xC52FB5FBB94FF917ULL).Text();
+  // OFFSET: 0x00DCFF30
+  // FUNCTION: fn_23148
+  this->m_shieldJobNames[JT_MINSTREL_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("바드\\바드", 0x93E7A3A1F587CDC5ULL).Text();
+  // OFFSET: 0x00DD0000
+  // FUNCTION: fn_23149
+  this->m_shieldJobNames[JT_RUNE_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0x59278F63D79F3DA1ULL).Text();
+  // OFFSET: 0x00DD00D0
+  // FUNCTION: fn_23150
+  this->m_shieldJobNames[JT_WARLOCK_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x812BE72BCD5707B7ULL).Text();
+  // OFFSET: 0x00DD01A0
+  // FUNCTION: fn_23151
+  this->m_shieldJobNames[JT_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("헌터\\헌터", 0x3375B1C7DBB5FD55ULL).Text();
+  // OFFSET: 0x00DD0270
+  // FUNCTION: fn_23152
+  this->m_shieldJobNames[JT_ARCHBISHOP_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("프리스트\\프리스트", 0x1D6D75EDE7CD311FULL).Text();
+  // OFFSET: 0x00DD0340
+  // FUNCTION: fn_23153
+  this->m_shieldJobNames[JT_MECHANIC_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("제철공\\제철공", 0xCBD1F3239BBBEDF7ULL).Text();
+  // OFFSET: 0x00DD0410
+  // FUNCTION: fn_23154
+  this->m_shieldJobNames[JT_GUILLOTINE_CROSS_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("어세신\\어세신", 0x7DBBD74FA36F3BCBULL).Text();
+  // OFFSET: 0x00DD04E0
+  // FUNCTION: fn_23155
+  this->m_shieldJobNames[JT_ROYAL_GUARD_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0x4917EB6D71B701ABULL).Text();
+  // OFFSET: 0x00DD05B0
+  // FUNCTION: fn_23156
+  this->m_shieldJobNames[JT_SORCERER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0xFD4F85BBA7E37D4FULL).Text();
+  // OFFSET: 0x00DD0680
+  // FUNCTION: fn_23157
+  this->m_shieldJobNames[JT_MINSTREL_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("바드\\바드", 0x51C57BB9F1DD9B0FULL).Text();
+  // OFFSET: 0x00DD0750
+  // FUNCTION: fn_23158
+  this->m_shieldJobNames[JT_WANDERER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("무희\\무희", 0xC733B7A333F9F571ULL).Text();
+  // OFFSET: 0x00DD0820
+  // FUNCTION: fn_23159
+  this->m_shieldJobNames[JT_SURA_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("몽크\\몽크", 0x7D61612937C1592DULL).Text();
+  // OFFSET: 0x00DD08F0
+  // FUNCTION: fn_23160
+  this->m_shieldJobNames[JT_GENETIC_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("연금술사\\연금술사", 0x8F4B518D839D1581ULL).Text();
+  // OFFSET: 0x00DD09C0
+  // FUNCTION: fn_23161
+  this->m_shieldJobNames[JT_SHADOW_CHASER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("로그\\로그", 0xCBD7DDAFDF87F549ULL).Text();
+  // OFFSET: 0x00DD0A90
+  // FUNCTION: fn_23162
+  this->m_shieldJobNames[JT_SUPERNOVICE2 - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0x39E7F13755252F8FULL).Text();
+  // OFFSET: 0x00DD0B60
+  // FUNCTION: fn_23163
+  this->m_shieldJobNames[JT_SUPERNOVICE2_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0x3D075BD5256F9B6FULL).Text();
+  // OFFSET: 0x00DD0C30
+  // FUNCTION: fn_23164
+  this->m_shieldJobNames[JT_PORING_SNOVICE2 - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0xEB074B7FBDA3BFD5ULL).Text();
+  // OFFSET: 0x00DD0D00
+  // FUNCTION: fn_23165
+  this->m_shieldJobNames[JT_PORING_SNOVICE2_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("초보자\\초보자", 0x03014749B127914FULL).Text();
+  // OFFSET: 0x00DD0DD0
+  // FUNCTION: fn_23166
+  this->m_shieldJobNames[JT_SHEEP_PRIEST_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("프리스트\\프리스트", 0x251761D7370BA5C3ULL).Text();
+  // OFFSET: 0x00DD0EA0
+  // FUNCTION: fn_23167
+  this->m_shieldJobNames[JT_FOX_WIZ_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x2B034DCBB1812785ULL).Text();
+  // OFFSET: 0x00DD0F70
+  // FUNCTION: fn_23168
+  this->m_shieldJobNames[JT_PIG_BLACKSMITH_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("제철공\\제철공", 0x85FB93CF2F494179ULL).Text();
+  // OFFSET: 0x00DD1040
+  // FUNCTION: fn_23169
+  this->m_shieldJobNames[JT_PIG_MECHANIC - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("제철공\\제철공", 0x894FEDABAFCF45E3ULL).Text();
+  // OFFSET: 0x00DD1110
+  // FUNCTION: fn_23170
+  this->m_shieldJobNames[JT_PIG_MECHANIC_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("제철공\\제철공", 0x8B03E17DA967E943ULL).Text();
+  // OFFSET: 0x00DD11E0
+  // FUNCTION: fn_23171
+  this->m_shieldJobNames[JT_OSTRICH_RANGER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("헌터\\헌터", 0x190B8705C141D1CFULL).Text();
+  // OFFSET: 0x00DD12B0
+  // FUNCTION: fn_23172
+  this->m_shieldJobNames[JT_OSTRICH_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("헌터\\헌터", 0xC98BB32777F94371ULL).Text();
+  // OFFSET: 0x00DD1380
+  // FUNCTION: fn_23173
+  this->m_shieldJobNames[JT_LION_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0xA5F51F3989DBB99FULL).Text();
+  // OFFSET: 0x00DD1450
+  // FUNCTION: fn_23174
+  this->m_shieldJobNames[JT_LION_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0xB3D5C99B2B05FFEFULL).Text();
+  // OFFSET: 0x00DD1520
+  // FUNCTION: fn_23175
+  this->m_shieldJobNames[JT_LION_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0xC71BB3CDEB499DD1ULL).Text();
+  // OFFSET: 0x00DD15F0
+  // FUNCTION: fn_23176
+  this->m_shieldJobNames[JT_LION_ROYAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0x3939079FF3395587ULL).Text();
+  // OFFSET: 0x00DD16C0
+  // FUNCTION: fn_23177
+  this->m_shieldJobNames[JT_LION_ROYAL_GUARD_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0xCF391B0F8B9D95DBULL).Text();
+  // OFFSET: 0x00DD1790
+  // FUNCTION: fn_23178
+  this->m_shieldJobNames[JT_LION_RUNE_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0x6967633B9D89092BULL).Text();
+  // OFFSET: 0x00DD1860
+  // FUNCTION: fn_23179
+  this->m_shieldJobNames[JT_LION_RUNE_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("기사\\기사", 0xAFCD4F69FBDFE157ULL).Text();
+  // OFFSET: 0x00DD1930
+  // FUNCTION: fn_23180
+  this->m_shieldJobNames[JT_LION_CRUSADER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0x85D9CFCF0FBB71ABULL).Text();
+  // OFFSET: 0x00DD1A00
+  // FUNCTION: fn_23181
+  this->m_shieldJobNames[JT_LION_CRUSADER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0x795383DD11AF7DA7ULL).Text();
+  // OFFSET: 0x00DD1AD0
+  // FUNCTION: fn_23182
+  this->m_shieldJobNames[JT_LION_CRUSADER_H - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("크루세이더\\크루세이더", 0xD9FF511B2BB921E7ULL).Text();
+  // OFFSET: 0x00DD1BA0
+  // FUNCTION: fn_23183
+  this->m_shieldJobNames[JT_KAGEROU - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("kagerou\\kagerou", 0x978B51F50DC5FD25ULL).Text();
+  // OFFSET: 0x00DD1C60
+  // FUNCTION: fn_23184
+  this->m_shieldJobNames[JT_OBORO - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("oboro\\oboro", 0xC757D96143298511ULL).Text();
+  // OFFSET: 0x00DD1D30
+  // FUNCTION: fn_23185
+  this->m_shieldJobNames[JT_FROG_KAGEROU - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("kagerou\\kagerou", 0xE1F181F923B759E7ULL).Text();
+  // OFFSET: 0x00DD1DF0
+  // FUNCTION: fn_23186
+  this->m_shieldJobNames[JT_FROG_OBORO - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("oboro\\oboro", 0x37D76D8F495113C3ULL).Text();
+  // OFFSET: 0x00DD1EC0
+  // FUNCTION: fn_23187
+  this->m_shieldJobNames[JT_REBELLION - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("rebellion\\rebellion", 0x7BAD7791F50F5D8DULL).Text();
+  // OFFSET: 0x00DD1F90
+  // FUNCTION: fn_23188
+  this->m_shieldJobNames[JT_DO_SUMMONER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("summoner\\summoner", 0x2F1337956DC3CFD5ULL).Text();
+  // OFFSET: 0x00DD2060
+  // FUNCTION: fn_23189
+  this->m_shieldJobNames[JT_DO_CART_SUMMONER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("summoner\\cart_summoner", 0xC91F9D493F75FDA3ULL).Text();
+  // OFFSET: 0x00DD2140
+  // FUNCTION: fn_23190
+  this->m_shieldJobNames[JT_DO_SUMMONER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("summoner\\summoner", 0x1F01A13D8D915327ULL).Text();
+  // OFFSET: 0x00DD2210
+  // FUNCTION: fn_23191
+  this->m_shieldJobNames[JT_DO_CART_SUMMONER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("summoner\\cart_summoner", 0xF33D3D3B0BD9C53DULL).Text();
+  // OFFSET: 0x00DD22F0
+  // FUNCTION: fn_23192
+  this->m_shieldJobNames[JT_NINJA_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("닌자\\닌자", 0xC74BB3BB110FB10FULL).Text();
+  // OFFSET: 0x00DD23C0
+  // FUNCTION: fn_23193
+  this->m_shieldJobNames[JT_FROG_NINJA_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("닌자\\닌자", 0x0B5F6D6B23D5AFA7ULL).Text();
+  // OFFSET: 0x00DD2490
+  // FUNCTION: fn_23194
+  this->m_shieldJobNames[JT_KAGEROU_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("kagerou\\kagerou", 0x2B7BAB0B6971E3E9ULL).Text();
+  // OFFSET: 0x00DD2550
+  // FUNCTION: fn_23195
+  this->m_shieldJobNames[JT_OBORO_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("oboro\\oboro", 0x8773593DB181D573ULL).Text();
+  // OFFSET: 0x00DD2620
+  // FUNCTION: fn_23196
+  this->m_shieldJobNames[JT_FROG_KAGEROU_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("kagerou\\kagerou", 0xFBDBDB13A77191BFULL).Text();
+  // OFFSET: 0x00DD26E0
+  // FUNCTION: fn_23197
+  this->m_shieldJobNames[JT_FROG_OBORO_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("oboro\\oboro", 0x19BBC5910555FB97ULL).Text();
+  // OFFSET: 0x00DD27B0
+  // FUNCTION: fn_23198
+  this->m_shieldJobNames[JT_TAEKWON_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0xBBD983C7FD611FE3ULL).Text();
+  // OFFSET: 0x00DD2880
+  // FUNCTION: fn_23199
+  this->m_shieldJobNames[JT_PORING_TAEKWON_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0xA1ED494BF319772DULL).Text();
+  // OFFSET: 0x00DD2950
+  // FUNCTION: fn_23200
+  this->m_shieldJobNames[JT_STAR_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x798B394FF5FF434DULL).Text();
+  // OFFSET: 0x00DD2A20
+  // FUNCTION: fn_23201
+  this->m_shieldJobNames[JT_STAR2_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x410DD52D6731BFFDULL).Text();
+  // OFFSET: 0x00DD2AF0
+  // FUNCTION: fn_23202
+  this->m_shieldJobNames[JT_PORING_STAR_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x07B733370F612D0FULL).Text();
+  // OFFSET: 0x00DD2BC0
+  // FUNCTION: fn_23203
+  this->m_shieldJobNames[JT_LINKER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x113DC179F1C795C9ULL).Text();
+  // OFFSET: 0x00DD2C90
+  // FUNCTION: fn_23204
+  this->m_shieldJobNames[JT_FROG_LINKER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x31F5C32DD5C53779ULL).Text();
+  // OFFSET: 0x00DD2D60
+  // FUNCTION: fn_23205
+  this->m_shieldJobNames[JT_GUNSLINGER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("건너\\건너", 0x2F9B717365C1250FULL).Text();
+  // OFFSET: 0x00DD2E30
+  // FUNCTION: fn_23206
+  this->m_shieldJobNames[JT_PECO_GUNNER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("건너\\건너", 0x4FE54379493FB5D5ULL).Text();
+  // OFFSET: 0x00DD2F00
+  // FUNCTION: fn_23207
+  this->m_shieldJobNames[JT_REBELLION_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("rebellion\\rebellion", 0x656FAB972B3D21BBULL).Text();
+  // OFFSET: 0x00DD2FD0
+  // FUNCTION: fn_23208
+  this->m_shieldJobNames[JT_PECO_REBELLION_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("rebellion\\rebellion", 0x33CD2BDD5B3927EDULL).Text();
+  // OFFSET: 0x00DD30A0
+  // FUNCTION: fn_23209
+  this->m_shieldJobNames[JT_STAR_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0xD97BB73901ED99BFULL).Text();
+  // OFFSET: 0x00DD3170
+  // FUNCTION: fn_23210
+  this->m_shieldJobNames[JT_SOUL_REAPER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x5D6B8FCBE3FB97A1ULL).Text();
+  // OFFSET: 0x00DD3240
+  // FUNCTION: fn_23211
+  this->m_shieldJobNames[JT_STAR_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0xE5FDE3151BED831FULL).Text();
+  // OFFSET: 0x00DD3310
+  // FUNCTION: fn_23212
+  this->m_shieldJobNames[JT_SOUL_REAPER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x8971CB79C18D8B27ULL).Text();
+  // OFFSET: 0x00DD33E0
+  // FUNCTION: fn_23213
+  this->m_shieldJobNames[JT_STAR2_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x8DC5D10DAB1585BDULL).Text();
+  // OFFSET: 0x00DD34B0
+  // FUNCTION: fn_23214
+  this->m_shieldJobNames[JT_STAR2_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x21156F4141E35DD9ULL).Text();
+  // OFFSET: 0x00DD3580
+  // FUNCTION: fn_23215
+  this->m_shieldJobNames[JT_HAETAE_STAR_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x51EB99CBCB075F35ULL).Text();
+  // OFFSET: 0x00DD3650
+  // FUNCTION: fn_23216
+  this->m_shieldJobNames[JT_HAETAE_SOUL_REAPER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x1B3B756FE399E1D9ULL).Text();
+  // OFFSET: 0x00DD3720
+  // FUNCTION: fn_23217
+  this->m_shieldJobNames[JT_HAETAE_STAR_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("태권소년\\태권소년", 0x3B6D9BFD27A7C7F7ULL).Text();
+  // OFFSET: 0x00DD37F0
+  // FUNCTION: fn_23218
+  this->m_shieldJobNames[JT_HAETAE_SOUL_REAPER_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x451FD72783630709ULL).Text();
+  // OFFSET: 0x00DD38C0
+  // FUNCTION: fn_23219
+  this->m_shieldJobNames[JT_ARCH_MAGE - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0x73C32959FDFFA51BULL).Text();
+  // OFFSET: 0x00DD3990
+  // FUNCTION: fn_23220
+  this->m_shieldJobNames[JT_ARCH_MAGE_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("위저드\\위저드", 0xA15B555BE9CD2B81ULL).Text();
+  // OFFSET: 0x00DD3A60
+  // FUNCTION: fn_23221
+  this->m_shieldJobNames[JT_ELEMENTAL_MASTER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0xD9115915B1919533ULL).Text();
+  // OFFSET: 0x00DD3B30
+  // FUNCTION: fn_23222
+  this->m_shieldJobNames[JT_ELEMENTAL_MASTER_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("세이지\\세이지", 0xB3F1A10745C1F105ULL).Text();
+  // OFFSET: 0x00DD3C00
+  // FUNCTION: fn_23223
+  this->m_shieldJobNames[JT_WINDHAWK - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("WINDHAWK\\WINDHAWK", 0x99157F159BB99BD9ULL).Text();
+  // OFFSET: 0x00DD3CD0
+  // FUNCTION: fn_23224
+  this->m_shieldJobNames[JT_WOLF_WINDHAWK - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("WINDHAWK\\WOLF_WINDHAWK", 0x7959FFBF652D07BFULL).Text();
+  // OFFSET: 0x00DD3DB0
+  // FUNCTION: fn_23225
+  this->m_shieldJobNames[JT_WINDHAWK_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("WINDHAWK\\WINDHAWK_RIDING", 0x01C9FBA7819FFBD7ULL).Text();
+  // OFFSET: 0x00DD3E90
+  // FUNCTION: fn_23226
+  this->m_shieldJobNames[JT_TROUBADOUR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("TROUBADOUR\\TROUBADOUR", 0xABED6971354375C3ULL).Text();
+  // OFFSET: 0x00DD3F60
+  // FUNCTION: fn_23227
+  this->m_shieldJobNames[JT_TROUBADOUR_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("TROUBADOUR\\TROUBADOUR_RIDING", 0x6BA557130BDFE997ULL).Text();
+  // OFFSET: 0x00DD4040
+  // FUNCTION: fn_23228
+  this->m_shieldJobNames[JT_TROUVERE - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("TROUVERE\\TROUVERE", 0xFBAD074BDB2B77A1ULL).Text();
+  // OFFSET: 0x00DD4110
+  // FUNCTION: fn_23229
+  this->m_shieldJobNames[JT_TROUVERE_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("TROUVERE\\TROUVERE_RIDING", 0x6D05D5271B5D65C3ULL).Text();
+  // OFFSET: 0x00DD41F0
+  // FUNCTION: fn_23230
+  this->m_shieldJobNames[JT_CARDINAL - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("CARDINAL\\CARDINAL", 0x050DF16FC75B25B9ULL).Text();
+  // OFFSET: 0x00DD42C0
+  // FUNCTION: fn_23231
+  this->m_shieldJobNames[JT_CARDINAL_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("CARDINAL\\CARDINAL_RIDING", 0x0789EBC9F5C1C59FULL).Text();
+  // OFFSET: 0x00DD4530
+  // FUNCTION: fn_23233
+  this->m_shieldJobNames[JT_INQUISITOR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("INQUISITOR\\INQUISITOR", 0x3D8387EF97A37DCFULL).Text();
+  // OFFSET: 0x00DD4600
+  // FUNCTION: fn_23234
+  this->m_shieldJobNames[JT_INQUISITOR_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("INQUISITOR\\INQUISITOR_RIDING", 0x07A7D947CF7323BFULL).Text();
+  // OFFSET: 0x00DD46E0
+  // FUNCTION: fn_23235
+  this->m_shieldJobNames[JT_BIOLO - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("BIOLO\\BIOLO", 0xD97DC927AFE911F1ULL).Text();
+  // OFFSET: 0x00DD47B0
+  // FUNCTION: fn_23236
+  this->m_shieldJobNames[JT_BIOLO_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("BIOLO_RIDING\\BIOLO_RIDING", 0x8BA52B970DD531ADULL).Text();
+  // OFFSET: 0x00DD4890
+  // FUNCTION: fn_23237
+  this->m_shieldJobNames[JT_MEISTER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("MEISTER\\MEISTER", 0x47B7BF55EB471557ULL).Text();
+  // OFFSET: 0x00DD4950
+  // FUNCTION: fn_23238
+  this->m_shieldJobNames[JT_MEISTER_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("MEISTER_RIDING\\MEISTER_RIDING", 0xCFB9671DEF4BD9E7ULL).Text();
+  // OFFSET: 0x00DD4A30
+  // FUNCTION: fn_23239
+  this->m_shieldJobNames[JT_MEISTER_MADOGEAR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("MEISTER_MADOGEAR\\MEISTER_MADOGEAR1", 0x2F2103792383718BULL).Text();
+  // OFFSET: 0x00DD4B10
+  // FUNCTION: fn_23240
+  this->m_shieldJobNames[JT_DRAGON_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("DRAGON_KNIGHT\\DRAGON_KNIGHT", 0x999F5191852D2F6BULL).Text();
+  // OFFSET: 0x00DD4BF0
+  // FUNCTION: fn_23241
+  this->m_shieldJobNames[JT_DRAGON_KNIGHT_RIDING - JOB_SPRITE_INDEX_OFFSET] =
+    OBFUSCATE_KEY("DRAGON_KNIGHT_RIDING\\DRAGON_KNIGHT_RIDING", 0x4349ADE96FEB27E5ULL).Text();
+  // OFFSET: 0x00DD4CD0
+  // FUNCTION: fn_23242
+  this->m_shieldJobNames[JT_DRAGON_KNIGHT_CHICKEN - JOB_SPRITE_INDEX_OFFSET] =
+    OBFUSCATE_KEY("DRAGON_KNIGHT_CHICKEN\\DRAGON_KNIGHT_CHICKEN", 0xA55B7BEF3D7377E3ULL).Text();
+  // OFFSET: 0x00DD4DB0
+  // FUNCTION: fn_23243
+  this->m_shieldJobNames[JT_IMPERIAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("IMPERIAL_GUARD\\IMPERIAL_GUARD", 0x31E3CF9D358D8705ULL).Text();
+  // OFFSET: 0x00DD4E90
+  // FUNCTION: fn_23244
+  this->m_shieldJobNames[JT_IMPERIAL_GUARD_RIDING - JOB_SPRITE_INDEX_OFFSET] =
+    OBFUSCATE_KEY("IMPERIAL_GUARD_RIDING\\IMPERIAL_GUARD_RIDING", 0x79A58B0F2173CF49ULL).Text();
+  // OFFSET: 0x00DD4F70
+  // FUNCTION: fn_23245
+  this->m_shieldJobNames[JT_IMPERIAL_GUARD_CHICKEN_SPRITE] = OBFUSCATE_KEY("IMPERIAL_GUARD_CHICKEN\\IMPERIAL_GUARD_CHICKEN", 0xF5496753BDE7C5BDULL).Text();
+  // OFFSET: 0x00DD5060
+  // FUNCTION: fn_23246
+  this->m_shieldJobNames[JT_SHADOW_CROSS - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("SHADOW_CROSS\\SHADOW_CROSS", 0x795787B7779D19DBULL).Text();
+  // OFFSET: 0x00DD5140
+  // FUNCTION: fn_23247
+  this->m_shieldJobNames[JT_SHADOW_CROSS_RIDING - JOB_SPRITE_INDEX_OFFSET] =
+    OBFUSCATE_KEY("SHADOW_CROSS\\SHADOW_CROSS_RIDING", 0x6B3917C939150B9BULL).Text();
+  // OFFSET: 0x00DD5210
+  // FUNCTION: fn_23248
+  this->m_shieldJobNames[JT_ABYSS_CHASER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("ABYSS_CHASER\\ABYSS_CHASER", 0x29AB0B59651BDFD5ULL).Text();
+  // OFFSET: 0x00DD52F0
+  // FUNCTION: fn_23249
+  this->m_shieldJobNames[JT_ABYSS_CHASER_RIDING - JOB_SPRITE_INDEX_OFFSET] =
+    OBFUSCATE_KEY("ABYSS_CHASER\\ABYSS_CHASER_RIDING", 0xF9B1EF9F7961EFF5ULL).Text();
+  // OFFSET: 0x00DD53C0
+  // FUNCTION: fn_23250
+  this->m_shieldJobNames[JT_SKY_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("SKY_EMPEROR\\SKY_EMPEROR", 0xA1DFCDAD555BB16DULL).Text();
+  // OFFSET: 0x00DD5490
+  // FUNCTION: fn_23251
+  this->m_shieldJobNames[JT_SKY_EMPEROR2 - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("SKY_EMPEROR\\SKY_EMPEROR2", 0xAFF9332FD397533FULL).Text();
+  // OFFSET: 0x00DD5570
+  // FUNCTION: fn_23252
+  this->m_shieldJobNames[JT_SKY_EMPEROR_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("SKY_EMPEROR\\SKY_EMPEROR_RIDING", 0x194F8339AF753FADULL).Text();
+  // OFFSET: 0x00DD5650
+  // FUNCTION: fn_23253
+  this->m_shieldJobNames[JT_SOUL_ASCETIC - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("SOUL_ASCETIC\\SOUL_ASCETIC", 0x7DC10333F96DE3E7ULL).Text();
+  // OFFSET: 0x00DD5730
+  // FUNCTION: fn_23254
+  this->m_shieldJobNames[JT_SOUL_ASCETIC_RIDING - JOB_SPRITE_INDEX_OFFSET] =
+    OBFUSCATE_KEY("SOUL_ASCETIC\\SOUL_ASCETIC_RIDING", 0xE9FBAB53D5A1BB17ULL).Text();
+  // OFFSET: 0x00DD5800
+  // FUNCTION: fn_23255
+  this->m_shieldJobNames[JT_SHINKIRO - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("SHINKIRO\\SHINKIRO", 0x51372B6F4BA14B23ULL).Text();
+  // OFFSET: 0x00DD58D0
+  // FUNCTION: fn_23256
+  this->m_shieldJobNames[JT_SHINKIRO_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("SHINKIRO\\SHINKIRO_RIDING", 0xB70319D3A78D39CDULL).Text();
+  // OFFSET: 0x00DD59B0
+  // FUNCTION: fn_23257
+  this->m_shieldJobNames[JT_SHIRANUI - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("SHIRANUI\\SHIRANUI", 0x1F79132B518FD389ULL).Text();
+  // OFFSET: 0x00DD5A80
+  // FUNCTION: fn_23258
+  this->m_shieldJobNames[JT_SHIRANUI_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("SHIRANUI\\SHIRANUI_RIDING", 0xC1FD95811D1F4FA1ULL).Text();
+  // OFFSET: 0x00DD5B60
+  // FUNCTION: fn_23259
+  this->m_shieldJobNames[JT_NIGHT_WATCH - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("NIGHT_WATCH\\NIGHT_WATCH", 0x35F59F6F3DD1C965ULL).Text();
+  // OFFSET: 0x00DD5C30
+  // FUNCTION: fn_23260
+  this->m_shieldJobNames[JT_NIGHT_WATCH_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("NIGHT_WATCH\\NIGHT_WATCH_RIDING", 0xD7BBEB2DDB295D11ULL).Text();
+  // OFFSET: 0x00DD5D10
+  // FUNCTION: fn_23261
+  this->m_shieldJobNames[JT_HYPER_NOVICE - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("HYPER_NOVICE\\HYPER_NOVICE", 0xBF0F412941076FADULL).Text();
+  // OFFSET: 0x00DD5DF0
+  // FUNCTION: fn_23262
+  this->m_shieldJobNames[JT_HYPER_NOVICE_RIDING - JOB_SPRITE_INDEX_OFFSET] =
+    OBFUSCATE_KEY("HYPER_NOVICE\\HYPER_NOVICE_RIDING", 0x8DFF0B4B67D9FDE1ULL).Text();
+  // OFFSET: 0x00DD5EC0
+  // FUNCTION: fn_23263
+  this->m_shieldJobNames[JT_SPIRIT_HANDLER - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("SPIRIT_HANDLER\\SPIRIT_HANDLER", 0xB59BADC5B365617DULL).Text();
+  // OFFSET: 0x00DD5FA0
+  // FUNCTION: fn_23264
+  this->m_shieldJobNames[JT_SPIRIT_HANDLER_RIDING - JOB_SPRITE_INDEX_OFFSET] =
+    OBFUSCATE_KEY("SPIRIT_HANDLER\\SPIRIT_HANDLER_RIDING", 0x77D925073D6F19B9ULL).Text();
+  // OFFSET: 0x00DD6080
+  // FUNCTION: fn_23265
+  this->m_shieldJobNames[JT_DRUID - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("DRUID\\DRUID", 0x91E7A7DFA58F9B6BULL).Text();
+  // OFFSET: 0x00DD6150
+  // FUNCTION: fn_23266
+  this->m_shieldJobNames[JT_DRUID_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("DRUID\\DRUID", 0x2529F16B0375530DULL).Text();
+  // OFFSET: 0x00DD6220
+  // FUNCTION: fn_23267
+  this->m_shieldJobNames[JT_KARNOS - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("KARNOS\\KARNOS", 0x91DF1F5D3B014D45ULL).Text();
+  // OFFSET: 0x00DD62F0
+  // FUNCTION: fn_23268
+  this->m_shieldJobNames[JT_KARNOS_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("KARNOS\\KARNOS", 0x0D7FA94DD32361A9ULL).Text();
+  // OFFSET: 0x00DD63C0
+  // FUNCTION: fn_23269
+  this->m_shieldJobNames[JT_ALITEA - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("ALITEA\\ALITEA", 0x2F371DDDADDD53CFULL).Text();
   this->m_femaleSuffixNames.resize(2, "f");
   this->m_femaleSuffixNames[0] = "f";
   this->m_femaleSuffixNames[1] = "";
@@ -5558,485 +7024,485 @@ void CSession::InitResourceNameTables() {
     }
   }
   this->m_palJobNames.resize(28053, "초보자");
-  this->m_palJobNames[401] = DruidJobName1().Text();
-  this->m_palJobNames[402] = DruidJobName2().Text();
-  this->m_palJobNames[403] = KarnosJobName1().Text();
-  this->m_palJobNames[404] = KarnosJobName2().Text();
-  this->m_palJobNames[405] = AliteaJobName1().Text();
-  this->m_palJobNames[406] = WerewolfJobName1().Text();
-  this->m_palJobNames[407] = WereRaptorJobName1().Text();
-  this->m_palJobNames[408] = DruidRidingName().Text();
-  this->m_palJobNames[409] = KarnosRidingName().Text();
-  this->m_palJobNames[410] = AliteaRidingName().Text();
-  this->m_palJobNames[268] = "묘족";
-  this->m_palJobNames[269] = "고양이카트";
-  this->m_palJobNames[270] = "묘족";
-  this->m_palJobNames[271] = "고양이카트";
-  this->m_palJobNames[272] = "닌자";
-  this->m_palJobNames[280] = "닌자";
-  this->m_palJobNames[273] = "KAGEROU";
-  this->m_palJobNames[274] = "OBORO";
-  this->m_palJobNames[281] = "KAGEROU";
-  this->m_palJobNames[282] = "OBORO";
-  this->m_palJobNames[275] = "태권소년";
-  this->m_palJobNames[283] = "태권소년";
-  this->m_palJobNames[276] = "권성";
-  this->m_palJobNames[288] = "권성";
-  this->m_palJobNames[284] = "권성";
-  this->m_palJobNames[277] = "소울링커";
-  this->m_palJobNames[285] = "태권소년";
-  this->m_palJobNames[278] = "건너";
-  this->m_palJobNames[286] = "건너";
-  this->m_palJobNames[279] = "리벨리온";
-  this->m_palJobNames[287] = "리벨리온";
+  this->m_palJobNames[JT_DRUID - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("DRUID", 0x2F3D75DFCF678FF3ULL).Text();
+  this->m_palJobNames[JT_DRUID_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("DRUID", 0x3BBB5F0F8F216F31ULL).Text();
+  this->m_palJobNames[JT_KARNOS - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("KARNOS", 0x6F9D21B96D71C1FFULL).Text();
+  this->m_palJobNames[JT_KARNOS_B - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("KARNOS", 0xED730315539785C7ULL).Text();
+  this->m_palJobNames[JT_ALITEA - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("ALITEA", 0x8F61434F0F79DDD7ULL).Text();
+  this->m_palJobNames[JT_WEREWOLF - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("WEREWOLF", 0xA5C5D1A3B9457B53ULL).Text();
+  this->m_palJobNames[JT_WERERAPTOR - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("WERERAPTOR", 0x61F59D5D41E76519ULL).Text();
+  this->m_palJobNames[JT_DRUID_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("DRUID_RIDING", 0x4B670715D543C1C3ULL).Text();
+  this->m_palJobNames[JT_KARNOS_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("KARNOS_RIDING", 0x7155E5EF0DFB0D03ULL).Text();
+  this->m_palJobNames[JT_ALITEA_RIDING - JOB_SPRITE_INDEX_OFFSET] = OBFUSCATE_KEY("ALITEA_RIDING", 0x4B1D078937DB892BULL).Text();
+  this->m_palJobNames[JT_DO_SUMMONER - JOB_SPRITE_INDEX_OFFSET] = "묘족";
+  this->m_palJobNames[JT_DO_CART_SUMMONER - JOB_SPRITE_INDEX_OFFSET] = "고양이카트";
+  this->m_palJobNames[JT_DO_SUMMONER_B - JOB_SPRITE_INDEX_OFFSET] = "묘족";
+  this->m_palJobNames[JT_DO_CART_SUMMONER_B - JOB_SPRITE_INDEX_OFFSET] = "고양이카트";
+  this->m_palJobNames[JT_NINJA_B - JOB_SPRITE_INDEX_OFFSET] = "닌자";
+  this->m_palJobNames[JT_FROG_NINJA_B - JOB_SPRITE_INDEX_OFFSET] = "닌자";
+  this->m_palJobNames[JT_KAGEROU_B - JOB_SPRITE_INDEX_OFFSET] = "KAGEROU";
+  this->m_palJobNames[JT_OBORO_B - JOB_SPRITE_INDEX_OFFSET] = "OBORO";
+  this->m_palJobNames[JT_FROG_KAGEROU_B - JOB_SPRITE_INDEX_OFFSET] = "KAGEROU";
+  this->m_palJobNames[JT_FROG_OBORO_B - JOB_SPRITE_INDEX_OFFSET] = "OBORO";
+  this->m_palJobNames[JT_TAEKWON_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_palJobNames[JT_PORING_TAEKWON_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_palJobNames[JT_STAR_B - JOB_SPRITE_INDEX_OFFSET] = "권성";
+  this->m_palJobNames[JT_STAR2_B - JOB_SPRITE_INDEX_OFFSET] = "권성";
+  this->m_palJobNames[JT_PORING_STAR_B - JOB_SPRITE_INDEX_OFFSET] = "권성";
+  this->m_palJobNames[JT_LINKER_B - JOB_SPRITE_INDEX_OFFSET] = "소울링커";
+  this->m_palJobNames[JT_FROG_LINKER_B - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_palJobNames[JT_GUNSLINGER_B - JOB_SPRITE_INDEX_OFFSET] = "건너";
+  this->m_palJobNames[JT_PECO_GUNNER_B - JOB_SPRITE_INDEX_OFFSET] = "건너";
+  this->m_palJobNames[JT_REBELLION_B - JOB_SPRITE_INDEX_OFFSET] = "리벨리온";
+  this->m_palJobNames[JT_PECO_REBELLION_B - JOB_SPRITE_INDEX_OFFSET] = "리벨리온";
   if (g_serviceType == ServiceKorea) {
-    this->m_palJobNames[14] = "크루";
-    this->m_palJobNames[15] = "몽크";
-    this->m_palJobNames[16] = "세이지";
-    this->m_palJobNames[17] = "로그";
-    this->m_palJobNames[18] = "연금술사";
-    this->m_palJobNames[19] = "바드";
-    this->m_palJobNames[20] = "댄서";
-    this->m_palJobNames[21] = "페코페코_크루";
-    this->m_palJobNames[87] = "크루";
-    this->m_palJobNames[88] = "몽크";
-    this->m_palJobNames[89] = "세이지";
-    this->m_palJobNames[90] = "로그";
-    this->m_palJobNames[91] = "연금술사";
-    this->m_palJobNames[92] = "바드";
-    this->m_palJobNames[93] = "댄서";
-    this->m_palJobNames[94] = "페코페코_크루";
-    this->m_palJobNames[24] = "건너";
-    this->m_palJobNames[97] = "권성";
-    this->m_palJobNames[98] = "권성";
-    this->m_palJobNames[25] = "닌자";
-    this->m_palJobNames[99] = "소울링커";
-    this->m_palJobNames[58] = "로드나이트";
-    this->m_palJobNames[64] = "페코로나";
-    this->m_palJobNames[72] = "페코팔라";
-    this->m_palJobNames[62] = "스나이퍼";
-    this->m_palJobNames[68] = "스토커";
-    this->m_palJobNames[63] = "어세신크로스";
-    this->m_palJobNames[71] = "집시";
-    this->m_palJobNames[66] = "챔피온";
-    this->m_palJobNames[70] = "크라운";
-    this->m_palJobNames[69] = "크리에이터";
-    this->m_palJobNames[65] = "팔라딘";
-    this->m_palJobNames[67] = "프로페서";
-    this->m_palJobNames[60] = "하이위저드";
-    this->m_palJobNames[59] = "하이프리스트";
-    this->m_palJobNames[61] = "화이트스미스";
+    this->m_palJobNames[JT_CRUSADER] = "크루";
+    this->m_palJobNames[JT_MONK] = "몽크";
+    this->m_palJobNames[JT_SAGE] = "세이지";
+    this->m_palJobNames[JT_ROGUE] = "로그";
+    this->m_palJobNames[JT_ALCHEMIST] = "연금술사";
+    this->m_palJobNames[JT_BARD] = "바드";
+    this->m_palJobNames[JT_DANCER] = "댄서";
+    this->m_palJobNames[JT_CHICKEN2] = "페코페코_크루";
+    this->m_palJobNames[JT_CRUSADER_B - JOB_SPRITE_INDEX_OFFSET] = "크루";
+    this->m_palJobNames[JT_MONK_B - JOB_SPRITE_INDEX_OFFSET] = "몽크";
+    this->m_palJobNames[JT_SAGE_B - JOB_SPRITE_INDEX_OFFSET] = "세이지";
+    this->m_palJobNames[JT_ROGUE_B - JOB_SPRITE_INDEX_OFFSET] = "로그";
+    this->m_palJobNames[JT_ALCHEMIST_B - JOB_SPRITE_INDEX_OFFSET] = "연금술사";
+    this->m_palJobNames[JT_BARD_B - JOB_SPRITE_INDEX_OFFSET] = "바드";
+    this->m_palJobNames[JT_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = "댄서";
+    this->m_palJobNames[JT_CHICKEN2_B - JOB_SPRITE_INDEX_OFFSET] = "페코페코_크루";
+    this->m_palJobNames[JT_GUNSLINGER] = "건너";
+    this->m_palJobNames[JT_STAR - JOB_SPRITE_INDEX_OFFSET] = "권성";
+    this->m_palJobNames[JT_STAR2 - JOB_SPRITE_INDEX_OFFSET] = "권성";
+    this->m_palJobNames[JT_NINJA] = "닌자";
+    this->m_palJobNames[JT_LINKER - JOB_SPRITE_INDEX_OFFSET] = "소울링커";
+    this->m_palJobNames[JT_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "로드나이트";
+    this->m_palJobNames[JT_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "페코로나";
+    this->m_palJobNames[JT_CHICKEN2_H - JOB_SPRITE_INDEX_OFFSET] = "페코팔라";
+    this->m_palJobNames[JT_HUNTER_H - JOB_SPRITE_INDEX_OFFSET] = "스나이퍼";
+    this->m_palJobNames[JT_ROGUE_H - JOB_SPRITE_INDEX_OFFSET] = "스토커";
+    this->m_palJobNames[JT_ASSASSIN_H - JOB_SPRITE_INDEX_OFFSET] = "어세신크로스";
+    this->m_palJobNames[JT_DANCER_H - JOB_SPRITE_INDEX_OFFSET] = "집시";
+    this->m_palJobNames[JT_MONK_H - JOB_SPRITE_INDEX_OFFSET] = "챔피온";
+    this->m_palJobNames[JT_BARD_H - JOB_SPRITE_INDEX_OFFSET] = "크라운";
+    this->m_palJobNames[JT_ALCHEMIST_H - JOB_SPRITE_INDEX_OFFSET] = "크리에이터";
+    this->m_palJobNames[JT_CRUSADER_H - JOB_SPRITE_INDEX_OFFSET] = "팔라딘";
+    this->m_palJobNames[JT_SAGE_H - JOB_SPRITE_INDEX_OFFSET] = "프로페서";
+    this->m_palJobNames[JT_WIZARD_H - JOB_SPRITE_INDEX_OFFSET] = "하이위저드";
+    this->m_palJobNames[JT_PRIEST_H - JOB_SPRITE_INDEX_OFFSET] = "하이프리스트";
+    this->m_palJobNames[JT_BLACKSMITH_H - JOB_SPRITE_INDEX_OFFSET] = "화이트스미스";
   } else {
-    this->m_palJobNames[14] = "기사";
-    this->m_palJobNames[15] = "프리스트";
-    this->m_palJobNames[16] = "위저드";
-    this->m_palJobNames[17] = "어세신";
-    this->m_palJobNames[18] = "제철공";
-    this->m_palJobNames[19] = "헌터";
-    this->m_palJobNames[20] = "헌터";
-    this->m_palJobNames[21] = "페코페코_기사";
-    this->m_palJobNames[87] = "기사";
-    this->m_palJobNames[88] = "프리스트";
-    this->m_palJobNames[89] = "위저드";
-    this->m_palJobNames[90] = "어세신";
-    this->m_palJobNames[91] = "제철공";
-    this->m_palJobNames[92] = "헌터";
-    this->m_palJobNames[93] = "헌터";
-    this->m_palJobNames[94] = "페코페코_기사";
-    this->m_palJobNames[24] = "초보자";
-    this->m_palJobNames[97] = "태권소년";
-    this->m_palJobNames[98] = "태권소년";
-    this->m_palJobNames[25] = "초보자";
-    this->m_palJobNames[99] = "태권소년";
-    this->m_palJobNames[58] = "기사";
-    this->m_palJobNames[64] = "페코페코_기사";
-    this->m_palJobNames[72] = "페코페코_기사";
-    this->m_palJobNames[62] = "헌터";
-    this->m_palJobNames[68] = "기사";
-    this->m_palJobNames[63] = "어세신";
-    this->m_palJobNames[71] = "헌터";
-    this->m_palJobNames[66] = "프리스트";
-    this->m_palJobNames[70] = "헌터";
-    this->m_palJobNames[69] = "제철공";
-    this->m_palJobNames[65] = "기사";
-    this->m_palJobNames[67] = "위저드";
-    this->m_palJobNames[60] = "위저드";
-    this->m_palJobNames[59] = "프리스트";
-    this->m_palJobNames[61] = "제철공";
+    this->m_palJobNames[JT_CRUSADER] = "기사";
+    this->m_palJobNames[JT_MONK] = "프리스트";
+    this->m_palJobNames[JT_SAGE] = "위저드";
+    this->m_palJobNames[JT_ROGUE] = "어세신";
+    this->m_palJobNames[JT_ALCHEMIST] = "제철공";
+    this->m_palJobNames[JT_BARD] = "헌터";
+    this->m_palJobNames[JT_DANCER] = "헌터";
+    this->m_palJobNames[JT_CHICKEN2] = "페코페코_기사";
+    this->m_palJobNames[JT_CRUSADER_B - JOB_SPRITE_INDEX_OFFSET] = "기사";
+    this->m_palJobNames[JT_MONK_B - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+    this->m_palJobNames[JT_SAGE_B - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+    this->m_palJobNames[JT_ROGUE_B - JOB_SPRITE_INDEX_OFFSET] = "어세신";
+    this->m_palJobNames[JT_ALCHEMIST_B - JOB_SPRITE_INDEX_OFFSET] = "제철공";
+    this->m_palJobNames[JT_BARD_B - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+    this->m_palJobNames[JT_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+    this->m_palJobNames[JT_CHICKEN2_B - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+    this->m_palJobNames[JT_GUNSLINGER] = "초보자";
+    this->m_palJobNames[JT_STAR - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+    this->m_palJobNames[JT_STAR2 - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+    this->m_palJobNames[JT_NINJA] = "초보자";
+    this->m_palJobNames[JT_LINKER - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+    this->m_palJobNames[JT_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "기사";
+    this->m_palJobNames[JT_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+    this->m_palJobNames[JT_CHICKEN2_H - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+    this->m_palJobNames[JT_HUNTER_H - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+    this->m_palJobNames[JT_ROGUE_H - JOB_SPRITE_INDEX_OFFSET] = "기사";
+    this->m_palJobNames[JT_ASSASSIN_H - JOB_SPRITE_INDEX_OFFSET] = "어세신";
+    this->m_palJobNames[JT_DANCER_H - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+    this->m_palJobNames[JT_MONK_H - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+    this->m_palJobNames[JT_BARD_H - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+    this->m_palJobNames[JT_ALCHEMIST_H - JOB_SPRITE_INDEX_OFFSET] = "제철공";
+    this->m_palJobNames[JT_CRUSADER_H - JOB_SPRITE_INDEX_OFFSET] = "기사";
+    this->m_palJobNames[JT_SAGE_H - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+    this->m_palJobNames[JT_WIZARD_H - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+    this->m_palJobNames[JT_PRIEST_H - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+    this->m_palJobNames[JT_BLACKSMITH_H - JOB_SPRITE_INDEX_OFFSET] = "제철공";
   }
-  this->m_palJobNames[0] = "초보자";
-  this->m_palJobNames[51] = "초보자";
-  this->m_palJobNames[73] = "초보자";
-  this->m_palJobNames[23] = "슈퍼노비스";
-  this->m_palJobNames[95] = "슈퍼노비스";
-  this->m_palJobNames[240] = "슈퍼노비스";
-  this->m_palJobNames[241] = "슈퍼노비스";
-  this->m_palJobNames[96] = "태권소년";
-  this->m_palJobNames[100] = "성직자";
-  this->m_palJobNames[101] = "기사";
-  this->m_palJobNames[102] = "위저드";
-  this->m_palJobNames[265] = "리벨리온";
-  this->m_palJobNames[1] = "검사";
-  this->m_palJobNames[52] = "검사";
-  this->m_palJobNames[74] = "검사";
-  this->m_palJobNames[7] = "기사";
-  this->m_palJobNames[80] = "기사";
-  this->m_palJobNames[13] = "페코페코_기사";
-  this->m_palJobNames[86] = "페코페코_기사";
-  this->m_palJobNames[104] = "룬나이트";
-  this->m_palJobNames[146] = "룬나이트";
-  this->m_palJobNames[110] = "룬나이트";
-  this->m_palJobNames[130] = "룬드래곤";
-  this->m_palJobNames[159] = "룬드래곤";
-  this->m_palJobNames[131] = "룬드래곤";
-  this->m_palJobNames[138] = "룬드래곤";
-  this->m_palJobNames[139] = "룬드래곤";
-  this->m_palJobNames[140] = "룬드래곤";
-  this->m_palJobNames[141] = "룬드래곤";
-  this->m_palJobNames[142] = "룬드래곤";
-  this->m_palJobNames[143] = "룬드래곤";
-  this->m_palJobNames[144] = "룬드래곤";
-  this->m_palJobNames[145] = "룬드래곤";
-  this->m_palJobNames[116] = "로얄가드";
-  this->m_palJobNames[152] = "로얄가드";
-  this->m_palJobNames[123] = "로얄가드";
-  this->m_palJobNames[132] = "그리폰로얄";
-  this->m_palJobNames[160] = "그리폰로얄";
-  this->m_palJobNames[133] = "그리폰로얄";
-  this->m_palJobNames[2] = "마법사";
-  this->m_palJobNames[53] = "마법사";
-  this->m_palJobNames[117] = "소서러";
-  this->m_palJobNames[124] = "소서러";
-  this->m_palJobNames[153] = "소서러";
-  this->m_palJobNames[105] = "워록";
-  this->m_palJobNames[111] = "워록";
-  this->m_palJobNames[147] = "워록";
-  this->m_palJobNames[3] = "궁수";
-  this->m_palJobNames[54] = "궁수";
-  this->m_palJobNames[76] = "궁수";
-  this->m_palJobNames[11] = "헌터";
-  this->m_palJobNames[84] = "헌터";
-  this->m_palJobNames[106] = "레인저";
-  this->m_palJobNames[148] = "레인저";
-  this->m_palJobNames[112] = "레인저";
-  this->m_palJobNames[134] = "울프레인저";
-  this->m_palJobNames[161] = "울프레인저";
-  this->m_palJobNames[135] = "울프레인저";
-  this->m_palJobNames[118] = "민스트럴";
-  this->m_palJobNames[154] = "민스트럴";
-  this->m_palJobNames[125] = "민스트럴";
-  this->m_palJobNames[119] = "원더러";
-  this->m_palJobNames[126] = "원더러";
-  this->m_palJobNames[155] = "원더러";
-  this->m_palJobNames[4] = "성직자";
-  this->m_palJobNames[55] = "성직자";
-  this->m_palJobNames[77] = "성직자";
-  this->m_palJobNames[8] = "프리스트";
-  this->m_palJobNames[81] = "프리스트";
-  this->m_palJobNames[107] = "아크비숍";
-  this->m_palJobNames[149] = "아크비숍";
-  this->m_palJobNames[113] = "아크비숍";
-  this->m_palJobNames[120] = "슈라";
-  this->m_palJobNames[156] = "슈라";
-  this->m_palJobNames[127] = "슈라";
-  this->m_palJobNames[5] = "상인";
-  this->m_palJobNames[56] = "상인";
-  this->m_palJobNames[78] = "상인";
-  this->m_palJobNames[10] = "제철공";
-  this->m_palJobNames[83] = "제철공";
-  this->m_palJobNames[121] = "제네릭";
-  this->m_palJobNames[128] = "제네릭";
-  this->m_palJobNames[157] = "제네릭";
-  this->m_palJobNames[108] = "미케닉";
-  this->m_palJobNames[114] = "미케닉";
-  this->m_palJobNames[150] = "미케닉";
-  this->m_palJobNames[136] = "미케닉_마도기어";
-  this->m_palJobNames[137] = "미케닉_마도기어";
-  this->m_palJobNames[162] = "미케닉_마도기어";
-  this->m_palJobNames[6] = "도둑";
-  this->m_palJobNames[57] = "도둑";
-  this->m_palJobNames[79] = "도둑";
-  this->m_palJobNames[12] = "어세신";
-  this->m_palJobNames[85] = "어세신";
-  this->m_palJobNames[122] = "쉐도우체이서";
-  this->m_palJobNames[129] = "쉐도우체이서";
-  this->m_palJobNames[158] = "쉐도우체이서";
-  this->m_palJobNames[109] = "길로틴크로스";
-  this->m_palJobNames[115] = "길로틴크로스";
-  this->m_palJobNames[151] = "길로틴크로스";
-  this->m_palJobNames[75] = "마법사";
-  this->m_palJobNames[9] = "위저드";
-  this->m_palJobNames[82] = "위저드";
-  this->m_palJobNames[22] = "결혼";
-  this->m_palJobNames[26] = "프리스트";
-  this->m_palJobNames[27] = "프리스트";
-  this->m_palJobNames[28] = "프리스트";
-  this->m_palJobNames[29] = "프리스트";
-  this->m_palJobNames[30] = "프리스트";
-  this->m_palJobNames[174] = "초보자";
-  this->m_palJobNames[208] = "초보자";
-  this->m_palJobNames[233] = "초보자";
-  this->m_palJobNames[178] = "슈퍼노비스";
-  this->m_palJobNames[222] = "슈퍼노비스";
-  this->m_palJobNames[242] = "슈퍼노비스";
-  this->m_palJobNames[243] = "슈퍼노비스";
-  this->m_palJobNames[173] = "권성";
-  this->m_palJobNames[205] = "태권소년";
-  this->m_palJobNames[167] = "태권소년";
-  this->m_palJobNames[164] = "닌자";
-  this->m_palJobNames[261] = "KAGEROU";
-  this->m_palJobNames[262] = "OBORO";
-  this->m_palJobNames[263] = "KAGEROU";
-  this->m_palJobNames[264] = "OBORO";
-  this->m_palJobNames[165] = "건너";
-  this->m_palJobNames[266] = "리벨리온";
-  this->m_palJobNames[289] = "성제";
-  this->m_palJobNames[290] = "소울리퍼";
-  this->m_palJobNames[291] = "성제";
-  this->m_palJobNames[292] = "소울리퍼";
-  this->m_palJobNames[293] = "성제";
-  this->m_palJobNames[294] = "성제";
-  this->m_palJobNames[166] = "검사";
-  this->m_palJobNames[209] = "검사";
-  this->m_palJobNames[234] = "검사";
-  this->m_palJobNames[249] = "기사";
-  this->m_palJobNames[257] = "기사";
-  this->m_palJobNames[250] = "기사";
-  this->m_palJobNames[253] = "크루";
-  this->m_palJobNames[260] = "크루";
-  this->m_palJobNames[254] = "팔라딘";
-  this->m_palJobNames[176] = "성직자";
-  this->m_palJobNames[212] = "성직자";
-  this->m_palJobNames[237] = "성직자";
-  this->m_palJobNames[206] = "프리스트";
-  this->m_palJobNames[244] = "프리스트";
-  this->m_palJobNames[207] = "하이프리스트";
-  this->m_palJobNames[175] = "몽크";
-  this->m_palJobNames[216] = "몽크";
-  this->m_palJobNames[189] = "챔피온";
-  this->m_palJobNames[180] = "마법사";
-  this->m_palJobNames[210] = "마법사";
-  this->m_palJobNames[235] = "마법사";
-  this->m_palJobNames[184] = "위저드";
-  this->m_palJobNames[245] = "위저드";
-  this->m_palJobNames[186] = "하이위저드";
-  this->m_palJobNames[181] = "세이지";
-  this->m_palJobNames[217] = "세이지";
-  this->m_palJobNames[185] = "프로페서";
-  this->m_palJobNames[169] = "상인";
-  this->m_palJobNames[213] = "상인";
-  this->m_palJobNames[238] = "상인";
-  this->m_palJobNames[188] = "제철공";
-  this->m_palJobNames[246] = "제철공";
-  this->m_palJobNames[168] = "화이트스미스";
-  this->m_palJobNames[187] = "연금술사";
-  this->m_palJobNames[219] = "연금술사";
-  this->m_palJobNames[171] = "크리에이터";
-  this->m_palJobNames[191] = "도둑";
-  this->m_palJobNames[231] = "도둑";
-  this->m_palJobNames[239] = "도둑";
-  this->m_palJobNames[192] = "로그";
-  this->m_palJobNames[218] = "로그";
-  this->m_palJobNames[194] = "스토커";
-  this->m_palJobNames[195] = "어세신";
-  this->m_palJobNames[215] = "어세신";
-  this->m_palJobNames[196] = "어세신크로스";
-  this->m_palJobNames[172] = "궁수";
-  this->m_palJobNames[211] = "궁수";
-  this->m_palJobNames[236] = "궁수";
-  this->m_palJobNames[204] = "헌터";
-  this->m_palJobNames[214] = "헌터";
-  this->m_palJobNames[200] = "스나이퍼";
-  this->m_palJobNames[197] = "댄서";
-  this->m_palJobNames[221] = "댄서";
-  this->m_palJobNames[202] = "집시";
-  this->m_palJobNames[199] = "바드";
-  this->m_palJobNames[220] = "바드";
-  this->m_palJobNames[203] = "크라운";
-  this->m_palJobNames[26] = "SANTA";
-  this->m_palJobNames[27] = "SUMMER";
-  this->m_palJobNames[28] = "HANBOK";
-  this->m_palJobNames[29] = "OKTOBERFEST";
-  this->m_palJobNames[30] = "SUMMER2";
-  this->m_palJobNames[174] = "노비스포링";
-  this->m_palJobNames[178] = "슈퍼노비스포링";
-  this->m_palJobNames[165] = "페코건너";
-  this->m_palJobNames[266] = "peco_rebellion";
-  this->m_palJobNames[164] = "두꺼비닌자";
-  this->m_palJobNames[263] = "frog_kagerou";
-  this->m_palJobNames[264] = "frog_oboro";
-  this->m_palJobNames[205] = "태권소년포링";
-  this->m_palJobNames[173] = "권성포링";
-  this->m_palJobNames[295] = "해태성제";
-  this->m_palJobNames[167] = "두꺼비소울링커";
-  this->m_palJobNames[296] = "해태소울리퍼";
-  this->m_palJobNames[13] = "페코페코_기사";
-  this->m_palJobNames[64] = "로드페코";
-  this->m_palJobNames[21] = "신페코크루세이더";
-  this->m_palJobNames[72] = "페코팔라딘";
-  this->m_palJobNames[132] = "그리폰가드";
-  this->m_palJobNames[166] = "페코검사";
-  this->m_palJobNames[249] = "사자기사";
-  this->m_palJobNames[250] = "사자로드나이트";
-  this->m_palJobNames[253] = "사자크루세이더";
-  this->m_palJobNames[254] = "사자팔라딘";
-  this->m_palJobNames[180] = "여우마법사";
-  this->m_palJobNames[184] = "여우위저드";
-  this->m_palJobNames[186] = "여우하이위저드";
-  this->m_palJobNames[181] = "여우세이지";
-  this->m_palJobNames[185] = "여우프로페서";
-  this->m_palJobNames[176] = "복사알파카";
-  this->m_palJobNames[206] = "프리스트알파카";
-  this->m_palJobNames[207] = "하이프리스트알파카";
-  this->m_palJobNames[175] = "몽크알파카";
-  this->m_palJobNames[189] = "챔피온알파카";
-  this->m_palJobNames[169] = "상인멧돼지";
-  this->m_palJobNames[188] = "제철공멧돼지";
-  this->m_palJobNames[168] = "화이트스미스멧돼지";
-  this->m_palJobNames[187] = "연금술사멧돼지";
-  this->m_palJobNames[171] = "크리에이터멧돼지";
-  this->m_palJobNames[191] = "켈베로스도둑";
-  this->m_palJobNames[195] = "켈베로스어쎄신";
-  this->m_palJobNames[196] = "켈베로스어쎄신크로스";
-  this->m_palJobNames[192] = "켈베로스로그";
-  this->m_palJobNames[194] = "켈베로스스토커";
-  this->m_palJobNames[172] = "타조궁수";
-  this->m_palJobNames[204] = "타조헌터";
-  this->m_palJobNames[200] = "타조스나이퍼";
-  this->m_palJobNames[199] = "타조바드";
-  this->m_palJobNames[203] = "타조크라운";
-  this->m_palJobNames[197] = "타조무희";
-  this->m_palJobNames[202] = "타조짚시";
-  this->m_palJobNames[133] = this->m_palJobNames[132];
-  this->m_palJobNames[233] = this->m_palJobNames[174];
-  this->m_palJobNames[242] = this->m_palJobNames[178];
-  this->m_palJobNames[234] = this->m_palJobNames[166];
-  this->m_palJobNames[235] = this->m_palJobNames[180];
-  this->m_palJobNames[237] = this->m_palJobNames[176];
-  this->m_palJobNames[238] = this->m_palJobNames[169];
-  this->m_palJobNames[239] = this->m_palJobNames[191];
-  this->m_palJobNames[236] = this->m_palJobNames[172];
-  this->m_palJobNames[86] = this->m_palJobNames[13];
-  this->m_palJobNames[208] = this->m_palJobNames[174];
-  this->m_palJobNames[209] = this->m_palJobNames[166];
-  this->m_palJobNames[210] = this->m_palJobNames[180];
-  this->m_palJobNames[211] = this->m_palJobNames[172];
-  this->m_palJobNames[212] = this->m_palJobNames[176];
-  this->m_palJobNames[213] = this->m_palJobNames[169];
-  this->m_palJobNames[214] = this->m_palJobNames[204];
-  this->m_palJobNames[215] = this->m_palJobNames[195];
-  this->m_palJobNames[216] = this->m_palJobNames[175];
-  this->m_palJobNames[217] = this->m_palJobNames[181];
-  this->m_palJobNames[218] = this->m_palJobNames[192];
-  this->m_palJobNames[219] = this->m_palJobNames[187];
-  this->m_palJobNames[220] = this->m_palJobNames[199];
-  this->m_palJobNames[221] = this->m_palJobNames[197];
-  this->m_palJobNames[222] = this->m_palJobNames[178];
-  this->m_palJobNames[231] = this->m_palJobNames[191];
-  this->m_palJobNames[243] = this->m_palJobNames[242];
-  this->m_palJobNames[244] = this->m_palJobNames[206];
-  this->m_palJobNames[245] = this->m_palJobNames[184];
-  this->m_palJobNames[246] = this->m_palJobNames[188];
-  this->m_palJobNames[257] = this->m_palJobNames[249];
-  this->m_palJobNames[280] = this->m_palJobNames[164];
-  this->m_palJobNames[281] = this->m_palJobNames[263];
-  this->m_palJobNames[282] = this->m_palJobNames[264];
-  this->m_palJobNames[283] = this->m_palJobNames[205];
-  this->m_palJobNames[284] = this->m_palJobNames[173];
-  this->m_palJobNames[285] = this->m_palJobNames[167];
-  this->m_palJobNames[286] = this->m_palJobNames[165];
-  this->m_palJobNames[287] = this->m_palJobNames[266];
-  this->m_palJobNames[160] = this->m_palJobNames[132];
-  this->m_palJobNames[193] = "켈베로스쉐도우체이서";
-  this->m_palJobNames[232] = this->m_palJobNames[193];
-  this->m_palJobNames[190] = "켈베로스길로틴크로스";
-  this->m_palJobNames[225] = this->m_palJobNames[190];
-  this->m_palJobNames[170] = "제네릭멧돼지";
-  this->m_palJobNames[230] = this->m_palJobNames[170];
-  this->m_palJobNames[247] = "미케닉멧돼지";
-  this->m_palJobNames[255] = this->m_palJobNames[247];
-  this->m_palJobNames[251] = "사자로얄가드";
-  this->m_palJobNames[258] = this->m_palJobNames[251];
-  this->m_palJobNames[252] = "사자룬나이트";
-  this->m_palJobNames[259] = this->m_palJobNames[252];
-  this->m_palJobNames[248] = "타조레인져";
-  this->m_palJobNames[256] = this->m_palJobNames[248];
-  this->m_palJobNames[198] = "타조민스트럴";
-  this->m_palJobNames[227] = this->m_palJobNames[198];
-  this->m_palJobNames[201] = "타조원더러";
-  this->m_palJobNames[228] = this->m_palJobNames[201];
-  this->m_palJobNames[179] = "아크비숍알파카";
-  this->m_palJobNames[224] = this->m_palJobNames[179];
-  this->m_palJobNames[177] = "슈라알파카";
-  this->m_palJobNames[229] = this->m_palJobNames[177];
-  this->m_palJobNames[183] = "여우워록";
-  this->m_palJobNames[223] = this->m_palJobNames[183];
-  this->m_palJobNames[182] = "여우소서러";
-  this->m_palJobNames[226] = this->m_palJobNames[182];
-  this->m_palJobNames[295] = "해태성제";
-  this->m_palJobNames[297] = "해태성제";
-  this->m_palJobNames[296] = "해태소울리퍼";
-  this->m_palJobNames[298] = "해태소울리퍼";
-  this->m_palJobNames[302] = "DRAGON_KNIGHT";
-  this->m_palJobNames[315] = "DRAGON_KNIGHT_RIDING";
-  this->m_palJobNames[330] = "DRAGON_KNIGHT_CHICKEN";
-  this->m_palJobNames[308] = "IMPERIAL_GUARD";
-  this->m_palJobNames[321] = "IMPERIAL_GUARD_RIDING";
+  this->m_palJobNames[JT_NOVICE] = "초보자";
+  this->m_palJobNames[JT_NOVICE_H - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_palJobNames[JT_NOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_palJobNames[JT_SUPERNOVICE] = "슈퍼노비스";
+  this->m_palJobNames[JT_SUPERNOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스";
+  this->m_palJobNames[JT_SUPERNOVICE2 - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스";
+  this->m_palJobNames[JT_SUPERNOVICE2_B - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스";
+  this->m_palJobNames[JT_TAEKWON - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_palJobNames[JT_GANGSI - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_palJobNames[JT_DEATHKNIGHT - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_palJobNames[JT_COLLECTOR - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_palJobNames[JT_REBELLION - JOB_SPRITE_INDEX_OFFSET] = "리벨리온";
+  this->m_palJobNames[JT_SWORDMAN] = "검사";
+  this->m_palJobNames[JT_SWORDMAN_H - JOB_SPRITE_INDEX_OFFSET] = "검사";
+  this->m_palJobNames[JT_SWORDMAN_B - JOB_SPRITE_INDEX_OFFSET] = "검사";
+  this->m_palJobNames[JT_KNIGHT] = "기사";
+  this->m_palJobNames[JT_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_palJobNames[JT_CHICKEN] = "페코페코_기사";
+  this->m_palJobNames[JT_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = "페코페코_기사";
+  this->m_palJobNames[JT_RUNE_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "룬나이트";
+  this->m_palJobNames[JT_RUNE_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "룬나이트";
+  this->m_palJobNames[JT_RUNE_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "룬나이트";
+  this->m_palJobNames[JT_RUNE_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_RUNE_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_RUNE_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_RUNE_CHICKEN2 - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_RUNE_CHICKEN2_H - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_RUNE_CHICKEN3 - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_RUNE_CHICKEN3_H - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_RUNE_CHICKEN4 - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_RUNE_CHICKEN4_H - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_RUNE_CHICKEN5 - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_RUNE_CHICKEN5_H - JOB_SPRITE_INDEX_OFFSET] = "룬드래곤";
+  this->m_palJobNames[JT_ROYAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = "로얄가드";
+  this->m_palJobNames[JT_ROYAL_GUARD_B - JOB_SPRITE_INDEX_OFFSET] = "로얄가드";
+  this->m_palJobNames[JT_ROYAL_GUARD_H - JOB_SPRITE_INDEX_OFFSET] = "로얄가드";
+  this->m_palJobNames[JT_ROYAL_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = "그리폰로얄";
+  this->m_palJobNames[JT_ROYAL_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = "그리폰로얄";
+  this->m_palJobNames[JT_ROYAL_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "그리폰로얄";
+  this->m_palJobNames[JT_MAGICIAN] = "마법사";
+  this->m_palJobNames[JT_MAGICIAN_H - JOB_SPRITE_INDEX_OFFSET] = "마법사";
+  this->m_palJobNames[JT_SORCERER - JOB_SPRITE_INDEX_OFFSET] = "소서러";
+  this->m_palJobNames[JT_SORCERER_H - JOB_SPRITE_INDEX_OFFSET] = "소서러";
+  this->m_palJobNames[JT_SORCERER_B - JOB_SPRITE_INDEX_OFFSET] = "소서러";
+  this->m_palJobNames[JT_WARLOCK - JOB_SPRITE_INDEX_OFFSET] = "워록";
+  this->m_palJobNames[JT_WARLOCK_H - JOB_SPRITE_INDEX_OFFSET] = "워록";
+  this->m_palJobNames[JT_WARLOCK_B - JOB_SPRITE_INDEX_OFFSET] = "워록";
+  this->m_palJobNames[JT_ARCHER] = "궁수";
+  this->m_palJobNames[JT_ARCHER_H - JOB_SPRITE_INDEX_OFFSET] = "궁수";
+  this->m_palJobNames[JT_ARCHER_B - JOB_SPRITE_INDEX_OFFSET] = "궁수";
+  this->m_palJobNames[JT_HUNTER] = "헌터";
+  this->m_palJobNames[JT_HUNTER_B - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+  this->m_palJobNames[JT_RANGER - JOB_SPRITE_INDEX_OFFSET] = "레인저";
+  this->m_palJobNames[JT_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = "레인저";
+  this->m_palJobNames[JT_RANGER_H - JOB_SPRITE_INDEX_OFFSET] = "레인저";
+  this->m_palJobNames[JT_WOLF_RANGER - JOB_SPRITE_INDEX_OFFSET] = "울프레인저";
+  this->m_palJobNames[JT_WOLF_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = "울프레인저";
+  this->m_palJobNames[JT_WOLF_RANGER_H - JOB_SPRITE_INDEX_OFFSET] = "울프레인저";
+  this->m_palJobNames[JT_MINSTREL - JOB_SPRITE_INDEX_OFFSET] = "민스트럴";
+  this->m_palJobNames[JT_MINSTREL_B - JOB_SPRITE_INDEX_OFFSET] = "민스트럴";
+  this->m_palJobNames[JT_MINSTREL_H - JOB_SPRITE_INDEX_OFFSET] = "민스트럴";
+  this->m_palJobNames[JT_WANDERER - JOB_SPRITE_INDEX_OFFSET] = "원더러";
+  this->m_palJobNames[JT_WANDERER_H - JOB_SPRITE_INDEX_OFFSET] = "원더러";
+  this->m_palJobNames[JT_WANDERER_B - JOB_SPRITE_INDEX_OFFSET] = "원더러";
+  this->m_palJobNames[JT_ACOLYTE] = "성직자";
+  this->m_palJobNames[JT_ACOLYTE_H - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_palJobNames[JT_ACOLYTE_B - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_palJobNames[JT_PRIEST] = "프리스트";
+  this->m_palJobNames[JT_PRIEST_B - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+  this->m_palJobNames[JT_ARCHBISHOP - JOB_SPRITE_INDEX_OFFSET] = "아크비숍";
+  this->m_palJobNames[JT_ARCHBISHOP_B - JOB_SPRITE_INDEX_OFFSET] = "아크비숍";
+  this->m_palJobNames[JT_ARCHBISHOP_H - JOB_SPRITE_INDEX_OFFSET] = "아크비숍";
+  this->m_palJobNames[JT_SURA - JOB_SPRITE_INDEX_OFFSET] = "슈라";
+  this->m_palJobNames[JT_SURA_B - JOB_SPRITE_INDEX_OFFSET] = "슈라";
+  this->m_palJobNames[JT_SURA_H - JOB_SPRITE_INDEX_OFFSET] = "슈라";
+  this->m_palJobNames[JT_MERCHANT] = "상인";
+  this->m_palJobNames[JT_MERCHANT_H - JOB_SPRITE_INDEX_OFFSET] = "상인";
+  this->m_palJobNames[JT_MERCHANT_B - JOB_SPRITE_INDEX_OFFSET] = "상인";
+  this->m_palJobNames[JT_BLACKSMITH] = "제철공";
+  this->m_palJobNames[JT_BLACKSMITH_B - JOB_SPRITE_INDEX_OFFSET] = "제철공";
+  this->m_palJobNames[JT_GENETIC - JOB_SPRITE_INDEX_OFFSET] = "제네릭";
+  this->m_palJobNames[JT_GENETIC_H - JOB_SPRITE_INDEX_OFFSET] = "제네릭";
+  this->m_palJobNames[JT_GENETIC_B - JOB_SPRITE_INDEX_OFFSET] = "제네릭";
+  this->m_palJobNames[JT_MECHANIC - JOB_SPRITE_INDEX_OFFSET] = "미케닉";
+  this->m_palJobNames[JT_MECHANIC_H - JOB_SPRITE_INDEX_OFFSET] = "미케닉";
+  this->m_palJobNames[JT_MECHANIC_B - JOB_SPRITE_INDEX_OFFSET] = "미케닉";
+  this->m_palJobNames[JT_MADOGEAR - JOB_SPRITE_INDEX_OFFSET] = "미케닉_마도기어";
+  this->m_palJobNames[JT_MADOGEAR_H - JOB_SPRITE_INDEX_OFFSET] = "미케닉_마도기어";
+  this->m_palJobNames[JT_MADOGEAR_B - JOB_SPRITE_INDEX_OFFSET] = "미케닉_마도기어";
+  this->m_palJobNames[JT_THIEF] = "도둑";
+  this->m_palJobNames[JT_THIEF_H - JOB_SPRITE_INDEX_OFFSET] = "도둑";
+  this->m_palJobNames[JT_THIEF_B - JOB_SPRITE_INDEX_OFFSET] = "도둑";
+  this->m_palJobNames[JT_ASSASSIN] = "어세신";
+  this->m_palJobNames[JT_ASSASSIN_B - JOB_SPRITE_INDEX_OFFSET] = "어세신";
+  this->m_palJobNames[JT_SHADOW_CHASER - JOB_SPRITE_INDEX_OFFSET] = "쉐도우체이서";
+  this->m_palJobNames[JT_SHADOW_CHASER_H - JOB_SPRITE_INDEX_OFFSET] = "쉐도우체이서";
+  this->m_palJobNames[JT_SHADOW_CHASER_B - JOB_SPRITE_INDEX_OFFSET] = "쉐도우체이서";
+  this->m_palJobNames[JT_GUILLOTINE_CROSS - JOB_SPRITE_INDEX_OFFSET] = "길로틴크로스";
+  this->m_palJobNames[JT_GUILLOTINE_CROSS_H - JOB_SPRITE_INDEX_OFFSET] = "길로틴크로스";
+  this->m_palJobNames[JT_GUILLOTINE_CROSS_B - JOB_SPRITE_INDEX_OFFSET] = "길로틴크로스";
+  this->m_palJobNames[JT_MAGICIAN_B - JOB_SPRITE_INDEX_OFFSET] = "마법사";
+  this->m_palJobNames[JT_WIZARD] = "위저드";
+  this->m_palJobNames[JT_WIZARD_B - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_palJobNames[JT_MARRIED] = "결혼";
+  this->m_palJobNames[JT_SANTA] = "프리스트";
+  this->m_palJobNames[JT_SUMMER] = "프리스트";
+  this->m_palJobNames[JT_HANBOK] = "프리스트";
+  this->m_palJobNames[JT_OKTOBERFEST] = "프리스트";
+  this->m_palJobNames[JT_SUMMER2] = "프리스트";
+  this->m_palJobNames[JT_PORING_NOVICE - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_palJobNames[JT_PORING_NOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_palJobNames[JT_PORING_NOVICE_H - JOB_SPRITE_INDEX_OFFSET] = "초보자";
+  this->m_palJobNames[JT_PORING_SNOVICE - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스";
+  this->m_palJobNames[JT_PORING_SNOVICE_B - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스";
+  this->m_palJobNames[JT_PORING_SNOVICE2 - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스";
+  this->m_palJobNames[JT_PORING_SNOVICE2_B - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스";
+  this->m_palJobNames[JT_PORING_STAR - JOB_SPRITE_INDEX_OFFSET] = "권성";
+  this->m_palJobNames[JT_PORING_TAEKWON - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_palJobNames[JT_FROG_LINKER - JOB_SPRITE_INDEX_OFFSET] = "태권소년";
+  this->m_palJobNames[JT_FROG_NINJA - JOB_SPRITE_INDEX_OFFSET] = "닌자";
+  this->m_palJobNames[JT_KAGEROU - JOB_SPRITE_INDEX_OFFSET] = "KAGEROU";
+  this->m_palJobNames[JT_OBORO - JOB_SPRITE_INDEX_OFFSET] = "OBORO";
+  this->m_palJobNames[JT_FROG_KAGEROU - JOB_SPRITE_INDEX_OFFSET] = "KAGEROU";
+  this->m_palJobNames[JT_FROG_OBORO - JOB_SPRITE_INDEX_OFFSET] = "OBORO";
+  this->m_palJobNames[JT_PECO_GUNNER - JOB_SPRITE_INDEX_OFFSET] = "건너";
+  this->m_palJobNames[JT_PECO_REBELLION - JOB_SPRITE_INDEX_OFFSET] = "리벨리온";
+  this->m_palJobNames[JT_STAR_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "성제";
+  this->m_palJobNames[JT_SOUL_REAPER - JOB_SPRITE_INDEX_OFFSET] = "소울리퍼";
+  this->m_palJobNames[JT_STAR_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = "성제";
+  this->m_palJobNames[JT_SOUL_REAPER_B - JOB_SPRITE_INDEX_OFFSET] = "소울리퍼";
+  this->m_palJobNames[JT_STAR2_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "성제";
+  this->m_palJobNames[JT_STAR2_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = "성제";
+  this->m_palJobNames[JT_PECO_SWORD - JOB_SPRITE_INDEX_OFFSET] = "검사";
+  this->m_palJobNames[JT_PECO_SWORD_B - JOB_SPRITE_INDEX_OFFSET] = "검사";
+  this->m_palJobNames[JT_PECO_SWORD_H - JOB_SPRITE_INDEX_OFFSET] = "검사";
+  this->m_palJobNames[JT_LION_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_palJobNames[JT_LION_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_palJobNames[JT_LION_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "기사";
+  this->m_palJobNames[JT_LION_CRUSADER - JOB_SPRITE_INDEX_OFFSET] = "크루";
+  this->m_palJobNames[JT_LION_CRUSADER_B - JOB_SPRITE_INDEX_OFFSET] = "크루";
+  this->m_palJobNames[JT_LION_CRUSADER_H - JOB_SPRITE_INDEX_OFFSET] = "팔라딘";
+  this->m_palJobNames[JT_SHEEP_ACO - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_palJobNames[JT_SHEEP_ACO_B - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_palJobNames[JT_SHEEP_ACO_H - JOB_SPRITE_INDEX_OFFSET] = "성직자";
+  this->m_palJobNames[JT_SHEEP_PRIEST - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+  this->m_palJobNames[JT_SHEEP_PRIEST_B - JOB_SPRITE_INDEX_OFFSET] = "프리스트";
+  this->m_palJobNames[JT_SHEEP_HPRIEST - JOB_SPRITE_INDEX_OFFSET] = "하이프리스트";
+  this->m_palJobNames[JT_SHEEP_MONK - JOB_SPRITE_INDEX_OFFSET] = "몽크";
+  this->m_palJobNames[JT_SHEEP_MONK_B - JOB_SPRITE_INDEX_OFFSET] = "몽크";
+  this->m_palJobNames[JT_SHEEP_CHAMP - JOB_SPRITE_INDEX_OFFSET] = "챔피온";
+  this->m_palJobNames[JT_FOX_MAGICIAN - JOB_SPRITE_INDEX_OFFSET] = "마법사";
+  this->m_palJobNames[JT_FOX_MAGICIAN_B - JOB_SPRITE_INDEX_OFFSET] = "마법사";
+  this->m_palJobNames[JT_FOX_MAGICIAN_H - JOB_SPRITE_INDEX_OFFSET] = "마법사";
+  this->m_palJobNames[JT_FOX_WIZ - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_palJobNames[JT_FOX_WIZ_B - JOB_SPRITE_INDEX_OFFSET] = "위저드";
+  this->m_palJobNames[JT_FOX_HWIZ - JOB_SPRITE_INDEX_OFFSET] = "하이위저드";
+  this->m_palJobNames[JT_FOX_SAGE - JOB_SPRITE_INDEX_OFFSET] = "세이지";
+  this->m_palJobNames[JT_FOX_SAGE_B - JOB_SPRITE_INDEX_OFFSET] = "세이지";
+  this->m_palJobNames[JT_FOX_PROF - JOB_SPRITE_INDEX_OFFSET] = "프로페서";
+  this->m_palJobNames[JT_PIG_MERCHANT - JOB_SPRITE_INDEX_OFFSET] = "상인";
+  this->m_palJobNames[JT_PIG_MERCHANT_B - JOB_SPRITE_INDEX_OFFSET] = "상인";
+  this->m_palJobNames[JT_PIG_MERCHANT_H - JOB_SPRITE_INDEX_OFFSET] = "상인";
+  this->m_palJobNames[JT_PIG_BLACKSMITH - JOB_SPRITE_INDEX_OFFSET] = "제철공";
+  this->m_palJobNames[JT_PIG_BLACKSMITH_B - JOB_SPRITE_INDEX_OFFSET] = "제철공";
+  this->m_palJobNames[JT_PIG_WHITESMITH - JOB_SPRITE_INDEX_OFFSET] = "화이트스미스";
+  this->m_palJobNames[JT_PIG_ALCHE - JOB_SPRITE_INDEX_OFFSET] = "연금술사";
+  this->m_palJobNames[JT_PIG_ALCHE_B - JOB_SPRITE_INDEX_OFFSET] = "연금술사";
+  this->m_palJobNames[JT_PIG_CREATOR - JOB_SPRITE_INDEX_OFFSET] = "크리에이터";
+  this->m_palJobNames[JT_DOG_THIEF - JOB_SPRITE_INDEX_OFFSET] = "도둑";
+  this->m_palJobNames[JT_DOG_THIEF_B - JOB_SPRITE_INDEX_OFFSET] = "도둑";
+  this->m_palJobNames[JT_DOG_THIEF_H - JOB_SPRITE_INDEX_OFFSET] = "도둑";
+  this->m_palJobNames[JT_DOG_ROGUE - JOB_SPRITE_INDEX_OFFSET] = "로그";
+  this->m_palJobNames[JT_DOG_ROGUE_B - JOB_SPRITE_INDEX_OFFSET] = "로그";
+  this->m_palJobNames[JT_DOG_STALKER - JOB_SPRITE_INDEX_OFFSET] = "스토커";
+  this->m_palJobNames[JT_DOG_ASSASSIN - JOB_SPRITE_INDEX_OFFSET] = "어세신";
+  this->m_palJobNames[JT_DOG_ASSASSIN_B - JOB_SPRITE_INDEX_OFFSET] = "어세신";
+  this->m_palJobNames[JT_DOG_ASSA_X - JOB_SPRITE_INDEX_OFFSET] = "어세신크로스";
+  this->m_palJobNames[JT_OSTRICH_ARCHER - JOB_SPRITE_INDEX_OFFSET] = "궁수";
+  this->m_palJobNames[JT_OSTRICH_ARCHER_B - JOB_SPRITE_INDEX_OFFSET] = "궁수";
+  this->m_palJobNames[JT_OSTRICH_ARCHER_H - JOB_SPRITE_INDEX_OFFSET] = "궁수";
+  this->m_palJobNames[JT_OSTRICH_HUNTER - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+  this->m_palJobNames[JT_OSTRICH_HUNTER_B - JOB_SPRITE_INDEX_OFFSET] = "헌터";
+  this->m_palJobNames[JT_OSTRICH_SNIPER - JOB_SPRITE_INDEX_OFFSET] = "스나이퍼";
+  this->m_palJobNames[JT_OSTRICH_DANCER - JOB_SPRITE_INDEX_OFFSET] = "댄서";
+  this->m_palJobNames[JT_OSTRICH_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = "댄서";
+  this->m_palJobNames[JT_OSTRICH_ZIPSI - JOB_SPRITE_INDEX_OFFSET] = "집시";
+  this->m_palJobNames[JT_OSTRICH_BARD - JOB_SPRITE_INDEX_OFFSET] = "바드";
+  this->m_palJobNames[JT_OSTRICH_BARD_B - JOB_SPRITE_INDEX_OFFSET] = "바드";
+  this->m_palJobNames[JT_OSTRICH_CROWN - JOB_SPRITE_INDEX_OFFSET] = "크라운";
+  this->m_palJobNames[JT_SANTA] = "SANTA";
+  this->m_palJobNames[JT_SUMMER] = "SUMMER";
+  this->m_palJobNames[JT_HANBOK] = "HANBOK";
+  this->m_palJobNames[JT_OKTOBERFEST] = "OKTOBERFEST";
+  this->m_palJobNames[JT_SUMMER2] = "SUMMER2";
+  this->m_palJobNames[JT_PORING_NOVICE - JOB_SPRITE_INDEX_OFFSET] = "노비스포링";
+  this->m_palJobNames[JT_PORING_SNOVICE - JOB_SPRITE_INDEX_OFFSET] = "슈퍼노비스포링";
+  this->m_palJobNames[JT_PECO_GUNNER - JOB_SPRITE_INDEX_OFFSET] = "페코건너";
+  this->m_palJobNames[JT_PECO_REBELLION - JOB_SPRITE_INDEX_OFFSET] = "peco_rebellion";
+  this->m_palJobNames[JT_FROG_NINJA - JOB_SPRITE_INDEX_OFFSET] = "두꺼비닌자";
+  this->m_palJobNames[JT_FROG_KAGEROU - JOB_SPRITE_INDEX_OFFSET] = "frog_kagerou";
+  this->m_palJobNames[JT_FROG_OBORO - JOB_SPRITE_INDEX_OFFSET] = "frog_oboro";
+  this->m_palJobNames[JT_PORING_TAEKWON - JOB_SPRITE_INDEX_OFFSET] = "태권소년포링";
+  this->m_palJobNames[JT_PORING_STAR - JOB_SPRITE_INDEX_OFFSET] = "권성포링";
+  this->m_palJobNames[JT_HAETAE_STAR_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "해태성제";
+  this->m_palJobNames[JT_FROG_LINKER - JOB_SPRITE_INDEX_OFFSET] = "두꺼비소울링커";
+  this->m_palJobNames[JT_HAETAE_SOUL_REAPER - JOB_SPRITE_INDEX_OFFSET] = "해태소울리퍼";
+  this->m_palJobNames[JT_CHICKEN] = "페코페코_기사";
+  this->m_palJobNames[JT_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = "로드페코";
+  this->m_palJobNames[JT_CHICKEN2] = "신페코크루세이더";
+  this->m_palJobNames[JT_CHICKEN2_H - JOB_SPRITE_INDEX_OFFSET] = "페코팔라딘";
+  this->m_palJobNames[JT_ROYAL_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = "그리폰가드";
+  this->m_palJobNames[JT_PECO_SWORD - JOB_SPRITE_INDEX_OFFSET] = "페코검사";
+  this->m_palJobNames[JT_LION_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "사자기사";
+  this->m_palJobNames[JT_LION_KNIGHT_H - JOB_SPRITE_INDEX_OFFSET] = "사자로드나이트";
+  this->m_palJobNames[JT_LION_CRUSADER - JOB_SPRITE_INDEX_OFFSET] = "사자크루세이더";
+  this->m_palJobNames[JT_LION_CRUSADER_H - JOB_SPRITE_INDEX_OFFSET] = "사자팔라딘";
+  this->m_palJobNames[JT_FOX_MAGICIAN - JOB_SPRITE_INDEX_OFFSET] = "여우마법사";
+  this->m_palJobNames[JT_FOX_WIZ - JOB_SPRITE_INDEX_OFFSET] = "여우위저드";
+  this->m_palJobNames[JT_FOX_HWIZ - JOB_SPRITE_INDEX_OFFSET] = "여우하이위저드";
+  this->m_palJobNames[JT_FOX_SAGE - JOB_SPRITE_INDEX_OFFSET] = "여우세이지";
+  this->m_palJobNames[JT_FOX_PROF - JOB_SPRITE_INDEX_OFFSET] = "여우프로페서";
+  this->m_palJobNames[JT_SHEEP_ACO - JOB_SPRITE_INDEX_OFFSET] = "복사알파카";
+  this->m_palJobNames[JT_SHEEP_PRIEST - JOB_SPRITE_INDEX_OFFSET] = "프리스트알파카";
+  this->m_palJobNames[JT_SHEEP_HPRIEST - JOB_SPRITE_INDEX_OFFSET] = "하이프리스트알파카";
+  this->m_palJobNames[JT_SHEEP_MONK - JOB_SPRITE_INDEX_OFFSET] = "몽크알파카";
+  this->m_palJobNames[JT_SHEEP_CHAMP - JOB_SPRITE_INDEX_OFFSET] = "챔피온알파카";
+  this->m_palJobNames[JT_PIG_MERCHANT - JOB_SPRITE_INDEX_OFFSET] = "상인멧돼지";
+  this->m_palJobNames[JT_PIG_BLACKSMITH - JOB_SPRITE_INDEX_OFFSET] = "제철공멧돼지";
+  this->m_palJobNames[JT_PIG_WHITESMITH - JOB_SPRITE_INDEX_OFFSET] = "화이트스미스멧돼지";
+  this->m_palJobNames[JT_PIG_ALCHE - JOB_SPRITE_INDEX_OFFSET] = "연금술사멧돼지";
+  this->m_palJobNames[JT_PIG_CREATOR - JOB_SPRITE_INDEX_OFFSET] = "크리에이터멧돼지";
+  this->m_palJobNames[JT_DOG_THIEF - JOB_SPRITE_INDEX_OFFSET] = "켈베로스도둑";
+  this->m_palJobNames[JT_DOG_ASSASSIN - JOB_SPRITE_INDEX_OFFSET] = "켈베로스어쎄신";
+  this->m_palJobNames[JT_DOG_ASSA_X - JOB_SPRITE_INDEX_OFFSET] = "켈베로스어쎄신크로스";
+  this->m_palJobNames[JT_DOG_ROGUE - JOB_SPRITE_INDEX_OFFSET] = "켈베로스로그";
+  this->m_palJobNames[JT_DOG_STALKER - JOB_SPRITE_INDEX_OFFSET] = "켈베로스스토커";
+  this->m_palJobNames[JT_OSTRICH_ARCHER - JOB_SPRITE_INDEX_OFFSET] = "타조궁수";
+  this->m_palJobNames[JT_OSTRICH_HUNTER - JOB_SPRITE_INDEX_OFFSET] = "타조헌터";
+  this->m_palJobNames[JT_OSTRICH_SNIPER - JOB_SPRITE_INDEX_OFFSET] = "타조스나이퍼";
+  this->m_palJobNames[JT_OSTRICH_BARD - JOB_SPRITE_INDEX_OFFSET] = "타조바드";
+  this->m_palJobNames[JT_OSTRICH_CROWN - JOB_SPRITE_INDEX_OFFSET] = "타조크라운";
+  this->m_palJobNames[JT_OSTRICH_DANCER - JOB_SPRITE_INDEX_OFFSET] = "타조무희";
+  this->m_palJobNames[JT_OSTRICH_ZIPSI - JOB_SPRITE_INDEX_OFFSET] = "타조짚시";
+  this->m_palJobNames[JT_ROYAL_CHICKEN_H - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_ROYAL_CHICKEN - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PORING_NOVICE_H - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PORING_NOVICE - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PORING_SNOVICE2 - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PORING_SNOVICE - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PECO_SWORD_H - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PECO_SWORD - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_FOX_MAGICIAN_H - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_FOX_MAGICIAN - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_SHEEP_ACO_H - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_SHEEP_ACO - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PIG_MERCHANT_H - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PIG_MERCHANT - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_DOG_THIEF_H - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_DOG_THIEF - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_OSTRICH_ARCHER_H - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_OSTRICH_ARCHER - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_CHICKEN];
+  this->m_palJobNames[JT_PORING_NOVICE_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PORING_NOVICE - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PECO_SWORD_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PECO_SWORD - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_FOX_MAGICIAN_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_FOX_MAGICIAN - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_OSTRICH_ARCHER_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_OSTRICH_ARCHER - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_SHEEP_ACO_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_SHEEP_ACO - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PIG_MERCHANT_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PIG_MERCHANT - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_OSTRICH_HUNTER_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_OSTRICH_HUNTER - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_DOG_ASSASSIN_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_DOG_ASSASSIN - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_SHEEP_MONK_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_SHEEP_MONK - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_FOX_SAGE_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_FOX_SAGE - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_DOG_ROGUE_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_DOG_ROGUE - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PIG_ALCHE_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PIG_ALCHE - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_OSTRICH_BARD_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_OSTRICH_BARD - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_OSTRICH_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_OSTRICH_DANCER - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PORING_SNOVICE_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PORING_SNOVICE - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_DOG_THIEF_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_DOG_THIEF - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PORING_SNOVICE2_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PORING_SNOVICE2 - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_SHEEP_PRIEST_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_SHEEP_PRIEST - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_FOX_WIZ_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_FOX_WIZ - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PIG_BLACKSMITH_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PIG_BLACKSMITH - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_LION_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_LION_KNIGHT - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_FROG_NINJA_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_FROG_NINJA - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_FROG_KAGEROU_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_FROG_KAGEROU - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_FROG_OBORO_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_FROG_OBORO - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PORING_TAEKWON_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PORING_TAEKWON - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PORING_STAR_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PORING_STAR - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_FROG_LINKER_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_FROG_LINKER - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PECO_GUNNER_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PECO_GUNNER - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PECO_REBELLION_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PECO_REBELLION - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_ROYAL_CHICKEN_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_ROYAL_CHICKEN - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_DOG_CHASER - JOB_SPRITE_INDEX_OFFSET] = "켈베로스쉐도우체이서";
+  this->m_palJobNames[JT_DOG_CHASER_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_DOG_CHASER - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_DOG_G_CROSS - JOB_SPRITE_INDEX_OFFSET] = "켈베로스길로틴크로스";
+  this->m_palJobNames[JT_DOG_G_CROSS_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_DOG_G_CROSS - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PIG_GENETIC - JOB_SPRITE_INDEX_OFFSET] = "제네릭멧돼지";
+  this->m_palJobNames[JT_PIG_GENETIC_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PIG_GENETIC - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_PIG_MECHANIC - JOB_SPRITE_INDEX_OFFSET] = "미케닉멧돼지";
+  this->m_palJobNames[JT_PIG_MECHANIC_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_PIG_MECHANIC - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_LION_ROYAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = "사자로얄가드";
+  this->m_palJobNames[JT_LION_ROYAL_GUARD_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_LION_ROYAL_GUARD - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_LION_RUNE_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "사자룬나이트";
+  this->m_palJobNames[JT_LION_RUNE_KNIGHT_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_LION_RUNE_KNIGHT - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_OSTRICH_RANGER - JOB_SPRITE_INDEX_OFFSET] = "타조레인져";
+  this->m_palJobNames[JT_OSTRICH_RANGER_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_OSTRICH_RANGER - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_OSTRICH_MINSTREL - JOB_SPRITE_INDEX_OFFSET] = "타조민스트럴";
+  this->m_palJobNames[JT_OSTRICH_MINSTREL_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_OSTRICH_MINSTREL - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_OSTRICH_WANDER - JOB_SPRITE_INDEX_OFFSET] = "타조원더러";
+  this->m_palJobNames[JT_OSTRICH_WANDER_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_OSTRICH_WANDER - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_SHEEP_ARCB - JOB_SPRITE_INDEX_OFFSET] = "아크비숍알파카";
+  this->m_palJobNames[JT_SHEEP_ARCB_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_SHEEP_ARCB - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_SHEEP_SURA - JOB_SPRITE_INDEX_OFFSET] = "슈라알파카";
+  this->m_palJobNames[JT_SHEEP_SURA_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_SHEEP_SURA - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_FOX_WARLOCK - JOB_SPRITE_INDEX_OFFSET] = "여우워록";
+  this->m_palJobNames[JT_FOX_WARLOCK_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_FOX_WARLOCK - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_FOX_SORCERER - JOB_SPRITE_INDEX_OFFSET] = "여우소서러";
+  this->m_palJobNames[JT_FOX_SORCERER_B - JOB_SPRITE_INDEX_OFFSET] = this->m_palJobNames[JT_FOX_SORCERER - JOB_SPRITE_INDEX_OFFSET];
+  this->m_palJobNames[JT_HAETAE_STAR_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "해태성제";
+  this->m_palJobNames[JT_HAETAE_STAR_EMPEROR_B - JOB_SPRITE_INDEX_OFFSET] = "해태성제";
+  this->m_palJobNames[JT_HAETAE_SOUL_REAPER - JOB_SPRITE_INDEX_OFFSET] = "해태소울리퍼";
+  this->m_palJobNames[JT_HAETAE_SOUL_REAPER_B - JOB_SPRITE_INDEX_OFFSET] = "해태소울리퍼";
+  this->m_palJobNames[JT_DRAGON_KNIGHT - JOB_SPRITE_INDEX_OFFSET] = "DRAGON_KNIGHT";
+  this->m_palJobNames[JT_DRAGON_KNIGHT_RIDING - JOB_SPRITE_INDEX_OFFSET] = "DRAGON_KNIGHT_RIDING";
+  this->m_palJobNames[JT_DRAGON_KNIGHT_CHICKEN - JOB_SPRITE_INDEX_OFFSET] = "DRAGON_KNIGHT_CHICKEN";
+  this->m_palJobNames[JT_IMPERIAL_GUARD - JOB_SPRITE_INDEX_OFFSET] = "IMPERIAL_GUARD";
+  this->m_palJobNames[JT_IMPERIAL_GUARD_RIDING - JOB_SPRITE_INDEX_OFFSET] = "IMPERIAL_GUARD_RIDING";
   this->m_palJobNames[JT_IMPERIAL_GUARD_CHICKEN_SPRITE] = "IMPERIAL_GUARD_CHICKEN";
-  this->m_palJobNames[307] = "WINDHAWK";
-  this->m_palJobNames[328] = "WOLF_WINDHAWK";
-  this->m_palJobNames[320] = "WINDHAWK_RIDING";
-  this->m_palJobNames[313] = "TROUBADOUR";
-  this->m_palJobNames[326] = "TROUBADOUR_RIDING";
-  this->m_palJobNames[314] = "TROUVERE";
-  this->m_palJobNames[327] = "TROUVERE_RIDING";
-  this->m_palJobNames[305] = "ARCH_MAGE";
-  this->m_palJobNames[318] = "ARCH_MAGE_RIDING";
-  this->m_palJobNames[311] = "ELEMETAL_MASTER";
-  this->m_palJobNames[324] = "ELEMETAL_MASTER_RIDING";
-  this->m_palJobNames[306] = "CARDINAL";
-  this->m_palJobNames[319] = "CARDINAL_RIDING";
-  this->m_palJobNames[312] = "INQUISITOR";
-  this->m_palJobNames[325] = "INQUISITOR_RIDING";
-  this->m_palJobNames[309] = "BIOLO";
-  this->m_palJobNames[322] = "BIOLO_RIDING";
-  this->m_palJobNames[303] = "MEISTER";
-  this->m_palJobNames[316] = "MEISTER_RIDING";
-  this->m_palJobNames[329] = "MEISTER_MADOGEAR1";
-  this->m_palJobNames[304] = "SHADOW_CROSS";
-  this->m_palJobNames[317] = "SHADOW_CROSS_RIDING";
-  this->m_palJobNames[310] = "ABYSS_CHASER";
-  this->m_palJobNames[323] = "ABYSS_CHASER_RIDING";
-  this->m_palJobNames[352] = "SKY_EMPEROR";
-  this->m_palJobNames[366] = "SKY_EMPEROR2";
-  this->m_palJobNames[359] = "SKY_EMPEROR_RIDING";
-  this->m_palJobNames[353] = "SOUL_ASCETIC";
-  this->m_palJobNames[360] = "SOUL_ASCETIC_RIDING";
-  this->m_palJobNames[354] = "SHINKIRO";
-  this->m_palJobNames[361] = "SHINKIRO_RIDING";
-  this->m_palJobNames[355] = "SHIRANUI";
-  this->m_palJobNames[362] = "SHIRANUI_RIDING";
-  this->m_palJobNames[356] = "NIGHT_WATCH";
-  this->m_palJobNames[363] = "NIGHT_WATCH_RIDING";
-  this->m_palJobNames[357] = "HYPER_NOVICE";
-  this->m_palJobNames[364] = "HYPER_NOVICE_RIDING";
-  this->m_palJobNames[358] = "SPIRIT_HANDLER";
-  this->m_palJobNames[365] = "SPIRIT_HANDLER_RIDING";
-  this->m_palJobNames[26] = "SANTA";
-  this->m_palJobNames[27] = "SUMMER";
-  this->m_palJobNames[28] = "HANBOK";
-  this->m_palJobNames[29] = "OKTOBERFEST";
-  this->m_palJobNames[30] = "SUMMER2";
+  this->m_palJobNames[JT_WINDHAWK - JOB_SPRITE_INDEX_OFFSET] = "WINDHAWK";
+  this->m_palJobNames[JT_WOLF_WINDHAWK - JOB_SPRITE_INDEX_OFFSET] = "WOLF_WINDHAWK";
+  this->m_palJobNames[JT_WINDHAWK_RIDING - JOB_SPRITE_INDEX_OFFSET] = "WINDHAWK_RIDING";
+  this->m_palJobNames[JT_TROUBADOUR - JOB_SPRITE_INDEX_OFFSET] = "TROUBADOUR";
+  this->m_palJobNames[JT_TROUBADOUR_RIDING - JOB_SPRITE_INDEX_OFFSET] = "TROUBADOUR_RIDING";
+  this->m_palJobNames[JT_TROUVERE - JOB_SPRITE_INDEX_OFFSET] = "TROUVERE";
+  this->m_palJobNames[JT_TROUVERE_RIDING - JOB_SPRITE_INDEX_OFFSET] = "TROUVERE_RIDING";
+  this->m_palJobNames[JT_ARCH_MAGE - JOB_SPRITE_INDEX_OFFSET] = "ARCH_MAGE";
+  this->m_palJobNames[JT_ARCH_MAGE_RIDING - JOB_SPRITE_INDEX_OFFSET] = "ARCH_MAGE_RIDING";
+  this->m_palJobNames[JT_ELEMENTAL_MASTER - JOB_SPRITE_INDEX_OFFSET] = "ELEMETAL_MASTER";
+  this->m_palJobNames[JT_ELEMENTAL_MASTER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "ELEMETAL_MASTER_RIDING";
+  this->m_palJobNames[JT_CARDINAL - JOB_SPRITE_INDEX_OFFSET] = "CARDINAL";
+  this->m_palJobNames[JT_CARDINAL_RIDING - JOB_SPRITE_INDEX_OFFSET] = "CARDINAL_RIDING";
+  this->m_palJobNames[JT_INQUISITOR - JOB_SPRITE_INDEX_OFFSET] = "INQUISITOR";
+  this->m_palJobNames[JT_INQUISITOR_RIDING - JOB_SPRITE_INDEX_OFFSET] = "INQUISITOR_RIDING";
+  this->m_palJobNames[JT_BIOLO - JOB_SPRITE_INDEX_OFFSET] = "BIOLO";
+  this->m_palJobNames[JT_BIOLO_RIDING - JOB_SPRITE_INDEX_OFFSET] = "BIOLO_RIDING";
+  this->m_palJobNames[JT_MEISTER - JOB_SPRITE_INDEX_OFFSET] = "MEISTER";
+  this->m_palJobNames[JT_MEISTER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "MEISTER_RIDING";
+  this->m_palJobNames[JT_MEISTER_MADOGEAR - JOB_SPRITE_INDEX_OFFSET] = "MEISTER_MADOGEAR1";
+  this->m_palJobNames[JT_SHADOW_CROSS - JOB_SPRITE_INDEX_OFFSET] = "SHADOW_CROSS";
+  this->m_palJobNames[JT_SHADOW_CROSS_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SHADOW_CROSS_RIDING";
+  this->m_palJobNames[JT_ABYSS_CHASER - JOB_SPRITE_INDEX_OFFSET] = "ABYSS_CHASER";
+  this->m_palJobNames[JT_ABYSS_CHASER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "ABYSS_CHASER_RIDING";
+  this->m_palJobNames[JT_SKY_EMPEROR - JOB_SPRITE_INDEX_OFFSET] = "SKY_EMPEROR";
+  this->m_palJobNames[JT_SKY_EMPEROR2 - JOB_SPRITE_INDEX_OFFSET] = "SKY_EMPEROR2";
+  this->m_palJobNames[JT_SKY_EMPEROR_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SKY_EMPEROR_RIDING";
+  this->m_palJobNames[JT_SOUL_ASCETIC - JOB_SPRITE_INDEX_OFFSET] = "SOUL_ASCETIC";
+  this->m_palJobNames[JT_SOUL_ASCETIC_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SOUL_ASCETIC_RIDING";
+  this->m_palJobNames[JT_SHINKIRO - JOB_SPRITE_INDEX_OFFSET] = "SHINKIRO";
+  this->m_palJobNames[JT_SHINKIRO_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SHINKIRO_RIDING";
+  this->m_palJobNames[JT_SHIRANUI - JOB_SPRITE_INDEX_OFFSET] = "SHIRANUI";
+  this->m_palJobNames[JT_SHIRANUI_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SHIRANUI_RIDING";
+  this->m_palJobNames[JT_NIGHT_WATCH - JOB_SPRITE_INDEX_OFFSET] = "NIGHT_WATCH";
+  this->m_palJobNames[JT_NIGHT_WATCH_RIDING - JOB_SPRITE_INDEX_OFFSET] = "NIGHT_WATCH_RIDING";
+  this->m_palJobNames[JT_HYPER_NOVICE - JOB_SPRITE_INDEX_OFFSET] = "HYPER_NOVICE";
+  this->m_palJobNames[JT_HYPER_NOVICE_RIDING - JOB_SPRITE_INDEX_OFFSET] = "HYPER_NOVICE_RIDING";
+  this->m_palJobNames[JT_SPIRIT_HANDLER - JOB_SPRITE_INDEX_OFFSET] = "SPIRIT_HANDLER";
+  this->m_palJobNames[JT_SPIRIT_HANDLER_RIDING - JOB_SPRITE_INDEX_OFFSET] = "SPIRIT_HANDLER_RIDING";
+  this->m_palJobNames[JT_SANTA] = "SANTA";
+  this->m_palJobNames[JT_SUMMER] = "SUMMER";
+  this->m_palJobNames[JT_HANBOK] = "HANBOK";
+  this->m_palJobNames[JT_OKTOBERFEST] = "OKTOBERFEST";
+  this->m_palJobNames[JT_SUMMER2] = "SUMMER2";
   this->m_robeNames.resize(5, "");
   this->m_robeNames[0] = "";
   this->m_robeNames[1] = "_가드";
   this->m_robeNames[3] = "_쉴드";
   this->m_robeNames[4] = "_미러쉴드";
   this->m_robeNames[2] = "_버클러";
-  this->m_palJobNames[93] = "무희바지";
-  this->m_palJobNames[260] = "사자크루세이더";
-  this->m_palJobNames[221] = "dancer_b_riding";
-  this->m_bodyJobNames[221] = "dancer_b_riding";
+  this->m_palJobNames[JT_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = "무희바지";
+  this->m_palJobNames[JT_LION_CRUSADER_B - JOB_SPRITE_INDEX_OFFSET] = "사자크루세이더";
+  this->m_palJobNames[JT_OSTRICH_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = "dancer_b_riding";
+  this->m_bodyJobNames[JT_OSTRICH_DANCER_B - JOB_SPRITE_INDEX_OFFSET] = "dancer_b_riding";
   this->InitJobKeyNames();
 }
 
@@ -6064,10 +7530,13 @@ struct RswNameLess {
 };
 
 #if !defined(RODECOMP_PORT)
+template <>
 // OFFSET: 0x00DC0E70
 // FUNCTION: fn_22739
-template <>
-constexpr void std::_Sort_unchecked<std::pair<char const *,char const *> *, BgmFileNameLess>(std::pair<char const *,char const *> * _First, std::pair<char const *,char const *> * _Last, std::_Iter_diff_t<std::pair<char const *,char const *> *> _Ideal, BgmFileNameLess _Pred) {
+constexpr void std::_Sort_unchecked<std::pair<char const*, char const*>*, BgmFileNameLess>(
+  std::pair<char const*, char const*>* _First, std::pair<char const*, char const*>* _Last, std::_Iter_diff_t<std::pair<char const*, char const*>*> _Ideal,
+  BgmFileNameLess _Pred
+) {
   for (;;) {
     if (_Last - _First <= _ISORT_MAX) {
       _Insertion_sort_unchecked(_First, _Last, _Pred);
@@ -6121,25 +7590,49 @@ constexpr void std::_Sort_unchecked<char * *, RswNameLess>(char * * _First, char
 }
 #endif
 
+// OFFSET: 0x00DE9750
+// FUNCTION: fn_48986
+BOOL CSession::LoadBgmFileNameTable() {
+  std::vector<char*> tokens;
+  this->m_bgmFileNames.clear();
+  this->m_bgmFileNames.reserve(512);
+  const bool result = this->m_tableLoader.LoadTokens(tokens, "mp3NameTable.txt", COMMON_OBJECT_TOKENS_HASH);
+  for (auto token = tokens.begin(); token != tokens.end(); token += 2) {
+    this->m_bgmFileNames.push_back(std::make_pair(token[0], token[1]));
+  }
+  std::sort(this->m_bgmFileNames.begin(), this->m_bgmFileNames.end(), BgmFileNameLess());
+  return result;
+}
+
+// OFFSET: 0x00DE5B80
+// FUNCTION: fn_48985
+BOOL CSession::LoadIndoorRswTable() {
+  this->m_tableLoader.LoadTokens(this->m_indoorRswNames, "indoorRswTable.txt", COMMON_OBJECT_TOKENS_HASH);
+  std::sort(this->m_indoorRswNames.begin(), this->m_indoorRswNames.end(), RswNameLess());
+  return TRUE;
+}
+
+// OFFSET: 0x00DE4C40
+// FUNCTION: fn_48984
+BOOL CSession::LoadBuyingStoreItemList() {
+  std::vector<char*> tokens;
+  this->inventoryFilterIds.clear();
+  this->inventoryFilterIds.reserve(512);
+  const bool result = this->m_tableLoader.LoadTokens(tokens, "BuyingStoreItemList.txt", COMMON_OBJECT_TOKENS_HASH);
+  for (auto it = tokens.begin(); it != tokens.end(); ++it) {
+    this->inventoryFilterIds.push_back(std::atoi(*it));
+  }
+  return result;
+}
+
 // OFFSET: 0x00DF33B0
 // FUNCTION: fn_23506
 void CSession::LoadSessionTables() {
   CSession* session = this;
   ++g_sessionTableLoadCount;
   session->InitJobHitWaveName();
-  {
-    std::vector<char*> tokens;
-    session->m_bgmFileNames.clear();
-    session->m_bgmFileNames.reserve(512);
-    session->m_tableLoader.LoadTokens(tokens, "mp3NameTable.txt", COMMON_OBJECT_TOKENS_HASH);
-    for (auto token = tokens.begin(); token != tokens.end(); token += 2) {
-      session->m_bgmFileNames.push_back(std::make_pair(token[0], token[1]));
-    }
-    std::sort(session->m_bgmFileNames.begin(), session->m_bgmFileNames.end(), BgmFileNameLess());
-  }
-
-  session->m_tableLoader.LoadTokens(session->m_indoorRswNames, "indoorRswTable.txt", COMMON_OBJECT_TOKENS_HASH);
-  std::sort(session->m_indoorRswNames.begin(), session->m_indoorRswNames.end(), RswNameLess());
+  session->LoadBgmFileNameTable();
+  session->LoadIndoorRswTable();
   session->LoadMapViewParameters();
   session->InitSkillEffectIds();
   ImportMessageTable();
@@ -6172,19 +7665,33 @@ void CSession::LoadSessionTables() {
     session->equippedItems[index].Reset();
   }
 
-  {
-    std::vector<char*> buyingStoreItems;
-    session->inventoryFilterIds.clear();
-    session->inventoryFilterIds.reserve(512);
-    session->m_tableLoader.LoadTokens(buyingStoreItems, "BuyingStoreItemList.txt", COMMON_OBJECT_TOKENS_HASH);
-    for (auto it = buyingStoreItems.begin(); it != buyingStoreItems.end(); ++it) {
-      session->inventoryFilterIds.push_back(std::atoi(*it));
-    }
-  }
+  session->LoadBuyingStoreItemList();
 
   session->mapPositionsScaled = 0;
   session->m_mapPosListCount = -1;
   session->LoadMapPosTable();
   session->LoadExceptionMinimapNameTable();
   session->InitPetActionTable();
+}
+
+// OFFSET: 0x00E49930
+// FUNCTION: fn_24238
+void CSession::ResolvePendingActorName(unsigned long id, const char* name) {
+  if (!name || std::strlen(name) == 0) {
+    return;
+  }
+
+  UIWindow* chat = g_windowMgr.chatWnd;
+  if (!chat) {
+    return;
+  }
+
+  std::uint32_t key = id;
+  if (this->pendingActorNames.ids.end() == this->pendingActorNames.ids.find(key)) {
+    return;
+  }
+
+  chat->SendMsg(nullptr, UM_RESOLVE_PLAYER_TAGS, reinterpret_cast<std::intptr_t>(name), 0, 0, 0);
+  g_windowMgr.SendNotice(UIM_RESOLVE_PLAYER_TAGS, reinterpret_cast<std::intptr_t>(name), 0, 0, 0, 0);
+  this->pendingActorNames.ids.erase(id);
 }

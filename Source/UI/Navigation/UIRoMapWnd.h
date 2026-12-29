@@ -2,18 +2,7 @@
 #define RAGNAROK_SOURCE_UI_NAVIGATION_UIROMAPWND_H
 
 #include "Contents/Map/FlyingShipRouteInfo.h"
-#include "Contents/World/WorldViewData.h"
 #include "UI/Window/UIFrameWnd.h"
-#include "UI/Edit/UIEditCtrl.h"
-#include "UI/Navigation/UINavigationV4Wnd.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstdint>
-#include <list>
-#include <string>
-#include <vector>
-#include <windows.h>
-#include <timeapi.h>
 
 class CTexture;
 class UIBitmapButton;
@@ -45,14 +34,19 @@ extern CWorldViewMgr g_worldViewMgr;
 
 class UIRoMapWnd;
 
-struct CKafraMoveMapServiceInfo {
+class CKafraMoveMapServiceInfo {
+public:
   CKafraMoveMapServiceInfo();
-  // INLINED
+  // OFFSET: 0x00913CF0
+  // FUNCTION: fn_49271
+  // OFFSET: 0x00915250
+  // FUNCTION: fn_12555
   virtual ~CKafraMoveMapServiceInfo() {}
 
   void Build(std::string mapName);
   void SetCurrentMarker(const WorldViewRecord& record);
-  __declspec(noinline) void Update(UIRoMapWnd* wnd, float elapsed);
+  void Update(UIRoMapWnd* wnd, float elapsed);
+  void Draw(UIRoMapWnd* wnd);
 
   /* 0004 */ std::vector<RoMapMarker> markers;
   /* 0010 */ RoMapMarker current;
@@ -61,7 +55,7 @@ struct CKafraMoveMapServiceInfo {
 };
 
 class UIRoMapWnd : public UIFrameWnd {
-  friend struct CKafraMoveMapServiceInfo;
+  friend class CKafraMoveMapServiceInfo;
   friend class CFlyingShipRouteInfo;
 
 public:
@@ -73,24 +67,27 @@ public:
   void OnMouseMove(int x, int y) override;
   void OnLBtnUp(int x, int y) override;
   bool PopulateFieldNames(int x, int y);
+  void SelectRecordAt(int x, int y);
+  int CenteredTextX(std::string text, int fontHeight, int bold, int left, int right);
   void OnRBtnUp(int x, int y) override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   void ClearRecords();
   void ResetKafraBounds();
-  __declspec(noinline) void UpdateNavigationButtons();
+  void UpdateNavigationButtons();
   void DrawHoverTooltip();
   void DrawMapNames();
   void DrawFieldLabels();
   void DrawRecordBorders();
   void DrawRecordLabels();
-  __declspec(noinline) void DrawDungeonLinks();
-  __declspec(noinline) void DrawMarks();
+  void DrawDungeonLinks();
+  void DrawMarks();
   void DrawWorldSelection();
   void DrawLevelAreas();
   void DrawPreviewOverlay();
-  __declspec(noinline) void DrawRecordFaces(int unused);
+  void DrawRecordFaces(int unused);
   void DrawRecordAreas();
   void DrawSelectedMapPreview();
+  void ApplyExceptionMiniMapOffset(WorldViewRecord* record);
   void DrawPreviewTexture();
   void DrawKafraIcon(ScreenPoint point);
   void DrawArrow(
@@ -101,16 +98,22 @@ public:
     ScreenPoint start, ScreenPoint end, int stepWidth, int thickness, CTexture* body, int headSize, CTexture* head, float progress, std::uint32_t color,
     int offset
   );
-  __declspec(noinline) void DrawKafraMarkers(float elapsed);
-  __declspec(noinline) void DrawMapMarker(const RoMapMarker& marker, unsigned char skipSelected);
+  void DrawKafraMarkers(float elapsed);
+  void DrawMapMarker(const RoMapMarker& marker, unsigned char skipSelected);
   void RefreshWorldMapMarks();
   void RefreshWorldMapSelection();
   void RefreshWorldMapLevels();
   void UpdateFlyingShipRoute(CFlyingShipRouteInfo* route, float elapsed);
   void DrawWorld();
-  __declspec(noinline) void RefreshPartyRecords();
+  void RefreshPartyRecords();
   bool AddRelatedName(std::string map, std::string name);
-  __declspec(noinline) bool LocateRecord(WorldViewRecord& record);
+  bool LocateRecord(WorldViewRecord& record);
+  bool IsSelectedArea(const WorldViewArea& area) const;
+  int MapPositionListAt(int x, int y) const;
+  float ElapsedSeconds();
+  bool IsKafraServiceMap(std::string mapName);
+  void HoverRecordAt(int x, int y);
+  void DrawMapPositions();
 
 private:
   /* 00B4 */ std::list<WorldViewRecord> m_records;
@@ -124,8 +127,8 @@ private:
   /* 00D8 */ std::uint32_t m_lastTime;
   /* 00DC */ unsigned char m_resetTime;
   /* 00E0 */ CKafraMoveMapServiceInfo m_kafraMarkers;
-  /* 0148 */ CFlyingShipRouteInfo m_flyingShipRoute;
-  /* 0198 */ CFlyingShipRouteInfo m_flyingShipRoute2;
+  /* 0148 */ CFlyingShipRouteInfo m_einbrochRoute;
+  /* 0198 */ CFlyingShipRouteInfo m_izludeRoute;
   /* 01E8 */ int m_mouseX;
   /* 01EC */ int m_mouseY;
   /* 01F0 */ int m_comboHeight;

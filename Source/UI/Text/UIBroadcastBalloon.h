@@ -4,11 +4,7 @@
 #include "UI/Window/UIWindow.h"
 
 #include <__msvc_chrono.hpp>
-#include <cstddef>
-#include <cstdint>
-#include <list>
 #include <map>
-#include <string>
 
 enum BroadcastBalloonCategory : int {
   BROADCAST_BALLOON_NOTICE = 2,
@@ -52,6 +48,7 @@ struct BroadcastBalloonMessage {
 class UIBroadcastBalloon : public UIWindow {
 public:
   UIBroadcastBalloon();
+  ~UIBroadcastBalloon() override;
   void Paint() override;
   bool CanHitTest() override;
   void OnProcess() override;
@@ -59,6 +56,8 @@ public:
   void DrawTransBox() override;
 
   void AddMessage(int category, const BroadcastBalloonMessage& message);
+  static unsigned int GetMessageLimit(int category);
+  void UpdateLayout(BroadcastBalloonMessage& message);
 
 protected:
   /* 007C */ std::map<int, std::list<BroadcastBalloonMessage>> m_messages;

@@ -5,16 +5,10 @@
 #include "Resource/Sprites/SpriteResource.h"
 #include "Resource/ResourceMgr.h"
 
-#include <cstring>
-#include <string>
-
 // OFFSET: 0x0075DB60
 // FUNCTION: fn_08043
 CPaletteRes::CPaletteRes() : sourcePalette{}, palette{} {
 }
-
-// INLINED
-CPaletteRes::~CPaletteRes() = default;
 
 // OFFSET: 0x0075D730
 // FUNCTION: fn_08039
@@ -56,5 +50,7 @@ CPaletteRes::CPaletteRes(const char* extension, const char* prefix) {
   ResourceMgr::Instance().Register(extension, prefix, this);
 }
 
+// OFFSET: 0x0044D6F0
+// FUNCTION: fn_49051
 // GLOBAL: gl_25562
 CPaletteRes g_palPrototype("pal", "palette\\");

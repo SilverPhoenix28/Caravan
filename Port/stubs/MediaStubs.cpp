@@ -43,6 +43,8 @@ std::int32_t PORT_STDCALL BinkShouldSkip(void*) { return 0; }
 
 void PORT_STDCALL BinkNextFrame(void*) {}
 
+void PORT_STDCALL BinkGoto(void*, std::uint32_t, std::int32_t) {}
+
 std::int32_t PORT_STDCALL BinkCopyToBuffer(void*, void*, std::int32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t) {
   return 0;
 }

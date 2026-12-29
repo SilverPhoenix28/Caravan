@@ -1,22 +1,21 @@
 #pragma once
 
 #include "Contents/Tables/ForbiddenWords.h"
-#include "File/CommonObject.h"
-#include "Network/TextEncoding.h"
 #include <algorithm>
-#include <atlconv.h>
 #include <atlexcept.h>
-#include <cctype>
-#include <cstring>
-#include <malloc.h>
-#include <mbstring.h>
-#include <windows.h>
+
+template <>
+// OFFSET: 0x00AE5E50
+// FUNCTION: fn_18060
+constexpr std::vector<ForbiddenWord>::~vector() noexcept {
+  this->_Tidy();
+}
 
 template <>
 template <>
 // OFFSET: 0x00AE5C10
 // FUNCTION: fn_18059
-constexpr auto std::vector<char const *,std::allocator<char const *> >::_Emplace_reallocate<char *>(const pointer _Whereptr, char *&& _Val0) -> pointer {
+constexpr auto std::vector<ForbiddenWord>::_Emplace_reallocate<char *>(const pointer _Whereptr, char *&& _Val0) -> pointer {
   _Alty& _Al = _Getal();
   auto& _My_data = _Mypair._Myval2;
   pointer& _Myfirst = _My_data._Myfirst;

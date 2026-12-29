@@ -3,22 +3,16 @@
 
 #include "Contents/Skills/SkillInfo.h"
 
-#include <cstddef>
-#include <functional>
-#include <list>
-#include <map>
 #include <optional>
-#include <unordered_map>
-
-#include "UI/Window/WindowManagerWindows.h"
 
 struct SkillIdHash {
-  std::size_t operator()(const int& id) const;
+  std::size_t operator()(const int& id) const noexcept;
 };
 
 class CPlayerSkillBundle {
 public:
-  struct lcEXCInfo {
+  class lcEXCInfo {
+  public:
     lcEXCInfo();
     lcEXCInfo(std::int32_t previous, std::int32_t target);
     virtual ~lcEXCInfo();
@@ -32,10 +26,14 @@ public:
   void Remove(std::uint32_t id);
   CSkillInfo* Find(std::uint32_t id);
   CSkillInfo Lookup(std::uint32_t id);
+  CSkillInfo* FindInSkills(std::uint32_t id);
+  CSkillInfo GetAt(int position);
+  std::uint32_t IndexKey(std::uint32_t id);
   std::optional<CSkillInfo*> FindIndexed(int id);
   bool UpdatePending(const CSkillInfo& value);
   CSkillInfo Pending(std::uint32_t id);
   CSkillInfo* FindExtra(std::uint32_t id);
+  bool HasExtra(std::uint32_t id);
   void ClearExtra();
   bool RemoveExtra(std::uint32_t id);
   void AddExtra(const CSkillInfo& value);
@@ -43,6 +41,7 @@ public:
   void AddGrouped(int group, const CSkillInfo& value);
   void ClearGroups();
   CSkillInfo* FindGrouped(std::uint32_t id);
+  int FindGroup(std::uint32_t id) const;
   std::list<CSkillInfo>& Group(int group);
   void ForEachGrouped(std::function<bool(const CSkillInfo&)> callback);
   int GroupSize(int group) const;
@@ -54,6 +53,9 @@ public:
   void RevertLevelChange(const CSkillInfo& current, CSkillInfo& value);
   void TakePreviousLevel(int& level, int id, int key);
   void ClearLevelChanges();
+  void EraseRemovedLevelChanges();
+  void EraseLevelChange(int id);
+  void EraseChanged(int id);
   void MarkLevelChanges();
   void ResetFirstLevelChange();
   void SetSkillValue(int id, int value);

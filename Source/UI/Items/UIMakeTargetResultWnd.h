@@ -6,7 +6,7 @@
 class UIMakeTargetResultWnd : public UIFrameWnd {
 public:
   UIMakeTargetResultWnd();
-  __declspec(noinline) ~UIMakeTargetResultWnd() override;
+  ~UIMakeTargetResultWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
@@ -14,7 +14,7 @@ public:
 protected:
 
 public:
-  /* 00B4 */ int makeType;
+  /* 00B4 */ int itemId;
   /* 00B8 */ bool succeeded;
 };
 

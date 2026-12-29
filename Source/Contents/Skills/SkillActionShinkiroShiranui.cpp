@@ -1,30 +1,17 @@
-#include "Contents/Actors/ActorEnums.h"
 #include "Contents/Skills/SkillId.h"
 #include "UI/GameSettings/TalkType.h"
 #include "Contents/Effects/Core/EffectTypes.h"
-#include "Contents/Effects/Primitives/EffectPrimitiveState.h"
 #include "Client/Mode/CGameMode.h"
 #include "Contents/CombatTypes.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Actors/GameActor.h"
-#include "Contents/Actors/RenderObject.h"
 #include "Contents/Camera/Camera.h"
 #include "Contents/Configuration/ServiceOptions.h"
 #include "Contents/Effects/EffectResourceSwitcher.h"
-#include "Contents/Effects/Particles/EZ2STREffectEx.h"
-#include "Contents/Effects/Core/Effect.h"
-#include "Contents/Effects/Core/EffectActor.h"
 #include "Contents/Effects/Core/EffectLists.h"
-#include "Contents/Skills/SkillInfo.h"
-#include "Utility/Math/Vector3d.h"
 #include "Utility/Text/FormatString.h"
 
-#include <algorithm>
-#include <array>
-#include <cstdlib>
 #include <random>
-#include <string>
-#include <vector>
 
 namespace {
 
@@ -120,14 +107,14 @@ static int RandomBelow(int range) {
 }
 
 // INLINED
-static CEffect* SpawnAt(EffectLists* effects, int id, const vector3d& position) {
+static CEffect* SpawnAt(CEffectMgr* effects, int id, const vector3d& position) {
   return effects->Spawn(0, id, position, 0, -1, 0, 0);
 }
 
 // OFFSET: 0x007950C0
 // FUNCTION: fn_08785
 void CSkillAction_SS_REIKETSUHOU::OnGroundSkillEffect(vector3d position, int level, std::intptr_t argument3) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   SpawnAt(effects, CEZ2STREffectMgr::GetInstance()->EffectId("reiketsuhou_bottom"), position);
 
   const int counts[] = {5, 5, 5, 5, 5, 6, 6, 6, 7, 7};
@@ -160,7 +147,7 @@ int CSkillAction_SS_RAIDENPOU::GetSkillAttackMotion() {
 // OFFSET: 0x00795470
 // FUNCTION: fn_08788
 void CSkillAction_SS_RAIDENPOU::OnSkillCast(int level, CGameActor* source) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   if (CEffect* effect = effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("new_raidenpou_cast"),
                                        vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0)) {
     effect->SetLifeTime(level);
@@ -171,7 +158,7 @@ void CSkillAction_SS_RAIDENPOU::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_08789
 void CSkillAction_SS_RAIDENPOU::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("new_raidenpou_bottom"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("new_raidenpou"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
@@ -182,7 +169,7 @@ void CSkillAction_SS_RAIDENPOU::OnSkillEffect(int level, CGameActor* source, CGa
 // FUNCTION: fn_08790
 void CSkillAction_SS_RAIDENPOU::OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex) {
   if (target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("new_raidenpou_hit"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -203,7 +190,7 @@ int CSkillAction_SS_KINRYUUHOU::GetSkillAttackMotion() {
 // FUNCTION: fn_08793
 void CSkillAction_SS_KINRYUUHOU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_BEGINSPELL6, level / 16);
+    source->LaunchEffect(EF_BEGINSPELL6, level / 16);
   }
 }
 
@@ -212,7 +199,7 @@ void CSkillAction_SS_KINRYUUHOU::OnSkillCast(int level, CGameActor* source) {
 void CSkillAction_SS_KINRYUUHOU::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (source && target) {
     const float angle = ScreenAngle(&source->placement.position.x, &target->placement.position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     if (CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kinryuuhou"), source->placement.position, 0, -1, 0, 0)) {
       effect->SetAngle(angle);
     }
@@ -223,7 +210,7 @@ void CSkillAction_SS_KINRYUUHOU::OnSkillEffect(int level, CGameActor* source, CG
 // FUNCTION: fn_08795
 void CSkillAction_SS_KINRYUUHOU::OnSkillDamage(CGameActor* source, CGameActor* target, int hitIndex) {
   if (target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("kinryuuhou_hit"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -244,7 +231,7 @@ int CSkillAction_SS_ANTENPOU::GetSkillAttackMotion() {
 // FUNCTION: fn_08798
 void CSkillAction_SS_ANTENPOU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_BEGINSPELL7, level / 16);
+    source->LaunchEffect(EF_BEGINSPELL7, level / 16);
   }
 }
 
@@ -252,7 +239,7 @@ void CSkillAction_SS_ANTENPOU::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_08799
 void CSkillAction_SS_ANTENPOU::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (source) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("antenpou"), source->placement.position, 0, -1, 0, 0);
   }
 }
@@ -273,8 +260,8 @@ int CSkillAction_SS_KAGEAKUMU::GetSkillAttackMotion() {
 // FUNCTION: fn_08802
 void CSkillAction_SS_KAGEAKUMU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_BLACKBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_NEW_EPICLESIS_CAST, level / 16);
+    source->LaunchEffect(EF_BLACKBODY, vector3d{}, 0.0f);
+    source->LaunchEffect(EF_NEW_EPICLESIS_CAST, level / 16);
   }
 }
 
@@ -282,7 +269,7 @@ void CSkillAction_SS_KAGEAKUMU::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_08803
 void CSkillAction_SS_KAGEAKUMU::OnSkillHit(CGameActor* source, CGameActor* target, CRenderObject* targetSkill) {
   if (target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("kageakumu"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -303,8 +290,8 @@ int CSkillAction_SS_HITOUAKUMU::GetSkillAttackMotion() {
 // FUNCTION: fn_08806
 void CSkillAction_SS_HITOUAKUMU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_BLACKBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_NEW_EPICLESIS_CAST, level / 16);
+    source->LaunchEffect(EF_BLACKBODY, vector3d{}, 0.0f);
+    source->LaunchEffect(EF_NEW_EPICLESIS_CAST, level / 16);
   }
 }
 
@@ -315,7 +302,7 @@ void CSkillAction_SS_HITOUAKUMU::OnSkillEffect(int level, CGameActor* source, CG
     return;
   }
 
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("hitouakumu"), source->placement.position, 0, -1, 0, 0);
 
   ShuffledSequence shuffle;
@@ -326,7 +313,8 @@ void CSkillAction_SS_HITOUAKUMU::OnSkillEffect(int level, CGameActor* source, CG
     const std::vector<int> order = shuffle(count);
     for (int index = 0; index < count; ++index) {
       effects = g_effectMgr;
-      CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(FormatOwnedString("hitouakumu_%02d", ring)), source->placement.position, 0, -1, 0, 0);
+      CEffect* effect =
+        effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(FormatOwnedString("hitouakumu_%02d", ring)), source->placement.position, 0, -1, 0, 0);
       if (effect) {
         effect->SetAngle(index * step + RandomBelow(static_cast<int>(step)));
         effect->SetDelay((order[index] + ring * 10) * 32);
@@ -351,8 +339,8 @@ int CSkillAction_SS_ANKOKURYUUAKUMU::GetSkillAttackMotion() {
 // FUNCTION: fn_08810
 void CSkillAction_SS_ANKOKURYUUAKUMU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_BLACKBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_NEW_EPICLESIS_CAST, level / 16);
+    source->LaunchEffect(EF_BLACKBODY, vector3d{}, 0.0f);
+    source->LaunchEffect(EF_NEW_EPICLESIS_CAST, level / 16);
   }
 }
 
@@ -360,7 +348,7 @@ void CSkillAction_SS_ANKOKURYUUAKUMU::OnSkillCast(int level, CGameActor* source)
 // FUNCTION: fn_08811
 void CSkillAction_SS_ANKOKURYUUAKUMU::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (source) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("ankokuryuuakumu_00"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -369,7 +357,7 @@ void CSkillAction_SS_ANKOKURYUUAKUMU::OnSkillEffect(int level, CGameActor* sourc
 // FUNCTION: fn_08812
 void CSkillAction_SS_ANKOKURYUUAKUMU::OnSkillHit(CGameActor* source, CGameActor* target, CRenderObject* targetSkill) {
   if (target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("ankokuryuuakumu_01"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -381,31 +369,31 @@ void CSkillAction_SS_FOUR_CHARM::OnSkillEffect(int level, CGameActor* source, CG
     return;
   }
 
-  EffectLists* effects;
+  CEffectMgr* effects;
   switch (source->charmType) {
   case CHARM_TYPE_WATER:
     effects = g_effectMgr;
-    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_ice_bottom"), ZeroVector3d(), 0, -1, 0, 0);
+    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_ice_bottom"), vector3d(), 0, -1, 0, 0);
     effects = g_effectMgr;
-    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_ice"), ZeroVector3d(), 0, -1, 0, 0);
+    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_ice"), vector3d(), 0, -1, 0, 0);
     break;
   case CHARM_TYPE_LAND:
     effects = g_effectMgr;
-    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_earth_bottom"), ZeroVector3d(), 0, -1, 0, 0);
+    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_earth_bottom"), vector3d(), 0, -1, 0, 0);
     effects = g_effectMgr;
-    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_earth"), ZeroVector3d(), 0, -1, 0, 0);
+    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_earth"), vector3d(), 0, -1, 0, 0);
     break;
   case CHARM_TYPE_FIRE:
     effects = g_effectMgr;
-    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_fire_bottom"), ZeroVector3d(), 0, -1, 0, 0);
+    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_fire_bottom"), vector3d(), 0, -1, 0, 0);
     effects = g_effectMgr;
-    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_fire"), ZeroVector3d(), 0, -1, 0, 0);
+    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_fire"), vector3d(), 0, -1, 0, 0);
     break;
   case CHARM_TYPE_WIND:
     effects = g_effectMgr;
-    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_wind_bottom"), ZeroVector3d(), 0, -1, 0, 0);
+    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_wind_bottom"), vector3d(), 0, -1, 0, 0);
     effects = g_effectMgr;
-    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_wind"), ZeroVector3d(), 0, -1, 0, 0);
+    effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("four_charm_wind"), vector3d(), 0, -1, 0, 0);
     break;
   }
 }
@@ -715,7 +703,6 @@ CSkillObjectAction* NewAction<CSkillObjectAction_SS_SBUNSHIN, CSkillObjectAction
   return new CSkillObjectAction_SS_SBUNSHIN;
 }
 
-
 // OFFSET: 0x00793A40
 // FUNCTION: fn_08757
 int CSkillAction_SS_KAGENOMAI::GetSkillAttackMotion() {
@@ -732,7 +719,7 @@ int CSkillAction_SS_KAGEGISSEN::GetSkillAttackMotion() {
 // FUNCTION: fn_08738
 void CEfstAction_NIGHTMARE::OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6) {
   if (actor) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(actor->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("efst_nightmare"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -741,7 +728,7 @@ void CEfstAction_NIGHTMARE::OnEfstBegin(int efstId, int value, int argument3, in
 // FUNCTION: fn_08739
 void CEfstAction_NIGHTMARE::OnEfstEnd(int efstId, int argument2, int argument3, int argument4, CRenderObject* actor) {
   if (actor) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Retire(actor->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("efst_nightmare"));
   }
 }
@@ -755,16 +742,16 @@ void CEfstAction_NIGHTMARE::OnEfstUpdate(int efstId, int value, int argument3, i
 // OFFSET: 0x007927B0
 // FUNCTION: fn_08741
 void CEfstAction_SHADOW_CLOCK::OnEfstBegin(int efstId, int value, int argument3, int argument4, CRenderObject* actor, bool argument6) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kagekakusi"), actor->placement.position, 0, -1, 0, 0);
-  static_cast<EffectActor*>(actor)->LaunchEffect(EF_GRAYBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+  static_cast<CAbleToMakeEffect*>(actor)->LaunchEffect(EF_GRAYBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
 }
 
 // OFFSET: 0x00792930
 // FUNCTION: fn_08742
 void CEfstAction_SHADOW_CLOCK::OnEfstEnd(int efstId, int argument2, int argument3, int argument4, CRenderObject* actor) {
   if (actor) {
-    while (static_cast<EffectActor*>(actor)->HasId(EF_GRAYBODY)) {
+    while (static_cast<CAbleToMakeEffect*>(actor)->HasId(EF_GRAYBODY)) {
       actor->SendMsg(nullptr, AM_DELETE_EFFECT, EF_GRAYBODY, 0, 0, 0, 0, 0);
     }
   }
@@ -774,7 +761,7 @@ void CEfstAction_SHADOW_CLOCK::OnEfstEnd(int efstId, int argument2, int argument
 // FUNCTION: fn_08743
 void CEfstAction_SHADOW_CLOCK::OnEfstUpdate(int efstId, int value, int argument3, int argument4, CRenderObject* actor) {
   if (actor) {
-    static_cast<EffectActor*>(actor)->LaunchEffect(EF_GRAYBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    static_cast<CAbleToMakeEffect*>(actor)->LaunchEffect(EF_GRAYBODY, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
   }
 }
 
@@ -782,7 +769,7 @@ void CEfstAction_SHADOW_CLOCK::OnEfstUpdate(int efstId, int value, int argument3
 // FUNCTION: fn_08744
 void CSkillObjectAction_SS_SBUNSHIN::OnSkillObjectCreate(int argument, CRenderObject* object, CGameActor* source) {
   if (object) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("shinkirou_idle_start"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     effects = g_effectMgr;
     effects->Spawn(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("shinkirou_idle_loop"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
@@ -793,7 +780,7 @@ void CSkillObjectAction_SS_SBUNSHIN::OnSkillObjectCreate(int argument, CRenderOb
 // FUNCTION: fn_08745
 void CSkillObjectAction_SS_SBUNSHIN::OnSkillObjectRemove(CRenderObject* object) {
   if (object) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Retire(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("shinkirou_idle_start"));
     effects = g_effectMgr;
     effects->Retire(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("shinkirou_idle_loop"));
@@ -806,7 +793,7 @@ void CSkillObjectAction_SS_SBUNSHIN::OnSkillObjectRemove(CRenderObject* object) 
 // FUNCTION: fn_08746
 void CSkillObjectAction_SS_KUNAITRAP::OnSkillObjectCreate(int argument, CRenderObject* object, CGameActor* source) {
   if (object) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("kunaiarea_01_start"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     effects = g_effectMgr;
     effects->Spawn(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("kunaiarea_01_loop"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
@@ -817,7 +804,7 @@ void CSkillObjectAction_SS_KUNAITRAP::OnSkillObjectCreate(int argument, CRenderO
 // FUNCTION: fn_08747
 void CSkillObjectAction_SS_KUNAITRAP::OnSkillObjectRemove(CRenderObject* object) {
   if (object) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Retire(object->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("kunaiarea_01_loop"));
     effects = g_effectMgr;
     effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kunaiarea_01_end"), object->placement.position, 0, -1, 0, 0);
@@ -828,7 +815,7 @@ void CSkillObjectAction_SS_KUNAITRAP::OnSkillObjectRemove(CRenderObject* object)
 // FUNCTION: fn_08748
 void CSkillAction_SS_TOKEDASU::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
   CGameActor* shadow = reinterpret_cast<CGameActor*>(argument3);
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   {
     CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
     const std::string name = "tokedasu";
@@ -857,8 +844,8 @@ int CSkillAction_SS_AKUMUKESU::GetSkillAttackMotion() {
 // FUNCTION: fn_08751
 void CSkillAction_SS_AKUMUKESU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_GUMGANG6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_BEGINSPELL, level / 16);
+    source->LaunchEffect(EF_GUMGANG6, vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    source->LaunchEffect(EF_BEGINSPELL, level / 16);
   }
 }
 
@@ -866,7 +853,7 @@ void CSkillAction_SS_AKUMUKESU::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_08752
 void CSkillAction_SS_AKUMUKESU::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("akumukesu"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -887,7 +874,7 @@ int CSkillAction_SS_SHINKIROU::GetSkillAttackMotion() {
 // FUNCTION: fn_08755
 void CSkillAction_SS_SHINKIROU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_VOLCANO_BLACK, level / 16);
+    source->LaunchEffect(EF_VOLCANO_BLACK, level / 16);
     if (CEffect* effect = g_effectMgr->Spawn(source->render.accountId, EF_MYSTERY_ILLUSION_CAST_BOTTOM, 0.0f, 0.0f, 0.0f, 0, -1, 0, 0)) {
       effect->SetLifeTime(level);
     }
@@ -897,7 +884,7 @@ void CSkillAction_SS_SHINKIROU::OnSkillCast(int level, CGameActor* source) {
 // OFFSET: 0x00793920
 // FUNCTION: fn_08756
 void CSkillAction_SS_KAGEGARI::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
   const std::string name = "kagegari";
   const int effectId = manager->EffectId(name);
@@ -908,7 +895,7 @@ void CSkillAction_SS_KAGEGARI::OnGroundSkillEffect(vector3d position, int argume
 // FUNCTION: fn_08758
 void CSkillAction_SS_KAGENOMAI::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_DARKCASTING, level / 16);
+    source->LaunchEffect(EF_DARKCASTING, level / 16);
   }
 }
 
@@ -916,7 +903,7 @@ void CSkillAction_SS_KAGENOMAI::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_08759
 void CSkillAction_SS_KAGENOMAI::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("kagenomai"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
   }
 }
@@ -925,7 +912,7 @@ void CSkillAction_SS_KAGENOMAI::OnSkillEffect(int level, CGameActor* source, CGa
 // FUNCTION: fn_08761
 void CSkillAction_SS_KAGEGISSEN::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_DARKCASTING, level / 16);
+    source->LaunchEffect(EF_DARKCASTING, level / 16);
   }
 }
 
@@ -933,7 +920,7 @@ void CSkillAction_SS_KAGEGISSEN::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_08762
 void CSkillAction_SS_KAGEGISSEN::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (source && target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("new_kagegissen"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     effects = g_effectMgr;
     effects->Spawn(source->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("new_kagegissen_bottom"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
@@ -955,7 +942,7 @@ int CSkillAction_SS_FUUMASHOUAKU::GetSkillAttackMotion() {
 void CSkillAction_SS_FUUMASHOUAKU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
     g_effectMgr->Spawn(source->render.accountId, EF_ROTATE_LINE_GRAY, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_DARKCASTING, level / 16);
+    static_cast<CAbleToMakeEffect*>(source)->LaunchEffect(EF_DARKCASTING, level / 16);
   }
 }
 
@@ -979,14 +966,14 @@ int CSkillAction_SS_FUUMAKOUCHIKU::GetSkillAttackMotion() {
 void CSkillAction_SS_FUUMAKOUCHIKU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
     g_effectMgr->Spawn(source->render.accountId, EF_ROTATE_LINE_GRAY, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_DARKCASTING, level / 16);
+    static_cast<CAbleToMakeEffect*>(source)->LaunchEffect(EF_DARKCASTING, level / 16);
   }
 }
 
 // OFFSET: 0x00794210
 // FUNCTION: fn_08768
 void CSkillAction_SS_FUUMAKOUCHIKU::OnGroundSkillEffect(vector3d position, int argument2, std::intptr_t argument3) {
-  EffectLists* effects = g_effectMgr;
+  CEffectMgr* effects = g_effectMgr;
   CEZ2STREffectMgr* manager = CEZ2STREffectMgr::GetInstance();
   const std::string name = "new_fuumakouchiku";
   const int effectId = manager->EffectId(name);
@@ -997,7 +984,7 @@ void CSkillAction_SS_FUUMAKOUCHIKU::OnGroundSkillEffect(vector3d position, int a
 // FUNCTION: fn_08769
 void CSkillAction_SS_FUUMASHOUAKU_HIT::OnSkillHit(CGameActor* source, CGameActor* target, CRenderObject* targetSkill) {
   if (targetSkill) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("fuumakouchiku_blasting"), targetSkill->placement.position, 0, -1, 0, 0);
   }
 }
@@ -1013,7 +1000,7 @@ int CSkillAction_SS_KUNAIWAIKYOKU::GetSkillAttackMotion() {
 void CSkillAction_SS_KUNAIWAIKYOKU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
     g_effectMgr->Spawn(source->render.accountId, EF_ROTATE_LINE_GRAY, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_DARKCASTING, level / 16);
+    static_cast<CAbleToMakeEffect*>(source)->LaunchEffect(EF_DARKCASTING, level / 16);
   }
 }
 
@@ -1024,7 +1011,7 @@ void CSkillAction_SS_KUNAIWAIKYOKU::OnGroundSkillEffect(vector3d position, int a
   if (shadow) {
     const float angle = ScreenAngle(&shadow->placement.position.x, &position.x, g_modeMgr.GetGameMode()->camera->frame.view.values);
     const vector3d spot = shadow->placement.position;
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     if (CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("kunaiwaikyoku"), spot, 0, -1, 0, 0)) {
       effect->SetAngle(angle);
     }
@@ -1044,7 +1031,7 @@ void CSkillAction_SS_KUNAIKAITEN::OnSkillEffect(int level, CGameActor* source, C
     SkillEffectNameArray names = {{"kunaikaiten_bottom", "kunaikaiten_00", "kunaikaiten_01", "kunaikaiten_02"}};
     for (int wave = 0; wave < 4; ++wave) {
       std::for_each(std::begin(names.values), std::end(names.values), [&](const std::string& name) {
-        EffectLists* effects = g_effectMgr;
+        CEffectMgr* effects = g_effectMgr;
         CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId(name), source->placement.position, 0, -1, 0, 0);
         if (effect) {
           effect->SetDelay(wave * 480);
@@ -1065,7 +1052,7 @@ int CSkillAction_SS_KUNAIKUSSETSU::GetSkillAttackMotion() {
 void CSkillAction_SS_KUNAIKUSSETSU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
     g_effectMgr->Spawn(source->render.accountId, EF_ROTATE_LINE_GRAY, vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_DARKCASTING, level / 16);
+    static_cast<CAbleToMakeEffect*>(source)->LaunchEffect(EF_DARKCASTING, level / 16);
   }
 }
 
@@ -1073,7 +1060,7 @@ void CSkillAction_SS_KUNAIKUSSETSU::OnSkillCast(int level, CGameActor* source) {
 // FUNCTION: fn_08777
 void CSkillAction_SS_KUNAIKUSSETSU::OnSkillEffect(int level, CGameActor* source, CGameActor* target) {
   if (target) {
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("kunaikussetsu"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
     effects = g_effectMgr;
     effects->Spawn(target->render.accountId, CEZ2STREffectMgr::GetInstance()->EffectId("kunaikussetsu_end"), vector3d{0.0f, 0.0f, 0.0f}, 0, -1, 0, 0);
@@ -1102,7 +1089,7 @@ int CSkillAction_SS_SEKIENHOU::GetSkillAttackMotion() {
 // FUNCTION: fn_08780
 void CSkillAction_SS_SEKIENHOU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_BEGINSPELL3, level / 16);
+    source->LaunchEffect(EF_BEGINSPELL3, level / 16);
   }
 }
 
@@ -1112,7 +1099,7 @@ void CSkillAction_SS_SEKIENHOU::OnSkillEffect(int level, CGameActor* source, CGa
   if (target) {
     g_effectMgr->Spawn(0, EF_TETRA_VORTEX_FIRE_GROUND, target->placement.position, 0, -1, 0, 0);
     const vector3d position = target->placement.position;
-    EffectLists* effects = g_effectMgr;
+    CEffectMgr* effects = g_effectMgr;
     if (CEffect* effect = effects->Spawn(0, CEZ2STREffectMgr::GetInstance()->EffectId("new_sekienhou"), position, 0, -1, 0, 0)) {
       effect->SetAngle(270.0f);
     }
@@ -1135,7 +1122,7 @@ int CSkillAction_SS_REIKETSUHOU::GetSkillAttackMotion() {
 // FUNCTION: fn_08784
 void CSkillAction_SS_REIKETSUHOU::OnSkillCast(int level, CGameActor* source) {
   if (source) {
-    static_cast<EffectActor*>(source)->LaunchEffect(EF_BEGINSPELL2, level / 16);
+    source->LaunchEffect(EF_BEGINSPELL2, level / 16);
   }
 }
 

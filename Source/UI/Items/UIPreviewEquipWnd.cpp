@@ -1,5 +1,4 @@
 #include "UI/Items/UIPreviewEquipWnd.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 
 #include "Client/Mode/CGameMode.h"
@@ -7,21 +6,15 @@
 #include "Client/Session/Session.h"
 #include "Contents/Actors/CharacterRender.h"
 #include "Contents/Actors/Pc.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Models/ModelAnimation.h"
 #include "Contents/CombatTypes.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Contents/UserData/NormalItemSlots.h"
-#include "Render/Renderer.h"
 #include "UI/Buttons/UIBasicButton.h"
 #include "UI/Buttons/UIBitmapButton.h"
+#include "UI/Buttons/ButtonState.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Contents/World/World.h"
 #include "UI/Login/FuncDrawWNDChar.h"
-#include "Utility/Math/AffineMatrix.h"
-#include "Utility/Math/ClientAngles.h"
-#include "Utility/Math/Vector3d.h"
 
 #include "Resource/MSGSTRINGID.h"
 // OFFSET: 0x007F2F90
@@ -42,8 +35,8 @@ UIPreviewEquipWnd::~UIPreviewEquipWnd() {
 // FUNCTION: fn_09881
 void UIPreviewEquipWnd::DrawCharacter() {
   matrix view;
-  view.MakeXRotation(this->m_render->cameraPitch / g_angleDivisor * 3.141592f);
-  view.AppendYRotation(this->m_render->cameraYaw / g_angleDivisor * 3.141592f);
+  view.MakeXRotation(this->m_render->cameraPitch / 180.0f * 3.141592f);
+  view.AppendYRotation(this->m_render->cameraYaw / 180.0f * 3.141592f);
 
   vector3d offset;
   offset.y = 0.0f;
@@ -68,12 +61,14 @@ void UIPreviewEquipWnd::DrawCharacter() {
   );
 
   FuncDrawWNDChar(
-    this, static_cast<int>(screenX), static_cast<int>(screenY), static_cast<unsigned char>(this->m_render->GetSex()), static_cast<short>(this->m_render->GetJob()),
-    this->m_render->GetHeadJob(), static_cast<short>(this->m_render->GetBodyCostume()), static_cast<short>(this->m_render->GetHead()),
-    static_cast<short>(this->m_render->GetLowerHeadgear()), static_cast<short>(this->m_render->GetUpperHeadgear()), static_cast<short>(this->m_render->GetMiddleHeadgear()),
-    this->m_render->GetRobe(), this->m_render->GetRiding(), this->m_render->GetMadogearType(), this->m_render->GetBodyStyle(), this->m_render->GetHeadPalette(),
+    this, static_cast<int>(screenX), static_cast<int>(screenY), static_cast<unsigned char>(this->m_render->GetSex()),
+    static_cast<short>(this->m_render->GetJob()), this->m_render->GetHeadJob(), static_cast<short>(this->m_render->GetBodyCostume()),
+    static_cast<short>(this->m_render->GetHead()), static_cast<short>(this->m_render->GetLowerHeadgear()),
+    static_cast<short>(this->m_render->GetUpperHeadgear()), static_cast<short>(this->m_render->GetMiddleHeadgear()), this->m_render->GetRobe(),
+    this->m_render->GetRiding(), this->m_render->GetMadogearType(), this->m_render->GetBodyStyle(), this->m_render->GetHeadPalette(),
     this->m_render->GetActionIndex(), this->m_render->GetFrameIndex(), 0
-  ).Draw(1);
+  )
+    .Draw(1);
 }
 
 // OFFSET: 0x007F3110
@@ -122,18 +117,18 @@ void UIPreviewEquipWnd::CreateForPlayer() {
   }
 
   this->m_leftButton = new UIBitmapButton();
-  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_out.bmp", 0, 0);
-  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_over.bmp", 1, 0);
-  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_press.bmp", 2, 0);
+  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_leftButton->SetSize(this->m_leftButton->BitmapWidth(), this->m_leftButton->BitmapHeight());
   this->m_leftButton->Move(13, 151);
   this->m_leftButton->SetId(PREVIEWEQUIP_BUTTON_ROTATE_LEFT);
   this->AddChild(this->m_leftButton);
 
   this->m_rightButton = new UIBitmapButton();
-  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_out.bmp", 0, 0);
-  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_over.bmp", 1, 0);
-  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_press.bmp", 2, 0);
+  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_rightButton->SetSize(this->m_rightButton->BitmapWidth(), this->m_rightButton->BitmapHeight());
   this->m_rightButton->Move(this->geometry.width - this->m_rightButton->BitmapWidth() - 13, 151);
   this->m_rightButton->SetId(PREVIEWEQUIP_BUTTON_ROTATE_RIGHT);
@@ -181,18 +176,18 @@ void UIPreviewEquipWnd::OnCreate(int width, int height) {
   this->SyncFromPlayer();
 
   this->m_leftButton = new UIBitmapButton();
-  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_out.bmp", 0, 0);
-  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_over.bmp", 1, 0);
-  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_press.bmp", 2, 0);
+  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_leftButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_l_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_leftButton->SetSize(this->m_leftButton->BitmapWidth(), this->m_leftButton->BitmapHeight());
   this->m_leftButton->Move(13, 151);
   this->m_leftButton->SetId(PREVIEWEQUIP_BUTTON_ROTATE_LEFT);
   this->AddChild(this->m_leftButton);
 
   this->m_rightButton = new UIBitmapButton();
-  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_out.bmp", 0, 0);
-  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_over.bmp", 1, 0);
-  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_press.bmp", 2, 0);
+  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_out.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_over.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_rightButton->SetBitmap("유저인터페이스\\equip_preview\\chr_arrow_rotate_r_press.bmp", BUTTON_STATE_PRESSED, 0);
   this->m_rightButton->SetSize(this->m_rightButton->BitmapWidth(), this->m_rightButton->BitmapHeight());
   this->m_rightButton->Move(this->geometry.width - this->m_rightButton->BitmapWidth() - 13, 151);
   this->m_rightButton->SetId(PREVIEWEQUIP_BUTTON_ROTATE_RIGHT);
@@ -230,7 +225,7 @@ void UIPreviewEquipWnd::SyncFromPlayer() {
   this->m_render->headJob = player->appearanceJob;
   this->m_render->appearance[0] = player->sex;
   this->m_render->appearance[1] = player->head;
-  this->m_render->appearance[2] = static_cast<int>(player->render.bodyPalette);
+  this->m_render->appearance[2] = player->render.bodyPalette;
   this->m_render->appearance[3] = player->headPalette;
   this->m_render->lowerHeadgear = player->accessory;
   this->m_render->upperHeadgear = player->accessory2;

@@ -3,14 +3,9 @@
 #include "Script/NLuaState.h"
 
 extern "C" {
-#include <lua.h>
 #include <lualib.h>
 }
 
-#include <cstdarg>
-#include <cstdio>
-#include <cstring>
-#include <new>
 #include <windows.h>
 
 // GLOBAL: gl_24839
@@ -24,11 +19,11 @@ CSpecialPopupMgr::CSpecialPopupMgr() {
 
 // OFFSET: 0x007A75A0
 // FUNCTION: fn_46426
-__declspec(noinline) CSpecialPopupMgr::~CSpecialPopupMgr() = default;
+CSpecialPopupMgr::~CSpecialPopupMgr() = default;
 
 // OFFSET: 0x007A7610
 // FUNCTION: fn_46427
-__declspec(noinline) PopupData::~PopupData() = default;
+PopupData::~PopupData() = default;
 
 // OFFSET: 0x007A7880
 // FUNCTION: fn_46428

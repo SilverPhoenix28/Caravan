@@ -29,6 +29,7 @@
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Hotkeys/InterfaceHotkey.h"
+#include "UI/Window/UIWindowMgr.h"
 #include "File/File.h"
 #include "Network/Connection/Connection.h"
 #include "Network/TextEncoding.h"
@@ -309,7 +310,7 @@ void ReadClientInfoTags(XmlNode* clientInfo) {
     }
   }
   if (const std::string* homepage = ChildText(clientInfo, "viewhomepage")) {
-    std::snprintf(g_homepageUrl, sizeof(g_homepageUrl), "%s", homepage->c_str());
+    std::snprintf(g_windowMgr.homepageUrl, sizeof(g_windowMgr.homepageUrl), "%s", homepage->c_str());
   }
   g_clientInfoLoaded = true;
 }

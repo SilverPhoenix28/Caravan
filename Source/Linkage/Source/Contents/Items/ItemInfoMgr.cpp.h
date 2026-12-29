@@ -1,21 +1,10 @@
 #pragma once
 
 #include "Contents/Items/ItemInfoMgr.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Script/NLuaState.h"
 extern "C" {
-#include <lauxlib.h>
-#include <lua.h>
-#include <lualib.h>
 }
-#include <algorithm>
-#include <cstdarg>
-#include <cstdio>
-#include <cstring>
-#include <new>
-#include <windows.h>
 
-template __declspec(noinline) std::string std::operator+(std::string&&, const char* const);
+extern template std::string std::operator+(std::string&&, const char* const);
 
 
 template <>
@@ -109,3 +98,4 @@ inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<int const ,CItemInf
   _Head->_Parent->_Color = _Black;
   return _Newnode;
 }
+template std::basic_string<char>::~basic_string();

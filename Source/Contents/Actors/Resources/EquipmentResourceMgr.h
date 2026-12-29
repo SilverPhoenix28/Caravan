@@ -5,7 +5,7 @@
 #include <vector>
 
 // VTABLE: vt_01791
-class EquipmentResourceMgr {
+class CUIResourceMgr {
 public:
   static bool Create();
   static void Destroy();
@@ -15,16 +15,24 @@ public:
   /* 0014 */ std::vector<std::string> resourceNamesB;
   /* 0020 */ std::vector<std::string> resourceNamesC;
 
-  EquipmentResourceMgr();
+  CUIResourceMgr();
 
-  // INLINED
-  virtual ~EquipmentResourceMgr() {
+  // OFFSET: 0x00BA9770
+  // FUNCTION: fn_52928
+  virtual ~CUIResourceMgr() {
     this->Clear();
   }
 
   bool Init();
   void Clear();
   std::string GetBodyRacePrefix(int job);
+  std::string GetBodyRaceName(int job);
+  std::string GetRobeName(int robe, int);
+  std::string GetAccessoryName(int id, int);
+  std::string GetBodyJobName(int job, int);
+  std::string GetSexName(int sex, int);
+  std::string GetWeaponName(int weapon, int);
+  std::string GetImfName(int job, int);
   std::string GetBodyResourceName(int type, int job, int sex, int costumeJob, int costume);
   std::string GetBodyImfName(int job, int sex, int, int costumeJob);
   std::string GetRaceBodyResourceName(int type, int raceJob, int job, int sex, int costumeJob);
@@ -41,10 +49,10 @@ public:
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
-static_assert(sizeof(EquipmentResourceMgr) == 0x2C);
+static_assert(sizeof(CUIResourceMgr) == 0x2C);
 #endif
 
-extern EquipmentResourceMgr* g_equipmentResourceMgr;
+extern CUIResourceMgr* g_equipmentResourceMgr;
 extern const char* g_equipmentResourceExtensions[2];
 
 #endif

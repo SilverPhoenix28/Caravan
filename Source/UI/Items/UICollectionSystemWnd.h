@@ -3,14 +3,13 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-
 class CActRes;
 class CSprRes;
 
 class CUICollectionSystemWnd : public UIFrameWnd {
 public:
   CUICollectionSystemWnd();
+  ~CUICollectionSystemWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnProcess() override;
@@ -18,8 +17,9 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
 
 private:
-  void AdvanceFrame(std::uint32_t now);
-  void CheckFinalFrame(std::uint32_t now);
+  void DrawFrame();
+  void AdvanceFrame(int now);
+  void CheckFinalFrame(int now);
 
   /* 00B4 */ int m_frameDelay;
   /* 00B8 */ int collectionId;
@@ -28,7 +28,7 @@ private:
   /* 00C4 */ int m_lastFrame;
   /* 00C8 */ bool m_paused;
   /* 00C9 */ unsigned char padding_00C9[3];
-  /* 00CC */ std::uint32_t m_lastTick;
+  /* 00CC */ int m_lastTick;
   /* 00D0 */ CActRes* m_action;
   /* 00D4 */ CSprRes* m_sprite;
 };

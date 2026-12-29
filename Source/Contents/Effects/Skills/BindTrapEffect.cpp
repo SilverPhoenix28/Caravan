@@ -6,9 +6,6 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cstring>
 
 // OFFSET: 0x006FB2F0
 // FUNCTION: fn_06903
@@ -18,7 +15,7 @@ CBindTrapEffect::CBindTrapEffect() : CEffect(EF_NONE), particles() {
 
 // OFFSET: 0x006FB400
 // FUNCTION: fn_46167
-__declspec(noinline) CBindTrapEffect::~CBindTrapEffect() {
+CBindTrapEffect::~CBindTrapEffect() {
 }
 
 // OFFSET: 0x006FB4E0
@@ -79,10 +76,7 @@ bool CBindTrapEffect::IsAlive() {
 void CBindTrapEffect::OnProcess() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    vector3d& position = (*it)->position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
+    (*it)->position = this->positionVector;
     this->UpdateParticle(particle);
 
     ++particle->elapsedFrames;
@@ -91,18 +85,18 @@ void CBindTrapEffect::OnProcess() {
 
 // OFFSET: 0x006FB790
 // FUNCTION: fn_46168
-__forceinline void CBindTrapEffect::UpdateParticle(CParticle* particle) {
+void CBindTrapEffect::UpdateParticle(CParticle* particle) {
   if (!particle) {
     return;
   }
 
   matrix rotation;
-  std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+  rotation.Identity();
   rotation.MakeXRotation(1.570796f);
   rotation.AppendYRotation(g_modeMgr.GetGameMode()->camera->camera.yaw / -180.0f * 3.141592f);
 
   matrix scale;
-  std::memcpy(scale.values, g_identityMatrix, sizeof(scale.values));
+  scale.Identity();
   scale.SetScale(particle->scale, particle->scale, 1.0f);
 
   matrix composed;
@@ -115,9 +109,7 @@ __forceinline void CBindTrapEffect::UpdateParticle(CParticle* particle) {
 void CBindTrapEffect::Render() {
   for (auto it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
-    if (particle) {
-      particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
-    }
+    this->RenderParticle(particle);
   }
 }
 

@@ -1,6 +1,5 @@
 #include "Render/DX9/DeviceOwnerDX9.h"
 
-#include <cstdio>
 #include <cstring>
 
 namespace {
@@ -10,7 +9,7 @@ namespace {
 // OFFSET: 0x00550AF0
 // FUNCTION: fn_01991
 DeviceStateDX9::DeviceStateDX9() : device(nullptr), fvf(0) {
-  std::memset(&this->render, 0, 1224);
+  std::memset(&this->render, 0, sizeof(this->render) + sizeof(this->textureStage) + sizeof(this->sampler) + sizeof(this->textures));
 }
 
 // OFFSET: 0x00551500
@@ -25,15 +24,16 @@ void DeviceStateDX9::Initialize(IDirect3DDevice9* value) {
     }
   }
 
-  for (int stage = 0; stage < 2; ++stage) {
-    for (int state = 0; state < 33; ++state) {
+  constexpr int stageCount = static_cast<int>(sizeof(this->textureStage) / sizeof(this->textureStage[0]));
+  for (int stage = 0; stage < stageCount; ++stage) {
+    for (int state = 0; state < D3DTSS_CONSTANT + 1; ++state) {
       DWORD result;
       if (SUCCEEDED(this->device->GetTextureStageState(stage, static_cast<D3DTEXTURESTAGESTATETYPE>(state), &result))) {
         this->textureStage[stage][state] = result;
       }
     }
 
-    for (int state = 0; state < 14; ++state) {
+    for (int state = 0; state < D3DSAMP_DMAPOFFSET + 1; ++state) {
       DWORD result;
       if (SUCCEEDED(this->device->GetSamplerState(stage, static_cast<D3DSAMPLERSTATETYPE>(state), &result))) {
         this->sampler[stage][state] = result;
@@ -45,7 +45,8 @@ void DeviceStateDX9::Initialize(IDirect3DDevice9* value) {
 // OFFSET: 0x00550C00
 // FUNCTION: fn_01993
 void DeviceStateDX9::Begin() {
-  for (int stage = 0; stage < 2; ++stage) {
+  constexpr int textureStageCount = static_cast<int>(sizeof(this->textures) / sizeof(this->textures[0]));
+  for (int stage = 0; stage < textureStageCount; ++stage) {
     this->textures[stage] = nullptr;
     this->device->SetTexture(stage, nullptr);
   }
@@ -154,6 +155,81 @@ void DeviceStateDX9::End() {
   this->textures[1] = nullptr;
 }
 
+// OFFSET: 0x00551430
+// FUNCTION: fn_51700
+HRESULT DeviceStateDX9::GetFVF(DWORD* value) const {
+  if (!value) {
+    return D3DERR_INVALIDCALL;
+  }
+
+  *value = this->fvf;
+  return D3D_OK;
+}
+
+// OFFSET: 0x00551450
+// FUNCTION: fn_51701
+HRESULT DeviceStateDX9::GetRenderState(D3DRENDERSTATETYPE state, DWORD* value) const {
+  if (!value) {
+    return D3DERR_INVALIDCALL;
+  }
+
+  *value = this->render[state];
+  return D3D_OK;
+}
+
+// OFFSET: 0x00551480
+// FUNCTION: fn_51702
+HRESULT DeviceStateDX9::GetSamplerState(UINT stage, D3DSAMPLERSTATETYPE state, DWORD* value) const {
+  constexpr UINT samplerStageCount = static_cast<UINT>(sizeof(this->sampler) / sizeof(this->sampler[0]));
+  if (!value || stage >= samplerStageCount) {
+    return D3DERR_INVALIDCALL;
+  }
+
+  *value = this->sampler[stage][state];
+  return D3D_OK;
+}
+
+// OFFSET: 0x005514C0
+// FUNCTION: fn_51704
+HRESULT DeviceStateDX9::GetTextureStageState(UINT stage, D3DTEXTURESTAGESTATETYPE state, DWORD* value) const {
+  constexpr UINT textureStageCount = static_cast<UINT>(sizeof(this->textureStage) / sizeof(this->textureStage[0]));
+  if (!value || stage >= textureStageCount) {
+    return D3DERR_INVALIDCALL;
+  }
+
+  *value = this->textureStage[stage][state];
+  return D3D_OK;
+}
+
+// OFFSET: 0x005515D0
+// FUNCTION: fn_51699
+void DeviceStateDX9::Refresh() {
+  this->device->GetFVF(&this->fvf);
+  for (int state = 0; state < D3DRS_BLENDOPALPHA + 1; ++state) {
+    DWORD result;
+    if (SUCCEEDED(this->device->GetRenderState(static_cast<D3DRENDERSTATETYPE>(state), &result))) {
+      this->render[state] = result;
+    }
+  }
+
+  constexpr int stageCount = static_cast<int>(sizeof(this->textureStage) / sizeof(this->textureStage[0]));
+  for (int stage = 0; stage < stageCount; ++stage) {
+    for (int state = 0; state < D3DTSS_CONSTANT + 1; ++state) {
+      DWORD result;
+      if (SUCCEEDED(this->device->GetTextureStageState(stage, static_cast<D3DTEXTURESTAGESTATETYPE>(state), &result))) {
+        this->textureStage[stage][state] = result;
+      }
+    }
+
+    for (int state = 0; state < D3DSAMP_DMAPOFFSET + 1; ++state) {
+      DWORD result;
+      if (SUCCEEDED(this->device->GetSamplerState(stage, static_cast<D3DSAMPLERSTATETYPE>(state), &result))) {
+        this->sampler[stage][state] = result;
+      }
+    }
+  }
+}
+
 // OFFSET: 0x005517E0
 // FUNCTION: fn_01999
 HRESULT DeviceStateDX9::SetFVF(DWORD value) {
@@ -199,7 +275,8 @@ HRESULT DeviceStateDX9::SetSamplerState(UINT stage, D3DSAMPLERSTATETYPE state, D
     return noDevice;
   }
 
-  if (stage >= 2) {
+  constexpr UINT samplerStageCount = static_cast<UINT>(sizeof(this->sampler) / sizeof(this->sampler[0]));
+  if (stage >= samplerStageCount) {
     return D3DERR_INVALIDCALL;
   }
 
@@ -222,7 +299,8 @@ HRESULT DeviceStateDX9::SetTexture(UINT stage, IDirect3DBaseTexture9* texture) {
     return noDevice;
   }
 
-  if (stage >= 2) {
+  constexpr UINT textureStageCount = static_cast<UINT>(sizeof(this->textures) / sizeof(this->textures[0]));
+  if (stage >= textureStageCount) {
     return D3DERR_INVALIDCALL;
   }
 
@@ -245,7 +323,8 @@ HRESULT DeviceStateDX9::SetTextureStageState(UINT stage, D3DTEXTURESTAGESTATETYP
     return noDevice;
   }
 
-  if (stage >= 2) {
+  constexpr UINT textureStageCount = static_cast<UINT>(sizeof(this->textureStage) / sizeof(this->textureStage[0]));
+  if (stage >= textureStageCount) {
     return D3DERR_INVALIDCALL;
   }
 
@@ -278,15 +357,16 @@ void ScopedDeviceStateDX9::Restore() {
     }
   }
 
-  for (int stage = 0; stage < 2; ++stage) {
-    for (int state = 0; state < 33; ++state) {
+  constexpr int stageCount = sizeof(this->m_textureStage) / sizeof(this->m_textureStage[0]);
+  for (int stage = 0; stage < stageCount; ++stage) {
+    for (int state = 0; state < D3DTSS_CONSTANT + 1; ++state) {
       const DWORD saved = this->m_textureStage[stage][state];
       if (saved != this->m_state->textureStage[stage][state]) {
         this->m_state->SetTextureStageState(stage, static_cast<D3DTEXTURESTAGESTATETYPE>(state), saved);
       }
     }
 
-    for (int state = 0; state < 14; ++state) {
+    for (int state = 0; state < D3DSAMP_DMAPOFFSET + 1; ++state) {
       if (this->m_sampler[stage][state] != this->m_state->sampler[stage][state]) {
         this->m_state->SetSamplerState(stage, static_cast<D3DSAMPLERSTATETYPE>(state), this->m_sampler[stage][state]);
       }

@@ -1,16 +1,15 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_MAP_MAPPROPERTYMGR_H
 #define RAGNAROK_SOURCE_CONTENTS_MAP_MAPPROPERTYMGR_H
 
-#include <cstddef>
 #include <map>
 
 class CMapProperty {
 public:
-  __declspec(noinline) CMapProperty();
+  CMapProperty();
   virtual ~CMapProperty();
 
-  __declspec(noinline) void SetValue(int key, int value);
-  __declspec(noinline) int GetValue(int key);
+  void SetValue(int key, int value);
+  int GetValue(int key);
 
   /* 0004 */ std::map<int, int> m_values;
 };
@@ -22,9 +21,9 @@ public:
 
   static bool Create();
   static void Destroy();
-  void SetValue(int mapId, int key, int value);
+  void SetValue(int mapPropertyId, int key, int value);
   void Clear();
-  int GetValue(int mapId, int key);
+  int GetValue(int mapPropertyId, int key);
 
   /* 0004 */ bool m_valid;
   /* 0008 */ std::map<int, CMapProperty> m_properties;

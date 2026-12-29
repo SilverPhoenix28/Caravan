@@ -1,3 +1,4 @@
+#include "Security/ReassemblyPacketMgr.h"
 #include "Security/NProtectGameGuardMgr.h"
 #include "Security/NProtectGameMon.h"
 #include "Client/Application/ApplicationWindow.h"
@@ -7,22 +8,14 @@
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "Utility/Text/FormatString.h"
 #include "Utility/Threading/NSyncObject.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <array>
-#include <cstdint>
-#include <cstring>
-#include <malloc.h>
-#include <new>
-#include <string>
 
 // GLOBAL: gl_24848
 CNProtectGameGuardMgr* g_nProtectGameGuardMgr;
@@ -49,14 +42,15 @@ public:
 // OFFSET: 0x0076C3E0
 // FUNCTION: fn_45544
 CNProtectGameGuardMgr::~CNProtectGameGuardMgr() {
-  void* gameLib = this->m_gameLib;
-  if (gameLib) {
-    CloseNPGameMon();
-    ::operator delete(gameLib, 1);
-    this->m_gameLib = nullptr;
-  }
-
+  this->ReleaseGameLib();
   DeleteCriticalSection(&this->m_lock);
+}
+
+// OFFSET: 0x0076C5D0
+// FUNCTION: fn_49058
+void CNProtectGameGuardMgr::AddToken(const lcCSAuthToken& token) {
+  NSyncObject lock(&this->m_lock);
+  this->m_tokens.push_back(token);
 }
 
 // OFFSET: 0x0076C670
@@ -75,13 +69,7 @@ void CNProtectGameGuardMgr::Stop() {
   }
 
   const CNProtectGameGuardMgr::lcCSAuthToken& token = this->m_tokens.front();
-  unsigned int counter;
-  {
-    CNProtectGameGuardMgr* const manager = g_nProtectGameGuardMgr;
-    NSyncObject managerLock(&manager->m_lock);
-    counter = manager->authCounter;
-  }
-
+  const unsigned int counter = g_nProtectGameGuardMgr->GetAuthCounter();
   if (token.id == static_cast<int>(counter) && token.bytes.size() != 0) {
     struct CsAuthPacket {
       /* 0000 */ std::uint16_t id;
@@ -133,6 +121,17 @@ bool CNProtectGameGuardMgr::Create() {
   }
 
   return true;
+}
+
+// OFFSET: 0x0076CE70
+// FUNCTION: fn_52295
+void CNProtectGameGuardMgr::ReleaseGameLib() {
+  void* gameLib = this->m_gameLib;
+  if (gameLib) {
+    CloseNPGameMon();
+    ::operator delete(gameLib, 1);
+    this->m_gameLib = nullptr;
+  }
 }
 
 // OFFSET: 0x0076CEA0
@@ -189,6 +188,32 @@ const char* CNProtectGameGuardMgr::GameName() {
   }
 }
 
+// OFFSET: 0x0076D5E0
+// FUNCTION: fn_51671
+const char* CNProtectGameGuardMgr::GetInfo() {
+  NSyncObject lock(&this->m_lock);
+  if (this == nullptr) {
+    return OBFUSCATE_TEXT("unknown", 0x793F370985ED674FULL);
+  }
+
+  if (this->m_gameLib == nullptr) {
+    return OBFUSCATE_TEXT("unknown", 0xCB1D253B7FE1F563ULL);
+  }
+
+  if (GetGameMonInfo() == nullptr) {
+    return OBFUSCATE_TEXT("unknown", 0x7115D9F973F913C9ULL);
+  }
+
+  return GetGameMonInfo();
+}
+
+// OFFSET: 0x0076D840
+// FUNCTION: fn_51673
+unsigned int CNProtectGameGuardMgr::GetAuthCounter() {
+  NSyncObject lock(&this->m_lock);
+  return this->authCounter;
+}
+
 // OFFSET: 0x0076D8A0
 // FUNCTION: fn_08217
 void CNProtectGameGuardMgr::SetHwnd(HWND window) {
@@ -219,6 +244,14 @@ void CNProtectGameGuardMgr::Send(const char* text) {
   NSyncObject lock(&this->m_lock);
   SendUserIDToGameMon(text);
 }
+
+struct GameGuardAuthRequest {
+  /* 0000 */ int id;
+  /* 0004 */ int length;
+  /* 0008 */ unsigned char data[1];
+};
+
+static_assert(offsetof(GameGuardAuthRequest, data) == 8);
 
 // OFFSET: 0x0076D910
 // FUNCTION: fn_08219
@@ -265,11 +298,8 @@ int __stdcall GameGuardCallback(int code, const int* packet) {
     return 1;
   case NPGAMEMON_CHECK_CSAUTH3: {
     CNProtectGameGuardMgr* manager = g_nProtectGameGuardMgr;
-    CNProtectGameGuardMgr::lcCSAuthToken token(
-      packet[0], std::vector<unsigned char>(reinterpret_cast<const unsigned char*>(packet + 2), reinterpret_cast<const unsigned char*>(packet + 2) + packet[1])
-    );
-    NSyncObject lock(&manager->m_lock);
-    manager->m_tokens.push_back(token);
+    const auto* request = reinterpret_cast<const GameGuardAuthRequest*>(packet);
+    manager->AddToken(CNProtectGameGuardMgr::lcCSAuthToken(request->id, std::vector<unsigned char>(request->data, request->data + request->length)));
     break;
   }
   default:
@@ -290,12 +320,12 @@ bool CNProtectGameGuardMgr::Initialize() {
   const int status = gameLib->Init();
   if (status != NPGAMEMON_SUCCESS) {
     char message[0x400] = {};
-    StringFormat(message, sizeof(message), static_cast<std::size_t>(-1), OBFUSCATE_ARRAY_TEXT("GameGuard Error: %lu", 0xCFF3899D95AF355FULL, char), status);
+    StringFormat(message, sizeof(message), static_cast<std::size_t>(-1), OBFUSCATE_KEY("GameGuard Error: %lu", 0xCFF3899D95AF355FULL).Text(), status);
 
     char title[0x100] = {};
-    StringFormat(title, sizeof(title), static_cast<std::size_t>(-1), OBFUSCATE_ARRAY_TEXT("GameGuard Error : %lu", 0xE52DF30DCBAF7125ULL, char), status);
+    StringFormat(title, sizeof(title), static_cast<std::size_t>(-1), OBFUSCATE_KEY("GameGuard Error : %lu", 0xE52DF30DCBAF7125ULL).Text(), status);
 
-    if (std::strstr(g_commandLine, OBFUSCATE_ARRAY_TEXT("ApplyNPGE", 0x4F99DF03C3EF31B7ULL, char)) == nullptr) {
+    if (std::strstr(g_commandLine, OBFUSCATE_KEY("ApplyNPGE", 0x4F99DF03C3EF31B7ULL).Text()) == nullptr) {
       MessageBoxA(hWnd, message, title, 0);
       return false;
     }
@@ -304,4 +334,42 @@ bool CNProtectGameGuardMgr::Initialize() {
 
   SetCallbackToGameMon(GameGuardCallback);
   return true;
+}
+
+// OFFSET: 0x00B156D0
+// FUNCTION: fn_47503
+bool CReassemblyPacketMgr::Init() {
+  return CReassemblyPacketImpl::Create() != false;
+}
+
+// OFFSET: 0x00B156E0
+// FUNCTION: fn_18424
+bool CReassemblyPacketMgr::CreateInstance() {
+  if (g_reassemblyPacketMgr == nullptr) {
+    g_reassemblyPacketMgr = new (std::nothrow) CReassemblyPacketMgr();
+    if (g_reassemblyPacketMgr != nullptr) {
+      if (!g_reassemblyPacketMgr->m_valid) {
+        delete g_reassemblyPacketMgr;
+        g_reassemblyPacketMgr = nullptr;
+        return false;
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+// OFFSET: 0x00B157A0
+// FUNCTION: fn_18425
+void CReassemblyPacketMgr::Release() {
+  CReassemblyPacketImpl::Destroy();
+}
+
+// OFFSET: 0x00B157B0
+// FUNCTION: fn_18426
+void CReassemblyPacketMgr::DestroyInstance() {
+  if (g_reassemblyPacketMgr != nullptr) {
+    delete g_reassemblyPacketMgr;
+    g_reassemblyPacketMgr = nullptr;
+  }
 }

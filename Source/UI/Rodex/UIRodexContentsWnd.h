@@ -1,12 +1,7 @@
 #ifndef RAGNAROK_SOURCE_UI_RODEX_UIRODEXCONTENTSWND_H
 #define RAGNAROK_SOURCE_UI_RODEX_UIRODEXCONTENTSWND_H
 
-#include "Contents/Items/ItemInfo.h"
 #include "UI/Window/UIFrameWnd.h"
-
-#include <cstdint>
-#include <list>
-#include <string>
 
 class UIRodexEditCtrl3;
 class UIBitmapButton;
@@ -15,6 +10,7 @@ class UIBasicButton;
 class UIRodexContentsWnd : public UIFrameWnd {
 public:
   UIRodexContentsWnd();
+  ~UIRodexContentsWnd() override;
 
   void Paint() override;
   void OnCreate(int width, int height) override;
@@ -41,7 +37,7 @@ public:
   /* 00FC */ UIBitmapButton* m_itemButton;
   /* 0100 */ UIBitmapButton* m_zenyButton;
   /* 0104 */ UIBasicButton* m_confirmButton;
-  /* 0108 */ UIBasicButton* m_adminButton;
+  /* 0108 */ UIBasicButton* m_replyButton;
   /* 010C */ bool m_hasLineBreak;
 };
 

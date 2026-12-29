@@ -3,23 +3,8 @@
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Actors/Pc.h"
-#include "Contents/Ground/GroundGeometry.h"
 #include "Contents/World/World.h"
-#include "Render/Primitives/RenderQueues.h"
-#include "Render/Renderer.h"
-#include "Render/Primitives/TextureQuad.h"
-#include "Render/Textures/Texture.h"
 #include "Render/Textures/TextureCache.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cmath>
-#include <cstdint>
-#include <cstring>
-
-// INLINED
-CGraffiSkill::~CGraffiSkill() {
-  delete this->m_canvas;
-}
 
 // OFFSET: 0x00E4B930
 // FUNCTION: fn_24275
@@ -34,7 +19,7 @@ void CGraffiSkill::BuildTexture() {
   this->m_penY = 0;
 
   this->m_font = g_texMgr.Load("effect\\alpabet.bmp", 0, false, true, false);
-  this->m_canvas = g_texMgr.CreateTexture(384, 384, 0, false, false);
+  this->m_canvas = g_texMgr.CreateTexture(384, 384, TextureFormat::A1R5G5B5, false, false);
 
   int length = static_cast<int>(std::strlen(this->m_text));
   this->m_penY += (0x90 - length) / 24 * 36;
@@ -108,7 +93,7 @@ void CGraffiSkill::Render(std::intptr_t argument) {
   int cellX = this->m_cellX;
   int cellY = this->m_cellY;
   CGameMode* mode = g_modeMgr.GetGameMode();
-  GroundGeometry* ground = mode->scene->ground;
+  C3dGround15* ground = mode->scene->ground;
   cellX -= 9;
   cellY -= 9;
   const float sine = ClientSin(this->m_angle / 180.0f * 3.141592f);
@@ -146,15 +131,17 @@ void CGraffiSkill::Render(std::intptr_t argument) {
 
 // OFFSET: 0x00E50D10
 // FUNCTION: fn_24298
-void CGraffiSkill::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
+void CGraffiSkill::SendMsg(
+  CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
+) {
   const std::uint64_t id = static_cast<std::uint64_t>(message);
-  if (id == 22) {
+  if (id == AM_SETMASTERGID) {
     this->skillAid = static_cast<std::uint32_t>(b);
     return;
   }
 
-  if (id == 117) {
-    std::strcpy(this->m_text, reinterpret_cast<const char*>(static_cast<std::intptr_t>(b)));
+  if (id == AM_SET_SKILL) {
+    std::strcpy(this->m_text, reinterpret_cast<const char*>(b));
     this->m_cellX = static_cast<int>(c);
     this->m_cellY = static_cast<int>(d);
     this->BuildTexture();

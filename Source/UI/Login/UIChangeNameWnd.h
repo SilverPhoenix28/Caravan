@@ -4,14 +4,13 @@
 #include "Client/Mode/CLoginMode.h"
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-
 class UIBitmapButton;
 class UIBitmapEditCtrl;
 
 class UIChangeNameWnd : public UIFrameWnd {
 public:
   UIChangeNameWnd();
+  ~UIChangeNameWnd() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
@@ -26,6 +25,5 @@ public:
   /* 00C0 */ CharacterInfo* m_character;
   /* 00C4 */ CharacterInfo m_info;
 };
-
 
 #endif

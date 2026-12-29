@@ -11,6 +11,7 @@
  * and license in png.h
  */
 
+#undef _DLL
 #include "pngpriv.h"
 
 /* Generate a compiler error if there is an old png.h in the search path. */
@@ -438,6 +439,8 @@ png_destroy_info_struct(png_const_structrp png_ptr, png_infopp info_ptr_ptr)
  * the user-memory mechanism and the user error handling/warning mechanisms in
  * those cases where it does anything other than a memset.
  */
+// OFFSET: 0x00E70150
+// FUNCTION: fn_49953
 PNG_FUNCTION(void,PNGAPI
 png_info_init_3,(png_infopp ptr_ptr, size_t png_info_struct_size),
     PNG_DEPRECATED)
@@ -723,6 +726,8 @@ png_get_io_ptr(png_const_structrp png_ptr)
  * PNG_NO_STDIO or otherwise disabled PNG_STDIO_SUPPORTED, you must use a
  * function of your own because "FILE *" isn't necessarily available.
  */
+// OFFSET: 0x00E701A0
+// FUNCTION: fn_49952
 void PNGAPI
 png_init_io(png_structrp png_ptr, png_FILE_p fp)
 {
@@ -864,6 +869,8 @@ png_get_copyright(png_const_structrp png_ptr)
  * png_get_header_ver().  Due to the version_nn_nn_nn typedef guard,
  * it is guaranteed that png.c uses the correct version of png.h.
  */
+// OFFSET: 0x00E6F990
+// FUNCTION: fn_49951
 png_const_charp PNGAPI
 png_get_libpng_ver(png_const_structrp png_ptr)
 {
@@ -871,6 +878,8 @@ png_get_libpng_ver(png_const_structrp png_ptr)
    return png_get_header_ver(png_ptr);
 }
 
+// OFFSET: 0x00E6F950
+// FUNCTION: fn_49950
 png_const_charp PNGAPI
 png_get_header_ver(png_const_structrp png_ptr)
 {
@@ -4682,7 +4691,7 @@ png_image_free_function(png_voidp argument)
 
 // OFFSET: 0x00E70080
 // FUNCTION: fn_25124
-__declspec(noinline) void PNGAPI
+void PNGAPI
 png_image_free(png_imagep image)
 {
    if (image != NULL && image->opaque != NULL &&

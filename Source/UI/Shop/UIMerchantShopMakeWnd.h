@@ -1,15 +1,8 @@
 #ifndef RAGNAROK_SOURCE_UI_SHOP_UIMERCHANTSHOPMAKEWND_H
 #define RAGNAROK_SOURCE_UI_SHOP_UIMERCHANTSHOPMAKEWND_H
 
-#include "Contents/Items/ItemInfo.h"
 #include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Window/UIFrameWnd.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <list>
-#include <string>
-#include <vector>
 
 class UIBasicButton;
 class UICheckBox;
@@ -20,6 +13,7 @@ class UIScrollBar;
 class UIMerchantShopMakeWnd : public UIFrameWnd {
 public:
   explicit UIMerchantShopMakeWnd(int mode);
+  ~UIMerchantShopMakeWnd() override;
   std::vector<unsigned char> GetReplayData() override;
   void StoreInfo() override;
   void OnCreate(int width, int height) override;
@@ -28,14 +22,15 @@ public:
   void OnLBtnDown(int x, int y) override;
   void OnWheel(int value) override;
 
-  __declspec(noinline) ITEM_INFO GetItemAt(int x, int y);
+  ITEM_INFO GetItemAt(int x, int y);
   void UpdateLayout();
   void UpdateScrollBar();
-  void SetSelection(short row, short column);
+  void SetSelection(short column, short row);
   bool HasSelection() const;
   void SendShopRequest();
   void AddActionButton();
   void SetSuspended(unsigned char suspend);
+  void LimitQuantity(int quantity, int limit, int* result);
   void SetItems(int count, const short* ids);
   int CommitPrice(int next);
   void PrintBuyList();
@@ -71,8 +66,8 @@ public:
   /* 0170 */ std::string previousPriceText;
   /* 0188 */ unsigned char itemsSet;
   /* 0189 */ unsigned char suspended;
-  /* 018A */ short selectedRow;
-  /* 018C */ short selectedColumn;
+  /* 018A */ short selectedColumn;
+  /* 018C */ short selectedRow;
 };
 
 #if defined(_WIN32) && !defined(_WIN64)
@@ -83,7 +78,7 @@ static_assert(offsetof(UIMerchantShopMakeWnd, priceEdits) == 0xE0);
 static_assert(offsetof(UIMerchantShopMakeWnd, zenyLimitEdit) == 0x128);
 static_assert(offsetof(UIMerchantShopMakeWnd, items) == 0x148);
 static_assert(offsetof(UIMerchantShopMakeWnd, saved) == 0x150);
-static_assert(offsetof(UIMerchantShopMakeWnd, selectedColumn) == 0x18C);
+static_assert(offsetof(UIMerchantShopMakeWnd, selectedRow) == 0x18C);
 #endif
 
 #endif

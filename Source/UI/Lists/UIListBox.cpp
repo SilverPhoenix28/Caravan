@@ -1,58 +1,53 @@
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
-#include "Render/DeviceContext/DeviceContext.h"
-#include "Render/Text/TextContext.h"
-#include "Resource/Bitmap/BitmapResource.h"
-#include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/SkinPalette.h"
 #include "Contents/Skin/SkinMgr.h"
 #include "Contents/Items/ItemLink.h"
-#include "UI/Text/ColoredText.h"
-#include "UI/Lists/UIChatHisBox.h"
-#include "UI/Lists/UIListBox.h"
+#include "UI/Lists/UIComboBox.h"
+#include "UI/EntryQueue/UIEntryQueueWnd.h"
 #include "UI/Lists/UIListBoxID.h"
 #include "UI/Lists/UIMemberListBox.h"
-#include "Render/Text/FontCache.h"
 #include "UI/Lists/UIScrollBar.h"
 #include "UI/Navigation/NavigationLink.h"
+#include "UI/Navigation/UIListBoxNavi.h"
+#include "UI/SelectPackageItemBox/UIPackageBoxNameList.h"
 #include "UI/Text/PixelTextWrapping.h"
-#include "UI/Text/TextTags.h"
-#include "UI/Window/WindowManagerWindows.h"
 
-#include <algorithm>
-#include <cstdlib>
-#include <cstring>
 #include <mbstring.h>
-
-// OFFSET: 0x0086D940
-// FUNCTION: fn_11055
-UIListBox::UIListBox() : UIWindow(0) {
-  this->textColor = 0;
-  this->textInset = 3;
-  this->selected = 0;
-  this->topLine = 0;
-  this->horizontalOffset = 0;
-  this->contentWidth = 0;
-  this->verticalBar = nullptr;
-  this->horizontalBar = nullptr;
-  this->verticalOverflow = 0;
-  this->bottomMargin = 0;
-  this->transparent = 0;
-  this->lineHeight = 16;
-  this->backgroundRed = 255;
-  this->backgroundGreen = 255;
-  this->backgroundBlue = 255;
-  const SkinPaletteCell cell = {3, 2};
-  this->selectionColor = g_skinInfo.PaletteColor(cell, g_skinInfo.Selected());
-  this->selectable = 1;
-  this->centerVertically = 0;
-}
 
 // OFFSET: 0x0086E750
 // FUNCTION: fn_11076
 UIServerListBox::UIServerListBox() : UIListBox(), balloon(nullptr) {
 }
+
+// OFFSET: 0x00871040
+// FUNCTION: fn_11105
+UIListBox::~UIListBox() = default;
+
+// OFFSET: 0x008711A0
+// FUNCTION: fn_51362
+UIListBoxNavi::~UIListBoxNavi() {
+  this->lineColors.clear();
+}
+
+// OFFSET: 0x00871480
+// FUNCTION: fn_51365
+UIPackageBoxNameList::~UIPackageBoxNameList() = default;
+
+// OFFSET: 0x008705B0
+// FUNCTION: fn_51356
+UIComboBox::~UIComboBox() = default;
+
+// OFFSET: 0x008704D0
+// FUNCTION: fn_11101
+UIChatHisBox::~UIChatHisBox() {
+}
+
+// OFFSET: 0x008718E0
+// FUNCTION: fn_49395
+// OFFSET: 0x008740F0
+// FUNCTION: fn_11177
+UIServerListBox::~UIServerListBox() = default;
 
 // OFFSET: 0x0087BB00
 // FUNCTION: fn_11251
@@ -91,6 +86,28 @@ void UIListBox::Configure(int x, int y, int width, int height, unsigned char val
   this->OnSize(width, height);
 }
 
+// OFFSET: 0x00874E50
+// FUNCTION: fn_51846
+void UIChatHisBox3::AddTextWrapped(const char* text, unsigned long color, const char* prefix) {
+  const int width = this->geometry.width - this->fontHeight * static_cast<int>(std::strlen(prefix)) * 2;
+  std::vector<std::string> lines;
+  std::vector<bool> breaks;
+  this->WrapTextWithBreaks(text, &lines, &breaks, width);
+  for (unsigned int index = 0; index < lines.size(); ++index) {
+    const std::size_t length = std::strlen(lines[index].c_str());
+    char* line = new char[length + 1];
+    std::strcpy(line, lines[index].c_str());
+    line[length] = 0;
+    if (line[length - 2] == '\r') {
+      line[length - 2] = 0;
+    }
+
+    char* buffer = new char[std::strlen(line) + std::strlen(prefix) + 1];
+    std::sprintf(buffer, "%s%s", prefix, line);
+    this->AddText(buffer, color);
+  }
+}
+
 // OFFSET: 0x00886840
 // FUNCTION: fn_11326
 void UIListBox::OnCreate(int width, int height) {
@@ -118,18 +135,20 @@ void UIListBox::OnCreate(int width, int height) {
 // OFFSET: 0x008976E0
 // FUNCTION: fn_11532
 void UIListBox::Resize(int width, int height) {
+  constexpr int scrollbarThickness = 12;
+  constexpr int scrollbarInset = scrollbarThickness + 1;
   UIWindow::Resize(width, height);
-  this->verticalBar->Resize(12, height);
-  this->verticalBar->Move((width - 13), 0);
-  this->horizontalBar->Resize((width - 13), 12);
-  this->horizontalBar->Move(0, (height - 13));
+  this->verticalBar->Resize(scrollbarThickness, height);
+  this->verticalBar->Move((width - scrollbarInset), 0);
+  this->horizontalBar->Resize((width - scrollbarInset), scrollbarThickness);
+  this->horizontalBar->Move(0, (height - scrollbarInset));
   this->Refresh();
   this->topLine = 0;
 }
 
 // OFFSET: 0x008750D0
 // FUNCTION: fn_11197
-void UIChatHisBox::AddTextWrapped(const char* text, std::uint32_t color, const char* style) {
+void UIChatHisBox::AddTextWrapped(const char* text, unsigned long color, const char* style) {
   std::vector<std::string> lines;
   const int width = this->verticalBar ? (this->geometry.width - 16) : this->geometry.width;
 
@@ -152,7 +171,7 @@ void UIChatHisBox::AddTextWrapped(const char* text, std::uint32_t color, const c
 
 // OFFSET: 0x008752F0
 // FUNCTION: fn_11198
-void UIChatHisBox3::AddText(const char* text, std::uint32_t color) {
+void UIChatHisBox3::AddText(const char* text, unsigned long color) {
   bool atBottom;
   if (this->verticalOverflow != 0) {
     atBottom = this->topLine == ((static_cast<int>(this->lines.size()) - this->geometry.height / this->lineHeight) + this->bottomMargin);
@@ -171,7 +190,10 @@ void UIChatHisBox3::AddText(const char* text, std::uint32_t color) {
   int mode = LINK_WRAP_WITH_BREAKS;
   const auto* bytes = reinterpret_cast<const unsigned char*>(text);
 
-  if (_mbsstr(bytes, reinterpret_cast<const unsigned char*>(g_itemLinkTagBegin.c_str())) || _mbsstr(bytes, reinterpret_cast<const unsigned char*>(g_itemLinkTagEnd.c_str()))) {
+  if (
+    _mbsstr(bytes, reinterpret_cast<const unsigned char*>(g_itemLinkTagBegin.c_str())) ||
+    _mbsstr(bytes, reinterpret_cast<const unsigned char*>(g_itemLinkTagEnd.c_str()))
+  ) {
     this->AddItemLinkLine(text, color, reinterpret_cast<std::intptr_t>(&mode));
   } else if (GetNavigationLinkParser()->HasLink(std::string(text))) {
     this->AddNavigationLinkLine(text, color, reinterpret_cast<std::intptr_t>(&mode));
@@ -190,7 +212,7 @@ void UIChatHisBox3::AddText(const char* text, std::uint32_t color) {
 
 // OFFSET: 0x00875520
 // FUNCTION: fn_11199
-void UIChatHisBox::AddText(const char* text, std::uint32_t color, const char* style) {
+void UIChatHisBox::AddText(const char* text, unsigned long color, const char* style) {
   bool atBottom;
   if (this->verticalOverflow != 0) {
     atBottom = this->topLine == ((static_cast<int>(this->lines.size()) - this->geometry.height / this->lineHeight) + this->bottomMargin);
@@ -213,7 +235,10 @@ void UIChatHisBox::AddText(const char* text, std::uint32_t color, const char* st
 
   const auto* bytes = reinterpret_cast<const unsigned char*>(text);
 
-  if (_mbsstr(bytes, reinterpret_cast<const unsigned char*>(g_itemLinkTagBegin.c_str())) || _mbsstr(bytes, reinterpret_cast<const unsigned char*>(g_itemLinkTagEnd.c_str()))) {
+  if (
+    _mbsstr(bytes, reinterpret_cast<const unsigned char*>(g_itemLinkTagBegin.c_str())) ||
+    _mbsstr(bytes, reinterpret_cast<const unsigned char*>(g_itemLinkTagEnd.c_str()))
+  ) {
     int mode = LINK_WRAP_PIXEL_TEXT;
     this->AddItemLinkLine(text, color, reinterpret_cast<std::intptr_t>(&mode));
   } else if (GetNavigationLinkParser()->HasLink(std::string(text))) {
@@ -264,17 +289,6 @@ void UIListBox::SetScrollPosition(int value) {
   this->Refresh();
 }
 
-// OFFSET: 0x008805F0
-// FUNCTION: fn_11277
-int UIListBox::LineAt(int x, int y) const {
-  if (x < 0 || y < 0 || x >= this->geometry.width || y >= this->geometry.height || this->selectable == 0) {
-    return -1;
-  }
-
-  const int index = (this->topLine + y / this->lineHeight);
-  return index >= 0 && static_cast<unsigned>(index) < this->lines.size() ? index : -1;
-}
-
 // OFFSET: 0x00890570
 // FUNCTION: fn_11418
 void UIListBox::OnLBtnDown(int x, int y) {
@@ -317,12 +331,12 @@ void UIListBox::Paint() {
       this->parent->Invalidate();
     }
   } else {
-    this->ClearSurface((this->backgroundRed & 255) | ((this->backgroundGreen & 255) << 8) | ((this->backgroundBlue & 255) << 16));
+    this->ClearSurface(RGB(this->backgroundRed, this->backgroundGreen, this->backgroundBlue));
   }
 
   const int first = this->topLine;
   const int limit = ((this->geometry.height / this->lineHeight - this->bottomMargin) + first);
-  const int end = static_cast<int>(std::min(static_cast<unsigned>(limit), static_cast<unsigned>(this->lines.size())));
+  const int end = static_cast<int>(std::min<std::size_t>(static_cast<unsigned>(limit), this->lines.size()));
   std::uint32_t color = this->textColor;
 
   for (int index = first; index < end; ++index) {
@@ -336,17 +350,20 @@ void UIListBox::Paint() {
     int y = (row * this->lineHeight);
 
     if (this->centerVertically == 1) {
-      y = static_cast<int>(static_cast<float>((this->lineHeight - this->TextHeight(this->lines[index].c_str(), 0, 0, 12, 0, 0))) * 0.5f + static_cast<float>((row * this->lineHeight)));
+      y = static_cast<int>(
+        static_cast<float>((this->lineHeight - this->TextHeight(this->lines[index].c_str(), 0, 0, 12, 0, 0))) * 0.5f +
+        static_cast<float>((row * this->lineHeight))
+      );
     }
 
-    this->DrawColoredText(x, y, this->lines[index].c_str(), static_cast<unsigned>(this->lines[index].size()), color, 0, 12, false);
+    this->DrawColoredText(x, y, this->lines[index].c_str(), this->lines[index].size(), color, 0, 12, false);
   }
 }
 
 // OFFSET: 0x00898B00
 // FUNCTION: fn_11552
 int UIListBox::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
-  const int value = static_cast<int>(argument1);
+  const int value = argument1;
 
   switch (message) {
   case UM_SETCURITEM:
@@ -520,33 +537,16 @@ void UIChatHisBox::CopyHistory(const UIChatHisBox& other) {
   this->RebuildHistory();
 }
 
-// OFFSET: 0x00875860
-// FUNCTION: fn_11200
-void UIComboBoxID::AddLine(const char* text, int id, int data) {
-  const int index = static_cast<int>(this->lines.size());
-  this->lines.insert(std::pair<const int, IdListLine>(index, std::make_pair(id, text)));
-  const int width = this->TextWidth(text, 0, 0, 12, 0, 0);
-  this->contentWidth = std::max(this->contentWidth, width);
-  this->Refresh();
-
-  if (data != 0) {
-    this->lineData.insert(std::pair<const int, int>(index, data));
-  }
-}
-
-// OFFSET: 0x00875DD0
-// FUNCTION: fn_11203
-void UIListBoxID::AddLine(const char* text, int id) {
-  this->lines.insert(std::pair<const int, IdListLine>(static_cast<int>(this->lines.size()), std::make_pair(id, text)));
-  const int width = this->TextWidth(text, 0, 0, 12, 0, 0);
-  this->contentWidth = std::max(this->contentWidth, width);
-  this->Refresh();
-}
-
 // OFFSET: 0x0086D8C0
 // FUNCTION: fn_11054
 UIListBox2::UIListBox2() : UIListBox(), fontFamily(0), fontHeight(12), bold(0), italic(0) {
 }
+
+// OFFSET: 0x00870FD0
+// FUNCTION: fn_49394
+// OFFSET: 0x00873600
+// FUNCTION: fn_11155
+UIListBox2::~UIListBox2() = default;
 
 // OFFSET: 0x0089BC80
 // FUNCTION: fn_45602
@@ -557,3 +557,25 @@ void UIListBox2::SetFont(int family, int height, unsigned char boldValue, unsign
   this->italic = italicValue;
   this->Invalidate();
 }
+
+// OFFSET: 0x00BA42E0
+// FUNCTION: fn_19684
+UIEntryQueueListBox::UIEntryQueueListBox() : UIListBox() {
+}
+
+
+// OFFSET: 0x0086DBD0
+// FUNCTION: fn_11057
+UIListBoxID::UIListBoxID()
+    : UIWindow(0), lines(), selected(0), topLine(0), horizontalOffset(0), contentWidth(0), verticalBar(nullptr),
+      horizontalBar(nullptr) {
+  this->verticalOverflow = 0;
+  this->bottomMargin = 0;
+  this->transparent = 0;
+  this->lineHeight = 16;
+  for (int i = 0; i < 3; ++i) {
+    this->backgroundColor[i] = 255;
+  }
+  this->selectionColor = g_skinInfo.PaletteColor({3, 2}, g_skinInfo.Selected());
+}
+

@@ -1,9 +1,7 @@
 #ifndef RAGNAROK_SOURCE_RENDER_DX7_DIRECTDRAWENUMERATION_H
 #define RAGNAROK_SOURCE_RENDER_DX7_DIRECTDRAWENUMERATION_H
 
-#include <cstddef>
 #include <d3d.h>
-#include <ddraw.h>
 
 struct DirectDrawDeviceRecord {
   /* 0000 */ char description[40];
@@ -27,7 +25,7 @@ struct DirectDrawDeviceRecord {
 
 class DirectDrawEnumeration {
 public:
-  using Filter = HRESULT(__cdecl*)(const DDCAPS*, const D3DDEVICEDESC7*);
+  using Filter = HRESULT (*)(const DDCAPS*, const D3DDEVICEDESC7*);
   static HRESULT Enumerate(Filter filter);
   static DirectDrawDeviceRecord* Devices();
   static unsigned DeviceCount();
@@ -47,7 +45,7 @@ extern unsigned g_directDrawModesSeen;
 extern unsigned g_directDrawModeCount;
 extern DirectDrawEnumeration::Filter g_directDrawFilter;
 
-HRESULT __cdecl AcceptAnyDirectDrawDevice(const DDCAPS* driverCaps, const D3DDEVICEDESC7* device);
+HRESULT AcceptAnyDirectDrawDevice(const DDCAPS* driverCaps, const D3DDEVICEDESC7* device);
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(DDCAPS) == 380);

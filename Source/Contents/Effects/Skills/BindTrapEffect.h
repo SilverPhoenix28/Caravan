@@ -3,15 +3,12 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-#include <vector>
-
 class CParticle;
 
 class CBindTrapEffect : public CEffect {
 public:
   CBindTrapEffect();
-  __declspec(noinline) ~CBindTrapEffect() override;
+  ~CBindTrapEffect() override;
   void Open() override;
   void OnProcess() override;
   void Render() override;
@@ -22,7 +19,7 @@ public:
   /* 00CC */ std::vector<CParticle*> particles;
 
 private:
-  __forceinline void UpdateParticle(CParticle* particle);
+  void UpdateParticle(CParticle* particle);
   void RenderParticle(CParticle* particle);
 };
 

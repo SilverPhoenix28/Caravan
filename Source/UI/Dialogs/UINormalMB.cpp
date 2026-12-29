@@ -2,18 +2,13 @@
 #include "UI/Window/UIEnums.h"
 #include "Contents/Skin/SkinMgr.h"
 #include "UI/Dialogs/UINormalMB.h"
-#include "UI/Window/UIEnums.h"
 #include "Contents/Tables/MessageTable.h"
-#include "Render/Renderer.h"
-#include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Text/UITextViewer.h"
 #include "UI/Buttons/UIStaticBitmap.h"
 #include "UI/Window/UIWindowMgr.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <windows.h>
 
 // OFFSET: 0x00946C00
 // FUNCTION: fn_12851
@@ -61,17 +56,6 @@ int UINormalMB::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::int
   }
 }
 
-// INLINED
-__forceinline void UINormalMB::AddButton(const char* normal, const char* hover, const char* pressed, int x, int y, int id) {
-  auto* button = new UIBitmapButton();
-  button->SetBitmap(normal, 0, 0);
-  button->SetBitmap(hover, 1, 0);
-  button->SetBitmap(pressed, 2, 0);
-  button->SetSize(button->BitmapWidth(), button->BitmapHeight());
-  button->Move(x, y);
-  button->SetId(id);
-  this->AddChild(button);
-}
 
 // OFFSET: 0x009487B0
 // FUNCTION: fn_12880
@@ -109,20 +93,63 @@ void UINormalMB::Create(UIWindow* owner, const char* text, int type, bool defaul
   this->AddChild(this->m_viewer);
   this->m_viewer->SendMsg(nullptr, UM_SETTEXT, reinterpret_cast<std::intptr_t>(this->m_message.c_str()), static_cast<int>(width / 7.5), 0, 0);
 
+  constexpr const char* cancelPressed = "유저인터페이스\\btn_cancel_b.bmp";
+  constexpr const char* cancelHover = "유저인터페이스\\btn_cancel_a.bmp";
+  constexpr const char* cancel = "유저인터페이스\\btn_cancel.bmp";
+  constexpr const char* okPressed = "유저인터페이스\\btn_ok_b.bmp";
+  constexpr const char* okHover = "유저인터페이스\\btn_ok_a.bmp";
+  constexpr const char* ok = "유저인터페이스\\btn_ok.bmp";
+
   switch (type) {
   case MESSAGE_BOX_CANCEL:
-    this->AddButton("유저인터페이스\\btn_cancel.bmp", "유저인터페이스\\btn_cancel_a.bmp", "유저인터페이스\\btn_cancel_b.bmp", width - 46, height - 24, ID_CANCEL);
+    [this](const char* normal, const char* hover, const char* pressed, int x, int y, int id) {
+      auto* button = new UIBitmapButton();
+      button->SetBitmap(normal, 0, 0);
+      button->SetBitmap(hover, 1, 0);
+      button->SetBitmap(pressed, 2, 0);
+      button->SetSize(button->BitmapWidth(), button->BitmapHeight());
+      button->Move(x, y);
+      button->SetId(id);
+      this->AddChild(button);
+    }(cancel, cancelHover, cancelPressed, width - 46, height - 24, ID_CANCEL);
     this->m_message0 = ID_CANCEL;
     break;
 
   case MESSAGE_BOX_OK:
-    this->AddButton("유저인터페이스\\btn_ok.bmp", "유저인터페이스\\btn_ok_a.bmp", "유저인터페이스\\btn_ok_b.bmp", width - 46, height - 24, ID_OK);
+    [this](const char* normal, const char* hover, const char* pressed, int x, int y, int id) {
+      auto* button = new UIBitmapButton();
+      button->SetBitmap(normal, 0, 0);
+      button->SetBitmap(hover, 1, 0);
+      button->SetBitmap(pressed, 2, 0);
+      button->SetSize(button->BitmapWidth(), button->BitmapHeight());
+      button->Move(x, y);
+      button->SetId(id);
+      this->AddChild(button);
+    }(ok, okHover, okPressed, width - 46, height - 24, ID_OK);
     this->m_message0 = ID_OK;
     break;
 
   case MESSAGE_BOX_YES_NO:
-    this->AddButton("유저인터페이스\\btn_ok.bmp", "유저인터페이스\\btn_ok_a.bmp", "유저인터페이스\\btn_ok_b.bmp", width - 91, height - 24, ID_YES);
-    this->AddButton("유저인터페이스\\btn_cancel.bmp", "유저인터페이스\\btn_cancel_a.bmp", "유저인터페이스\\btn_cancel_b.bmp", width - 46, height - 24, ID_NO);
+    [this](const char* normal, const char* hover, const char* pressed, int x, int y, int id) {
+      auto* button = new UIBitmapButton();
+      button->SetBitmap(normal, 0, 0);
+      button->SetBitmap(hover, 1, 0);
+      button->SetBitmap(pressed, 2, 0);
+      button->SetSize(button->BitmapWidth(), button->BitmapHeight());
+      button->Move(x, y);
+      button->SetId(id);
+      this->AddChild(button);
+    }(ok, okHover, okPressed, width - 91, height - 24, ID_YES);
+    [this](const char* normal, const char* hover, const char* pressed, int x, int y, int id) {
+      auto* button = new UIBitmapButton();
+      button->SetBitmap(normal, 0, 0);
+      button->SetBitmap(hover, 1, 0);
+      button->SetBitmap(pressed, 2, 0);
+      button->SetSize(button->BitmapWidth(), button->BitmapHeight());
+      button->Move(x, y);
+      button->SetId(id);
+      this->AddChild(button);
+    }(cancel, cancelHover, cancelPressed, width - 46, height - 24, ID_NO);
     this->m_message1 = ID_NO;
     this->m_message0 = defaultAccept ? ID_YES : ID_NO;
     break;
@@ -131,3 +158,7 @@ void UINormalMB::Create(UIWindow* owner, const char* text, int type, bool defaul
     break;
   }
 }
+
+// OFFSET: 0x00947840
+// FUNCTION: fn_51243
+UINormalMB::~UINormalMB() = default;

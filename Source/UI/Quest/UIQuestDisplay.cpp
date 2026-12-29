@@ -1,36 +1,19 @@
 #include "UI/Chat/UINewChatWnd.h"
 #include "Resource/Json/JsonCppLoader.h"
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
 #include "UI/Quest/UIQuestDisplay.h"
+#include "UI/Quest/UIRenewQuestUI.h"
+#include "UI/Quest/UIRenewQuestWnd.h"
 #include "Client/Input/Mouse.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Quest/RenewQuestMgr.h"
-#include "Contents/UserData/NormalItemSlots.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "Render/Renderer.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
-#include "UI/Text/ColoredText.h"
 #include "UI/Navigation/NavigationLink.h"
-#include "UI/Text/TextMarkup.h"
-#include "UI/Text/UITextViewer.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
+#include "Network/Packets/ActiveQuestPacket.h"
 #include "Network/Packets/PacketId.h"
-#include <algorithm>
-#include <cstring>
-
-#pragma pack(push, 1)
-struct PACKET_CZ_ACTIVE_QUEST {
-  short packetType;
-  unsigned int questId;
-  unsigned char active;
-};
-#pragma pack(pop)
 
 // OFFSET: 0x00948D10
 // FUNCTION: fn_12881
@@ -53,7 +36,7 @@ void UIQuestDisplay::Paint() {
   int none = 0;
   int multiple = 0;
   int single = 0;
-  for (auto it = manager->m_ongoingQuests.begin(); manager->m_ongoingQuests.end() != it; ++it) {
+  for (auto it = manager->m_ongoingQuests.begin(); manager->m_ongoingQuests.end() != it; it++) {
     const unsigned int questId = it->first;
     const RenewQuestOngoingInfo& info = it->second;
     if (info.m_state != true || info.m_simpleView != true) {
@@ -69,17 +52,17 @@ void UIQuestDisplay::Paint() {
 
     std::string description = info.m_descriptions.empty() ? std::string("") : info.summary;
     description = StripColorCodes(description.c_str(), description.size());
-    description = static_cast<const std::string&>(DisplayUrlTextTag(description));
-    description = static_cast<const std::string&>(DisplayNavigationTextTag(description));
-    description = static_cast<const std::string&>(DisplayTipBoxTextTag(description));
-    description = static_cast<const std::string&>(DisplayItemTextTag(description));
-    description = static_cast<const std::string&>(RemoveTextLinkInfo(description));
+    description = DisplayUrlTextTag(description);
+    description = DisplayNavigationTextTag(description);
+    description = DisplayTipBoxTextTag(description);
+    description = DisplayItemTextTag(description);
+    description = RemoveTextLinkInfo(description);
     if (g_windowMgr.chatWnd) {
       description = g_windowMgr.chatWnd->ConvertChat(description);
     }
-    NavigationLinkParser* parser = g_navigationLinkParser;
+    CTagMgr* parser = g_navigationLinkParser;
     description = parser->DisplayNavigationLink(description);
-    description = static_cast<const std::string&>(DisplayQuestTextTag(description));
+    description = DisplayQuestTextTag(description);
 
     if (std::strlen(description.c_str()) > 30) {
       description = this->TruncateText(description.c_str(), 30);
@@ -102,7 +85,9 @@ void UIQuestDisplay::Paint() {
           } else if (0 != info.m_huntMinLevel[index] && 0 == info.m_huntMaxLevel[index]) {
             hunt = static_cast<const std::string&>(FormatOwnedString("%s Lv.%d▲", info.m_huntName[index], info.m_huntMinLevel[index]));
           } else {
-            hunt = static_cast<const std::string&>(FormatOwnedString("%s Lv.%d~Lv.%d", info.m_huntName[index], info.m_huntMinLevel[index], info.m_huntMaxLevel[index]));
+            hunt = static_cast<const std::string&>(
+              FormatOwnedString("%s Lv.%d~Lv.%d", info.m_huntName[index], info.m_huntMinLevel[index], info.m_huntMaxLevel[index])
+            );
           }
         } else {
           const int maxLevel = info.m_huntMaxLevel[index];
@@ -112,17 +97,17 @@ void UIQuestDisplay::Paint() {
         }
 
         hunt = StripColorCodes(hunt.c_str(), hunt.size());
-        description = static_cast<const std::string&>(DisplayUrlTextTag(description));
-        description = static_cast<const std::string&>(DisplayNavigationTextTag(description));
-        description = static_cast<const std::string&>(DisplayTipBoxTextTag(description));
-        description = static_cast<const std::string&>(DisplayItemTextTag(description));
-        description = static_cast<const std::string&>(RemoveTextLinkInfo(description));
+        description = DisplayUrlTextTag(description);
+        description = DisplayNavigationTextTag(description);
+        description = DisplayTipBoxTextTag(description);
+        description = DisplayItemTextTag(description);
+        description = RemoveTextLinkInfo(description);
         if (g_windowMgr.chatWnd) {
           description = g_windowMgr.chatWnd->ConvertChat(description);
         }
-        NavigationLinkParser* linkParser = g_navigationLinkParser;
+        CTagMgr* linkParser = g_navigationLinkParser;
         description = linkParser->DisplayNavigationLink(description);
-        description = static_cast<const std::string&>(DisplayQuestTextTag(description));
+        description = DisplayQuestTextTag(description);
 
         if (info.m_huntMaxCount[index] > 0) {
           if (info.m_huntKillCount[index] != info.m_huntMaxCount[index]) {
@@ -157,7 +142,7 @@ void UIQuestDisplay::SelectQuestAt(int x, int y) {
   int single = 0;
   int index = 0;
   const auto end = g_renewQuestMgr->m_ongoingQuests.cend();
-  for (auto it = g_renewQuestMgr->m_ongoingQuests.cbegin(); end != it; ++it, ++index) {
+  for (auto it = g_renewQuestMgr->m_ongoingQuests.cbegin(); end != it; it++, ++index) {
     if (single + multiple + none >= 5) {
       break;
     }
@@ -221,7 +206,7 @@ int UIQuestDisplay::SendMsg(UIWindow* sender, int message, std::intptr_t argumen
   case UM_MENU_SELECTED: {
     int index = 0;
     const auto end = g_renewQuestMgr->m_ongoingQuests.end();
-    for (auto it = g_renewQuestMgr->m_ongoingQuests.begin(); end != it; ++it, ++index) {
+    for (auto it = g_renewQuestMgr->m_ongoingQuests.begin(); end != it; it++, ++index) {
       if (index == this->m_selectedIndex) {
         switch (this->m_menuItems[argument1].value) {
         case MENUID_TOGGLE_QUEST_ACTIVE: {
@@ -294,3 +279,121 @@ UIQuestDisplay::UIQuestDisplay() : UIWindow(0) {
 // OFFSET: 0x00947A10
 // FUNCTION: fn_45796
 UIQuestDisplay::~UIQuestDisplay() = default;
+
+// OFFSET: 0x007F9070
+// FUNCTION: fn_09931
+UINpcSprWnd::UINpcSprWnd()
+    : UIWindow(0), m_mapName(), m_action(nullptr), m_sprite(nullptr), m_destinationX(0), m_destinationY(0) {
+  this->m_mapName.clear();
+}
+
+// OFFSET: 0x007F9820
+// FUNCTION: fn_09938
+void UINpcSprWnd::SetDestination(std::string mapName, int x, int y) {
+  this->m_mapName = mapName;
+  this->m_destinationX = x;
+  this->m_destinationY = y;
+}
+
+// OFFSET: 0x007FBF60
+// FUNCTION: fn_09966
+UIRenewQuestScrollBar::UIRenewQuestScrollBar() : UIScrollBar() {
+  this->arrowLength = 3;
+  this->thickness = 7;
+}
+
+// OFFSET: 0x00A659B0
+// FUNCTION: fn_16597
+RenewQuestUI::CUIQuestItem::CUIQuestItem()
+    : CUIListItem(), icon(nullptr), titleText(nullptr), descriptionText(nullptr), simpleViewCheckBox(nullptr), activeCheckBox(nullptr),
+      questType(RENEW_QUEST_LIST_PROGRESS), questId(0), pressed(0), baseX(0), baseY(0) {
+}
+
+// OFFSET: 0x00A65A70
+// FUNCTION: fn_16598
+RenewQuestUI::CUIQuestList::CUIQuestList() : CUIControl(), list(nullptr), type(RENEW_QUEST_LIST_PROGRESS) {
+}
+
+// OFFSET: 0x00A65AF0
+// FUNCTION: fn_16599
+CUIRenewQuestUI::CUIRenewQuestUI()
+    : tab(nullptr), checkBox(nullptr), filterLabel(nullptr), closeButton(nullptr), questLists(), searchBackground(nullptr), filterPanel(nullptr),
+      searchEdit(nullptr), searchButton(nullptr), filter(QUEST_FILTER_ALL), searchText(),
+      titleBar(nullptr), background(nullptr) {
+}
+
+// OFFSET: 0x00A65DB0
+// FUNCTION: fn_48398
+// OFFSET: 0x00A65F20
+// FUNCTION: fn_16603
+CUIRenewQuestUI::~CUIRenewQuestUI() {
+  g_windowMgr.CloseWindow(WID_RECOMMENDEDQUESTINFO);
+  g_windowMgr.CloseWindow(WID_ONGOINGQUESTINFO);
+}
+
+// OFFSET: 0x007FB6C0
+// FUNCTION: fn_09959
+void UIRenewDetailQuestInfoWnd::OnCreate(int, int) {
+  this->m_ongoingWnd = new UIOngoingQuestScrollWnd(342, 322);
+  this->m_ongoingWnd->Move(0, 62);
+  this->AddChild(this->m_ongoingWnd);
+
+  this->m_recommendedWnd = new UIRecommededQuestScrollWnd(342, 322);
+  this->m_recommendedWnd->Move(0, 62);
+  this->AddChild(this->m_recommendedWnd);
+
+  this->m_closeButton = new UIBitmapButton();
+  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close.bmp", BUTTON_STATE_NORMAL, 0);
+  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close_a.bmp", BUTTON_STATE_HOVER, 0);
+  this->m_closeButton->SetBitmap("유저인터페이스\\basic_interface\\btn_close_b.bmp", BUTTON_STATE_PRESSED, 0);
+  this->m_closeButton->SetSize(this->m_closeButton->BitmapWidth(), this->m_closeButton->BitmapHeight());
+  this->m_closeButton->Move(288, 388);
+  this->m_closeButton->SetId(ID_CLOSE);
+  this->AddChild(this->m_closeButton);
+}
+
+// GLOBAL: gl_25249
+static bool s_recommendedTabFirstSelect = true;
+
+// OFFSET: 0x00A67D40
+// FUNCTION: fn_16632
+int CUIRenewQuestUI::SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+  switch (message) {
+  case UM_COMMAND:
+    if (a == ID_CHECK) {
+      const bool checked = b != 0;
+      CUICheckBox* checkBox = this->checkBox;
+      checkBox->checked = checked;
+      checkBox->Invalidate();
+      this->RecordValues(6, a, b != 0, 0, 0);
+      if (UIWindow* window = g_windowMgr.LookupWindow(WID_QUESTDISPLAY)) {
+        window->Show(checked);
+      }
+    }
+    break;
+  case UM_TAB:
+    this->tab->SelectIndex(static_cast<int>(std::log2(static_cast<double>(a))));
+    break;
+  }
+
+  return CUIFrameWnd::SendMsg(sender, message, a, b, c, d);
+}
+
+// OFFSET: 0x00A67EE0
+// FUNCTION: fn_45516
+void CUIRenewQuestUI::OnRecommendedTabClick() {
+  this->RecordValues(0x16, RENEW_QUEST_LIST_RECOMMENDED, 0, 0, 0);
+  for (RenewQuestUI::CUIQuestList* list : this->questLists) {
+    if (list->type == RENEW_QUEST_LIST_RECOMMENDED) {
+      if (list->list) {
+        if (s_recommendedTabFirstSelect) {
+          list->list->SelectIndex(0);
+          s_recommendedTabFirstSelect = false;
+          return;
+        }
+        list->list->scrollBar->SetPosition(0);
+      }
+      return;
+    }
+  }
+}

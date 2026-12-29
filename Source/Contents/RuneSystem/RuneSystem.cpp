@@ -1,27 +1,43 @@
 #include "Contents/RuneSystem/RuneSystem.h"
 #include "Client/Application/ApplicationWindow.h"
 #include "Client/Session/Session.h"
-#include "Contents/Items/ItemInfo.h"
 #include "Contents/Messenger/EquipmentPropertiesMgr.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Script/LuaFileOperations.h"
 #include "Script/LuaScript.h"
 #include "Script/NLuaState.h"
 #include "Utility/Text/FormatString.h"
 
 extern "C" {
-#include <lauxlib.h>
-#include <lua.h>
 #include <lualib.h>
 }
 
 #include <algorithm>
 #include <format>
-#include <new>
-#include <string>
-#include <windows.h>
+
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x00765040
+// FUNCTION: fn_49442
+constexpr std::_Alloc_construct_ptr<std::allocator<std::_Tree_node<std::pair<const int, std::vector<Decom_ItemInfo>>, void*>>>::~_Alloc_construct_ptr() {
+  if (_Ptr) {
+    _Al.deallocate(_Ptr, 1);
+  }
+}
+
+// OFFSET: 0x007652A0
+// FUNCTION: fn_49443
+template <>
+inline std::_Tree_temp_node<std::allocator<std::_Tree_node<std::pair<const int, std::vector<Decom_ItemInfo>>, void*>>>::~_Tree_temp_node() {
+  if (this->_Ptr) {
+    std::_Destroy_in_place(this->_Ptr->_Left);
+    std::_Destroy_in_place(this->_Ptr->_Parent);
+    std::_Destroy_in_place(this->_Ptr->_Right);
+    _Alnode_traits::destroy(this->_Al, std::addressof(this->_Ptr->_Myval));
+  }
+}
+#endif
 
 // GLOBAL: gl_24845
 CRuneSystemMgr* g_runeSystemMgr;
@@ -90,6 +106,18 @@ CRuneSystemMgr::~CRuneSystemMgr() {
   this->m_tags.clear();
 }
 
+// OFFSET: 0x00765920
+// FUNCTION: fn_51595
+CTagData::~CTagData() {
+  for (int type = 0; type < 2; ++type) {
+    for (std::vector<RuneData*>::iterator runeIt = this->m_runes[type].begin(); runeIt != this->m_runes[type].end(); ++runeIt) {
+      if (*runeIt) {
+        delete *runeIt;
+      }
+    }
+  }
+}
+
 // OFFSET: 0x007659C0
 // FUNCTION: fn_08105
 Decom_ItemInfo::~Decom_ItemInfo() {
@@ -99,6 +127,54 @@ Decom_ItemInfo::~Decom_ItemInfo() {
 // FUNCTION: fn_08106
 bool RuneData::IsSame(const RuneData& other) const {
   return this->m_id == other.m_id && this->m_tagId == other.m_tagId;
+}
+
+// OFFSET: 0x00765AC0
+// FUNCTION: fn_51596
+bool RuneData::HasId(const int& id) const {
+  return this->m_id == id;
+}
+
+// OFFSET: 0x00765AE0
+// FUNCTION: fn_51597
+bool RuneData::operator==(const RuneData& other) const {
+  return this->m_id == other.m_id && this->m_tagId == other.m_tagId;
+}
+
+// OFFSET: 0x00765B40
+// FUNCTION: fn_51993
+bool RuneData::operator<(const RuneData& other) const {
+  return this->m_name < other.m_name;
+}
+
+// OFFSET: 0x00765BA0
+// FUNCTION: fn_51995
+bool RuneData::operator>(const RuneData& other) const {
+  return this->m_name > other.m_name;
+}
+
+// OFFSET: 0x00768740
+// FUNCTION: fn_49251
+void RuneData::SetActive(std::uint8_t active) {
+  this->m_active = active;
+}
+
+// OFFSET: 0x00768750
+// FUNCTION: fn_49252
+void RuneData::SetName(const std::string& name) {
+  this->m_name = name;
+}
+
+// OFFSET: 0x00768790
+// FUNCTION: fn_49253
+void RuneData::SetId(std::int64_t id) {
+  this->m_id = id;
+}
+
+// OFFSET: 0x00768930
+// FUNCTION: fn_49254
+void RuneData::SetResName(const std::string& resName) {
+  this->m_resName = resName;
 }
 
 // OFFSET: 0x007660C0
@@ -116,10 +192,10 @@ void CRuneSystemMgr::AddRune(int tagId, int type, std::int64_t id, const std::st
     rune = new RuneSetData();
   }
 
-  rune->m_id = id;
-  rune->m_tagId = tagId;
-  rune->m_resName = resName;
-  rune->m_activeType = activeType;
+  rune->SetId(id);
+  rune->SetTagId(tagId);
+  rune->SetResName(resName);
+  rune->SetActiveType(activeType);
   tag->m_runes[type].push_back(rune);
 }
 
@@ -343,11 +419,7 @@ int CRuneSystemMgr::GetItemListCount(int listId) {
 // FUNCTION: fn_08134
 RuneData* CRuneSystemMgr::GetCurrentRune(int type, int index) {
   CTagData* tag = this->GetTag(-1);
-  if (tag == nullptr) {
-    return nullptr;
-  }
-
-  if (index < 0 || tag->m_runes[type].size() <= static_cast<unsigned int>(index)) {
+  if (tag == nullptr || index < 0 || tag->m_runes[type].size() <= static_cast<unsigned int>(index)) {
     return nullptr;
   }
 
@@ -431,18 +503,37 @@ int RuneSetData::GetGradeValue() const {
   return 0;
 }
 
+// OFFSET: 0x00766D10
+// FUNCTION: fn_49246
+std::vector<Decom_ItemInfo>* CRuneSystemMgr::FindDecomType(int typeId) {
+  const auto found = this->m_decomTypes.find(typeId);
+  if (this->m_decomTypes.end() == found) {
+    return nullptr;
+  }
+
+  return &found->second;
+}
+
+// OFFSET: 0x00766D60
+// FUNCTION: fn_49247
+DecomTypes* CRuneSystemMgr::FindItemDecom(int itemId) {
+  const auto found = this->m_itemDecoms.find(itemId);
+  if (this->m_itemDecoms.end() == found) {
+    return nullptr;
+  }
+
+  return &found->second;
+}
+
 // OFFSET: 0x00767180
 // FUNCTION: fn_08143
 std::vector<Decom_ItemInfo>* CRuneSystemMgr::GetDecomList(int itemId, int which) {
-  const auto decom = this->m_itemDecoms.find(static_cast<int>(itemId));
-  const DecomTypes* types = this->m_itemDecoms.end() == decom ? nullptr : &decom->second;
+  const DecomTypes* types = this->FindItemDecom(itemId);
   if (!types) {
     return nullptr;
   }
 
-  const int typeId = which == 0 ? types->first : types->second;
-  const auto found = this->m_decomTypes.find(typeId);
-  return this->m_decomTypes.end() == found ? nullptr : &found->second;
+  return this->FindDecomType(which == 0 ? types->first : types->second);
 }
 
 // OFFSET: 0x00767230
@@ -555,27 +646,32 @@ bool CRuneSystemMgr::LoadScripts() {
   return true;
 }
 
+// OFFSET: 0x00767DE0
+// FUNCTION: fn_49257
+void CTagData::Reset() {
+  this->m_locked = false;
+  for (int type = 0; type < 2; ++type) {
+    for (std::vector<RuneData*>::iterator runeIt = this->m_runes[type].begin(); this->m_runes[type].end() != runeIt; ++runeIt) {
+      if (*runeIt) {
+        (*runeIt)->SetActive(false);
+        if (type == 0) {
+          RuneSetData* runeSet = dynamic_cast<RuneSetData*>(*runeIt);
+          runeSet->m_grade = 0;
+          runeSet->m_gradeLevel = 0;
+          runeSet->m_rewardStep = 0;
+        }
+      }
+    }
+  }
+}
+
 // OFFSET: 0x00767D20
 // FUNCTION: fn_08147
 void CRuneSystemMgr::Reset() {
   this->LoadDefaultTag();
 
   for (std::vector<CTagData*>::iterator tagIt = this->m_tags.begin(); tagIt != this->m_tags.end(); ++tagIt) {
-    CTagData* tag = *tagIt;
-    tag->m_locked = false;
-    for (int type = 0; type < 2; ++type) {
-      for (std::vector<RuneData*>::iterator runeIt = tag->m_runes[type].begin(); tag->m_runes[type].end() != runeIt; ++runeIt) {
-        if (*runeIt) {
-          (*runeIt)->m_active = false;
-          if (type == 0) {
-            RuneSetData* runeSet = dynamic_cast<RuneSetData*>(*runeIt);
-            runeSet->m_grade = 0;
-            runeSet->m_gradeLevel = 0;
-            runeSet->m_rewardStep = 0;
-          }
-        }
-      }
-    }
+    (*tagIt)->Reset();
   }
 
   this->m_curRuneSet = nullptr;
@@ -598,12 +694,8 @@ void CRuneSystemMgr::LoadDefaultTag() {
   script.Open();
   if (script.Load("System\\Rune\\runesystemInfo", false, true)) {
     int tagId = 0;
-    if (script.Call("GetDefultTag", ">d", &tagId) && !this->m_tags.empty()) {
-      if (this->GetTag(tagId)) {
-        this->m_selectTag = tagId;
-      } else {
-        this->m_selectTag = this->m_tags.front()->m_id;
-      }
+    if (script.Call("GetDefultTag", ">d", &tagId)) {
+      this->SetSelectTag(tagId);
     }
   }
 
@@ -628,7 +720,7 @@ bool RuneSetData::IsRewardStep(int step) const {
 
 // OFFSET: 0x00767FF0
 // FUNCTION: fn_08151
-__declspec(noinline) bool CRuneSystemMgr::HasRequiredItems(int listId) {
+bool CRuneSystemMgr::HasRequiredItems(int listId) {
   const auto found = this->m_itemLists.find(listId);
   if (this->m_itemLists.end() == found) {
     return false;
@@ -727,10 +819,8 @@ int CRuneSystemMgr::UpdateOwnedDecomItems() {
   this->m_ownedDecomItems.clear();
   for (int i = 0; i < g_session.GetNumInventoryItems(); ++i) {
     ITEM_INFO item = g_session.GetInventoryItemAt(i);
-    const auto decom = this->m_itemDecoms.find(std::atoi(item.itemId.c_str()));
-    const DecomTypes* types = this->m_itemDecoms.end() == decom ? nullptr : &decom->second;
-    if (types) {
-      this->m_ownedDecomItems.emplace_back(static_cast<unsigned int>(std::atoi(item.itemId.c_str())));
+    if (this->FindItemDecom(std::atoi(item.itemId.c_str()))) {
+      this->m_ownedDecomItems.push_back(std::atoi(item.itemId.c_str()));
     }
   }
   return static_cast<int>(this->m_ownedDecomItems.size());
@@ -791,6 +881,18 @@ void CRuneSystemMgr::SetSelectTag(int tagId) {
   }
 }
 
+// OFFSET: 0x00768900
+// FUNCTION: fn_08157
+void RuneData::SetTagId(int tagId) {
+  this->m_tagId = tagId;
+}
+
+// OFFSET: 0x00768910
+// FUNCTION: fn_08158
+void RuneData::SetActiveType(int activeType) {
+  this->m_activeType = activeType;
+}
+
 // OFFSET: 0x00768920
 // FUNCTION: fn_08159
 void CRuneSystemMgr::SetRequestPending(bool pending) {
@@ -810,7 +912,7 @@ int CRuneSystemMgr::SetRuneGrade(int tagId, int type, std::int64_t id, int grade
     return RUNE_GRADE_UPDATE_RUNE_NOT_FOUND;
   }
 
-  rune->m_active = true;
+  rune->SetActive(true);
   if (type == 0) {
     RuneSetData* runeSet = static_cast<RuneSetData*>(rune);
     const int oldGrade = runeSet->m_grade;
@@ -827,6 +929,37 @@ int CRuneSystemMgr::SetRuneGrade(int tagId, int type, std::int64_t id, int grade
   }
 
   return RUNE_GRADE_UPDATE_NO_INCREASE;
+}
+
+// OFFSET: 0x00766A90
+// FUNCTION: fn_51598
+RuneSetReward* CRuneSystemMgr::GetRuneSetReward(int tagId, int runeSetId) {
+  CTagData* tag = this->GetTag(tagId);
+  if (!tag) {
+    return nullptr;
+  }
+
+  RuneSetData* runeSet = static_cast<RuneSetData*>(tag->FindRune(0, runeSetId, nullptr));
+  if (!runeSet) {
+    return nullptr;
+  }
+
+  return &runeSet->m_reward;
+}
+
+// OFFSET: 0x00768100
+// FUNCTION: fn_51617
+bool RuneData::NameContains(std::string text) const {
+  if (this->m_name.find(text) != std::string::npos) {
+    return true;
+  }
+  return false;
+}
+
+// OFFSET: 0x00768230
+// FUNCTION: fn_51620
+bool RuneData::HasTagId(int tagId) const {
+  return this->m_tagId == tagId;
 }
 
 // OFFSET: 0x00768A00
@@ -883,8 +1016,9 @@ inline void CRuneSystemMgr::InsertItemList(int listId, int itemId, int count) {
   this->m_itemLists[listId].emplace_back(itemId, count);
 }
 
-// INLINED
-inline void CRuneSystemMgr::InsertRuneDescription(int tagId, int runeSetId, int index, std::string description) {
+// OFFSET: 0x007662C0
+// FUNCTION: fn_49255
+void CRuneSystemMgr::InsertRuneDescription(int tagId, std::int64_t runeSetId, int index, std::string description) {
   RuneSetData* runeSet = static_cast<RuneSetData*>(this->FindRune(tagId, 0, runeSetId, nullptr));
   if (runeSet) {
     if (index >= 0 && index <= 5) {
@@ -895,18 +1029,18 @@ inline void CRuneSystemMgr::InsertRuneDescription(int tagId, int runeSetId, int 
   }
 }
 
-// INLINED
-inline void CRuneSystemMgr::InsertRuneGrade(int tagId, int runeSetId, int grade, int count) {
+// OFFSET: 0x00766410
+// FUNCTION: fn_49256
+void CRuneSystemMgr::InsertRuneGrade(int tagId, std::int64_t runeSetId, int grade, int count) {
   RuneSetData* runeSet = static_cast<RuneSetData*>(this->FindRune(tagId, 0, runeSetId, nullptr));
-  if (runeSet) {
-    if (grade < 15) {
-      runeSet->m_gradeList[grade] = count;
-    }
+  if (runeSet && grade < 15) {
+    runeSet->m_gradeList[grade] = count;
   }
 }
 
-// INLINED
-inline void CRuneSystemMgr::InsertRuneSlot(int tagId, int runeSetId, int runeId) {
+// OFFSET: 0x007664A0
+// FUNCTION: fn_49248
+void CRuneSystemMgr::InsertRuneSlot(int tagId, std::int64_t runeSetId, int runeId) {
   RuneSetData* runeSet = static_cast<RuneSetData*>(this->FindRune(tagId, 0, runeSetId, nullptr));
   if (runeSet) {
     RuneData* rune = this->FindRune(tagId, 1, runeId, nullptr);
@@ -914,16 +1048,18 @@ inline void CRuneSystemMgr::InsertRuneSlot(int tagId, int runeSetId, int runeId)
   }
 }
 
-// INLINED
-inline void CRuneSystemMgr::SetRuneName(int tagId, int type, int runeId, const std::string& name) {
+// OFFSET: 0x00768640
+// FUNCTION: fn_49249
+void CRuneSystemMgr::SetRuneName(int tagId, int type, std::int64_t runeId, const std::string& name) {
   RuneData* rune = this->FindRune(tagId, type, runeId, nullptr);
   if (rune) {
-    rune->m_name = name;
+    rune->SetName(name);
   }
 }
 
-// INLINED
-inline void CRuneSystemMgr::SetRuneUpGrade(int tagId, int runeSetId, int gradeType, int gradeFailType) {
+// OFFSET: 0x007686B0
+// FUNCTION: fn_49250
+void CRuneSystemMgr::SetRuneUpGrade(int tagId, std::int64_t runeSetId, int gradeType, int gradeFailType) {
   RuneSetData* runeSet = static_cast<RuneSetData*>(this->FindRune(tagId, 0, runeSetId, nullptr));
   if (runeSet) {
     runeSet->m_gradeType = gradeType;
@@ -1301,17 +1437,24 @@ int AddItemDecom(lua_State* state) {
     return 2;
   }
 
-  DecomTypes& types = g_runeSystemMgr->m_itemDecoms[static_cast<int>(itemId)];
-  types.first = firstType;
-  types.second = secondType;
+  g_runeSystemMgr->InsertItemDecom(itemId, firstType, secondType);
   lua_pushboolean(state, 1);
   lua_pushstring(state, FormatOwnedString("good").c_str());
   return 2;
 }
 
-// INLINED
-static void AddDecomTypeItem(int type, int itemId, int minCount, int maxCount, int percent) {
-  g_runeSystemMgr->m_decomTypes[type].emplace_back(itemId, minCount, maxCount, percent);
+// OFFSET: 0x007666C0
+// FUNCTION: fn_49245
+void CRuneSystemMgr::InsertItemDecom(int itemId, int firstType, int secondType) {
+  DecomTypes& types = this->m_itemDecoms[itemId];
+  types.first = firstType;
+  types.second = secondType;
+}
+
+// OFFSET: 0x007667C0
+// FUNCTION: fn_49244
+void CRuneSystemMgr::InsertDecomType(int type, int itemId, int minCount, int maxCount, int percent) {
+  this->m_decomTypes[type].emplace_back(itemId, minCount, maxCount, percent);
 }
 
 // OFFSET: 0x0076AC70
@@ -1360,7 +1503,7 @@ int AddItemDecomType(lua_State* state) {
     return 2;
   }
 
-  AddDecomTypeItem(typeValue, itemId, minCount, maxCount, percent);
+  g_runeSystemMgr->InsertDecomType(typeValue, itemId, minCount, maxCount, percent);
   lua_pushboolean(state, 1);
   lua_pushstring(state, FormatOwnedString("good").c_str());
   return 2;

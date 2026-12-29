@@ -1,7 +1,11 @@
 #include "Network/Connection/PacketQueue.h"
 
-#include <algorithm>
-#include <cstring>
+// OFFSET: 0x00C7EE90
+// FUNCTION: fn_51894
+CPacketQueue::CPacketQueue(unsigned bytes) {
+  this->m_data = nullptr;
+  this->Init(bytes);
+}
 
 // OFFSET: 0x00C7EF60
 // FUNCTION: fn_20418
@@ -80,7 +84,7 @@ bool CPacketQueue::GetData(int bytes, void* destination) {
 // OFFSET: 0x00C7F2B0
 // FUNCTION: fn_20425
 bool CPacketQueue::PeekData(int bytes, void* destination) const {
-  if (this->m_write - this->m_read < bytes) {
+  if (this->GetSize() < bytes) {
     return false;
   }
 
@@ -91,7 +95,7 @@ bool CPacketQueue::PeekData(int bytes, void* destination) const {
 // OFFSET: 0x00C7F2E0
 // FUNCTION: fn_20426
 bool CPacketQueue::RemoveData(int bytes) {
-  if (this->m_write - this->m_read < bytes) {
+  if (this->GetSize() < bytes) {
     return false;
   }
 

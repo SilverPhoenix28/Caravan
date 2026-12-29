@@ -6,19 +6,9 @@
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Configuration/ServiceOptions.h"
-#include "Contents/Ground/GroundGeometry.h"
-#include "Contents/Skills/SkillInfo.h"
 #include "Contents/World/World.h"
-#include "Render/Primitives/RenderQueues.h"
-#include "Render/Renderer.h"
-#include "Render/Primitives/TextureQuad.h"
 #include "Render/Textures/TextureCache.h"
 #include "Utility/Math/AffineMatrix.h"
-
-#include <cmath>
-#include <cstdint>
-#include <windows.h>
-#include <mmsystem.h>
 
 // GLOBAL: gl_24678
 int g_updateTick;
@@ -141,7 +131,7 @@ void CGroundScope::Render(std::intptr_t argument) {
   int cellY = this->m_cellY;
   g_modeMgr.GetGameMode();
   CGameMode* mode = g_modeMgr.GetGameMode();
-  GroundGeometry* ground = mode->scene->ground;
+  C3dGround15* ground = mode->scene->ground;
   cellX -= this->m_size / 2;
   cellY -= this->m_size / 2;
   const float center = static_cast<float>(this->m_size) * 0.5f;
@@ -162,10 +152,9 @@ void CGroundScope::Render(std::intptr_t argument) {
       SetUV(uv, 1, u1 * cosine + v0 * sine, -u1 * sine + v0 * cosine);
       SetUV(uv, 2, u0 * cosine + v1 * sine, -u0 * sine + v1 * cosine);
       SetUV(uv, 3, u1 * cosine + v1 * sine, -u1 * sine + v1 * cosine);
-      SetUV(uv, 0, (uv[0] + center) / this->m_size, (uv[1] + center) / this->m_size);
-      SetUV(uv, 1, (uv[2] + center) / this->m_size, (uv[3] + center) / this->m_size);
-      SetUV(uv, 2, (uv[4] + center) / this->m_size, (uv[5] + center) / this->m_size);
-      SetUV(uv, 3, (uv[6] + center) / this->m_size, (uv[7] + center) / this->m_size);
+      for (int corner = 0; corner < 4; ++corner) {
+        SetUV(uv, corner, (uv[corner * 2] + center) / this->m_size, (uv[corner * 2 + 1] + center) / this->m_size);
+      }
 
       switch (this->m_skillId) {
         case GC_POISONSMOKE:
@@ -183,7 +172,7 @@ void CGroundScope::Render(std::intptr_t argument) {
           break;
         }
         case CD_COMPETENTIA: {
-          const std::uint32_t tint = static_cast<unsigned char>(static_cast<int>(static_cast<float>(color >> 24) * 0.6f)) << 24 | 0xFFFFFF;
+          const std::uint32_t tint = static_cast<unsigned char>(static_cast<float>(color >> 24) * 0.6f) << 24 | 0xFFFFFF;
           CTexture* texture = g_texMgr.Load("effect\\competentia\\competentia_cast_bottom\\com_rune_01.tga", 0, false, true, false);
           ground->DrawGridDecal(reinterpret_cast<const float*>(argument), x, y, tint, *texture, uv);
           break;
@@ -204,7 +193,9 @@ void CGroundScope::Render(std::intptr_t argument) {
 
 // OFFSET: 0x00E50DB0
 // FUNCTION: fn_24299
-void CGroundScope::SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
+void CGroundScope::SendMsg(
+  CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g
+) {
   switch (message) {
     case AM_SETMASTERGID:
       this->m_masterGid = static_cast<int>(b);
@@ -226,5 +217,5 @@ void CGroundScope::SendMsg(CGameObject* sender, std::int64_t message, std::int64
       return;
   }
 
-  this->EffectActor::SendMsg(sender, message, b, c, d, e, 0, 0);
+  this->CAbleToMakeEffect::SendMsg(sender, message, b, c, d, e, 0, 0);
 }

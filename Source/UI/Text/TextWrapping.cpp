@@ -1,24 +1,16 @@
 #include "Client/Input/InputCharset.h"
-#include "Contents/Items/ItemDescription.h"
 #include "Contents/Items/ItemInfo.h"
 #include "Render/Text/TextContext.h"
-#include "UI/Text/TextWrapping.h"
 #include "Utility/Text/TextTokens.h"
 
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <intrin.h>
 #include <mbstring.h>
-#include <windows.h>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
 #endif
 
 // OFFSET: 0x009B43C0
 // FUNCTION: fn_13830
-__declspec(noinline) static void AppendLine(std::vector<std::string>& lines, const char* first, const char* last) {
+static void AppendLine(std::vector<std::string>& lines, const char* first, const char* last) {
   const std::string line(first, last);
   lines.push_back(line);
 }
@@ -30,14 +22,21 @@ void AppendLine(std::vector<std::string>& lines, const char* text) {
   lines.push_back(line);
 }
 
+// OFFSET: 0x009B4390
+// FUNCTION: fn_52119
+void AppendLine(std::vector<std::string>& lines, const std::string& line) {
+  lines.push_back(line);
+}
+
 // OFFSET: 0x009B5100
 // FUNCTION: fn_46536
 inline int HexColorToken(const char* text, const char* end) {
-  if (*text != '^' || end - text <= 6) {
+  constexpr int hexColorDigitCount = 6;
+  if (*text != '^' || end - text <= hexColorDigitCount) {
     return 0;
   }
 
-  for (int index = 1; index <= 6; ++index) {
+  for (int index = 1; index <= hexColorDigitCount; ++index) {
     if (g_colorHexDigit[static_cast<signed char>(text[index])] == 0) {
       return 0;
     }
@@ -157,10 +156,11 @@ void WrapRichText(
 #else
     while (*current == '[') {
 #endif
-      const unsigned char* bracket = _mbsstr(reinterpret_cast<const unsigned char*>(current), reinterpret_cast<const unsigned char*>("]"));
-      const std::intptr_t extent = reinterpret_cast<std::intptr_t>(bracket) - reinterpret_cast<std::intptr_t>(current) + 1;
+      const char* bracket =
+        reinterpret_cast<const char*>(_mbsstr(reinterpret_cast<const unsigned char*>(current), reinterpret_cast<const unsigned char*>("]")));
+      const int extent = bracket - current + 1;
 
-      if (reinterpret_cast<std::uintptr_t>(current) + extent >= reinterpret_cast<std::uintptr_t>(limit)) {
+      if (current + extent >= limit) {
         if (extent >= width) {
           break;
         }

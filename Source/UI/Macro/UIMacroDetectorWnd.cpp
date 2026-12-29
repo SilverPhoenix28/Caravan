@@ -1,21 +1,13 @@
 #include "UI/Window/UIEnums.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Input/InputCharset.h"
 #include "UI/Macro/UIMacroDetectorWnd.h"
-#include "Client/Input/Language.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
-#include "UI/Edit/UIEditCtrl.h"
 #include "UI/Macro/UICaptchaPreviewWnd.h"
-#include "UI/Window/WindowManagerWindows.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
-#include <cstdlib>
-#include <cstring>
-#include <windows.h>
 #include <timeapi.h>
 
 namespace {
@@ -24,6 +16,27 @@ struct CaptchaAnswerPacket {
   /* 0002 */ char text[16];
 };
 static_assert(sizeof(CaptchaAnswerPacket) == 18);
+}
+
+// OFFSET: 0x007ECF50
+// FUNCTION: fn_09805
+UIMacroDetectorWnd::UIMacroDetectorWnd()
+    : UIFrameWnd(0), m_button(nullptr), m_imageData(nullptr), m_imageSize(0), m_imageReceived(0), remainingAttempts(0), totalDuration(0),
+      startTick(0), messageDuration(0), m_lastAnswer(), message(), lastCountdownTick(0), messageTick(3000), m_image(nullptr), m_editCtrl(nullptr) {
+  std::memset(this->m_captchaKey, 0, sizeof(this->m_captchaKey));
+  g_windowMgr.CloseWindow(WID_ESCOPTIONWND);
+  g_windowMgr.CloseWindow(WID_CHOOSEWARPWND);
+}
+
+// OFFSET: 0x007ED120
+// FUNCTION: fn_49391
+// OFFSET: 0x007ED240
+// FUNCTION: fn_09807
+UIMacroDetectorWnd::~UIMacroDetectorWnd() {
+  if (this->m_imageData) {
+    delete[] this->m_imageData;
+    this->m_imageData = nullptr;
+  }
 }
 
 // OFFSET: 0x007EDC00

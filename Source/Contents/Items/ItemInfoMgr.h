@@ -17,9 +17,7 @@ public:
     // INLINED
     lcData() : slotCount(0), classNum(0), isCostume(0), effectId(0), packageId(0) {
     }
-    // INLINED
-    virtual ~lcData() {
-    }
+    virtual ~lcData();
 
     /* 0004 */ std::string unidentifiedDisplayName;
     /* 001C */ std::string unidentifiedResourceName;
@@ -35,9 +33,7 @@ public:
   };
 
   CItemInfoMgr();
-  // INLINED
-  virtual ~CItemInfoMgr() {
-  }
+  virtual ~CItemInfoMgr();
 
   static bool Create();
   static void Destroy();
@@ -87,6 +83,20 @@ private:
   void SetCostume(int id, bool isCostume);
   void SetPackageId(int id, int packageId);
 };
+
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x00ADF5C0
+// FUNCTION: fn_49422
+inline std::map<int, CItemInfoMgr::lcData>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+#endif
+
+// INLINED
+inline CItemInfoMgr::~CItemInfoMgr() {
+}
 
 extern CItemInfoMgr* g_itemInfoMgr;
 

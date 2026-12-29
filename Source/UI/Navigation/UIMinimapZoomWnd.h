@@ -4,7 +4,6 @@
 #include "UI/Window/UIFrameWnd.h"
 
 #include <map>
-#include <vector>
 
 struct TownInfo;
 
@@ -12,6 +11,7 @@ class UIBitmapButton;
 
 class UIMinimapZoomWnd : public UIFrameWnd {
 public:
+  ~UIMinimapZoomWnd() override;
   UIMinimapZoomWnd();
   bool IsTransmitMouseInput() override;
   void Paint() override;

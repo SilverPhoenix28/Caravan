@@ -1,32 +1,28 @@
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Lists/UITagListBox.h"
 
 #include "Client/Input/InputCharset.h"
 #include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
+#include "Contents/Items/ItemType.h"
 #include "Contents/Navigation/NavigationManager.h"
 #include "Contents/Skin/SkinMgr.h"
 #include "Network/TextEncoding.h"
 #include "UI/Buttons/UITagButton.h"
 #include "UI/Edit/ItemTagRetirement.h"
 #include "UI/Lists/UIScrollBar.h"
-#include "UI/Text/ColoredText.h"
 #include "UI/Text/CreateLineInfo.h"
-#include "UI/Text/PixelTextWrapping.h"
 #include "UI/Text/TextWrapping.h"
-#include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/TextTokens.h"
 
 #include <algorithm>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <windows.h>
 
 // INLINED
 UITagListBox::STagInfoV2::~STagInfoV2() {
 }
+
+// OFFSET: 0x009B77F0
+// FUNCTION: fn_52474
+STagString::~STagString() = default;
 
 // OFFSET: 0x009B7A10
 // FUNCTION: fn_13869
@@ -60,9 +56,7 @@ void UITagListBox::Paint() {
       this->parent->Invalidate();
     }
   } else {
-    this->ClearSurface(
-      (this->backgroundRed & 255) | ((this->backgroundGreen & 255) << 8) | ((this->backgroundBlue & 255) << 16)
-    );
+    this->ClearSurface(RGB(this->backgroundRed, this->backgroundGreen, this->backgroundBlue));
   }
 
   const int first = this->topLine;
@@ -72,7 +66,7 @@ void UITagListBox::Paint() {
   }
   const int limit = (this->geometry.height / divisor + first);
   const int end =
-    static_cast<int>(std::min(static_cast<unsigned>(limit), static_cast<unsigned>(this->lines.size())));
+    static_cast<int>(std::min<std::size_t>(static_cast<unsigned>(limit), this->lines.size()));
   std::uint32_t color = 0;
 
   for (int index = 0; index < first; ++index) {
@@ -88,14 +82,14 @@ void UITagListBox::Paint() {
     for (int index = first; index < end; ++index) {
       const std::string& line = this->lines[index];
       this->DrawColoredText(
-        3, (index - first) * this->lineHeight + 4, line.c_str(), static_cast<unsigned>(line.size()), color, 0, 12, false
+        3, (index - first) * this->lineHeight + 4, line.c_str(), line.size(), color, 0, 12, false
       );
     }
   } else {
     for (int index = first; index < end; ++index) {
       const std::string& line = this->lines[index];
       this->DrawOutlinedText(
-        3, (index - first) * this->lineHeight + 4, line.c_str(), static_cast<unsigned>(line.size()), 0, 0xFFFFFF, 0, 12, 0, 0
+        3, (index - first) * this->lineHeight + 4, line.c_str(), line.size(), 0, 0xFFFFFF, 0, 12, 0, 0
       );
     }
   }
@@ -153,7 +147,7 @@ void UITagListBox::DecodeItemFields(const std::string& text, std::vector<int>& f
   strcpy_s(buffer, size, text.c_str());
   std::string value("");
   int optionCount = 0;
-  std::vector<unsigned int> options;
+  std::vector<int> options;
   int cardIndex = 0;
   fields.resize(260);
   fields[6] = -1;
@@ -238,7 +232,7 @@ bool UITagListBox::ItemFromFields(const std::vector<int>& fields, ITEM_INFO& ite
   item.location = fields[0];
   item.SetItemId(fields[2]);
   if (fields[1] != 0) {
-    item.itemType = 4;
+    item.itemType = TYPE_ARMOR;
   }
   if (fields.size() > 3) {
     item.refiningLevel = fields[3];
@@ -274,7 +268,7 @@ bool UITagListBox::ItemFromFields(const std::vector<int>& fields, ITEM_INFO& ite
 
 // OFFSET: 0x009BACD0
 // FUNCTION: fn_13885
-void UITagListBox::DecodeValues(std::vector<unsigned int>& values, const char* text, int& position, const int& end, const char& separator, const char& alternate) {
+void UITagListBox::DecodeValues(std::vector<int>& values, const char* text, int& position, const int& end, const char& separator, const char& alternate) {
   std::string value = "";
 
   for (;;) {
@@ -300,7 +294,7 @@ void UITagListBox::DecodeValues(std::vector<unsigned int>& values, const char* t
 int UITagListBox::DecodeCards(std::vector<int>& fields, const char* text, int& position, const char& separator, const int& end, int index) {
   std::string value = "";
   int count = 1;
-  std::vector<unsigned int> cards;
+  std::vector<int> cards;
   bool done = false;
 
   while (++position < end + 1) {
@@ -354,19 +348,7 @@ int UITagListBox::SendMsg(UIWindow* sender, int message, std::intptr_t argument1
   case UM_SCROLLHORZPAGEUP:
   case UM_SCROLLHORZPAGEDOWN: {
     UIListBox::SendMsg(sender, message, argument1, argument2, argument3, argument4);
-    const int offset = this->horizontalOffset;
-    for (unsigned int index = 0; index < this->m_tagWindows.size(); ++index) {
-      UITagButton* tag = this->m_tagWindows[index];
-      if (tag) {
-        const int line = tag->m_value;
-        if (line >= this->topLine && line < this->geometry.height / this->lineHeight - this->bottomMargin + this->topLine) {
-          tag->Enable(1);
-          tag->Move(tag->geometry.x - this->horizontalOffset + offset, (line - this->topLine) * this->lineHeight + 3);
-        } else {
-          tag->Enable(0);
-        }
-      }
-    }
+    this->MoveTagButtons();
     break;
   }
   case UM_TEXT_LBTN_UP:
@@ -381,7 +363,7 @@ int UITagListBox::SendMsg(UIWindow* sender, int message, std::intptr_t argument1
 
 // OFFSET: 0x009B8320
 // FUNCTION: fn_45777
-__forceinline void UITagListBox::AppendTaggedText(const char* text, int width) {
+inline void UITagListBox::AppendTaggedText(const char* text, int width) {
   std::vector<STagInfoV2> tags;
   const std::string parsed = this->ParseTaggedText(std::string(text), tags);
   this->AppendTaggedLines(parsed, tags, width);
@@ -391,7 +373,7 @@ __forceinline void UITagListBox::AppendTaggedText(const char* text, int width) {
 // FUNCTION: fn_13881
 void UITagListBox::AppendText(std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
   char* text = reinterpret_cast<char*>(argument1);
-  const int width = static_cast<int>(argument2);
+  const int width = argument2;
   std::vector<std::string> lines;
   const int lineWidth = width == 0 ? 35 : width;
 
@@ -461,15 +443,19 @@ std::vector<STagString> ExtractTextTags(std::string text) {
   return tags;
 }
 
+// OFFSET: 0x004878B0
+// FUNCTION: fn_49112
 // GLOBAL: gl_25151
 std::string infoTagOpening = "<INFO>";
 
+// OFFSET: 0x00487880
+// FUNCTION: fn_49113
 // GLOBAL: gl_25152
 std::string infoTagClosing = "</INFO>";
 
 // OFFSET: 0x009B9B90
 // FUNCTION: fn_45781
-__forceinline std::string __stdcall UITagListBox::ItemName(int id) {
+inline std::string UITagListBox::ItemName(int id) {
   ITEM_DESC description = FindItemDescription(id);
   return description.identifiedName;
 }
@@ -530,7 +516,7 @@ std::pair<std::string, std::string> UITagListBox::ParseTag(std::string text, int
     result.second = text.substr(start, closing - start);
     std::vector<int> fields;
     this->DecodeItemFields(result.second, fields);
-    result.first += ItemName(fields[2]);
+    result.first += this->ItemName(fields[2]);
     result.first += text.substr(text.size() - 1, 1);
     break;
   }
@@ -587,7 +573,7 @@ void UITagListBox::OnTagClick(std::intptr_t type, UIWindow* sender) {
         g_navigationManager.StartNavigation(name.c_str(), mode, group, flag == 0, x, y, id);
       }
     } else {
-      g_navigationManager.StartNavigation(name.c_str(), 2, 5, false, x, y, 1002);
+      g_navigationManager.StartNavigation(name.c_str(), NAVIGATION_TARGET_NPC, 5, false, x, y, 1002);
     }
     break;
   }
@@ -604,7 +590,7 @@ namespace {
 struct TagPositionLess {
   // INLINED
   bool operator()(const STagString& left, const STagString& right) const {
-    return static_cast<int>(right.position) > static_cast<int>(left.position);
+    return right.position > left.position;
   }
 };
 }
@@ -644,7 +630,7 @@ std::string UITagListBox::ParseTaggedText(std::string text, std::vector<STagInfo
 
 // OFFSET: 0x009B8480
 // FUNCTION: fn_45778
-__forceinline int UITagListBox::WrappedLineLength(const char* text, int length, int width) const {
+inline int UITagListBox::WrappedLineLength(const char* text, int length, int width) const {
   if (text == nullptr) {
     return -1;
   }
@@ -671,16 +657,33 @@ __forceinline int UITagListBox::WrappedLineLength(const char* text, int length, 
   return static_cast<int>(current - text);
 }
 
-namespace {
-  // INLINED
-  int LineEnd(int end, const std::vector<UITagListBox::STagInfoV2>& tags) {
-    for (std::size_t index = 0; index < tags.size(); ++index) {
-      if (end > tags[index].startOffset && end < tags[index].endOffset) {
-        return tags[index].startOffset;
+// OFFSET: 0x009B9C60
+// FUNCTION: fn_52083
+int UITagListBox::LineEnd(int end, const std::vector<STagInfoV2>& tags) const {
+  for (std::size_t index = 0; index < tags.size(); ++index) {
+    if (end > tags[index].startOffset && end < tags[index].endOffset) {
+      return tags[index].startOffset;
+    }
+  }
+
+  return end;
+}
+
+// OFFSET: 0x009BC440
+// FUNCTION: fn_52090
+void UITagListBox::MoveTagButtons() {
+  const int offset = this->horizontalOffset;
+  for (unsigned int index = 0; index < this->m_tagWindows.size(); ++index) {
+    UITagButton* tag = this->m_tagWindows[index];
+    if (tag) {
+      const int line = tag->m_value;
+      if (line >= this->topLine && line < this->geometry.height / this->lineHeight - this->bottomMargin + this->topLine) {
+        tag->Enable(1);
+        tag->Move(tag->geometry.x - this->horizontalOffset + offset, (line - this->topLine) * this->lineHeight + 3);
+      } else {
+        tag->Enable(0);
       }
     }
-
-    return end;
   }
 }
 
@@ -692,7 +695,7 @@ void UITagListBox::AppendTaggedLines(std::string text, std::vector<STagInfoV2>& 
   std::size_t position = 0;
   while (text.size() > position) {
     const char* start = buffer + position;
-    position = LineEnd(this->WrappedLineLength(start, static_cast<int>(text.size() - position), width) + static_cast<int>(position), tags);
+    position = this->LineEnd(this->WrappedLineLength(start, static_cast<int>(text.size() - position), width) + static_cast<int>(position), tags);
 
     std::string line(start, buffer + position);
     this->AddLine(line.c_str());
@@ -704,12 +707,21 @@ void UITagListBox::AppendTaggedLines(std::string text, std::vector<STagInfoV2>& 
   this->SendMsg(nullptr, UM_SCROLLVERT, 0, 0, 0, 0);
 }
 
+// OFFSET: 0x009BB760
+// FUNCTION: fn_52375
+void UITagListBox::SetBackgroundColor(std::uint32_t color) {
+  this->backgroundBlue = (color >> 16) & 0xFF;
+  this->backgroundGreen = (color >> 8) & 0xFF;
+  this->backgroundRed = color & 0xFF;
+  this->Invalidate();
+}
+
 // OFFSET: 0x009BB7A0
 // FUNCTION: fn_45779
 std::pair<unsigned int, int> UITagListBox::FindTagPosition(int offset, int lineCount) {
   std::pair<unsigned int, int> position;
   position.first = position.second = 0;
-  const unsigned int count = static_cast<unsigned int>(this->lines.size());
+  const unsigned int count = this->lines.size();
   const unsigned int start = count - lineCount;
   int bytes = 0;
   for (unsigned int index = start; index < count; ++index) {
@@ -817,5 +829,5 @@ UITagListBox::UITagListBox() : UIListBox(), m_tagWindows() {
 
 // OFFSET: 0x009B7840
 // FUNCTION: fn_46545
-__declspec(noinline) UITagListBox::~UITagListBox() {
+UITagListBox::~UITagListBox() {
 }

@@ -3,7 +3,6 @@
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >::basic_string(std::_String_constructor_concat_tag, basic_string& _Left, basic_string& _Right);
 
-#include <string>
 template <>
 constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >& std::basic_string<char,std::char_traits<char>,std::allocator<char> >::erase(const size_type _Off, const size_type _Count);
 
@@ -11,44 +10,14 @@ constexpr std::basic_string<char,std::char_traits<char>,std::allocator<char> >& 
 template <>
 inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<unsigned int> >,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<unsigned int> >,std::_Iterator_base0>::operator++() noexcept;
 
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
 #include "Contents/Quest/RenewQuestMgr.h"
-#include "Contents/Tables/MessageTable.h"
-#include "File/File.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketId.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Script/LuaInstance.h"
-#include "Script/LuaScript.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Text/TextEscapes.h"
-#include "UI/Quest/UIOngoingQuestInfo.h"
-#include "UI/Quest/UIRenewQuestUI.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Client/Session/Session.h"
-#include "Resource/MSGSTRINGID.h"
-#include "UI/Quest/UIQuestDisplay.h"
-#include "UI/Status/UIBasicInfoWnd.h"
 extern "C" {
-#include <lua.h>
-#include <lauxlib.h>
 }
-#include <algorithm>
-#include <cstdint>
-#include <cstring>
-#include <format>
-#include <new>
-#include <utility>
-
-#include <map>
-#include <vector>
 
 template <>
 // OFFSET: 0x006774C0
 // FUNCTION: fn_05426
-inline RenewQuestOngoingInfo & std::map<unsigned int,RenewQuestOngoingInfo,std::less<unsigned int>,std::allocator<std::pair<unsigned int const ,RenewQuestOngoingInfo> > >::operator[](unsigned int && _Keyval) {
+inline RenewQuestOngoingInfo & std::map<unsigned long,RenewQuestOngoingInfo,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RenewQuestOngoingInfo> > >::operator[](unsigned long && _Keyval) {
   return _Try_emplace(std::move(_Keyval)).first->_Myval.second;
 }
 
@@ -71,9 +40,8 @@ constexpr void std::vector<std::pair<unsigned int,unsigned int>,std::allocator<s
   }
 }
 
-template __declspec(noinline) bool std::string_view::_Equal(const std::string_view) const noexcept;
-template __declspec(noinline) std::list<std::string>::const_iterator std::find<std::list<std::string>::const_iterator, std::string_view>(std::list<std::string>::const_iterator, const std::list<std::string>::const_iterator, const std::string_view&);
-
+extern template bool std::string_view::_Equal(const std::string_view) const noexcept;
+extern template std::list<std::string>::const_iterator std::find<std::list<std::string>::const_iterator, std::string_view>(std::list<std::string>::const_iterator, const std::list<std::string>::const_iterator, const std::string_view&); 
 template <>
 // OFFSET: 0x0067D3C0
 // FUNCTION: fn_05472
@@ -353,7 +321,7 @@ inline std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const,Renew
 template <>
 // OFFSET: 0x00677620
 // FUNCTION: fn_05428
-inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,RenewQuestOngoingInfo> > >,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,RenewQuestOngoingInfo> > >,std::_Iterator_base0>::operator++() noexcept {
+inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned long const ,RenewQuestOngoingInfo> > >,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned long const ,RenewQuestOngoingInfo> > >,std::_Iterator_base0>::operator++() noexcept {
   if (_Ptr->_Right->_Isnil) {
     _Nodeptr _Pnode;
     while (!(_Pnode = _Ptr->_Parent)->_Isnil && _Ptr == _Pnode->_Right) {
@@ -362,7 +330,7 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 
     _Ptr = _Pnode;
   } else {
-    _Ptr = std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,RenewQuestOngoingInfo> > >::_Min(_Ptr->_Right);
+    _Ptr = std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned long const ,RenewQuestOngoingInfo> > >::_Min(_Ptr->_Right);
   }
 
   return *this;
@@ -371,7 +339,7 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 template <>
 // OFFSET: 0x00677680
 // FUNCTION: fn_05429
-inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,RenewQuestRecommendedInfo> > >,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,RenewQuestRecommendedInfo> > >,std::_Iterator_base0>::operator++() noexcept {
+inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned long const ,RenewQuestRecommendedInfo> > >,std::_Iterator_base0>& std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned long const ,RenewQuestRecommendedInfo> > >,std::_Iterator_base0>::operator++() noexcept {
   if (_Ptr->_Right->_Isnil) {
     _Nodeptr _Pnode;
     while (!(_Pnode = _Ptr->_Parent)->_Isnil && _Ptr == _Pnode->_Right) {
@@ -380,7 +348,7 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 
     _Ptr = _Pnode;
   } else {
-    _Ptr = std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,RenewQuestRecommendedInfo> > >::_Min(_Ptr->_Right);
+    _Ptr = std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned long const ,RenewQuestRecommendedInfo> > >::_Min(_Ptr->_Right);
   }
 
   return *this;
@@ -413,41 +381,16 @@ inline auto std::_Tree<std::_Tmap_traits<int,RenewQuestFilter,std::less<int>,std
 // FUNCTION: fn_05396
 template <>
 template <>
-inline void std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,RenewQuestRecommendedInfo> > >::_Erase_tree<std::allocator<std::_Tree_node<std::pair<unsigned int const ,RenewQuestRecommendedInfo>,void *> > >(std::allocator<std::_Tree_node<std::pair<unsigned int const ,RenewQuestRecommendedInfo>,void *> > & _Al, _Nodeptr _Rootnode) noexcept {
+inline void std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned long const ,RenewQuestRecommendedInfo> > >::_Erase_tree<std::allocator<std::_Tree_node<std::pair<unsigned long const ,RenewQuestRecommendedInfo>,void *> > >(std::allocator<std::_Tree_node<std::pair<unsigned long const ,RenewQuestRecommendedInfo>,void *> > & _Al, _Nodeptr _Rootnode) noexcept {
   while (!_Rootnode->_Isnil) {
     _Erase_tree(_Al, _Rootnode->_Right);
-    std::allocator<std::_Tree_node<std::pair<unsigned int const ,RenewQuestRecommendedInfo>,void *> > ::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
+    std::allocator<std::_Tree_node<std::pair<unsigned long const ,RenewQuestRecommendedInfo>,void *> > ::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
   }
 }
 
-#include "UI/Window/WindowId.h"
-#include "UI/Window/UIEnums.h"
-#include "Contents/Quest/RenewQuestMgr.h"
-#include "Contents/Tables/MessageTable.h"
-#include "File/File.h"
-#include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketId.h"
-#include "Contents/Configuration/ServiceConfiguration.h"
-#include "Contents/Configuration/ServiceEnums.h"
-#include "Script/LuaInstance.h"
-#include "Script/LuaScript.h"
-#include "Utility/Text/FormatString.h"
-#include "Utility/Text/TextEscapes.h"
-#include "UI/Quest/UIOngoingQuestInfo.h"
-#include "UI/Quest/UIRenewQuestUI.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Client/Session/Session.h"
-#include "Resource/MSGSTRINGID.h"
-#include "UI/Quest/UIQuestDisplay.h"
-#include "UI/Status/UIBasicInfoWnd.h"
-#include <lua.h>
-#include <lauxlib.h>
-#include <algorithm>
-#include <cstdint>
-#include <cstring>
-#include <format>
-#include <new>
-#include <utility>
+template <>
+template <>
+std::string* std::vector<std::string>::_Ucopy<std::string*>(std::string* _First, std::string* _Last, std::string* _Dest);
 
 template <>
 template <>
@@ -496,10 +439,10 @@ template <>
 template <>
 // OFFSET: 0x00674510
 // FUNCTION: fn_05395
-inline void std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,RenewQuestOngoingInfo> > >::_Erase_tree<std::allocator<std::_Tree_node<std::pair<unsigned int const ,RenewQuestOngoingInfo>,void *> >>(std::allocator<std::_Tree_node<std::pair<unsigned int const ,RenewQuestOngoingInfo>,void *> >& _Al, _Nodeptr _Rootnode) noexcept {
+inline void std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned long const ,RenewQuestOngoingInfo> > >::_Erase_tree<std::allocator<std::_Tree_node<std::pair<unsigned long const ,RenewQuestOngoingInfo>,void *> >>(std::allocator<std::_Tree_node<std::pair<unsigned long const ,RenewQuestOngoingInfo>,void *> >& _Al, _Nodeptr _Rootnode) noexcept {
   while (!_Rootnode->_Isnil) {
     _Erase_tree(_Al, _Rootnode->_Right);
-    std::allocator<std::_Tree_node<std::pair<unsigned int const ,RenewQuestOngoingInfo>,void *> >::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
+    std::allocator<std::_Tree_node<std::pair<unsigned long const ,RenewQuestOngoingInfo>,void *> >::value_type::_Freenode(_Al, std::exchange(_Rootnode, _Rootnode->_Left));
   }
 }
 
@@ -674,7 +617,7 @@ inline auto std::_Tree_val<std::_Tree_simple_types<unsigned int> >::_Extract(_Un
 template <>
 // OFFSET: 0x0067E020
 // FUNCTION: fn_05489
-inline auto std::_Tree<std::_Tmap_traits<unsigned int,RenewQuestOngoingInfo,std::less<unsigned int>,std::allocator<std::pair<unsigned int const ,RenewQuestOngoingInfo> >,0> >::erase(const key_type& _Keyval) noexcept(noexcept(std::declval<_Tree&>()._Eqrange(_Keyval))) -> size_type {
+inline auto std::_Tree<std::_Tmap_traits<unsigned long,RenewQuestOngoingInfo,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RenewQuestOngoingInfo> >,0> >::erase(const key_type& _Keyval) noexcept(noexcept(std::declval<_Tree&>()._Eqrange(_Keyval))) -> size_type {
   const auto _Where = _Eqrange(_Keyval);
   const _Unchecked_const_iterator _First(_Where.first, nullptr);
   const _Unchecked_const_iterator _Last(_Where.second, nullptr);
@@ -686,7 +629,7 @@ inline auto std::_Tree<std::_Tmap_traits<unsigned int,RenewQuestOngoingInfo,std:
 template <>
 // OFFSET: 0x0067E160
 // FUNCTION: fn_05490
-inline auto std::_Tree<std::_Tmap_traits<unsigned int,RenewQuestRecommendedInfo,std::less<unsigned int>,std::allocator<std::pair<unsigned int const ,RenewQuestRecommendedInfo> >,0> >::erase(const key_type& _Keyval) noexcept(noexcept(std::declval<_Tree&>()._Eqrange(_Keyval))) -> size_type {
+inline auto std::_Tree<std::_Tmap_traits<unsigned long,RenewQuestRecommendedInfo,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RenewQuestRecommendedInfo> >,0> >::erase(const key_type& _Keyval) noexcept(noexcept(std::declval<_Tree&>()._Eqrange(_Keyval))) -> size_type {
   const auto _Where = _Eqrange(_Keyval);
   const _Unchecked_const_iterator _First(_Where.first, nullptr);
   const _Unchecked_const_iterator _Last(_Where.second, nullptr);
@@ -716,7 +659,7 @@ inline std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_type
 template <>
 // OFFSET: 0x0067CE40
 // FUNCTION: fn_05470
-inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned int const ,RenewQuestOngoingInfo> > >::_Extract(_Unchecked_const_iterator _Where) noexcept -> _Nodeptr {
+inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<unsigned long const ,RenewQuestOngoingInfo> > >::_Extract(_Unchecked_const_iterator _Where) noexcept -> _Nodeptr {
     _Nodeptr _Erasednode = _Where._Ptr;
     ++_Where;
 
@@ -870,7 +813,7 @@ constexpr std::pair<
 template <>
 // OFFSET: 0x0067D100
 // FUNCTION: fn_05471
-inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned int, RenewQuestRecommendedInfo>>>::_Extract(_Unchecked_const_iterator _Where) noexcept -> _Nodeptr {
+inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned long, RenewQuestRecommendedInfo>>>::_Extract(_Unchecked_const_iterator _Where) noexcept -> _Nodeptr {
     _Nodeptr _Erasednode = _Where._Ptr;
     ++_Where;
 
@@ -1012,7 +955,7 @@ inline auto std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned int,
     return _Erasednode;
 }
 
-template __declspec(noinline) std::_Tree_node<std::pair<const unsigned int, RenewQuestRecommendedInfo>, void*>* std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned int, RenewQuestRecommendedInfo>>>::_Extract(std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned int, RenewQuestRecommendedInfo>>>, std::_Iterator_base0>) noexcept;
+template std::_Tree_node<std::pair<const unsigned long, RenewQuestRecommendedInfo>, void*>* std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned long, RenewQuestRecommendedInfo>>>::_Extract(std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned long, RenewQuestRecommendedInfo>>>, std::_Iterator_base0>) noexcept;
 
 template <>
 // OFFSET: 0x0067E2A0
@@ -1090,3 +1033,5 @@ template <>
 inline std::basic_string<char,std::char_traits<char>,std::allocator<char> > std::operator+<char,std::char_traits<char>,std::allocator<char>>(const std::basic_string<char,std::char_traits<char>,std::allocator<char> >& _Left, std::basic_string<char,std::char_traits<char>,std::allocator<char> >&& _Right) {
   return std::move(_Right.insert(0, _Left));
 }
+#include "UI/Edit/UIItemTagCtrl.h"
+#include "UI/Rodex/UIRodexComposeWnd.h"

@@ -3,12 +3,10 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <cstdint>
-#include <string>
-
 class UIMileageWnd : public UIFrameWnd {
 public:
   UIMileageWnd();
+  ~UIMileageWnd() override;
   void Paint() override;
   void OnProcess() override;
   void OnLBtnDown(int x, int y) override;
@@ -25,6 +23,5 @@ protected:
   /* 00C0 */ int m_bonus;
   /* 00C4 */ std::string m_tooltip;
 };
-
 
 #endif

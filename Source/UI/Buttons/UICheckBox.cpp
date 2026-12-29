@@ -1,9 +1,6 @@
 #include "UI/Window/UIEnums.h"
-#include "Client/Mode/CMode.h"
 #include "Client/Mode/ModeMgr.h"
-#include "UI/Login/UINewSelectCharWnd.h"
 #include "Client/Replay/Replay.h"
-#include "Render/DeviceContext/DeviceContext.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
@@ -14,7 +11,7 @@
 UICheckBox::UICheckBox() : UIWindow(0) {
   this->m_disabled = 0;
   this->geometry.state = CHECKBOX_UNCHECKED;
-  this->geometry.id = 213;
+  this->geometry.id = ID_CHECK;
   this->m_hidden = 0;
   this->m_notify = 0;
   this->m_color = 0;
@@ -72,14 +69,6 @@ inline void UICheckBox::InvalidateCheckState() {
   }
 }
 
-// INLINED
-__forceinline void UICheckBox::Notify() {
-  this->InvalidateCheckState();
-  if (this->parent) {
-    this->parent->SendMsg(this, UM_COMMAND, this->geometry.id, this->geometry.state, 0, 0);
-  }
-}
-
 // OFFSET: 0x008658D0
 // FUNCTION: fn_10932
 void UICheckBox::SetChecked(int value) {
@@ -88,7 +77,10 @@ void UICheckBox::SetChecked(int value) {
   }
 
   this->geometry.state = value;
-  this->Notify();
+  this->InvalidateCheckState();
+  if (this->parent) {
+    this->parent->SendMsg(this, UM_COMMAND, this->geometry.id, this->geometry.state, 0, 0);
+  }
 }
 
 // OFFSET: 0x00865930
@@ -116,7 +108,10 @@ void UICheckBox::OnLBtnDown(int, int) {
   }
 
   this->geometry.state = CHECKBOX_CHECKED - this->geometry.state;
-  this->Notify();
+  this->InvalidateCheckState();
+  if (this->parent) {
+    this->parent->SendMsg(this, UM_COMMAND, this->geometry.id, this->geometry.state, 0, 0);
+  }
   if (this->m_notify != 0) {
     this->parent->SendMsg(this, UM_TOGGLEPUSH, this->m_message, 0, 0, 0);
   }

@@ -3,10 +3,6 @@
 
 #include "UI/Window/UIControl.h"
 
-#include <cstddef>
-#include <functional>
-#include <string>
-
 class CUIThumb : public CUIControl {
 public:
   CUIThumb();
@@ -15,9 +11,8 @@ public:
   void OnMouseHover(int x, int y) override;
   void LoadSkin(bool resolveSkin) override;
 
-  __declspec(noinline) void SetImages(const std::string& top, const std::string& middle, const std::string& bottom);
+  void SetImages(const std::string& top, const std::string& middle, const std::string& bottom);
   void SetImage(const std::string& name);
-
 
   /* 0080 */ unsigned char resizable;
   /* 0084 */ CResPtr<CBitmapRes> top;
@@ -44,6 +39,7 @@ public:
 
 class CUIHThumb : public CUIVThumb {
 public:
+  ~CUIHThumb() override;
   CUIHThumb();
   void Paint() override;
   void OnLBtnDown(int x, int y) override;

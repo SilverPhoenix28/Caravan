@@ -1,6 +1,5 @@
 #include "UI/Window/UIWindowMgr.h"
 #include "Contents/Skin/SkinMgr.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/GameSettings/UIBattleMsgOptionWnd.h"
 
@@ -8,16 +7,11 @@
 #include "Contents/Tables/MessageTable.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
-#include "Resource/Bitmap/SkinPalette.h"
 #include "Resource/Bitmap/TextureNames.h"
-#include "UI/Buttons/UIButton.h"
 #include "UI/Buttons/UICheckBox.h"
 #include "UI/Lists/UIScrollBar.h"
-#include "UI/Window/WindowManagerWindows.h"
 
 #include "Resource/MSGSTRINGID.h"
-#include <cstring>
-#include <windows.h>
 
 // OFFSET: 0x009335E0
 // FUNCTION: fn_12726
@@ -77,7 +71,7 @@ UIBattleMsgOptionWnd::UIBattleMsgOptionWnd() : UIFrameWnd(0) {
 // FUNCTION: fn_12636
 void UIBattleMsgOptionWnd::OnCreate(int, int height) {
   this->m_scrollBar = new UIScrollBar();
-  this->m_scrollBar->Configure(this->geometry.width - 15, 14, 1, this->geometry.height - 38);
+  this->m_scrollBar->Configure(this->geometry.width - 15, 14, SCROLLBAR_VERTICAL, this->geometry.height - 38);
   this->AddChild(this->m_scrollBar);
   this->AddBaseButton();
   this->AddCloseButton("ESC", 0);
@@ -325,7 +319,7 @@ int UIBattleMsgOptionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
     } else if (message == UM_SCROLLVERTPAGEDOWN) {
       this->scrollPosition = previous + (this->m_visibleRows - 1);
     } else {
-      this->scrollPosition = previous + static_cast<int>(a);
+      this->scrollPosition = previous + a;
     }
     if (previous != this->scrollPosition) {
       this->UpdateScrollBar();
@@ -337,3 +331,7 @@ int UIBattleMsgOptionWnd::SendMsg(UIWindow* sender, int message, std::intptr_t a
     return UIFrameWnd::SendMsg(sender, message, a, b, c, d);
   }
 }
+
+// OFFSET: 0x00913F40
+// FUNCTION: fn_51257
+UIBattleMsgOptionWnd::~UIBattleMsgOptionWnd() = default;

@@ -1,27 +1,20 @@
 #include "UI/Window/UIEnums.h"
 #include "Contents/Events/ShowRankingScheduler.h"
 #include "Client/Session/Session.h"
-#include "Contents/Schedule/CheckGDISchedule.h"
-#include "Contents/Schedule/TimeScheduler.h"
 
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Actors/PlayerNameDictionary.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "Utility/Text/FormatString.h"
 #include "Resource/MSGSTRINGID.h"
-#include <cerrno>
-#include <compare>
-#include <cstdint>
-#include <cstring>
-#include <crtdbg.h>
-#include <string>
-#include <xtimec.h>
 
 // GLOBAL: gl_24719
 int g_schedulerSerial;
 
+// OFFSET: 0x00423640
+// FUNCTION: fn_48935
 // GLOBAL: gl_24731
-std::string g_namelessName;
+std::string g_namelessName = "<NAMELESS>";
 
 // OFFSET: 0x00637550
 // FUNCTION: fn_04735
@@ -31,6 +24,12 @@ CShowRankingScheduler::CShowRankingScheduler(const std::uint64_t& timestamp, con
   if (this->rankingList.capacity() < 16) {
     this->rankingList.reserve(16);
   }
+}
+
+// OFFSET: 0x006377E0
+// FUNCTION: fn_52715
+CShowRankingScheduler::~CShowRankingScheduler() {
+  this->rankingList.clear();
 }
 
 // OFFSET: 0x00637C60
@@ -77,7 +76,7 @@ void CShowRankingScheduler::Process(const std::uint64_t& now) {
   this->active = false;
 }
 
-__declspec(noinline) std::map<int, RankingBoardStyle> RankingBoardStyles();
+std::map<int, RankingBoardStyle> RankingBoardStyles();
 
 // OFFSET: 0x006378D0
 // FUNCTION: fn_04738
@@ -93,6 +92,12 @@ std::map<int, RankingBoardStyle> RankingBoardStyles() {
   style = {"=========== KILLER RANK ==============", 0x9B9B9B, 0xCDCDCD};
   styles.insert({3, style});
   return styles;
+}
+
+// OFFSET: 0x00638060
+// FUNCTION: fn_52032
+void CShowRankingScheduler::AddListedId(unsigned long id) {
+  this->rankingList.push_back(id);
 }
 
 // OFFSET: 0x006380A0
@@ -142,7 +147,8 @@ void CShowRankingScheduler::Show() {
 
     g_windowMgr.SendNotice(
       UIM_PUSHINTOCHATHISTORY,
-      reinterpret_cast<std::intptr_t>(FormatOwnedString("[ %2d ] %s  :  %4d POINT", index + 1, name.c_str(), this->rankingData.points[index]).c_str()), background, 0, 0, 0
+      reinterpret_cast<std::intptr_t>(FormatOwnedString("[ %2d ] %s  :  %4d POINT", index + 1, name.c_str(), this->rankingData.points[index]).c_str()),
+      background, 0, 0, 0
     );
   }
 
@@ -152,27 +158,6 @@ void CShowRankingScheduler::Show() {
     reinterpret_cast<std::intptr_t>(FormatOwnedString("MY POINT    :  %4d POINT ", this->rankingData.myPoint).c_str()), background, 0, 0, 0
   );
   g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>("==========================================="), color, 0, 0, 0);
-}
-
-// OFFSET: 0x00E493E0
-// FUNCTION: fn_24235
-void CSession::SetShowRankingSchedule(bool show, const void* data) {
-  CSchedule* existing = g_timeScheduler->FindSchedule(this->m_showRankingSchedule);
-  if (show == true) {
-    if (existing == nullptr) {
-      std::uint64_t now = _Xtime_get_ticks();
-      CShowRankingScheduler* ranking = new CShowRankingScheduler(now, 1000, SCHEDULE_FIXED_INTERVAL);
-      if (ranking != nullptr) {
-        ranking->delay = 3000;
-        ranking->SetData(data);
-        ranking->Process(now);
-        this->m_showRankingSchedule = ranking->serial;
-        g_timeScheduler->AddSchedule(ranking);
-      }
-    }
-  } else if (existing != nullptr) {
-    existing->active = false;
-  }
 }
 
 // OFFSET: 0x00D18AB0

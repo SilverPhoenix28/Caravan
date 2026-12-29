@@ -4,19 +4,17 @@
 #include "Archive/GPak.h"
 #include "Archive/MemMapPakFile.h"
 
-#include <list>
-#include <utility>
-
 class PakRegistry {
 public:
   ~PakRegistry();
   bool Add(const char* filename);
   bool Exists(const char* filename, bool looseOnly) const;
+  bool ExistsLoose(const char* filename) const;
   void* Read(const char* filename, std::uint32_t* size, bool option = false);
-  __declspec(noinline) void* ReadArchive(const char* filename, std::uint32_t* size);
+  void* ReadArchive(const char* filename, std::uint32_t* size);
   void* ReadLooseResource(const char* filename, std::uint32_t* size);
   BOOL Free(void* buffer);
-  void ApplyAuxiliary(const void* data, std::uint32_t size);
+  void ApplyAuxiliary(std::span<const std::uint8_t> data);
 
 private:
   /* 0000 */ std::list<std::pair<CMemMapPakFile*, CGPak*>> m_archives;

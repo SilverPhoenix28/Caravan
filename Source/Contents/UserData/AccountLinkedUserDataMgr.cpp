@@ -1,6 +1,4 @@
 #include "Client/Session/Session.h"
-#include "Render/DeviceContext/DCSurface.h"
-#include "Script/LuaScript.h"
 #include "Contents/UserData/AccountLinkedUserDataMgr.h"
 #include "Contents/UserData/AccountUserData.h"
 #include "Contents/Async/AsyncWorkMgr.h"
@@ -8,8 +6,6 @@
 #include "Contents/Hotkeys/HotkeyInfo.h"
 #include "Contents/Messenger/WhisperBlockMgr.h"
 #include "Network/TextEncoding.h"
-#include "Utility/Async/AsyncDiagnostic.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
 #include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
@@ -17,8 +13,6 @@
 #include <json/reader.h>
 #include <json/writer.h>
 #include <algorithm>
-#include <cstddef>
-#include <new>
 
 namespace {
   enum AccountDataLoadType : int {
@@ -27,8 +21,8 @@ namespace {
   };
 
   // INLINED
-  const char* DefaultAccountName() {
-    return OBFUSCATE_BYTES_TEXT("unknown", 0x1D6D75EDE7CD311FULL);
+  const char* DefaultWorldName() {
+    return OBFUSCATE_KEY("unknown", 0x1D6D75EDE7CD311FULL).Text();
   }
 }
 
@@ -39,13 +33,13 @@ CAccountLinkedUserDataMgr* g_accountLinkedUserDataMgr;
 // OFFSET: 0x005BB530
 // FUNCTION: fn_46463
 CAccountLinkedUserDataMgr::CAccountLinkedUserDataMgr()
-    : m_accountId(0), m_accountName(DefaultAccountName()), m_loaded(false), m_pendingLoads(0), m_saveUrl(""), m_loadUrl("") {
+    : m_accountId(0), m_worldName(DefaultWorldName()), m_loaded(false), m_pendingLoads(0), m_saveUrl(""), m_loadUrl("") {
   this->m_enabled = true;
 }
 
 // OFFSET: 0x005BBB00
 // FUNCTION: fn_46464
-__declspec(noinline) CAccountLinkedUserDataMgr::~CAccountLinkedUserDataMgr() = default;
+CAccountLinkedUserDataMgr::~CAccountLinkedUserDataMgr() = default;
 
 class WhisperNameAppender {
   /* 0000 */ Json::Value& values;
@@ -61,10 +55,11 @@ public:
 };
 
 #if !defined(RODECOMP_PORT)
+template <>
+WhisperNameAppender
 // OFFSET: 0x005BB190
 // FUNCTION: fn_03454
-template <>
-__declspec(noinline) WhisperNameAppender std::for_each(std::set<std::string>::const_iterator first, std::set<std::string>::const_iterator last, WhisperNameAppender function) {
+std::for_each(std::set<std::string>::const_iterator first, std::set<std::string>::const_iterator last, WhisperNameAppender function) {
   std::_Adl_verify_range(first, last);
   auto unwrappedFirst = std::_Get_unwrapped(first);
   const auto unwrappedLast = std::_Get_unwrapped(last);
@@ -81,6 +76,14 @@ void CWhisperBlockMgr::Export(Json::Value& values) const {
   std::for_each(this->m_names.begin(), this->m_names.end(), WhisperNameAppender{values});
 }
 
+// OFFSET: 0x005BBEC0
+// FUNCTION: fn_48909
+void ExportWhisperBlockList(Json::Value& data) {
+  Json::Value values;
+  g_whisperBlockMgr->Export(values);
+  data["WhisperBlockList"] = values;
+}
+
 // OFFSET: 0x005BBF50
 // FUNCTION: fn_03459
 bool CAccountLinkedUserDataMgr::Initialize() {
@@ -94,8 +97,7 @@ bool CAccountLinkedUserDataMgr::Initialize() {
   }
 
   if (!g_accountLinkedUserDataMgr->m_enabled) {
-    delete g_accountLinkedUserDataMgr;
-    g_accountLinkedUserDataMgr = nullptr;
+    Shutdown();
     return false;
   }
 
@@ -126,7 +128,7 @@ std::string CAccountLinkedUserDataMgr::SaveUrl() const {
 // OFFSET: 0x005BC520
 // FUNCTION: fn_03465
 void CAccountLinkedUserDataMgr::CompleteLoad(
-  AsyncDiagnostic diagnostic, std::uint32_t accountId, std::string accountName, std::string response
+  AsyncDiagnostic diagnostic, std::uint32_t accountId, std::string worldName, std::string response
 ) {
   if (std::get<0>(diagnostic) && this->m_accountId == 0) {
     Json::Value root;
@@ -166,7 +168,7 @@ void CAccountLinkedUserDataMgr::CompleteLoad(
         g_whisperBlockMgr->m_tracking = true;
         g_userHotkeyMgr->m_loaded = true;
         this->m_accountId = accountId;
-        this->m_accountName = accountName;
+        this->m_worldName = worldName;
         this->m_loaded = true;
         g_session.SaveEmotionHotkeys();
       }
@@ -188,12 +190,24 @@ void CAccountLinkedUserDataMgr::RefreshUrls() {
 // FUNCTION: fn_03470
 void CAccountLinkedUserDataMgr::Reset() {
   this->m_accountId = 0;
-  this->m_accountName = "unknown";
+  this->m_worldName = "unknown";
   this->m_loaded = false;
   g_whisperBlockMgr->Reset();
   g_session.m_savedEmotionHotkeys.clear();
   g_userHotkeyMgr->Reset();
   this->RefreshUrls();
+}
+
+// OFFSET: 0x005BD1E0
+// FUNCTION: fn_48910
+void CAccountLinkedUserDataMgr::ExportEmotionHotkeys(Json::Value& data) {
+  Json::Value values;
+
+  for (int index = 0; index < 10; ++index) {
+    values.append(ToUtf8(g_session.m_emotionHotkeys[index], g_textCodePage));
+  }
+
+  data["EmotionHotkey"] = values;
 }
 
 // OFFSET: 0x005BD2C0
@@ -249,17 +263,6 @@ void CAccountLinkedUserDataMgr::CompleteSave() {
   --this->m_pendingLoads;
 }
 
-// INLINED
-static void ExportEmotionHotkeys(const std::vector<std::string>& hotkeys, Json::Value& data) {
-  Json::Value values;
-
-  for (int index = 0; index < 10; ++index) {
-    values.append(ToUtf8(hotkeys[index], g_textCodePage));
-  }
-
-  data["EmotionHotkey"] = values;
-}
-
 // OFFSET: 0x005BCE50
 // FUNCTION: fn_03469
 void CAccountLinkedUserDataMgr::Save() {
@@ -270,14 +273,12 @@ void CAccountLinkedUserDataMgr::Save() {
 
   Json::Value root;
   Json::Value data;
-  if (static_cast<std::int64_t>(g_whisperBlockMgr->m_changes) > 0) {
-    Json::Value values;
-    g_whisperBlockMgr->Export(values);
-    data["WhisperBlockList"] = values;
+  if (g_whisperBlockMgr->m_changes > 0) {
+    ExportWhisperBlockList(data);
   }
 
   if (g_session.HasEmotionHotkeyChanges() == true) {
-    ExportEmotionHotkeys(g_session.m_emotionHotkeys, data);
+    this->ExportEmotionHotkeys(data);
   }
 
   if (g_userHotkeyMgr->HasChanges() == true) {
@@ -292,19 +293,40 @@ void CAccountLinkedUserDataMgr::Save() {
   Json::StyledWriter writer;
   const std::string response = writer.write(root);
   CAsyncWorkMgr* asyncWorkMgr = g_asyncWorkMgr;
-  asyncWorkMgr->SaveAccount(this->m_accountId, this->m_accountName, this->SaveUrl(), std::string(g_session.m_webAuthToken, g_session.m_webAuthToken + 16), response);
+  asyncWorkMgr->SaveAccount(
+    this->m_accountId, this->m_worldName, this->SaveUrl(), std::string(g_session.m_webAuthToken, g_session.m_webAuthToken + 16), response
+  );
   ++this->m_pendingLoads;
 }
 
 // OFFSET: 0x005BCD80
 // FUNCTION: fn_03468
-void CAccountLinkedUserDataMgr::Load(std::uint32_t accountId, std::string accountName) {
+void CAccountLinkedUserDataMgr::Load(std::uint32_t accountId, std::string worldName) {
   g_session.LoadEmotionHotkeyDefaults();
 
-  if (this->m_accountId == accountId && this->m_accountName == accountName) {
+  if (this->m_accountId == accountId && this->m_worldName == worldName) {
     return;
   }
 
   CAsyncWorkMgr* asyncWorkMgr = g_asyncWorkMgr;
-  asyncWorkMgr->LoadAccount(accountId, accountName, this->LoadUrl());
+  asyncWorkMgr->LoadAccount(accountId, worldName, this->LoadUrl());
+}
+
+// OFFSET: 0x005BD660
+// FUNCTION: fn_03473
+void CAccountLinkedUserDataMgr::LoadUserHotkeyTab(Json::Value& values, int tab) {
+  Json::Value entries = values;
+
+  for (auto item = entries.begin(); item != entries.end(); ++item) {
+    if ((*item).isObject()) {
+      int index = (*item).get("index", "-1").asInt();
+      int key1 = (*item).get("key1", "-1").asInt();
+      int key2 = (*item).get("key2", "-1").asInt();
+      std::string description = FromUtf8((*item).get("desc", "").asString(), g_textCodePage);
+
+      if (index != -1 || description.empty()) {
+        g_userHotkeyMgr->ChangeUserHotkey(tab, index, key1, key2, description);
+      }
+    }
+  }
 }

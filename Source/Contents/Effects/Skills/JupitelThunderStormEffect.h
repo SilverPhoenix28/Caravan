@@ -2,12 +2,7 @@
 #define RAGNAROK_SOURCE_CONTENTS_EFFECTS_SKILLS_JUPITELTHUNDERSTORMEFFECT_H
 
 #include "Contents/Effects/Core/Effect.h"
-#include "Utility/Math/Vector3d.h"
 
-#include <cstddef>
-#include <vector>
-
-class CParticle;
 class CEZ2STRParticle;
 
 class CJupitelThunderStormEffect : public CEffect {
@@ -21,7 +16,7 @@ public:
   void Close() override;
   bool IsAlive() override;
 
-  /* 00CC */ CParticle* particle;
+  /* 00CC */ CEZ2STRParticle* particle;
   /* 00D0 */ std::vector<CEZ2STRParticle*> particles;
   /* 00DC */ vector3d step;
   /* 00E8 */ int duration;

@@ -6,9 +6,6 @@
 #include "Contents/Camera/Camera.h"
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <cmath>
 
 // OFFSET: 0x0072D5C0
 // FUNCTION: fn_07491
@@ -17,12 +14,12 @@ CSunStanceEffect::CSunStanceEffect() : CEffect(EF_NONE) {
 
 // OFFSET: 0x0072D640
 // FUNCTION: fn_07492
-__declspec(noinline) CSunStanceEffect::~CSunStanceEffect() {
+CSunStanceEffect::~CSunStanceEffect() {
 }
 
 // OFFSET: 0x0072D790
 // FUNCTION: fn_46090
-__forceinline void CSunStanceEffect::Init() {
+void CSunStanceEffect::Init() {
   for (int index = 0; index < 3; ++index) {
     CParticle* particle = CreateParticle(&this->positionVector, 5);
     if (!particle) {
@@ -97,7 +94,7 @@ void CSunStanceEffect::OnProcess() {
 
 // OFFSET: 0x0072DC80
 // FUNCTION: fn_46091
-__forceinline void CSunStanceEffect::UpdateParticle(CParticle* particle) {
+void CSunStanceEffect::UpdateParticle(CParticle* particle) {
   if (!particle) {
     return;
   }
@@ -114,9 +111,9 @@ __forceinline void CSunStanceEffect::UpdateParticle(CParticle* particle) {
   const float angle = particle->animationParameter;
   const float cosine = ClientCos(angle) * 8.0f;
   const float sine = ClientSin(angle) * 8.0f;
-  const float z = cosine + this->position[2];
-  const float x = sine + this->position[0];
-  const float y = this->position[1] - 10.0f;
+  const float z = cosine + this->positionVector.z;
+  const float x = sine + this->positionVector.x;
+  const float y = this->positionVector.y - 10.0f;
   particle->position.z = z;
   particle->position.y = y;
   particle->position.x = x;
@@ -132,7 +129,7 @@ void CSunStanceEffect::Render() {
 
 // OFFSET: 0x0072DE30
 // FUNCTION: fn_46092
-__forceinline void CSunStanceEffect::RenderParticle(CParticle* particle) {
+void CSunStanceEffect::RenderParticle(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }

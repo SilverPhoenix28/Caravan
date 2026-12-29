@@ -2,11 +2,6 @@
 #include "Contents/Tables/MessageTable.h"
 #include "Contents/Monster/EnemyMonsterTalk.h"
 
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <vector>
-
 // OFFSET: 0x00E09E60
 // FUNCTION: fn_23791
 void CSession::GetMonsterTalkText(int job, int event, int skill, char* text, std::uint32_t aid) {
@@ -72,25 +67,3 @@ void CSession::GetMonsterTalkText(int job, int event, int skill, char* text, std
   }
 }
 
-// OFFSET: 0x00E19090
-// FUNCTION: fn_23834
-const char* CSession::GetStateName(int event) {
-  switch (event) {
-  case MONSTER_TALK_ATTACK:
-    return "attack";
-  case MONSTER_TALK_CAST_SKILL:
-    return "castskill";
-  case MONSTER_TALK_USE_SKILL:
-    return "useskill";
-  case MONSTER_TALK_SKILL_ATTACKED:
-    return "skillattacked";
-  case MONSTER_TALK_HP_50:
-    return "hp50";
-  case MONSTER_TALK_HP_25:
-    return "hp25";
-  case MONSTER_TALK_DEAD:
-    return "dead";
-  default:
-    return nullptr;
-  }
-}

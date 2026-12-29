@@ -3,9 +3,6 @@
 
 #include "Contents/Effects/Core/Effect.h"
 
-#include <cstddef>
-#include <vector>
-
 class CEZ2STRParticle;
 
 enum TalismanMarkPhase : signed char {
@@ -27,10 +24,10 @@ public:
   bool IsAlive() override;
 
   void PlayEnd();
-  __declspec(noinline) void UpdateParticle(CEZ2STRParticle* particle);
+  void UpdateParticle(CEZ2STRParticle* particle);
 
 private:
-  static void __stdcall RenderParticle(CEZ2STRParticle* particle);
+  void RenderParticle(CEZ2STRParticle* particle);
 };
 
 #if defined(_WIN32) && !defined(_WIN64)

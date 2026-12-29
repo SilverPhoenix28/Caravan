@@ -3,18 +3,14 @@
 
 #include "Client/Input/Language.h"
 
-#include <array>
-#include <cstdint>
-#include <list>
-#include <string>
-
 struct TraditionalKeyMapping {
   /* 0000 */ std::uint8_t category;
   /* 0001 */ std::uint8_t bytes[3];
 };
 
 // VTABLE: vt_01605
-struct CLanguageTC : CLanguageBase {
+class CLanguageTC : public CLanguage {
+public:
   /* 00B8 */ std::list<std::uint8_t> keys;
   /* 00C0 */ TraditionalKeyMapping mappings[256];
   /* 04C0 */ unsigned char keyStrokeEnabled;

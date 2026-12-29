@@ -1,8 +1,6 @@
 #ifndef RAGNAROK_SOURCE_CONTENTS_SCHEDULE_SCHEDULE_H
 #define RAGNAROK_SOURCE_CONTENTS_SCHEDULE_SCHEDULE_H
 
-#include <cstddef>
-#include <cstdint>
 #include <random>
 
 extern std::mt19937 g_scheduleRandomEngine;
@@ -43,6 +41,11 @@ public:
   /* 002C */ int userValue;
 };
 #pragma pack(pop)
+
+// OFFSET: 0x00636920
+// FUNCTION: fn_04711
+inline CSchedule::~CSchedule() {
+}
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(CSchedulerIDAlocator) == 0x8);

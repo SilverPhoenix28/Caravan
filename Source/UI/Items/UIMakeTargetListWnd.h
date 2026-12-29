@@ -3,12 +3,13 @@
 
 #include "UI/Window/UIFrameWnd.h"
 
-#include <vector>
-
 class UIListBox;
 
 class UIMakeTargetListWnd : public UIFrameWnd {
 public:
+  // INLINED
+  ~UIMakeTargetListWnd() override {
+  }
   UIMakeTargetListWnd();
   std::vector<unsigned char> GetReplayData() override;
   void OnCreate(int width, int height) override;

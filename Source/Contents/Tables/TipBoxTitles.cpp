@@ -1,63 +1,23 @@
 #include "Contents/Tables/TipBoxTitles.h"
-#include "Client/Input/InputCharset.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Sprites/SpriteResource.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "Script/NLuaState.h"
 #include "UI/Dialogs/TipBoxImageKind.h"
-#include "Utility/Cipher/XorBytes.h"
 #include "Utility/Cipher/LocalEncryptedName.h"
-#include "Utility/Cipher/CryptName.h"
 #include "Utility/Cipher/Obfuscate.h"
 
 extern "C" {
 #include <lauxlib.h>
-#include <lua.h>
 #include <lualib.h>
 }
 
 #include <algorithm>
-#include <cctype>
-#include <cstddef>
-#include <cstdint>
-#include <cstdlib>
 #include <mbstring.h>
-#include <new>
-#include <windows.h>
 
 // GLOBAL: gl_24607
 CTipBoxMgr* g_itemTagOwner = nullptr;
-
-namespace {
-
-  // OFFSET: 0x009B45D0
-  // FUNCTION: fn_13832
-  __declspec(noinline) void SplitTitle(const char* text, std::vector<std::string>& lines, int width) {
-    const char* current = text;
-    const char* end = current + std::char_traits<char>::length(current);
-    const char* limit = current + width;
-    const char* begin = current;
-
-    while (current < end) {
-      if (current >= limit || *current == '\n') {
-        {
-          const std::string line(begin, current);
-          lines.push_back(line);
-        }
-        begin = current;
-        limit = current + width;
-      }
-
-      current = g_serverLanguage->NextChar(current, 0);
-    }
-  }
-}
-
-// OFFSET: 0x007ABEC0
-// FUNCTION: fn_09118
-TipBoxEntry::TipBoxEntry() noexcept {
-}
 
 // OFFSET: 0x007AC380
 // FUNCTION: fn_46589
@@ -72,9 +32,7 @@ CTipBoxMgr::CTipBoxMgr()
       m_maximumId(17),
       m_entries{},
       m_randomList{},
-      m_currentEntry{},
-      paragraphIndex(0),
-      m_missing{} {
+      paragraphIndex(0) {
   this->m_initialized = true;
   this->currentTipId = 0;
   this->maxTipId = 0;
@@ -83,25 +41,24 @@ CTipBoxMgr::CTipBoxMgr()
 
 // OFFSET: 0x007AC220
 // FUNCTION: fn_46456
-__declspec(noinline) CTipBoxMgr::~CTipBoxMgr() = default;
+CTipBoxMgr::~CTipBoxMgr() = default;
 
 // OFFSET: 0x007AC710
 // FUNCTION: fn_09122
 void CTipBoxMgr::AddParagraph(int id, std::string text) {
-  {
-    const std::string newline("\n");
-    const std::string escaped("\\n");
-
-    for (;;) {
-      const auto pos = text.find(escaped);
-      if (pos == std::string::npos) {
-        break;
-      }
-      text.replace(pos, escaped.size(), newline);
-    }
-  }
-
+  this->ReplaceAll(text, "\\n", "\n");
   this->m_entries[id].paragraphs.push_back(text);
+}
+
+// OFFSET: 0x007AC8C0
+// FUNCTION: fn_48721
+void CTipBoxMgr::AddTip(int id, std::string title, int randomEligible, std::string bitmapName) {
+  if (this->maxTipId < id) {
+    this->maxTipId = id;
+  }
+  this->m_entries[id].title = title;
+  this->m_entries[id].randomEligible = randomEligible == 1;
+  this->m_entries[id].bitmapName = bitmapName;
 }
 
 // OFFSET: 0x007AC990
@@ -188,38 +145,25 @@ std::string CTipBoxMgr::Title(int id, std::string* abbreviated, int width) const
   return result;
 }
 
-namespace {
-// INLINED
-std::string BitmapPath(const std::string& bitmapName) {
-  return bitmapName + ".bmp";
-}
-// INLINED
-std::string SpritePath(const std::string& bitmapName) {
-  return "sprite\\" + bitmapName;
-}
-}
 // OFFSET: 0x007ACF50
 // FUNCTION: fn_09128
-void CTipBoxMgr::Sub7ACF50() {
-  if (this->m_currentEntry.bitmapName.size() == 0) {
+void CTipBoxMgr::UpdateImage() {
+  if (this->m_currentEntry.bitmapName.empty()) {
     this->m_image.kind = TIP_BOX_IMAGE_NONE;
     return;
   }
 
   const int cell = this->m_currentEntry.imageCell - 1;
-  const float cellWidth = static_cast<float>(this->m_width) / 3.0f;
   const int row = cell / 3;
   const int column = cell % 3;
+  const float cellWidth = static_cast<float>(this->m_width) / 3.0f;
   const float cellHeight = static_cast<float>(this->m_height) / 3.0f;
   const std::size_t found = this->m_currentEntry.bitmapName.find("유저인터페이스\\");
 
-  const float halfHeight = cellHeight * 0.5f;
-  const float top = static_cast<float>(row) * cellHeight;
-  this->m_image.x = static_cast<float>(column) * cellWidth + cellWidth * 0.5f;
-  this->m_image.y = static_cast<float>(this->m_maximumId) + halfHeight + top;
-
   if (found != std::string::npos) {
-    this->m_image.path = BitmapPath(this->m_currentEntry.bitmapName);
+    this->m_image.x = static_cast<float>(column) * cellWidth + cellWidth * 0.5f;
+    this->m_image.y = static_cast<float>(this->m_maximumId) + cellHeight * 0.5f + static_cast<float>(row) * cellHeight;
+    this->m_image.path = this->m_currentEntry.bitmapName + ".bmp";
 
     const auto* bitmap = static_cast<CBitmapRes*>(ResourceMgr::Instance().Load(Resolve(this->m_image.path.c_str())));
     if (!bitmap) {
@@ -230,15 +174,14 @@ void CTipBoxMgr::Sub7ACF50() {
     this->m_image.x -= static_cast<float>(bitmap->image.width) * 0.5f * scale;
     this->m_image.y -= static_cast<float>(bitmap->image.height) * 0.5f * scale;
 
-    if (1.0f > this->m_image.x) {
-      const float clip = 1.0f - this->m_image.x;
+    if (this->m_image.x < 1.0f) {
+      this->m_image.clipX = static_cast<int>(1.0f - this->m_image.x);
       this->m_image.x = 1.0f;
-      this->m_image.clipX = static_cast<int>(clip);
     } else {
       this->m_image.clipX = 0;
     }
 
-    if (17.0f > this->m_image.y) {
+    if (this->m_image.y < 17.0f) {
       this->m_image.clipY = static_cast<int>(17.0f - this->m_image.y);
       this->m_image.y = static_cast<float>(this->m_maximumId);
     } else {
@@ -250,7 +193,9 @@ void CTipBoxMgr::Sub7ACF50() {
     this->m_image.kind = TIP_BOX_IMAGE_BITMAP;
     this->m_image.scale = scale;
   } else {
-    this->m_image.path = SpritePath(this->m_currentEntry.bitmapName);
+    this->m_image.x = static_cast<float>(column) * cellWidth + cellWidth * 0.5f;
+    this->m_image.y = static_cast<float>(this->m_maximumId) + cellHeight * 0.5f + static_cast<float>(row) * cellHeight;
+    this->m_image.path = "sprite\\" + this->m_currentEntry.bitmapName;
 
     const auto* sprite = static_cast<CSprRes*>(ResourceMgr::Instance().Load(this->m_image.path + ".spr"));
     if (!sprite) {
@@ -284,16 +229,6 @@ void CTipBoxMgr::Sub7ACF50() {
   }
 }
 
-// INLINED
-inline void CTipBoxMgr::AddTip(int id, std::string title, double flag, std::string text) {
-  if (this->maxTipId < id) {
-    this->maxTipId = id;
-  }
-  this->m_entries[id].title = title;
-  this->m_entries[id].randomEligible = static_cast<int>(flag) == 1;
-  this->m_entries[id].bitmapName = text;
-}
-
 int AddTip(lua_State* state);
 int AddImgcoord(lua_State* state);
 int AddPageEx(lua_State* state);
@@ -314,7 +249,6 @@ bool CTipBoxMgr::RegisterLuaFunctions() {
   lua_register(state.GetState(), "AddPageEx", AddPageEx);
   lua_register(state.GetState(), "AddPage", AddPage);
   lua_register(state.GetState(), "AddIsTag", AddIsTag);
-
 
   const char* luaPath = OBFUSCATE_TEXT("System\\tipbox.lua", 0x0BEB63A5C905B3A7ULL);
   if (luaL_loadfile(state.GetState(), luaPath) != 0 && luaL_loadfile(state.GetState(), OBFUSCATE_TEXT("System\\tipbox.lub", 0x078333BB9725B7C9ULL)) != 0) {
@@ -365,6 +299,18 @@ bool CTipBoxMgr::HasSearchResults() const {
   return !this->m_randomList.empty();
 }
 
+// OFFSET: 0x007AD8E0
+// FUNCTION: fn_48722
+void CTipBoxMgr::ReplaceAll(std::string& text, const std::string& from, const std::string& to) {
+  for (;;) {
+    const auto pos = text.find(from);
+    if (pos == std::string::npos) {
+      break;
+    }
+    text.replace(pos, from.size(), to);
+  }
+}
+
 // OFFSET: 0x007AD940
 // FUNCTION: fn_09133
 std::vector<int>& CTipBoxMgr::Search(std::string& keyword) {
@@ -400,7 +346,7 @@ void CTipBoxMgr::SelectTip(int id) {
     this->m_currentEntry = it->second;
   }
 
-  this->Sub7ACF50();
+  this->UpdateImage();
 }
 
 // OFFSET: 0x007AEAF0
@@ -482,7 +428,7 @@ int AddTip(lua_State* state) {
 
   const int id = static_cast<int>(lua_tonumber(state, -4));
   const char* title = lua_tostring(state, -3);
-  const double flag = lua_tonumber(state, -2);
+  const int flag = static_cast<int>(lua_tonumber(state, -2));
   const char* text = lua_tostring(state, -1);
   CTipBoxMgr* owner = g_itemTagOwner;
   owner->AddTip(id, title, flag, text);
@@ -552,3 +498,4 @@ int AddPageEx(lua_State* state) {
   lua_pushstring(state, "good");
   return 2;
 }
+

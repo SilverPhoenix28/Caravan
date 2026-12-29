@@ -3,17 +3,12 @@
 
 #include "UI/Window/UIControl.h"
 
-#include <cstdint>
-#include <map>
-#include <string>
-#include <utility>
-#include <vector>
-
 class CUIPadding;
 class CUIVScrollBar;
 
 class CUITextViewer : public CUIControl {
 public:
+  ~CUITextViewer() override;
   // OFFSET: 0x009BE300
   // FUNCTION: fn_13947
   CUITextViewer()
@@ -43,6 +38,7 @@ public:
   void SetScrollBarThumbImages(const std::string& top, const std::string& middle, const std::string& bottom);
   void SetScrollBarThumbImage(const std::string& name);
   void SetScrollBarBackground(const std::string& name);
+  void SetShadow(bool enabled, std::uint32_t value);
   void Clear();
   void AddLine(const std::string& text);
   void AddLineChild(UIWindow* child);

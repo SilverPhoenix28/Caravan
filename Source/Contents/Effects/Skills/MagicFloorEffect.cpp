@@ -3,13 +3,7 @@
 
 #include "Contents/Effects/Core/EffectMemoryMgr.h"
 #include "Contents/Effects/Particles/Particle.h"
-#include "Render/Projection/RenderProjection.h"
-#include "Utility/Math/AffineMatrix.h"
-
-#include <algorithm>
-#include <cstdlib>
-#include <cstring>
-#include <string>
+#include "Render/Primitives/RenderQueues.h"
 
 // OFFSET: 0x00B48220
 // FUNCTION: fn_18927
@@ -18,7 +12,7 @@ CMagicFloorEffect::CMagicFloorEffect() : CEffect(EF_MAGIC_FLOOR) {
 
 // OFFSET: 0x00B48300
 // FUNCTION: fn_45960
-__declspec(noinline) CMagicFloorEffect::~CMagicFloorEffect() {
+CMagicFloorEffect::~CMagicFloorEffect() {
 }
 
 // OFFSET: 0x00B48400
@@ -104,7 +98,7 @@ void CMagicFloorEffect::UpdateRingVertices(CParticle* particle) {
   const int segment = particle->columnIndex;
   float radius = particle->speedParameter;
   const float height = segment * motion[0] + depth;
-  int angle = static_cast<int>(static_cast<float>(segment * 45) + particle->angle);
+  int angle = static_cast<int>(segment * 45 + particle->angle);
   angle = angle % 360;
   if (segment > 0) {
     for (int step = 1; step <= segment; ++step) {
@@ -161,14 +155,12 @@ void CMagicFloorEffect::Open() {
 
 // OFFSET: 0x00B48DE0
 // FUNCTION: fn_45961
-__forceinline void CMagicFloorEffect::ResetFloor(CParticle* particle) {
-  particle->flags = 5;
-  particle->position.x = this->position[0];
-  particle->position.y = this->position[1];
-  particle->position.z = this->position[2];
+inline void CMagicFloorEffect::ResetFloor(CParticle* particle) {
+  particle->flags = RSF_ALPHA | RSF_CUSTOM_BLEND;
+  particle->position = this->positionVector;
   particle->scale = this->scaleParameter;
   particle->angle = static_cast<float>(this->baseAngle);
-  particle->phaseParameter = static_cast<int>(static_cast<float>(particle->rowIndex) * this->rotationParameter);
+  particle->phaseParameter = static_cast<int>(particle->rowIndex * this->rotationParameter);
   particle->alpha = this->baseAlpha;
   particle->sourceBlend = 5;
   particle->destinationBlend = 7;
@@ -192,7 +184,7 @@ bool CMagicFloorEffect::IsAlive() {
 
 // OFFSET: 0x00B493A0
 // FUNCTION: fn_45962
-__forceinline void CMagicFloorEffect::UpdateFloor(CParticle* particle) {
+inline void CMagicFloorEffect::UpdateFloor(CParticle* particle) {
   if (particle) {
     int angle = 0;
     switch (particle->columnIndex) {
@@ -224,11 +216,11 @@ __forceinline void CMagicFloorEffect::UpdateFloor(CParticle* particle) {
 
     particle->angle = static_cast<float>(angle);
     matrix rotation;
-    std::memcpy(rotation.values, g_identityMatrix, sizeof(rotation.values));
+    rotation.Identity();
     rotation.MakeZRotation(static_cast<float>(angle) / 180.0f * 3.141592f);
     rotation.AppendXRotation(90.0f / 180.0f * 3.141592f);
     matrix scaling;
-    std::memcpy(scaling.values, g_identityMatrix, sizeof(scaling.values));
+    scaling.Identity();
     scaling.SetScale(particle->scale, particle->scale, 1.0f);
     matrix result;
     result.Compose(scaling, rotation);
@@ -238,7 +230,7 @@ __forceinline void CMagicFloorEffect::UpdateFloor(CParticle* particle) {
 
 // OFFSET: 0x00B49530
 // FUNCTION: fn_45963
-__forceinline void CMagicFloorEffect::UpdateCloud(CParticle* particle) {
+inline void CMagicFloorEffect::UpdateCloud(CParticle* particle) {
   if (particle) {
     const int direction = static_cast<int>(particle->angle + 5.0f) % 360;
     particle->angle = static_cast<float>(direction);
@@ -258,10 +250,7 @@ __forceinline void CMagicFloorEffect::UpdateCloud(CParticle* particle) {
 
     const int segment = particle->columnIndex;
     const float radius = particle->animationParameter;
-    const int angle =
-      static_cast<int>(static_cast<float>(static_cast<int>(static_cast<float>(sweep) / 20.0f) * segment) +
-                       particle->angle) %
-      360;
+    const int angle = static_cast<int>(static_cast<int>(sweep / 20.0f) * segment + particle->angle) % 360;
     const int tilt = particle->phaseParameter;
     const float cosine = g_cosTable[angle];
     const float sine = g_sinTable[angle];
@@ -274,16 +263,19 @@ __forceinline void CMagicFloorEffect::UpdateCloud(CParticle* particle) {
     points[0].x = floorRadius * cosine;
     points[0].y = -particle->speedParameter;
     points[0].z = floorRadius * sine;
-    points[1].x = points[0].x + offsetX;
+    points[1].x = points[0].x;
+    points[1].x += offsetX;
     points[1].y = points[0].y - height;
     points[1].z = points[0].z + offsetZ;
 
-    particle->vertices[1].x = points[1].x;
-    particle->vertices[1].y = points[1].y;
-    particle->vertices[1].z = points[1].z;
-    particle->vertices[3].x = points[0].x;
-    particle->vertices[3].y = points[0].y;
-    particle->vertices[3].z = points[0].z;
+    float* vertex1 = &particle->vertices[1].x;
+    vertex1[0] = points[1].x;
+    vertex1[1] = points[1].y;
+    vertex1[2] = points[1].z;
+    float* vertex3 = &particle->vertices[3].x;
+    vertex3[0] = points[0].x;
+    vertex3[1] = points[0].y;
+    vertex3[2] = points[0].z;
 
     if (segment != 0) {
       particle->vertices[0].x = this->lastPoints[1].x;
@@ -309,9 +301,9 @@ void CMagicFloorEffect::OnProcess() {
   for (std::vector<CParticle*>::iterator it = this->floors.begin(); it != this->floors.end(); ++it) {
     CParticle* particle = *it;
     vector3d& particlePosition = (*it)->position;
-    particlePosition.x = this->position[0];
-    particlePosition.y = this->position[1];
-    particlePosition.z = this->position[2];
+    particlePosition.x = this->positionVector.x;
+    particlePosition.y = this->positionVector.y;
+    particlePosition.z = this->positionVector.z;
 
     this->UpdateFloor(particle);
 
@@ -321,9 +313,7 @@ void CMagicFloorEffect::OnProcess() {
   for (std::vector<CParticle*>::iterator it = this->particles.begin(); it != this->particles.end(); ++it) {
     CParticle* particle = *it;
     vector3d& particlePosition = (*it)->position;
-    particlePosition.x = this->position[0];
-    particlePosition.y = this->position[1];
-    particlePosition.z = this->position[2];
+    particlePosition = this->positionVector;
 
     this->UpdateCloud(particle);
 
@@ -333,7 +323,7 @@ void CMagicFloorEffect::OnProcess() {
 
 // OFFSET: 0x00B49850
 // FUNCTION: fn_45964
-__forceinline void CMagicFloorEffect::RenderFloor(CParticle* particle) {
+inline void CMagicFloorEffect::RenderFloor(CParticle* particle) {
   if (particle) {
     particle->Render(false, 0.0f, 1.0f, 0.0f, 1.0f, false, true);
   }
@@ -341,7 +331,7 @@ __forceinline void CMagicFloorEffect::RenderFloor(CParticle* particle) {
 
 // OFFSET: 0x00B49890
 // FUNCTION: fn_45965
-__forceinline void CMagicFloorEffect::RenderCloud(CParticle* particle) {
+inline void CMagicFloorEffect::RenderCloud(CParticle* particle) {
   if (particle && particle->columnIndex > 0) {
     ParticleQuad quad;
     quad.billboard = false;

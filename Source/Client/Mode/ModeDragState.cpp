@@ -1,16 +1,7 @@
-#include "Client/Mode/ModeDragState.h"
 #include "Client/Mode/CGameMode.h"
-#include "UI/Window/WindowId.h"
 #include "Client/Session/Session.h"
 #include "Contents/Items/BarterMarketItemMgr.h"
-#include "Contents/Items/ItemDescription.h"
-#include "Contents/Items/ItemInfo.h"
-#include "Contents/Items/ItemResources.h"
-#include "UI/Window/UIWindow.h"
 #include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowManagerWindows.h"
-
-#include <cstring>
 
 // OFFSET: 0x00CEC930
 // FUNCTION: fn_21357
@@ -89,11 +80,11 @@ void CGameMode::BeginDragBarterItem(int sourceValue, const BarterMarketItem& ite
   this->drag.source = sourceValue;
   this->drag.quantity = quantityValue;
   this->drag.skill = 0;
-  this->drag.resource = g_session.ItemDragResource(item.name.c_str(), item.flag_24);
+  this->drag.resource = g_session.ItemDragResource(item.name.c_str(), item.identified);
   this->drag.name = item.name.c_str();
   this->drag.itemValue = item.price;
   this->drag.type = item.itemType;
-  this->drag.identified = item.flag_24;
+  this->drag.identified = item.identified;
   this->drag.slot = slotValue;
   this->drag.barterId = item.id;
 }
@@ -106,11 +97,11 @@ void CGameMode::BeginDragBarterEntry(int sourceValue, const BarterMarketEntry& e
   this->drag.source = sourceValue;
   this->drag.quantity = quantityValue;
   this->drag.skill = 0;
-  this->drag.resource = g_session.ItemDragResource(entry.name.c_str(), entry.flag_24);
+  this->drag.resource = g_session.ItemDragResource(entry.name.c_str(), entry.identified);
   this->drag.name = entry.name.c_str();
-  this->drag.itemValue = entry.field_8;
-  this->drag.type = entry.field_0;
-  this->drag.identified = entry.flag_24;
+  this->drag.itemValue = entry.price;
+  this->drag.type = entry.itemType;
+  this->drag.identified = entry.identified;
   this->drag.slot = slotValue;
   this->drag.refine = entry.refine;
   this->drag.barterId = entry.id;

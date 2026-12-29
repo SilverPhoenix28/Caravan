@@ -3,11 +3,6 @@
 
 #include "UI/Window/FrameSkin.h"
 #include "UI/Lists/UIListBoxTemplate.h"
-#include "UI/Window/UIControl.h"
-#include "UI/Window/UIFrameWnd.h"
-
-#include <string>
-#include <vector>
 
 struct RenewQuestInfo;
 
@@ -30,7 +25,8 @@ enum RenewQuestListType : int {
 namespace RenewQuestUI {
 class CUIQuestItem : public CUIListItem {
 public:
-  __declspec(noinline) CUIQuestItem();
+  CUIQuestItem();
+  ~CUIQuestItem() override;
 
   void OnCreate(int width, int height) override;
   void Move(int x, int y) override;
@@ -59,12 +55,13 @@ public:
 
 class CUIQuestList : public CUIControl {
 public:
-  __declspec(noinline) CUIQuestList();
+  CUIQuestList();
+  ~CUIQuestList() override;
   void OnCreate(int width, int height) override;
   void Paint() override;
   void OnInit() override;
   void OnSelectItem(CUIQuestItem* item, const unsigned long& questId);
-  void BindItem(CUIQuestItem* item, const unsigned int& questId);
+  void BindItem(CUIQuestItem* item, const unsigned long& questId);
 
   /* 0080 */ CUIListBoxEx<CUIQuestItem, unsigned long>* list;
   /* 0084 */ int type;
@@ -73,13 +70,15 @@ public:
 
 class CUIRenewQuestUI : public CUIFrameWnd {
 public:
-  __declspec(noinline) CUIRenewQuestUI();
+  CUIRenewQuestUI();
   ~CUIRenewQuestUI() override;
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Paint() override;
   void Initialize() override;
+  RenewQuestUI::CUIQuestList* AddQuestList();
+  CUIListBoxEx<RenewQuestUI::CUIQuestItem, unsigned long>* GetQuestListBox(int type);
   int SendMsg(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) override;
   bool MatchesFilter(const RenewQuestInfo& info) const;
 
@@ -100,8 +99,7 @@ public:
   void OnCallback74();
   void OnCallback80();
   void UpdateQuestLists(unsigned int flags);
-  void SelectQuest(unsigned int questId);
-
+  void SelectQuest(unsigned long questId);
 
   /* 00D8 */ CUITitleBar* titleBar;
   /* 00DC */ CUIStaticImage* background;
@@ -117,13 +115,6 @@ public:
   /* 010C */ int filter;
   /* 0110 */ std::string searchText;
 };
-
-template <>
-void CUIListBoxEx<RenewQuestUI::CUIQuestItem, unsigned long>::AddNewItem();
-template <>
-void CUIListBoxEx<RenewQuestUI::CUIQuestItem, unsigned long>::Resize(int width, int height);
-template <>
-void CUIListBoxEx<RenewQuestUI::CUIQuestItem, unsigned long>::LoadSkin(bool resolveSkin);
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(RenewQuestUI::CUIQuestItem) == 0x110);

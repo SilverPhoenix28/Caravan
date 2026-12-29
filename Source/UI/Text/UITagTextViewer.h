@@ -4,10 +4,7 @@
 #include "UI/Text/CreateLineInfo.h"
 #include "UI/Window/UIWindow.h"
 
-#include <cstdint>
 #include <map>
-#include <string>
-#include <vector>
 
 class UIScrollBar;
 
@@ -43,6 +40,7 @@ namespace TagTextViewer {
 class UITagTextViewer : public TagTextViewer::UIScroll {
 public:
   UITagTextViewer();
+  ~UITagTextViewer() override;
   void Resize(int width, int height) override;
   void OnProcess() override;
   void Paint() override;
@@ -50,6 +48,7 @@ public:
   void SetAlign(unsigned char align);
   virtual void Clear();
   void AddText(const std::string& text);
+  bool FitHeight(int minimum);
   void Layout();
 
   /* 008C */ std::uint32_t m_backgroundColor;

@@ -6,10 +6,6 @@
 #include "UI/Window/UIFrameWnd.h"
 #include "Resource/MSGSTRINGID.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <vector>
-
 enum GradeEnchantButtonId : int {
   GRADEENCHANT_BUTTON_PROBABILITY = 510,
 };
@@ -81,6 +77,7 @@ public:
 class UIGradeEnchantWnd : public UIFrameWnd {
 public:
   UIGradeEnchantWnd();
+  ~UIGradeEnchantWnd() override;
   void DragAndDrop(int x, int y, std::intptr_t value) override;
   void OnCreate(int width, int height) override;
   void OnProcess() override;
@@ -94,11 +91,12 @@ public:
   int SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) override;
   void ResetItem();
   int SelectedMaterialZeny();
+  int MaterialRowAt(int x, int y);
   int SuccessRate();
   void UpdateEnchantMessages();
   void ShowResultMessage();
   void SetEnchantInfo(
-    short index, int value, int materialCount, GradeEnchantInfo info, int enchantOption, int enchantOptionCount, const GradeEnchantMaterial* materials
+    short index, int successRate, int materialCount, GradeEnchantInfo info, int enchantOption, int enchantOptionCount, const GradeEnchantMaterial* materials
   );
   void SetResult(int state, int result);
 

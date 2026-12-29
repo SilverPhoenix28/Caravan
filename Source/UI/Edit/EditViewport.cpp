@@ -1,12 +1,5 @@
 #include "Client/Input/InputCharset.h"
-#include "Client/Input/Language.h"
 #include "Network/TextEncoding.h"
-#include "UI/Edit/UIEditCtrl.h"
-
-#include <algorithm>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
 
 // OFFSET: 0x00862FB0
 // FUNCTION: fn_10905
@@ -52,9 +45,9 @@ void UIEditCtrl::Synchronize() {
         next = CharNextExA(static_cast<WORD>(g_textCodePage), next, 0);
       }
 
-      const auto tail = static_cast<std::uint32_t>(std::strlen(next));
+      const auto tail = std::strlen(next);
       this->firstVisible = static_cast<int>(
-        std::min(static_cast<std::uint32_t>(this->firstVisible + (this->cursor - previousCursor)), static_cast<std::uint32_t>(this->cursor) - tail)
+        std::min<std::size_t>(static_cast<std::uint32_t>(this->firstVisible + (this->cursor - previousCursor)), static_cast<std::uint32_t>(this->cursor) - tail)
       );
     }
   } else if (this->cursor < previousCursor) {

@@ -3,7 +3,6 @@
 
 #include "UI/Window/FrameSkin.h"
 #include "UI/Lists/UIListBoxTemplate.h"
-#include "UI/Window/UIControl.h"
 
 class CUIStaticText;
 class CUITextViewer;
@@ -16,14 +15,15 @@ class CUIScrollWindow;
 
 class CUIOngoingQuestInfo : public CUIFrameWnd {
 public:
-  __declspec(noinline) CUIOngoingQuestInfo();
+  ~CUIOngoingQuestInfo() override;
+  CUIOngoingQuestInfo();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void OnFirstAction();
   void OnClose();
   virtual void Initialize();
   void UpdateHuntInfo();
-  void SetQuest(unsigned int id);
+  void SetQuest(unsigned long id);
 
   /* 00D8 */ CUITitleBar* titleBar;
   /* 00DC */ CUIStaticImage* background;
@@ -31,7 +31,7 @@ public:
   /* 00E4 */ OngoingQuestInfo::CUIScrollWindow* scrollWindow;
   /* 00E8 */ CUIStaticText* dateText;
   /* 00EC */ CUIImageButton* closeButton;
-  /* 00F0 */ unsigned int questId;
+  /* 00F0 */ unsigned long questId;
 };
 
 namespace OngoingQuestInfo {
@@ -44,13 +44,14 @@ public:
 
 class CUIContents : public CUIControl {
 public:
-  __declspec(noinline) CUIContents();
+  ~CUIContents() override;
+  CUIContents();
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Paint() override;
 
-  __declspec(noinline) void UpdateHeight();
+  void UpdateHeight();
 
   // INLINED
   void EnableClip() {
@@ -64,7 +65,8 @@ public:
 
 class CUIRewardItem : public CUIListItem {
 public:
-  __declspec(noinline) CUIRewardItem();
+  ~CUIRewardItem() override;
+  CUIRewardItem();
   void OnCreate(int width, int height) override;
   void OnInit() override;
   void Paint() override;
@@ -77,7 +79,8 @@ public:
 
 class CUIRewards : public CUIControl {
 public:
-  __declspec(noinline) CUIRewards();
+  ~CUIRewards() override;
+  CUIRewards();
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -86,7 +89,7 @@ public:
   void SetRewardNpc(const std::string& sprite, const std::string& map, int x, int y);
   void OnPrepareItem(CUIRewardItem* item, const CRewardItemData& data);
   void OnBindItem(CUIRewardItem* item, const CRewardItemData& data);
-  __declspec(noinline) void UpdateHeight();
+  void UpdateHeight();
 
   // INLINED
   void EnableClip() {
@@ -106,7 +109,8 @@ public:
 
 class CUIScrollWindow : public CUIControl {
 public:
-  __declspec(noinline) CUIScrollWindow();
+  ~CUIScrollWindow() override;
+  CUIScrollWindow();
 
   void OnCreate(int width, int height) override;
   void OnInit() override;
@@ -114,8 +118,8 @@ public:
   void OnWheel(int value) override;
 
   void OnScroll(int position);
-  void UpdateHuntInfo(unsigned int questId);
-  void SetQuest(unsigned int id);
+  void UpdateHuntInfo(unsigned long questId);
+  void SetQuest(unsigned long id);
 
   // INLINED
   int ContentHeight() {
@@ -139,16 +143,7 @@ public:
 }
 
 template <>
-void CUIListBoxEx<OngoingQuestInfo::CUIRewardItem, OngoingQuestInfo::CRewardItemData>::OnScroll(int position);
-template <>
-void CUIListBoxEx<OngoingQuestInfo::CUIRewardItem, OngoingQuestInfo::CRewardItemData>::AddNewItem();
-template <>
-void CUIListBoxEx<OngoingQuestInfo::CUIRewardItem, OngoingQuestInfo::CRewardItemData>::LoadSkin(bool resolveSkin);
-template <>
-void CUIListBoxEx<OngoingQuestInfo::CUIRewardItem, OngoingQuestInfo::CRewardItemData>::Resize(int width, int height);
-
-template <>
-__declspec(noinline) CUIListBoxEx<OngoingQuestInfo::CUIRewardItem, OngoingQuestInfo::CRewardItemData>::CUIListBoxEx();
+CUIListBoxEx<OngoingQuestInfo::CUIRewardItem, OngoingQuestInfo::CRewardItemData>::CUIListBoxEx();
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(OngoingQuestInfo::CUIContents) == 0x8C);

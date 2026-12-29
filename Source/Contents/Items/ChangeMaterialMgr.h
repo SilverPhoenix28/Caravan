@@ -3,7 +3,6 @@
 
 #include <map>
 #include <string>
-#include <string_view>
 #include <vector>
 
 struct lua_State;
@@ -16,6 +15,8 @@ struct ChangeMaterialEntry {
   // INLINED
   ChangeMaterialEntry(const ChangeMaterialEntry& other) : itemId(other.itemId), count(other.count) {}
   ChangeMaterialEntry& operator=(const ChangeMaterialEntry& other) = default;
+  // INLINED
+  ~ChangeMaterialEntry() {}
 
   /* 0000 */ int itemId;
   /* 0004 */ int count;
@@ -44,6 +45,8 @@ struct ChangeMaterialRecipe {
       : materials(materials), products(products), type(type) {
   }
 
+  bool HasSameMaterials(const ChangeMaterialRecipe& other) const;
+
   /* 0000 */ std::vector<ChangeMaterialEntry> materials;
   /* 000C */ std::vector<ChangeMaterialProduct> products;
   /* 0018 */ int type;
@@ -53,20 +56,13 @@ struct ChangeMaterialRecipe {
   ~ChangeMaterialRecipe() = default;
 };
 
-struct ChangeMaterialResult {
-  // INLINED
-  ChangeMaterialResult(bool success, std::string_view message) : success(success), message(message) {
-  }
-
-  /* 0000 */ bool success;
-  /* 0004 */ std::string message;
-};
-
 struct MaterialKey {
-  explicit __declspec(noinline) MaterialKey(const std::vector<ChangeMaterialEntry>& materials);
+  explicit MaterialKey(const std::vector<ChangeMaterialEntry>& materials);
   // INLINED
   __forceinline MaterialKey(const MaterialKey& other) : itemIds(other.itemIds) {
   }
+
+  bool operator<(const MaterialKey& other) const;
 
   /* 0000 */ std::vector<int> itemIds;
 };
@@ -84,10 +80,20 @@ public:
   ChangeMaterialRecipeList(const ChangeMaterialRecipeList& other) : m_recipes(other.m_recipes) {
   }
 
-  ChangeMaterialResult Add(std::vector<ChangeMaterialEntry> materials, std::vector<ChangeMaterialProduct> products, int type);
+  std::pair<bool, std::string> Add(std::vector<ChangeMaterialEntry> materials, std::vector<ChangeMaterialProduct> products, int type);
 
   /* 0000 */ std::vector<ChangeMaterialRecipe> m_recipes;
 };
+
+#if !defined(RODECOMP_PORT)
+template <>
+// OFFSET: 0x005DC660
+// FUNCTION: fn_49420
+inline std::map<MaterialKey, ChangeMaterialRecipeList, MaterialKeyLess>::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
+}
+#endif
 
 class CChangeMaterialMgr {
 public:
@@ -103,7 +109,8 @@ public:
   bool Load();
   // INLINED
   std::map<MaterialKey, ChangeMaterialRecipeList, MaterialKeyLess> GetLibrary() const { return this->m_library; }
-  ChangeMaterialResult InsertRecipe(std::vector<ChangeMaterialEntry> materials, const std::vector<ChangeMaterialProduct>& products, int type);
+  std::pair<unsigned int, std::vector<ChangeMaterialEntry>> FindProducts(std::vector<ChangeMaterialEntry>& materials);
+  std::pair<bool, std::string> InsertRecipe(std::vector<ChangeMaterialEntry> materials, const std::vector<ChangeMaterialProduct>& products, int type);
 
   /* 0000 */ std::map<MaterialKey, ChangeMaterialRecipeList, MaterialKeyLess> m_library;
   /* 0008 */ bool m_isValid;
@@ -115,7 +122,6 @@ extern CChangeMaterialMgr* g_changeMaterialMgr;
 
 #if defined(_WIN32) && !defined(_WIN64)
 static_assert(sizeof(ChangeMaterialRecipe) == 0x1C);
-static_assert(sizeof(ChangeMaterialResult) == 0x1C);
 static_assert(sizeof(CChangeMaterialMgr) == 0xC);
 #endif
 

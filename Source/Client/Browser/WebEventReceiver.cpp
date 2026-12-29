@@ -1,4 +1,3 @@
-#include "Client/Browser/WebBrowser.h"
 #include "Client/Browser/WebEventReceiver.h"
 #include "UI/Window/UIWindowMgr.h"
 
@@ -7,7 +6,6 @@
 
 #include <mshtml.h>
 #include <atlbase.h>
-#include <ocidl.h>
 
 // OFFSET: 0x00AB3710
 // FUNCTION: fn_17424
@@ -44,7 +42,7 @@ HRESULT __stdcall AdviseBrowserEvents(IUnknown* source, IUnknown* sink, REFIID e
 
 // OFFSET: 0x00AB39E0
 // FUNCTION: fn_17428
-__declspec(noinline) HRESULT __stdcall UnadviseBrowserEvents(IUnknown* source, REFIID events, DWORD cookie) {
+HRESULT __stdcall UnadviseBrowserEvents(IUnknown* source, REFIID events, DWORD cookie) {
   if (!source) {
     return E_INVALIDARG;
   }

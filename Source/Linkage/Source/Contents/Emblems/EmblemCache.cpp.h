@@ -1,30 +1,11 @@
 #pragma once
 
-#include <cstddef>
 #include <string>
 
 extern template std::string::basic_string(std::_String_constructor_concat_tag, const std::string&, const char*, std::size_t, const char*, std::size_t);
-#include "UI/Window/WindowId.h"
-#include "Client/Application/Launcher.h"
 #include "Client/Mode/CGameMode.h"
-#include "Client/Mode/ModeMgr.h"
 #include "Client/Session/Session.h"
-#include "Contents/Emblems/GuildEmblemReqBundle.h"
-#include "Contents/Guild/GuildMgr.h"
-#include "File/FileEnumeration.h"
-#include "UI/Window/UIWindow.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "Utility/Text/FormatString.h"
-#include <cstdio>
-#include <cstring>
-#include <direct.h>
-#include <io.h>
-#include <list>
-#include <memory>
 #include <sstream>
-#include <sys/stat.h>
-#include <windows.h>
-#include <zlib.h>
 
 template <>
 template <>
@@ -48,7 +29,7 @@ constexpr void std::vector<unsigned char,std::allocator<unsigned char> >::_Inser
 
     const size_type _Newsize = _Oldsize + _Count;
     const size_type _Newcapacity = _Calculate_growth(_Newsize);
-    const pointer _Newvec = _Getal().allocate(_Newcapacity);
+    const pointer _Newvec = _Alty_traits::allocate(_Getal(), _Newcapacity);
     const auto _Whereoff = static_cast<size_type>(_Whereptr - _Oldfirst);
     const pointer _Constructed_last = _Newvec + _Whereoff + _Count;
     pointer _Constructed_first = _Constructed_last;
@@ -122,6 +103,4 @@ constexpr void std::vector<unsigned char,std::allocator<unsigned char> >::_Inser
   }
 }
 
-template __forceinline unsigned char* std::vector<unsigned char>::_Umove(unsigned char*, unsigned char*, unsigned char*);
-template __forceinline unsigned char* std::allocator<unsigned char>::allocate(const std::size_t);
 

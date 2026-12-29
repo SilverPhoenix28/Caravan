@@ -1,33 +1,24 @@
 #include "UI/Macro/UICaptchaRegisterWnd.h"
 #include "Resource/Json/JsonCppLoader.h"
-#include "UI/Window/WindowId.h"
 #include "UI/Window/UIEnums.h"
 
 #include "Client/Application/Launcher.h"
 #include "Client/Input/InputCharset.h"
-#include "Client/Input/Language.h"
 #include "Contents/Tables/MessageTable.h"
 #include "File/File.h"
 #include "File/FileEnumeration.h"
 #include "Network/Connection/Connection.h"
-#include "Network/Packets/PacketLengths.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "UI/Buttons/UIBitmapButton.h"
-#include "UI/Edit/UIEditCtrl.h"
 #include "UI/Lists/UIComboBoxDefWnd.h"
 #include "UI/Text/UIStaticText.h"
 #include "UI/Buttons/UIStaticBitmap.h"
-#include "UI/Window/UIWindowMgr.h"
-#include "UI/Window/WindowBorder.h"
-#include "UI/Window/WindowManagerWindows.h"
+#include "UI/Buttons/ButtonState.h"
+#include "UI/Dialogs/MessageBoxType.h"
 #include "Utility/Text/FormatString.h"
 
 #include "Resource/MSGSTRINGID.h"
 #include "Network/Packets/PacketId.h"
-#include <cstdlib>
-#include <cstring>
-#include <list>
-#include <string>
 #include <zlib.h>
 
 namespace {
@@ -44,6 +35,15 @@ static_assert(sizeof(CaptchaRegisterPacket) == 20);
 UICaptchaRegisterWnd::UICaptchaRegisterWnd()
     : UIFrameWnd(0), m_pathText(nullptr), m_fileComboBox(nullptr),
       m_captchaBitmap(nullptr), m_editCtrl(nullptr), registerButton(nullptr), m_selectedFile(), m_decompressedData(nullptr), m_decompressedSize(0) {}
+
+// OFFSET: 0x007EA290
+// FUNCTION: fn_51111
+UICaptchaRegisterWnd::~UICaptchaRegisterWnd() {
+  if (this->m_decompressedData) {
+    delete[] this->m_decompressedData;
+    this->m_decompressedData = nullptr;
+  }
+}
 
 // OFFSET: 0x007EA3B0
 // FUNCTION: fn_09788
@@ -93,10 +93,10 @@ void UICaptchaRegisterWnd::OnCreate(int width, int height) {
   this->AddChild(this->m_editCtrl);
 
   this->registerButton = new UIBitmapButton();
-  this->registerButton->SetBitmap("유저인터페이스\\btn_ok.bmp", 0, 0);
-  this->registerButton->SetBitmap("유저인터페이스\\btn_ok_a.bmp", 1, 0);
-  this->registerButton->SetBitmap("유저인터페이스\\btn_ok_b.bmp", 2, 0);
-  this->registerButton->SetBitmap("유저인터페이스\\btn_ok_dis.bmp", 3, 0);
+  this->registerButton->SetBitmap("유저인터페이스\\btn_ok.bmp", BUTTON_STATE_NORMAL, 0);
+  this->registerButton->SetBitmap("유저인터페이스\\btn_ok_a.bmp", BUTTON_STATE_HOVER, 0);
+  this->registerButton->SetBitmap("유저인터페이스\\btn_ok_b.bmp", BUTTON_STATE_PRESSED, 0);
+  this->registerButton->SetBitmap("유저인터페이스\\btn_ok_dis.bmp", BUTTON_STATE_DISABLED, 0);
   this->registerButton->SetSize(this->registerButton->BitmapWidth(), this->registerButton->BitmapHeight());
   this->registerButton->Move(238, 181);
   this->registerButton->SetId(ID_SEND);
@@ -121,17 +121,18 @@ int UICaptchaRegisterWnd::SendMsg(
     switch (a1) {
     case ID_SEND:
       if (this->m_editCtrl->Length() < 4) {
-        g_windowMgr.Confirm(LookupMessage(MSI_MACRO_INPUT_ANSWER), 0, 1, 0, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_MACRO_INPUT_ANSWER), MESSAGE_BOX_OK, 1, 0, 0, "메시지", 280, 120, 0);
         break;
       }
 
       if (this->m_selectedFile.empty()) {
-        g_windowMgr.Confirm(LookupMessage(MSI_MACRO_SELECT_CAPTCHA), 0, 1, 0, 0, "메시지", 280, 120, 0);
+        g_windowMgr.Confirm(LookupMessage(MSI_MACRO_SELECT_CAPTCHA), MESSAGE_BOX_OK, 1, 0, 0, "메시지", 280, 120, 0);
       } else if (this->m_decompressedSize <= 0) {
         g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>("compress data size error"), 0xFF, 0, 0, 0);
       } else {
-        const int result =
-          g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_MACRO_CHECK_ANSWER), this->m_editCtrl->Text()).c_str(), 2, 0, 0, 0, "메시지", 280, 120, 0);
+        const int result = g_windowMgr.Confirm(
+          FormatOwnedString(LookupMessage(MSI_MACRO_CHECK_ANSWER), this->m_editCtrl->Text()).c_str(), MESSAGE_BOX_YES_NO, 0, 0, 0, "메시지", 280, 120, 0
+        );
         if (result != ID_NO) {
           UIBitmapButton* button = this->registerButton;
           button->SetDisabled(1);
@@ -191,7 +192,6 @@ int UICaptchaRegisterWnd::SendMsg(
     this->m_captchaBitmap->SetBitmap(fullPath.c_str());
     this->m_captchaBitmap->Invalidate();
     this->Invalidate();
-    break;
   }
 
   return this->UIFrameWnd::SendMsg(sender, message, a1, a2, a3, a4);

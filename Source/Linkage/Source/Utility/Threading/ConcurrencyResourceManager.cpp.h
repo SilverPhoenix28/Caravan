@@ -2,8 +2,6 @@
 
 #include "Utility/Threading/ConcurrencyResourceManager.h"
 
-#include <map>
-
 using ResourceMap = std::map<unsigned int, Concurrency::details::Resource*>;
 using ResourceMapNode = std::_Tree_node<ResourceMap::value_type, void*>;
 using ResourceMapVal = std::_Tree_val<std::_Tree_simple_types<ResourceMap::value_type>>;
@@ -99,4 +97,12 @@ std::_Tree_unchecked_const_iterator<ResourceMapVal, std::_Iterator_base0>::opera
   }
 
   return *this;
+}
+
+template <>
+// OFFSET: 0x00E87EE0
+// FUNCTION: fn_49262
+inline ResourceMap::_Mybase::~_Tree() noexcept {
+  const auto scary = this->_Get_scary();
+  scary->_Erase_head(this->_Getal());
 }

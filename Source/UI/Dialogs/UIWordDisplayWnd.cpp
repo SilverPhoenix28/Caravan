@@ -3,12 +3,12 @@
 #include "Client/Session/Session.h"
 #include "Contents/Actors/Pc.h"
 #include "Contents/World/World.h"
-#include "Render/Renderer.h"
 #include "Resource/Bitmap/BitmapResource.h"
 #include "Resource/ResourceMgr.h"
 #include "Resource/Bitmap/TextureNames.h"
 #include "UI/Dialogs/UIWordDisplayWnd.h"
 #include "UI/Window/UIEnums.h"
+#include "UI/Window/WindowManagerWindows.h"
 
 // OFFSET: 0x00851FC0
 // FUNCTION: fn_45648
@@ -46,14 +46,16 @@ void UIWordDisplayWnd::OnProcess() {
   this->screenY = screenY;
   this->screenX = screenX;
   const float scale = actor->render.distanceScale;
-  const int y = static_cast<int>(screenY - static_cast<float>(g_renderer->viewport.height * 100 / 480) * scale);
-  const int x = static_cast<int>(screenX - static_cast<float>(g_renderer->viewport.width * 5 / 640) * scale);
+  const int y = static_cast<int>(screenY - static_cast<float>(ScaleByScreenHeight(100)) * scale);
+  const int x = static_cast<int>(screenX - static_cast<float>(UIWindowMgr::ScaleToViewportWidth(5)) * scale);
   this->Move(x, y);
 }
 
 // OFFSET: 0x00865360
 // FUNCTION: fn_10923
-int UIWordDisplayWnd::SendMsg(UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4) {
+int UIWordDisplayWnd::SendMsg(
+  UIWindow* sender, int message, std::intptr_t argument1, std::intptr_t argument2, std::intptr_t argument3, std::intptr_t argument4
+) {
   if (message == UM_SETINFO) {
     this->aid = argument1;
   }

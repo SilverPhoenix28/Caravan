@@ -2,11 +2,6 @@
 #define RAGNAROK_SOURCE_UI_LISTS_UITAGLISTBOX_H
 
 #include "UI/Lists/UIListBox.h"
-#include "UI/Text/TextTags.h"
-
-#include <string>
-#include <utility>
-#include <vector>
 
 struct ITEM_INFO;
 struct TextSpan;
@@ -15,9 +10,10 @@ class UITagButton;
 class UITagListBox : public UIListBox {
 public:
   UITagListBox();
-  __declspec(noinline) ~UITagListBox() override;
+  ~UITagListBox() override;
 
-  struct STagInfoV2 {
+  class STagInfoV2 {
+  public:
     /* 0004 */ int type;
     /* 0008 */ int startOffset;
     /* 000C */ int endOffset;
@@ -43,15 +39,18 @@ public:
   int DecodeNumber(std::string text);
   void DecodeItemFields(const std::string& text, std::vector<int>& fields);
   bool ItemFromFields(const std::vector<int>& fields, ITEM_INFO& item);
-  void DecodeValues(std::vector<unsigned int>& values, const char* text, int& position, const int& end, const char& separator, const char& alternate);
+  void DecodeValues(std::vector<int>& values, const char* text, int& position, const int& end, const char& separator, const char& alternate);
   int DecodeCards(std::vector<int>& fields, const char* text, int& position, const char& separator, const int& end, int index);
   void AddTagButton(STagInfoV2 tag, int lineCount);
   void SetTagButtonData(UITagButton* button, std::string data, int type);
-  static __forceinline std::string __stdcall ItemName(int id);
+  std::string ItemName(int id);
   void AppendTaggedText(const char* text, int width);
+  int LineEnd(int end, const std::vector<STagInfoV2>& tags) const;
+  void MoveTagButtons();
   int WrappedLineLength(const char* text, int length, int width) const;
   std::pair<unsigned int, int> FindTagPosition(int offset, int lineCount);
   std::string StripColorTokens(TextSpan text);
+  void SetBackgroundColor(std::uint32_t color);
 
 protected:
   /* 00D4 */ std::vector<UITagButton*> m_tagWindows;

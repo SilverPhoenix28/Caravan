@@ -4,8 +4,6 @@
 #include "Utility/Hash/CRC32.h"
 #include "Utility/Hash/MD5.h"
 
-#include <cstdlib>
-
 struct GGHashEntry {
   unsigned int nameHash;
   unsigned int fileHash;
@@ -28,23 +26,23 @@ static const DWORD* FindHash(const DWORD* table, DWORD count, DWORD value) {
 
 // OFFSET: 0x004016E0
 // FUNCTION: fn_46728
-__declspec(noinline) const GGHashEntry* __fastcall FindEntry(const GGHashEntry* table, DWORD count, DWORD nameHash, DWORD fileHash) {
-  DWORD remaining = count;
+static const GGHashEntry* FindEntry(const GGHashEntry* table, DWORD count, GGHashEntry key) {
+  DWORD left = count;
   const GGHashEntry* base = table;
 
-  while (remaining > 0) {
-    const DWORD half = remaining >> 1;
+  while (left > 0) {
+    const DWORD half = left >> 1;
     const DWORD midNameHash = base[half].nameHash;
     const DWORD midFileHash = base[half].fileHash;
     const GGHashEntry* mid = &base[half];
-    if (nameHash == midNameHash && fileHash == midFileHash) {
+    if (key.nameHash == midNameHash && key.fileHash == midFileHash) {
       return mid;
     }
-    if (fileHash >= midFileHash && (fileHash > midFileHash || nameHash > midNameHash)) {
+    if (key.fileHash >= midFileHash && (key.fileHash > midFileHash || key.nameHash > midNameHash)) {
       base = mid + 1;
-      --remaining;
+      --left;
     }
-    remaining >>= 1;
+    left >>= 1;
   }
   return NULL;
 }
@@ -169,6 +167,8 @@ int CGGHash::Check() {
   return 1;
 }
 
+// OFFSET: 0x0100D160
+// FUNCTION: fn_49134
 // GLOBAL: gl_26181
 static CRC32 s_crc;
 
@@ -196,7 +196,8 @@ int CGGHash::VerifyHash(const wchar_t* name, DWORD hash) {
     return 1;
   }
   const GGHashEntry* entries = reinterpret_cast<const GGHashEntry*>(&table[count + 1]);
-  if (FindEntry(entries, count, nameCrc, nameHash) == NULL) {
+  const GGHashEntry key = {nameCrc, nameHash};
+  if (FindEntry(entries, count, key) == NULL) {
     return 2;
   }
   return 0;

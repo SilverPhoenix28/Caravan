@@ -1,11 +1,16 @@
 #include "Render/DX9/DeviceOwnerDX9.h"
+#include "Client/Application/ErrorDialog.h"
 #include "Render/DX7/RenderSystemDX7.h"
+#include "Render/Device/Direct3DErrors.h"
 #include "UI/GameSettings/GameSettingsUI.h"
 
-#include <algorithm>
-#include <cstring>
+#include <fmt/core.h>
+#include <format>
 
 namespace {
+  // STATIC: 0x01387430
+  // GLOBAL: gl_24348
+  HRESULT lastReported = D3D_OK;
   constexpr HRESULT invalidDevice = static_cast<HRESULT>(0x8200000Eu);
   constexpr HRESULT deviceError = static_cast<HRESULT>(0x82000000u);
 }
@@ -58,7 +63,7 @@ bool DisplayModeSelectorDX9::Select(D3DSCANLINEORDERING ordering) {
 
 // OFFSET: 0x0054B980
 // FUNCTION: fn_01910
-UINT* DeviceOwnerDX9::AdjustTextureDimensions(UINT* output, UINT width, UINT height) const {
+std::pair<UINT, UINT> DeviceOwnerDX9::AdjustTextureDimensions(UINT width, UINT height) const {
   const auto roundUp = [](UINT value) {
     --value;
     value |= value >> 1;
@@ -87,9 +92,57 @@ UINT* DeviceOwnerDX9::AdjustTextureDimensions(UINT* output, UINT width, UINT hei
     }
   }
 
-  output[0] = width;
-  output[1] = height;
-  return output;
+  return {width, height};
+}
+
+// OFFSET: 0x0054BAD0
+// FUNCTION: fn_01911
+bool DeviceOwnerDX9::Begin() {
+  if (!this->device || this->CheckState() != D3D_OK || FAILED(this->device->BeginScene())) {
+    return false;
+  }
+
+  this->state.Begin();
+  return true;
+}
+
+// OFFSET: 0x0054BB60
+// FUNCTION: fn_01913
+HRESULT DeviceOwnerDX9::CheckState() {
+  if (!this->device) {
+    return invalidDevice;
+  }
+
+  HRESULT result;
+
+  if (this->lastPresent != D3D_OK) {
+    result = this->device->CheckDeviceState(this->window);
+
+    if (result == S_PRESENT_OCCLUDED) {
+      Sleep(16);
+    } else {
+      if (result == S_PRESENT_MODE_CHANGED) {
+        result = this->Reset();
+      } else if (FAILED(result)) {
+        if (lastReported != result) {
+          const std::string message = fmt::format("{} : {}", Direct3DErrorName(result), Direct3DErrorDescription(result));
+          ShowErrorDialog(message.c_str(), 0);
+          lastReported = result;
+        }
+      }
+
+      if (result == D3D_OK) {
+        result = this->AcquireBackBuffer();
+      }
+    }
+
+    this->lastPresent = result;
+  } else {
+    lastReported = D3D_OK;
+    result = D3D_OK;
+  }
+
+  return result;
 }
 
 // OFFSET: 0x0054BD10
@@ -198,9 +251,25 @@ HRESULT DeviceOwnerDX9::Initialize(HWND value, UINT selectedAdapter) {
   return D3D_OK;
 }
 
+// OFFSET: 0x0054C260
+// FUNCTION: fn_51698
+HRESULT DeviceOwnerDX9::Reset() {
+  if (!this->device) {
+    return static_cast<HRESULT>(0x8200000Eu);
+  }
+
+  if (this->presentation.Windowed == TRUE) {
+    return this->device->ResetEx(&this->presentation, nullptr);
+  }
+
+  return this->device->ResetEx(&this->presentation, &this->displayMode);
+}
+
 // OFFSET: 0x0054C2A0
 // FUNCTION: fn_01919
 void DeviceOwnerDX9::SetInitialStates() {
+  constexpr UINT baseTextureStage = 0;
+  constexpr UINT lightmapTextureStage = 1;
   this->state.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
   this->state.SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
   this->state.SetRenderState(D3DRS_ALPHATESTENABLE, 1);
@@ -210,29 +279,29 @@ void DeviceOwnerDX9::SetInitialStates() {
   this->state.SetRenderState(D3DRS_ZWRITEENABLE, 1);
   this->state.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
   this->state.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-  this->state.SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-  this->state.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-  this->state.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  this->state.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-  this->state.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-  this->state.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-  this->state.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-  this->state.SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
-  this->state.SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  this->state.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-  this->state.SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
-  this->state.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-  this->state.SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-  this->state.SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
-  this->state.SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
-  this->state.SetSamplerState(1, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-  this->state.SetSamplerState(1, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
-  this->state.SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
-  this->state.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
-  this->state.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
-  this->state.SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_BORDER);
-  this->state.SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_BORDER);
-  this->state.SetSamplerState(1, D3DSAMP_BORDERCOLOR, 0xFF000000u);
+  this->state.SetTextureStageState(baseTextureStage, D3DTSS_TEXCOORDINDEX, 0);
+  this->state.SetTextureStageState(baseTextureStage, D3DTSS_COLOROP, D3DTOP_MODULATE);
+  this->state.SetTextureStageState(baseTextureStage, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  this->state.SetTextureStageState(baseTextureStage, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  this->state.SetTextureStageState(baseTextureStage, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+  this->state.SetTextureStageState(baseTextureStage, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+  this->state.SetTextureStageState(baseTextureStage, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+  this->state.SetTextureStageState(lightmapTextureStage, D3DTSS_TEXCOORDINDEX, 1);
+  this->state.SetTextureStageState(lightmapTextureStage, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  this->state.SetTextureStageState(lightmapTextureStage, D3DTSS_COLOROP, D3DTOP_DISABLE);
+  this->state.SetTextureStageState(lightmapTextureStage, D3DTSS_COLORARG2, D3DTA_CURRENT);
+  this->state.SetTextureStageState(lightmapTextureStage, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+  this->state.SetSamplerState(baseTextureStage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+  this->state.SetSamplerState(baseTextureStage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+  this->state.SetSamplerState(baseTextureStage, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+  this->state.SetSamplerState(lightmapTextureStage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+  this->state.SetSamplerState(lightmapTextureStage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+  this->state.SetSamplerState(lightmapTextureStage, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+  this->state.SetSamplerState(baseTextureStage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+  this->state.SetSamplerState(baseTextureStage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+  this->state.SetSamplerState(lightmapTextureStage, D3DSAMP_ADDRESSU, D3DTADDRESS_BORDER);
+  this->state.SetSamplerState(lightmapTextureStage, D3DSAMP_ADDRESSV, D3DTADDRESS_BORDER);
+  this->state.SetSamplerState(lightmapTextureStage, D3DSAMP_BORDERCOLOR, 0xFF000000u);
 }
 
 // INLINED
@@ -267,6 +336,15 @@ void DeviceOwnerDX9::UpdateMipmapFiltering() {
     this->dynamicTextures = false;
   } else {
     this->dynamicTextures = g_textureFiltering != 0;
+  }
+}
+
+// OFFSET: 0x0054C050
+// FUNCTION: fn_01916
+void DeviceOwnerDX9::End() {
+  if (this->device) {
+    this->state.End();
+    this->device->EndScene();
   }
 }
 
@@ -317,4 +395,10 @@ HRESULT DeviceOwnerDX9::Present(unsigned char) {
 
   this->lastPresent = this->device->Present(nullptr, nullptr, nullptr, nullptr);
   return this->lastPresent;
+}
+
+// OFFSET: 0x005650F0
+// FUNCTION: fn_02213
+ScopedDeviceStateDX9 DeviceOwnerDX9::SaveState() {
+  return ScopedDeviceStateDX9(this->state);
 }

@@ -4,20 +4,18 @@
 #include "Script/LuaInstance.h"
 #include "Utility/Singleton.h"
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <map>
-#include <string>
-#include <vector>
-
 struct EnchantPerfectInfo {
   /* 0000 */ uint64_t cost;
-  /* 0008 */ std::map<int, int> materials;
+  /* 0008 */ std::map<int, unsigned long> materials;
 };
 
-struct EnchantRandomUpgradeInfo : EnchantPerfectInfo {
+struct EnchantRandomUpgradeInfo {
+  /* 0000 */ EnchantPerfectInfo require;
   /* 0010 */ std::map<int, uint64_t> rates;
+};
+
+struct EnchantPerfectUpgradeInfo {
+  /* 0000 */ std::map<int, EnchantPerfectInfo> enchants;
 };
 
 struct EnchantOptionInfo {
@@ -35,20 +33,26 @@ struct EnchantOptionInfo {
   /* 0020 */ std::map<uint32_t, std::map<int, uint64_t>> enchants;
   /* 0028 */ std::map<int, EnchantPerfectInfo> perfectEnchants;
   /* 0030 */ std::map<int, EnchantRandomUpgradeInfo> randomUpgrades;
-  /* 0038 */ std::map<int, std::map<int, EnchantPerfectInfo>> perfectUpgrades;
+  /* 0038 */ std::map<int, EnchantPerfectUpgradeInfo> perfectUpgrades;
   /* 0040 */ bool isUpgrade = false;
 };
 
+struct EnchantResetInfo {
+  /* 0000 */ bool enabled;
+  /* 0008 */ uint64_t rate;
+  /* 0010 */ EnchantPerfectInfo require;
+};
+
 struct EnchantInfo {
+  // INLINED
+  __forceinline EnchantInfo() = default;
+
   /* 0000 */ std::vector<int> targetItems;
   /* 000C */ uint32_t condition1;
   /* 0010 */ uint32_t condition2;
   /* 0014 */ bool approveRandomOption;
-  /* 0018 */ std::vector<int> slots;
-  /* 0024 */ uint8_t padding_0024[0x4];
-  /* 0028 */ bool resetEnabled;
-  /* 0030 */ uint64_t resetRate;
-  /* 0038 */ EnchantPerfectInfo reset;
+  /* 0018 */ std::vector<uint32_t> slots;
+  /* 0028 */ EnchantResetInfo reset;
   /* 0048 */ std::string caution;
   /* 0060 */ std::map<uint32_t, EnchantOptionInfo> options;
 };
@@ -72,7 +76,8 @@ public:
   CEnchantMgr();
   virtual ~CEnchantMgr();
 
-  __declspec(noinline) void AddPerfectEnchant(uint64_t group, uint32_t optionKey, const std::string& itemName, uint64_t cost, const std::map<std::string, int>& materials);
+  void
+  AddPerfectEnchant(uint64_t group, uint32_t optionKey, const std::string& itemName, uint64_t cost, const std::map<std::string, int>& materials);
   void AddPerfectUpgradeEnchant(uint64_t group, uint32_t optionKey, const std::string& baseItemName, const std::string& itemName, uint64_t cost,
                                 const std::map<std::string, int>& materials);
   void AddRandomUpgradeEnchant(uint64_t group, uint32_t optionKey, const std::string& baseItemName, const std::string& itemName, uint64_t rate);
@@ -81,8 +86,10 @@ public:
                          const std::map<std::string, int>& materials);
   void ApproveRandomOption(uint64_t group, bool approve);
   bool CallScript(const std::string& name);
+  bool IsOverweight() const;
+  bool CheckOverweight();
   EnchantInfo* GetEnchantInfo(uint64_t group);
-  std::map<int, int> ConvertMaterials(std::map<std::string, int> materials);
+  std::map<int, unsigned long> ConvertMaterials(std::map<std::string, int> materials);
   bool Init();
   void SetCaution(uint64_t group, const std::string& caution);
   void SetCondition(uint64_t group, uint32_t condition1, uint32_t condition2);
@@ -91,9 +98,10 @@ public:
                                const std::map<std::string, int>& materials);
   void SetRequire(uint64_t group, uint32_t optionKey, uint64_t cost, const std::map<std::string, int>& materials);
   void SetReset(uint64_t group, bool enabled, uint64_t rate, uint64_t cost, const std::map<std::string, int>& materials);
-  void SetSlotOrder(uint64_t group, const std::vector<int>& slots);
+  void SetSlotOrder(uint64_t group, const std::vector<uint32_t>& slots);
   void SetSuccessRate(uint64_t group, uint32_t optionKey, uint64_t rate);
   void SetEnchant(uint64_t group, uint32_t optionKey, uint32_t slot, const std::map<std::string, uint64_t>& enchants);
+  void SetRequest(int16_t packetType, uint64_t group, int16_t index, int16_t slot);
   void SendCloseEnchant();
   void OpenEnchant(uint64_t group);
   void HandleEnchantResult(int messageId, int itemId);
@@ -104,9 +112,6 @@ public:
   void RequestUpgradeEnchant(uint64_t group, int16_t index, int16_t slot);
   void RequestUpgradeRandomEnchant(uint64_t group, int16_t index, int16_t slot);
 };
-
-template <>
-CEnchantMgr* Singleton<CEnchantMgr>::GetInstance();
 
 int L_AddPerfectEnchant(lua_State* L);
 int L_AddPerfectUpgradeEnchant(lua_State* L);
@@ -130,6 +135,7 @@ static_assert(sizeof(EnchantRandomUpgradeInfo) == 0x18);
 static_assert(sizeof(EnchantPerfectInfo) == 0x10);
 static_assert(offsetof(EnchantPerfectInfo, materials) == 0x08);
 static_assert(offsetof(EnchantRandomUpgradeInfo, rates) == 0x10);
+static_assert(sizeof(EnchantPerfectUpgradeInfo) == 0x08);
 static_assert(sizeof(EnchantOptionInfo) == 0x48);
 static_assert(offsetof(EnchantOptionInfo, successRate) == 0x10);
 static_assert(offsetof(EnchantOptionInfo, gradeBonus) == 0x18);
@@ -138,14 +144,15 @@ static_assert(offsetof(EnchantOptionInfo, perfectEnchants) == 0x28);
 static_assert(offsetof(EnchantOptionInfo, randomUpgrades) == 0x30);
 static_assert(offsetof(EnchantOptionInfo, perfectUpgrades) == 0x38);
 static_assert(offsetof(EnchantOptionInfo, isUpgrade) == 0x40);
+static_assert(sizeof(EnchantResetInfo) == 0x20);
+static_assert(offsetof(EnchantResetInfo, rate) == 0x08);
+static_assert(offsetof(EnchantResetInfo, require) == 0x10);
 static_assert(sizeof(EnchantInfo) == 0x68);
 static_assert(offsetof(EnchantInfo, condition1) == 0x0C);
 static_assert(offsetof(EnchantInfo, condition2) == 0x10);
 static_assert(offsetof(EnchantInfo, approveRandomOption) == 0x14);
 static_assert(offsetof(EnchantInfo, slots) == 0x18);
-static_assert(offsetof(EnchantInfo, resetEnabled) == 0x28);
-static_assert(offsetof(EnchantInfo, resetRate) == 0x30);
-static_assert(offsetof(EnchantInfo, reset) == 0x38);
+static_assert(offsetof(EnchantInfo, reset) == 0x28);
 static_assert(offsetof(EnchantInfo, caution) == 0x48);
 static_assert(offsetof(EnchantInfo, options) == 0x60);
 static_assert(sizeof(CEnchantMgr) == 0x38);
