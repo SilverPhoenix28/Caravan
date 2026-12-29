@@ -32,9 +32,11 @@ PakAuxiliary::PakAuxiliary()
 PakAuxiliary::~PakAuxiliary() {
 }
 
+#if !defined(RODECOMP_PORT)
 // OFFSET: 0x00657530
 // FUNCTION: fn_52930
 template PakArchiveKeyMap::~unordered_map();
+#endif
 
 // OFFSET: 0x00656B60
 // FUNCTION: fn_05078

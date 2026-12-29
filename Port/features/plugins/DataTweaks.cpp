@@ -2,7 +2,7 @@
 // (Plugins/Data/DataTweaks): data limits and how some data is loaded. Each
 // setting acts at its own hook point (CaravanHooks.h); at the plugin's
 // default a setting changes nothing.
-// - EmblemMaxSize (51200): CGuildMgr's m_timeout is the largest guild emblem,
+// - EmblemMaxSize (51200): CGuildMgr's m_maxEmblemSize is the largest guild emblem,
 //   read by the upload check (UIGuildWnd) and by CEmblemRes::Load, which
 //   sizes its decompression buffer at 1.2 times it. Set once g_guildMgr
 //   exists.
@@ -177,7 +177,7 @@ bool LoadItemInfo(const std::string& server) {
 }  // namespace
 
 void CaravanGuildMgrCreated(CGuildMgr& guildMgr) {
-  guildMgr.m_timeout = Get().emblemMaxSize;
+  guildMgr.m_maxEmblemSize = Get().emblemMaxSize;
 }
 
 void CaravanAccessoryNamesLoaded(CSession& session) {

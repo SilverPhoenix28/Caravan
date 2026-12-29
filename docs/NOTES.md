@@ -1901,6 +1901,11 @@ see the pull request for what ran where.
   `AddItemLinkLine` / `AddNavigationLinkLine`. A `Render(int)` left in one
   class would hide the base's function instead of overriding it: search all
   derived classes when a virtual signature changes.
+- **Build with the capabilities on.** The presets leave them off, and then
+  the bodies of most plugins are not compiled. `DataTweaks.cpp` still used
+  `CGuildMgr::m_timeout` (now `m_maxEmblemSize`) and only the wizard's build
+  failed; `ClientFixes.cpp` had the same kind of rename. After a sync, also
+  build a tree with every `CARAVAN_*` option on.
 - **Finding silent truncation.** A cast to `std::intptr_t` still truncates when
   the parameter or field that receives it is an `int`, and nothing fails to
   compile. Clang's `-Wshorten-64-to-32`, limited to `intptr_t` sources, lists
@@ -2482,7 +2487,7 @@ Requested: the DataTweaks plugin (rodecomp-plugins, `Plugins/Data/DataTweaks`,
 (features/plugins/DataTweaks.cpp). One hook point per setting, each where
 the plugin's detour acts:
 
-- **EmblemMaxSize**: the end of `CGuildMgr::Create` sets `m_timeout`, the
+- **EmblemMaxSize**: the end of `CGuildMgr::Create` sets `m_maxEmblemSize`, the
   limit the upload check (UIGuildWnd) and `CEmblemRes::Load` (buffer 1.2x)
   read.
 - **ViewIdLimit**: after `InitResourceNameTables`' 3000 accname names, the
