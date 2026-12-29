@@ -48,6 +48,9 @@
 #include "Contents/Guild/GuildInfo.h"
 
 #include "Resource/MSGSTRINGID.h"
+#if defined(RODECOMP_PORT)
+#include <atomic>
+#endif
 // GLOBAL: gl_24371
 HANDLE hObject;
 // GLOBAL: gl_24757

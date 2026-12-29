@@ -1890,6 +1890,12 @@ see the pull request for what ran where.
   missing `<thread>`, `<mbstring.h>` or `CGameMode.h`, and
   `std::exception(const char*)` (`compat/msvc/MsvcException.h`) for the AES
   and Rijndael units. The one for `Connection.cpp` is no longer needed.
+- **A game specialisation declared only in a prelude is a silent bug.**
+  `UIQuestDisplay.cpp` uses `CUIListBoxEx<CUIQuestItem, ...>::SelectIndex`,
+  which `UIRenewQuestUI.cpp` specialises. Without the declaration the unit
+  instantiates the generic function: MSVC fails to link (LNK2005), but GCC and
+  Clang link and may call the wrong one. Its port prelude declares it. Check
+  `Source/Linkage` for `template <>` declarations of non-`std` classes.
 - **MSVC STL specialisations in game units.** 89 definitions of members such
   as `std::_Tree<...>::_Erase_tree` or `std::vector<T>::_Emplace_reallocate`
   are inside `#if !defined(RODECOMP_PORT)`. They only pin MSVC's code
@@ -1906,6 +1912,13 @@ see the pull request for what ran where.
   `CGuildMgr::m_timeout` (now `m_maxEmblemSize`) and only the wizard's build
   failed; `ClientFixes.cpp` had the same kind of rename. After a sync, also
   build a tree with every `CARAVAN_*` option on.
+- **Standard headers.** `PortPrelude.h` gained eight headers that units use
+  without including them. macOS did not show it: libc++ reaches them through
+  other headers, libstdc++ does not have to.
+- **No longer replaced: `MiniPartyPlacement.cpp`.** The constructor it worked
+  around is not `__forceinline` any more, so Clang emits both constructor
+  symbols and the port's alias clashed with one of them.
+- **`netapi32`** is linked on Windows: the login code calls `Netbios`.
 - **Finding silent truncation.** A cast to `std::intptr_t` still truncates when
   the parameter or field that receives it is an `int`, and nothing fails to
   compile. Clang's `-Wshorten-64-to-32`, limited to `intptr_t` sources, lists

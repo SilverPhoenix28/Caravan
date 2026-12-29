@@ -28,6 +28,25 @@
 #include <list>
 #include <utility>
 
+// Used without a direct include since the rodecomp sync up to 588ab0304; which
+// other headers bring them in differs between libstdc++, libc++ and MSVC:
+//   <bit>           Render/DX9/RendererFogDX9.cpp (std::bit_cast)
+//   <format>        Client/Mode/GameModeNotices.cpp, UI/Quest/UIRenewQuestUI.cpp
+//   <functional>    Render/Textures/SpriteAtlas.cpp (std::hash)
+//   <iterator>      UI/Enchant/UIEnchantUI.cpp (std::advance)
+//   <memory>        Archive/GPak.cpp (std::shared_ptr)
+//   <tuple>         Render/DX9/GroundQueuesDX9.cpp (std::tie)
+//   <typeinfo>      UI/Window/FrameFocus.cpp (typeid)
+//   <unordered_map> Contents/Effects/Particles/CharacterParticleBundle.cpp
+#include <bit>
+#include <format>
+#include <functional>
+#include <iterator>
+#include <memory>
+#include <tuple>
+#include <typeinfo>
+#include <unordered_map>
+
 // _Xtime_get_ticks is an MSVC STL internal (100 ns ticks since 1970-01-01 UTC).
 // Client/Mode/GameMode.cpp, Contents/Schedule/TimeScheduler.cpp and
 // UI/CashEmotion/UICashEmotionWnd.cpp declare it themselves without noexcept,

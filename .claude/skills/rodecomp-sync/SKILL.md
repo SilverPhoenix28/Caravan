@@ -114,7 +114,7 @@ keeps an out-of-line copy; GCC / Clang do not. Fix it in `Port/`, not in
 `#include`s the original `.cpp` and takes the function's address in a
 `volatile` global with external linkage, and register the pair in
 `RODECOMP_PORT_REPLACED` (`Port/sources.cmake`). Examples:
-`client/linkage/UIChooseSellBuyWnd.cpp`, `client/linkage/MiniPartyPlacement.cpp`.
+`client/linkage/UIChooseSellBuyWnd.cpp`, `client/linkage/HitLineEffect.cpp`.
 Port files are ordinary commented C++: explain why in the file header.
 
 The x64 audit build (`-DRODECOMP_PORT_X64_AUDIT=ON`, MSVC) lists new

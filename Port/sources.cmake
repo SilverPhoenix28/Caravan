@@ -100,8 +100,6 @@ set(RODECOMP_PORT_EXCLUDED
 set(RODECOMP_PORT_REPLACED
   # Lua 5.1 loader for the client's 32-bit bytecode (4-byte size_t).
   "ThirdParty/lua/src/lundump.c;thirdparty/lua/lundump.c"
-  # Emits a __forceinline constructor other units call (Clang).
-  "Source/UI/Party/MiniPartyPlacement.cpp;client/linkage/MiniPartyPlacement.cpp"
   # Emits CSession::GetTraitStat, defined inline there and called elsewhere.
   "Source/UI/Acceptance/UIChooseSellBuyWnd.cpp;client/linkage/UIChooseSellBuyWnd.cpp"
   # Keeps the excluded browser's COM header (IDispatch) out of the unit.
